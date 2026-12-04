@@ -22,6 +22,18 @@ layer(SESSION_STATE_LAYER)('self-protection', (it) => {
     });
   });
 
+  it.effect('names what a person does and no option that switches the guard off', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+      const answer = yield* answerTo(list, bashIn(project.root, 'echo {} > .claude/settings.json'));
+
+      assert.include(answer, 'edit the harness configuration and run `harness-kit settings sync`');
+      assert.notInclude(answer, ': false');
+      assert.notInclude(answer, 'override');
+    });
+  });
+
   it.effect('refuses tee and tee -a onto the settings', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);

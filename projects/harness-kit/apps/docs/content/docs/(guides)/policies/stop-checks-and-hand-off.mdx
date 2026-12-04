@@ -120,6 +120,8 @@ Fix:   12: no owner → assign 12 to the person who works on it
 Fill them in, or move the issue back off the board.
 ```
 
+A tool name of `tracker-fields` (the adapter's `mcpWriteTools`, the keys of `issueKeyFields`) may hold a `*` anywhere, standing for any run of characters: `mcp__*__createJiraIssue` names the tool whatever the server is called, and `settings sync` writes a matcher that covers the same tools.
+
 **Turn one off** by removing its entry.
 
 ## Let one stop through

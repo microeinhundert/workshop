@@ -68,7 +68,8 @@ export const TrackerFieldsOptionsSchema = Schema.Struct({
     }),
   )
     .annotate({
-      description: 'The field of an MCP write tool\'s input that names the issue it wrote, by tool name or a prefix ending in `*` (`{ "mcp__linear__*": "id" }`); the most specific entry wins, `issueIdOrKey` without one.',
+      description:
+        'The field of an MCP write tool\'s input that names the issue it wrote, by tool name or a name with `*` for any run of characters (`{ "mcp__linear__*": "id", "mcp__*__updateIssue": "id" }`); the most specific entry wins, `issueIdOrKey` without one.',
       examples: [
         {
           'mcp__linear__*': 'id',

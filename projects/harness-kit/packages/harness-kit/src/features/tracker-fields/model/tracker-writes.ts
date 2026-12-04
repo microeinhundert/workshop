@@ -5,6 +5,7 @@ import type { TrackerCapabilities } from '#src/features/tracker/model/tracker-re
 import { checkedRegExp, type RegExpText, wrapped } from '#src/shared/model/regexp-text.ts';
 import { screenedCommands } from '#src/shared/model/screened-commands.ts';
 import { toolAnswerText } from '#src/shared/model/tool-answer.ts';
+import { namesTool } from '#src/shared/model/tool-matcher.ts';
 
 /**
  * At most how many issues one write is checked for.
@@ -47,24 +48,13 @@ const decodeAnsweredIssue = Schema.decodeUnknownOption(
 const DEFAULT_ISSUE_KEY_FIELD = 'issueIdOrKey';
 
 /**
- * Whether a tool name is the given name, or starts with a prefix ending in `*`.
- */
-const namesTool = (name: string, tool: string) => {
-  if (pipe(name, String.endsWith('*'))) {
-    return pipe(tool, String.startsWith(pipe(name, String.slice(0, -1))));
-  }
-
-  return name === tool;
-};
-
-/**
- * Entries of `issueKeyFields`, the most specific first: a whole tool name before any prefix, a longer prefix before a
+ * Entries of `issueKeyFields`, the most specific first: a whole tool name before any wildcard name, a longer wildcard name before a
  * shorter.
  */
 const MOST_SPECIFIC_FIRST = Order.flip(
   Order.combine(
     Order.mapInput(Order.Boolean, ([name]: readonly [string, string]) => {
-      return !pipe(name, String.endsWith('*'));
+      return !pipe(name, String.includes('*'));
     }),
     Order.mapInput(Order.Number, ([name]: readonly [string, string]) => {
       return name.length;
@@ -73,11 +63,11 @@ const MOST_SPECIFIC_FIRST = Order.flip(
 );
 
 /**
- * Whether a tool name is one of the tracker's MCP write tools: the name itself, or a prefix ending in `*`.
+ * Whether a tool name is one of the tracker's MCP write tools: the name itself, or a name with `*` for any run of characters.
  */
 const isWriteTool = (tool: string, capabilities: TrackerCapabilities) => {
   return Array.some(capabilities.mcpWriteTools, (name) => {
-    return namesTool(name, tool);
+    return namesTool(tool)(name);
   });
 };
 
@@ -94,7 +84,7 @@ export const mcpInputIssue = (tool: string, input: { readonly [Field in string]:
   const field = pipe(
     Record.toEntries(issueKeyFields),
     Array.filter(([name]) => {
-      return namesTool(name, tool);
+      return namesTool(tool)(name);
     }),
     Array.sort(MOST_SPECIFIC_FIRST),
     Array.head,

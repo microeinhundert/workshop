@@ -117,6 +117,110 @@ layer(SESSION_STATE_LAYER)('tracker-fields writes', (it) => {
     }).pipe(withEnvironment({}));
   });
 
+  it.effect.each([
+    {
+      other: 'mcp__acme-jira__getJiraIssue',
+      pattern: '*__createJiraIssue',
+      position: 'leading',
+    },
+    {
+      other: 'mcp__acme-jira__getJiraIssue',
+      pattern: 'mcp__*__createJiraIssue',
+      position: 'middle',
+    },
+    {
+      other: 'other__acme-jira__createJiraIssue',
+      pattern: 'mcp__*',
+      position: 'trailing',
+    },
+  ])('a $position * in an MCP write tool name matches any run of characters', ({ other: otherTool, pattern }) => {
+    return Effect.gen(function* () {
+      const issues = [
+        withFields('HAP-4', {
+          estimate: null,
+        }),
+      ];
+
+      const setup = {
+        answers: {
+          capabilities: Function.constant(
+            Effect.succeed({
+              ...CAPABILITIES,
+              mcpWriteTools: [pattern],
+            }),
+          ),
+        },
+        options: {
+          projects: PROJECTS,
+        },
+      };
+
+      const call = (tool: string) => {
+        return (cwd: string) => {
+          return mcpCall(
+            {
+              input: {
+                issueIdOrKey: 'HAP-4',
+              },
+              response: 'created',
+              tool,
+            },
+            cwd,
+          );
+        };
+      };
+
+      const matched = yield* fieldsAnswer(call('mcp__acme-jira__createJiraIssue'), issues, setup);
+      const other = yield* fieldsAnswer(call(otherTool), issues, setup);
+
+      assert.deepStrictEqual([fixesOf(matched.decision, 'HAP-4').length, other.asked], [1, 0]);
+    }).pipe(withEnvironment({}));
+  });
+
+  it.effect('a * in the middle of an issueKeyFields tool name picks the field for any server name', () => {
+    return Effect.gen(function* () {
+      const issues = [
+        withFields('HAP-5', {
+          estimate: null,
+        }),
+      ];
+
+      const { decision } = yield* fieldsAnswer(
+        (cwd) => {
+          return mcpCall(
+            {
+              input: {
+                id: 'HAP-5',
+              },
+              response: 'updated',
+              tool: 'mcp__acme-jira__updateIssue',
+            },
+            cwd,
+          );
+        },
+        issues,
+        {
+          answers: {
+            capabilities: Function.constant(
+              Effect.succeed({
+                ...CAPABILITIES,
+                mcpWriteTools: ['mcp__*__updateIssue'],
+              }),
+            ),
+          },
+          options: {
+            issueKeyFields: {
+              'mcp__*__updateIssue': 'id',
+            },
+            projects: PROJECTS,
+          },
+        },
+      );
+
+      assert.strictEqual(fixesOf(decision, 'HAP-5').length, 1);
+    }).pipe(withEnvironment({}));
+  });
+
   it.effect('a shell create is matched on the key it printed', () => {
     return Effect.gen(function* () {
       const { decision } = yield* fieldsAnswer(bash('jira issue create --project HAP --summary Login', 'Created HAP-7 https://tracker.example/browse/HAP-7'), [

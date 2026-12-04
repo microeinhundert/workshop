@@ -5,6 +5,7 @@ import { type HookEvent, HookEventSchema } from '#src/features/hook/model/claude
 import type { Policy } from '#src/features/hook/model/policy.ts';
 import { missingBinStep, NOT_BUILT } from '#src/features/settings/model/missing-bin.ts';
 import { unguardedTools } from '#src/features/settings/model/unguarded-tools.ts';
+import { toolMatcherPattern } from '#src/shared/model/tool-matcher.ts';
 
 /**
  * Any other field of a settings object, kept as it is.
@@ -193,30 +194,6 @@ type HookedPolicy = Pick<Policy, 'events' | 'failMode' | 'timeout' | 'tools'>;
 const TOOL_EVENTS: readonly HookEvent[] = ['PreToolUse', 'PostToolUse'];
 
 /**
- * The characters of a tool name that a pattern escapes.
- */
-const PATTERN_CHARACTERS = /[$()*+.?[\\\]^{|}]/gu;
-
-/**
- * A matched character, escaped.
- */
-const ESCAPED_MATCH = `\\$&`;
-
-/**
- * A tool matcher of a Policy as a pattern of Claude Code's `matcher`: a prefix ending in `*` matches what follows it,
- * and every other character stands for itself.
- */
-const toolPattern = (tool: string) => {
-  const escape = String.replaceAll(PATTERN_CHARACTERS, ESCAPED_MATCH);
-
-  if (pipe(tool, String.endsWith('*'))) {
-    return `${escape(pipe(tool, String.slice(0, -1)))}.*`;
-  }
-
-  return escape(tool);
-};
-
-/**
  * The `matcher` of an event's entry: the tools of its Policies on a tool event, none (every tool) when one of them runs
  * for every tool or the event has no tool.
  */
@@ -232,7 +209,7 @@ const matcherOf = (event: HookEvent, policies: readonly Pick<Policy, 'tools'>[])
   );
 
   return Option.map(tools, (lists) => {
-    return pipe(Array.flatten(lists), Array.dedupe, Array.sort(Order.String), Array.map(toolPattern), Array.join('|'));
+    return pipe(Array.flatten(lists), Array.dedupe, Array.sort(Order.String), Array.map(toolMatcherPattern), Array.join('|'));
   });
 };
 
