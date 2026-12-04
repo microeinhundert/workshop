@@ -212,6 +212,7 @@ export const referenceWorld = Effect.fnUntraced(function* (setup: ReferenceSetup
   return {
     config,
     environment,
+    home,
     root,
     run: (input: HookInput) => {
       return runHook(config, input).pipe(environment);

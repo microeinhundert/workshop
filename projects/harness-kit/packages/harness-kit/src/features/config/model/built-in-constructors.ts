@@ -17,6 +17,7 @@ import { ALLOWED_PATHS } from '#src/features/paths/lib/allowed-paths-constructor
 import { GENERATED_PATHS } from '#src/features/paths/lib/generated-paths-constructor.ts';
 import { NEW_FILE } from '#src/features/paths/lib/new-file-constructor.ts';
 import { PROTECTED_PATHS } from '#src/features/paths/lib/protected-paths-constructor.ts';
+import { PLUGIN_FRESHNESS_CONSTRUCTOR } from '#src/features/plugins/lib/plugin-freshness-constructor.ts';
 import { KEEP_AWAKE_CONSTRUCTOR } from '#src/features/power/lib/keep-awake-constructor.ts';
 import { HOOK_BYPASS } from '#src/features/protection/lib/hook-bypass-constructor.ts';
 import { SELF_PROTECTION } from '#src/features/protection/lib/self-protection-constructor.ts';
@@ -58,6 +59,7 @@ export const BUILT_IN_CONSTRUCTORS = [
   ALLOWED_PATHS,
   NEW_FILE,
   TOOLCHAIN_CONSTRUCTOR,
+  PLUGIN_FRESHNESS_CONSTRUCTOR,
   RULES_CONSTRUCTOR,
   STOP_COMMAND_CONSTRUCTOR,
   WORK_SAVED_CONSTRUCTOR,

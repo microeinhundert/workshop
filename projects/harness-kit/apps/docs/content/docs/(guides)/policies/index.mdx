@@ -20,7 +20,7 @@ Find the built-in Policy that stops what you do not want the agent to do, then f
 | running a check twice at once, or waiting on one forever                                                   | [Gates](/docs/policies/gates)                                       | none: the `gates` key and `harness-kit gate`                                                                                      |
 | starting in a checkout that loads another checkout's packages, a stale worktree or a full disk             | [Session start](/docs/policies/session-start)                       | `codegraph`, `workspace-links`, `worktree-health`                                                                                 |
 | letting the machine sleep while it works                                                                   | [Keep awake](/docs/policies/keep-awake)                             | `keep-awake`                                                                                                                      |
-| working on the wrong tool versions, or without your team's rules                                           | [Toolchain and rules](/docs/policies/toolchain-and-rules)           | `toolchain`, `rules`                                                                                                              |
+| working on the wrong tool versions, an outdated plugin, or without your team's rules                       | [Toolchain and rules](/docs/policies/toolchain-and-rules)           | `toolchain`, `plugin-freshness`, `rules`                                                                                          |
 
 Outside these areas, `external` runs an [external Policy](/docs/extend/protocol) over the protocol.
 
