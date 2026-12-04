@@ -115,10 +115,11 @@ const UNBUILT_SUITES = IS_VITEST
 const DEVTOOLS = Config.Boolean('STUDIO_DEVTOOLS').pipe(Config.withDefault(true), Effect.runSync);
 
 /**
- * How long a test may take, in milliseconds: 30 s in the coverage run, whose instrumented source runs slower, and
- * Vitest's default of 5 s in every other run.
+ * How long a test may take, in milliseconds: 30 s in the coverage run, whose instrumented source runs slower, and 15 s in
+ * every other run. Under the root `npm run check`, which runs every package's tasks at once, cases that take about a
+ * second alone took past Vitest's default of 5 s, a different one each run (#1164).
  */
-const TEST_TIMEOUT = COVERAGE ? 30_000 : 5000;
+const TEST_TIMEOUT = COVERAGE ? 30_000 : 15_000;
 
 /**
  * The instant the Worker's clock starts at under `vp dev`, as the `STUDIO_CLOCK_START` environment variable gives it in

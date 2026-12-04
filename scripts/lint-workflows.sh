@@ -1,18 +1,28 @@
 #!/bin/sh
-# The root `lint:workflows` script: lints the GitHub Actions workflows with actionlint, as CI's "Workflows" job does.
+# The root `lint:workflows` script: lints the GitHub workflows as CI's Workflows job does, with actionlint, which also
+# runs shellcheck on every `run:` script. actionlint skips shellcheck without a word when no `shellcheck` is on the PATH,
+# so a run without it passes a script CI then fails (#1167): this one refuses to run without it.
 #
-# actionlint runs shellcheck on every `run:` script only when a `shellcheck` binary is on the PATH, and skips that check
-# without a word otherwise; CI's `rhysd/actionlint` image ships shellcheck, so a local run without it passes a workflow
-# CI then fails (#1166, #1167). This script refuses to run unless both are installed, naming what is missing.
-missing=""
-for tool in actionlint shellcheck; do
-  command -v "$tool" >/dev/null 2>&1 || missing="$missing $tool"
-done
+# With a running Docker, it runs the actionlint image CI's job uses (read from ci.yml, so the two never drift), which
+# ships shellcheck. Without one, it runs `actionlint` and `shellcheck` from the PATH.
+set -eu
 
-if [ -n "$missing" ]; then
-  echo "lint:workflows needs actionlint and shellcheck on the PATH, as CI's rhysd/actionlint image has them; missing:$missing." >&2
-  echo "Install them (macOS: brew install actionlint shellcheck; Debian or Ubuntu: apt-get install shellcheck, and actionlint from https://github.com/rhysd/actionlint/releases), or run CI's image: docker run --rm -v \"\$PWD:/repo\" -w /repo rhysd/actionlint:1.7.12 -color" >&2
+image="$(sed -n 's|.*uses: docker://\(rhysd/actionlint:[^ ]*\).*|\1|p' .github/workflows/ci.yml)"
+
+if docker info > /dev/null 2>&1; then
+  exec docker run --rm --volume "$PWD:/repo" --workdir /repo "$image" -color
+fi
+
+if ! command -v actionlint > /dev/null 2>&1; then
+  echo "lint:workflows: actionlint is not installed. Start Docker, or install actionlint ${image#*:} (the version CI runs)" >&2
+  echo "and shellcheck, for example with pip install actionlint-py shellcheck-py, then run it again." >&2
   exit 1
 fi
 
-exec actionlint -color -shellcheck "$(command -v shellcheck)" "$@"
+if ! command -v shellcheck > /dev/null 2>&1; then
+  echo "lint:workflows: shellcheck is not installed, and actionlint would skip the run: scripts CI checks with it." >&2
+  echo "Install it (pip install shellcheck-py, or your package manager's shellcheck), then run it again." >&2
+  exit 1
+fi
+
+exec actionlint -color

@@ -1,7 +1,8 @@
 name: harness-kit release
 
-# Versions and releases harness-kit with Changesets (ADRs 0013 and 0017). A push to main that touches the changesets, the
-# kit's manifest or this workflow is planned first:
+# Versions and releases harness-kit with Changesets (ADRs 0013 and 0017). Every push to main is planned first, so the
+# push that fixes a release CI failed releases the version that is still untagged (#1178); a plan with nothing to do
+# runs nothing else:
 # - while changesets are pending, `version` applies them on the branch changeset-release/main (the manifest's version,
 #   the lockfile and CHANGELOG.md) and opens or updates its pull request; merging that pull request is the release;
 # - once none is pending and no harness-kit@<version> tag names the manifest's version, CI's run for the commit verifies
@@ -14,7 +15,6 @@ name: harness-kit release
 on:
   push:
     branches: [main]
-    paths: ['.changeset/**', '.github/workflows/harness-kit-release.yml', 'projects/harness-kit/packages/harness-kit/package.json']
   workflow_dispatch:
 
 permissions: {}

@@ -30,12 +30,13 @@ A package is shared only when it is stack-level or used by at least two projects
 The repository is one npm workspace (`apps/*`, `packages/*`, `projects/*/apps/*`, `projects/*/packages/*`); Turborepo runs their tasks ([`turbo.json`](turbo.json) and each package's `turbo.json`):
 
 ```sh
-npm ci                # install every package; patches TypeScript for Effect and generates the CSS-module typings
-npm run check         # format check, lint and type check, every test suite, the hook settings, then package boundaries
-npm run build         # build every workspace
-npm run watch         # rerun format check, lint and tests for the files you change
-npm run test:coverage # every package's tests with coverage, failing below 90% of the lines, branches or functions of its source
-npm run fmt           # format every package and the files the root owns
+npm ci                 # install every package; patches TypeScript for Effect and generates the CSS-module typings
+npm run check          # format check, lint and type check, every test suite, the hook settings, then package boundaries
+npm run build          # build every workspace
+npm run watch          # rerun format check, lint and tests for the files you change
+npm run test:coverage  # every package's tests with coverage, failing below 90% of the lines, branches or functions of its source
+npm run fmt            # format every package and the files the root owns
+npm run lint:workflows # lint the GitHub workflows as CI does: actionlint with shellcheck (Docker, or both on the PATH)
 ```
 
 - Git worktrees of this repository share the main checkout's Turborepo cache.

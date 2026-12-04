@@ -1,17 +1,17 @@
 import { Array, Effect, FileSystem, Order, Path } from 'effect';
 
 import type { NextBuild } from '#src/features/codegraph/api/codegraph-build.ts';
-import { BUILD_LOGS, unindexedCheckout } from '#tests/helpers/fake-codegraph.ts';
+import { unindexedCheckout } from '#tests/helpers/fake-codegraph.ts';
 
 /**
  * A git checkout without an index, whose stand-in `codegraph` builds one once released: its root, the base path of its
- * build logs, the folder they are in and its `codegraph`; its scope settles a build it started before removing it
- * ({@link unindexedCheckout}).
+ * build logs, the folder they are in and its `codegraph`. Once the test ends, a build it started is released and waited
+ * for before the checkout is removed (`unindexedCheckout`), so the build's last writes never race the removal.
  */
 export const checkout = Effect.fnUntraced(function* () {
   const path = yield* Path.Path;
   const root = yield* unindexedCheckout(0);
-  const folder = path.join(root, BUILD_LOGS);
+  const folder = path.join(root, '.git', 'harness-kit');
 
   return {
     bin: path.join(root, 'node_modules', '.bin', 'codegraph'),
