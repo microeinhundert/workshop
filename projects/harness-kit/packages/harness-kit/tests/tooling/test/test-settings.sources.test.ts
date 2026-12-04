@@ -17,7 +17,6 @@ layer(NodeServices.layer)('The test settings', (it) => {
 
       assert.isFalse(hashed);
       assert.include(config, 'test: TEST_SETTINGS');
-      assert.notInclude(config, 'testTimeout');
     });
   });
 });

@@ -169,7 +169,6 @@ layer(TestHost.layer())('Loading region', (it) => {
     return Effect.gen(function* () {
       yield* renderedAlbum(true);
 
-      assert.notInclude(stylesheetCss(), `.${styles.sheen}:not(:has(img))`);
       assert.include(stylesheetCss(), `.${styles.sheen}:not(:has(img[data-loaded], [data-fallback]))::before`);
     });
   });

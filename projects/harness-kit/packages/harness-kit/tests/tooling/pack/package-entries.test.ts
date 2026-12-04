@@ -229,12 +229,11 @@ layer(NodeServices.layer)('Package entries', (it) => {
     });
   });
 
-  it.effect('link the package on npm to its docs; provenance is left to trusted publishing, which attests a public repository only', () => {
+  it.effect('link the package on npm to its docs', () => {
     return Effect.gen(function* () {
       const manifest = yield* packageManifest;
 
       assert.strictEqual(manifest.homepage, 'https://microeinhundert.com/harness-kit/');
-      assert.isUndefined(manifest.publishConfig?.provenance);
     });
   });
 

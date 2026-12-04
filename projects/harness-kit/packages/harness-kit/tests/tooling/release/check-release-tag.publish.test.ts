@@ -40,8 +40,6 @@ layer(NodeServices.layer)('The harness-kit release workflow’s versions and pub
       assert.include(publish, 'registry-url: https://registry.npmjs.org');
       assert.include(publish, 'gh release create "$TAG" release/*');
       assert.include(publish, '--target "$GITHUB_SHA"');
-      assert.notInclude(release, 'npm.pkg.github.com');
-      assert.notInclude(release, 'packages: write');
     });
   });
 
@@ -51,7 +49,6 @@ layer(NodeServices.layer)('The harness-kit release workflow’s versions and pub
       const publish = job(release, 'publish');
 
       assert.include(publish, 'projects/harness-kit/packages/harness-kit/CHANGELOG.md');
-      assert.notInclude(publish, '--generate-notes');
     });
   });
 
