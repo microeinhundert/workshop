@@ -57,8 +57,8 @@ const installContext = Effect.fnUntraced(function* (root: string) {
 /**
  * The contexts for the checkout at `root`: the warning when a worktree is not based on the main checkout's HEAD, the
  * one when the disk is nearly full, and the one when its `node_modules` is half installed. Any of them, or none (an
- * empty array). It runs git, `df` and `du`, so the rule
- * loads it only when a check runs (`worktree-health-rule.ts`).
+ * empty array). It runs git, `df` and `du` and reads the lockfile, so the rule loads it only when a check runs
+ * (`worktree-health-rule.ts`).
  */
 export const worktreeContexts = Effect.fn('worktreeContexts')(function* (root: string, settings: WorktreeHealthSettings) {
   const base = yield* checkoutBase(root);

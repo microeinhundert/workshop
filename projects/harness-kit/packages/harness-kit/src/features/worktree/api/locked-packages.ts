@@ -91,20 +91,13 @@ const withoutManifest = Effect.fnUntraced(function* (root: string, lockedPaths: 
 });
 
 /**
- * The locked packages of the checkout at `root` whose `package.json` its `node_modules` lacks, which is what an install
- * killed half-way leaves (a package without its manifest), with how many packages the lockfile asks for. A package
- * the lockfile marks optional is not asked for, since an install leaves out those of another platform. None when the
- * checkout has no lockfile or no `node_modules` (nothing installed yet is no half install), or the lockfile cannot be
- * read.
+ * The locked packages of the checkout installed at `root`, with the packages its `node_modules` lacks.
  */
-export const missingPackages = Effect.fn('missingPackages')(function* (root: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const installed = yield* fileSystem.exists(path.join(root, 'node_modules'));
+const lockedAndMissing = Effect.fnUntraced(function* (root: string) {
   const text = yield* lockfileText(root);
   const locked = Option.flatMap(text, lockedPackages);
 
-  if (!installed || Option.isNone(locked)) {
+  if (Option.isNone(locked)) {
     return Option.none<MissingPackages>();
   }
 
@@ -122,4 +115,28 @@ export const missingPackages = Effect.fn('missingPackages')(function* (root: str
     locked: required.length,
     missing,
   });
+});
+
+/**
+ * The locked packages of the checkout at `root` whose `package.json` its `node_modules` lacks, which is what an install
+ * killed half-way leaves (a package without its manifest), with how many packages the lockfile asks for. A package
+ * the lockfile marks optional is not asked for, since an install leaves out those of another platform. None when the
+ * checkout has no `node_modules` (nothing installed yet is no half install, and the lockfile is then not read), no
+ * lockfile, or when the lockfile or a package folder cannot be read, so that a check that cannot finish leaves the
+ * other worktree checks their say.
+ */
+export const missingPackages = Effect.fn('missingPackages')(function* (root: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const installed = yield* fileSystem.exists(path.join(root, 'node_modules'));
+
+  if (!installed) {
+    return Option.none<MissingPackages>();
+  }
+
+  return yield* lockedAndMissing(root).pipe(
+    Effect.catchTag('PlatformError', () => {
+      return Effect.succeedNone;
+    }),
+  );
 });

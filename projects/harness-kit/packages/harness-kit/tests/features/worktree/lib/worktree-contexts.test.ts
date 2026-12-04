@@ -53,7 +53,7 @@ layer(SESSION_STATE_LAYER)('WORKTREE_HEALTH_CONSTRUCTOR on a half-installed node
     });
   });
 
-  it.effect('adds nothing for a complete install, a checkout not installed yet, or one without a lockfile', () => {
+  it.effect('adds nothing for a complete install, a checkout not installed yet, one without a lockfile, or one whose lockfile cannot be read, rather than dropping the other checks', () => {
     return Effect.gen(function* () {
       const lock = {
         lockfileVersion: 3,
@@ -80,8 +80,15 @@ layer(SESSION_STATE_LAYER)('WORKTREE_HEALTH_CONSTRUCTOR on a half-installed node
         },
       });
 
+      const unreadable = yield* temporaryDirectory({
+        'node_modules/present/package.json': {
+          name: 'present',
+        },
+        'package-lock.json/not-a-file.json': {},
+      });
+
       const contexts = yield* Effect.forEach(
-        [complete, fresh, unlocked],
+        [complete, fresh, unlocked, unreadable],
         (root) => {
           return startIn(root);
         },
@@ -90,7 +97,7 @@ layer(SESSION_STATE_LAYER)('WORKTREE_HEALTH_CONSTRUCTOR on a half-installed node
         },
       );
 
-      assert.deepStrictEqual(contexts, ['', '', '']);
+      assert.deepStrictEqual(contexts, ['', '', '', '']);
     });
   });
 });

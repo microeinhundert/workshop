@@ -200,7 +200,7 @@ export const lowDiskContext = (root: string, free: ByteSize.ByteSize, { modules,
  * The session context when the worktree checks could not finish.
  */
 export const uncheckedWorktreeContext = (root: string, reason: string) => {
-  return `Could not check the base commit and the free disk space of ${root} (${reason}). If it is a git worktree, compare its HEAD with the main checkout's, and check \`df -h\`, before installing dependencies in it.`;
+  return `Could not check the base commit, the free disk space and the install of ${root} (${reason}). If it is a git worktree, compare its HEAD with the main checkout's, and check \`df -h\`, before installing dependencies in it.`;
 };
 
 /**

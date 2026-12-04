@@ -213,7 +213,7 @@ layer(SESSION_STATE_LAYER)('WORKTREE_HEALTH_CONSTRUCTOR', (it) => {
 
       const context = yield* startIn(root, ALWAYS_LOW).pipe(Effect.provideService(FileSystem.FileSystem, dyingFileSystem('readDirectory', 'the folder crashed')));
 
-      assert.include(context, `Could not check the base commit and the free disk space of ${root}`);
+      assert.include(context, `Could not check the base commit, the free disk space and the install of ${root}`);
       assert.include(context, 'the check crashed');
       assert.include(context, 'the folder crashed');
     });
@@ -228,7 +228,7 @@ layer(SESSION_STATE_LAYER)('WORKTREE_HEALTH_CONSTRUCTOR', (it) => {
       yield* TestClock.adjust(Duration.seconds(6));
       const context = yield* Fiber.join(session);
 
-      assert.include(context, `Could not check the base commit and the free disk space of ${root}`);
+      assert.include(context, `Could not check the base commit, the free disk space and the install of ${root}`);
       assert.include(context, 'the check took longer than 6s');
     });
   });
@@ -258,7 +258,7 @@ layer(SESSION_STATE_LAYER)('WORKTREE_HEALTH_CONSTRUCTOR', (it) => {
 
       const context = yield* startIn(root, NO_LIMIT).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, signalledSpawner));
 
-      assert.include(context, `Could not check the base commit and the free disk space of ${root}`);
+      assert.include(context, `Could not check the base commit, the free disk space and the install of ${root}`);
       assert.include(context, 'a command was stopped by SIGKILL');
     });
   });
