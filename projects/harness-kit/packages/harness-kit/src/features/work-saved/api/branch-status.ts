@@ -16,7 +16,7 @@ const NO_SUCH_REF = ChildProcessSpawner.ExitCode(1);
 /**
  * Whether one of the given entries of a git dir exists: an operation in progress.
  */
-const operationInProgress = Effect.fnUntraced(function* (gitDir: string, markers: readonly string[]) {
+export const operationInProgress = Effect.fnUntraced(function* (gitDir: string, markers: readonly string[]) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 

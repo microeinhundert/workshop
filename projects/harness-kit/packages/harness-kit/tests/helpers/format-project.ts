@@ -249,3 +249,38 @@ export const tidyProject = (deadlineMillis?: number) => {
     onPath: ['tidy'],
   });
 };
+
+/**
+ * The fields of a Bash call with the given command, from the given folder.
+ */
+const bashFields = (cwd: string, command: string) => {
+  return {
+    agentId: Option.none(),
+    agentType: Option.none(),
+    cwd,
+    sessionId: SessionIdSchema.make('session-1'),
+    toolInput: {
+      command: Option.some(command),
+      filePath: Option.none(),
+      notebookPath: Option.none(),
+      raw: {},
+    },
+    toolName: 'Bash',
+    toolResponse: Option.none(),
+    transcriptPath: '/work/transcript.jsonl',
+  };
+};
+
+/**
+ * A `PreToolUse` call of Bash with the given command, from the given folder.
+ */
+export const bashBefore = (cwd: string, command: string): HookInput => {
+  return HookInputSchema.cases.PreToolUse.make(bashFields(cwd, command));
+};
+
+/**
+ * The `PostToolUse` call that answers {@link bashBefore}.
+ */
+export const bashAfter = (cwd: string, command: string): HookInput => {
+  return HookInputSchema.cases.PostToolUse.make(bashFields(cwd, command));
+};
