@@ -2,6 +2,7 @@ import { Array, ByteSize, Duration, Function, Option, pipe, Predicate, Schema, S
 
 import { sessionStartDeadline } from '#src/features/session/model/session-start-deadline.ts';
 import type { CheckoutBase } from '#src/features/worktree/api/checkout-heads.ts';
+import type { MissingPackages } from '#src/features/worktree/api/locked-packages.ts';
 import type { InstalledModules } from '#src/features/worktree/api/worktree-disk.ts';
 
 /**
@@ -199,5 +200,24 @@ export const lowDiskContext = (root: string, free: ByteSize.ByteSize, { modules,
  * The session context when the worktree checks could not finish.
  */
 export const uncheckedWorktreeContext = (root: string, reason: string) => {
-  return `Could not check the base commit and the free disk space of ${root} (${reason}). If it is a git worktree, compare its HEAD with the main checkout's, and check \`df -h\`, before installing dependencies in it.`;
+  return `Could not check the base commit, the free disk space and the install of ${root} (${reason}). If it is a git worktree, compare its HEAD with the main checkout's, and check \`df -h\`, before installing dependencies in it.`;
+};
+
+/**
+ * How many missing packages the context names; the rest are counted.
+ */
+const LISTED_PACKAGES = 5;
+
+/**
+ * The session context when the `node_modules` of the checkout at `root` lacks packages its lockfile asks for: an
+ * install that was killed (out of memory, in a worktree agent) leaves packages without their `package.json` while its
+ * log looks finished, and a type check then passes against the half install while tests fail with
+ * `ERR_MODULE_NOT_FOUND`. It says to run the project's install (`install`) again.
+ */
+export const halfInstalledContext = (root: string, { locked, missing }: MissingPackages, install: string) => {
+  const listed = Array.take(missing, LISTED_PACKAGES);
+  const others = missing.length - listed.length;
+  const more = others > 0 ? `, and ${others} more` : '';
+
+  return `${root}/node_modules is half installed: ${missing.length} of the ${locked} packages its lockfile asks for lack their package.json (${Array.join(listed, ', ')}${more}), which an install killed half-way leaves (out of memory, in a worktree), though its log may look finished; run \`${install}\` again before typechecking or testing, since both can pass or fail misleadingly against it.`;
 };

@@ -8,6 +8,7 @@ import { repositoryPath } from '#tests/helpers/repository-files.ts';
 import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
 import { blockText } from '#tests/helpers/stop-answers.ts';
 import { checkAnswer, touchedClone } from '#tests/helpers/stop-command-world.ts';
+import { uncoveredSurfaceMessage } from '#tests/helpers/surface-message.ts';
 
 /**
  * The package's folder, two folders above this file's folder.
@@ -267,7 +268,9 @@ layer(SESSION_STATE_LAYER)("The repository's reminder to update harness-kit's do
       const covered = matchesAnyGlob(whenChanged);
 
       assert.isAbove(surface.length, 40);
-      assert.deepStrictEqual(Array.filter(surface, Predicate.not(covered)), []);
+      const missing = Array.filter(surface, Predicate.not(covered));
+
+      assert.deepStrictEqual(missing, [], uncoveredSurfaceMessage(missing));
       assert.deepStrictEqual(Array.filter(INTERNAL_FILES, covered), []);
     });
   });

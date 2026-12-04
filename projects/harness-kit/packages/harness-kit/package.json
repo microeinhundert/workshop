@@ -79,6 +79,8 @@
     "fmt:check": "vp fmt --check",
     "lint": "house-lint",
     "measure:instructions": "node tooling/instruction-count/measure-hook-instructions.ts",
+    "pretest": "node tooling/pack/build-if-stale.ts",
+    "pretest:coverage": "node tooling/pack/build-if-stale.ts",
     "release:check-tag": "node tooling/release/check-release-tag.ts",
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",

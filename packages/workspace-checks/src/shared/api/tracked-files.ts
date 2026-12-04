@@ -28,12 +28,11 @@ const REDIRECTING_GIT = {
 const NUL = '\u0000';
 
 /**
- * The paths, relative to the root, of every regular file git tracks in the repository, working-tree additions that are
- * staged included.
+ * The standard output of `git <args>` run in the root, failing with `TrackedFilesUnlisted` when git exits non-zero.
  */
-export const trackedFilePaths = Effect.fn('trackedFilePaths')(function* (root: string) {
+const gitListing = Effect.fn('gitListing')(function* (root: string, args: readonly string[]) {
   const listing = yield* runProcess(
-    ChildProcess.make('git', ['ls-files', '--stage', '-z'], {
+    ChildProcess.make('git', args, {
       cwd: root,
       env: REDIRECTING_GIT,
       extendEnv: true,
@@ -45,12 +44,32 @@ export const trackedFilePaths = Effect.fn('trackedFilePaths')(function* (root: s
   if (listing.exitCode !== 0) {
     return yield* TrackedFilesUnlisted.make({
       exitCode: listing.exitCode,
-      message: `git ls-files exited with ${listing.exitCode} in ${root}`,
+      message: `git ${Array.join(args, ' ')} exited with ${listing.exitCode} in ${root}`,
       stderr: listing.stderr,
     });
   }
 
-  return trackedPaths(listing.stdout);
+  return listing.stdout;
+});
+
+/**
+ * The paths, relative to the root, of every regular file git tracks in the repository, working-tree additions that are
+ * staged included.
+ */
+export const trackedFilePaths = Effect.fn('trackedFilePaths')(function* (root: string) {
+  const stdout = yield* gitListing(root, ['ls-files', '--stage', '-z']);
+
+  return trackedPaths(stdout);
+});
+
+/**
+ * The paths, relative to the root, of every file on disk that git neither tracks nor ignores: the files a change adds
+ * before `git add`.
+ */
+export const untrackedFilePaths = Effect.fn('untrackedFilePaths')(function* (root: string) {
+  const stdout = yield* gitListing(root, ['ls-files', '--others', '--exclude-standard', '-z']);
+
+  return Array.filter(String.split(stdout, NUL), String.isNonEmpty);
 });
 
 /**

@@ -17,7 +17,7 @@ const worktreeChecks = loadChunk(() => {
 /**
  * The worktree-health Policy's rule for the given options and entry id: at a session start, and at the first tool call
  * from a linked worktree (`worktreeFirstCallRule`), checks that the worktree is based on the main checkout's HEAD and
- * that its disk has room for an install, with a context for each problem.
+ * that its disk has room for an install and its `node_modules` is not half installed, with a context for each problem.
  */
 export const worktreeHealthRule = (options: WorktreeHealthOptions, id: PolicyId): RuleRun => {
   const settings = worktreeHealthSettings(options);

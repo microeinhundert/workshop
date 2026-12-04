@@ -6,7 +6,7 @@ import { Array, Duration, Effect, FileSystem, Function, Option, Path } from 'eff
 import { ChildProcess } from 'effect/process';
 
 import { type HookEvent, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
-import { hookCommand, PROJECT_TARGET } from '#src/features/settings/model/hook-settings.ts';
+import { hookCommand, pluginTarget, PROJECT_TARGET } from '#src/features/settings/model/hook-settings.ts';
 import { hookPayload, hookPayloadOf, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { freshBundledBin } from '#tests/helpers/bundled-bin.ts';
 import { bashIn } from '#tests/helpers/command-guards.ts';
@@ -165,6 +165,33 @@ layer(NodeServices.layer)('Hook settings in a shell', (it) => {
           others.length + 1,
         ),
       );
+    });
+  });
+
+  it.effect("a plugin whose bin is not built lets through only the install aimed at the plugin's folder, and names it", () => {
+    return Effect.gen(function* () {
+      const plugin = yield* temporaryDirectory({
+        'harness.config.ts': NO_PUSH_CONFIG,
+      });
+
+      const runs = yield* Effect.forEach(
+        ['git status', 'npm ci', `npm ci --prefix ${plugin}`, `npm ci --prefix=${plugin}`],
+        (command) => {
+          return runCommand(plugin, hookPayloadOf(preToolUse(command)), `CLAUDE_PLUGIN_ROOT="${plugin}"; export CLAUDE_PLUGIN_ROOT; ${hookCommand(pluginTarget('harness.config.ts'), 'PreToolUse')}`);
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      assert.deepStrictEqual(
+        Array.map(runs, (run) => {
+          return run.exitCode;
+        }),
+        [2, 2, 0, 0],
+      );
+
+      assert.strictEqual(runs[0]?.stderr, `harness-kit is not built, so its guards cannot judge this call, which is blocked: run npm ci --prefix ${plugin} alone, with no cd, &&, pipe or redirection; the Read, Grep and Glob tools still work.\n`);
     });
   });
 

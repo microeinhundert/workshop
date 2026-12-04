@@ -10,6 +10,11 @@ import { brokenLinkViolations } from '#src/features/structure/lib/markdown-links
 const PATHS = ['README.md', 'docs/guide.md', 'docs/img/logo.png', 'packages/kit/README.md', 'packages/kit/src/kit.ts'];
 
 /**
+ * The paths of the fixture repository that exist on disk without being tracked yet.
+ */
+const UNTRACKED = ['docs/new.md', 'docs/drafts/a.md'];
+
+/**
  * The subjects of the violations found in one Markdown file.
  */
 const subjectsIn = (text: string, path = 'docs/guide.md', vendored: readonly string[] = []): readonly string[] => {
@@ -21,6 +26,7 @@ const subjectsIn = (text: string, path = 'docs/guide.md', vendored: readonly str
       },
     ],
     paths: PATHS,
+    untracked: UNTRACKED,
     vendored,
   });
 
@@ -34,6 +40,7 @@ describe('broken Markdown links', () => {
     const violations = brokenLinkViolations({
       files: [{ path: 'docs/guide.md', text: 'Fine: [a](../README.md)\n\nBroken: [b](missing.md)' }],
       paths: PATHS,
+      untracked: [],
       vendored: [],
     });
 
@@ -84,6 +91,7 @@ describe('broken Markdown links', () => {
     const violations = brokenLinkViolations({
       files: [{ path: 'docs/guide.md', text: '[a](x.md)\n[b](x.md)\n[c](y.md)' }],
       paths: PATHS,
+      untracked: [],
       vendored: [],
     });
 
@@ -99,5 +107,27 @@ describe('broken Markdown links', () => {
     assert.deepStrictEqual(subjectsIn('[a](missing.md)', 'docs/notes.txt'), []);
     assert.deepStrictEqual(subjectsIn('[a](missing.md)', '.agents/skills/grill-me/SKILL.md', ['.agents/skills/grill-me/']), []);
     assert.deepStrictEqual(subjectsIn('[a](missing.md)', '.agents/skills/effect/SKILL.md', ['.agents/skills/grill-me/']), ['.agents/skills/effect/SKILL.md links missing.md']);
+  });
+
+  it('says a link to a file that exists on disk but is not tracked needs `git add`, and a folder holding one too', () => {
+    const violations = brokenLinkViolations({
+      files: [{ path: 'docs/guide.md', text: '[a](new.md)\n[b](drafts/)' }],
+      paths: PATHS,
+      untracked: UNTRACKED,
+      vendored: [],
+    });
+
+    assert.deepStrictEqual(violations, [
+      {
+        check: 'broken-link',
+        message: 'docs/guide.md:1 links to new.md, which exists (docs/new.md) but is not tracked by git: add it with `git add`',
+        subject: 'docs/guide.md links new.md',
+      },
+      {
+        check: 'broken-link',
+        message: 'docs/guide.md:2 links to drafts/, which exists (docs/drafts) but is not tracked by git: add it with `git add`',
+        subject: 'docs/guide.md links drafts/',
+      },
+    ]);
   });
 });

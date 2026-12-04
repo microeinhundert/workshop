@@ -75,12 +75,14 @@ export interface HookBin {
  * the kit's bundled bin (`bin`: as the project's package manager lays out the installed package, or as the
  * configuration's `hookBin` names it), the configuration to pass with `--config`, relative to that folder, when the hook
  * cannot find it on its own, and the project's install command, which a hook names when the kit is not built
- * (`install`).
+ * (`install`), with the folder it installs when that is not the folder the session works in (`installFolder`: a
+ * plugin's, where a plugin's kit is installed).
  */
 export interface HookTarget {
   readonly bin: HookBin;
   readonly config: Option.Option<string>;
   readonly install: string;
+  readonly installFolder: Option.Option<string>;
   readonly root: string;
   readonly runtime: string;
 }
@@ -121,6 +123,7 @@ export const PROJECT_TARGET: HookTarget = {
   bin: DEFAULT_BIN,
   config: Option.none(),
   install: DEFAULT_INSTALL,
+  installFolder: Option.none(),
   root: '$CLAUDE_PROJECT_DIR',
   runtime: DEFAULT_RUNTIME,
 };
@@ -134,6 +137,7 @@ export const pluginTarget = (config: string): HookTarget => {
     bin: DEFAULT_BIN,
     config: Option.some(config),
     install: DEFAULT_INSTALL,
+    installFolder: Option.some(`\${CLAUDE_PLUGIN_ROOT}`),
     root: `\${CLAUDE_PLUGIN_ROOT}`,
     runtime: DEFAULT_RUNTIME,
   };
@@ -197,6 +201,7 @@ export const hookCommand = (target: HookTarget, event: HookEvent, unguarded: rea
   return `${runtimeTest}[ -f ${bin} ] || ${missingBinStep(event, {
     folder: kitFolder(target.bin),
     install: target.install,
+    installFolder: target.installFolder,
     runtime,
     unguarded,
   })}; ${runtime} ${pipe(HOOK_NODE_OPTIONS, Array.join(' '))} ${bin} hook ${event}${config} || exit 2`;

@@ -169,12 +169,40 @@ const RESTORE_ONLY_PROGRAM = Array.join(
 );
 
 /**
- * What the step for a missing bin needs beside the event: the project's install command, the kit's folder and the
- * tools only fail-open Policies run for.
+ * The program of {@link RESTORE_ONLY_PROGRAM} for a plugin, whose kit is installed in the plugin's folder while the
+ * session works in another project: given that folder as a sixth argument after the same five, it lets through, beside
+ * the calls of the `unguarded` tools, only the install aimed at it (`npm ci --prefix <folder>`, or `--prefix=<folder>`),
+ * which it names when it blocks a call, and no build, since the kit's folder is relative to the plugin's.
+ */
+const PLUGIN_RESTORE_ONLY_PROGRAM = Array.join(
+  [
+    'let input="";',
+    'process.stdin.setEncoding("utf8").on("data",(chunk)=>{input+=chunk;}).on("end",()=>{',
+    'const [install,,,,unguarded="",dir=""]=process.argv.slice(1);',
+    'let command="";',
+    'let tool="";',
+    'try{const call=JSON.parse(input);tool=String(call.tool_name);if(tool==="Bash"){command=String(call.tool_input.command);}}catch{}',
+    'if(tool!==""&&unguarded.split(",").includes(tool)){process.exit(0);}',
+    'const plain=!/[^A-Za-z0-9 ._/@=-]/.test(command);',
+    'const words=command.split(" ").filter((word)=>word!=="");',
+    'const local=install+" --prefix "+dir;',
+    'if(plain&&dir!==""&&[local,install+" --prefix="+dir].includes(words.join(" "))){process.exit(0);}',
+    `process.stderr.write("${NOT_BUILT}, so its guards cannot judge this call, which is blocked: run "+local+" alone, with no cd, &&, pipe or redirection; the Read, Grep and Glob tools still work.\\n");`,
+    'process.exit(2);',
+    '});',
+  ],
+  '',
+);
+
+/**
+ * What the step for a missing bin needs beside the event: the project's install command, the folder it installs, when
+ * not the one the session works in (`installFolder`, a plugin's), the kit's folder and the tools only fail-open
+ * Policies run for.
  */
 export interface MissingBinGuard {
   readonly folder: string;
   readonly install: string;
+  readonly installFolder: Option.Option<string>;
   readonly runtime: string;
   readonly unguarded: readonly string[];
 }
@@ -199,15 +227,25 @@ export const missingRuntimeStep = (event: HookEvent, { install, runtime }: Pick<
  * on, since nothing is guarded there. `PreToolUse` fails closed instead, so a deleted or unbuilt bin does not switch
  * the guards off: it blocks every call but the install and the build that restore the bin
  * ({@link RESTORE_ONLY_PROGRAM}), which a fresh checkout needs to run, and the calls of the `unguarded` tools, which
- * only fail-open Policies run for, and fails closed (`|| exit 2`) when Node cannot start either.
+ * only fail-open Policies run for, and fails closed (`|| exit 2`) when Node cannot start either. Given an install folder
+ * (a plugin's), it runs {@link PLUGIN_RESTORE_ONLY_PROGRAM} instead, which lets through only the install aimed at it.
  */
-export const missingBinStep = (event: HookEvent, { folder, install, runtime, unguarded }: MissingBinGuard) => {
+export const missingBinStep = (event: HookEvent, { folder, install, installFolder, runtime, unguarded }: MissingBinGuard) => {
   if (event !== 'PreToolUse') {
     return `{ echo "${notBuiltNote(install)}"; exit 0; }`;
   }
 
   const manager = pipe(install, String.split(' '), Array.headNonEmpty);
-  const tools = Array.isReadonlyArrayNonEmpty(unguarded) ? ` "${Array.join(unguarded, ',')}"` : '';
+  const tools = ` "${Array.join(unguarded, ',')}"`;
 
-  return `{ ${runtime} -e '${RESTORE_ONLY_PROGRAM}' "${install}" "${manager}" "${KIT_NAME}" "${folder}"${tools} || exit 2; exit 0; }`;
+  return Option.match(installFolder, {
+    onNone: () => {
+      const projectTools = Array.isReadonlyArrayNonEmpty(unguarded) ? tools : '';
+
+      return `{ ${runtime} -e '${RESTORE_ONLY_PROGRAM}' "${install}" "${manager}" "${KIT_NAME}" "${folder}"${projectTools} || exit 2; exit 0; }`;
+    },
+    onSome: (dir) => {
+      return `{ ${runtime} -e '${PLUGIN_RESTORE_ONLY_PROGRAM}' "${install}" "${manager}" "${KIT_NAME}" "${folder}"${tools} "${dir}" || exit 2; exit 0; }`;
+    },
+  });
 };

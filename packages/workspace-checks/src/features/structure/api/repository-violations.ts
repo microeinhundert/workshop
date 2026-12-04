@@ -10,8 +10,9 @@ import { dependencyViolations } from '#src/features/structure/lib/workspace-depe
 import { locationViolations } from '#src/features/structure/lib/workspace-locations.ts';
 import { NameListsSchema } from '#src/features/structure/model/name-lists.ts';
 import { PROJECTS_FOLDER } from '#src/features/structure/model/project-folder.ts';
-import { trackedFilePaths, trackedFiles } from '#src/shared/api/tracked-files.ts';
+import { trackedFilePaths, trackedFiles, untrackedFilePaths } from '#src/shared/api/tracked-files.ts';
 import { workspaces } from '#src/shared/api/workspaces.ts';
+import type { TrackedFile } from '#src/shared/model/tracked-file.ts';
 
 /**
  * The folder of this package's data files, which the checks read and never check: they name the projects, the retired
@@ -184,6 +185,21 @@ const checkedFiles = Effect.fn('checkedFiles')(function* (root: string, paths: r
 });
 
 /**
+ * What the broken-link check reads: the checked files, the tracked and the untracked paths, and the vendored skills.
+ */
+const linksScope = Effect.fn('linksScope')(function* (root: string, files: readonly TrackedFile[], paths: readonly string[]) {
+  const untracked = yield* untrackedFilePaths(root);
+  const vendored = yield* vendoredFolders(root);
+
+  return {
+    files,
+    paths,
+    untracked,
+    vendored,
+  };
+});
+
+/**
  * Every violation of the repository below the root: the workspaces' locations, names and dependencies, the projects'
  * names outside their folders, the retired names, the repository's name, the projects' own files and the broken relative links of the Markdown files. This package's
  * data files are left out of the text checks.
@@ -195,7 +211,7 @@ export const repositoryViolations = Effect.fn('repositoryViolations')(function* 
   const paths = yield* trackedFilePaths(root);
   const files = yield* checkedFiles(root, paths);
   const map = yield* glossaryMap(root);
-  const vendored = yield* vendoredFolders(root);
+  const links = yield* linksScope(root, files, paths);
 
   return [
     ...locationViolations(packages, projectNames),
@@ -206,11 +222,7 @@ export const repositoryViolations = Effect.fn('repositoryViolations')(function* 
       projects: projectNames,
     }),
     ...nameViolations(files, lists),
-    ...brokenLinkViolations({
-      files,
-      paths,
-      vendored,
-    }),
+    ...brokenLinkViolations(links),
     ...projectFileViolations({
       glossaryMap: map,
       paths,

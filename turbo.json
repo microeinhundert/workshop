@@ -3,6 +3,7 @@
   "agentGuidance": true,
   "ui": "tui",
   "noUpdateNotifier": true,
+  "concurrency": "100%",
   "envMode": "strict",
   "cacheMaxAge": "14d",
   "cacheMaxSize": "2GB",
