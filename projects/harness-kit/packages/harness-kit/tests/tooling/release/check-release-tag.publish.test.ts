@@ -55,16 +55,28 @@ layer(NodeServices.layer)('The harness-kit release workflow’s versions and pub
     });
   });
 
-  it.effect('publishes by trusted publishing, with the NPM_TOKEN secret only as the fallback of the first publish, on an npm that can', () => {
+  it.effect('stages the version for a maintainer to approve with 2FA instead of publishing it, with a trusted publisher or the NPM_TOKEN secret, on an npm that can stage', () => {
     return Effect.gen(function* () {
       const release = yield* workflowText('harness-kit-release.yml');
       const publish = job(release, 'publish');
 
       assert.include(publish, 'id-token: write');
       assert.match(publish, /NODE_AUTH_TOKEN: \$\{\{ secrets\.NPM_TOKEN \}\}/u);
-      assert.include(publish, 'Require an npm that publishes by trusted publishing');
-      assert.include(publish, '11.5.1');
+      assert.include(publish, 'npm stage publish "./release/$TARBALL"');
+      assert.notMatch(publish, /^\s*npm publish /mu);
+      assert.include(publish, 'Require an npm that can stage');
+      assert.include(publish, 'required=11.15.0');
       assert.notInclude(job(release, 'package'), 'id-token');
+    });
+  });
+
+  it.effect('says in the run summary which staged version waits for approval, and how to approve it', () => {
+    return Effect.gen(function* () {
+      const release = yield* workflowText('harness-kit-release.yml');
+      const publish = job(release, 'publish');
+
+      assert.include(publish, '$GITHUB_STEP_SUMMARY');
+      assert.include(publish, 'npm stage approve');
     });
   });
 
@@ -96,7 +108,7 @@ layer(NodeServices.layer)('The harness-kit release workflow’s versions and pub
         Array.map((line) => {
           return pipe(
             line,
-            String.match(/npm publish (?:--dry-run )?"(?<tarball>[^"]+)"/u),
+            String.match(/npm (?:stage )?publish (?:--dry-run )?"(?<tarball>[^"]+)"/u),
             Option.flatMapNullishOr((match) => {
               return match.groups?.tarball;
             }),
