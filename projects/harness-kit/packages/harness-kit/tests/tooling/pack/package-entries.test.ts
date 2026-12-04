@@ -52,6 +52,7 @@ const PackageManifestSchema = Schema.Struct({
   repository: Schema.optionalKey(
     Schema.Struct({
       directory: Schema.String,
+      type: Schema.optionalKey(Schema.String),
       url: Schema.String,
     }),
   ),
@@ -234,6 +235,18 @@ layer(NodeServices.layer)('Package entries', (it) => {
       const manifest = yield* packageManifest;
 
       assert.strictEqual(manifest.homepage, 'https://microeinhundert.com/harness-kit/');
+    });
+  });
+
+  it.effect('name the repository and directory it is published from, which trusted publishing requires and provenance names', () => {
+    return Effect.gen(function* () {
+      const manifest = yield* packageManifest;
+
+      assert.deepStrictEqual(manifest.repository, {
+        directory: 'projects/harness-kit/packages/harness-kit',
+        type: 'git',
+        url: 'git+https://github.com/microeinhundert/workshop.git',
+      });
     });
   });
 
