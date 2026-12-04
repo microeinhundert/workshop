@@ -1,5 +1,5 @@
 ---
-'@microeinhundert/harness-kit': minor
+'@microeinhundert/harness-kit': patch
 ---
 
-Breaking for `@microeinhundert/harness-kit/effect/platform-node`: it now exports only `@effect/platform-node`'s local-process modules (`NodeServices`, `NodeRuntime`, `NodeFileSystem`, `NodePath`, `NodeChildProcessSpawner`, `NodeStdio`, `NodeTerminal`, `NodeSink`, `NodeStream` and `NodeCrypto`). Its HTTP, socket, WebSocket, worker, cluster and Redis modules are gone, and with them the bundled `undici`, `ws` and Redis client, which made up about 1.5 MB of the package; a custom Policy that calls a web service uses `FetchHttpClient` from `@microeinhundert/harness-kit/effect`.
+`@microeinhundert/harness-kit/effect/platform-node` now exports only `@effect/platform-node`'s local-process modules (`NodeServices`, `NodeRuntime`, `NodeFileSystem`, `NodePath`, `NodeChildProcessSpawner`, `NodeStdio`, `NodeTerminal`, `NodeSink`, `NodeStream` and `NodeCrypto`), so the package no longer bundles `undici`, `ws` and the Redis client, about 1.5 MB no hook or configuration used.
