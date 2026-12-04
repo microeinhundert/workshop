@@ -43,7 +43,7 @@ export const RuleSourceSchema = Schema.Struct({
 export type RuleSource = typeof RuleSourceSchema.Type;
 
 /**
- * The folder Claude Code reads rules from, below which every target must lie: the sync empties its target, so it may
+ * The folder Claude Code reads rules from, below which every target must lie: the first sync of an older kit's target empties it, so it may
  * never name a folder of the project's own.
  */
 const RULES_FOLDER = '.claude/rules/';
@@ -99,6 +99,16 @@ export type IgnoreMode = typeof IgnoreModeSchema.Type;
  * site's option tables render.
  */
 export const RulesOptionsSchema = Schema.Struct({
+  announceBudget: Schema.optionalKey(
+    Schema.Int.check(Schema.isGreaterThan(0)).annotate({
+      description: 'How many bytes of rule text `announceChanged` adds to the session at most; past it, the remaining file names are listed (8192 when absent).',
+    }),
+  ),
+  announceChanged: Schema.optionalKey(
+    Schema.Boolean.annotate({
+      description: 'Whether the text of each new or changed rule, not an unchanged one, is added to the session context, so a session that started before a rule changed works from the new text; `false` when absent.',
+    }),
+  ),
   deadlineMillis: Schema.optionalKey(
     Schema.Int.check(Schema.isGreaterThan(0)).annotate({
       description: 'How long the sync may take, in milliseconds, before it says why it could not finish (6000 when absent).',
@@ -114,7 +124,7 @@ export const RulesOptionsSchema = Schema.Struct({
   }),
   target: Schema.optionalKey(
     TargetSchema.annotate({
-      description: "The folder below `.claude/rules/`, relative to the session's folder, that the sync owns and refills at each start; `.claude/rules/harness` when absent.",
+      description: "The folder below `.claude/rules/`, relative to the session's folder, that the sync writes its rules into at each start, removing only the files it wrote before; `.claude/rules/harness` when absent.",
       examples: ['.claude/rules/harness'],
     }),
   ),
@@ -129,6 +139,8 @@ export type RulesOptions = typeof RulesOptionsSchema.Type;
  * The rules options with their defaults filled in, the sources in the order they are copied.
  */
 export interface RulesSettings {
+  readonly announceBudget: number;
+  readonly announceChanged: boolean;
   readonly deadline: Duration.Duration;
   readonly ignore: IgnoreMode;
   readonly sources: readonly RuleSource[];
@@ -139,6 +151,11 @@ export interface RulesSettings {
  * The target when the options name none.
  */
 const DEFAULT_TARGET = '.claude/rules/harness';
+
+/**
+ * The bytes of rule text announced at most when the options name no budget: 8 KiB.
+ */
+const DEFAULT_ANNOUNCE_BUDGET = 8192;
 
 /**
  * The rank of a scope in the copy order.
@@ -159,6 +176,8 @@ const BY_SCOPE: Order.Order<RuleSource> = Order.mapInput(Order.Number, (source: 
  */
 export const rulesSettings = (options: RulesOptions): RulesSettings => {
   return {
+    announceBudget: options.announceBudget ?? DEFAULT_ANNOUNCE_BUDGET,
+    announceChanged: options.announceChanged ?? false,
     deadline: sessionStartDeadline(Option.fromUndefinedOr(options.deadlineMillis)),
     ignore: options.ignore ?? 'info-exclude',
     sources: Array.sort(options.sources, BY_SCOPE),

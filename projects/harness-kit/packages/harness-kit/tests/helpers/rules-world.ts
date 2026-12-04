@@ -1,6 +1,6 @@
 import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
 import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Array, Effect, FileSystem, Function, Match, Order, Path, type Schema, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Match, Order, Path, pipe, type Schema, String } from 'effect';
 
 import type { RuleEntry } from '#src/features/config/model/policy-constructor.ts';
 import { makeProjectResolver } from '#src/features/project/lib/configured-resolver.ts';
@@ -61,8 +61,8 @@ export const rulesStart = Effect.fnUntraced(function* (options: Schema.Json, ses
 });
 
 /**
- * The files below a folder, each as `<path relative to it>: <its text, trimmed>`, by path; none when the folder does not
- * exist.
+ * The files below a folder, each as `<path relative to it>: <its text, trimmed>`, by path, without the manifests the
+ * rules Policy keeps beside the rules; none when the folder does not exist.
  */
 export const filesBelow = Effect.fnUntraced(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -79,7 +79,7 @@ export const filesBelow = Effect.fnUntraced(function* (folder: string) {
 
   const files = yield* Effect.filter(names, (name) => {
     return Effect.map(fileSystem.stat(path.join(folder, name)), (info) => {
-      return info.type === 'File';
+      return info.type === 'File' && !pipe(path.basename(name), String.startsWith('.harness-rules.'));
     });
   });
 

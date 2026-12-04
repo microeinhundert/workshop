@@ -42,7 +42,7 @@ layer(SESSION_STATE_LAYER)('The reference configuration keeps the session ready'
         });
 
         assert.strictEqual(start.exitCode, 0);
-        assert.sameMembers([...rules], ['commits.md', 'node', 'node/web.md']);
+        assert.sameMembers([...rules], ['.harness-rules.rules.json', 'commits.md', 'node', 'node/web.md']);
       });
     },
     GIT_SCENARIO_TIMEOUT,
