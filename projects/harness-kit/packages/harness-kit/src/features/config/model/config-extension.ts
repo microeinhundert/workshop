@@ -1,8 +1,9 @@
-import { Array, Duration, Function, Option, pipe, Predicate, Result } from 'effect';
+import { Array, Boolean, Duration, Function, Option, Order, pipe, Predicate, Result, String } from 'effect';
 
 import { type ConfigEntry, isPolicyEntry, type PolicyEntry } from '#src/features/config/model/harness-config.ts';
 import type { PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import type { FailMode, PolicyOverride } from '#src/features/hook/model/policy.ts';
+import { type KindFields, projectKindNames } from '#src/features/project/model/project-kinds.ts';
 import type { ScopeFields } from '#src/features/project/model/stacks.ts';
 
 /**
@@ -189,29 +190,73 @@ export const withDefaultEntries = (constructors: readonly PolicyConstructor[], e
 };
 
 /**
- * Whether an entry runs everywhere: it gives neither `stack` nor `whenFile`.
+ * Where an entry says it runs: its `stack`, `whenFile` and `projectKind`.
  */
-const unscoped = (fields: ScopeFields) => {
-  return Predicate.isUndefined(fields.stack ?? fields.whenFile);
+type PlaceFields = KindFields & ScopeFields;
+
+/**
+ * Whether an entry runs everywhere: it gives none of `stack`, `whenFile` and `projectKind`.
+ */
+const unscoped = (fields: PlaceFields) => {
+  return Predicate.isUndefined(fields.stack ?? fields.whenFile ?? fields.projectKind);
 };
+
+/**
+ * The kinds an entry names, sorted, so two entries naming the same kinds in another order are the same.
+ */
+const sortedKinds = (fields: KindFields) => {
+  return Option.map(projectKindNames(fields), Array.sort(Order.String));
+};
+
+/**
+ * Tells two entries' kinds apart, whichever order they name them in.
+ */
+const SAME_KINDS = Option.makeEquivalence(Array.makeEquivalence(String.Equivalence));
 
 /**
  * Whether two entries run in the same place.
  */
-const sameScope = (central: ScopeFields, local: ScopeFields) => {
-  return central.stack === local.stack && central.whenFile === local.whenFile;
+const sameScope = (central: PlaceFields, local: PlaceFields) => {
+  const sameFile = central.whenFile === local.whenFile;
+  const sameStack = central.stack === local.stack;
+
+  return Boolean.every([sameFile, sameStack, SAME_KINDS(sortedKinds(central), sortedKinds(local))]);
 };
 
 /**
- * Each way a local entry loosens where the extended configuration's entry runs: a `stack` or `whenFile` it adds or
- * changes runs the Policy in fewer places. Dropping the scope runs it everywhere, which tightens it.
+ * How a local entry's `whenFile` or `stack` names where it runs; none without either.
  */
-export const scopeLoosenings = (central: ScopeFields, local: ScopeFields) => {
+const markerPlace = (local: ScopeFields) => {
+  const file = Option.map(Option.fromUndefinedOr(local.whenFile), (name) => {
+    return `file ${name}`;
+  });
+
+  const stack = Option.map(Option.fromUndefinedOr(local.stack), (name) => {
+    return `stack ${name}`;
+  });
+
+  return Option.orElse(file, Function.constant(stack));
+};
+
+/**
+ * How a local entry's `projectKind` names where it runs; none without one.
+ */
+const kindPlace = (local: KindFields) => {
+  return Option.map(projectKindNames(local), (kinds) => {
+    return `project kind ${Array.join(kinds, ', ')}`;
+  });
+};
+
+/**
+ * Each way a local entry loosens where the extended configuration's entry runs: a `stack`, `whenFile` or `projectKind`
+ * it adds or changes runs the Policy in fewer places. Dropping the scope runs it everywhere, which tightens it.
+ */
+export const scopeLoosenings = (central: PlaceFields, local: PlaceFields) => {
   if (unscoped(local) || sameScope(central, local)) {
     return Array.empty<string>();
   }
 
-  const scope = Predicate.isUndefined(local.whenFile) ? `stack ${local.stack ?? ''}` : `file ${local.whenFile}`;
+  const places = [...Option.toArray(markerPlace(local)), ...Option.toArray(kindPlace(local))];
 
-  return [`narrows where it runs to ${scope}`];
+  return [`narrows where it runs to ${Array.join(places, ' and ')}`];
 };

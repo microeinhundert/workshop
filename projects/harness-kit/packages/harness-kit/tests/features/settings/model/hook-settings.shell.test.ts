@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { runProcess } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Array, Duration, Effect, Function, Option, Path } from 'effect';
+import { Array, Duration, Effect, FileSystem, Function, Option, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { type HookEvent, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
@@ -186,6 +186,53 @@ layer(NodeServices.layer)('Hook settings in a shell', (it) => {
         }),
         [0, 2, 2, 2],
       );
+    });
+  });
+
+  it.effect('a project whose configured runtime is missing refuses a tool call, names the runtime and the install command, and only notes it elsewhere', () => {
+    return Effect.gen(function* () {
+      const project = yield* temporaryDirectory({
+        'harness.config.ts': NO_PUSH_CONFIG,
+      });
+
+      const target = {
+        ...PROJECT_TARGET,
+        runtime: '$CLAUDE_PROJECT_DIR/missing/node',
+      };
+
+      const guard = yield* runCommand(project, hookPayloadOf(preToolUse('npm ci')), hookCommand(target, 'PreToolUse'));
+      const stop = yield* runCommand(project, hookPayload('Stop'), hookCommand(target, 'Stop'));
+
+      assert.strictEqual(guard.exitCode, 2);
+      assert.include(guard.stderr, `${project}/missing/node is missing`);
+      assert.include(guard.stderr, 'npm ci');
+      assert.strictEqual(stop.exitCode, 0);
+      assert.include(stop.stdout, `${project}/missing/node is missing`);
+    });
+  });
+
+  it.effect('a project whose bin is built runs it with the configured runtime', () => {
+    return Effect.gen(function* () {
+      yield* freshBundledBin;
+
+      const fileSystem = yield* FileSystem.FileSystem;
+
+      const project = yield* configProject({
+        'harness.config.ts': NO_PUSH_CONFIG,
+        'node-wrapper': '#!/bin/sh\nexec node "$@"\n',
+      });
+
+      yield* fileSystem.chmod(`${project}/node-wrapper`, 0o755);
+
+      const target = {
+        ...PROJECT_TARGET,
+        runtime: '$CLAUDE_PROJECT_DIR/node-wrapper',
+      };
+
+      const run = yield* runCommand(project, hookPayloadOf(preToolUse('git push')), hookCommand(target, 'PreToolUse'));
+
+      assert.strictEqual(run.exitCode, 2);
+      assert.include(run.stderr, 'Pushing is not allowed here.');
     });
   });
 

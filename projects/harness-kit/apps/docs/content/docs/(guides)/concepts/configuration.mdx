@@ -28,6 +28,7 @@ An entry is a plain object that names a built-in Policy:
 | `timeoutMillis` | no       | Its timeout in milliseconds, replacing the default.                                                   |
 | `stack`         | no       | Run only where the folder belongs to this stack, and work in that folder.                             |
 | `whenFile`      | no       | Run only below a folder that holds this file, and work in that folder.                                |
+| `projectKind`   | no       | Run only in a repository whose project is of this kind (or one of a list), and work in its root.      |
 | `override`      | no       | Let a person loosen this one Policy ([overrides](#overrides-a-person-loosens-one-policy-on-purpose)). |
 
 A configuration may use one built-in Policy in several entries, each with its own id and options, such as two `command-policy` tables for two tools.
@@ -92,6 +93,7 @@ An extending configuration may not add an override; only the configuration that 
 | `packageManager` | The project's package manager, when detecting it is not wanted.                             |
 | `tracker`        | Settings of `harness-kit tracker`: the title rule and the duplicate window.                 |
 | `hookBin`        | Where the hook entries find the kit, when it is not in the project's own `node_modules`.    |
+| `hookRuntime`    | The Node program the hook entries run, an absolute path or one that starts with a variable. |
 
 The [configuration reference](/docs/reference/configuration) lists each with its schema.
 

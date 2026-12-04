@@ -208,6 +208,7 @@ export const activeConfig = Effect.fn('activeConfig')(function* (configFile: str
   return {
     adapters: loaded.adapters,
     hookBin: loaded.hookBin,
+    hookRuntime: loaded.hookRuntime,
     packageManager: loaded.packageManager,
     policies: [...loaded.policies, touchPolicy],
     tracker: loaded.tracker,

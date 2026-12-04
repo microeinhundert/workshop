@@ -3,7 +3,7 @@ import { Array, Duration, Function, Number, Option, Order, pipe, Predicate, Reco
 
 import { type HookEvent, HookEventSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Policy } from '#src/features/hook/model/policy.ts';
-import { missingBinStep, NOT_BUILT } from '#src/features/settings/model/missing-bin.ts';
+import { missingBinStep, missingRuntimeStep, NOT_BUILT } from '#src/features/settings/model/missing-bin.ts';
 import { unguardedTools } from '#src/features/settings/model/unguarded-tools.ts';
 
 /**
@@ -81,7 +81,14 @@ export interface HookTarget {
   readonly config: Option.Option<string>;
   readonly install: string;
   readonly root: string;
+  readonly runtime: string;
 }
+
+/**
+ * The Node program the hook entries run when the configuration's `hookRuntime` names none: `node` from the `PATH`,
+ * written bare and without a test that it exists.
+ */
+export const DEFAULT_RUNTIME = 'node';
 
 /**
  * The install command a hook names when nothing tells the project's own: npm's.
@@ -114,6 +121,7 @@ export const PROJECT_TARGET: HookTarget = {
   config: Option.none(),
   install: DEFAULT_INSTALL,
   root: '$CLAUDE_PROJECT_DIR',
+  runtime: DEFAULT_RUNTIME,
 };
 
 /**
@@ -126,6 +134,7 @@ export const pluginTarget = (config: string): HookTarget => {
     config: Option.some(config),
     install: DEFAULT_INSTALL,
     root: `\${CLAUDE_PLUGIN_ROOT}`,
+    runtime: DEFAULT_RUNTIME,
   };
 };
 
@@ -174,12 +183,22 @@ export const hookCommand = (target: HookTarget, event: HookEvent, unguarded: rea
   });
 
   const bin = target.bin.absolute ? `"${target.bin.path}"` : `"${target.root}/${target.bin.path}"`;
+  const isDefaultRuntime = target.runtime === DEFAULT_RUNTIME;
+  const runtime = isDefaultRuntime ? DEFAULT_RUNTIME : `"${target.runtime}"`;
 
-  return `[ -f ${bin} ] || ${missingBinStep(event, {
+  const runtimeTest = isDefaultRuntime
+    ? ''
+    : `[ -x ${runtime} ] || ${missingRuntimeStep(event, {
+        install: target.install,
+        runtime: target.runtime,
+      })}; `;
+
+  return `${runtimeTest}[ -f ${bin} ] || ${missingBinStep(event, {
     folder: kitFolder(target.bin),
     install: target.install,
+    runtime,
     unguarded,
-  })}; node ${pipe(HOOK_NODE_OPTIONS, Array.join(' '))} ${bin} hook ${event}${config} || exit 2`;
+  })}; ${runtime} ${pipe(HOOK_NODE_OPTIONS, Array.join(' '))} ${bin} hook ${event}${config} || exit 2`;
 };
 
 /**

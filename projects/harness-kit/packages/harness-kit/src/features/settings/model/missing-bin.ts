@@ -175,8 +175,23 @@ const RESTORE_ONLY_PROGRAM = Array.join(
 export interface MissingBinGuard {
   readonly folder: string;
   readonly install: string;
+  readonly runtime: string;
   readonly unguarded: readonly string[];
 }
+
+/**
+ * What a hook does when the Node program it runs (`hookRuntime`) is not there, given the runtime as the hook entries
+ * name it and the project's install command. Most events print a note naming the runtime and the install command and
+ * let the session go on, since nothing is guarded there; `PreToolUse` fails closed, naming both on standard error and
+ * exiting 2, which blocks the call.
+ */
+export const missingRuntimeStep = (event: HookEvent, { install, runtime }: Pick<MissingBinGuard, 'install' | 'runtime'>) => {
+  if (event !== 'PreToolUse') {
+    return `{ echo "harness-kit cannot run its hooks: its Node runtime ${runtime} is missing, so install it, then run ${install}."; exit 0; }`;
+  }
+
+  return `{ echo "harness-kit cannot run its guards: its Node runtime ${runtime} is missing, so install it, then run ${install}; this call is blocked." >&2; exit 2; }`;
+};
 
 /**
  * What a hook does when the bundled bin is not there, given the project's install command and the kit's folder as the
@@ -186,7 +201,7 @@ export interface MissingBinGuard {
  * ({@link RESTORE_ONLY_PROGRAM}), which a fresh checkout needs to run, and the calls of the `unguarded` tools, which
  * only fail-open Policies run for, and fails closed (`|| exit 2`) when Node cannot start either.
  */
-export const missingBinStep = (event: HookEvent, { folder, install, unguarded }: MissingBinGuard) => {
+export const missingBinStep = (event: HookEvent, { folder, install, runtime, unguarded }: MissingBinGuard) => {
   if (event !== 'PreToolUse') {
     return `{ echo "${notBuiltNote(install)}"; exit 0; }`;
   }
@@ -194,5 +209,5 @@ export const missingBinStep = (event: HookEvent, { folder, install, unguarded }:
   const manager = pipe(install, String.split(' '), Array.headNonEmpty);
   const tools = Array.isReadonlyArrayNonEmpty(unguarded) ? ` "${Array.join(unguarded, ',')}"` : '';
 
-  return `{ node -e '${RESTORE_ONLY_PROGRAM}' "${install}" "${manager}" "${KIT_NAME}" "${folder}"${tools} || exit 2; exit 0; }`;
+  return `{ ${runtime} -e '${RESTORE_ONLY_PROGRAM}' "${install}" "${manager}" "${KIT_NAME}" "${folder}"${tools} || exit 2; exit 0; }`;
 };

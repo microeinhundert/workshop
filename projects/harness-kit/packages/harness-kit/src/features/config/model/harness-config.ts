@@ -26,9 +26,18 @@ export type PolicyConstructorName = typeof PolicyConstructorNameSchema.Type;
  * Where any entry's Policy runs: `stack`, a stack of the configuration's `stacks`, or `whenFile`, a file name. The
  * Policy then runs only where the nearest folder up to the repository root, from each file a tool call touches, else
  * from the session's folder, holds a marker of that stack, or that file, and works in that folder; without either it
- * runs everywhere and works in the repository root.
+ * runs everywhere and works in the repository root. `projectKind` (a kind name or a list) beside or instead of them
+ * limits the Policy to a repository the project catalog resolves to a project of one of those kinds; it requires both
+ * when combined with `stack` or `whenFile`.
  */
 const SCOPE_FIELDS = {
+  projectKind: Schema.Union([Schema.NonEmptyString, Schema.NonEmptyArray(Schema.NonEmptyString)])
+    .annotate({
+      description:
+        'A kind of the project catalog, or a list of them; the Policy runs only in a repository the catalog resolves to a project of one of those kinds, and then works at the repository root. Combined with `stack` or `whenFile`, both must hold. Everywhere when absent.',
+      examples: ['service', ['service', 'library']],
+    })
+    .pipe(Schema.optionalKey),
   stack: Schema.NonEmptyString.annotate({
     description: "A stack of the configuration's `stacks`; the Policy runs only where the nearest folder holds a marker of that stack. Everywhere when absent; give at most one of `stack` and `whenFile`.",
     examples: ['node'],
@@ -219,6 +228,13 @@ export const AdapterEntrySchema = Schema.Union([ExternalAdapterEntrySchema, Buil
 export type AdapterEntry = typeof AdapterEntrySchema.Type;
 
 /**
+ * What a `hookRuntime` looks like: an absolute path or one that starts with an environment variable (`$HOME/…`,
+ * `${CLAUDE_PLUGIN_ROOT}/…`), without a quote, backtick, backslash, parenthesis, space or line break, so the entry's
+ * double quotes hold it as one word that the shell expands but does not run.
+ */
+const HOOK_RUNTIME_PATTERN = /^(?:\/|\$\{?[A-Za-z_])[^\s"'`\\()]*$/u;
+
+/**
  * A harness configuration, the default export of `harness.config.ts` or the content of `harness.config.json`:
  *
  * - `adapters`: the adapters by name, each an executable that answers `capabilities`, or, for the `forge` and the
@@ -231,6 +247,9 @@ export type AdapterEntry = typeof AdapterEntrySchema.Type;
  * - `hookBin`: the kit's bundled bin the hook entries `harness-kit settings sync` writes run, relative to the folder the
  *   settings belong to (the repository root, or the plugin's folder) or absolute, in place of the installed package's
  *   `dist/cli.mjs`; a configuration that sets it replaces the one of the configuration it extends.
+ * - `hookRuntime`: the Node program the hook entries run (an absolute path, or one that starts with an environment
+ *   variable the shell expands), `node` when absent; the entry tests that it exists and refuses when it does not; a
+ *   configuration that sets it replaces the one of the configuration it extends.
  * - `packageManager`: the project's package manager (`npm`, `pnpm` or `bun`) in place of the one the kit detects from
  *   the `packageManager` field of `package.json` and the lockfiles; a configuration that sets it replaces the one of the
  *   configuration it extends.
@@ -268,6 +287,13 @@ export const HarnessConfigSchema = Schema.Struct({
     description: "The kit's bundled bin the hook entries `harness-kit settings sync` writes run, relative to the folder the settings belong to or absolute, in place of the installed package's `dist/cli.mjs`; replaces the one of the configuration it extends.",
     examples: ['./node_modules/@acme/harness/dist/cli.mjs'],
   }).pipe(Schema.optionalKey),
+  hookRuntime: Schema.NonEmptyString.check(Schema.isPattern(HOOK_RUNTIME_PATTERN))
+    .annotate({
+      description:
+        'The Node program every hook entry `harness-kit settings sync` writes runs, `node` when absent: an absolute path or one that starts with an environment variable, which the shell expands. The entry tests that it exists and refuses when it does not; replaces the one of the configuration it extends.',
+      examples: ['$HOME/.harness/node/bin/node', `\${CLAUDE_PLUGIN_ROOT}/node/bin/node`],
+    })
+    .pipe(Schema.optionalKey),
   packageManager: SupportedPackageManagerSchema.pipe(Schema.optionalKey),
   policies: Schema.Array(ConfigEntrySchema).annotate({
     description: 'The Policy entries, in the order their Decisions merge in.',
