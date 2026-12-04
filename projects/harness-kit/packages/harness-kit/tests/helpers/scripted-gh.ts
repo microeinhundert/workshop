@@ -4,10 +4,11 @@ import { type ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { exitStatusOf } from '#tests/helpers/exit-status.ts';
 
 /**
- * One call of the scripted `gh`: its arguments and what it read on standard input.
+ * One call of the scripted `gh`: its arguments, the folder it ran in (none for the process's own) and what it read on standard input.
  */
 export interface GhCall {
   readonly args: readonly string[];
+  readonly cwd: Option.Option<string>;
   readonly stdin: string;
 }
 
@@ -101,6 +102,7 @@ export const scriptedGh = (answer: (call: GhCall) => Effect.Effect<GhReply, Sche
 
       const call: GhCall = {
         args: Array.map(command.args, String),
+        cwd: Option.fromUndefinedOr(command.options.cwd),
         stdin: yield* stdinText(command),
       };
 

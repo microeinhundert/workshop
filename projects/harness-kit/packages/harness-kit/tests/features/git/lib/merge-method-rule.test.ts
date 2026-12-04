@@ -1,13 +1,14 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, Ref } from 'effect';
+import { Array, Effect, Option, Ref, Struct } from 'effect';
 
+import { ForgeTarget, type ForgeTargetValue } from '#src/features/forge/model/forge-target.ts';
 import { Forge } from '#src/features/forge/model/forge.ts';
 import { mergeMethodRule } from '#src/features/git/lib/merge-method-rule.ts';
 import { MergeMethodOptionsSchema } from '#src/features/git/model/merge-method.ts';
 import { allRefused, bashIn, guardRule, inOrder, judge, noneRefused, reasonOf, WORK } from '#tests/helpers/command-guards.ts';
 import { onBranch, type ScriptedRepositories } from '#tests/helpers/scripted-git.ts';
-import { basedForge } from '#tests/helpers/stand-in-forge.ts';
+import { basedForge, standInForge } from '#tests/helpers/stand-in-forge.ts';
 
 /**
  * The rule that keeps squashes off `staging` and `stage/*`.
@@ -107,6 +108,30 @@ layer(NodeServices.layer)('mergeMethodRule', (it) => {
           number: 123,
         },
       ]);
+    });
+  });
+
+  it.effect('reads the pull request from the repository and the folder its command names', () => {
+    return Effect.gen(function* () {
+      const targets = yield* Ref.make<readonly ForgeTargetValue[]>([]);
+      const { forge: based } = yield* basedForge('staging');
+
+      const forge = standInForge({
+        prGet: (input) => {
+          return Effect.flatMap(Effect.service(ForgeTarget), (target) => {
+            return Effect.andThen(Ref.update(targets, Array.append(target)), based.prGet(input));
+          });
+        },
+      });
+
+      yield* inOrder(['gh pr merge 123 --squash --repo other/repo', 'gh pr merge 123 -R other/two --squash', 'GH_REPO=other/three gh pr merge 123 --squash', 'gh pr merge 123 --squash'], (command) => {
+        return judge(RULE, on('feature/abc-1-x'), bashIn(command)).pipe(Effect.provideService(Forge, forge));
+      });
+
+      const asked = yield* Ref.get(targets);
+
+      assert.deepStrictEqual(Array.map(asked, Struct.get('repository')), [Option.some('other/repo'), Option.some('other/two'), Option.some('other/three'), Option.none()]);
+      assert.deepStrictEqual(Array.map(asked, Struct.get('folder')), Array.replicate(Option.some(WORK.repository), 4));
     });
   });
 

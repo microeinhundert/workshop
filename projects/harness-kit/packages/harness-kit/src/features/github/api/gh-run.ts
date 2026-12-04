@@ -31,11 +31,12 @@ export interface GitHubConnection {
 }
 
 /**
- * One `gh` call: its arguments, and the JSON body it reads on standard input (`--input -`), if any, so no field value
+ * One `gh` call: its arguments, the folder it runs in (none: the process's own), and the JSON body it reads on standard input (`--input -`), if any, so no field value
  * goes on its command line unescaped.
  */
 export interface GhRequest {
   readonly args: readonly string[];
+  readonly cwd: Option.Option<string>;
   readonly input: Option.Option<string>;
 }
 
@@ -68,9 +69,14 @@ export const unreadableAnswer = (operation: string, problem: string) => {
 };
 
 /**
+ * Where a `gh` call is sent and how long it may take: the connection without its repository.
+ */
+export type GhEndpoint = Omit<GitHubConnection, 'repository'>;
+
+/**
  * The `gh` arguments that send a request to the connection's host: `--hostname` with a host of its own, none without.
  */
-const hostArgs = (connection: GitHubConnection) => {
+const hostArgs = (connection: GhEndpoint) => {
   return Option.match(connection.host, {
     onNone: Array.empty<string>,
     onSome: (host) => {
@@ -82,8 +88,9 @@ const hostArgs = (connection: GitHubConnection) => {
 /**
  * The `gh` command of a request on the connection's host, with its body on standard input or none.
  */
-const ghCommand = (connection: GitHubConnection, request: GhRequest) => {
+const ghCommand = (connection: GhEndpoint, request: GhRequest) => {
   return ChildProcess.make(GH, [...request.args, ...hostArgs(connection)], {
+    cwd: Option.getOrUndefined(request.cwd),
     forceKillAfter: GH_SHUTDOWN_GRACE,
     stdin: Option.match(request.input, {
       onNone: Function.constant<ChildProcess.CommandInput>('ignore'),
@@ -101,7 +108,7 @@ const ghCommand = (connection: GitHubConnection, request: GhRequest) => {
  * (`ghFailureKind`): `ExternalNotFound`, `ExternalRefused` or `ExternalSetupFailed`.
  */
 export const runGh = Effect.fn('runGh')(
-  function* (connection: GitHubConnection, operation: string, request: GhRequest) {
+  function* (connection: GhEndpoint, operation: string, request: GhRequest) {
     const run = yield* runProcess(ghCommand(connection, request)).pipe(
       Effect.catchTags({
         PlatformError: (error) => {
@@ -167,6 +174,7 @@ export const repositoryFields = (connection: GitHubConnection) => {
 export const ghApi = (...args: readonly string[]): GhRequest => {
   return {
     args: ['api', ...args],
+    cwd: Option.none(),
     input: Option.none(),
   };
 };
@@ -194,6 +202,7 @@ export const ghApiWithBody = Effect.fn('ghApiWithBody')(function* (body: Schema.
 
   const request: GhRequest = {
     args: ['api', ...args, '--input', '-'],
+    cwd: Option.none(),
     input: Option.some(input),
   };
 
