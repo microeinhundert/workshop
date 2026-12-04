@@ -1,13 +1,23 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Duration, Effect, Exit, Schema } from 'effect';
+import { Array, Duration, Effect, Exit, Schema } from 'effect';
 
-import { ConfigEntrySchema } from '#src/features/config/model/harness-config.ts';
+import { ConfigEntrySchema, HarnessConfigSchema } from '#src/features/config/model/harness-config.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 
 /**
  * Decodes a configuration entry, as the configuration's load does.
  */
 const decodeEntry = Schema.decodeUnknownExit(ConfigEntrySchema);
+
+/**
+ * Decodes a configuration that sets the given `hookRuntime`.
+ */
+const decodeRuntime = (hookRuntime: string) => {
+  return Schema.decodeExit(HarnessConfigSchema)({
+    hookRuntime,
+    policies: [],
+  });
+};
 
 /**
  * A Policy written in code with the given timeout.
@@ -32,5 +42,13 @@ describe('Harness configuration', () => {
     assert.isTrue(Exit.isSuccess(finite));
     assert.isTrue(Exit.isFailure(infinite));
     assert.include(String(infinite), 'a finite duration');
+  });
+
+  it('takes a hookRuntime that is an absolute path or starts with a variable and refuses one the shell would run or split', () => {
+    const accepted = Array.map(['/opt/node/bin/node', '$HOME/node/bin/node', `\${CLAUDE_PLUGIN_ROOT}/node/bin/node`], decodeRuntime);
+    const refused = Array.map(['node', './node', '$(rm -rf x)/node', '$HOME/$(id)/node', '/opt/my node', '/opt/"node', '/opt/`id`'], decodeRuntime);
+
+    assert.isTrue(Array.every(accepted, Exit.isSuccess));
+    assert.isTrue(Array.every(refused, Exit.isFailure));
   });
 });

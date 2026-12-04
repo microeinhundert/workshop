@@ -6,6 +6,8 @@ import { type ConfigFile, invalidConfig } from '#src/features/config/model/confi
 import { type ConfigEntry, isPolicyEntry, type PolicyEntry } from '#src/features/config/model/harness-config.ts';
 import type { ConstructorServices, PolicyConstructor, RuleEntry } from '#src/features/config/model/policy-constructor.ts';
 import type { ConfiguredPolicy } from '#src/features/project/model/policy-root.ts';
+import { requireKinds } from '#src/features/project/model/project-kinds.ts';
+import type { ProjectSettings } from '#src/features/project/model/project-settings.ts';
 import { requireScope, type Stacks } from '#src/features/project/model/stacks.ts';
 
 /**
@@ -126,11 +128,49 @@ const entryScope = (file: ConfigFile, stacks: Stacks, entry: ConfigEntry) => {
 };
 
 /**
- * A configuration file being loaded, with the stacks its entries' `stack` may name.
+ * The kinds of project an entry's `projectKind` names, or the configuration's failure when the project catalog written
+ * in the configuration does not define one of them.
+ */
+const entryKinds = (file: ConfigFile, source: ProjectSettings['source'], entry: ConfigEntry) => {
+  return Effect.fromResult(requireKinds(source, entry)).pipe(
+    Effect.mapBoth({
+      onFailure: (problem) => {
+        return invalidConfig(file, `the entry ${entry.id} cannot run anywhere: ${problem}`);
+      },
+      onSuccess: Option.match({
+        onNone: Function.constant({}),
+        onSome: (projectKinds) => {
+          return {
+            projectKinds,
+          };
+        },
+      }),
+    }),
+  );
+};
+
+/**
+ * A configuration file being loaded, with the stacks its entries' `stack` may name and the project source whose kinds
+ * their `projectKind` may name.
  */
 interface ScopedConfigFile extends EntriesConfigFile {
+  readonly source: ProjectSettings['source'];
   readonly stacks: Stacks;
 }
+
+/**
+ * Where an entry's Policy runs: its scope from `stack` or `whenFile`, and the kinds of its `projectKind` as the fields
+ * of the Policy.
+ */
+const entryPlace = Effect.fnUntraced(function* (file: ScopedConfigFile, entry: ConfigEntry) {
+  const scope = yield* entryScope(file, file.stacks, entry);
+  const kindFields = yield* entryKinds(file, file.source, entry);
+
+  return {
+    kindFields,
+    scope,
+  };
+});
 
 /**
  * The folder of the configuration file that names each entry, by the entry's id: relative paths in an entry's options
@@ -178,14 +218,14 @@ const ruleEntryOf = (file: EntriesConfigFile, entry: PolicyEntry): RuleEntry => 
  * constructor.
  */
 const entryPolicy = Effect.fn('entryPolicy')(function* (constructors: readonly PolicyConstructor[], file: ScopedConfigFile, entry: ConfigEntry) {
-  const { stacks } = file;
-  const scope = yield* entryScope(file, stacks, entry);
+  const { kindFields, scope } = yield* entryPlace(file, entry);
 
   if (!isPolicyEntry(entry)) {
-    const { stack: _stack, whenFile: _whenFile, ...policy } = entry;
+    const { projectKind: _projectKind, stack: _stack, whenFile: _whenFile, ...policy } = entry;
 
     const configured: ConfiguredPolicy<ConstructorServices> = {
       ...policy,
+      ...kindFields,
       scope,
     };
 
@@ -205,6 +245,7 @@ const entryPolicy = Effect.fn('entryPolicy')(function* (constructors: readonly P
     ...entrySettings(constructor, entry),
     id: entry.id,
     ...entryOverride(entry),
+    ...kindFields,
     scope,
   };
 
@@ -212,9 +253,10 @@ const entryPolicy = Effect.fn('entryPolicy')(function* (constructors: readonly P
 });
 
 /**
- * The Policies a configuration's entries configure, in their order, against the configuration's stacks.
+ * The Policies a configuration's entries configure, in their order, against the configuration's stacks and project
+ * source.
  */
-export const entryPolicies = (constructors: readonly PolicyConstructor[], file: EntriesConfigFile, stacks: Stacks) => {
+export const entryPolicies = (constructors: readonly PolicyConstructor[], file: EntriesConfigFile, projects: Pick<ProjectSettings, 'source' | 'stacks'>) => {
   return (entries: readonly ConfigEntry[]) => {
     return Effect.forEach(
       entries,
@@ -223,7 +265,8 @@ export const entryPolicies = (constructors: readonly PolicyConstructor[], file: 
           constructors,
           {
             ...file,
-            stacks,
+            source: projects.source,
+            stacks: projects.stacks,
           },
           entry,
         );

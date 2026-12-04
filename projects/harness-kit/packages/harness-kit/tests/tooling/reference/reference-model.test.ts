@@ -148,6 +148,10 @@ layer(Layer.merge(SESSION_STATE_LAYER, REFERENCE_LAYER), {
             required: false,
           },
           {
+            name: 'hookRuntime',
+            required: false,
+          },
+          {
             name: 'packageManager',
             required: false,
           },

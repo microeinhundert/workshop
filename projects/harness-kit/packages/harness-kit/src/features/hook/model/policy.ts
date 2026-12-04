@@ -56,6 +56,14 @@ export const PolicyOverrideSchema = Schema.Struct({
 export type PolicyOverride = typeof PolicyOverrideSchema.Type;
 
 /**
+ * Whether the repository's project is of a kind a Policy runs for, and why.
+ */
+export interface ProjectKindCheck {
+  readonly note: string;
+  readonly runs: boolean;
+}
+
+/**
  * One guardrail: the hook calls it applies to, the effect that decides one, and what happens when that effect fails.
  *
  * - `events`: the Claude Code events it runs for.
@@ -74,6 +82,9 @@ export type PolicyOverride = typeof PolicyOverrideSchema.Type;
  * - `override`: how a person may loosen it (an environment variable, a user-level allow file); a refusal it lets
  *   through becomes a note in the hook's output.
  *
+ * - `projectKindCheck`: set on a Policy limited to projects of some kinds (`projectKind`); tells for a call whether the
+ *   repository's project is of one of them and why, which `explain` prints.
+ *
  * Its requirements are the services its `run` needs, provided where the Policies are listed.
  */
 export interface Policy<Requirements = never> {
@@ -83,6 +94,7 @@ export interface Policy<Requirements = never> {
   readonly failMode: FailMode;
   readonly id: PolicyId;
   readonly override?: PolicyOverride;
+  readonly projectKindCheck?: (input: HookInput) => Effect.Effect<ProjectKindCheck>;
   readonly run: (input: HookInput) => Effect.Effect<Decision, Error, Requirements>;
   readonly timeout: Duration.Duration;
   readonly tools?: readonly string[];
