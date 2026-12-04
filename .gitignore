@@ -9,6 +9,11 @@ node_modules
 /packages/*/coverage/
 /projects/*/apps/*/coverage/
 /projects/*/packages/*/coverage/
+# Vitest's blob reports, which CI's test shards write for its coverage job to merge (`vp test --mergeReports`).
+/apps/*/.vitest/
+/packages/*/.vitest/
+/projects/*/apps/*/.vitest/
+/projects/*/packages/*/.vitest/
 
 # Checkouts of Claude Code's worktree-isolated agents.
 .claude/worktrees/

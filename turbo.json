@@ -95,10 +95,10 @@
       "inputs": ["$TURBO_DEFAULT$", "!**/*.md", "!.vscode/**"]
     },
     "test:coverage": {
-      "description": "Runs every test suite of the package with coverage and fails below the package's thresholds.",
+      "description": "Runs every test suite of the package with coverage and fails below the package's thresholds; CI's shards also write Vitest blob reports (.vitest/blob/), which its coverage job merges.",
       "dependsOn": ["^transit"],
       "inputs": ["$TURBO_DEFAULT$", "!**/*.md", "!.vscode/**"],
-      "outputs": ["coverage/**"]
+      "outputs": ["coverage/**", ".vitest/blob/**"]
     },
     "browsers:install": {
       "description": "Installs the browsers, and on Linux their system libraries, that the package's test suites run in.",

@@ -76,14 +76,18 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # The test suites, beside the tasks above and split across runners: every shard runs its share of each package's
-  # test files (Vitest's `--shard`). Within a shard one package runs at a time: the Site's Vitest workers each hold
-  # the whole module graph (`isolate: false`) and the browser tests start the Site's dev server, so two suites at once
-  # exhaust a runner's memory. A package with fewer test files than shards has none in some, which passes.
+  # The test suites with coverage, beside the tasks above and split across runners: every shard runs its share of each
+  # package's test files (Vitest's `--shard`) and writes what it measured as a blob report (.vitest/blob/ of the
+  # package), with the coverage thresholds off, since one shard covers only part of a package. The `coverage` job merges
+  # the blobs and applies the thresholds, so every suite runs once. Within a shard one package runs at a time: the
+  # Site's Vitest workers each hold the whole module graph (`isolate: false`) and the browser tests start the Site's dev
+  # server, so two suites at once exhaust a runner's memory. A package with fewer test files than shards has none in
+  # some, which passes. The blobs are outputs of `test:coverage` in turbo.json, so a package the cache answers for
+  # restores its blob.
   test:
     name: Test (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     permissions:
       contents: read
     strategy:
@@ -110,21 +114,41 @@ jobs:
       # `browsers:install` installs the browsers a package's suites run in, one package at a time.
       - name: Install the browsers
         run: npx turbo run browsers:install --concurrency=1 --output-logs=new-only --ui=stream
-      - name: Test
-        run: npx turbo run test --concurrency=1 --continue=dependencies-successful --output-logs=new-only --ui=stream -- --shard=${{ matrix.shard }}/4 --passWithNoTests
+      - name: Test with coverage
+        run: >-
+          npx turbo run test:coverage --concurrency=1 --continue=dependencies-successful --output-logs=new-only --ui=stream --
+          --shard=${{ matrix.shard }}/4 --passWithNoTests --reporter=default --reporter=blob
+          --coverage.thresholds.lines=0 --coverage.thresholds.branches=0
+          --coverage.thresholds.functions=0 --coverage.thresholds.statements=0
       - name: Save the Turborepo cache
         if: always()
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .turbo/cache
           key: turbo-${{ runner.os }}-test-${{ matrix.shard }}-${{ github.sha }}-${{ github.run_attempt }}
+      # Copied below one folder with their package paths, since an artifact of several globs keeps only the paths below
+      # their common ancestor.
+      - name: Collect the blob reports
+        run: |
+          mkdir "$RUNNER_TEMP/blobs"
+          find . -path ./node_modules -prune -o -path '*/.vitest/blob/*.json' -print | xargs --no-run-if-empty cp --parents --target-directory="$RUNNER_TEMP/blobs"
+      - name: Upload the blob reports
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-blobs-${{ matrix.shard }}
+          path: ${{ runner.temp }}/blobs
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
 
-  # Every package's suites with coverage, one package at a time as in the test shards: a package below 90% of the
-  # lines or of the branches of its source fails the job (`coverage.thresholds` in its vite.config.ts).
+  # Merges each package's blob reports from the shards into its coverage, without running a test again: a package below
+  # 90% of the lines or of the branches of its source fails the job (`coverage.thresholds` in its vite.config.ts). The
+  # merge reads only the reports, so it needs no browser.
   coverage:
     name: Coverage
+    needs: test
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -138,11 +162,26 @@ jobs:
           cache-dependency-path: package-lock.json
       - name: Install dependencies
         run: npm ci
-      # The browsers the packages' suites run in, as in the test shards.
-      - name: Install the browsers
-        run: npx turbo run browsers:install --concurrency=1 --output-logs=new-only --ui=stream
-      - name: Test with coverage
-        run: npx turbo run test:coverage --concurrency=1 --continue --output-logs=new-only --ui=stream
+      - name: Download the blob reports
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: coverage-blobs-*
+          path: .
+          merge-multiple: true
+      # The thresholds hold for each package as a whole, so every package is merged and reported before the job fails.
+      - name: Merge the coverage of every package
+        run: |
+          failed=()
+          while IFS= read -r blobs; do
+            package="$(dirname "$(dirname "$blobs")")"
+            echo "::group::$package"
+            (cd "$package" && HOUSE_COVERAGE=true npx vp test --mergeReports .vitest/blob) || failed+=("$package")
+            echo "::endgroup::"
+          done < <(find . -path ./node_modules -prune -o -type d -path '*/.vitest/blob' -print | sort)
+          if (( ${#failed[@]} > 0 )); then
+            printf '::error::Coverage below the thresholds, or the merge failed, in %s\n' "${failed[@]}"
+            exit 1
+          fi
 
   workflows:
     name: Workflows

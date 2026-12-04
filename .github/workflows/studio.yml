@@ -1,11 +1,22 @@
 name: Studio
 
-# The Studio's own checks beside CI, for main only: on every push to it, and when the Studio's release workflow calls it
-# for a tag that is on main. CI runs the gates of every workspace, the Studio's included; this runs what only the Studio
-# needs: its Site in a real browser, and the Site's subtree built as ChatGPT Sites builds it.
+# The Studio's own checks beside CI, for main only: on a push to it that changes the Studio, a shared package, the
+# dependencies or the root configuration they are built with, and when the Studio's release workflow calls it for a tag
+# that is on main (it runs it itself when no push ran it for that commit). CI runs the gates of every workspace, the
+# Studio's included; this runs what only the Studio needs: its Site in a real browser, and the Site's subtree built as
+# ChatGPT Sites builds it.
 on:
   push:
     branches: [main]
+    paths:
+      - projects/studio/**
+      - packages/**
+      - package.json
+      - package-lock.json
+      - vite.config.ts
+      - turbo.json
+      - .node-version
+      - .github/workflows/studio.yml
   workflow_call:
 
 permissions: {}
