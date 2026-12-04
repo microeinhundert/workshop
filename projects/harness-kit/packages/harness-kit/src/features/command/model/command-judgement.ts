@@ -1,11 +1,11 @@
 import { programName } from '@microeinhundert/harness-kit-shell-syntax';
-import { Array, Function, Match, Option, pipe, RegExp, String } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate, RegExp, String } from 'effect';
 
 import type { CommandCall } from '#src/features/command/model/command-call.ts';
 import { isProductionContext } from '#src/features/command/model/command-context.ts';
 import { matchingItem } from '#src/features/command/model/command-lists.ts';
 import type { CommandTable, DenyToken } from '#src/features/command/model/command-table.ts';
-import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
+import { type Decision, DecisionSchema, ownFixWhen } from '#src/features/hook/model/decision.ts';
 import type { ShellWrites } from '#src/features/protection/model/shell-writes.ts';
 import { checkedRegExp, type RegExpText, wrapped } from '#src/shared/model/regexp-text.ts';
 
@@ -58,6 +58,7 @@ const tableName = (table: CommandTable) => {
  */
 const refusal = (table: CommandTable, reason: string, fix: string): Decision => {
   return DecisionSchema.cases.Deny.make({
+    ...ownFixWhen(Predicate.isNotUndefined(table.message)),
     fix: table.message ?? fix,
     reason,
   });
@@ -349,6 +350,7 @@ export const lineDecision = (decisions: readonly Decision[], unread: Option.Opti
 
   if (Option.isSome(denied)) {
     return DecisionSchema.cases.Deny.make({
+      ...ownFixWhen(denied.value.ownFix === true),
       fix: denied.value.fix,
       reason: String.concat(denied.value.reason, note),
     });

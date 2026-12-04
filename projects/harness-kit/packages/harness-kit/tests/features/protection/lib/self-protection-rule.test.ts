@@ -282,7 +282,7 @@ layer(SESSION_STATE_LAYER)('self-protection', (it) => {
       assert.isFalse(inert);
       assert.strictEqual(
         after,
-        `a > redirection would write ${settings}, Claude Code's settings, which register the hooks, which harness-kit protects from the agent.\nFix: Leave ${settings} as it is and hand the change to the person running the session; reading it is unaffected. Only they may let the agent write Claude Code's settings, which register the hooks: with \`settings: false\` in the options of the \`self-protection\` entry of the harness configuration, or through an override that entry declares.`,
+        `a > redirection would write ${settings}, Claude Code's settings, which register the hooks, which harness-kit protects from the agent.\nFix: Leave ${settings} as it is and hand the change to the person running the session; reading it is unaffected. Only they may change Claude Code's settings, which register the hooks: they edit the harness configuration and run \`harness-kit settings sync\`.`,
       );
     });
   });

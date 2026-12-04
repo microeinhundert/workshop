@@ -49,17 +49,28 @@ const SCOPE_FIELDS = {
  * - `failMode`, `timeoutMillis`: override the constructor's defaults.
  * - `options`: the constructor's options, which it decodes.
  * - `override`: how a person may loosen the Policy on purpose (`PolicyOverrideSchema`).
+ * - `hint`, `ruleDoc`: the text of every refusal and question the entry gives: `hint` replaces the fix, `ruleDoc` names a
+ *   document.
  * - `stack`, `whenFile` (at most one): {@link SCOPE_FIELDS}.
  */
 export const PolicyEntrySchema = Schema.Struct({
   ...SCOPE_FIELDS,
   failMode: FailModeSchema.pipe(Schema.optionalKey),
+  hint: Schema.NonEmptyString.annotate({
+    description:
+      "Text that replaces the fix of every refusal and question the entry gives, so that the refusal teaches your own procedure; the reason stays the kit's own. It may hold `{command}` (the Bash call's command line), `{path}` (the file an editing tool writes) and `{branch}` (the branch the working copy is on), and the placeholders its Policy documents. A Policy's own option (`hint`, `message`, `createHint`, `transitionHint`) wins for its case.",
+    examples: ['Open a branch first: `git switch -c <type>/<issue>-<slug>`.'],
+  }).pipe(Schema.optionalKey),
   id: PolicyIdSchema,
   options: Schema.Json.annotate({
     description: "The constructor's options, which it decodes.",
   }).pipe(Schema.optionalKey),
   override: PolicyOverrideSchema.annotate({
     description: 'How a person may loosen the Policy on purpose: an environment variable or a user-level allow file.',
+  }).pipe(Schema.optionalKey),
+  ruleDoc: Schema.NonEmptyString.annotate({
+    description: 'A document every refusal and question of the entry names, such as the page that explains the rule.',
+    examples: ['docs/branching.md'],
   }).pipe(Schema.optionalKey),
   timeoutMillis: Schema.Int.check(Schema.isGreaterThan(0))
     .annotate({

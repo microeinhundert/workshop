@@ -1,7 +1,7 @@
 import { Array, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
 
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
-import { DecisionSchema } from '#src/features/hook/model/decision.ts';
+import { DecisionSchema, ownFixWhen } from '#src/features/hook/model/decision.ts';
 import { type GeneratedMirror, type GeneratedPathsOptions, mirrorFolder } from '#src/features/paths/lib/generated-paths-constructor.ts';
 import { rootRelative, toolCallRule } from '#src/features/paths/lib/tool-call-rule.ts';
 import { frontMatterField } from '#src/features/paths/model/front-matter.ts';
@@ -87,6 +87,7 @@ const mirrorRefusal = Effect.fnUntraced(function* (mirror: GeneratedMirror, writ
   });
 
   return DecisionSchema.cases.Deny.make({
+    ...ownFixWhen(Option.isSome(hinted)),
     fix: Option.getOrElse(hinted, () => {
       return `Edit the record at its source instead: the header of each file in ${folder}/ names it in its \`${mirror.sourceField}:\` line.`;
     }),
