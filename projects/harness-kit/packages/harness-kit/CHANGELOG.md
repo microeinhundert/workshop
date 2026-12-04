@@ -1,5 +1,12 @@
 # @microeinhundert/harness-kit
 
+## 1.1.1
+
+### Patch Changes
+
+- b7cd5a2: `@microeinhundert/harness-kit/effect/platform-node` now exports only `@effect/platform-node`'s local-process modules (`NodeServices`, `NodeRuntime`, `NodeFileSystem`, `NodePath`, `NodeChildProcessSpawner`, `NodeStdio`, `NodeTerminal`, `NodeSink`, `NodeStream` and `NodeCrypto`), so the package no longer bundles `undici`, `ws` and the Redis client, about 1.5 MB no hook or configuration used.
+- e41edb3: A plugin's hook that blocks a tool call because the kit is not built now lets through the install aimed at the plugin's folder, `npm ci --prefix <plugin folder>`, and names that command, instead of a bare `npm ci` in the project the session works in, which cannot install the plugin; run `settings sync --plugin` again to rewrite its `hooks/hooks.json`. The `worktree-health` Policy also warns at a session start when a checkout's `node_modules` is half installed, a package of `package-lock.json` without its `package.json`, as a killed install leaves it, and says to run the install again.
+
 ## 1.1.0
 
 ### Minor Changes
