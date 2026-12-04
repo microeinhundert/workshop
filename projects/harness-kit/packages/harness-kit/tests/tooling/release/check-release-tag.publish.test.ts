@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, pipe, String } from 'effect';
+import { Array, Effect, Option, pipe, String } from 'effect';
 
 import { job, workflowText } from '#tests/helpers/repository-workflows.ts';
 
@@ -83,6 +83,34 @@ layer(NodeServices.layer)('The harness-kit release workflow’s versions and pub
       const pack = job(release, 'package');
 
       assert.include(pipe(pack, String.split('npm pack'), Array.headNonEmpty), 'cp tooling/pack/npm-readme.md README.md');
+    });
+  });
+
+  it.effect('names the tarball it publishes by a path npm reads as a file, never as a bare owner/name it would fetch from GitHub', () => {
+    return Effect.gen(function* () {
+      const release = yield* workflowText('harness-kit-release.yml');
+
+      const tarballs = pipe(
+        release,
+        String.split('\n'),
+        Array.map((line) => {
+          return pipe(
+            line,
+            String.match(/npm publish (?:--dry-run )?"(?<tarball>[^"]+)"/u),
+            Option.flatMapNullishOr((match) => {
+              return match.groups?.tarball;
+            }),
+          );
+        }),
+        Array.getSomes,
+      );
+
+      const bare = Array.filter(tarballs, (tarball) => {
+        return !/^(?:\.\/|\/|\$RUNNER_TEMP\/)/u.test(tarball);
+      });
+
+      assert.lengthOf(tarballs, 2);
+      assert.deepStrictEqual(bare, []);
     });
   });
 });
