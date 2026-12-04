@@ -11,6 +11,11 @@ import type { TrackedFile } from '#src/shared/model/tracked-file.ts';
 export interface MarkdownLinksScope {
   readonly files: readonly TrackedFile[];
   readonly paths: readonly string[];
+  /**
+   * The paths of the files that exist on disk without being tracked yet (git neither lists nor ignores them), which a
+   * link may name only after `git add`.
+   */
+  readonly untracked: readonly string[];
   readonly vendored: readonly string[];
 }
 
@@ -187,7 +192,7 @@ const resolved = (file: string, written: string): Option.Option<Option.Option<re
 };
 
 /**
- * Whether a path, given as segments, is the root, a tracked file or a folder that holds one.
+ * Whether a path, given as segments, is the root, a file of the listing or a folder that holds one.
  */
 const exists = (paths: readonly string[], segments: readonly string[]): boolean => {
   const resolvedPath = Array.join(segments, '/');
@@ -217,6 +222,7 @@ interface Broken {
   readonly line: number;
   readonly place: string;
   readonly target: string;
+  readonly untracked: boolean;
 }
 
 /**
@@ -227,15 +233,17 @@ const targetViolation = (file: string, target: string, found: readonly [Broken, 
     return line;
   });
 
-  const { place } = Array.headNonEmpty(found);
+  const { place, untracked } = Array.headNonEmpty(found);
 
-  return violation('broken-link', `${file} links ${target}`, `${fileLines(file, lines)} links to ${target}, which does not exist (${place}): fix the link or the file name`);
+  const reason = untracked ? `which exists (${place}) but is not tracked by git: add it with \`git add\`` : `which does not exist (${place}): fix the link or the file name`;
+
+  return violation('broken-link', `${file} links ${target}`, `${fileLines(file, lines)} links to ${target}, ${reason}`);
 };
 
 /**
  * The broken links of one Markdown file: one violation per target that names a missing path, with the lines it is on.
  */
-const brokenIn = (file: TrackedFile, paths: readonly string[]): readonly Violation[] => {
+const brokenIn = (file: TrackedFile, paths: readonly string[], untracked: readonly string[]): readonly Violation[] => {
   const broken = Array.flatMap(linksOf(file.text), ({ line, target }) => {
     return pipe(
       resolved(file.path, target),
@@ -252,6 +260,9 @@ const brokenIn = (file: TrackedFile, paths: readonly string[]): readonly Violati
           line,
           place: placeOf(segments),
           target,
+          untracked: Option.exists(segments, (found) => {
+            return exists(untracked, found);
+          }),
         });
       }),
       Option.toArray,
@@ -285,6 +296,6 @@ export const brokenLinkViolations = (scope: MarkdownLinksScope): readonly Violat
   });
 
   return Array.flatMap(checked, (file) => {
-    return brokenIn(file, scope.paths);
+    return brokenIn(file, scope.paths, scope.untracked);
   });
 };

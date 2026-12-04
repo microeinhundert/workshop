@@ -54,6 +54,32 @@ export const trackedFilePaths = Effect.fn('trackedFilePaths')(function* (root: s
 });
 
 /**
+ * The paths, relative to the root, of every file on disk that git neither tracks nor ignores: the files a change adds
+ * before `git add`.
+ */
+export const untrackedFilePaths = Effect.fn('untrackedFilePaths')(function* (root: string) {
+  const listing = yield* runProcess(
+    ChildProcess.make('git', ['ls-files', '--others', '--exclude-standard', '-z'], {
+      cwd: root,
+      env: REDIRECTING_GIT,
+      extendEnv: true,
+      forceKillAfter: SHUTDOWN_GRACE,
+      stdin: 'ignore',
+    }),
+  );
+
+  if (listing.exitCode !== 0) {
+    return yield* TrackedFilesUnlisted.make({
+      exitCode: listing.exitCode,
+      message: `git ls-files exited with ${listing.exitCode} in ${root}`,
+      stderr: listing.stderr,
+    });
+  }
+
+  return Array.filter(String.split(listing.stdout, '\u0000'), String.isNonEmpty);
+});
+
+/**
  * The text of a tracked file, unless it is binary or no longer in the working tree.
  */
 const textOf = Effect.fn('textOf')(function* (root: string, file: string) {

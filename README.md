@@ -40,6 +40,7 @@ npm run lint:workflows # lint the GitHub workflows as CI does: actionlint with s
 ```
 
 - Git worktrees of this repository share the main checkout's Turborepo cache.
+- Turborepo runs one task per logical processor (`"concurrency": "100%"` in `turbo.json`, where its default is 10): the type checks of the largest apps take 3 to 4 GB of memory each, and ten tasks at once overran the 15 GB of a 4-core cloud session. A task that ends with `exited (137)` and a bare `Killed` line was killed by the kernel for lack of memory, not failed: stop what else holds memory (a leftover `vp dev` server, another agent's test run) and rerun it, or pass `--concurrency=2`.
 - A git worktree needs its own `npm ci`: without its own `node_modules`, Node resolves every `@microeinhundert/*` package to the main checkout's, so the worktree's apps run the main checkout's packages. The `workspace-links` Policy of `harness.config.ts` warns about it at session start.
 - There is no root `tsconfig.json`. Packages import their own modules through Node subpath imports (such as `#src/*` and `#tests/*`) instead of `paths`, so a package's imports resolve the same wherever another package type-checks them.
 - Inside a package's directory, `npx turbo run <task>` runs only that package's tasks (and what they depend on); from the root, `--filter=<package name>` selects packages. `npx turbo run <tasks> --affected` runs only the tasks whose inputs differ from `main`; `--dry` and `--summarize` show what would run and why a task missed the cache.
