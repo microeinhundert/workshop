@@ -61,6 +61,19 @@ layer(NodeServices.layer)('forgeGuardRule', (it) => {
     });
   });
 
+  it.effect('refuses an approval by review events and a merge or review with a variable pull request number', () => {
+    return Effect.gen(function* () {
+      const answers = yield* answersTo([
+        'gh api repos/o/r/pulls/12/reviews/99/events -f event=APPROVE',
+        'gh api repos/o/r/pulls/$PR/reviews -f event=APPROVE',
+        'gh api repos/o/r/pulls/$PR/reviews/$ID/events -f event=$EVENT',
+        'gh api -X PUT repos/o/r/pulls/$PR/merge',
+      ]);
+
+      assert.isTrue(allRefused(answers));
+    });
+  });
+
   it.effect('refuses REST merges with a quoted method, a trailing slash and a clustered -X', () => {
     return Effect.gen(function* () {
       const answers = yield* answersTo(['gh api -X "PUT" repos/o/r/pulls/12/merge', 'gh api -X PUT repos/o/r/pulls/12/merge/', 'gh api -iX PUT repos/o/r/pulls/12/merge']);

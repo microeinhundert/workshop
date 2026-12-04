@@ -53,6 +53,9 @@ const GH_WRITES = [
   'gh api repos/o/r/issues/1/comments -fbody=x',
   'gh api repos/o/r/issues --input body.json',
   'gh api graphql -F query=@file',
+  'gh api repos/o/r/pulls/12/reviews/99/events -f event=APPROVE',
+  'gh api repos/o/r/pulls/$PR/reviews -f event=APPROVE',
+  'gh api -X PUT repos/o/r/pulls/$PR/merge',
 ];
 
 layer(NodeServices.layer)('readonlyAgentRule', (it) => {
