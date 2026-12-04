@@ -32,7 +32,8 @@ export interface DocsAction {
 
 /**
  * One of the ways through the docs: the anchor of its heading, what it gives the reader and its pages, in reading
- * order.
+ * order. The landing page draws its pages as numbered stops on a rail, and sets the first path apart as the one to
+ * start with.
  */
 export interface ReadingPath {
   readonly anchor: string;
