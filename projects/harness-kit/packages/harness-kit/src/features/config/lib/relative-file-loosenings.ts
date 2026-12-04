@@ -1,0 +1,90 @@
+import { Array, Function, Option, Predicate, Record, type Schema } from 'effect';
+
+import { isConfigRelative } from '#src/features/config/lib/declared-path.ts';
+
+/**
+ * Whether a JSON value is an array.
+ */
+const isJsonArray = (json: Schema.Json): json is Schema.JsonArray => {
+  return Array.isArray(json);
+};
+
+/**
+ * Whether a JSON value is an object; `Predicate.isObject` leaves arrays out.
+ */
+const isJsonObject = (json: Schema.Json): json is Schema.JsonObject => {
+  return Predicate.isObject(json);
+};
+
+/**
+ * Every path in a JSON value that starts with `./` or `../`, at any depth.
+ */
+const relativeFiles = (value: Schema.Json): readonly string[] => {
+  if (Predicate.isString(value)) {
+    return Array.filter([value], isConfigRelative);
+  }
+
+  if (isJsonArray(value)) {
+    return Array.flatMap(value, relativeFiles);
+  }
+
+  if (isJsonObject(value)) {
+    return Array.flatMap(Record.values(value), relativeFiles);
+  }
+
+  return [];
+};
+
+/**
+ * Every path in an entry's options that starts with `./` or `../`; none for an entry without options.
+ */
+const optionFiles = (options: Schema.Json | undefined): readonly string[] => {
+  if (Predicate.isUndefined(options)) {
+    return [];
+  }
+
+  return relativeFiles(options);
+};
+
+/**
+ * Whether two folders are the same folder, as the loader names them.
+ */
+const sameFolderName = (central: string, local: string) => {
+  return central === local;
+};
+
+/**
+ * The folders of the configuration files that declare an overridden entry: the extended one's and the local one's,
+ * each none when the loader does not know it.
+ */
+export interface DeclaringFolders {
+  readonly central: Option.Option<string>;
+  readonly local: Option.Option<string>;
+}
+
+/**
+ * The options of an overridden entry: the extended configuration's and the local one's.
+ */
+export interface OverriddenOptions {
+  readonly central: Schema.Json | undefined;
+  readonly local: Schema.Json | undefined;
+}
+
+/**
+ * Each way a local entry loosens the extended configuration's entry by repeating one of its `./` or `../` paths: the
+ * local entry's paths resolve against the local configuration's folder, so the same text reads another file, which the
+ * options alone cannot show. A path the extended entry does not name is left to the constructor's own comparison.
+ */
+export const relativeFileLoosenings = (options: OverriddenOptions, folders: DeclaringFolders): readonly string[] => {
+  const sameFolder = Option.getOrElse(Option.zipWith(folders.central, folders.local, sameFolderName), Function.constTrue);
+
+  if (sameFolder) {
+    return [];
+  }
+
+  const repeated = Array.intersection(Array.dedupe(optionFiles(options.local)), optionFiles(options.central));
+
+  return Array.map(repeated, (file) => {
+    return `reads ${file} from its own folder, not from the folder of the configuration it extends; write the path absolute, or leave the entry to the extended configuration`;
+  });
+};

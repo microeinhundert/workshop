@@ -1,6 +1,7 @@
 import { Array, Duration, Effect, Function, Option, pipe, Predicate, Record, Result, Struct } from 'effect';
 
 import { hintPlaceholders, withEntryText } from '#src/features/config/lib/entry-text.ts';
+import { type DeclaringFolders, relativeFileLoosenings } from '#src/features/config/lib/relative-file-loosenings.ts';
 import { mergeEntries, overriddenEntries, overrideLoosenings, type PolicySettings, requireUniqueIds, scopeLoosenings, settingLoosenings } from '#src/features/config/model/config-extension.ts';
 import { ConfigLoosened } from '#src/features/config/model/config-failures.ts';
 import { type ConfigFile, invalidConfig } from '#src/features/config/model/config-file.ts';
@@ -58,10 +59,20 @@ const entrySettings = (constructor: PolicyConstructor, entry: PolicyEntry): Poli
 };
 
 /**
+ * A local entry that overrides the extended configuration's entry with its id, and the folders of the files that
+ * declare each.
+ */
+interface OverridingPair {
+  readonly central: ConfigEntry;
+  readonly folders: DeclaringFolders;
+  readonly local: ConfigEntry;
+}
+
+/**
  * Each way a local entry loosens the extended configuration's entry with its id, each naming the Policy.
  */
-const entryLoosenings = Effect.fn('entryLoosenings')(function* (constructors: readonly PolicyConstructor[], file: ConfigFile, pair: { readonly central: ConfigEntry; readonly local: ConfigEntry }) {
-  const { central, local } = pair;
+const entryLoosenings = Effect.fn('entryLoosenings')(function* (constructors: readonly PolicyConstructor[], file: ConfigFile, pair: OverridingPair) {
+  const { central, folders, local } = pair;
 
   if (!isPolicyEntry(central) || !isPolicyEntry(local) || central.use !== local.use) {
     return [`Policy ${central.id} is replaced instead of tightened: only an entry of the same constructor may override it, changing its options, fail mode or timeout`];
@@ -75,20 +86,53 @@ const entryLoosenings = Effect.fn('entryLoosenings')(function* (constructors: re
     }),
   );
 
-  return Array.map([...settingLoosenings(entrySettings(constructor, central), entrySettings(constructor, local)), ...scopeLoosenings(central, local), ...overrideLoosenings(central.override, local.override), ...options], (loosening) => {
-    return `Policy ${central.id} ${loosening}`;
-  });
+  return Array.map(
+    [
+      ...settingLoosenings(entrySettings(constructor, central), entrySettings(constructor, local)),
+      ...scopeLoosenings(central, local),
+      ...overrideLoosenings(central.override, local.override),
+      ...options,
+      ...relativeFileLoosenings(
+        {
+          central: central.options,
+          local: local.options,
+        },
+        folders,
+      ),
+    ],
+    (loosening) => {
+      return `Policy ${central.id} ${loosening}`;
+    },
+  );
 });
+
+/**
+ * The entries of the extended configuration and of the local one, with the folder of the file that declares each.
+ */
+interface ExtendedEntries {
+  readonly central: readonly ConfigEntry[];
+  readonly folders: {
+    readonly central: EntryFolders;
+    readonly local: EntryFolders;
+  };
+  readonly local: readonly ConfigEntry[];
+}
 
 /**
  * The entries of a configuration once the configuration it extends, whose entries are given, is applied: fails with
  * `ConfigLoosened`, listing every loosening, when a local entry loosens one of the extended configuration's Policies.
  */
-export const extendEntries = Effect.fn('extendEntries')(function* (constructors: readonly PolicyConstructor[], file: ConfigFile, entries: { readonly central: readonly ConfigEntry[]; readonly local: readonly ConfigEntry[] }) {
+export const extendEntries = Effect.fn('extendEntries')(function* (constructors: readonly PolicyConstructor[], file: ConfigFile, entries: ExtendedEntries) {
   const loosenings = yield* Effect.forEach(
     overriddenEntries(entries.central, entries.local),
     (pair) => {
-      return entryLoosenings(constructors, file, pair);
+      return entryLoosenings(constructors, file, {
+        ...pair,
+        folders: {
+          central: Record.get(entries.folders.central, pair.central.id),
+          local: Record.get(entries.folders.local, pair.local.id),
+        },
+      });
     },
     {
       concurrency: 1,

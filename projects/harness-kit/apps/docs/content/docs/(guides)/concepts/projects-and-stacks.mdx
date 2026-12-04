@@ -27,7 +27,7 @@ An entry with `stack: 'ruby'` runs only where the nearest folder up from each to
 
 - `whenFile: 'bin/rails'` does the same with any file as the marker.
 - A call that touches files in two such folders runs the Policy once in each; a refusal in either refuses the call.
-- `projectKind: 'service'` (or a list of kinds) limits an entry to repositories whose project, as the catalog below resolves it, is of that kind; the Policy then works at the repository root. A repository the catalog does not resolve does not run it, and a catalog written in the configuration that does not define the kind fails `harness-kit config check`. Beside `stack` or `whenFile` both must hold, so a repository of another kind that happens to hold the marker is not guarded. `harness-kit explain` prints a `Project kind:` line for each such entry, saying whether it ran or was skipped by its kind.
+- `projectKind: 'service'` (or a list of kinds) limits an entry to repositories whose project, as the catalog below resolves it, is of that kind; the Policy then works at the repository root. A repository the catalog does not resolve does not run it, and a catalog written in the configuration that does not define the kind fails `harness-kit config check`. Beside `stack` or `whenFile` both must hold, so a repository of another kind that happens to hold the marker is not guarded. `harness-kit explain` prints a `Project kind:` line for each such entry, saying whether it ran or was skipped by its kind. A repository the catalog does not list is of no kind, so the entry does not run there; a catalog that cannot be read (a missing file, a failing command) fails the entry, and its fail mode answers, so a closed entry refuses rather than letting the call through.
 
 ## Projects
 

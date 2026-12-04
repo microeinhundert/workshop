@@ -4,39 +4,39 @@ import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-
 import type { Policy, ProjectKindCheck } from '#src/features/hook/model/policy.ts';
 import { combinedDecision, scopeRootsFor } from '#src/features/project/lib/file-placement.ts';
 import { type ConfiguredPolicy, PolicyRoot, type PolicyServices } from '#src/features/project/model/policy-root.ts';
+import type { ProjectUnresolved } from '#src/features/project/model/project-failures.ts';
 import { ProjectResolver, type ProjectResolverApi } from '#src/features/project/model/project-resolver.ts';
 import type { PolicyScope } from '#src/features/project/model/stacks.ts';
 
 /**
  * Whether the project the catalog resolves a call's repository to is of one of the given kinds, and why: a repository
- * the catalog does not resolve is of none.
+ * the catalog does not list is of none. A catalog that cannot be read fails the check (`ProjectUnresolved`), so the
+ * Policy's fail mode answers the call and a closed Policy stays closed.
  */
 const kindCheck = (resolver: ProjectResolverApi, kinds: readonly string[]) => {
   const named = Array.join(kinds, ', ');
 
-  return (input: HookInput): Effect.Effect<ProjectKindCheck> => {
+  return (input: HookInput): Effect.Effect<ProjectKindCheck, ProjectUnresolved> => {
     return Effect.flatMap(resolver.repositoryRoot(Option.some(input.cwd)), (root) => {
       return resolver.resolve(root).pipe(
-        Effect.match({
-          onFailure: (): ProjectKindCheck => {
+        Effect.map((project): ProjectKindCheck => {
+          if (Array.contains(kinds, project.kind)) {
             return {
-              note: `the project catalog does not resolve the repository, which projectKind ${named} needs`,
-              runs: false,
+              note: `the repository is of kind ${project.kind}, which projectKind ${named} names`,
+              runs: true,
             };
-          },
-          onSuccess: (project): ProjectKindCheck => {
-            if (Array.contains(kinds, project.kind)) {
-              return {
-                note: `the repository is of kind ${project.kind}, which projectKind ${named} names`,
-                runs: true,
-              };
-            }
+          }
 
-            return {
-              note: `the repository is of kind ${project.kind}, not ${named}`,
-              runs: false,
-            };
-          },
+          return {
+            note: `the repository is of kind ${project.kind}, not ${named}`,
+            runs: false,
+          };
+        }),
+        Effect.catchTag('NotListed', (): Effect.Effect<ProjectKindCheck> => {
+          return Effect.succeed({
+            note: `the project catalog does not list the repository, which projectKind ${named} needs`,
+            runs: false,
+          });
         }),
       );
     });
@@ -62,7 +62,7 @@ const scopedRoots = (resolver: ProjectResolverApi, scope: Option.Option<PolicySc
  * The folders a configured Policy works in for a call: {@link scopedRoots}, none when the Policy is limited to project
  * kinds and the repository's project is of none of them.
  */
-const rootsFor = (resolver: ProjectResolverApi, where: PolicyPlace, input: HookInput): Effect.Effect<readonly string[], never, Path.Path> => {
+const rootsFor = (resolver: ProjectResolverApi, where: PolicyPlace, input: HookInput): Effect.Effect<readonly string[], ProjectUnresolved, Path.Path> => {
   return Option.match(where.kinds, {
     onNone: () => {
       return scopedRoots(resolver, where.scope, input);
@@ -83,7 +83,7 @@ const rootsFor = (resolver: ProjectResolverApi, where: PolicyPlace, input: HookI
  * Where a configured Policy runs: its scope, and its check of the project's kind when it names kinds.
  */
 interface PolicyPlace {
-  readonly kinds: Option.Option<(input: HookInput) => Effect.Effect<ProjectKindCheck>>;
+  readonly kinds: Option.Option<(input: HookInput) => Effect.Effect<ProjectKindCheck, ProjectUnresolved>>;
   readonly scope: Option.Option<PolicyScope>;
 }
 

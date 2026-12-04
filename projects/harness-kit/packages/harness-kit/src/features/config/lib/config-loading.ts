@@ -116,6 +116,10 @@ const applyExtension = Effect.fnUntraced(function* (constructors: readonly Polic
     },
     {
       central: central.entries,
+      folders: {
+        central: central.entryFolders,
+        local: local.entryFolders,
+      },
       local: local.entries,
     },
   );

@@ -146,6 +146,37 @@ layer(SESSION_STATE_LAYER)('Placed Policies by project kind', (it) => {
     });
   });
 
+  it.effect('a closed entry with a projectKind refuses when the catalog cannot be read, instead of letting the call through', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory({
+        '.git/HEAD': 'ref: refs/heads/main\n',
+        'harness.config.json': {
+          policies: [
+            {
+              ...workingFolder('lint', {
+                projectKind: 'app',
+              }),
+              failMode: 'closed',
+            },
+          ],
+          projects: {
+            identity: {
+              explicit: 'api',
+            },
+            source: {
+              file: 'missing-catalog.json',
+            },
+          },
+        },
+      });
+
+      const answer = yield* answerIn(root, root);
+
+      assert.notStrictEqual(answer, 'nothing');
+      assert.notInclude(answer, 'works in');
+    });
+  });
+
   it.effect('an entry naming a kind the inline catalog does not define is a named configuration error', () => {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory({

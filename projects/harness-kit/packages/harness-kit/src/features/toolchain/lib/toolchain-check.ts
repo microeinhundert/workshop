@@ -1,4 +1,4 @@
-import { Array, Effect, Function, Match, Option, Path, pipe, Predicate, Schema, String } from 'effect';
+import { Array, Effect, Function, Match, Option, Path, pipe, Predicate, Result, Schema, String } from 'effect';
 
 import { isConfigRelative } from '#src/features/config/lib/declared-path.ts';
 import { variableSource } from '#src/features/config/lib/policy-override.ts';
@@ -194,12 +194,8 @@ const printedVersion = Effect.fnUntraced(function* (command: VersionCommand, pat
  * none when no command does.
  */
 const firstVersion = (commands: readonly VersionCommand[], pathValue: Option.Option<string>) => {
-  return Effect.reduce(commands, Function.constant(Option.none<string>()), (found, command) => {
-    if (Option.isSome(found)) {
-      return Effect.succeed(found);
-    }
-
-    return printedVersion(command, pathValue);
+  return Effect.findFirstFilter(commands, (command) => {
+    return Effect.map(printedVersion(command, pathValue), Result.fromOption(Function.constVoid));
   });
 };
 

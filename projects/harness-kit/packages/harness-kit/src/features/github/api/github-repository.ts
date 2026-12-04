@@ -78,21 +78,22 @@ export const repositoryResolver = (source: RepositorySource) => {
   const inferences = MutableHashMap.empty<string, Effect.Effect<string, ExternalSetupFailed, ChildProcessSpawner.ChildProcessSpawner>>();
 
   /**
-   * The repository of a working copy, inferred the first time it is asked for.
+   * The repository of a working copy, inferred the first time it is asked for: the cached inference is built first and
+   * stored in one step, so concurrent callers for the same folder share the first one's inference.
    */
   const inferredIn = Effect.fnUntraced(function* (folder: Option.Option<string>) {
     const key = Option.getOrElse(folder, Function.constant(''));
-    const known = MutableHashMap.get(inferences, key);
+    const fresh = yield* Effect.cached(inferRepository(source.endpoint, folder));
 
-    if (Option.isSome(known)) {
-      return yield* known.value;
-    }
+    const entry = yield* Effect.sync(() => {
+      return Option.getOrElse(MutableHashMap.get(inferences, key), () => {
+        MutableHashMap.set(inferences, key, fresh);
 
-    const cached = yield* Effect.cached(inferRepository(source.endpoint, folder));
+        return fresh;
+      });
+    });
 
-    MutableHashMap.set(inferences, key, cached);
-
-    return yield* cached;
+    return yield* entry;
   });
 
   /**

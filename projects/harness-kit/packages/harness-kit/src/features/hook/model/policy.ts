@@ -96,7 +96,7 @@ export interface Policy<Requirements = never> {
   readonly failMode: FailMode;
   readonly id: PolicyId;
   readonly override?: PolicyOverride;
-  readonly projectKindCheck?: (input: HookInput) => Effect.Effect<ProjectKindCheck>;
+  readonly projectKindCheck?: (input: HookInput) => Effect.Effect<ProjectKindCheck, Error>;
   readonly run: (input: HookInput) => Effect.Effect<Decision, Error, Requirements>;
   readonly timeout: Duration.Duration;
   readonly tools?: readonly string[];

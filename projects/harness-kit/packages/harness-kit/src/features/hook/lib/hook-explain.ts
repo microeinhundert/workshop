@@ -153,8 +153,13 @@ const kindLines = <Requirements>(policies: readonly Policy<Requirements>[], inpu
   return Effect.forEach(
     checks,
     ([id, check]) => {
-      return Effect.map(check(input), (checked) => {
-        return `Project kind: ${id} ${checked.runs ? 'ran' : 'skipped'}: ${checked.note}`;
+      return Effect.match(check(input), {
+        onFailure: (error) => {
+          return `Project kind: ${id} could not be checked, so its fail mode answers: ${error.message}`;
+        },
+        onSuccess: (checked) => {
+          return `Project kind: ${id} ${checked.runs ? 'ran' : 'skipped'}: ${checked.note}`;
+        },
       });
     },
     {
