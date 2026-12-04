@@ -229,7 +229,8 @@ jobs:
         run: |
           options=()
           [[ "${TAG#harness-kit@}" == *-* ]] && options+=(--tag next)
-          npm publish "release/$TARBALL" "${options[@]}"
+          # `./` makes it a file: npm reads a bare `release/<name>` as a GitHub repository and fetches it with git.
+          npm publish "./release/$TARBALL" "${options[@]}"
       # Tags the released commit. The notes say how to install the version, then its entry in the kit's changelog; the
       # release leaves the repository's latest release, the Site's, as it is.
       - name: Tag the commit and create the GitHub release
