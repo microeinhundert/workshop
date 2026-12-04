@@ -38,16 +38,19 @@ const ForwardArrow = (): ReactElement => {
 };
 
 /**
- * One page of the docs as an entry of an index: its title and description as one link, with an arrow.
+ * One of the other main ways into the docs, as a cell of the directory panel: its title, its description and an
+ * arrow, as one link. On hover or focus an accent line draws across the cell's top edge.
  */
-const DocsLinkItem = ({ description, title, to }: DocsLink): ReactElement => {
+const DirectoryEntry = ({ description, title, to }: DocsLink): ReactElement => {
   return (
-    <Link className="group -mx-3 flex items-start gap-4 rounded-lg px-3 py-3.5 text-start transition-colors hover:bg-fd-accent" to={to}>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="font-medium tracking-[-0.01em] text-fd-foreground">{title}</span>
-        <span className="text-sm text-pretty text-fd-muted-foreground">{description}</span>
-      </span>
-      <span className="pt-0.5">
+    <Link className="group relative flex h-full flex-col gap-2 p-5 text-start transition-colors outline-fd-ring hover:bg-fd-accent focus-visible:outline-2 focus-visible:-outline-offset-2 sm:p-6" to={to}>
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-fd-primary transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-x-100 group-focus-visible:scale-x-100 motion-reduce:transition-none"
+      />
+      <span className="text-lg font-semibold tracking-[-0.015em] text-balance text-fd-foreground">{title}</span>
+      <span className="flex-1 text-sm text-pretty text-fd-muted-foreground">{description}</span>
+      <span className="pt-3">
         <ForwardArrow />
       </span>
     </Link>
@@ -55,30 +58,121 @@ const DocsLinkItem = ({ description, title, to }: DocsLink): ReactElement => {
 };
 
 /**
- * One way through the docs, as an index of its pages in reading order, numbered, between hairline rules.
+ * Props of {@link Band}: its heading's anchor and title, its lead and its content.
  */
-const ReadingPathIndex = ({ anchor, lead, pages, title }: ReadingPath): ReactElement => {
+interface BandProps {
+  readonly anchor: string;
+  readonly children: ReactNode;
+  readonly lead: string;
+  readonly title: string;
+}
+
+/**
+ * A band of the landing page: its heading and lead in a narrow column, its content beside them on a wide screen.
+ */
+const Band = ({ anchor, children, lead, title }: BandProps): ReactElement => {
   return (
-    <section aria-labelledby={anchor} className="flex flex-col text-start">
-      <div className="flex flex-col gap-1 border-b pb-4">
-        <h2 className="text-xl font-semibold tracking-[-0.015em]" id={anchor}>
+    <section aria-labelledby={anchor} className="grid gap-8 text-start lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12">
+      <div className="flex flex-col gap-2">
+        <h2 className="text-xl font-semibold tracking-[-0.015em] text-balance" id={anchor}>
           {title}
         </h2>
-        <p className="text-fd-muted-foreground">{lead}</p>
+        <p className="text-pretty text-fd-muted-foreground">{lead}</p>
       </div>
-      <ol className="flex flex-col">
-        {Array.map(pages, (page, index) => {
+      {children}
+    </section>
+  );
+};
+
+/**
+ * Props of {@link ReadingPathStop}: the page, its place in the path, whether it is the path's last stop and whether the
+ * path is the recommended one.
+ */
+interface ReadingPathStopProps {
+  readonly last: boolean;
+  readonly page: DocsLink;
+  readonly place: number;
+  readonly recommended: boolean;
+}
+
+/**
+ * One stop of a way through the docs, as one link: its number in a circle, its title and its description, with the
+ * rail to the next stop unless it is the last. The rail is two thin lines, a guardrail; the recommended path draws its
+ * stops filled and its rail in the accent.
+ */
+const ReadingPathStop = ({ last, page, place, recommended }: ReadingPathStopProps): ReactElement => {
+  return (
+    <li className="relative">
+      {last ? null : (
+        <span
+          aria-hidden="true"
+          className={`absolute top-12 -bottom-3 left-[1.6875rem] w-1.5 border-x md:top-[1.6875rem] md:-right-9 md:bottom-auto md:left-12 md:h-1.5 md:w-auto md:border-x-0 md:border-y ${recommended ? 'border-fd-primary/55' : 'border-fd-muted-foreground/30'}`}
+        />
+      )}
+      <Link className="group flex h-full gap-4 rounded-xl p-3 text-start transition-colors outline-fd-ring hover:bg-fd-accent focus-visible:outline-2 focus-visible:outline-offset-2 md:flex-col" to={page.to}>
+        <span
+          aria-hidden="true"
+          className={`flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums transition-transform duration-300 ease-out group-hover:scale-110 group-focus-visible:scale-110 motion-reduce:transition-none ${recommended ? 'bg-fd-primary text-fd-primary-foreground shadow-sm' : 'border border-fd-muted-foreground/40 bg-fd-background text-fd-muted-foreground group-hover:border-fd-primary group-hover:text-fd-primary'}`}
+        >
+          {place}
+        </span>
+        <span className="flex min-w-0 flex-col gap-1 pt-1.5 md:pt-0">
+          <span className="flex items-center gap-2 font-medium tracking-[-0.01em] text-fd-foreground">
+            {page.title}
+            <ForwardArrow />
+          </span>
+          <span className="text-sm text-pretty text-fd-muted-foreground">{page.description}</span>
+        </span>
+      </Link>
+    </li>
+  );
+};
+
+/**
+ * Props of {@link ReadingPathBand}: the way through the docs, and whether it is the recommended one.
+ */
+interface ReadingPathBandProps {
+  readonly path: ReadingPath;
+  readonly recommended: boolean;
+}
+
+/**
+ * One way through the docs as a band: its title and lead, then its pages in reading order as numbered stops on a rail,
+ * across on a wide screen and down on a narrow one.
+ */
+const ReadingPathBand = ({ path, recommended }: ReadingPathBandProps): ReactElement => {
+  return (
+    <Band anchor={path.anchor} lead={path.lead} title={path.title}>
+      <ol className="-m-3 grid md:auto-cols-fr md:grid-flow-col md:gap-x-6">
+        {Array.map(path.pages, (page, index) => {
+          return <ReadingPathStop key={page.to} last={index === path.pages.length - 1} page={page} place={index + 1} recommended={recommended} />;
+        })}
+      </ol>
+    </Band>
+  );
+};
+
+/**
+ * The other main ways into the docs, as a band holding one directory panel: a cell per way in, side by side on a wide
+ * screen and stacked on a narrow one; left out when the project lists none.
+ */
+const MoreLinksBand = (): null | ReactElement => {
+  if (!Array.isReadonlyArrayNonEmpty(moreLinks)) {
+    return null;
+  }
+
+  return (
+    <Band anchor="more-of-the-docs" lead="For a reader who knows what they need." title="More of the docs">
+      <ul className="grid divide-y overflow-hidden rounded-2xl border bg-fd-card md:grid-cols-3 md:divide-x md:divide-y-0">
+        {Array.map(moreLinks, (link) => {
           return (
-            <li className="grid grid-cols-[2rem_minmax(0,1fr)] items-baseline border-b" key={page.to}>
-              <span aria-hidden="true" className="pt-3.5 text-sm text-fd-muted-foreground tabular-nums">
-                {index + 1}
-              </span>
-              <DocsLinkItem description={page.description} title={page.title} to={page.to} />
+            <li key={link.to}>
+              <DirectoryEntry description={link.description} title={link.title} to={link.to} />
             </li>
           );
         })}
-      </ol>
-    </section>
+      </ul>
+    </Band>
   );
 };
 
@@ -129,33 +223,6 @@ const Hero = (): ReactElement => {
 };
 
 /**
- * Props of {@link Band}: its heading's anchor and title, its lead and its content.
- */
-interface BandProps {
-  readonly anchor: string;
-  readonly children: ReactNode;
-  readonly lead: string;
-  readonly title: string;
-}
-
-/**
- * A band of the landing page: its heading and lead in a narrow column, its content beside them on a wide screen.
- */
-const Band = ({ anchor, children, lead, title }: BandProps): ReactElement => {
-  return (
-    <section aria-labelledby={anchor} className="grid gap-8 text-start lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12">
-      <div className="flex flex-col gap-2">
-        <h2 className="text-xl font-semibold tracking-[-0.015em] text-balance" id={anchor}>
-          {title}
-        </h2>
-        <p className="text-pretty text-fd-muted-foreground">{lead}</p>
-      </div>
-      {children}
-    </section>
-  );
-};
-
-/**
  * One reason to use the project, as an entry of a ruled list.
  */
 const Highlight = ({ description, title }: DocsHighlight): ReactElement => {
@@ -184,7 +251,8 @@ const HighlightsBand = (): ReactElement => {
 
 /**
  * The landing page of a project's sub-site: the opening over the project's backdrop, why to use it, its demo, the ways
- * through the docs as indexes, and the other main paths below one rule.
+ * through the docs as rails of stops (the first, the recommended one, set apart), and the other main paths, each a
+ * band on one grid.
  */
 const HomePage = (): ReactElement => {
   return (
@@ -196,16 +264,10 @@ const HomePage = (): ReactElement => {
           <Band anchor="see-it-work" lead="A call the agent should not make, and the answer it gets back." title="See it work">
             <Demo />
           </Band>
-          <div className="grid w-full gap-14 md:grid-cols-2 md:gap-x-12">
-            {Array.map(paths, (path) => {
-              return <ReadingPathIndex anchor={path.anchor} key={path.anchor} lead={path.lead} pages={path.pages} title={path.title} />;
-            })}
-          </div>
-          <nav aria-label="More of the docs" className="grid w-full gap-x-12 sm:grid-cols-3">
-            {Array.map(moreLinks, (link) => {
-              return <DocsLinkItem description={link.description} key={link.to} title={link.title} to={link.to} />;
-            })}
-          </nav>
+          {Array.map(paths, (path, index) => {
+            return <ReadingPathBand key={path.anchor} path={path} recommended={index === 0} />;
+          })}
+          <MoreLinksBand />
         </div>
       </div>
     </HomeLayout>
