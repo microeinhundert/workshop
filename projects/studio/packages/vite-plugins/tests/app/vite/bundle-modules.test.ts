@@ -33,15 +33,17 @@ const KEPT_TABLE_PROJECT = {
 /**
  * The measured size of `tables.ts` in the browser bundle of a project.
  */
-const tablesSize = Effect.fnUntraced(function* (files: { readonly [key: string]: string }) {
-  const root = yield* projectOf(files);
+const tablesSize = Effect.fnUntraced(function* (project: { readonly [key: string]: string }) {
+  const root = yield* projectOf(project);
 
-  const { sizes } = yield* bundleBrowserEntries({
+  const { files } = yield* bundleBrowserEntries({
     define: {},
     entries: BROWSER_ENTRIES,
     keptOut: [],
     root,
   });
+
+  const sizes = yield* moduleSizes(files, root);
 
   return sizes['tables.ts'] ?? 0;
 });
@@ -77,7 +79,7 @@ layer(NodeServices.layer)('Bundle modules', (it) => {
     return Effect.gen(function* () {
       const root = yield* projectOf(BROWSER_PROJECT);
 
-      const { files, sizes: measured } = yield* bundleBrowserEntries({
+      const { files } = yield* bundleBrowserEntries({
         define: {},
         entries: BROWSER_ENTRIES,
         keptOut: [],
@@ -88,7 +90,6 @@ layer(NodeServices.layer)('Bundle modules', (it) => {
 
       assert.includeMembers(Record.keys(sizes), ['document.ts', 'greeting.ts', 'hydrate.ts']);
       assert.isAbove(sizes['greeting.ts'] ?? 0, 0);
-      assert.deepStrictEqual(measured, sizes);
     });
   });
 

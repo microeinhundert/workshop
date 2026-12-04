@@ -8,7 +8,7 @@ import { ChunkWithoutSourceMap } from '#src/app/vite/bundle-modules-failures.ts'
 /**
  * The size of every module of a browser bundle, by {@link moduleName}: a count of bytes, never negative.
  */
-export const ModuleSizesSchema = Schema.Record(Schema.String, Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0)));
+const ModuleSizesSchema = Schema.Record(Schema.String, Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0)));
 
 /**
  * The size of every module of a browser bundle, by its name.

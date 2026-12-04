@@ -265,9 +265,8 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
   {
     // The byte size label of code the browser loads: `effect/ByteSize` would add about 1.3 KB gzipped to the browser
-    // bundle the Site's performance budget holds, so the label writes sizes with plain numbers, property-tested to give
-    // `ByteSize.format`'s text; the stand-in of the result details the browser shows while they load holds a size of the
-    // browser bundle too.
+    // bundle, so the label writes sizes with plain numbers, property-tested to give `ByteSize.format`'s text; the
+    // stand-in of the result details the browser shows while they load holds a size of the browser bundle too.
     files: ['src/shared/lib/byte-size-label.ts', 'src/features/results/ui/result-details/result-details-stand-in.ts'],
     rules: {
       'house/no-byte-arithmetic': 'off',

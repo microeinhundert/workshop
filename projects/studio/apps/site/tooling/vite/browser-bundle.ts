@@ -42,7 +42,6 @@ export const BROWSER_KEPT_OUT: readonly KeptOutModule[] = [
   },
   {
     module: 'effect/dist/ByteSize.js',
-    reason:
-      "`effect/ByteSize` adds about 1.3 KB gzipped to the scripts the performance budget holds; code the browser loads keeps a size as a count of bytes and labels it with `byteSizeLabel` (src/shared/lib/byte-size-label.ts), which gives `ByteSize.format`'s text",
+    reason: "`effect/ByteSize` adds about 1.3 KB gzipped to the scripts every page loads; code the browser loads keeps a size as a count of bytes and labels it with `byteSizeLabel` (src/shared/lib/byte-size-label.ts), which gives `ByteSize.format`'s text",
   },
 ];
