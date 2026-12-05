@@ -253,6 +253,9 @@ export const HOUSE_LINT: OxlintConfig = {
       },
     ],
     'unicorn/number-literal-case': 'off',
+    // Its fixer rewrites the initialiser of a `readonly string[]` constant into `new Set(…)` and keeps the declared array
+    // type, so the type check fails after `lint --fix` (#1300); the project's constants are read-only arrays by design.
+    'unicorn/prefer-set-has': 'off',
     // See `unicorn/escape-case`.
     'unicorn/prefer-string-raw': 'off',
     // Reads every member named `catch` as a promise's, so it reports `Effect.catch(…)` in a pipe at module top level;
