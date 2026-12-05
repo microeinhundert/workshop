@@ -1,5 +1,7 @@
 import { Effect, FileSystem, Path, String } from 'effect';
 
+import { HeldLockCheck } from './build-lock-owner.ts';
+
 /**
  * The prefix of the folder, beside the target, that a build writes into before it replaces the target; the rest of its
  * name is unique to the build, so that builds that run at once never remove one another's folder.
@@ -55,7 +57,10 @@ const swapIn = Effect.fn('swapIn')(function* (staging: string, target: string) {
  * folder in the target's place, so the target holds the previous build, whole, for as long as the new one is being
  * written: the repository's hooks run the bundled bin from `dist/` and the docs read `dist/reference.json`, both of
  * which an emptied `dist/` would cut off. A build that fails or is interrupted, or a swap that fails, leaves the target as it was and removes what it
- * wrote (the staging folder is scoped); only a build killed outright leaves its folder behind (ignored by git).
+ * wrote (the staging folder is scoped); only a build killed outright leaves its folder behind (ignored by git). A build
+ * that runs under the build lock checks, just before the swap, that the lock is still its own (`HeldLockCheck`) and
+ * fails, swapping nothing, where it is not; no other run moves a lock whose owner lives, so the swap itself needs no
+ * further check.
  */
 export const buildInStaging = Effect.fn('buildInStaging')(function* <Failure, Services>(target: string, build: (staging: string) => Effect.Effect<void, Failure, Services>) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -69,6 +74,11 @@ export const buildInStaging = Effect.fn('buildInStaging')(function* <Failure, Se
       });
 
       yield* build(staging);
+
+      // Just before the swap: a build that lost its lock fails here and leaves `dist/` to the run that holds it now.
+      const heldLockCheck = yield* HeldLockCheck;
+
+      yield* heldLockCheck;
       yield* swapIn(staging, target);
     }),
   );

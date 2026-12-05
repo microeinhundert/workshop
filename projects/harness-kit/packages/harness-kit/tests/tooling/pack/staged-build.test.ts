@@ -3,6 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, FileSystem, Path, Ref } from 'effect';
 
+import { HeldLockCheck } from '#tooling/pack/build-lock-owner.ts';
 import { PackFailed } from '#tooling/pack/pack-failures.ts';
 import { buildInStaging } from '#tooling/pack/staged-build.ts';
 
@@ -47,6 +48,38 @@ const nestedBuild = Effect.fn('nestedBuild')(function* (target: string, outer: s
 });
 
 layer(NodeServices.layer)('A staged build', (it) => {
+  it.effect('swaps nothing, and removes what it wrote, when the build no longer holds its lock', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryDirectory({
+        'dist/cli.mjs': 'previous',
+      });
+
+      const target = path.join(root, 'dist');
+
+      const failure = yield* buildInStaging(target, (staging) => {
+        return writeTo(staging, 'cli.mjs', 'next');
+      }).pipe(
+        Effect.provideService(
+          HeldLockCheck,
+          PackFailed.make({
+            message: 'the lock is gone',
+          }),
+        ),
+        Effect.flip,
+      );
+
+      const kept = yield* textOf(target, 'cli.mjs');
+      const siblings = yield* fileSystem.readDirectory(root);
+
+      assert.strictEqual(failure.message, 'the lock is gone');
+      assert.strictEqual(kept, 'previous');
+      assert.deepStrictEqual(siblings, ['dist']);
+    });
+  });
+
   it.effect('leaves the previous build whole while it runs, then replaces it with the new one', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;

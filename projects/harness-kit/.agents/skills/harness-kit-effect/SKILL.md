@@ -21,7 +21,7 @@ The rules are the repository's `effect` playbook; this skill names where harness
 
 ## Resources around a wait
 
-- **A held resource around a wait**: the build lock, `buildLock` in `projects/harness-kit/packages/harness-kit/tooling/pack/build-lock.ts`: `Effect.acquireRelease` holds only the single `mkdir` and the owner record (uninterruptible, so no lock leaks), and the retry, the stale take-over and the timeout wrap the scoped resource, so a run that waits is interrupted at once and a release removes only its own token's lock.
+- **A held resource around a wait**: the build lock, `buildLock` in `projects/harness-kit/packages/harness-kit/tooling/pack/build-lock.ts`: `Effect.acquireRelease` holds only the atomic creation of the lock (the owner record written into a folder of its own, renamed to `dist.lock`; uninterruptible, so no lock leaks), and the retry, the stale take-over and the timeout wrap the scoped resource, so a run that waits is interrupted at once. The release (a finalizer that waits for the take-over guard by counting tries, since no timeout interrupts it) removes only its own token's lock, and a take-over removes a lock only under that guard (`build-lock-guard.ts`).
 
 ## Tests
 

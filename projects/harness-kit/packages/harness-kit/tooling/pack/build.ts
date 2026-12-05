@@ -50,8 +50,8 @@ const pack = Effect.fn('pack')(function* (packageRoot: string, folder: string) {
  * The package's build (`npm run build`): `vp pack`, then the compile hints, the hashes of the bundled sources and the
  * reference, all written into a folder of its own beside `dist/` (`dist.next-<unique>/`), which replaces `dist/` only once every step has passed
  * (`buildInStaging`), so the hooks and the docs keep the previous build while this one runs. It runs under the
- * build lock (`dist.lock`) unless `ensureBuilt` started it, which holds the lock itself, so that no two builds swap
- * `dist/` at once.
+ * build lock (`dist.lock`) unless `ensureBuilt` started it, which holds the lock itself and whose record the build takes
+ * over (`underBuildLock`), so that no two builds swap `dist/` at once.
  */
 const build = Effect.gen(function* () {
   const path = yield* Path.Path;

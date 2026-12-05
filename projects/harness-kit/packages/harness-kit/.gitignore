@@ -2,6 +2,8 @@
 dist/
 # A build in progress, and the build it replaces, while it swaps in (tooling/pack/staged-build.ts)
 dist.next-*/
-# The lock of a run that builds (tooling/pack/build-lock.ts)
+# The lock of a run that builds, its take-over guard, and the folders it is created in and removed from (tooling/pack/build-lock.ts)
 dist.lock/
+dist.lock.takeover/
+dist.lock.new-*/
 dist.lock.taken-*/

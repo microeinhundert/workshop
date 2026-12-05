@@ -1,61 +1,22 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { ConfigProvider, Duration, Effect, Fiber, FileSystem, Layer, Number, Option, Path, Ref } from 'effect';
-import { Digest } from 'effect/crypto';
+import { Array, Duration, Effect, Exit, Fiber, FileSystem, Option, Path, Predicate, Ref, Tuple } from 'effect';
 
-import { deadPid, heldLock } from '#tests/helpers/build-lock-files.ts';
+import { buildLockServices, countingSwap, deadPid, heldLock } from '#tests/helpers/build-lock-files.ts';
 import { withEnvironment } from '#tests/helpers/session-state.ts';
-import { HeldLockToken, LOCK_FOLDER, LOCK_TOKEN_VARIABLE, OWNER_FILE, ownPid, readOwner } from '#tooling/pack/build-lock-owner.ts';
+import { HeldLockCheck, HeldLockToken, LOCK_FOLDER, LOCK_TOKEN_VARIABLE, OWNER_FILE, ownPid, readOwner } from '#tooling/pack/build-lock-owner.ts';
 import { buildLock, underBuildLock } from '#tooling/pack/build-lock.ts';
 import { ensureBuilt } from '#tooling/pack/ensure-built.ts';
 
 /**
- * How long the stand-in swap takes, so that a second builder arrives while the first one swaps.
+ * The runs that find the same stale lock at once.
  */
-const SLOW_SWAP = Duration.millis(300);
+const RUNS = 6;
 
-/**
- * A swap of `dist/` that tells how many swaps ran at once, at most.
- */
-const countingSwap = Effect.fn('countingSwap')(function* () {
-  const running = yield* Ref.make(0);
-  const most = yield* Ref.make(0);
-
-  /**
-   * The swap: counts the swaps that run at once.
-   */
-  const swap = Effect.gen(function* () {
-    const now = yield* Ref.updateAndGet(running, Number.increment);
-
-    yield* Ref.update(most, (seen) => {
-      return Number.max(seen, now);
-    });
-    yield* Effect.sleep(SLOW_SWAP);
-    yield* Ref.update(running, Number.decrement);
-  });
-
-  return {
-    most,
-    swap,
-  };
-});
-
-// A live clock, since the runners wait for one another on it; an empty environment, so that the shell's does not matter.
-layer(
-  Layer.mergeAll(
-    NodeServices.layer,
-    Digest.layerWebCrypto,
-    ConfigProvider.layer(
-      ConfigProvider.fromEnv({
-        env: {},
-      }),
-    ),
-  ),
-  {
-    excludeTestServices: true,
-  },
-)('The build lock', (it) => {
+// A live clock, since the runners wait for one another on it.
+layer(buildLockServices, {
+  excludeTestServices: true,
+})('The build lock', (it) => {
   it.effect('takes over a lock whose owner is gone, and leaves one whose owner lives', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
@@ -89,6 +50,11 @@ layer(
       const fiber = yield* Effect.forkChild(waiting);
 
       yield* Effect.sleep(Duration.millis(400));
+
+      // The run is still waiting: it neither took the lock nor gave up.
+      const finished = yield* Fiber.await(fiber).pipe(Effect.timeoutOption(Duration.millis(10)));
+
+      assert.isTrue(Option.isNone(finished));
       yield* Fiber.interrupt(fiber);
 
       const owner = yield* fileSystem.readFileString(path.join(root, LOCK_FOLDER, OWNER_FILE));
@@ -122,6 +88,65 @@ layer(
       assert.include(owner, 'the-next-run');
     });
   });
+
+  it.effect('writes the owner record before the lock exists, so that a killed run leaves no lock without one', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* temporaryDirectory();
+      const lock = path.join(root, LOCK_FOLDER);
+      const existedAtWrite = yield* Ref.make<readonly boolean[]>([]);
+
+      // `make` derives `writeFileString` from `writeFile`, so the record is seen where it is written.
+      const watching = FileSystem.make({
+        ...fileSystem,
+        writeFile: Effect.fnUntraced(function* (file, data, options) {
+          if (path.basename(file) === OWNER_FILE) {
+            const existed = yield* fileSystem.exists(lock);
+
+            yield* Ref.update(existedAtWrite, (seen) => {
+              return [...seen, existed];
+            });
+          }
+
+          yield* fileSystem.writeFile(file, data, options);
+        }),
+      });
+
+      yield* Effect.scoped(buildLock(root)).pipe(Effect.provideService(FileSystem.FileSystem, watching));
+
+      const seen = yield* Ref.get(existedAtWrite);
+
+      assert.deepStrictEqual(seen, [false]);
+    });
+  });
+
+  it.effect(
+    'lets one run at a time swap when many find the same stale lock',
+    () => {
+      return Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const root = yield* temporaryDirectory();
+        const gone = yield* deadPid;
+
+        yield* heldLock(root, gone, 'left-by-a-killed-run');
+
+        const { most, swap } = yield* countingSwap();
+        const run = Effect.scoped(Effect.andThen(buildLock(root), swap));
+
+        yield* Effect.all(Array.replicate(run, RUNS), {
+          concurrency: 'unbounded',
+        });
+
+        const seen = yield* Ref.get(most);
+        const siblings = yield* fileSystem.readDirectory(root);
+
+        assert.strictEqual(seen, 1);
+        assert.deepStrictEqual(siblings, []);
+      });
+    },
+    20_000,
+  );
 
   it.effect(
     'swaps one build at a time when `ensureBuilt` and a direct build run at once',
@@ -181,6 +206,64 @@ layer(
         const didRun = yield* Ref.get(ran);
 
         assert.isTrue(didRun);
+      });
+    },
+    10_000,
+  );
+
+  it.effect(
+    'has the build it started take the lock over from its parent: the record then names the build’s own process',
+    () => {
+      return Effect.gen(function* () {
+        const root = yield* temporaryDirectory();
+        const gone = yield* deadPid;
+        const lock = yield* heldLock(root, gone, 'parents-token');
+        const own = yield* ownPid();
+
+        // The parent is killed: its process id in the record is gone, as the build starts.
+        const owner = yield* underBuildLock(root, readOwner(lock)).pipe(
+          withEnvironment({
+            [LOCK_TOKEN_VARIABLE]: 'parents-token',
+          }),
+          Effect.timeout(Duration.seconds(5)),
+        );
+
+        const held = Option.map(owner, ({ pid, token }) => {
+          return [pid, token];
+        });
+
+        assert.deepStrictEqual(held, Option.some([own, 'parents-token']));
+      });
+    },
+    10_000,
+  );
+
+  it.effect(
+    'fails the swap of a build whose lock is gone, and passes it while the lock is its own',
+    () => {
+      return Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* temporaryDirectory();
+
+        const checked = yield* underBuildLock(
+          root,
+          Effect.gen(function* () {
+            const heldLockCheck = yield* HeldLockCheck;
+            const whileHeld = yield* Effect.exit(heldLockCheck);
+
+            yield* fileSystem.remove(path.join(root, LOCK_FOLDER), {
+              recursive: true,
+            });
+
+            const afterLoss = yield* Effect.flip(heldLockCheck);
+
+            return Tuple.make(whileHeld, afterLoss);
+          }),
+        );
+
+        assert.isTrue(Exit.isSuccess(checked[0]));
+        assert.isTrue(Predicate.isTagged(checked[1], 'PackFailed'));
       });
     },
     10_000,

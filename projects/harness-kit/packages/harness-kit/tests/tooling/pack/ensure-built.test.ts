@@ -158,7 +158,7 @@ layer(
     });
   });
 
-  it.effect('takes over a lock older than the longest build', () => {
+  it.effect('takes over a lock with no readable record older than the longest build', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -168,6 +168,7 @@ layer(
       const old = now / 1000 - Duration.toSeconds(STALE_LOCK_AGE) - Duration.toSeconds(Duration.minutes(1));
 
       yield* fileSystem.makeDirectory(lock);
+      yield* fileSystem.writeFileString(path.join(lock, OWNER_FILE), 'not a record');
       yield* fileSystem.utimes(lock, old, old);
 
       const built = yield* ensureBuilt(root, ['src'], build);
@@ -228,7 +229,7 @@ layer(
         const waiting = yield* Effect.forkChild(ensureBuilt(root, ['src'], build));
 
         yield* Effect.sleep(Duration.millis(300));
-        yield* Fiber.interrupt(waiting).pipe(Effect.timeout(Duration.seconds(1)));
+        yield* Fiber.interrupt(waiting).pipe(Effect.timeout(Duration.seconds(3)));
 
         const count = yield* Ref.get(builds);
         const owner = yield* fileSystem.readFileString(path.join(lock, OWNER_FILE));
