@@ -7,12 +7,21 @@ import type { CopiedFile, ShellWrites } from '#src/features/protection/model/she
 import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
 /**
- * Code an interpreter run holds, and where it is.
+ * Code an interpreter run holds, where it is, and what holds its text as a refusal says it: the code itself, or the
+ * file whose contents it is, so a refusal tells a file's text from the command line.
  */
 interface RunCode {
   readonly code: string;
+  readonly text: string;
   readonly where: string;
 }
+
+/**
+ * What holds the text of a file a refusal speaks of: its contents, which the command line does not show.
+ */
+const textIn = (file: string) => {
+  return `the text in ${file} (not the command line)`;
+};
 
 /**
  * Code an interpreter run holds with the interpreter that runs it.
@@ -22,13 +31,14 @@ interface ProgramCode extends RunCode {
 }
 
 /**
- * Code an interpreter runs that names a guarded area: the interpreter, where the code is (as a refusal says it), the
- * area and the place the code names.
+ * Code an interpreter runs that names a guarded area: the interpreter, where the code is and what holds its text (as a
+ * refusal says them), the area and the place the code names.
  */
 export interface InterpreterMention {
   readonly area: ProtectedArea;
   readonly mention: string;
   readonly program: string;
+  readonly text: string;
   readonly where: string;
 }
 
@@ -91,6 +101,7 @@ const fileCode = Effect.fnUntraced(function* (file: string, where: string) {
   return Option.map(code, (text): RunCode => {
     return {
       code: text,
+      text: textIn(file),
       where,
     };
   });
@@ -153,6 +164,7 @@ const writtenScript = (run: InterpreterRun, command: string, found: ShellWrites)
   return Array.map(written, (file): RunCode => {
     return {
       code: command,
+      text: 'the command line itself',
       where: `the command that writes the script ${file}`,
     };
   });
@@ -171,6 +183,7 @@ const inputCode = (run: InterpreterRun, command: string, found: ShellWrites): re
   return [
     {
       code: Option.isSome(found.unparsed) ? command : run.input.text,
+      text: 'that code',
       where: 'code it reads from its input',
     },
   ];
@@ -202,6 +215,7 @@ const interpreterCode = Effect.fnUntraced(function* (run: InterpreterRun, comman
   const inline = Option.map(run.inline, (code): RunCode => {
     return {
       code,
+      text: 'that code',
       where: 'inline code',
     };
   });
@@ -229,6 +243,7 @@ const codeOf = (run: InterpreterRun, command: string, found: ShellWrites) => {
  */
 export type NamedCode<Found> = Found & {
   readonly program: string;
+  readonly text: string;
   readonly where: string;
 };
 
@@ -239,7 +254,7 @@ export type NamedCode<Found> = Found & {
 const firstNamed = <Found extends object>(codes: readonly ProgramCode[], reading: (code: string) => Effect.Effect<Option.Option<Found>>): Effect.Effect<Option.Option<NamedCode<Found>>> => {
   return Array.match(codes, {
     onEmpty: Function.constant(Effect.succeedNone),
-    onNonEmpty: ([{ code, program, where }, ...rest]) => {
+    onNonEmpty: ([{ code, program, text, where }, ...rest]) => {
       return Effect.flatMap(
         reading(code),
         Option.match({
@@ -250,6 +265,7 @@ const firstNamed = <Found extends object>(codes: readonly ProgramCode[], reading
             return Effect.succeedSome<NamedCode<Found>>({
               ...held,
               program,
+              text,
               where,
             });
           },

@@ -135,10 +135,10 @@ const substitutedRefusal = ({ area, mention, write }: SubstitutedArea) => {
  * The refusal of a language interpreter run on code that names a protected area, which harness-kit cannot read for what
  * it writes.
  */
-const interpreterRefusal = ({ area, mention, program, where }: InterpreterMention) => {
+const interpreterRefusal = ({ area, mention, program, text, where }: InterpreterMention) => {
   return DecisionSchema.cases.Deny.make({
     fix: refusalFix(area, mention),
-    reason: `${program} would run ${where}, which names \`${mention}\`, part of ${describeArea(area)}, which harness-kit protects from the agent; harness-kit cannot read what that code writes.`,
+    reason: `${program} would run ${where}; ${text} names \`${mention}\`, part of ${describeArea(area)}, which harness-kit protects from the agent; harness-kit cannot read what that code writes.`,
   });
 };
 
