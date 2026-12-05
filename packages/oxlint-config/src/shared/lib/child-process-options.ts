@@ -103,7 +103,7 @@ const isUndefinedValue = (node: ESTree.Node): boolean => {
  * Whether an object property sets the option, under a plain or a string key, to something other than `undefined`, or
  * may set it: a spread, whose properties the rule cannot see.
  */
-const mayHoldOption = (property: ESTree.ObjectExpression['properties'][number], option: string): boolean => {
+export const mayHoldOption = (property: ESTree.ObjectExpression['properties'][number], option: string): boolean => {
   return Match.value(property).pipe(
     Match.discriminator('type')('Property', (keyed) => {
       return Option.contains(staticKeyName(keyed), option) && !isUndefinedValue(keyed.value);
@@ -149,7 +149,7 @@ const afterCommand = (call: ESTree.CallExpression): readonly ESTree.CallExpressi
  * `` ChildProcess.make(options)`…` ``, else the last one after the command (`make(command, options)`,
  * `make(command, args, options)`), unless it is the only one and is the arguments of the command (`make(command, args)`).
  */
-const optionsArgument = (scope: MakeScope, call: ESTree.CallExpression): Option.Option<ESTree.CallExpression['arguments'][number]> => {
+export const optionsArgument = (scope: MakeScope, call: ESTree.CallExpression): Option.Option<ESTree.CallExpression['arguments'][number]> => {
   if (isTemplateTag(call)) {
     return Array.head(call.arguments);
   }

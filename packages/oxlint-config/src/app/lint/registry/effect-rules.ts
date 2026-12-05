@@ -65,6 +65,7 @@ import { preferRecordIsEmpty } from '../prefer-record-is-empty.ts';
 import { preferStringMatch } from '../prefer-string-match.ts';
 import { preferTaggedEnum } from '../prefer-tagged-enum.ts';
 import { redactedSecretConfig } from '../redacted-secret-config.ts';
+import { requireChildProcessExtendEnv } from '../require-child-process-extend-env.ts';
 import { requireChildProcessForceKill } from '../require-child-process-force-kill.ts';
 import { requireChildProcessStdin } from '../require-child-process-stdin.ts';
 import { requireServiceOf } from '../require-service-of.ts';
@@ -144,6 +145,7 @@ export const effectRules = {
   'prefer-string-match': preferStringMatch,
   'prefer-tagged-enum': preferTaggedEnum,
   'redacted-secret-config': redactedSecretConfig,
+  'require-child-process-extend-env': requireChildProcessExtendEnv,
   'require-child-process-force-kill': requireChildProcessForceKill,
   'require-child-process-stdin': requireChildProcessStdin,
   'require-service-of': requireServiceOf,
