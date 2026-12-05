@@ -60,6 +60,56 @@ ruleTester.run('house/no-shared-console-reads', noSharedConsoleReads, {
       errors: [SHARED_READ],
       name: 'a nested block that builds per test inside a shared one, whose test console it shares',
     },
+    {
+      code: "import { describe, layer } from '@effect/vitest'; import { TestConsole } from 'effect/testing'; layer(TestLayer, { concurrent: true })('outer', (it) => { it.layer(OtherLayer)('nested', (nested) => { nested.effect('prints', () => TestConsole.logLines); }); });",
+      errors: [CONCURRENT_READ],
+      name: 'a named block that passes nothing inherits the concurrency of the named block around it',
+    },
+    {
+      code: "import { describe, layer } from '@effect/vitest'; import { TestConsole } from 'effect/testing'; layer(TestLayer, { concurrent: true })('outer', (it) => { it.layer(OtherLayer, { concurrent: false })('nested', (nested) => { nested.effect('prints', () => TestConsole.logLines); }); });",
+      errors: [SHARED_READ],
+      name: 'a nested named block that passes concurrent: false, which wins over the block around it',
+    },
+    {
+      code: "import { describe, layer } from '@effect/vitest'; import { TestConsole } from 'effect/testing'; layer(TestLayer, { concurrent: false })('outer', (it) => { it.layer(OtherLayer, { concurrent: true })('nested', (nested) => { nested.effect('prints', () => TestConsole.logLines); }); });",
+      errors: [CONCURRENT_READ],
+      name: 'a nested named block that passes concurrent: true, which wins over the block around it',
+    },
+    {
+      code: "import { describe, layer } from '@effect/vitest'; import { TestConsole } from 'effect/testing'; layer(TestLayer)((it) => { it.effect('prints', () => TestConsole.logLines); }, { concurrent: true });",
+      errors: [SHARED_READ],
+      name: 'options after the body are not the layer options',
+    },
+    {
+      code: "import { describe, layer } from '@effect/vitest'; import { TestConsole } from 'effect/testing'; layer(TestLayer, { concurrent: true })((it) => { it.effect('prints', () => TestConsole.logLines); });",
+      errors: [SHARED_READ],
+      name: 'an anonymous block, which inherits and ignores the concurrent option it is given',
+    },
+    {
+      code: "import { describe, layer } from '@effect/vitest'; import { TestConsole } from 'effect/testing'; layer(TestLayer)('outer', (it) => { it.layer(OtherLayer, { concurrent: true })((nested) => { nested.effect('prints', () => TestConsole.logLines); }); });",
+      errors: [SHARED_READ],
+      name: 'an anonymous nested block that passes concurrent: true inside a named block that does not',
+    },
+    {
+      code: "import { describe, layer } from '@effect/vitest'; import { TestConsole } from 'effect/testing'; describe.concurrent('suite', () => { layer(TestLayer)('prints', (it) => { it.effect('prints', () => TestConsole.logLines); }); });",
+      errors: [CONCURRENT_READ],
+      name: 'a block inside describe.concurrent',
+    },
+    {
+      code: "import { describe, layer } from '@effect/vitest'; import { TestConsole } from 'effect/testing'; describe('suite', { concurrent: true }, () => { layer(TestLayer)('prints', (it) => { it.effect('prints', () => TestConsole.logLines); }); });",
+      errors: [CONCURRENT_READ],
+      name: 'a block inside a describe that passes concurrent: true',
+    },
+    {
+      code: "import { describe, layer } from '@effect/vitest'; import { TestConsole } from 'effect/testing'; describe.concurrent('suite', () => { layer(TestLayer, { concurrent: false })('prints', (it) => { it.effect('prints', () => TestConsole.logLines); }); });",
+      errors: [SHARED_READ],
+      name: 'a named block that passes concurrent: false inside describe.concurrent',
+    },
+    {
+      code: "import { describe, layer } from '@effect/vitest'; import { TestConsole } from 'effect/testing'; layer(TestLayer, { concurrent: false })('prints', (it) => { describe.concurrent('inner', () => { it.effect('prints', () => TestConsole.logLines); }); });",
+      errors: [CONCURRENT_READ],
+      name: 'a describe.concurrent inside a block that passes concurrent: false, which is the innermost',
+    },
   ],
   valid: [
     {
@@ -95,5 +145,10 @@ describe('house/no-shared-console-reads messages', () => {
 
     assert.include(message, '`{ buildPerTest: true }`');
     assert.include(message, '`printedBy` cannot tell');
+  });
+
+  it('puts buildPerTest on the outermost block in both messages, since a nested block takes its test console from it', () => {
+    assert.include(messageOf(noSharedConsoleReads, 'concurrentConsoleRead'), 'outermost `layer(…)` block');
+    assert.include(messageOf(noSharedConsoleReads, 'sharedConsoleRead'), 'outermost `layer(…)` block');
   });
 });

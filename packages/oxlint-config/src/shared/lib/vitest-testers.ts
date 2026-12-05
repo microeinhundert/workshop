@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option } from 'effect';
+import { Array, Match, Option, Predicate } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
 import { memberName } from './member-name.ts';
@@ -96,22 +96,46 @@ export const isVitestIt = (references: References, node: ESTree.Expression): boo
 };
 
 /**
- * Whether a node is the literal `true`.
+ * The value of a boolean literal, none for any other node.
  */
-const isTrueLiteral = (node: ESTree.Node): boolean => {
-  return node.type === 'Literal' && node.value === true;
+const booleanLiteral = (node: ESTree.Node): Option.Option<boolean> => {
+  if (node.type !== 'Literal') {
+    return Option.none();
+  }
+
+  return Option.liftPredicate(node.value, Predicate.isBoolean);
 };
 
 /**
- * Whether an object member sets the option of the given name to `true`.
+ * The boolean literal an object member gives the option of the given name, none for any other member.
  */
-const isTrueOption = (member: ESTree.ObjectPropertyKind, name: string): boolean => {
+const booleanOption = (member: ESTree.ObjectPropertyKind, name: string): Option.Option<boolean> => {
   return Match.value(member).pipe(
     Match.discriminator('type')('Property', (property) => {
-      return Option.contains(staticKeyName(property), name) && isTrueLiteral(property.value);
+      return Option.filter(Option.some(property), (candidate) => {
+        return Option.contains(staticKeyName(candidate), name);
+      }).pipe(
+        Option.flatMap((candidate) => {
+          return booleanLiteral(candidate.value);
+        }),
+      );
     }),
-    Match.orElse(Function.constFalse),
+    Match.orElse(Option.none<boolean>),
   );
+};
+
+/**
+ * The boolean literal an object literal gives the option of the given name (`{ concurrent: false }` gives `false`); none
+ * for a node that is no object literal and for an option it leaves out or sets to anything but a literal.
+ */
+export const passedBooleanOption = (options: ESTree.Node | undefined, name: string): Option.Option<boolean> => {
+  if (options?.type !== 'ObjectExpression') {
+    return Option.none();
+  }
+
+  return Array.findFirst(options.properties, (member) => {
+    return booleanOption(member, name);
+  });
 };
 
 /**
@@ -119,12 +143,5 @@ const isTrueOption = (member: ESTree.ObjectPropertyKind, name: string): boolean 
  * `{ buildPerTest: true }`.
  */
 export const passesTrueOption = (opening: ESTree.CallExpression, name: string): boolean => {
-  const options = opening.arguments[1];
-
-  return (
-    options?.type === 'ObjectExpression' &&
-    Array.some(options.properties, (member) => {
-      return isTrueOption(member, name);
-    })
-  );
+  return Option.contains(passedBooleanOption(opening.arguments[1], name), true);
 };
