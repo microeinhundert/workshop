@@ -4,6 +4,7 @@ import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import { ConfigChain } from '#src/features/config/model/config-chain.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
+import { type InterpreterMention, interpreterMention } from '#src/features/protection/lib/interpreter-code.ts';
 import { describeArea, type SelfProtectionOptions } from '#src/features/protection/lib/self-protection-constructor.ts';
 import { callWrites, HIDDEN_CODE_FIX, hiddenCodeReason, projectFolder, type ToolCall, unresolvedQuestion, WRITE_MARKER } from '#src/features/protection/lib/tool-call-writes.ts';
 import { mentionedInPieces, mentionsArea, patternWrite, type ProtectedArea, ProtectedAreaSchema, type ProtectedPlaces, type ProtectedWrite, protectedWrite } from '#src/features/protection/model/protected-areas.ts';
@@ -131,6 +132,17 @@ const substitutedRefusal = ({ area, mention, write }: SubstitutedArea) => {
 };
 
 /**
+ * The refusal of a language interpreter run on code that names a protected area, which harness-kit cannot read for what
+ * it writes.
+ */
+const interpreterRefusal = ({ area, mention, program, where }: InterpreterMention) => {
+  return DecisionSchema.cases.Deny.make({
+    fix: refusalFix(area, mention),
+    reason: `${program} would run ${where}, which names \`${mention}\`, part of ${describeArea(area)}, which harness-kit protects from the agent; harness-kit cannot read what that code writes.`,
+  });
+};
+
+/**
  * A write whose target an expansion builds from text that names a guarded area: the area and the place of it the text
  * names.
  */
@@ -199,44 +211,72 @@ const protectionQuestion = (places: ProtectedPlaces, guarded: readonly Protected
 };
 
 /**
+ * The refusal of the first write a command makes into a guarded area, whether named, built by an expansion or found in
+ * the raw text of a command the parser could not read completely; none when it makes none.
+ */
+const writeDecision = (places: ProtectedPlaces, guarded: readonly ProtectedArea[], found: ShellWrites) => {
+  return pipe(
+    Option.map(found.hidden, hiddenRefusal),
+    Option.orElse(() => {
+      return Option.map(protectedWrite(places, guarded, [...found.writes, ...found.resolved]), writeRefusal);
+    }),
+    Option.orElse(() => {
+      return Option.map(substitutedArea(places, guarded, found.substituted), substitutedRefusal);
+    }),
+    Option.orElse(() => {
+      return Option.map(mentionedArea(places, guarded, found.unparsed), rawRefusal);
+    }),
+  );
+};
+
+/**
  * The Decision of self-protection for a tool call: a deny for a command hidden in text bash evaluates, for the first
  * write that resolves into a guarded area (from any folder it may run in), for a write whose target an expansion builds
  * from text that names a guarded area, or, for a Bash command the parser cannot read completely, for raw text that
  * mentions a guarded area next to a word that may write; else a question for a write or evaluated code it cannot
  * resolve, or a pattern that may name a guarded area; else an allow. Nothing is asked while every area is off.
  */
+const decideCall = Effect.fnUntraced(function* (call: ToolCall, guarded: readonly ProtectedArea[]) {
+  const places = yield* protectedPlaces(call);
+  const found = yield* callWrites(call);
+
+  const refusal = writeDecision(places, guarded, found);
+
+  if (Option.isSome(refusal)) {
+    return refusal.value;
+  }
+
+  const interpreted = yield* interpreterMention(
+    call,
+    {
+      guarded,
+      places,
+    },
+    found,
+  );
+
+  if (Option.isSome(interpreted)) {
+    return interpreterRefusal(interpreted.value);
+  }
+
+  return Option.getOrElse(protectionQuestion(places, guarded, found), () => {
+    return DecisionSchema.cases.Allow.make({});
+  });
+});
+
+/**
+ * Self-protection's decision for a tool call (`decideCall`); an allow while every area is off.
+ */
 const protectionDecision = (options: SelfProtectionOptions) => {
   const guarded = guardedAreas(options);
 
-  return Effect.fnUntraced(function* (call: ToolCall) {
+  return (call: ToolCall) => {
     if (!Array.isReadonlyArrayNonEmpty(guarded)) {
-      return DecisionSchema.cases.Allow.make({});
+      return Effect.succeed(DecisionSchema.cases.Allow.make({}));
     }
 
-    const places = yield* protectedPlaces(call);
-    const found = yield* callWrites(call);
-
-    if (Option.isSome(found.hidden)) {
-      return hiddenRefusal(found.hidden.value);
-    }
-
-    const refusal = pipe(
-      Option.map(protectedWrite(places, guarded, [...found.writes, ...found.resolved]), writeRefusal),
-      Option.orElse(() => {
-        return Option.map(substitutedArea(places, guarded, found.substituted), substitutedRefusal);
-      }),
-      Option.orElse(() => {
-        return Option.map(mentionedArea(places, guarded, found.unparsed), rawRefusal);
-      }),
-      Option.orElse(() => {
-        return protectionQuestion(places, guarded, found);
-      }),
-    );
-
-    return Option.getOrElse(refusal, () => {
-      return DecisionSchema.cases.Allow.make({});
-    });
-  });
+    return decideCall(call, guarded);
+  };
 };
 
 /**
