@@ -229,7 +229,7 @@ export const resultFunctionName = defineRule({
       description: 'Name a function that returns a `Result` `require…` (found by its annotation or its returned `Result` calls), and report a `require…` function built with `Effect.fn` or annotated with another type.',
     },
     messages: {
-      requireWithoutResult: 'A `require…` function returns a `Result`. This one returns an effect or another type: name it for what it does (`load…`, `read…`, `check…`).',
+      requireWithoutResult: 'A `require…` function returns a `Result`. This one is an effect (an `Effect.fn` function, an `Effect.gen` value or a pipe of one) or returns another type: name it for what it does (`load…`, `read…`, `check…`).',
       resultWithoutRequire: 'A function that returns a `Result` is named `require<What>`. Rename it.',
     },
     type: 'suggestion',

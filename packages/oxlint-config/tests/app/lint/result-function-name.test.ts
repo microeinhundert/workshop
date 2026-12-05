@@ -152,6 +152,15 @@ ruleTester.run('house/result-function-name', resultFunctionName, {
       name: 'a require constant bound to a pipe of an Effect.gen effect',
     },
     {
+      code: "import { Effect, pipe } from 'effect';\nconst requireBuild = pipe(Effect.gen(function* () { return yield* load(); }), Effect.orDie, Effect.asVoid);",
+      errors: [
+        {
+          messageId: 'requireWithoutResult',
+        },
+      ],
+      name: 'a require constant bound to the pipe function applied to an Effect.gen effect',
+    },
+    {
       code: "const gate = { requireOpen: Effect.fn('requireOpen')(function* () { return yield* load(); }) };",
       errors: [
         {
