@@ -2,7 +2,7 @@ import { runProcess, unindent } from '@microeinhundert/effect-kit';
 import { Array, Context, Duration, Effect, FileSystem, Function, Option, Path, type PlatformError, Predicate, Random, Schema, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { runnerPid } from '#src/features/gate/api/gate-processes.ts';
+import { runnerPid, SIGNALABLE_FUNCTION } from '#src/features/gate/api/gate-processes.ts';
 
 import { PackFailed } from './pack-failures.ts';
 
@@ -200,15 +200,15 @@ const SHUTDOWN_GRACE = Duration.seconds(1);
  * process of another user lives), or its `/proc` entry exists. The refusal is read in the C locale.
  */
 export const LIVENESS_SCRIPT = unindent`
-  answer=$(export LC_ALL=C; kill -s 0 "$1" 2>&1) && exit 0
-  case "$answer" in *ermitted*) exit 0 ;; esac
+  ${SIGNALABLE_FUNCTION}
+  signalable "$1" && exit 0
   [ -d "/proc/$1" ] && exit 0
   exit 1
 `;
 
 /**
  * Whether the process with the given id lives, where a lock is concerned: a process of another user counts as alive (the
- * gate's probe, `isAlive`, counts it as dead), and a shell that cannot be asked counts as alive, so that no lock is taken
+ * gate's probe, `isAlive`, counts it so too), and a shell that cannot be asked counts as alive, so that no lock is taken
  * over on a guess.
  */
 export const isProcessLive = Effect.fn('isProcessLive')(function* (pid: number) {

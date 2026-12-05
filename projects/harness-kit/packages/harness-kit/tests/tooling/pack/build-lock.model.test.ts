@@ -46,6 +46,19 @@ layer(NodeServices.layer)('The build lock model', (it) => {
   );
 
   it.effect(
+    'where the socket mutex is not available the fallback keeps them too, as long as the break’s second look and move are one step (the accepted assumption)',
+    () => {
+      return Effect.gen(function* () {
+        const run = yield* modelCheck('BuildLock.tla', 'BuildLockNoSocket.cfg');
+
+        assert.strictEqual(run.exitCode, 0, run.stdout);
+        assert.include(run.stdout, 'No error has been found');
+      });
+    },
+    CHECK_TIMEOUT,
+  );
+
+  it.effect(
     'a run that lives always ends under weak fairness: no lock, guard or wait leaks for ever',
     () => {
       return Effect.gen(function* () {
@@ -150,7 +163,7 @@ layer(NodeServices.layer)('The build lock model', (it) => {
   );
 
   it.effect(
-    'the residual assumption holds the model to its word: a break stopped between its second look and its move displaces a live holder',
+    'without the socket mutex the residual holds the model to its word: a break stopped between its second look and its move displaces a live holder',
     () => {
       return Effect.gen(function* () {
         const run = yield* modelCheck('BuildLock.tla', 'BuildLockBreakGap.cfg');

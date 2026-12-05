@@ -90,14 +90,23 @@
 (*   BuildLockFallbackLive.cfg `AdoptFails` FALSE: a build that never got   *)
 (*                           the guard waits for its parent's lock, which  *)
 (*                           its parent holds while it waits (finding 2.3).*)
-(*   BuildLockBreakGap.cfg   `AtomicMove` FALSE: the residual below, open: *)
-(*                           a breaker stopped between its second look and *)
-(*                           its move displaces a live holder (a known gap *)
-(*                           of the protocol, not a finding to fix).       *)
-(*                                                                         *)
-(* Run: npx everystate -config "$PWD/BuildLock.cfg" "$PWD/BuildLock.tla"   *)
-(* from this folder, with an absolute path to the configuration            *)
-(* (tests/tooling/pack/build-lock.model.test.ts runs all configurations).  *)
+(*   BuildLock.cfg, BuildLockLive.cfg: `SockMutex` TRUE, `AtomicMove`       *)
+(*                           FALSE: the protocol as built where the socket  *)
+(*                           mutex is available, the break in steps;        *)
+(*   BuildLockNoSocket.cfg   `SockMutex` FALSE, `AtomicMove` TRUE: the      *)
+(*                           fallback where it is not, with the residual    *)
+(*                           assumption below;                              *)
+(*   BuildLockBreakGap.cfg   `SockMutex` and `AtomicMove` FALSE: the residual *)
+(*                           below, open: a breaker stopped between its     *)
+(*                           second look and its move displaces a live      *)
+(*                           holder.                                        *)
+(*                                                                          *)
+(* Run: npx everystate path/to/BuildLock.tla (from the repository root or   *)
+(* the package; the path needs a folder in it, and the configuration is the *)
+(* `.cfg` beside it; any other configuration needs `-config` with an        *)
+(* absolute path). tests/tooling/pack/build-lock.model.test.ts runs all     *)
+(* configurations.                                                          *)
+(*                                                                          *)
 (* Left out: the staging folders and the swap's renames (one step), the    *)
 (* poll and the 11 minute timeout (a run that gives up is a killed run to  *)
 (* the others), a lock whose owner record is unreadable or of another host *)
@@ -110,19 +119,33 @@
 (* its guard (`dropGuard`, one step: only a break that displaced it can     *)
 (* race with it).                                                          *)
 (*                                                                         *)
-(* The residual assumption: a break looks at the guard a second time and    *)
-(* then moves it aside, two calls, and mkdir and rename give no             *)
-(* compare-and-remove. A run stopped between them for as long as it takes   *)
-(* another run to take the guard it judged gone (the holder is gone, so no  *)
-(* one else holds it) displaces that run's guard: the guard is moved back   *)
-(* where its path is free (`BkSettle`, the check of what was moved), but a  *)
-(* third run may take the path in between, and then two runs hold a guard   *)
-(* (BuildLockBreakGap.cfg shows the swap that can follow). The model checks *)
-(* the fixed protocol with the second look and the move as one step         *)
-(* (`AtomicMove`, which BuildLock.cfg sets): the assumption is that no run  *)
-(* is stopped between those two calls for that long (a window of one        *)
-(* system call; a stall of ten seconds, as in finding 1.1, no longer breaks *)
-(* a guard whose holder lives, only this window remains).                   *)
+(* The socket mutex (`SockMutex`, tooling/pack/build-lock-socket.ts): a run *)
+(* takes the guard, or breaks one, only while it holds an abstract unix-    *)
+(* domain socket it bound by a name of the checkout (Linux). The system     *)
+(* releases the socket the moment its holder dies, so the mutex is never    *)
+(* judged by inspection. A breaker holds it from its first look to the end  *)
+(* of its break, so no run takes the path of the guard in the window        *)
+(* between its second look and its move: the model checks the break as      *)
+(* separate steps (`AtomicMove` FALSE) with Mutex and SwapperOwnsLock       *)
+(* holding. A holder of the guard itself holds the socket only while it     *)
+(* takes the guard, not while it holds it; a guard whose holder lives is    *)
+(* never broken.                                                            *)
+(*                                                                          *)
+(* The residual assumption, where the socket mutex is not available (a      *)
+(* system with no abstract sockets, a refused bind): a break looks at the   *)
+(* guard a second time and then moves it aside, two calls, and mkdir and    *)
+(* rename give no compare-and-remove. A run stopped between them for as     *)
+(* long as it takes another run to take the guard it judged gone displaces  *)
+(* that run guard: the guard is moved back where its path is free           *)
+(* (`BkSettle`), but a third run may take the path in between, and then two *)
+(* runs hold a guard (BuildLockBreakGap.cfg). BuildLockNoSocket.cfg checks  *)
+(* the protocol with the second look and the move as one step               *)
+(* (`AtomicMove`): the assumption there is that no run is stopped between   *)
+(* those two calls for that long (a window of one system call). Where       *)
+(* processes of several network namespaces share a checkout (a              *)
+(* devcontainer), the socket excludes only those of one namespace, so the   *)
+(* assumption holds across them.                                            *)
+(*                                                                          *)
 (* The steps follow tooling/pack/build-lock-guard.ts: `takeGuard`,          *)
 (* `breakGuard`, `removeGuardNaming` and `dropGuard`.                      *)
 (***************************************************************************)
@@ -140,6 +163,7 @@ CONSTANTS
   BreakByAge,    \* whether a guard is broken by its age alone, its holder alive or not
   VerifyBreak,   \* whether a break looks again before it moves a guard, and checks what it moved
   AtomicMove,    \* whether a break's second look and its move are one step (the assumption of the header)
+  SockMutex,     \* whether a run takes or breaks the guard only while it holds the socket mutex
   AdoptFails,    \* whether a build that never got the guard fails (else it takes a lock of its own)
   MaxKills       \* how many processes may be killed
 
@@ -171,6 +195,11 @@ GuardGone(g) == IF BreakByAge THEN TRUE ELSE IF g = Ghost THEN TRUE ELSE ~alive[
 Stale(l) ==
   IF l = Orphan THEN aged
   ELSE ~Alive(l) \/ (AgeLive /\ aged)
+
+\* The socket mutex (an abstract unix-domain socket bound by name, `build-lock-socket.ts`): a run that breaks a guard holds it
+\* from its first look to the end of the break; a run that takes a free guard holds it for that one step. The system
+\* releases it where its holder is killed, so a killed breaker blocks no one: nothing is judged by inspection.
+SockFree == ~SockMutex \/ \A q \in Procs : ~(alive[q] /\ bk[q].ph # "none")
 
 CanGuard == IF UseGuard THEN guard = None ELSE TRUE
 SetGuard(p) == IF UseGuard THEN guard' = p ELSE UNCHANGED guard
@@ -227,6 +256,7 @@ Taken(pcValue) ==
 GuardTry(p) ==
   /\ pc[p] \in GuardPlaces
   /\ bk[p].ph = "none"
+  /\ SockFree
   /\ IF CanGuard
        THEN /\ SetGuard(p)
             /\ pc' = [pc EXCEPT ![p] = Taken(pc[p])]
