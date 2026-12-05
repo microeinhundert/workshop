@@ -8,6 +8,7 @@ import { docsSource } from '#src/shared/lib/docs-source.ts';
 import { markdownUrl } from '#src/shared/model/site-paths.ts';
 import { scopedBrowser, scopedContext, scopedPage } from '#tests/helpers/accessibility.ts';
 import { builtPagePaths } from '#tests/helpers/built-site.ts';
+import { hydrated } from '#tests/helpers/hydrated.ts';
 import { builtSiteLayer, servedText } from '#tests/helpers/served-site.ts';
 import { settledInTime, waitedInTime, withinTime } from '#tests/helpers/settled-in-time.ts';
 
@@ -21,12 +22,6 @@ const COPY_TIMEOUT = Duration.toMillis(Duration.minutes(10));
  * reference of the built-in Policies) took over 3 s while the root check ran the other packages' tests beside this one.
  */
 const COPIED_TIMEOUT = Duration.toMillis(Duration.seconds(10));
-
-/**
- * How long React may take to hydrate a page's "Copy Markdown" button on a loaded machine: the server-rendered button
- * takes clicks before that, which do nothing.
- */
-const HYDRATED_TIMEOUT = Duration.seconds(15);
 
 /**
  * What holds in the page once React has hydrated its "Copy Markdown" button: React puts its props on a DOM node it hydrated.
@@ -49,19 +44,10 @@ const CLIPBOARD_TIMEOUT = Duration.seconds(3);
 const copiedMarkdown = Effect.fn('copiedMarkdown')(function* (context: BrowserContext, url: string) {
   const page = yield* scopedPage(context, url);
 
-  // The network going idle does not mean React has hydrated: a click on the server-rendered button before that is lost,
-  // and the button never says it copied. React puts its props on a DOM node once it hydrates it.
-  yield* waitedInTime({
+  // A click on the server-rendered button before React hydrates it is lost, and the button never says it copied.
+  yield* hydrated(page, url, {
     awaited: 'the "Copy Markdown" button to be hydrated',
-    page: url,
-    timeout: HYDRATED_TIMEOUT,
-    wait: (timeout) => {
-      // A source string, since the test transform renames the `Array` this file imports from Effect inside a function
-      // that runs in the page.
-      return page.waitForFunction(HYDRATED_BUTTON, undefined, {
-        timeout,
-      });
-    },
+    ready: HYDRATED_BUTTON,
   });
 
   yield* waitedInTime({

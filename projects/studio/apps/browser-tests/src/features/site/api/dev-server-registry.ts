@@ -3,6 +3,7 @@ import { Array, Cause, Effect, FileSystem, Function, Number, Option, Path, pipe,
 import { ChildProcess, type ChildProcessSpawner } from 'effect/process';
 
 import { DevServerEntrySchema } from '#src/features/site/api/dev-server-recording.ts';
+import { type GroupOutcome, groupOutcomeOfKill, keepsEntry } from '#src/features/site/model/group-outcome.ts';
 import { runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
 import { repositoryPath } from '#src/shared/lib/package-paths.ts';
 
@@ -66,18 +67,14 @@ export const isGroupRunning = (group: number) => {
 };
 
 /**
- * Kills a process group and tells whether the signal was delivered.
+ * Kills a process group and tells what became of it.
  */
 const killGroup = (group: number) => {
   return signalProcess({
     group: true,
     id: group,
     signal: 'SIGKILL',
-  }).pipe(
-    Effect.map((outcome) => {
-      return outcome === 'delivered';
-    }),
-  );
+  }).pipe(Effect.map(groupOutcomeOfKill));
 };
 
 /**
@@ -148,12 +145,6 @@ export const forgetDevServerOnClose = Effect.fnUntraced(function* (file: string,
 });
 
 /**
- * What became of the process group an entry names: no longer there, killed, not a dev server of this package (its id was
- * reused), or still there for a reason `kill` or `ps` hides.
- */
-type GroupOutcome = 'foreign' | 'gone' | 'killed' | 'unknown';
-
-/**
  * Whether a command line is the dev server of this package on `port`: its overlay configuration and its `--port`. A
  * group id that was recycled for another run's dev server (on another port) is not the entry's.
  */
@@ -212,13 +203,7 @@ const reapMembers = Effect.fnUntraced(function* (group: number, { modules, port 
     return 'foreign';
   }
 
-  const killed = yield* killGroup(group);
-
-  if (!killed) {
-    return 'unknown';
-  }
-
-  return 'killed';
+  return yield* killGroup(group);
 });
 
 /**
@@ -247,12 +232,35 @@ const readEntry = Effect.fnUntraced(function* (file: string) {
 });
 
 /**
+ * Removes the file of an entry once its group is settled. A group that answers only a refusal (`EPERM`) to its signals is
+ * logged once as `dev_server_group_unsignallable` and dropped with its entry, which every later run would otherwise retry
+ * for ever; one whose state is unknown stays.
+ */
+const settleEntry = Effect.fnUntraced(function* (file: string, group: number, outcome: GroupOutcome) {
+  const fileSystem = yield* FileSystem.FileSystem;
+
+  if (outcome === 'unsignallable') {
+    yield* Effect.logWarning('dev_server_group_unsignallable').pipe(
+      Effect.annotateLogs({
+        file,
+        group,
+      }),
+    );
+  }
+
+  if (!keepsEntry(outcome)) {
+    yield* fileSystem.remove(file, {
+      force: true,
+    });
+  }
+});
+
+/**
  * Reaps the entry of a file whose run is gone and removes the file once its group is gone; the entry of a run that is
  * alive stays, and so does one that does not decode (a run may be writing it) or whose group could not be settled. A
  * file that vanished is nothing to reap, and one whose name holds no port is left. Returns the group when it was killed.
  */
 const reapFile = Effect.fnUntraced(function* (file: string, port: Option.Option<number>, modules: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
   const entry = yield* readEntry(file);
 
   if (Option.isNone(entry) || Option.isNone(port) || (yield* isRunning(entry.value.owner))) {
@@ -264,11 +272,7 @@ const reapFile = Effect.fnUntraced(function* (file: string, port: Option.Option<
     port: port.value,
   });
 
-  if (outcome !== 'unknown') {
-    yield* fileSystem.remove(file, {
-      force: true,
-    });
-  }
+  yield* settleEntry(file, entry.value.group, outcome);
 
   if (outcome !== 'killed') {
     return Option.none<number>();
