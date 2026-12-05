@@ -54,9 +54,9 @@ jobs:
       # limit per request (#1138).
       - name: Format check, lint, type check, build and check the settings
         run: npx turbo run fmt:check fmt:root:check lint typecheck build settings:check --concurrency=100% --continue=dependencies-successful --output-logs=new-only --ui=stream --summarize
-      # `test:models` model-checks the TLA+ models of harness-kit (everystate, a few seconds per configuration); the
-      # `test` suites leave them out, and the task reruns only when a model, its test or the build lock changed.
-      - name: Model-check the harness-kit models
+      # `test:models` model-checks a package's TLA+ models (everystate, a few seconds per configuration); its `test`
+      # suites leave them out, and the task reruns only when a model, its test or the code it models changed.
+      - name: Model-check the TLA+ models
         run: npx turbo run test:models --output-logs=new-only --ui=stream
       - name: Check package boundaries
         run: npx turbo boundaries
