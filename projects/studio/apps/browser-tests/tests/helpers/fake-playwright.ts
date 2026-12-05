@@ -97,11 +97,38 @@ const browsersIn = (folder: string) => {
 };
 
 /**
+ * Where the synthesized browsers folder is built: in a temporary folder of its own (`temporary`, the default), in the
+ * package's own default folder as a real run has it (`default`), or in the folder the fake build is installed in, which
+ * is then the real browsers folder itself (`real`).
+ */
+export type BrowsersPlacement = 'default' | 'real' | 'temporary';
+
+/**
+ * The configuration of the process, with the synthesized browsers folder where the placement says: in `browsers`, in the
+ * default place, or in `real`, the real browsers folder.
+ */
+const configurationOf = (placement: BrowsersPlacement, real: string, browsers: string) => {
+  return Match.value(placement).pipe(
+    Match.when('default', () => {
+      return ConfigProvider.fromEnv();
+    }),
+    Match.when('real', () => {
+      return browsersIn(real);
+    }),
+    Match.when('temporary', () => {
+      return browsersIn(browsers);
+    }),
+    Match.exhaustive,
+  );
+};
+
+/**
  * A fake `playwright` whose ffmpeg install location is `location`, and a temporary folder, removed with the scope, that
  * holds a build when the behaviour is `installed`: `provide` runs an effect, and the services it builds, with the fake in place of
- * Playwright, and `location` is where the build is, or would be.
+ * Playwright, `location` is where the build is, or would be, and `browsers` the temporary folder the synthesized
+ * browsers folder is built in unless the placement says otherwise.
  */
-export const fakePlaywright = Effect.fnUntraced(function* (behaviour: PlaywrightBehaviour) {
+export const fakePlaywright = Effect.fnUntraced(function* (behaviour: PlaywrightBehaviour, placement: BrowsersPlacement = 'temporary') {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
@@ -117,9 +144,10 @@ export const fakePlaywright = Effect.fnUntraced(function* (behaviour: Playwright
   yield* stockInstallFolder(location, behaviour);
 
   return {
+    browsers,
     location,
     provide: <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>) => {
-      return effect.pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawnerWithPlaywright(childProcessSpawner, playwright)), Effect.provideService(ConfigProvider.ConfigProvider, browsersIn(browsers)));
+      return effect.pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawnerWithPlaywright(childProcessSpawner, playwright)), Effect.provideService(ConfigProvider.ConfigProvider, configurationOf(placement, folder, browsers)));
     },
   };
 });
@@ -128,8 +156,8 @@ export const fakePlaywright = Effect.fnUntraced(function* (behaviour: Playwright
  * Runs the effect, and the services it builds, with a `playwright` that answers as the behaviour says, so a command that
  * checks the ffmpeg build first runs without the machine's own Playwright.
  */
-export const withPlaywright = <Success, Failure, Requirements>(behaviour: PlaywrightBehaviour, effect: Effect.Effect<Success, Failure, Requirements>) => {
-  return Effect.flatMap(fakePlaywright(behaviour), (playwright) => {
+export const withPlaywright = <Success, Failure, Requirements>(behaviour: PlaywrightBehaviour, effect: Effect.Effect<Success, Failure, Requirements>, placement: BrowsersPlacement = 'temporary') => {
+  return Effect.flatMap(fakePlaywright(behaviour, placement), (playwright) => {
     return playwright.provide(effect);
   });
 };
