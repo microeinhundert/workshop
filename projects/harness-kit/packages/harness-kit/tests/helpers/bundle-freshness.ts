@@ -87,10 +87,11 @@ const handedBundleProblem = Effect.fnUntraced(function* (project: TestProject) {
 });
 
 /**
- * Vitest's global setup (`globalSetup` in `vite.config.ts`), run once before the test files load: it hands the tests
- * what is wrong with the bundle, if anything (`staleBundle`, empty when nothing is), so that a bundled-bin test run by
- * the package's own `test` script, which builds nothing, stops on a bundle built from other sources
- * (`tests/helpers/bundled-bin.ts`) instead of failing like a regression of the code.
+ * Vitest's global setup (`globalSetup` in `tooling/test/test-settings.ts`), run once before the test files load, after
+ * the build of `bundle-build.ts`: it hands the tests what is wrong with the bundle, if anything (`staleBundle`, empty
+ * when nothing is), so that a bundled-bin test run where the build is switched off (`HARNESS_KIT_TEST_NO_BUILD`) or
+ * failed to leave a current bundle stops on a bundle built from other sources (`tests/helpers/bundled-bin.ts`) instead
+ * of failing like a regression of the code.
  */
 export const setup = (project: TestProject) => {
   return runGlobalSetup(handedBundleProblem(project), Layer.merge(NodeServices.layer, Digest.layerWebCrypto));

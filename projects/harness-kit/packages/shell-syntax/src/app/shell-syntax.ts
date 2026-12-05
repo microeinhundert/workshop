@@ -9,9 +9,11 @@ export { commandLineWalk, fileRedirections, invocations } from '#src/features/in
 
 export { liveText } from '#src/features/invocation/model/live-text.ts';
 
+export type { Unwrapped } from '#src/features/invocation/model/unwrapped.ts';
+
 export { programName, type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
 
-export { SHELLS } from '#src/features/invocation/model/wrappers.ts';
+export { SHELLS, unwrap } from '#src/features/invocation/model/wrappers.ts';
 
 export { parse, type ParseOptions } from '#src/features/parser/model/parse.ts';
 
@@ -54,7 +56,7 @@ export {
   WordPart,
 } from '#src/features/syntax/model/syntax-tree.ts';
 
-export { allPipelines, commandWords } from '#src/features/syntax/model/traverse.ts';
+export { allPipelines, commandWords, nestedScripts, redirectionWords, wordScripts } from '#src/features/syntax/model/traverse.ts';
 
 export { holdsExpansion, wordExpands } from '#src/features/syntax/model/word-expansion.ts';
 

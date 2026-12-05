@@ -8,6 +8,7 @@ import { docsSource } from '#src/shared/lib/docs-source.ts';
 import { markdownUrl } from '#src/shared/model/site-paths.ts';
 import { scopedBrowser, scopedContext, scopedPage } from '#tests/helpers/accessibility.ts';
 import { builtPagePaths } from '#tests/helpers/built-site.ts';
+import { hydrated } from '#tests/helpers/hydrated.ts';
 import { builtSiteLayer, servedText } from '#tests/helpers/served-site.ts';
 import { settledInTime, waitedInTime, withinTime } from '#tests/helpers/settled-in-time.ts';
 
@@ -21,6 +22,11 @@ const COPY_TIMEOUT = Duration.toMillis(Duration.minutes(10));
  * reference of the built-in Policies) took over 3 s while the root check ran the other packages' tests beside this one.
  */
 const COPIED_TIMEOUT = Duration.toMillis(Duration.seconds(10));
+
+/**
+ * What holds in the page once React has hydrated its "Copy Markdown" button: React puts its props on a DOM node it hydrated.
+ */
+const HYDRATED_BUTTON = "Array.from(document.querySelectorAll('button')).some((button) => button.textContent === 'Copy Markdown' && Object.keys(button).some((key) => key.startsWith('__reactProps$')))";
 
 /**
  * How long a page's "Copy Markdown" button may take to show up and take the click.
@@ -37,6 +43,12 @@ const CLIPBOARD_TIMEOUT = Duration.seconds(3);
  */
 const copiedMarkdown = Effect.fn('copiedMarkdown')(function* (context: BrowserContext, url: string) {
   const page = yield* scopedPage(context, url);
+
+  // A click on the server-rendered button before React hydrates it is lost, and the button never says it copied.
+  yield* hydrated(page, url, {
+    awaited: 'the "Copy Markdown" button to be hydrated',
+    ready: HYDRATED_BUTTON,
+  });
 
   yield* waitedInTime({
     awaited: 'the "Copy Markdown" button to take a click',

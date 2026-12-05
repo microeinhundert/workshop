@@ -14,7 +14,7 @@ ruleTester.run('house/require-readable-spacing', requireReadableSpacing, {
       code: 'export const a = 1;\n/** Attached to b. */\nexport const b = 2;',
       errors: [
         {
-          message: 'Expected a blank line before this statement; `vp lint --fix` inserts it.',
+          message: 'Expected a blank line before this statement; `npm run lint -- --fix` in the package inserts it.',
         },
       ],
       name: 'message that names the fix',

@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Option, String } from 'effect';
 
-import { launchedCommand } from '#src/shared/model/package-launchers.ts';
+import { launchedAs, launchedCommand } from '#src/shared/model/package-launchers.ts';
 
 describe('launchedCommand', () => {
   it.each([
@@ -43,5 +43,40 @@ describe('launchedCommand', () => {
     },
   ])('reads $line', ({ expected, line }) => {
     assert.deepStrictEqual(Option.map(launchedCommand(String.split(line, ' ')), Array.join(' ')), expected);
+  });
+
+  describe('launchedAs', () => {
+    it.each([
+      {
+        folder: Option.some('sub'),
+        guesses: [],
+        line: 'uv run --directory sub python3 x.py',
+      },
+      {
+        folder: Option.some('sub'),
+        guesses: [],
+        line: 'uv run --directory=sub python3 x.py',
+      },
+      {
+        folder: Option.none(),
+        guesses: [],
+        line: 'uv run --project=sub python3 x.py',
+      },
+      {
+        folder: Option.none(),
+        guesses: ['python3 -c x', 'x'],
+        line: 'uv run --cache-dir d python3 -c x',
+      },
+      {
+        folder: Option.none(),
+        guesses: [],
+        line: 'npx -y tsx x.ts',
+      },
+    ])('reads the folder and the guesses of $line', ({ folder, guesses, line }) => {
+      const read = Option.getOrThrow(launchedAs(String.split(line, ' ')));
+
+      assert.deepStrictEqual(read.folder, folder);
+      assert.deepStrictEqual(Array.map(read.guesses, Array.join(' ')), guesses);
+    });
   });
 });

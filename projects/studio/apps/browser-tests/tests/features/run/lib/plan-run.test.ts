@@ -4,6 +4,7 @@ import { DateTime, Duration, Effect, Layer, Option } from 'effect';
 
 import { specWorkspace } from '#src/features/authoring/api/spec-workspace.ts';
 import { FIXED_CASE } from '#src/features/authoring/model/fixed-case.ts';
+import { BrowsersFolder } from '#src/features/browser/api/browsers-folder.ts';
 import { runCases } from '#src/features/run/lib/plan-run.ts';
 import { SiteSpecs } from '#src/features/run/lib/site-specs.ts';
 import { standInServerLayer } from '#src/features/stand-in/lib/stand-in-server.ts';
@@ -32,7 +33,15 @@ layer(runLayer)('Plan run', (it) => {
         port: Option.none(),
         results: workspace.folder,
         workspace,
-      }).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+      }).pipe(
+        Effect.provideService(SiteSpecs, siteSpecs),
+        Effect.provideService(
+          BrowsersFolder,
+          BrowsersFolder.of({
+            path: workspace.folder,
+          }),
+        ),
+      );
 
       assert.deepStrictEqual(outcome, {
         cases: [],

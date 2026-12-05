@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { provideBuilt } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, FileSystem, HashMap, Layer, Option, Path, Record, Ref } from 'effect';
 
@@ -106,25 +107,18 @@ const uploadsLayer = (attempts: Ref.Ref<readonly string[]>, refused: readonly st
 };
 
 /**
- * Runs a case with the in-memory uploads.
- */
-const withUploads = (attempts: Ref.Ref<readonly string[]>, refused: readonly string[]) => {
-  return Effect.provide(uploadsLayer(attempts, refused));
-};
-
-/**
  * Places the recordings of a manifest with the in-memory uploads and returns the placements with the uploads that
  * were attempted.
  */
 const place = Effect.fnUntraced(function* (manifest: Manifest, sources: VideoSources, refused: readonly string[] = []) {
   const attempts = yield* Ref.make<readonly string[]>([]);
-  const placements = yield* placeVideos(manifest, sources).pipe(withUploads(attempts, refused));
+  const placements = yield* placeVideos(manifest, sources).pipe(provideBuilt(uploadsLayer(attempts, refused)));
 
   return {
     attempts: yield* Ref.get(attempts),
     placements,
   };
-});
+}, Effect.scoped);
 
 /**
  * Ten megabytes (decimal), the largest recording a comment plays inline.

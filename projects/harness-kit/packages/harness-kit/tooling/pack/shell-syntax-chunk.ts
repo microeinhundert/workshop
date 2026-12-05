@@ -4,4 +4,5 @@
  * import each other, so a module on either side must not use what it imports from the other while it loads
  * (`chunk-boundary.ts`).
  */
-export const SHELL_SYNTAX_CHUNK = /packages[\\/]shell-syntax[\\/]|[\\/]src[\\/]shared[\\/]model[\\/](?:command-words|git-invocation|package-launchers|redirection-writes)\.ts$|[\\/](?:argv-writes|evaluated-text|hidden-code|line-variables|shell-writes)\.ts$/u;
+export const SHELL_SYNTAX_CHUNK =
+  /packages[\\/]shell-syntax[\\/]|[\\/]src[\\/]shared[\\/]model[\\/](?:command-words|git-invocation|package-launchers|redirection-writes)\.ts$|[\\/](?:argv-writes|copy-targets|evaluated-text|expanded-text|hidden-code|input-files|line-variables|operand-words|piped-input|shell-writes)\.ts$/u;

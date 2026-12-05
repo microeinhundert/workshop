@@ -6,7 +6,7 @@ Primitives built from Effect's own parts where Effect has no single one. Each is
 import { LookupTable } from '@microeinhundert/effect-kit';
 ```
 
-The package has no runtime dependency but `effect`. `LookupTable` runs in the browser, the Worker and Node.js; `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`), so a browser build, which resolves the `browser` condition of the `exports` map, gets the browser entry (`src/app/effect-kit-browser.ts`), which leaves `runProcess` and `ProcessSignalled` out. A project's build check can fail when either comes back. It is tagged `config` in Turborepo's boundaries so that every package but `@microeinhundert/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as annotated tables.
+The package has no runtime dependency but `effect`. `LookupTable` runs in the browser, the Worker and Node.js; `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`), so a browser build, which resolves the `browser` condition of the `exports` map, gets the browser entry (`src/app/effect-kit-browser.ts`), which leaves `ownProcessId`, `runProcess`, `signalProcess`, `streamProcessLines` and `ProcessSignalled` out. A project's build check can fail when either comes back. It is tagged `config` in Turborepo's boundaries so that every package but `@microeinhundert/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as annotated tables.
 
 ## LookupTable
 
@@ -34,16 +34,33 @@ Tone.keys; // a schema of the keys, to decode and narrow at boundaries
 
 ## runProcess
 
-Runs a child process to its end and returns its exit code with what it wrote, without a raw handle: the handle is scoped to the call, so interrupting the call stops the process, and standard output and standard error are read to their end at once, so a child that writes more than a pipe holds to either of them is never blocked. It is the one place that calls `ChildProcessSpawner.spawn`; `house/no-raw-child-process-spawn` bans it elsewhere, also `yield*` of a command, which spawns it, and a command given to an `Effect` function that runs it; the rule's documentation (`packages/oxlint-config/src/app/lint/no-raw-child-process-spawn.ts`) lists what it counts as run and as only held, and allows `ChildProcessSpawner.make` implementations. Where only the exit code or only the output matters, use the service's own helpers (`exitCode`, `string`, `lines`, `streamString`, `streamLines`), which drain what they do not return; a test uses `runProcess` rather than `string` or `lines`, which drop the standard error and the exit code that explain a failing command (the rule reports them under `tests/`).
+Runs a child process to its end and returns its exit code with what it wrote, without a raw handle: the handle is scoped to the call, so interrupting the call stops the process, and standard output and standard error are read to their end at once, so a child that writes more than a pipe holds to either of them is never blocked. It and `streamProcessLines` are the only places that call `ChildProcessSpawner.spawn`; `house/no-raw-child-process-spawn` bans it elsewhere, also `yield*` of a command, which spawns it, and a command given to an `Effect` function that runs it; the rule's documentation (`packages/oxlint-config/src/app/lint/no-raw-child-process-spawn.ts`) lists what it counts as run and as only held, and allows `ChildProcessSpawner.make` implementations. Where only the exit code or only the output matters, use the service's own helpers (`exitCode`, `string`, `lines`, `streamString`, `streamLines`), which drain what they do not return; a test uses `runProcess` rather than `string` or `lines`, which drop the standard error and the exit code that explain a failing command (the rule reports them under `tests/`).
 
 ```ts
 const status = runProcess(ChildProcess.make('git', ['status'], { forceKillAfter, stdin: 'ignore' }));
 // Effect<ProcessRun, PlatformError | ProcessSignalled, ChildProcessSpawner>
 ```
 
-- `ProcessRun` is `{ exitCode, stderr, stdout }`; a stream the command does not pipe (`'ignore'`, `'inherit'`) reads as an empty text. What a non-zero exit code means is the caller's to decide.
+- `ProcessRun` is `{ exitCode, pid, stderr, stdout }`; `pid` is the process's id, which is also its process group's id (the spawner starts a command as the leader of its own group, except on Windows), so `kill -- -<pid>` signals what it started; a stream the command does not pipe (`'ignore'`, `'inherit'`) reads as an empty text. What a non-zero exit code means is the caller's to decide.
 - It fails with the platform's error when the command cannot be run, and with `ProcessSignalled`, which names the signal (`signal`, such as `'SIGKILL'`, read from the handle's `exitStatus`) and carries what the process wrote, when a signal ended it. A failure to observe the exit (a lost child, a failed input stream) stays the platform's error.
 - It returns when both pipes have closed. A tool that exits and leaves a descendant holding a pipe keeps the call waiting; bound the call with `Effect.timeout`.
+
+## streamProcessLines
+
+Starts a command and streams the lines of its standard output and standard error as they are written, handing the started process's id to `onSpawn` before the first line is read: `runProcess` returns `pid` only once the process has ended, which a long-running server never does, so a caller that must record the process (or its group, which it leads) at its start uses this. The process is scoped to the stream, so ending or interrupting the stream stops it, and a failure of `onSpawn` fails the stream and stops the process. Its command is a `ChildProcess.StandardCommand` (a piped command starts its processes apart, so one id is no group's), and one with `detached: false` dies with a defect before it is started, since the id is handed over as the group's. Like `runProcess` it spawns through `ChildProcessSpawner.spawn`, which `house/no-raw-child-process-spawn` allows only here and in `run-process.ts`.
+
+```ts
+const lines = streamProcessLines(command, (pid) => record(pid));
+// Stream<string, PlatformError | E, ChildProcessSpawner | R>
+```
+
+## signalProcess
+
+Signals a process, or the process group it leads (`group: true`, the negative id `kill -- -<id>` takes), with `'SIGKILL'`, `'SIGTERM'` or the `'probe'`, which sends nothing and only finds out whether the target exists, without a `kill` subprocess. It never fails and returns `'delivered'`, `'gone'` (no such process or group, `ESRCH`) or `'refused'` (any other failure, such as a missing permission: the target may be alive, so a caller that must not act on a live target treats it as alive). Like `ownProcessId` it reads the `process` global (`ownProcessId` and this module are the two that do), through a local declaration of the member it needs.
+
+## ownProcessId
+
+The id of this process, as an `Effect<number>`: the id a process it starts reads as its parent's (`$PPID`, `process.ppid`). The `process` global is restricted by `eslint/no-restricted-globals` and no Effect API gives the id, so `src/shared/lib/own-process-id.ts` reads it (as does `signal-process.ts`, for `process.kill`), through a local declaration of the one member it needs (the sources are type-checked without Node's types). Like `runProcess` it runs only in Node.js, so the browser entry leaves it out.
 
 ## unindent
 
@@ -63,6 +80,10 @@ const script = unindent`
 - `unindent(text)` unindents a text in the same way.
 
 `house/require-unindent` reports a multi-line template literal with a line at column 0 that is not tagged `unindent`; `@microeinhundert/oxlint-config`, which this package lints with and so cannot depend on, indents its snippets where the indentation does not matter.
+
+## provideBuilt
+
+`provideBuilt(layer)` gives an effect what a layer builds: `effect.pipe(provideBuilt(layer))` builds the layer with `Layer.buildWithScope` in a scope of its own (`Effect.scopedWith`) that lasts as long as the effect, provides the built services with `Effect.provideContext` and releases the layer when the effect ends. A `Scope` the effect itself requires stays in its requirements and is the caller's, so a resource the effect acquires is released by the caller's scope, not by `provideBuilt`. It is the form for code below the composition root (a function, a test, a test helper), where `Effect.provide(layer)` is refused (`effecttsgo/strict-effect-provide`, `house/no-bare-layer-provide`). The services the layer does not provide stay in the effect's requirements, and a failure of the layer is the effect's failure. It runs in the browser and the Worker too.
 
 ## ServerOnlyCause
 

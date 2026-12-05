@@ -58,6 +58,50 @@ describe('invocations: the wrappers a command hides behind', () => {
       source: 'doas git push',
     },
     {
+      expected: ['python3 <- command: stdbuf -o0'],
+      source: 'stdbuf -o0 python3',
+    },
+    {
+      expected: ['python3 <- command: stdbuf -o 0'],
+      source: 'stdbuf -o 0 python3',
+    },
+    {
+      expected: ['python3 <- command: setsid'],
+      source: 'setsid python3',
+    },
+    {
+      expected: ['python3 <- command: ionice -c 2 -n 4'],
+      source: 'ionice -c 2 -n 4 python3',
+    },
+    {
+      expected: ['python3 <- command: chrt -f 10'],
+      source: 'chrt -f 10 python3',
+    },
+    {
+      expected: ['python3 <- command: taskset -c 0'],
+      source: 'taskset -c 0 python3',
+    },
+    {
+      expected: ['python3 <- command: strace -f -o trace.txt'],
+      source: 'strace -f -o trace.txt python3',
+    },
+    {
+      expected: ['python3 <- command: busybox'],
+      source: 'busybox python3',
+    },
+    {
+      expected: ['node <- command: coproc'],
+      source: 'coproc node',
+    },
+    {
+      expected: ["python3 '{}' ::: a.py <- command: parallel -j 2"],
+      source: 'parallel -j 2 python3 {} ::: a.py',
+    },
+    {
+      expected: ['python3 x.py <- script: npx -y -c python3 x.py'],
+      source: "npx -y -c 'python3 x.py'",
+    },
+    {
       expected: ['git push <- command: sudo <- command: env A=1 <- command: nohup'],
       source: 'sudo env A=1 nohup git push',
     },

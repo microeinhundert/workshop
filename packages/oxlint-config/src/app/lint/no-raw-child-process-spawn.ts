@@ -265,8 +265,8 @@ const reportCommandRun = (context: Context, scope: MakeScope, node: ESTree.Node)
  * `fromNullishOr`, `isEffect` and the loggers are given.
  * `Stream.fromEffect(command)` and `Layer.effect(Tag, command)` are outside the model and are not reported. A pipeline is read
  * up to its first step that is no `ChildProcess` combinator, so `command.pipe(runProcess, Effect.tap(f))` is not. The implementation of a spawner
- * (`ChildProcessSpawner.make(…)`), which delegates to another's `spawn`, is allowed, as is the primitive's own module
- * (`packages/effect-kit/vite.config.ts`) and the CLI test of this package (`vite.config.ts` of `@microeinhundert/oxlint-config`),
+ * (`ChildProcessSpawner.make(…)`), which delegates to another's `spawn`, is allowed, as are the primitives' own modules
+ * (`run-process.ts` and `stream-process-lines.ts`, exempt in `packages/effect-kit/vite.config.ts`) and the CLI test of this package (`vite.config.ts` of `@microeinhundert/oxlint-config`),
  * which cannot depend on it. In a module of a `tests/` folder the helpers `string` and `lines` are reported too: they
  * return the standard output alone, so a command that fails shows only a missing substring; a test runs its process
  * through `runProcess`, whose failure carries the exit code and both outputs.

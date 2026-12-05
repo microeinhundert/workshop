@@ -2,7 +2,7 @@ import { Array, Console, Duration, Effect, FileSystem, Number, Option, Path } fr
 import { Command, Flag } from 'effect/cli';
 
 import { portFlag } from '#src/app/cli/port-flag.ts';
-import { requireFfmpegBuild } from '#src/features/browser/api/ffmpeg-build.ts';
+import { BrowsersFolder } from '#src/features/browser/api/browsers-folder.ts';
 import { E2E_FLOWS, type E2eFlow, e2eSpec } from '#src/features/e2e/model/e2e-flows.ts';
 import { SiteSpecs } from '#src/features/run/lib/site-specs.ts';
 import { standInServerLayer } from '#src/features/stand-in/lib/stand-in-server.ts';
@@ -124,8 +124,6 @@ const outputFolder = Effect.fnUntraced(function* (output: Option.Option<string>)
  */
 const e2e = Effect.fn('e2e')(
   function* ({ flow, output, port }: E2eCommandOptions) {
-    yield* requireFfmpegBuild;
-
     const flows = yield* selectedFlows(flow);
     const outputs = yield* outputFolder(output);
 
@@ -169,4 +167,4 @@ export const e2eCommand = Command.make(
     port: portFlag,
   },
   e2e,
-).pipe(Command.withDescription('Walk every critical flow of the Site end to end in a browser'), Command.provide(standInServerLayer));
+).pipe(Command.withDescription('Walk every critical flow of the Site end to end in a browser'), Command.provide(BrowsersFolder.layerNoDeps), Command.provide(standInServerLayer));

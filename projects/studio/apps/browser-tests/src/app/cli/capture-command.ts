@@ -2,7 +2,7 @@ import { Array, Console, Effect, FileSystem, Option, Path } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
 import { portFlag } from '#src/app/cli/port-flag.ts';
-import { requireFfmpegBuild } from '#src/features/browser/api/ffmpeg-build.ts';
+import { BrowsersFolder } from '#src/features/browser/api/browsers-folder.ts';
 import { CAPTURE_FOLDER_VARIABLE, REFERENCE_FOLDER_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
 import { readCapturedPages } from '#src/features/capture/api/capture-files.ts';
 import { CAPTURE_STATES, captureSpec } from '#src/features/capture/model/capture-states.ts';
@@ -267,8 +267,6 @@ const captureStates = Effect.fnUntraced(function* (states: typeof CAPTURE_STATES
  */
 const capture = Effect.fn('capture')(
   function* ({ out, port, state }: CaptureCommandOptions) {
-    yield* requireFfmpegBuild;
-
     const states = yield* selectedStates(state);
     const folder = yield* captureFolder(out);
     const staging = yield* stagingFolder(folder);
@@ -304,4 +302,4 @@ export const captureCommand = Command.make(
     state: Flag.String('state').pipe(Flag.withDescription('Capture only this state, leaving the screenshots of the other states alone; repeat the flag for several (default: every state)'), Flag.atLeast(0)),
   },
   capture,
-).pipe(Command.withDescription('Capture screenshots of every page and state of the Site'), Command.provide(standInServerLayer));
+).pipe(Command.withDescription('Capture screenshots of every page and state of the Site'), Command.provide(BrowsersFolder.layerNoDeps), Command.provide(standInServerLayer));

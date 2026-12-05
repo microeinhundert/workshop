@@ -3,7 +3,7 @@ import { Command, Flag } from 'effect/cli';
 
 import { captureFolder, captureState, SCREENSHOTS_FOLDER, selectedStates } from '#src/app/cli/capture-command.ts';
 import { portFlag } from '#src/app/cli/port-flag.ts';
-import { requireFfmpegBuild } from '#src/features/browser/api/ffmpeg-build.ts';
+import { BrowsersFolder } from '#src/features/browser/api/browsers-folder.ts';
 import { BASELINE_FOLDER_VARIABLE, PAGES_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
 import type { CAPTURE_STATES } from '#src/features/capture/model/capture-states.ts';
 import { type CapturedPage, CapturedVisitSchema } from '#src/features/capture/model/captured-page.ts';
@@ -144,8 +144,6 @@ const verifiedCapture = Effect.fnUntraced(function* (folder: string, selections:
  */
 const verify = Effect.fn('verify')(
   function* ({ port, references, state }: VerifyCommandOptions) {
-    yield* requireFfmpegBuild;
-
     const folder = yield* captureFolder(references);
     const selections = Array.map(state, parseSelection);
     const pages = yield* verifiedCapture(folder, selections, port);
@@ -167,4 +165,4 @@ export const verifyCommand = Command.make(
     state: Flag.String('state').pipe(Flag.withDescription('Verify only this state, or only <state>/<page> of it; repeat the flag for several (default: every state)'), Flag.atLeast(0)),
   },
   verify,
-).pipe(Command.withDescription('Check every page and state of the Site against its screenshots and axe'), Command.provide(standInServerLayer));
+).pipe(Command.withDescription('Check every page and state of the Site against its screenshots and axe'), Command.provide(BrowsersFolder.layerNoDeps), Command.provide(standInServerLayer));

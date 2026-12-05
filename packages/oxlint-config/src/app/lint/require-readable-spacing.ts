@@ -42,7 +42,7 @@ export const requireReadableSpacing = defineRule({
     fixable: 'whitespace',
     hasSuggestions: false,
     messages: {
-      expectedBlankLine: 'Expected a blank line before this statement; `vp lint --fix` inserts it.',
+      expectedBlankLine: 'Expected a blank line before this statement; `npm run lint -- --fix` in the package inserts it.',
     },
     schema: [],
     type: 'layout',

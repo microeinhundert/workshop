@@ -29,12 +29,26 @@ const SCRIPT_NAME = 'harness-kit-gate';
 const PARENT_SCRIPT = 'echo "$PPID"';
 
 /**
- * Exits 0 while the process of its first argument or the process group of its second still lives; an empty argument is
- * not asked about.
+ * Defines `signalable TARGET`, which succeeds where a signal 0 reaches the process (or, for `-GROUP`, the group), or is
+ * refused for want of permission: a process of another user, or of another user's namespace, lives. Only a process that
+ * is not there (ESRCH) fails. The refusal is read in the C locale.
  */
-const ALIVE_SCRIPT = unindent`
-  [ -n "$1" ] && kill -s 0 "$1" 2>/dev/null && exit 0
-  [ -n "$2" ] && kill -s 0 -- "-$2" 2>/dev/null && exit 0
+export const SIGNALABLE_FUNCTION = unindent`
+  signalable() {
+    answer=$(export LC_ALL=C; kill -s 0 -- "$1" 2>&1) && return 0
+    case "$answer" in *ermitted*) return 0 ;; esac
+    return 1
+  }
+`;
+
+/**
+ * Exits 0 while the process of its first argument or the process group of its second still lives, a process of another
+ * user included; an empty argument is not asked about.
+ */
+export const ALIVE_SCRIPT = unindent`
+  ${SIGNALABLE_FUNCTION}
+  [ -n "$1" ] && signalable "$1" && exit 0
+  [ -n "$2" ] && signalable "-$2" && exit 0
   exit 1
 `;
 

@@ -1,9 +1,17 @@
 export { LookupTable } from '#src/shared/lib/lookup-table.ts';
 
+export { ownProcessId } from '#src/shared/lib/own-process-id.ts';
+
 export { ProcessSignalled } from '#src/shared/lib/process-failures.ts';
+
+export { provideBuilt } from '#src/shared/lib/provide-built.ts';
 
 export { type ProcessRun, runProcess } from '#src/shared/lib/run-process.ts';
 
 export { ServerOnlyCause } from '#src/shared/lib/server-only-cause.ts';
+
+export { type ProcessSignalOutcome, type ProcessSignalTarget, signalProcess } from '#src/shared/lib/signal-process.ts';
+
+export { streamProcessLines } from '#src/shared/lib/stream-process-lines.ts';
 
 export { unindent, type UnindentValue } from '#src/shared/lib/unindent.ts';

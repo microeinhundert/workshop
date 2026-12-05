@@ -1,12 +1,16 @@
-import { Effect, FileSystem, String } from 'effect';
+import { Effect, FileSystem, Path, String } from 'effect';
+
+import { HeldLockCheck } from './build-lock-owner.ts';
 
 /**
- * The suffix of the sibling folder a build writes into before it replaces its target.
+ * The prefix of the folder, beside the target, that a build writes into before it replaces the target; the rest of its
+ * name is unique to the build, so that builds that run at once never remove one another's folder.
  */
-const STAGING_SUFFIX = '.next';
+const STAGING_PREFIX = '.next-';
 
 /**
- * The suffix of the sibling folder the previous build moves to while the new one takes its place.
+ * The suffix of the folder the previous build moves to while the new one takes its place, added to the staging folder's
+ * unique name.
  */
 const PREVIOUS_SUFFIX = '.previous';
 
@@ -29,7 +33,7 @@ const removeFolder = Effect.fn('removeFolder')(function* (folder: string) {
  */
 const swapIn = Effect.fn('swapIn')(function* (staging: string, target: string) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const previous = String.concat(target, PREVIOUS_SUFFIX);
+  const previous = String.concat(staging, PREVIOUS_SUFFIX);
   const built = yield* fileSystem.exists(target);
 
   if (built) {
@@ -49,25 +53,33 @@ const swapIn = Effect.fn('swapIn')(function* (staging: string, target: string) {
 }, Effect.uninterruptible);
 
 /**
- * Runs a build into a sibling folder of its target (`<target>.next`) and, only once the build has succeeded, puts that
+ * Runs a build into a sibling folder of its target (`<target>.next-<unique>`) and, only once the build has succeeded, puts that
  * folder in the target's place, so the target holds the previous build, whole, for as long as the new one is being
  * written: the repository's hooks run the bundled bin from `dist/` and the docs read `dist/reference.json`, both of
- * which an emptied `dist/` would cut off. A build that fails leaves the target as it was and removes what it wrote; what
- * an interrupted earlier build left beside the target goes before this one starts.
+ * which an emptied `dist/` would cut off. A build that fails or is interrupted, or a swap that fails, leaves the target as it was and removes what it
+ * wrote (the staging folder is scoped); only a build killed outright leaves its folder behind (ignored by git). A build
+ * that runs under the build lock checks, just before the swap, that the lock is still its own (`HeldLockCheck`) and
+ * fails, swapping nothing, where it is not; no other run moves a lock whose owner lives, so the swap itself needs no
+ * further check.
  */
 export const buildInStaging = Effect.fn('buildInStaging')(function* <Failure, Services>(target: string, build: (staging: string) => Effect.Effect<void, Failure, Services>) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const staging = String.concat(target, STAGING_SUFFIX);
+  const path = yield* Path.Path;
 
-  yield* removeFolder(staging);
-  yield* removeFolder(String.concat(target, PREVIOUS_SUFFIX));
-  yield* fileSystem.makeDirectory(staging, {
-    recursive: true,
-  });
-  yield* build(staging).pipe(
-    Effect.onError(() => {
-      return Effect.ignore(removeFolder(staging));
+  yield* Effect.scoped(
+    Effect.gen(function* () {
+      const staging = yield* fileSystem.makeTempDirectoryScoped({
+        directory: path.dirname(target),
+        prefix: String.concat(path.basename(target), STAGING_PREFIX),
+      });
+
+      yield* build(staging);
+
+      // Just before the swap: a build that lost its lock fails here and leaves `dist/` to the run that holds it now.
+      const heldLockCheck = yield* HeldLockCheck;
+
+      yield* heldLockCheck;
+      yield* swapIn(staging, target);
     }),
   );
-  yield* swapIn(staging, target);
 });

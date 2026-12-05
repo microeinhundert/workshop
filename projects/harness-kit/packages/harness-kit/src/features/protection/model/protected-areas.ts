@@ -267,3 +267,58 @@ export const mentionedInPieces = (places: ProtectedPlaces, text: string, area: P
     );
   });
 };
+
+/**
+ * The text that names a protected area's places in code an interpreter runs: the absolute paths of its places, the
+ * configuration's files by name and by their path from the project folder, the settings and plugin hook paths, and the
+ * state folder inside a git dir.
+ */
+const codeMentions = (places: ProtectedPlaces, project: string, area: ProtectedArea) => {
+  return Match.value(area).pipe(
+    Match.when('config', () => {
+      return Array.flatMap(places.config, (file) => {
+        const relative = pipe(file, String.startsWith(`${project}/`)) ? [pipe(file, String.slice(project.length + 1))] : [];
+
+        return [file, ...relative, pipe(file, String.split('/'), Array.lastNonEmpty)];
+      });
+    }),
+    Match.when('settings', () => {
+      return [...places.settings, '.claude/settings.json', '.claude/settings.local.json'];
+    }),
+    Match.when('pluginHooks', () => {
+      return [...places.pluginHooks, 'hooks/hooks.json'];
+    }),
+    Match.when('state', () => {
+      return [...places.state, '.git/harness-kit'];
+    }),
+    Match.exhaustive,
+  );
+};
+
+/**
+ * Where code an interpreter runs is checked: the guarded areas, their places and the project folder.
+ */
+export interface CodeScope {
+  readonly guarded: readonly ProtectedArea[];
+  readonly places: ProtectedPlaces;
+  readonly project: string;
+}
+
+/**
+ * The first place of a guarded area that code an interpreter runs names (`codeMentions`), with the area; none when it
+ * names none.
+ */
+export const codeMention = ({ guarded, places, project }: CodeScope, code: string) => {
+  return Array.findFirst(guarded, (area) => {
+    return Array.findFirst(codeMentions(places, project, area), (mention) => {
+      if (!String.isNonEmpty(mention) || !pipe(code, String.includes(mention))) {
+        return Option.none();
+      }
+
+      return Option.some({
+        area,
+        mention,
+      });
+    });
+  });
+};

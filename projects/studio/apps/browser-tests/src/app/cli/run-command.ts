@@ -8,7 +8,7 @@ import { type SpecWorkspace, specWorkspace } from '#src/features/authoring/api/s
 import { claudeAuthor } from '#src/features/authoring/lib/claude-author.ts';
 import { fixedAuthor } from '#src/features/authoring/lib/fixed-author.ts';
 import { FIXED_CASE, FIXED_SPEC } from '#src/features/authoring/model/fixed-case.ts';
-import { requireFfmpegBuild } from '#src/features/browser/api/ffmpeg-build.ts';
+import { BrowsersFolder } from '#src/features/browser/api/browsers-folder.ts';
 import { planPullRequest } from '#src/features/plan/lib/planner.ts';
 import type { CasesPlan, Plan, PlannedCase } from '#src/features/plan/model/plan.ts';
 import { checkPullRequestCheckout } from '#src/features/pull-request/api/pull-request-checkout.ts';
@@ -184,8 +184,6 @@ const executePlan = (plan: Plan, options: RunCommandOptions, target: RunTarget) 
  */
 const run = Effect.fn('run')(
   function* (options: RunCommandOptions) {
-    yield* requireFfmpegBuild;
-
     const path = yield* Path.Path;
     const folder = path.resolve(options.results);
 
@@ -227,4 +225,4 @@ export const runCommand = Command.make(
     ),
   },
   run,
-).pipe(Command.withDescription('Run the test cases in a recorded browser and write the results folder'), Command.provide(standInServerLayer));
+).pipe(Command.withDescription('Run the test cases in a recorded browser and write the results folder'), Command.provide(BrowsersFolder.layerNoDeps), Command.provide(standInServerLayer));

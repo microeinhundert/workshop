@@ -8,6 +8,11 @@ import { ProcessSignalled } from '#src/shared/lib/process-failures.ts';
  */
 export interface ProcessRun {
   readonly exitCode: ChildProcessSpawner.ExitCode;
+  /**
+   * The id of the process, which is also the id of the process group it led (the spawner starts a command as the leader
+   * of its own group on every platform but Windows), so `kill -- -<pid>` signals the process with what it started.
+   */
+  readonly pid: ChildProcessSpawner.ProcessId;
   readonly stderr: string;
   readonly stdout: string;
 }
@@ -20,7 +25,7 @@ const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) =
 };
 
 /**
- * Runs a command to its end and returns its exit code with both outputs. The only place that spawns a process and holds
+ * Runs a command to its end and returns its exit code with both outputs. With `streamProcessLines`, the only place that spawns a process and holds
  * its handle: the handle is scoped to this call, which stops the process when the call is interrupted (it needs no scope
  * from its caller), and standard output and standard error are read to their end at once, so a child that writes more
  * than a pipe holds to either of them is never blocked. A command whose standard output or standard error is not piped
@@ -55,6 +60,7 @@ export const runProcess = Effect.fn('runProcess')(function* (command: ChildProce
 
   const run: ProcessRun = {
     exitCode: status.code,
+    pid: handle.pid,
     stderr,
     stdout,
   };

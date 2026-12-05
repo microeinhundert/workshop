@@ -97,7 +97,7 @@ const isAnyDepth = PathSegment.$is('AnyDepth');
 /**
  * A character that makes a segment match more than its own text: `*`, `?`, a `[…]` class or `{a,b}` alternatives.
  */
-const WILDCARD = /[*?[{]/u;
+export const WILDCARD = /[*?[{]/u;
 
 /**
  * A shell brace sequence, `{1..3}`, which names any of its steps: Effect's `Glob` has no such form, so it reads as `*`.

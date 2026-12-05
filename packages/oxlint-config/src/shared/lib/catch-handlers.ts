@@ -1,0 +1,91 @@
+import { Array, Function, Option } from 'effect';
+import type { ESTree } from 'vite-plus/lint/plugins';
+
+import { isReferenceTo, type References } from './references.ts';
+import { resolveVariable } from './scope.ts';
+import { staticKeyName } from './static-name.ts';
+
+/**
+ * The calls whose `catch` option receives what the wrapped code threw or rejected with, an `unknown` by their signature.
+ */
+const CATCHING_CALLS = ['Effect.try', 'Effect.tryPromise'];
+
+/**
+ * Whether a node is the call of `Effect.try` or `Effect.tryPromise` that an options object is handed to.
+ */
+const isCatchingCall = (references: References, call: ESTree.Node | null): boolean => {
+  return call?.type === 'CallExpression' && isReferenceTo(references, call.callee, CATCHING_CALLS);
+};
+
+/**
+ * Whether a node is the value of the `catch` option of an `Effect.try` or `Effect.tryPromise` call.
+ */
+const isCatchOptionValue = (references: References, node: ESTree.Node): boolean => {
+  const { parent } = node;
+
+  if (parent?.type !== 'Property' || parent.value !== node || !Option.contains(staticKeyName(parent), 'catch')) {
+    return false;
+  }
+
+  return parent.parent?.type === 'ObjectExpression' && isCatchingCall(references, parent.parent.parent);
+};
+
+/**
+ * Whether a node is a function declaration.
+ */
+const isFunctionDeclaration = (node: ESTree.Node): node is ESTree.Function => {
+  return node.type === 'FunctionDeclaration';
+};
+
+/**
+ * The identifier a function is bound to: its own name for a declaration, the name of the `const` it initialises.
+ */
+const boundIdentifier = (fn: ESTree.Node): Option.Option<ESTree.BindingIdentifier> => {
+  const { parent } = fn;
+
+  if (parent?.type === 'VariableDeclarator' && parent.id.type === 'Identifier') {
+    return Option.some(parent.id);
+  }
+
+  return Option.liftPredicate(fn, isFunctionDeclaration).pipe(
+    Option.flatMapNullishOr(({ id }) => {
+      return id;
+    }),
+  );
+};
+
+/**
+ * Whether a binding is read, and only ever as the `catch` option of an `Effect.try` or `Effect.tryPromise` call.
+ */
+const isOnlyCatchHandler = (references: References, identifier: ESTree.BindingIdentifier): boolean => {
+  const uses = Option.match(resolveVariable(references.sourceCode, identifier), {
+    onNone: Function.constant([]),
+    onSome: (variable) => {
+      return Array.filter(variable.references, (reference) => {
+        return reference.identifier !== identifier;
+      });
+    },
+  });
+
+  return (
+    Array.isReadonlyArrayNonEmpty(uses) &&
+    Array.every(uses, (use) => {
+      return isCatchOptionValue(references, use.identifier);
+    })
+  );
+};
+
+/**
+ * Whether a function is a handler of the `catch` option of `Effect.try` or `Effect.tryPromise`: written there, or named
+ * and used nowhere else. Its one parameter is `unknown` by the signature of those calls, and the handler is where that
+ * value becomes a domain failure, so it is not input left unparsed.
+ */
+export const isCatchHandler = (references: References, fn: ESTree.Node): boolean => {
+  if (isCatchOptionValue(references, fn)) {
+    return true;
+  }
+
+  return Option.exists(boundIdentifier(fn), (identifier) => {
+    return isOnlyCatchHandler(references, identifier);
+  });
+};

@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 
 import { noTryCatchInTests } from '#src/app/lint/no-try-catch-in-tests.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
+import { messageOf } from '#tests/helpers/message-of.ts';
 
 /**
  * The diagnostic each rejected `try` statement reports.
@@ -19,7 +20,7 @@ const CATCH_ERROR = {
 
 describe('house/no-try-catch-in-tests', () => {
   it('names, for whether a Promise settled, the Effect.catchIf that lets every unexpected rejection die before Effect.isSuccess', () => {
-    assert.include(noTryCatchInTests.meta?.messages?.promiseCatch, '`Effect.tryPromise({ catch, try })`, then `Effect.catchIf` to `Effect.die` every rejection but the expected one, then `Effect.isSuccess`');
+    assert.include(messageOf(noTryCatchInTests, 'promiseCatch'), '`Effect.tryPromise({ catch, try })`, then `Effect.catchIf` to `Effect.die` every rejection but the expected one, then `Effect.isSuccess`');
   });
 
   ruleTester.run('house/no-try-catch-in-tests', noTryCatchInTests, {

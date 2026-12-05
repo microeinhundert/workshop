@@ -1,3 +1,4 @@
+import { PERFORMANCE_KERNEL_RULES } from '@microeinhundert/oxlint-config/performance-kernel';
 import { PRE_EFFECT_MODULE_RULES } from '@microeinhundert/oxlint-config/pre-effect-module';
 import { HOUSE_LINT } from '@microeinhundert/oxlint-config/preset';
 import { defineConfig } from 'vite-plus';
@@ -13,7 +14,7 @@ import { TEST_SETTINGS } from './tooling/test/test-settings.ts';
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
     // Vite takes its configuration as a default export.
-    files: ['vite.config.ts'],
+    files: ['vite.config.ts', 'tooling/test/model-checks.config.ts'],
     rules: {
       'import/no-default-export': 'off',
     },
@@ -42,6 +43,16 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     files: ['tests/tooling/lint/**'],
     rules: {
       'eslint/no-template-curly-in-string': 'off',
+    },
+  },
+  {
+    // The case folding of the code an interpreter runs reads megabytes of text with one native replacement, whose callback
+    // the string functions of `effect` do not take, and `HostPlatform` is the one place the kit reads Node's `process`
+    // for the platform it runs on.
+    files: ['src/shared/model/case-folding.ts'],
+    rules: {
+      'effecttsgo/prefer-effect-string': 'off',
+      'eslint/no-restricted-properties': 'off',
     },
   },
   {
@@ -94,7 +105,6 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     files: ['tests/helpers/git-config-isolation.ts'],
     rules: {
       'effecttsgo/process-env': 'off',
-      'effecttsgo/strict-effect-provide': 'off',
       'eslint/no-restricted-properties': 'off',
       'house/no-mutation': 'off',
     },
@@ -113,6 +123,20 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     files: ['src/shared/model/regexp-text.ts'],
     rules: {
       'house/no-unchecked-dynamic-regexp': 'off',
+    },
+  },
+  {
+    // The scan of the code an interpreter runs for a protected path reads up to megabytes of text a character at a time
+    // under a Policy's timeout: a state machine over typed buffers it fills in place, with loops, one code unit at a
+    // time, that no function of `Array` can match in cost (measured: the immutable form read 0.35 µs per character and
+    // glob element, 4 MiB took seconds). Only this file holds the buffers, and its steps stay short so that the fiber that
+    // runs them gives way between steps (`code-matcher.ts`).
+    files: ['src/features/paths/model/code-scan.ts', 'src/features/paths/model/code-automaton.ts'],
+    rules: {
+      ...PERFORMANCE_KERNEL_RULES,
+      'eslint/no-restricted-properties': 'off',
+      'unicorn/no-unreadable-array-destructuring': 'off',
+      'unicorn/prefer-code-point': 'off',
     },
   },
   {

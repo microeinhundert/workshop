@@ -8,8 +8,8 @@ import type { OxlintConfig } from 'vite-plus/lint';
  */
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
-    // The one place that spawns a process and holds its handle: it reads both outputs to their end.
-    files: ['src/shared/lib/run-process.ts'],
+    // The two places that spawn a process and hold its handle: they read both outputs to their end.
+    files: ['src/shared/lib/run-process.ts', 'src/shared/lib/stream-process-lines.ts'],
     rules: {
       'house/no-raw-child-process-spawn': 'off',
     },

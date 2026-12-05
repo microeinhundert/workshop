@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { provideBuilt } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, FileSystem, Layer, Option, Path, pipe, String } from 'effect';
 import { Command } from 'effect/cli';
@@ -62,7 +63,7 @@ const resultsFolder = Effect.fnUntraced(function* () {
 /**
  * The services the `report` command posts through, on GitHub CLI.
  */
-const reportServices = Effect.provide(Layer.mergeAll(PullRequestComments.layerNoDeps, VideoUploads.layerNoDeps));
+const reportServices = provideBuilt(Layer.mergeAll(PullRequestComments.layerNoDeps, VideoUploads.layerNoDeps));
 
 layer(NodeServices.layer)('Report command', (it) => {
   it.effect('renders the report to a local file without calling GitHub', () => {

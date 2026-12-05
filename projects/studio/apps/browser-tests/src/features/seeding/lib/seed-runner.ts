@@ -1,4 +1,5 @@
 import { it } from '@effect/vitest';
+import { provideBuilt } from '@microeinhundert/effect-kit';
 import { Config, Duration, Effect, Schema } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 
@@ -19,11 +20,6 @@ const SEEDING_LIMIT = Duration.toMillis(Duration.minutes(2));
  */
 const decodeScenario = Schema.decodeEffect(ScenarioJsonSchema);
 
-/**
- * Gives the builders the HTTP client they script the fake BFL with.
- */
-const withHttpClient = Effect.provide(FetchHttpClient.layer);
-
 // The one case of a seeding run. The Site's test helpers load only under the Site's Vitest, which resolves the Site's
 // aliases, components and assets, so the scenario is built here and reported like a test.
 it.live(
@@ -42,7 +38,7 @@ it.live(
         }),
         scenario,
       );
-    }).pipe(withHttpClient);
+    }).pipe(provideBuilt(FetchHttpClient.layer));
   },
   SEEDING_LIMIT,
 );

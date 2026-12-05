@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 
 import { dictionaryTypeAlias } from '#src/app/lint/dictionary-type-alias.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
+import { messageOf } from '#tests/helpers/message-of.ts';
 
 /**
  * The diagnostic each rejected case reports.
@@ -43,6 +44,6 @@ ruleTester.run('house/dictionary-type-alias', dictionaryTypeAlias, {
 
 describe('house/dictionary-type-alias message', () => {
   it('names the one dictionary shape that this rule and house/readonly-types both accept', () => {
-    assert.include(dictionaryTypeAlias.meta?.messages?.dictionaryAlias, 'the one dictionary shape `house/readonly-types` also accepts: `type Name<V> = { readonly [Key in string]: V }`');
+    assert.include(messageOf(dictionaryTypeAlias, 'dictionaryAlias'), 'the one dictionary shape `house/readonly-types` also accepts: `type Name<V> = { readonly [Key in string]: V }`');
   });
 });

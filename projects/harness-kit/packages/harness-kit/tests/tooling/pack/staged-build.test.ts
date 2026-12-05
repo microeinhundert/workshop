@@ -1,8 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Effect, FileSystem, Path } from 'effect';
+import { Array, Effect, FileSystem, Path, Ref } from 'effect';
 
+import { HeldLockCheck } from '#tooling/pack/build-lock-owner.ts';
 import { PackFailed } from '#tooling/pack/pack-failures.ts';
 import { buildInStaging } from '#tooling/pack/staged-build.ts';
 
@@ -26,7 +27,59 @@ const writeTo = Effect.fn('writeTo')(function* (folder: string, file: string, te
   yield* fileSystem.writeFileString(path.join(folder, file), text);
 });
 
+/**
+ * The build of a staging folder that runs another build of the target inside it, and checks that the inner one staged
+ * elsewhere and left this one's files.
+ */
+const nestedBuild = Effect.fn('nestedBuild')(function* (target: string, outer: string) {
+  yield* writeTo(outer, 'cli.mjs', 'outer');
+
+  const inner = yield* Ref.make(outer);
+
+  yield* buildInStaging(target, (staging) => {
+    return Effect.andThen(Ref.set(inner, staging), writeTo(staging, 'cli.mjs', 'inner'));
+  });
+
+  const kept = yield* textOf(outer, 'cli.mjs');
+  const staged = yield* Ref.get(inner);
+
+  assert.notStrictEqual(staged, outer);
+  assert.strictEqual(kept, 'outer');
+});
+
 layer(NodeServices.layer)('A staged build', (it) => {
+  it.effect('swaps nothing, and removes what it wrote, when the build no longer holds its lock', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryDirectory({
+        'dist/cli.mjs': 'previous',
+      });
+
+      const target = path.join(root, 'dist');
+
+      const failure = yield* buildInStaging(target, (staging) => {
+        return writeTo(staging, 'cli.mjs', 'next');
+      }).pipe(
+        Effect.provideService(
+          HeldLockCheck,
+          PackFailed.make({
+            message: 'the lock is gone',
+          }),
+        ),
+        Effect.flip,
+      );
+
+      const kept = yield* textOf(target, 'cli.mjs');
+      const siblings = yield* fileSystem.readDirectory(root);
+
+      assert.strictEqual(failure.message, 'the lock is gone');
+      assert.strictEqual(kept, 'previous');
+      assert.deepStrictEqual(siblings, ['dist']);
+    });
+  });
+
   it.effect('leaves the previous build whole while it runs, then replaces it with the new one', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
@@ -111,28 +164,63 @@ layer(NodeServices.layer)('A staged build', (it) => {
     });
   });
 
-  it.effect('clears what an interrupted earlier build left beside the target', () => {
+  it.effect('stages each build in a folder of its own, so that a build that runs inside another removes nothing of it', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
 
       const root = yield* temporaryDirectory({
-        'dist.next/stale.mjs': 'stale',
-        'dist.previous/cli.mjs': 'older',
         'dist/cli.mjs': 'previous',
       });
 
       const target = path.join(root, 'dist');
 
-      yield* buildInStaging(target, (staging) => {
-        return writeTo(staging, 'cli.mjs', 'next');
+      yield* buildInStaging(target, (outer) => {
+        return nestedBuild(target, outer);
       });
 
+      const bin = yield* textOf(target, 'cli.mjs');
       const siblings = yield* fileSystem.readDirectory(root);
-      const files = yield* fileSystem.readDirectory(target);
 
+      assert.strictEqual(bin, 'outer');
       assert.deepStrictEqual(siblings, ['dist']);
-      assert.deepStrictEqual(files, ['cli.mjs']);
+    });
+  });
+
+  it.effect('leaves no staging folder behind when the swap fails', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryDirectory({
+        'dist/cli.mjs': 'previous',
+      });
+
+      const target = path.join(root, 'dist');
+      const planted = yield* Ref.make('');
+
+      // A non-empty folder where the previous build would move to makes the first rename of the swap fail.
+      const failure = yield* Effect.flip(
+        buildInStaging(target, (staging) => {
+          return Effect.gen(function* () {
+            yield* writeTo(staging, 'cli.mjs', 'next');
+            yield* fileSystem.makeDirectory(`${staging}.previous`);
+            yield* writeTo(`${staging}.previous`, 'keep', 'x');
+            yield* Ref.set(planted, path.basename(`${staging}.previous`));
+          });
+        }),
+      );
+
+      const siblings = yield* fileSystem.readDirectory(root);
+      const plantedName = yield* Ref.get(planted);
+
+      assert.strictEqual(failure._tag, 'PlatformError');
+
+      const left = Array.filter(siblings, (name) => {
+        return name !== plantedName;
+      });
+
+      assert.deepStrictEqual(left, ['dist']);
     });
   });
 });

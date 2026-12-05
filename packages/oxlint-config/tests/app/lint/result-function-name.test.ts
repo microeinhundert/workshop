@@ -134,6 +134,33 @@ ruleTester.run('house/result-function-name', resultFunctionName, {
       name: 'a require method annotated with another type',
     },
     {
+      code: "import { Effect } from 'effect';\nconst requireBuild = Effect.gen(function* () { return yield* load(); });",
+      errors: [
+        {
+          messageId: 'requireWithoutResult',
+        },
+      ],
+      name: 'a require constant bound to an Effect.gen effect',
+    },
+    {
+      code: "import { Effect } from 'effect';\nconst requireBuild = Effect.gen(function* () { return yield* load(); }).pipe(Effect.orDie, Effect.asVoid);",
+      errors: [
+        {
+          messageId: 'requireWithoutResult',
+        },
+      ],
+      name: 'a require constant bound to a pipe of an Effect.gen effect',
+    },
+    {
+      code: "import { Effect, pipe } from 'effect';\nconst requireBuild = pipe(Effect.gen(function* () { return yield* load(); }), Effect.orDie, Effect.asVoid);",
+      errors: [
+        {
+          messageId: 'requireWithoutResult',
+        },
+      ],
+      name: 'a require constant bound to the pipe function applied to an Effect.gen effect',
+    },
+    {
       code: "const gate = { requireOpen: Effect.fn('requireOpen')(function* () { return yield* load(); }) };",
       errors: [
         {
@@ -190,6 +217,14 @@ ruleTester.run('house/result-function-name', resultFunctionName, {
     {
       code: `${RESULT}const apply = (value: string) => { return () => { return Result.succeed(value); }; };`,
       name: 'a function that returns a function',
+    },
+    {
+      code: "import { Effect } from 'effect';\nconst loadBuild = Effect.gen(function* () { return yield* load(); });",
+      name: 'an Effect.gen constant that is no require constant',
+    },
+    {
+      code: "import { Effect } from './local.ts';\nconst requireBuild = Effect.gen(function* () { return yield* load(); });",
+      name: 'an Effect that is not the one of the effect package',
     },
     {
       code: 'const requirePrompt = (value: string) => { return decode(value); };',

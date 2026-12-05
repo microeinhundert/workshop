@@ -3,11 +3,9 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { handlerFails, refailsInHandler } from '../../shared/lib/failing-handlers.ts';
 import { isFileSystemCall } from '../../shared/lib/file-system-calls.ts';
-import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { pipeCall } from '../../shared/lib/pipe-calls.ts';
+import { handlerNamed, isPlatformErrorTag, PLATFORM_ERROR_TAG, recovers, recoversUnknownReason } from '../../shared/lib/platform-error-reasons.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
-import { staticKeyName } from '../../shared/lib/static-name.ts';
-import { isStringLiteral } from '../../shared/lib/tagged-values.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**
@@ -45,15 +43,15 @@ const CONSTANT_FUNCTIONS = ['Function.constFalse', 'Function.constNull', 'Functi
 const FAILURE_KEEPING_STEPS = ['Effect.andThen', 'Effect.as', 'Effect.asVoid', 'Effect.flatMap', 'Effect.map', 'Effect.tap'];
 
 /**
- * The tag of the error every `FileSystem` failure is: `catchTag` of it recovers every reason.
+ * Whether a call is `Effect.catchReason` or `Effect.catchReasons` of `'PlatformError'` data-first on a file system call,
+ * recovering the `Unknown` reason.
  */
-const PLATFORM_ERROR_TAG = 'PlatformError';
-
-/**
- * Whether an argument is the string literal `'PlatformError'`.
- */
-const isPlatformErrorTag = (node: ESTree.Node): boolean => {
-  return isStringLiteral(node) && node.value === PLATFORM_ERROR_TAG;
+const recoversUnknownDataFirst = (references: References, call: ESTree.CallExpression): boolean => {
+  return (
+    Option.exists(Array.head(call.arguments), (first) => {
+      return isFileSystemCall(references, first);
+    }) && recoversUnknownReason(references, call, 1)
+  );
 };
 
 /**
@@ -64,33 +62,11 @@ const isPlatformErrorCatch = (references: References, step: ESTree.Node): boolea
     return false;
   }
 
-  const recovers = Option.exists(Array.get(step.arguments, 1), (handler) => {
+  const recoversEverything = Option.exists(Array.get(step.arguments, 1), (handler) => {
     return !handlerFails(references, handler);
   });
 
-  return recovers && Option.exists(Array.head(step.arguments), isPlatformErrorTag);
-};
-
-/**
- * The handler an options object (`{ onFailure, onSuccess }`, `{ PlatformError: … }`) holds under a key.
- */
-const handlerNamed = (options: ESTree.Node | undefined, name: string): Option.Option<ESTree.Node> => {
-  return pipe(
-    Option.fromNullishOr(options),
-    Option.map(unwrapSyntax),
-    Option.filter((object) => {
-      return object.type === 'ObjectExpression';
-    }),
-    Option.flatMap((object) => {
-      return Array.findFirst(object.properties, (property) => {
-        return property.type === 'Property' && Option.contains(staticKeyName(property), name);
-      });
-    }),
-    Option.flatMap(Option.liftPredicate(isNodeOfType('Property'))),
-    Option.map((property) => {
-      return property.value;
-    }),
-  );
+  return recoversEverything && Option.exists(Array.head(step.arguments), isPlatformErrorTag);
 };
 
 /**
@@ -117,15 +93,6 @@ const ignoresError = (references: References, node: ESTree.Node): boolean => {
 const recoversBlindly = (references: References, options: ESTree.Node | undefined, name: string): boolean => {
   return Option.exists(handlerNamed(options, name), (handler) => {
     return !handlerFails(references, handler) && ignoresError(references, handler);
-  });
-};
-
-/**
- * Whether the handler under a key of an options object recovers at all (it does not return a failure).
- */
-const recovers = (references: References, options: ESTree.Node | undefined, name: string): boolean => {
-  return Option.exists(handlerNamed(options, name), (handler) => {
-    return !handlerFails(references, handler);
   });
 };
 
@@ -321,7 +288,7 @@ const isSwallowingStep = (references: References, node: ESTree.Node): boolean =>
     return false;
   }
 
-  return recoversWith(references, step) || isRecoveringOptionsCall(references, step, step.arguments[0]);
+  return Boolean.some([recoversWith(references, step), isRecoveringOptionsCall(references, step, step.arguments[0]), recoversUnknownReason(references, step, 0)]);
 };
 
 /**
@@ -380,7 +347,7 @@ const swallowsFileSystemError = (references: References, call: ESTree.CallExpres
     }),
   );
 
-  return Boolean.some([piped, dataFirst, catchesDataFirst(references, call), recoversDataFirst(references, call), inspectsAndDiscardsDataFirst(references, call)]);
+  return Boolean.some([piped, dataFirst, catchesDataFirst(references, call), recoversDataFirst(references, call), recoversUnknownDataFirst(references, call), inspectsAndDiscardsDataFirst(references, call)]);
 };
 
 /**
@@ -395,6 +362,9 @@ const swallowsFileSystemError = (references: References, call: ESTree.CallExpres
  * result nothing reads, the value a finalizer returns (the release of `Effect.acquireRelease`, `Effect.addFinalizer`,
  * `Effect.onExit`) or is (`Effect.ensuring`), or followed by `Effect.asVoid`, `Effect.as(…)` or `Effect.map(() => …)`; one whose value is bound
  * or mapped by a function that takes it is left alone, as is a handler that returns a failure.
+ * `Effect.catchReason('PlatformError', 'Unknown', …)` and `Effect.catchReasons('PlatformError', { Unknown: … })` are reported
+ * too where the handler of the `Unknown` reason (the catch-all for every errno the adapter does not map) recovers: it is no
+ * "not found" answer, so fail it or log it instead.
  * Such a handler recovers every reason (a permission failure, a broken link) where usually only a missing file was meant. Recover the reasons that are meant,
  * `Effect.catchReason('PlatformError', 'NotFound', …)` (`Effect.catchReasons` for several), or map the failure to a typed one (`Effect.mapError`).
  * A finalizer may not fail (except that of `Effect.onExit`), so there the message names logging the rest with

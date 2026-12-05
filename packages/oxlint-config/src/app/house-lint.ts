@@ -59,6 +59,10 @@ export const HOUSE_LINT: OxlintConfig = {
     'effecttsgo/missing-concurrency-option': 'error',
     // Data-first/data-last overloads (`Function.dual`) are for pipeable library modules; application operations are called directly.
     'effecttsgo/missing-pipeable-signature': 'off',
+    // From the `antipattern` preset, which the strict preset leaves out: a layer is provided at an entry point, and below it
+    // code builds the layer with `Layer.build` (the playbook's "Composition root"). It reports only `x.pipe(Effect.provide(layer))`
+    // not handed to a run; `house/no-bare-layer-provide` reports the bare `Effect.provide(layer)` a helper returns or a constant holds.
+    'effecttsgo/strict-effect-provide': 'error',
     // Contradicts the convention that every arrow function has a block body with an explicit return.
     'effecttsgo/unnecessary-arrow-block': 'off',
     'effecttsgo/unstable-api-usage': 'off',
@@ -253,6 +257,9 @@ export const HOUSE_LINT: OxlintConfig = {
       },
     ],
     'unicorn/number-literal-case': 'off',
+    // Its fixer rewrites the initialiser of a `readonly string[]` constant into `new Set(…)` and keeps the declared array
+    // type, so the type check fails after `lint --fix` (#1300); the project's constants are read-only arrays by design.
+    'unicorn/prefer-set-has': 'off',
     // See `unicorn/escape-case`.
     'unicorn/prefer-string-raw': 'off',
     // Reads every member named `catch` as a promise's, so it reports `Effect.catch(…)` in a pipe at module top level;

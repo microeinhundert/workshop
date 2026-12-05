@@ -6,6 +6,7 @@ import { ChildProcess } from 'effect/process';
 import { applyCompileHints } from '../compile-hints/apply-compile-hints.ts';
 import { REFERENCE_LAYER } from '../reference/reference-layer.ts';
 import { writeReference } from '../reference/write-reference.ts';
+import { underBuildLock } from './build-lock.ts';
 import { PackFailed } from './pack-failures.ts';
 import { buildInStaging } from './staged-build.ts';
 import { writeSourceHashes } from './write-source-hashes.ts';
@@ -47,21 +48,26 @@ const pack = Effect.fn('pack')(function* (packageRoot: string, folder: string) {
 
 /**
  * The package's build (`npm run build`): `vp pack`, then the compile hints, the hashes of the bundled sources and the
- * reference, all written into `dist.next/`, which replaces `dist/` only once every step has passed
- * (`buildInStaging`), so the hooks and the docs keep the previous build while this one runs.
+ * reference, all written into a folder of its own beside `dist/` (`dist.next-<unique>/`), which replaces `dist/` only once every step has passed
+ * (`buildInStaging`), so the hooks and the docs keep the previous build while this one runs. It runs under the
+ * build lock (`dist.lock`) unless `ensureBuilt` started it, which holds the lock itself and whose record the build takes
+ * over (`underBuildLock`), so that no two builds swap `dist/` at once.
  */
 const build = Effect.gen(function* () {
   const path = yield* Path.Path;
   const packageRoot = path.join(import.meta.dirname, '..', '..');
 
-  yield* buildInStaging(path.join(packageRoot, 'dist'), (staging) => {
-    return Effect.gen(function* () {
-      yield* pack(packageRoot, staging);
-      yield* applyCompileHints(packageRoot, staging);
-      yield* writeSourceHashes(packageRoot, staging);
-      yield* writeReference(staging);
-    });
-  });
+  yield* underBuildLock(
+    packageRoot,
+    buildInStaging(path.join(packageRoot, 'dist'), (staging) => {
+      return Effect.gen(function* () {
+        yield* pack(packageRoot, staging);
+        yield* applyCompileHints(packageRoot, staging);
+        yield* writeSourceHashes(packageRoot, staging);
+        yield* writeReference(staging);
+      });
+    }),
+  );
 });
 
 build.pipe(Effect.provide(REFERENCE_LAYER), NodeRuntime.runMain());
