@@ -98,6 +98,67 @@ layer(SESSION_STATE_LAYER)('self-protection over where an interpreter run finds 
     });
   });
 
+  it.effect('reads the input an enclosing command or an earlier stage hands an interpreter nested in a group, subshell, branch, loop or function', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG, SCRIPTS);
+      const list = yield* projectPolicies(project);
+      const body = "open('.claude/settings.json', 'w')";
+
+      const commands = [
+        `{ node; } <<EOF\n${body}\nEOF`,
+        `cat <<EOF | { node; }\n${body}\nEOF`,
+        `( python3 ) <<EOF\n${body}\nEOF`,
+        `if true; then python3; fi <<EOF\n${body}\nEOF`,
+        `while true; do python3; done <<EOF\n${body}\nEOF`,
+        `f() { python3; }; f <<EOF\n${body}\nEOF`,
+        `exec <<EOF\n${body}\nEOF\npython3`,
+        `echo "${body}" | (python3)`,
+        `echo "${body}" | { python3; }`,
+        'cat edit.py | (python3)',
+        'python3 < edit.py | cat',
+        '{ python3; } < edit.py',
+      ];
+
+      const found = yield* outcomes(list, project.root, commands);
+
+      assert.deepStrictEqual(found, Array.replicate('refuse', commands.length));
+    });
+  });
+
+  it.effect('lets through a nested interpreter whose enclosing input and earlier stages name no protected file', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG, SCRIPTS);
+      const list = yield* projectPolicies(project);
+
+      const commands = [
+        "{ python3; }; echo '.claude/settings.json'",
+        "echo '.claude/settings.json'; (cd tools && node)",
+        "{ node; } <<EOF\nconsole.log(1)\nEOF\necho '.claude/settings.json'",
+        "echo '.claude/settings.json' | cat; { python3; }",
+        'f() { python3; }; echo hi',
+        "echo '.claude/settings.json'; if true; then node --test; fi",
+      ];
+
+      const found = yield* outcomes(list, project.root, commands);
+
+      assert.deepStrictEqual(found, Array.replicate('allow', commands.length));
+    });
+  });
+
+  it.effect('treats a file the same command writes as the script it feeds an interpreter as the whole command', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG, SCRIPTS);
+      const list = yield* projectPolicies(project);
+      const body = "open('.claude/settings.json', 'w')";
+
+      const refused = yield* outcomes(list, project.root, [`cat > x.py <<'EOF'\n${body}\nEOF\npython3 < x.py`, `cat > x.py <<'EOF'\n${body}\nEOF\ncat x.py | python3`, `printf "${body}" > x.py && python3 - < x.py`]);
+      const allowed = yield* outcomes(list, project.root, ["cat > x.py <<'EOF'\nprint(1)\nEOF\npython3 < x.py", "cat > x.py <<'EOF'\nprint(1)\nEOF\ncat x.py | python3", 'python3 < clean.py']);
+
+      assert.deepStrictEqual(refused, Array.replicate('refuse', 3));
+      assert.deepStrictEqual(allowed, Array.replicate('allow', 3));
+    });
+  });
+
   it.effect('lets through a script run by its absolute path whose text names no protected file', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);

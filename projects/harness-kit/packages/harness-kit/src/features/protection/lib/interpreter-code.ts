@@ -135,14 +135,18 @@ const scriptCode = Effect.fnUntraced(function* (run: InterpreterRun, found: Shel
 });
 
 /**
- * The whole command, when it writes a script the run may execute: the script is unreadable or stale when the hook decides.
+ * The whole command, when it writes a script the run may execute, or a file it reads its code from (the script is
+ * unreadable or stale when the hook decides): a file of `run.scripts`, or, for a run that reads its code from its
+ * input, a file of `ShellWrites.interpreterInputFiles`.
  */
 const writtenScript = (run: InterpreterRun, command: string, found: ShellWrites): readonly RunCode[] => {
   const paths = Array.map(found.writes, ({ path }) => {
     return path;
   });
 
-  const written = Array.filter(run.scripts, (file) => {
+  const executed = run.stdin ? [...run.scripts, ...found.interpreterInputFiles] : run.scripts;
+
+  const written = Array.filter(Array.dedupe(executed), (file) => {
     return Array.contains(paths, file);
   });
 
@@ -155,8 +159,9 @@ const writtenScript = (run: InterpreterRun, command: string, found: ShellWrites)
 };
 
 /**
- * The text that reaches an interpreter that reads its code from its input: `ShellWrites.input`, or the whole command
- * when the parser could not read it completely.
+ * The text that reaches an interpreter that reads its code from its input: `ShellWrites.interpreterInput`, or the whole
+ * command when the parser could not read it completely. The text is that of all the interpreters of the line that read
+ * their code from their input, not told apart.
  */
 const inputCode = (run: InterpreterRun, command: string, found: ShellWrites): readonly RunCode[] => {
   if (!run.stdin) {
@@ -165,21 +170,21 @@ const inputCode = (run: InterpreterRun, command: string, found: ShellWrites): re
 
   return [
     {
-      code: Option.isSome(found.unparsed) ? command : found.input,
+      code: Option.isSome(found.unparsed) ? command : found.interpreterInput,
       where: 'code it reads from its input',
     },
   ];
 };
 
 /**
- * The files that reach an interpreter reading its code from its input that can be read (`ShellWrites.inputFiles`).
+ * The files that reach an interpreter reading its code from its input that can be read (`ShellWrites.interpreterInputFiles`).
  */
 const inputFilesCode = (run: InterpreterRun, found: ShellWrites) => {
   if (!run.stdin) {
     return Effect.succeed(Array.empty<RunCode>());
   }
 
-  return filesCode(found.inputFiles, (file) => {
+  return filesCode(found.interpreterInputFiles, (file) => {
     return `the file ${file}, which it reads as its input`;
   });
 };
@@ -187,7 +192,7 @@ const inputFilesCode = (run: InterpreterRun, found: ShellWrites) => {
 /**
  * The code an interpreter run holds: its inline code, the script it runs when that file can be read, the whole command
  * when it writes that script itself (the file is unreadable or stale when the hook decides), and, for one that reads
- * its code from its input, the text that reaches it as input (`ShellWrites.input`; the whole command when the parser
+ * its code from its input, the text that reaches it as input (`ShellWrites.interpreterInput`; the whole command when the parser
  * could not read it completely).
  */
 const interpreterCode = Effect.fnUntraced(function* (run: InterpreterRun, command: string, found: ShellWrites) {

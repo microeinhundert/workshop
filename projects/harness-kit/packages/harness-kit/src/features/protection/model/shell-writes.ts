@@ -29,14 +29,16 @@ export interface CopiedFile {
  *   from each folder the line visits; `patterns`: those that are patterns the shell expands (`rm dist/*`).
  * - `interpreters`: the language interpreters it runs (`python3`, `node`, `perl`, …) with the code they run as the line
  *   holds or names it (`interpreterRun`), which no guard can read for what it writes.
- * - `input`: the text that reaches an interpreter reading its code from its input (`interpreterInput`): the bodies of
- *   the heredocs and here-strings on it or on a command before it in its pipeline, and the literal arguments of the
- *   `echo` and `printf` commands before it, also inside the scripts of `sh -c` and `eval`; nothing another command of
- *   the line holds.
+ * - `interpreterInput`: the text that reaches the interpreters of the line that read their code from their input, all
+ *   of them together, not told apart (`interpreterInput` in `input-files.ts`): the bodies of the heredocs and
+ *   here-strings on such an interpreter, on a command that encloses it or on a command before it in its pipeline, and
+ *   the literal arguments of the `echo` and `printf` commands before it, also inside the scripts of `sh -c` and
+ *   `eval`; nothing another command of the line holds, unless the tree does not say which command feeds it (a
+ *   function body, `exec <<EOF`), when it is all the line holds. Nothing for a command that is no such interpreter.
  * - `copies`: the files its `cp`, `mv`, `ln`, `install` and `rsync` commands put where, as the file read and the place it may land.
- * - `inputFiles`: the files that reach an interpreter that reads its code from its input: a `<` redirection onto it and
- *   the file operands of the `cat` commands before it in its pipeline, each resolved from the folder its own command
- *   runs in.
+ * - `interpreterInputFiles`: the files that reach the interpreters of the line that read their code from their input, as
+ *   absolute paths, all of them together: a `<` redirection onto one or onto a command that encloses it and the file
+ *   operands of the `cat` commands before it in its pipeline, each resolved from the folder its own command runs in.
  * - `unresolved`: what it writes or runs that the guards cannot resolve, which they ask the user about.
  * - `substituted`: the writes whose target an expansion builds, with the text a guard matches instead.
  * - `hidden`: text a script of it evaluates that hides a command substitution (`hiddenCode`).
@@ -47,8 +49,8 @@ export interface CopiedFile {
 export interface ShellWrites {
   readonly copies: readonly CopiedFile[];
   readonly hidden: Option.Option<string>;
-  readonly input: string;
-  readonly inputFiles: readonly string[];
+  readonly interpreterInput: string;
+  readonly interpreterInputFiles: readonly string[];
   readonly interpreters: readonly InterpreterRun[];
   readonly patterns: readonly FileWrite[];
   readonly resolved: readonly FileWrite[];
@@ -245,8 +247,8 @@ export const shellWrites = (command: string, location: Location): ShellWrites =>
   return {
     copies: lineCopies(walk.invocations, location),
     hidden: resolution.hidden,
-    input: Array.join(fed.text, '\n'),
-    inputFiles: fed.files,
+    interpreterInput: Array.join(fed.text, '\n'),
+    interpreterInputFiles: fed.files,
     interpreters: lineInterpreters(walk.invocations, location),
     patterns: resolution.patterns,
     resolved: resolution.resolved,
