@@ -1,5 +1,5 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Array, Match, Option, pipe, Record, String, Struct } from 'effect';
+import { Array, Match, Option, pipe, Predicate, Record, String, Struct } from 'effect';
 
 import { takeWrapper, type Unwrapped } from '#src/features/invocation/model/unwrapped.ts';
 import { dashOptions, hasOption, optionCount, optionValue } from '#src/features/invocation/model/wrapper-options.ts';
@@ -9,8 +9,7 @@ import { dashOptions, hasOption, optionCount, optionValue } from '#src/features/
  * value, how many operands come before the command (the duration of `timeout`, the host of `ssh`), whether
  * `NAME=value` words set the command's environment, whether it runs the rest as a command or joins it into a
  * script, whether an option of it splits a string into the command it runs (`env -S`), the options that name the
- * command's folder (`env -C`, `sudo -D`), and whether it runs a command given as one word through a shell
- * (`parallel 'python3 {}' ::: x.py`).
+ * command's folder (`env -C`, `sudo -D`), and whether it runs its command through a shell (`parallel`).
  */
 interface PrefixRule {
   readonly assignments: boolean;
@@ -69,14 +68,22 @@ const SPLIT_STRING_OPTIONS: readonly string[] = ['-S', '--split-string'];
 const ATTACHED_SPLIT_STRING = /^(?:-S|--split-string=)([\s\S]+)$/u;
 
 /**
- * The words of `parallel` that end the command it runs and start the arguments it gives it: `:::`, `::::`, `:::+`.
+ * The words of `parallel` that end the command it runs and start the arguments it gives it: `:::`, `::::`, `:::+`,
+ * `::::+`.
  */
 const PARALLEL_SOURCE = /^::::?\+?$/u;
 
 /**
- * Whitespace in a word, which makes a command given as one word a script for a wrapper that runs it through a shell.
+ * Whether a word of `parallel` starts the arguments it gives its command (`PARALLEL_SOURCE`).
  */
-const WHITESPACE = /\s/u;
+export const isParallelSource = (word: string) => {
+  return PARALLEL_SOURCE.test(word);
+};
+
+/**
+ * An option of `parallel` that runs its command on a remote host, in its separate or attached form.
+ */
+const REMOTE_OPTION = /^(?:-S|--sshlogin)(?:=?.+)?$/u;
 
 /**
  * The prefix wrappers, by program name.
@@ -231,26 +238,31 @@ const splitScript = (rule: PrefixRule, words: PrefixWords, rest: readonly string
 };
 
 /**
- * The script a wrapper that runs its command through a shell runs when the command is given as one word holding
- * whitespace (`parallel 'python3 {}' ::: x.py`): the words before its argument sources, joined; none otherwise.
+ * The script a wrapper that runs its command through a shell runs (`parallel`, which joins its words and hands them to
+ * a shell: `parallel 'python3 {}' ::: x.py`, `parallel cat x '|' python3 ::: y`): the words before its argument
+ * sources, joined, or with no such words the arguments themselves, one command each (`parallel ::: 'git push'`); none
+ * for another wrapper.
  */
-const shellWordScript = (rule: PrefixRule, rest: readonly string[]) => {
-  const quoted = Option.exists(Array.head(rest), (first) => {
-    return WHITESPACE.test(first);
-  });
-
-  if (!rule.shellWord || !quoted) {
+const shellScript = (rule: PrefixRule, rest: readonly string[]) => {
+  if (!rule.shellWord) {
     return Option.none();
   }
 
-  return pipe(
-    rest,
-    Array.takeWhile((word) => {
-      return !PARALLEL_SOURCE.test(word);
-    }),
-    Array.join(' '),
-    Option.some,
-  );
+  const [command, sources] = Array.span(rest, Predicate.not(isParallelSource));
+
+  const lines = Array.isReadonlyArrayNonEmpty(command) ? [Array.join(command, ' ')] : Array.filter(sources, Predicate.not(isParallelSource));
+
+  return Option.liftPredicate(Array.join(lines, '\n'), String.isNonEmpty);
+};
+
+/**
+ * Whether a wrapper's options send the command to a remote host: `parallel -S host`, `--sshlogin host`, `-Shost`,
+ * `--sshlogin=host`.
+ */
+const sendsRemote = (options: readonly string[]) => {
+  return Array.some(options, (option) => {
+    return REMOTE_OPTION.test(option);
+  });
 };
 
 /**
@@ -264,7 +276,7 @@ interface PrefixReading {
 
 /**
  * A prefix wrapper taken off as one that runs a script: the string `env -S` splits, which runs in the folder and
- * environment the wrapper sets, or the command `parallel` is given as one word, which takes every word of it.
+ * environment the wrapper sets, or the command `parallel` hands a shell, which takes every word of it.
  */
 const takeScript = (unwrapped: Unwrapped, { rest, rule, words }: PrefixReading) => {
   const split = Option.map(splitScript(rule, words, rest), (script) => {
@@ -276,9 +288,10 @@ const takeScript = (unwrapped: Unwrapped, { rest, rule, words }: PrefixReading) 
   });
 
   return Option.orElse(split, () => {
-    return Option.map(shellWordScript(rule, rest), (script) => {
+    return Option.map(shellScript(rule, rest), (script) => {
       return takeWrapper(unwrapped, unwrapped.argv.length, {
         argv: [script],
+        remote: unwrapped.remote || sendsRemote(words.options),
         runs: 'script',
       });
     });

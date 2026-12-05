@@ -1,14 +1,10 @@
 import { type Invocation, programName, SHELLS } from '@microeinhundert/harness-kit-shell-syntax';
-import { Array, Function, Match, Option, pipe, Predicate, Result, String } from 'effect';
+import { Array, Function, Match, Option, Predicate, Result, String } from 'effect';
 
 import { argvTargets } from '#src/features/protection/model/argv-writes.ts';
+import { FIND_RUNNERS, runnerCommands } from '#src/features/protection/model/supplied-scripts.ts';
 import { type Unresolved, unresolvedWhen } from '#src/features/protection/model/write-resolution.ts';
 import { standardCommands } from '#src/shared/model/command-words.ts';
-
-/**
- * The options of `find` that run a command on what it finds.
- */
-const FIND_RUNNERS = ['-exec', '-execdir', '-ok', '-okdir'];
 
 /**
  * The options after which a shell reads no script at all.
@@ -30,28 +26,32 @@ const writesFedArguments = (program: string, args: readonly string[]) => {
 
 /**
  * Why the commands `find`'s runners run on what it finds may write it, one for each `-exec`, `-execdir`, `-ok` or
- * `-okdir` clause whose command writes the files it is given or is a shell; a clause's words run to the end of the
- * arguments, which reads past its `;` or `+` but never misses a write.
+ * `-okdir` clause whose command writes the files it is given or is a shell (two such clauses of one program give one
+ * reason).
  */
 const findRunnerProblems = (args: readonly string[]): readonly Unresolved[] => {
-  return Array.filterMap(args, (arg, index) => {
-    if (!Array.contains(FIND_RUNNERS, arg)) {
-      return Result.failVoid;
-    }
+  const runners = Array.filter(args, (arg) => {
+    return Array.contains(FIND_RUNNERS, arg);
+  });
 
-    return Option.match(Array.get(args, index + 1), {
+  const problems = Array.filterMap(Array.zip(runners, runnerCommands(args)), ([runner, words]) => {
+    return Option.match(Array.head(words), {
       onNone: Function.constant(Result.failVoid),
       onSome: (program) => {
-        if (!writesFedArguments(program, Array.drop(args, index + 2))) {
+        if (!writesFedArguments(program, Array.drop(words, 1))) {
           return Result.failVoid;
         }
 
-        return Result.succeed({
-          text: `find ${pipe(args, Array.drop(index), Array.take(2), Array.join(' '))}`,
-          why: 'the command it runs on the files it finds may write them, which the line does not name',
-        });
+        return Result.succeed(`find ${runner} ${program}`);
       },
     });
+  });
+
+  return Array.map(Array.dedupe(problems), (text) => {
+    return {
+      text,
+      why: 'the command it runs on the files it finds may write them, which the line does not name',
+    };
   });
 };
 

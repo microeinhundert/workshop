@@ -9,6 +9,8 @@ export { commandLineWalk, fileRedirections, invocations } from '#src/features/in
 
 export { liveText } from '#src/features/invocation/model/live-text.ts';
 
+export { isParallelSource } from '#src/features/invocation/model/prefix-wrappers.ts';
+
 export type { Unwrapped } from '#src/features/invocation/model/unwrapped.ts';
 
 export { programName, type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
