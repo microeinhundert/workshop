@@ -54,22 +54,22 @@ const swapIn = Effect.fn('swapIn')(function* (staging: string, target: string) {
  * Runs a build into a sibling folder of its target (`<target>.next-<unique>`) and, only once the build has succeeded, puts that
  * folder in the target's place, so the target holds the previous build, whole, for as long as the new one is being
  * written: the repository's hooks run the bundled bin from `dist/` and the docs read `dist/reference.json`, both of
- * which an emptied `dist/` would cut off. A build that fails leaves the target as it was and removes what it wrote; only a build
- * killed outright leaves its folder behind (ignored by git).
+ * which an emptied `dist/` would cut off. A build that fails or is interrupted, or a swap that fails, leaves the target as it was and removes what it
+ * wrote (the staging folder is scoped); only a build killed outright leaves its folder behind (ignored by git).
  */
 export const buildInStaging = Effect.fn('buildInStaging')(function* <Failure, Services>(target: string, build: (staging: string) => Effect.Effect<void, Failure, Services>) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  const staging = yield* fileSystem.makeTempDirectory({
-    directory: path.dirname(target),
-    prefix: String.concat(path.basename(target), STAGING_PREFIX),
-  });
+  yield* Effect.scoped(
+    Effect.gen(function* () {
+      const staging = yield* fileSystem.makeTempDirectoryScoped({
+        directory: path.dirname(target),
+        prefix: String.concat(path.basename(target), STAGING_PREFIX),
+      });
 
-  yield* build(staging).pipe(
-    Effect.onError(() => {
-      return Effect.ignore(removeFolder(staging));
+      yield* build(staging);
+      yield* swapIn(staging, target);
     }),
   );
-  yield* swapIn(staging, target);
 });

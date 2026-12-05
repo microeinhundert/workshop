@@ -19,6 +19,10 @@ The rules are the repository's `effect` playbook; this skill names where harness
 
 - The child processes, the git directory and the file system are reached through `api/` segments, as in `projects/harness-kit/packages/harness-kit/src/features/worktree/api/` and `projects/harness-kit/packages/harness-kit/src/features/codegraph/api/`.
 
+## Resources around a wait
+
+- **A held resource around a wait**: the build lock, `buildLock` in `projects/harness-kit/packages/harness-kit/tooling/pack/build-lock.ts`: `Effect.acquireRelease` holds only the single `mkdir` and the owner record (uninterruptible, so no lock leaks), and the retry, the stale take-over and the timeout wrap the scoped resource, so a run that waits is interrupted at once and a release removes only its own token's lock.
+
 ## Tests
 
 - **A hook run**: `runHook` in `projects/harness-kit/packages/harness-kit/src/features/testing/lib/hook-run.ts`, scoped by `Effect.fn`'s `Effect.scoped` step; `projects/harness-kit/packages/harness-kit/tests/helpers/harness-kit-run.ts` runs the command line in-process.

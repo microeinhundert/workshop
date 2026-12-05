@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Effect, FileSystem, Path, Ref } from 'effect';
+import { Array, Effect, FileSystem, Path, Ref } from 'effect';
 
 import { PackFailed } from '#tooling/pack/pack-failures.ts';
 import { buildInStaging } from '#tooling/pack/staged-build.ts';
@@ -151,6 +151,43 @@ layer(NodeServices.layer)('A staged build', (it) => {
 
       assert.strictEqual(bin, 'outer');
       assert.deepStrictEqual(siblings, ['dist']);
+    });
+  });
+
+  it.effect('leaves no staging folder behind when the swap fails', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryDirectory({
+        'dist/cli.mjs': 'previous',
+      });
+
+      const target = path.join(root, 'dist');
+      const planted = yield* Ref.make('');
+
+      // A non-empty folder where the previous build would move to makes the first rename of the swap fail.
+      const failure = yield* Effect.flip(
+        buildInStaging(target, (staging) => {
+          return Effect.gen(function* () {
+            yield* writeTo(staging, 'cli.mjs', 'next');
+            yield* fileSystem.makeDirectory(`${staging}.previous`);
+            yield* writeTo(`${staging}.previous`, 'keep', 'x');
+            yield* Ref.set(planted, path.basename(`${staging}.previous`));
+          });
+        }),
+      );
+
+      const siblings = yield* fileSystem.readDirectory(root);
+      const plantedName = yield* Ref.get(planted);
+
+      assert.strictEqual(failure._tag, 'PlatformError');
+
+      const left = Array.filter(siblings, (name) => {
+        return name !== plantedName;
+      });
+
+      assert.deepStrictEqual(left, ['dist']);
     });
   });
 });
