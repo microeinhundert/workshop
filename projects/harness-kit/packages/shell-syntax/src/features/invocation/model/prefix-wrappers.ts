@@ -8,12 +8,16 @@ import { dashOptions, hasOption, optionCount, optionValue } from '#src/features/
  * How a prefix wrapper reads its words before the command it runs: the options that take the next word as their
  * value, how many operands come before the command (the duration of `timeout`, the host of `ssh`), whether
  * `NAME=value` words set the command's environment, whether it runs the rest as a command or joins it into a
- * script, and whether an option of it splits a string into the command it runs (`env -S`).
+ * script, whether an option of it splits a string into the command it runs (`env -S`), the options that name the
+ * command's folder (`env -C`, `sudo -D`), and whether it runs a command given as one word through a shell
+ * (`parallel 'python3 {}' ::: x.py`).
  */
 interface PrefixRule {
   readonly assignments: boolean;
+  readonly chdirOptions: readonly string[];
   readonly operands: number;
   readonly runs: 'command' | 'script';
+  readonly shellWord: boolean;
   readonly splits: boolean;
   readonly valueOptions: readonly string[];
 }
@@ -24,8 +28,10 @@ interface PrefixRule {
 const commandRule = (valueOptions: readonly string[], operands = 0): PrefixRule => {
   return {
     assignments: false,
+    chdirOptions: [],
     operands,
     runs: 'command',
+    shellWord: false,
     splits: false,
     valueOptions,
   };
@@ -34,10 +40,11 @@ const commandRule = (valueOptions: readonly string[], operands = 0): PrefixRule 
 /**
  * The rule of a wrapper that runs the rest of its words as a command, with `NAME=value` words before it.
  */
-const assigningRule = (valueOptions: readonly string[]): PrefixRule => {
+const assigningRule = (valueOptions: readonly string[], chdirOptions: readonly string[]): PrefixRule => {
   return {
     ...commandRule(valueOptions),
     assignments: true,
+    chdirOptions,
   };
 };
 
@@ -62,6 +69,16 @@ const SPLIT_STRING_OPTIONS: readonly string[] = ['-S', '--split-string'];
 const ATTACHED_SPLIT_STRING = /^(?:-S|--split-string=)([\s\S]+)$/u;
 
 /**
+ * The words of `parallel` that end the command it runs and start the arguments it gives it: `:::`, `::::`, `:::+`.
+ */
+const PARALLEL_SOURCE = /^::::?\+?$/u;
+
+/**
+ * Whitespace in a word, which makes a command given as one word a script for a wrapper that runs it through a shell.
+ */
+const WHITESPACE = /\s/u;
+
+/**
  * The prefix wrappers, by program name.
  */
 const PREFIX_RULES = LookupTable.make({
@@ -71,44 +88,22 @@ const PREFIX_RULES = LookupTable.make({
   coproc: commandRule([]),
   doas: commandRule(['-u', '-C']),
   env: {
-    ...assigningRule(['-u', '--unset', '-C', '--chdir', ...SPLIT_STRING_OPTIONS]),
+    ...assigningRule(['-u', '--unset', '-C', '--chdir', ...SPLIT_STRING_OPTIONS], ['-C', '--chdir']),
     splits: true,
   },
   exec: commandRule(['-a']),
   ionice: commandRule(['-c', '--class', '-n', '--classdata', '-p', '--pid', '-P', '--pgid', '-u', '--uid']),
   nice: commandRule(['-n', '--adjustment']),
   nohup: commandRule([]),
-  parallel: commandRule([
-    '-j',
-    '--jobs',
-    '-a',
-    '--arg-file',
-    '-n',
-    '--max-args',
-    '-N',
-    '-L',
-    '--max-lines',
-    '-d',
-    '--delimiter',
-    '-I',
-    '--replace',
-    '-S',
-    '--sshlogin',
-    '--results',
-    '--joblog',
-    '-E',
-    '-C',
-    '--colsep',
-    '-s',
-    '--max-chars',
-    '--timeout',
-    '--retries',
-  ]),
+  parallel: {
+    ...commandRule(['-j', '--jobs', '-a', '--arg-file', '-n', '--max-args', '-N', '-L', '--max-lines', '-d', '--delimiter', '-I', '--replace', '-S', '--sshlogin', '--results', '--joblog', '-E', '-C', '--colsep', '-s', '--max-chars', '--timeout', '--retries']),
+    shellWord: true,
+  },
   setsid: commandRule([]),
   ssh: scriptRule(['-b', '-B', '-c', '-D', '-E', '-e', '-F', '-I', '-i', '-J', '-L', '-l', '-m', '-O', '-o', '-p', '-Q', '-R', '-S', '-W', '-w'], 1),
   stdbuf: commandRule(['-i', '--input', '-o', '--output', '-e', '--error']),
   strace: commandRule(['-a', '-b', '-e', '-E', '-I', '-o', '-O', '-p', '-P', '-s', '-S', '-u', '-U', '-X', '--output', '--trace', '--env']),
-  sudo: assigningRule(['-C', '-D', '-g', '-h', '-p', '-R', '-r', '-T', '-t', '-U', '-u', '--chdir', '--group', '--host', '--prompt', '--role', '--type', '--user']),
+  sudo: assigningRule(['-C', '-D', '-g', '-h', '-p', '-R', '-r', '-T', '-t', '-U', '-u', '--chdir', '--group', '--host', '--prompt', '--role', '--type', '--user'], ['-D', '--chdir']),
   taskset: commandRule([], 1),
   time: commandRule(['-f', '-o', '--format', '--output']),
   timeout: commandRule(['-k', '-s', '--kill-after', '--signal'], 1),
@@ -120,11 +115,6 @@ const PREFIX_RULES = LookupTable.make({
  * The options of `command` that look a program up instead of running it.
  */
 const LOOKUP_OPTIONS: readonly string[] = ['-v', '-V'];
-
-/**
- * The options of `env` and `sudo` that change the command's folder.
- */
-const CHDIR_OPTIONS: readonly string[] = ['-C', '-D', '--chdir'];
 
 /**
  * The options of `env` that start the command with an empty environment.
@@ -184,9 +174,9 @@ const prefixWords = (argv: readonly string[], rule: PrefixRule): PrefixWords => 
  * What a prefix wrapper sets for the command it runs: the environment of its `NAME=value` words, whether it keeps the
  * inherited environment, and the folder its options name.
  */
-const commandSettings = (unwrapped: Unwrapped, { assignments, options }: PrefixWords) => {
+const commandSettings = (unwrapped: Unwrapped, rule: PrefixRule, { assignments, options }: PrefixWords) => {
   return {
-    chdir: Option.orElse(optionValue(options, CHDIR_OPTIONS), () => {
+    chdir: Option.orElse(optionValue(options, rule.chdirOptions), () => {
       return unwrapped.chdir;
     }),
     env: Struct.assign(unwrapped.env, environmentOf(assignments)),
@@ -241,6 +231,61 @@ const splitScript = (rule: PrefixRule, words: PrefixWords, rest: readonly string
 };
 
 /**
+ * The script a wrapper that runs its command through a shell runs when the command is given as one word holding
+ * whitespace (`parallel 'python3 {}' ::: x.py`): the words before its argument sources, joined; none otherwise.
+ */
+const shellWordScript = (rule: PrefixRule, rest: readonly string[]) => {
+  const quoted = Option.exists(Array.head(rest), (first) => {
+    return WHITESPACE.test(first);
+  });
+
+  if (!rule.shellWord || !quoted) {
+    return Option.none();
+  }
+
+  return pipe(
+    rest,
+    Array.takeWhile((word) => {
+      return !PARALLEL_SOURCE.test(word);
+    }),
+    Array.join(' '),
+    Option.some,
+  );
+};
+
+/**
+ * How a prefix wrapper's words read: its rule, its own words, and the words after them.
+ */
+interface PrefixReading {
+  readonly rest: readonly string[];
+  readonly rule: PrefixRule;
+  readonly words: PrefixWords;
+}
+
+/**
+ * A prefix wrapper taken off as one that runs a script: the string `env -S` splits, which runs in the folder and
+ * environment the wrapper sets, or the command `parallel` is given as one word, which takes every word of it.
+ */
+const takeScript = (unwrapped: Unwrapped, { rest, rule, words }: PrefixReading) => {
+  const split = Option.map(splitScript(rule, words, rest), (script) => {
+    return takeWrapper(unwrapped, words.taken, {
+      ...commandSettings(unwrapped, rule, words),
+      argv: [script],
+      runs: 'script',
+    });
+  });
+
+  return Option.orElse(split, () => {
+    return Option.map(shellWordScript(rule, rest), (script) => {
+      return takeWrapper(unwrapped, unwrapped.argv.length, {
+        argv: [script],
+        runs: 'script',
+      });
+    });
+  });
+};
+
+/**
  * The command after a prefix wrapper is taken off, or nothing when the program is no prefix wrapper or wraps no command
  * (`env` alone prints the environment, `command -v` looks a program up).
  */
@@ -248,16 +293,15 @@ export const takePrefix = (unwrapped: Unwrapped, program: string) => {
   return Option.flatMap(PREFIX_RULES.lookup(program), (rule) => {
     const words = prefixWords(unwrapped.argv, rule);
     const rest = Array.drop(unwrapped.argv, words.taken);
-    const script = splitScript(rule, words, rest);
+
+    const script = takeScript(unwrapped, {
+      rest,
+      rule,
+      words,
+    });
 
     if (Option.isSome(script)) {
-      return Option.some(
-        takeWrapper(unwrapped, words.taken, {
-          ...commandSettings(unwrapped, words),
-          argv: [script.value],
-          runs: 'script',
-        }),
-      );
+      return script;
     }
 
     const looksUp = program === 'command' && hasOption(words.options, LOOKUP_OPTIONS);
@@ -271,7 +315,7 @@ export const takePrefix = (unwrapped: Unwrapped, program: string) => {
         return scriptSettings(unwrapped, program, rest);
       }),
       Match.when('command', () => {
-        return commandSettings(unwrapped, words);
+        return commandSettings(unwrapped, rule, words);
       }),
       Match.exhaustive,
     );

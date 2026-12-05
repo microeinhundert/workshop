@@ -98,6 +98,18 @@ describe('invocations: the wrappers a command hides behind', () => {
       source: 'parallel -j 2 python3 {} ::: a.py',
     },
     {
+      expected: ["python3 '{}' <- script: parallel -j 2 python3 {} ::: a.py"],
+      source: "parallel -j 2 'python3 {}' ::: a.py",
+    },
+    {
+      expected: ["python3 '{}' x <- script: parallel python3 {} x :::: list"],
+      source: "parallel 'python3 {}' x :::: list",
+    },
+    {
+      expected: ['cd sub <- script: parallel cd sub && python3 x.py', 'python3 x.py <- script: parallel cd sub && python3 x.py'],
+      source: "parallel 'cd sub && python3 x.py'",
+    },
+    {
       expected: ['python3 x.py <- script: npx -y -c python3 x.py'],
       source: "npx -y -c 'python3 x.py'",
     },

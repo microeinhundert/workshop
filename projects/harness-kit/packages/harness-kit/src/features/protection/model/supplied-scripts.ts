@@ -139,12 +139,14 @@ const supplied = (supplier: string, run: InterpreterRun): Unresolved => {
 
 /**
  * Whether the arguments of a run supplied by `xargs` or `parallel` take the script from the supplier: it reads its code
- * from its input (no operand), names its script by a placeholder, or `parallel` gives it its arguments after `:::`.
+ * from its input (no operand), names its script by a placeholder, or `parallel` gives it its arguments after `:::`,
+ * which follow the command's words, or the wrapper's own when it runs a command given as one word as a script
+ * (`parallel 'node {.}.js' ::: x`).
  */
 const takesScript = (run: InterpreterRun, wrapper: Wrapper, args: readonly string[]) => {
   const parallelSource =
     supplierName(wrapper) === 'parallel' &&
-    Array.some(args, (arg) => {
+    Array.some([...args, ...wrapper.argv], (arg) => {
       return PARALLEL_SOURCE.test(arg);
     });
 

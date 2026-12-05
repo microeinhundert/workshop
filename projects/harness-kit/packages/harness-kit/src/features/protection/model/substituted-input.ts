@@ -1,4 +1,4 @@
-import { type AnyRedirection, type Command, programName, redirectionWords, type Span, wordScripts, wordText } from '@microeinhundert/harness-kit-shell-syntax';
+import { type AnyRedirection, type Command, programName, redirectionWords, type Span, type Word, wordScripts, wordText } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Option, pipe, Predicate, Result, String } from 'effect';
 
 /**
@@ -56,31 +56,50 @@ const variablesRead = (text: string) => {
     text,
     String.matchAll(VARIABLE_READ),
     Array.fromIterable,
-    Array.map(([, name]) => {
-      return name;
+    Array.filterMap(([, name]) => {
+      if (Predicate.isUndefined(name)) {
+        return Result.failVoid;
+      }
+
+      return Result.succeed(name);
     }),
   );
 };
 
 /**
- * The assigned values of the commands of a line whose variable the given text reads (`X=$(base64 -d p)` for `echo "$X"`).
+ * The assignments of the commands of a line, as each variable's name and the word of its value.
  */
-const readAssignments = (commands: readonly Command[], text: string) => {
-  const names = variablesRead(text);
-
+const lineAssignments = (commands: readonly Command[]) => {
   return Array.flatMap(commands, (command) => {
     if (!Predicate.isTagged(command, 'SimpleCommand')) {
       return [];
     }
 
-    return Array.filterMap(command.assignments, ({ name, value }) => {
-      if (!Array.contains(names, name)) {
-        return Result.failVoid;
-      }
-
-      return Result.succeed(value);
-    });
+    return command.assignments;
   });
+};
+
+/**
+ * The assigned values of the commands of a line whose variable the given text reads, and those of the variables these
+ * values read in turn (`X=$(base64 -d p)` for `echo "$X"`, and through `Y=$X` for `echo "$Y"`); `followed` holds the
+ * names already read, so a cycle (`A=$B; B=$A`) ends.
+ */
+const readAssignments = (commands: readonly Command[], text: string, followed: readonly string[] = []): readonly Word[] => {
+  const names = Array.difference(Array.dedupe(variablesRead(text)), followed);
+
+  if (Array.isReadonlyArrayEmpty(names)) {
+    return [];
+  }
+
+  const values = Array.filterMap(lineAssignments(commands), ({ name, value }) => {
+    if (!Array.contains(names, name)) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed(value);
+  });
+
+  return [...values, ...readAssignments(commands, Array.join(Array.map(values, wordText), '\n'), [...followed, ...names])];
 };
 
 /**

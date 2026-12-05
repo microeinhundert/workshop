@@ -167,6 +167,13 @@ describe('invocations: the folder and environment of each command (lib.sh comman
     ]);
   });
 
+  it('moves to the folder of env -C and sudo -D only, not of another wrapper’s -C or -D', () => {
+    assert.deepStrictEqual(
+      Array.flatMap(['env --chdir sub make', 'sudo -D sub make', 'sudo -C 3 make', 'doas -C doas.conf make', 'chrt -D 300 0 make'], foldersOf),
+      ['make @ /work/repo/sub', 'make @ /work/repo/sub', 'make @ /work/repo', 'make @ /work/repo', 'make @ /work/repo'],
+    );
+  });
+
   it('runs a command on a remote host in no local folder', () => {
     assert.deepStrictEqual(foldersOf('ssh deploy@host "cd /srv && rm -rf cache"'), ['cd /srv @ ?', 'rm -rf cache @ ?']);
   });

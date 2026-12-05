@@ -48,6 +48,13 @@ layer(SESSION_STATE_LAYER)('self-protection over an interpreter behind a prefix 
         'strace -f python3 edit.py',
         `taskset -c 1 node -e "${BODY}"`,
         'chrt 10 python3 edit.py',
+        'chrt -T 1 -P 2 -D 3 -d 0 python3 edit.py',
+        'chrt --sched-deadline 3 --deadline 0 python3 edit.py',
+        'chrt -R -f 10 python3 edit.py',
+        'taskset -a -c 0 python3 edit.py',
+        'taskset --all-tasks --cpu-list 0 python3 edit.py',
+        'sudo -C 3 python3 edit.py',
+        'doas -C doas.conf python3 edit.py',
       ];
 
       const found = yield* outcomes(list, project.root, commands);
@@ -69,6 +76,8 @@ layer(SESSION_STATE_LAYER)('self-protection over an interpreter behind a prefix 
         'uv run python3 --version',
         'uv pip install requests',
         'npx tsx --version',
+        'env -C sub python3 edit.py',
+        'sudo -D sub python3 edit.py',
         'strace -f python3 -c "print(1)"',
         'node --version',
         "echo hi | node -e 'console.log(1)'",
@@ -101,6 +110,25 @@ layer(SESSION_STATE_LAYER)('self-protection over an interpreter behind a prefix 
       const found = yield* outcomes(list, project.root, commands);
 
       assert.deepStrictEqual(found, Array.replicate('refuse', commands.length));
+    });
+  });
+
+  it.effect('asks about the code a named coproc compound runs or is written', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG, SCRIPTS);
+      const list = yield* projectPolicies(project);
+
+      const commands = [
+        'coproc NAME { python3 edit.py; }',
+        `coproc NAME { python3 -c "${BODY}"; }`,
+        `coproc NAME { node; }; cat edit.py >&"\${NAME[1]}"`,
+        `coproc NAME { stdbuf -o0 python3; }; cat edit.py >&"\${NAME[1]}"`,
+        `coproc NAME { echo hi; python3; }; cat edit.py >&"\${NAME[1]}"`,
+      ];
+
+      const found = yield* outcomes(list, project.root, commands);
+
+      assert.deepStrictEqual(found, Array.replicate('ask', commands.length));
     });
   });
 
