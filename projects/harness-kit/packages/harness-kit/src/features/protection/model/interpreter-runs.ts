@@ -126,9 +126,29 @@ export interface InterpreterRun {
 }
 
 /**
+ * The files that are the standard input of the interpreter.
+ */
+const INPUT_FILES = ['/dev/stdin', '/dev/fd/0', '/proc/self/fd/0'];
+
+/**
+ * Whether an argument is a file that is the input of the interpreter (`/dev/stdin`, `/dev/fd/0`).
+ */
+export const isInputFile = (arg: string) => {
+  return Array.contains(INPUT_FILES, arg);
+};
+
+/**
+ * Whether an argument names the input of the interpreter as its script: `-`, or a file that is the input.
+ */
+const isInputOperand = (arg: string) => {
+  return arg === '-' || isInputFile(arg);
+};
+
+/**
  * What the arguments of an interpreter hold, by its option table: whether an option gave code, whether it runs a module,
  * whether an option the table does not know (written without `=`) comes before the operand, whose value the table cannot
- * skip, and the script operand, the first argument that is no option nor an option's value; none for `-`, the input.
+ * skip, and the script operand, the first argument that is no option nor an option's value; none for the input (`-`,
+ * `/dev/stdin`, `/dev/fd/0`).
  */
 interface ReadArguments {
   readonly code: boolean;
@@ -248,7 +268,7 @@ const readArguments = (table: OptionTable, args: readonly string[]): ReadArgumen
     Match.when('--', () => {
       return endingAt(Array.head(rest));
     }),
-    Match.when('-', () => {
+    Match.when(isInputOperand, () => {
       return endingAt(Option.none());
     }),
     Match.when(
@@ -287,7 +307,7 @@ const givesCode = (table: OptionTable, arg: string): boolean => {
  * Whether an argument is no option: `-`, the input, is none either.
  */
 const isPlain = (arg: string) => {
-  return arg !== '-' && !pipe(arg, String.startsWith('-'));
+  return !isInputOperand(arg) && !pipe(arg, String.startsWith('-'));
 };
 
 /**
