@@ -65,17 +65,25 @@ const ATTACHED_SPLIT_STRING = /^(?:-S|--split-string=)([\s\S]+)$/u;
  * The prefix wrappers, by program name.
  */
 const PREFIX_RULES = LookupTable.make({
+  busybox: commandRule([]),
+  chrt: commandRule(['-T', '-P', '-D', '--sched-runtime', '--sched-period', '--sched-deadline'], 1),
   command: commandRule([]),
+  coproc: commandRule([]),
   doas: commandRule(['-u', '-C']),
   env: {
     ...assigningRule(['-u', '--unset', '-C', '--chdir', ...SPLIT_STRING_OPTIONS]),
     splits: true,
   },
   exec: commandRule(['-a']),
+  ionice: commandRule(['-c', '--class', '-n', '--classdata', '-p', '--pid', '-P', '--pgid', '-u', '--uid']),
   nice: commandRule(['-n', '--adjustment']),
   nohup: commandRule([]),
+  setsid: commandRule([]),
   ssh: scriptRule(['-b', '-B', '-c', '-D', '-E', '-e', '-F', '-I', '-i', '-J', '-L', '-l', '-m', '-O', '-o', '-p', '-Q', '-R', '-S', '-W', '-w'], 1),
+  stdbuf: commandRule(['-i', '--input', '-o', '--output', '-e', '--error']),
+  strace: commandRule(['-a', '-b', '-e', '-E', '-I', '-o', '-O', '-p', '-P', '-s', '-S', '-u', '-U', '-X', '--output', '--trace', '--env']),
   sudo: assigningRule(['-C', '-D', '-g', '-h', '-p', '-R', '-r', '-T', '-t', '-U', '-u', '--chdir', '--group', '--host', '--prompt', '--role', '--type', '--user']),
+  taskset: commandRule([], 1),
   time: commandRule(['-f', '-o', '--format', '--output']),
   timeout: commandRule(['-k', '-s', '--kill-after', '--signal'], 1),
   watch: scriptRule(['-n', '--interval', '-d', '--differences', '-q', '--equexit']),

@@ -5,10 +5,13 @@ import { ChildProcess } from 'effect/process';
 import { argvTargets } from '#src/features/protection/model/argv-writes.ts';
 import { copiedFiles } from '#src/features/protection/model/copy-targets.ts';
 import { expanded } from '#src/features/protection/model/expanded-text.ts';
-import { interpreterInput } from '#src/features/protection/model/input-files.ts';
-import { type InterpreterRun, interpreterRun } from '#src/features/protection/model/interpreter-runs.ts';
+import { isSupplied } from '#src/features/protection/model/fed-runs.ts';
+import { interpreterInputs } from '#src/features/protection/model/input-files.ts';
+import { fedRun, type InterpreterRun, interpreterRun } from '#src/features/protection/model/interpreter-runs.ts';
 import { lineResolution, type WalkedLine } from '#src/features/protection/model/line-resolution.ts';
+import type { InterpreterInput } from '#src/features/protection/model/piped-input.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
+import { mergedInput } from '#src/features/protection/model/reader-inputs.ts';
 import { candidateText, expandedRedirections, type ExpandedWrite, lineValues, type SubstitutedWrite, type WritingRedirection, writingRedirections } from '#src/features/protection/model/redirection-targets.ts';
 import { literalTexts, resolvePath, type Unresolved } from '#src/features/protection/model/write-resolution.ts';
 import { standardCommands } from '#src/shared/model/command-words.ts';
@@ -27,18 +30,17 @@ export interface CopiedFile {
  * - `writes`: the files it would write, as the walk names them, a target it cannot resolve as written.
  * - `resolved`: every path a write whose target resolves (`write-resolution.ts`) may land on, from its own folder and
  *   from each folder the line visits; `patterns`: those that are patterns the shell expands (`rm dist/*`).
- * - `interpreters`: the language interpreters it runs (`python3`, `node`, `perl`, …) with the code they run as the line
- *   holds or names it (`interpreterRun`), which no guard can read for what it writes.
- * - `interpreterInput`: the text that reaches the interpreters of the line that read their code from their input, all
- *   of them together, not told apart (`interpreterInput` in `input-files.ts`): the bodies of the heredocs and
- *   here-strings on such an interpreter, on a command that encloses it or on a command before it in its pipeline, and
- *   the literal arguments of the `echo` and `printf` commands before it, also inside the scripts of `sh -c` and
- *   `eval`; nothing another command of the line holds, unless the tree does not say which command feeds it (a
- *   function body, `exec <<EOF`), when it is all the line holds. Nothing for a command that is no such interpreter.
+ * - `interpreters`: the language interpreters it runs (`python3`, `node`, `perl`, …), also behind the prefix programs the
+ *   walk unwraps (`stdbuf`, `uv run`, `npx`, …), with the code they run as the line holds or names it (`interpreterRun`),
+ *   which no guard can read for what it writes, and, for each that reads its code from its input, or that `xargs` or a
+ *   `coproc` supplies, what reaches it (`InterpreterRun.input`, from `interpreterInputs` in `input-files.ts`): the text
+ *   of the bodies of the heredocs and here-strings on it, on a command that encloses it or on a command before it in its
+ *   pipeline, and the literal arguments of the `echo` and `printf` commands before it, also inside the scripts of `sh -c`
+ *   and `eval`, and the files: a `<` redirection onto it or onto a command that encloses it and the file operands of the
+ *   `cat` commands before it in its pipeline, each resolved from the folder its own command runs in, told apart from
+ *   what reaches another interpreter of the line; nothing another command of the line holds, unless the tree does not say
+ *   which command feeds it (a function body, `exec <<EOF`), when it is all the line holds.
  * - `copies`: the files its `cp`, `mv`, `ln`, `install` and `rsync` commands put where, as the file read and the place it may land.
- * - `interpreterInputFiles`: the files that reach the interpreters of the line that read their code from their input, as
- *   absolute paths, all of them together: a `<` redirection onto one or onto a command that encloses it and the file
- *   operands of the `cat` commands before it in its pipeline, each resolved from the folder its own command runs in.
  * - `unresolved`: what it writes or runs that the guards cannot resolve, which they ask the user about, and the files
  *   that feed an interpreter reading its code from its input that a variable, a pattern or a brace group names.
  * - `substituted`: the writes whose target an expansion builds, with the text a guard matches instead.
@@ -50,8 +52,6 @@ export interface CopiedFile {
 export interface ShellWrites {
   readonly copies: readonly CopiedFile[];
   readonly hidden: Option.Option<string>;
-  readonly interpreterInput: string;
-  readonly interpreterInputFiles: readonly string[];
   readonly interpreters: readonly InterpreterRun[];
   readonly patterns: readonly FileWrite[];
   readonly resolved: readonly FileWrite[];
@@ -120,7 +120,7 @@ const commandCopies = (command: ChildProcess.Command, location: Location): reado
  * The language interpreters the commands a line would run start, a pipe's commands one by one, each with the folder its
  * command runs in.
  */
-const commandInterpreters = (command: ChildProcess.Command, location: Location): readonly InterpreterRun[] => {
+const commandInterpreters = ({ command, wrappers }: Invocation, location: Location): readonly InterpreterRun[] => {
   return Array.flatMap(standardCommands(command), ({ args, command: program, options }) => {
     const texts = Array.filterMap(args, (arg) => {
       if (!Predicate.isString(arg)) {
@@ -130,7 +130,9 @@ const commandInterpreters = (command: ChildProcess.Command, location: Location):
       return Result.succeed(expanded(location, arg));
     });
 
-    return Option.toArray(interpreterRun(program, texts, options.cwd ?? location.cwd));
+    const run = interpreterRun(program, texts, options.cwd ?? location.cwd);
+
+    return Option.toArray(isSupplied(wrappers) ? Option.map(run, fedRun) : run);
   });
 };
 
@@ -153,12 +155,34 @@ const lineCommandWrites = (invocations: readonly Invocation[], location: Locatio
 };
 
 /**
- * The language interpreters the commands of a line start.
+ * The language interpreters the commands of a line start, each that reads its code from its input with what reaches it
+ * (`inputs` in the order of the walk, one for each such interpreter).
  */
-const lineInterpreters = (invocations: readonly Invocation[], location: Location) => {
-  return Array.flatMap(invocations, ({ command }) => {
-    return commandInterpreters(command, location);
+const lineInterpreters = (invocations: readonly Invocation[], location: Location, inputs: readonly InterpreterInput[]) => {
+  const runs = Array.flatMap(invocations, (invocation) => {
+    return commandInterpreters(invocation, location);
   });
+
+  return Array.mapAccum(runs, 0, (position, run): readonly [number, InterpreterRun] => {
+    if (!run.stdin) {
+      return [position, run];
+    }
+
+    const input = Option.getOrElse(Array.get(inputs, position), () => {
+      return mergedInput(inputs);
+    });
+
+    return [
+      position + 1,
+      {
+        ...run,
+        input: {
+          files: input.files,
+          text: Array.join(input.text, '\n'),
+        },
+      },
+    ];
+  })[1];
 };
 
 /**
@@ -243,21 +267,19 @@ export const shellWrites = (command: string, location: Location): ShellWrites =>
   };
 
   const resolution = lineResolution(line, location);
-  const fed = interpreterInput(result.script, walk, location);
+  const fed = interpreterInputs(result.script, walk, location);
 
   return {
     copies: lineCopies(walk.invocations, location),
     hidden: resolution.hidden,
-    interpreterInput: Array.join(fed.text, '\n'),
-    interpreterInputFiles: fed.files,
-    interpreters: lineInterpreters(walk.invocations, location),
+    interpreters: lineInterpreters(walk.invocations, location, fed.readers),
     patterns: resolution.patterns,
     resolved: resolution.resolved,
     substituted: lineSubstitutedWrites(line, location),
     unparsed: Option.map(Option.liftPredicate(result, Predicate.isTagged('Partial')), () => {
       return liveText(result);
     }),
-    unresolved: [...resolution.unresolved, ...fed.unresolved],
+    unresolved: [...resolution.unresolved, ...fed.all.unresolved],
     writes: [...redirectionWrites(redirections, location), ...lineCommandWrites(walk.invocations, location)],
   };
 };

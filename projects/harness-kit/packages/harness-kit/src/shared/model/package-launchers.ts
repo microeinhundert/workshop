@@ -4,12 +4,13 @@ import { Array, Function, Match, Option, pipe, String } from 'effect';
  * The commands of the package managers that run an installed (or fetched) package's program with the words after
  * them, each as its words joined by a space.
  */
-const LAUNCHERS: readonly string[] = ['npx', 'npm exec', 'pnpm exec', 'pnpm dlx', 'bunx', 'bun x'];
+const LAUNCHERS: readonly string[] = ['npx', 'npm exec', 'npm x', 'pnpm exec', 'pnpm dlx', 'pnpx', 'yarn exec', 'yarn dlx', 'bunx', 'bun x', 'uv run', 'uvx', 'pipx run'];
 
 /**
- * The launcher options that take the next word as their value: the package to fetch.
+ * The launcher options that take the next word as their value: the package to fetch, the packages, Python version, folder
+ * or environment file `uv run` and `uvx` take, and the package `pipx run` takes.
  */
-const VALUE_OPTIONS: readonly string[] = ['-p', '--package'];
+const VALUE_OPTIONS: readonly string[] = ['-p', '--package', '--with', '--with-requirements', '--with-editable', '--python', '--directory', '--project', '--env-file', '--group', '--extra', '--index', '--index-url', '--from', '--spec', '--pip-args'];
 
 /**
  * The words after a launcher's options (and a `--` that ends them).
@@ -39,7 +40,8 @@ const launcherLength = (launcher: string) => {
 };
 
 /**
- * The command a package launcher (`npx`, `npm exec`, `pnpm exec`, `pnpm dlx`, `bunx`, `bun x`) runs, as its words, the
+ * The command a package launcher (`npx`, `npm exec`, `pnpm exec`, `pnpm dlx`, `bunx`, `bun x`, `uv run`, `uvx`, `pipx run`,
+ * `yarn exec`) runs, as its words, the
  * program first: `prettier --write a.ts` for `pnpm exec prettier --write a.ts` or `npx -y prettier --write a.ts`; none
  * for words that start with no launcher or name no program after it.
  */

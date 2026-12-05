@@ -3,6 +3,7 @@ import { Array, Boolean, Function, Match, Option, pipe, Predicate, String } from
 
 import { optionsOf, type OptionTable } from '#src/features/protection/model/interpreter-options.ts';
 import { resolvePath } from '#src/features/protection/model/write-resolution.ts';
+import { launchedCommand } from '#src/shared/model/package-launchers.ts';
 
 /**
  * The language interpreters whose script or inline code `self-protection` reads for the files it names: Python, Node,
@@ -15,15 +16,45 @@ const INTERPRETER_PROGRAM = /^(?:python[0-9.]*|pypy[0-9.]*|node(?:js)?|bun|tsx|t
  * arguments hold (all of them, when any argument is an option that gives code), the files it may run as absolute paths (the
  * operand; every argument that is no option when an option the table does not know comes first, or after `bun run` and
  * `tsx watch`), and whether it
- * reads its code from its input (no script, or `-`), which a heredoc or a pipe feeds. A module run (`python3 -m`) has
- * none of them: its code cannot be read.
+ * reads its code from its input (no script, or `-`), which a heredoc or a pipe feeds, or which a program supplies
+ * (`xargs`, a `coproc`; `fedRun`), and what reaches that input (`input`: filled by the line's walk, empty for a run that
+ * reads none). A module run (`python3 -m`) has none of them: its code cannot be read.
  */
 export interface InterpreterRun {
   readonly inline: Option.Option<string>;
+  readonly input: RunInput;
   readonly program: string;
   readonly scripts: readonly string[];
   readonly stdin: boolean;
 }
+
+/**
+ * What reaches the input of one interpreter run: the text of the heredocs, here-strings and echoed arguments joined, and
+ * the files as absolute paths.
+ */
+export interface RunInput {
+  readonly files: readonly string[];
+  readonly text: string;
+}
+
+/**
+ * The input of a run that has none.
+ */
+export const NO_INPUT: RunInput = {
+  files: [],
+  text: '',
+};
+
+/**
+ * A run whose code a program supplies as its input (`xargs python3 -c`, `coproc node`), which reads it like a run
+ * that reads its code from its input.
+ */
+export const fedRun = (run: InterpreterRun): InterpreterRun => {
+  return {
+    ...run,
+    stdin: true,
+  };
+};
 
 /**
  * The absolute paths, normalised, that name an open file descriptor of the interpreter, which may be its input or any file
@@ -308,6 +339,11 @@ const readsOwnInput = (read: ReadArguments) => {
  */
 export const interpreterRun = (program: string, args: readonly string[], folder: string): Option.Option<InterpreterRun> => {
   const name = programName(program);
+  const launched = launchedCommand([name, ...args]);
+
+  if (Option.isSome(launched)) {
+    return interpreterRun(Array.headNonEmpty(launched.value), Array.drop(launched.value, 1), folder);
+  }
 
   if (!INTERPRETER_PROGRAM.test(name)) {
     return Option.none();
@@ -324,6 +360,7 @@ export const interpreterRun = (program: string, args: readonly string[], folder:
 
   return Option.some({
     inline: code ? Option.some(Array.join(args, ' ')) : Option.none(),
+    input: NO_INPUT,
     program: name,
     scripts: read.code
       ? []

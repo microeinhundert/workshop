@@ -51,6 +51,7 @@ const holds = (outer: Span, inners: readonly Span[]) => {
  */
 export interface FeedingPlaces {
   readonly listed: readonly Span[];
+  readonly piped: readonly Span[];
   readonly pipelines: readonly Span[];
   readonly regions: readonly Span[];
 }
@@ -139,8 +140,13 @@ export const feedingPlaces = (script: Script, readers: readonly Span[]): Feeding
   const pipelines = allPipelines(script);
   const substitutions = substitutionSpans(commands);
 
+  const piped = Array.flatMap(pipelines, (pipeline) => {
+    return stageSpans(pipeline, readers);
+  });
+
   return {
     listed: substitutions.listed,
+    piped,
     pipelines: Array.filterMap(pipelines, ({ span }) => {
       if (!holds(span, readers)) {
         return Result.failVoid;
@@ -148,13 +154,7 @@ export const feedingPlaces = (script: Script, readers: readonly Span[]): Feeding
 
       return Result.succeed(span);
     }),
-    regions: [
-      ...functionSpans(commands),
-      ...substitutions.others,
-      ...Array.flatMap(pipelines, (pipeline) => {
-        return stageSpans(pipeline, readers);
-      }),
-    ],
+    regions: [...functionSpans(commands), ...substitutions.others, ...piped],
   };
 };
 
@@ -166,6 +166,20 @@ const isDerived = ({ wrappers }: Invocation) => {
   return Array.some(wrappers, ({ runs }) => {
     return runs !== 'command';
   });
+};
+
+/**
+ * Whether a command of the walk is a stage of a pipeline before an interpreter that reads its code from its input, at any
+ * depth (`{ cat x.py; } | (python3)`), or a stage beside a compound one in a pipeline that holds such an interpreter: its
+ * output is that interpreter's input, which a substitution or a function body only may be.
+ */
+export const feedsByPipe = ({ piped, pipelines }: FeedingPlaces, invocation: Invocation) => {
+  return Boolean.some([
+    withinAny(invocation.segment, piped),
+    Array.some(pipelines, (pipeline) => {
+      return sameSpan(invocation.segment, pipeline);
+    }),
+  ]);
 };
 
 /**

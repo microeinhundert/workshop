@@ -1,11 +1,9 @@
-import { type CommandLineWalk, type Invocation, type Location, programName, type Span } from '@microeinhundert/harness-kit-shell-syntax';
-import { Array, Option, pipe, Predicate, Result, String } from 'effect';
+import { type Location, programName } from '@microeinhundert/harness-kit-shell-syntax';
+import { Array, pipe, Predicate, Result, String } from 'effect';
 import type { ChildProcess } from 'effect/process';
 
 import { expanded } from '#src/features/protection/model/expanded-text.ts';
-import { interpreterRun } from '#src/features/protection/model/interpreter-runs.ts';
 import { resolvePath, type Unresolved } from '#src/features/protection/model/write-resolution.ts';
-import { standardCommands } from '#src/shared/model/command-words.ts';
 
 /**
  * What reaches the interpreters of a line that read their code from their input: the text of heredocs, here-strings
@@ -102,78 +100,4 @@ export const unresolvedOperands = ({ args, command: program }: ChildProcess.Stan
   }
 
   return Array.flatMap(catOperands(stringArguments(args, location)), unresolvedFile);
-};
-
-/**
- * Whether a command runs an interpreter that reads its code from its input: its own arguments are argv, no input.
- */
-export const isReaderStage = (stage: ChildProcess.StandardCommand, location: Location) => {
-  return Option.exists(interpreterRun(stage.command, stringArguments(stage.args, location), stage.options.cwd ?? location.cwd), ({ stdin }) => {
-    return stdin;
-  });
-};
-
-/**
- * The stages of a command that run an interpreter reading its code from its input.
- */
-const readerStages = (command: ChildProcess.Command, location: Location) => {
-  return Array.filter(standardCommands(command), (stage) => {
-    return isReaderStage(stage, location);
-  });
-};
-
-/**
- * What the commands before an interpreter that reads its code from its input feed it, in a command of the walk: the
- * arguments of the `echo` and `printf` commands and the file operands of the commands that precede it in its pipe.
- */
-export const invocationInput = ({ command }: Invocation, location: Location): InterpreterInput => {
-  const stages = standardCommands(command);
-
-  const readers = Array.filterMap(stages, (stage, index) => {
-    const run = interpreterRun(stage.command, stringArguments(stage.args, location), stage.options.cwd ?? location.cwd);
-
-    if (
-      !Option.exists(run, ({ stdin }) => {
-        return stdin;
-      })
-    ) {
-      return Result.failVoid;
-    }
-
-    return Result.succeed(Array.take(stages, index));
-  });
-
-  const before = Array.flatten(readers);
-
-  return {
-    files: Array.flatMap(before, (stage) => {
-      return operandFiles(stage, location);
-    }),
-    text: Array.flatMap(before, echoedText),
-    unresolved: Array.flatMap(before, (stage) => {
-      return unresolvedOperands(stage, location);
-    }),
-  };
-};
-
-/**
- * How many interpreters that read their code from their input the commands of a walk run.
- */
-export const walkedReaders = (walk: CommandLineWalk, location: Location) => {
-  return Array.reduce(walk.invocations, 0, (count, { command }) => {
-    return count + readerStages(command, location).length;
-  });
-};
-
-/**
- * The segments of the commands of a walk that run an interpreter reading its code from their input.
- */
-export const readerSegments = (walk: CommandLineWalk, location: Location): readonly Span[] => {
-  return Array.filterMap(walk.invocations, ({ command, segment }) => {
-    if (!Array.isReadonlyArrayNonEmpty(readerStages(command, location))) {
-      return Result.failVoid;
-    }
-
-    return Result.succeed(segment);
-  });
 };

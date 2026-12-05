@@ -61,6 +61,18 @@ layer(SESSION_STATE_LAYER)('protected-paths over a script an interpreter runs', 
       family: 'a script file or text fed to an interpreter as its input, also inside sh -c',
     },
     {
+      commands: [
+        `echo "open('.env', 'w')" | stdbuf -o0 python3`,
+        `echo "open('.env', 'w')" | setsid python3`,
+        'uv run python3 edit.py',
+        'npx tsx edit.mjs',
+        `echo "open('.env', 'w')" | xargs -0 python3 -c`,
+        'xargs -a edit.py python3',
+        `python3 <<< "print(1)"; node <<< "require('fs').writeFileSync('secrets/t', 'x')"`,
+      ],
+      family: 'an interpreter behind a prefix program or supplied by xargs, or one of several runs on a line',
+    },
+    {
       commands: [`printf "open('config/master.key', 'w')" > x.py && python3 x.py`, "cat > x.py <<'EOF'\nopen('secrets/t', 'w')\nEOF\npython3 x.py"],
       family: 'a script the same command writes, which cannot be read yet',
     },
@@ -103,6 +115,16 @@ layer(SESSION_STATE_LAYER)('protected-paths over a script an interpreter runs', 
       const found = yield* outcomes(list, project.root, commands);
 
       assert.deepStrictEqual(found, Array.replicate('allow', commands.length));
+    });
+  });
+
+  it.effect('asks when a stage that may transform text feeds an interpreter that reads its code from its input', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(PROTECTED_CONFIG, SCRIPTS);
+      const list = yield* projectPolicies(project);
+      const found = yield* outcomes(list, project.root, ['echo cHJpbnQoMSk= | base64 -d | python3', 'echo abc | rev | node', 'echo hi | cat | python3']);
+
+      assert.deepStrictEqual(found, ['ask', 'ask', 'allow']);
     });
   });
 
