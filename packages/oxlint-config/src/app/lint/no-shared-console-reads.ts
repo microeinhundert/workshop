@@ -1,4 +1,4 @@
-import { Array } from 'effect';
+import { Array, Function, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
@@ -39,14 +39,27 @@ const buildsPerTest = (opening: ESTree.CallExpression): boolean => {
 };
 
 /**
- * Whether a node sits in a `layer(…)` block whose tests share one test console: the outermost block it sits in does
- * not build per test. A nested block inherits building per test from that one, but one that passes `buildPerTest`
- * itself still takes the test console from the outer block's shared services, so only the outermost counts.
+ * Whether a `layer(layer, options)` call runs its tests concurrently: its options pass `concurrent: true`.
  */
-const isInSharedBlock = (references: References, node: ESTree.Node): boolean => {
+const runsConcurrently = (opening: ESTree.CallExpression): boolean => {
+  return passesTrueOption(opening, 'concurrent');
+};
+
+/**
+ * The problem of a read in a `layer(…)` block whose tests share one test console: the outermost block it sits in does
+ * not build per test. A nested block inherits building per test from that one, but one that passes `buildPerTest`
+ * itself still takes the test console from the outer block's shared services, so only the outermost counts. A block
+ * whose tests also run concurrently (`concurrent: true` on any block around the read) has the one remedy, since
+ * `printedBy` needs tests that run in sequence.
+ */
+const sharedReadProblem = (references: References, node: ESTree.Node): Option.Option<'concurrentConsoleRead' | 'sharedConsoleRead'> => {
   const openings = enclosingLayerOpenings(references, node);
 
-  return Array.isReadonlyArrayNonEmpty(openings) && !buildsPerTest(Array.lastNonEmpty(openings));
+  if (!Array.isReadonlyArrayNonEmpty(openings) || buildsPerTest(Array.lastNonEmpty(openings))) {
+    return Option.none();
+  }
+
+  return Option.some(Array.some(openings, runsConcurrently) ? 'concurrentConsoleRead' : 'sharedConsoleRead');
 };
 
 /**
@@ -61,13 +74,18 @@ export const noSharedConsoleReads = defineRule({
 
     return {
       MemberExpression: (node) => {
-        if (!isReferenceTo(effect, node, CONSOLE_READS) || !isInSharedBlock(references, node)) {
+        if (!isReferenceTo(effect, node, CONSOLE_READS)) {
           return;
         }
 
-        context.report({
-          messageId: 'sharedConsoleRead',
-          node,
+        Option.match(sharedReadProblem(references, node), {
+          onNone: Function.constVoid,
+          onSome: (messageId) => {
+            context.report({
+              messageId,
+              node,
+            });
+          },
         });
       },
     };
@@ -77,8 +95,10 @@ export const noSharedConsoleReads = defineRule({
       description: 'Disallow reading the test console in a layer(…) block that shares one test console across its tests.',
     },
     messages: {
+      concurrentConsoleRead:
+        'This `layer(…)` block runs its tests concurrently and shares one test console, so a read returns what the other tests printed, and `printedBy` cannot tell them apart. Pass `{ buildPerTest: true }` to the block: each test then has a console of its own.',
       sharedConsoleRead:
-        'This `layer(…)` block shares one test console across its tests, so the read also returns what earlier tests printed. Pass `{ buildPerTest: true }` to the block, or read only what one effect printed with `printedBy` from `@microeinhundert/test-kit/features/logs/lib/console-output.ts`.',
+        'This `layer(…)` block shares one test console across its tests, so the read also returns what earlier tests printed. Pass `{ buildPerTest: true }` to the block, or, where its tests run in sequence, read only what one effect printed with `printedBy` from `@microeinhundert/test-kit/features/logs/lib/console-output.ts`.',
     },
     type: 'problem',
   },

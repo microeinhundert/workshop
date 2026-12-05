@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { Array, Function, Option, pipe, String } from 'effect';
 
 import { preferPredicateCombinators } from '#src/app/lint/prefer-predicate-combinators.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
@@ -34,6 +35,7 @@ ruleTester.run('house/prefer-predicate-combinators', preferPredicateCombinators,
     rejected("import { Predicate } from 'effect';\nconst mixed = Predicate.and(Predicate.or(isFoo, isBar), isBaz);", 'nested'),
     rejected("import * as P from 'effect/Predicate';\nconst any = P.or(P.or(isFoo, isBar), isBaz);", 'nested'),
     rejected("import { Array, Option } from 'effect';\nconst found = Array.some(items, (item) => item.ready && Option.exists(item.owner, isActive));", 'nestedSearch'),
+    rejected("import { Array, Option } from 'effect';\nconst found = Array.some(links, (link) => Option.exists(link.info, isLinked) && link.type === 'dir');", 'nestedSearch'),
     rejected("import { Array } from 'effect';\nconst found = Array.every(items, (item) => Array.some(item.tags, isKnown) || item.ignored);", 'nestedSearch'),
     rejected("import { Option } from 'effect';\nconst kept = Option.filter(owner, (value) => value.active && Option.exists(value.team, isBig));", 'nestedSearch'),
     rejected("import { Array, Option } from 'effect';\nconst found = Array.some(items, (item) => { return item.ready && (item.open || Option.exists(item.owner, isActive)); });", 'nestedSearch'),
@@ -71,6 +73,16 @@ ruleTester.run('house/prefer-predicate-combinators', preferPredicateCombinators,
 
 describe('house/prefer-predicate-combinators message', () => {
   it('names the early return for a check that does not take the element', () => {
-    assert.include(preferPredicateCombinators.meta?.messages?.nestedSearch, 'a check that does not take the element (a depth limit, a flag, a guard on another value) is an early return, `if (!guard) { return false; } return Array.some(…)`');
+    assert.include(preferPredicateCombinators.meta?.messages?.nestedSearch, 'Check the other conditions first, each in an `if` that returns `false`, and end with the search.');
+  });
+
+  it('stays under about 40 words, so an agent can act on it at once', () => {
+    const words = pipe(Option.fromNullishOr(preferPredicateCombinators.meta?.messages?.nestedSearch), Option.map(String.split(' ')), Option.map(Array.length), Option.getOrElse(Function.constant(Number.POSITIVE_INFINITY)));
+
+    assert.isAtMost(words, 40);
+  });
+
+  it('names the reported construct, the Option.exists check joined with another condition', () => {
+    assert.include(preferPredicateCombinators.meta?.messages?.nestedSearch, '`Option.exists`');
   });
 });

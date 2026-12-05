@@ -1,3 +1,4 @@
+import { PERFORMANCE_KERNEL_RULES } from '@microeinhundert/oxlint-config/performance-kernel';
 import { PRE_EFFECT_MODULE_RULES } from '@microeinhundert/oxlint-config/pre-effect-module';
 import { HOUSE_LINT } from '@microeinhundert/oxlint-config/preset';
 import { defineConfig } from 'vite-plus';
@@ -123,18 +124,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // runs them gives way between steps (`code-matcher.ts`).
     files: ['src/features/paths/model/code-scan.ts'],
     rules: {
-      'effecttsgo/prefer-effect-array': 'off',
-      'effecttsgo/prefer-effect-string': 'off',
-      'eslint/complexity': 'off',
-      'eslint/max-depth': 'off',
-      'eslint/max-lines-per-function': 'off',
-      'eslint/max-params': 'off',
-      'eslint/max-statements': 'off',
-      'eslint/no-param-reassign': 'off',
+      ...PERFORMANCE_KERNEL_RULES,
       'eslint/no-restricted-properties': 'off',
-      'house/no-loops': 'off',
-      'house/no-mutation': 'off',
-      'house/readonly-types': 'off',
       'unicorn/no-unreadable-array-destructuring': 'off',
       'unicorn/prefer-code-point': 'off',
     },

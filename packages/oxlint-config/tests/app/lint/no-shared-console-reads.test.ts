@@ -1,3 +1,5 @@
+import { assert, describe, it } from '@effect/vitest';
+
 import { noSharedConsoleReads } from '#src/app/lint/no-shared-console-reads.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
@@ -8,8 +10,25 @@ const SHARED_READ = {
   messageId: 'sharedConsoleRead',
 };
 
+/**
+ * The diagnostic of a read in a block whose tests also run concurrently, where `printedBy` cannot separate them.
+ */
+const CONCURRENT_READ = {
+  messageId: 'concurrentConsoleRead',
+};
+
 ruleTester.run('house/no-shared-console-reads', noSharedConsoleReads, {
   invalid: [
+    {
+      code: "import { layer } from '@effect/vitest'; import { TestConsole } from 'effect/testing'; layer(TestLayer, { concurrent: true })('prints', (it) => { it.effect('prints', () => TestConsole.logLines); });",
+      errors: [CONCURRENT_READ],
+      name: 'a read in a concurrent block that shares its console',
+    },
+    {
+      code: "import { layer } from '@effect/vitest'; import { TestConsole } from 'effect/testing'; layer(TestLayer, { buildPerTest: false, concurrent: true })('prints', (it) => { it.effect('prints', () => TestConsole.logLines); });",
+      errors: [CONCURRENT_READ],
+      name: 'a concurrent block that passes buildPerTest: false',
+    },
     {
       code: "import { layer } from '@effect/vitest'; import { TestConsole } from 'effect/testing'; layer(TestLayer)('prints', (it) => { it.effect('prints', () => Effect.gen(function* () { const lines = yield* TestConsole.logLines; })); });",
       errors: [SHARED_READ],
@@ -43,6 +62,10 @@ ruleTester.run('house/no-shared-console-reads', noSharedConsoleReads, {
   ],
   valid: [
     {
+      code: "import { layer } from '@effect/vitest'; import { TestConsole } from 'effect/testing'; layer(TestLayer, { buildPerTest: true, concurrent: true })('prints', (it) => { it.effect('prints', () => TestConsole.logLines); });",
+      name: 'a concurrent block that builds per test, where each test has a console of its own',
+    },
+    {
       code: "import { layer } from '@effect/vitest'; import { TestConsole } from 'effect/testing'; layer(TestLayer, { buildPerTest: true })('prints', (it) => { it.effect('prints', () => TestConsole.logLines); });",
       name: 'a block that builds per test',
     },
@@ -63,4 +86,13 @@ ruleTester.run('house/no-shared-console-reads', noSharedConsoleReads, {
       name: 'a member of the test console other than its lines',
     },
   ],
+});
+
+describe('house/no-shared-console-reads messages', () => {
+  it('names buildPerTest as the one remedy of a concurrent block, and says printedBy needs cases that run in sequence', () => {
+    const message = String(noSharedConsoleReads.meta?.messages?.concurrentConsoleRead);
+
+    assert.include(message, '`{ buildPerTest: true }`');
+    assert.include(message, '`printedBy` cannot tell');
+  });
 });
