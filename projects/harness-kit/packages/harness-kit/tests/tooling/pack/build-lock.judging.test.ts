@@ -3,7 +3,7 @@ import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/tempora
 import { Duration, Effect, FileSystem, Number, Option, Path, Ref } from 'effect';
 
 import { ageFolder, buildLockServices, deadPid, foreignGuard, foreignLock, heldGuard, heldLock } from '#tests/helpers/build-lock-files.ts';
-import { probeAsNobody } from '#tests/helpers/other-user.ts';
+import { canBecomeNobody, probeAsNobody } from '#tests/helpers/other-user.ts';
 import { GUARD_STALE_AGE } from '#tooling/pack/build-lock-guard.ts';
 import { GUARD_FOLDER, isProcessLive, LIVENESS_SCRIPT, LOCK_FOLDER, OWNER_FILE, ownPid, readOwner } from '#tooling/pack/build-lock-owner.ts';
 import { buildLock, STALE_LOCK_AGE } from '#tooling/pack/build-lock.ts';
@@ -304,14 +304,8 @@ layer(buildLockServices, {
 
   // For the user `nobody` this test's own process belongs to another user: the signal is refused, not unanswered. Where the
   // test cannot become that user, `setpriv` fails even on `exit 0`: the test is skipped, not passed.
-  it.effect('with a process of another user as alive', (context) => {
+  it.effect.skipIf(!canBecomeNobody())('with a process of another user as alive', () => {
     return Effect.gen(function* () {
-      const canSwitch = yield* probeAsNobody('exit 0');
-
-      if (Option.isNone(canSwitch)) {
-        context.skip('the test cannot become another user (setpriv)');
-      }
-
       const live = yield* ownPid();
       const probed = yield* probeAsNobody(LIVENESS_SCRIPT, `${live}`);
 

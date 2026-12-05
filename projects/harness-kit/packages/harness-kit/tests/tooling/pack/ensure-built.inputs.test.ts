@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { ConfigProvider, Effect, FileSystem, Layer, Path, Ref } from 'effect';
+import { ConfigProvider, Effect, FileSystem, Layer, Number, Path, Ref } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { ensureBuilt } from '#tooling/pack/ensure-built.ts';
@@ -27,15 +27,17 @@ const stagedKit = Effect.gen(function* () {
     'vite.config.ts': 'export default {};\n',
   });
 
+  /**
+   * The stand-in build.
+   */
   const build = Effect.gen(function* () {
-    yield* Ref.update(builds, (count) => {
-      return count + 1;
-    });
+    yield* Ref.update(builds, Number.increment);
     yield* fileSystem.makeDirectory(path.join(root, 'dist'), {
       recursive: true,
     });
     yield* fileSystem.writeFileString(path.join(root, 'dist', 'cli.mjs'), '');
-    yield* fileSystem.writeFileString(path.join(root, SOURCE_HASHES_FILE), yield* sourceHashes(root, OWN_SOURCES));
+    const hashes = yield* sourceHashes(root, OWN_SOURCES);
+    yield* fileSystem.writeFileString(path.join(root, SOURCE_HASHES_FILE), hashes);
   });
 
   return {
