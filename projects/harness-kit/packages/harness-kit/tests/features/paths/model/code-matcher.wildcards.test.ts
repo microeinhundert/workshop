@@ -70,11 +70,12 @@ describe('the reading of the largest code for a glob of many wildcards', () => {
 
   it.effect('names a text of the code that ends the match, the most recent part of it when the match is very long', () => {
     return Effect.gen(function* () {
-      const { found } = yield* timedMatch(TWENTY_WILDCARDS, `xx ${pipe('a', String.repeat(50_000))}b yy`);
+      const code = `xx ${pipe('a', String.repeat(50_000))}b yy`;
+      const { found } = yield* timedMatch(TWENTY_WILDCARDS, code);
 
       const text = Option.getOrElse(
-        Option.map(found, ({ mention }) => {
-          return mention;
+        Option.map(found, ({ span }) => {
+          return pipe(code, String.slice(span.start, span.end));
         }),
         Function.constant(''),
       );

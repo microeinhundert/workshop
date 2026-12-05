@@ -3,6 +3,7 @@ import { Array, Effect, Function, Match, Option, pipe, type Predicate, Result, S
 import { FOLDERS, literalElements, RUN, testElement } from '#src/features/paths/model/code-elements.ts';
 import { findMatch } from '#src/features/paths/model/code-matcher.ts';
 import { compileProgram, type Element, isNameCharacter, type Program } from '#src/features/paths/model/code-program.ts';
+import type { Span } from '#src/features/paths/model/code-scan.ts';
 import { braceAlternatives, WILDCARD } from '#src/shared/model/glob-match.ts';
 
 /**
@@ -17,12 +18,13 @@ export interface CodeMention {
 }
 
 /**
- * The text of a protected path that code names, as the code writes it, with the glob it matches.
+ * Where code names a protected path (the span of the text in the code that was read, which a caller that read a folded
+ * copy takes from the original), with the glob it matches.
  */
 export interface CodeMatch {
   readonly exact: boolean;
   readonly glob: string;
-  readonly mention: string;
+  readonly span: Span;
 }
 
 /**
@@ -216,7 +218,7 @@ export const codeMentions = (globs: readonly string[]): readonly CodeMention[] =
 };
 
 /**
- * The first reading that finds a protected path in code, with the text of the code that matched, read in steps that give a
+ * The first reading that finds a protected path in code, with the span of the code that matched, read in steps that give a
  * timeout its turn (`findMatch`).
  */
 export const codeMatch = (mentions: readonly CodeMention[], code: string): Effect.Effect<Option.Option<CodeMatch>> => {
@@ -229,11 +231,11 @@ export const codeMatch = (mentions: readonly CodeMention[], code: string): Effec
           onNone: () => {
             return codeMatch(rest, code);
           },
-          onSome: (mention) => {
+          onSome: (span) => {
             return Effect.succeedSome<CodeMatch>({
               exact,
               glob,
-              mention,
+              span,
             });
           },
         }),

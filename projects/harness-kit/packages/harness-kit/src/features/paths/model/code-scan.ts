@@ -9,11 +9,20 @@ import type { Program } from '#src/features/paths/model/code-program.ts';
 export const SCAN_STEP = 32_768;
 
 /**
- * Where a scan stands after a step: the code is read to its end or a match is found (`done`), and the text found, if any.
+ * Where a match lies in the code: from its first character to the one after its last. A span, not the text, so that a
+ * caller that read a folded copy of the code (case folding keeps the length) can take the text of the original.
+ */
+export interface Span {
+  readonly end: number;
+  readonly start: number;
+}
+
+/**
+ * Where a scan stands after a step: the code is read to its end or a match is found (`done`), and where it lies, if any.
  */
 export interface ScanProgress {
   readonly done: boolean;
-  readonly found: Option.Option<string>;
+  readonly found: Option.Option<Span>;
 }
 
 /**
@@ -365,7 +374,7 @@ export const startScan = (program: Program, code: string, bounds: ScanBounds): C
   };
 
   let index = bounds.from;
-  let found = Option.none<string>();
+  let found = Option.none<Span>();
 
   /**
    * Reads the next characters of the code, up to a step's worth, until the code is read or a match is found.
@@ -395,7 +404,10 @@ export const startScan = (program: Program, code: string, bounds: ScanBounds): C
       });
 
       if (read.matched >= 0) {
-        found = Option.some(code.slice(read.matched, index + width));
+        found = Option.some({
+          end: index + width,
+          start: read.matched,
+        });
       }
 
       [threads.current, threads.following] = [threads.following, threads.current];
