@@ -75,7 +75,7 @@ const devCommand = Effect.fnUntraced(function* ({ port, ...environment }: SiteDe
  * What starts the dev server: its command and the entry its group is recorded in.
  */
 interface DevServerRun {
-  readonly command: ChildProcess.Command;
+  readonly command: ChildProcess.StandardCommand;
   readonly entry: OwnedEntryLocation;
 }
 

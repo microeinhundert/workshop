@@ -75,7 +75,7 @@ export const recordDevServer = Effect.fn('recordDevServer')(function* (location:
  * a run killed at any point after the spawn leaves the means to reap it. A failure to record fails the start and stops
  * the server.
  */
-export const recordedLines = (location: OwnedEntryLocation, command: ChildProcess.Command) => {
+export const recordedLines = (location: OwnedEntryLocation, command: ChildProcess.StandardCommand) => {
   return streamProcessLines(command, (pid) => {
     return recordDevServer(location, pid);
   });

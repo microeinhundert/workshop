@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Duration, Effect, Number, Option, Ref, Stream, String } from 'effect';
+import { Array, Duration, Effect, Number, Option, pipe, Predicate, Ref, Schedule, Stream, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { signalProcess } from '#src/shared/lib/signal-process.ts';
@@ -70,13 +70,61 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('fails with the failure of the hand-over', () => {
+  it.effect('fails with the failure of the hand-over and stops the process', () => {
     return Effect.gen(function* () {
-      const failure = yield* streamProcessLines(node('setInterval(() => {}, 1000);'), () => {
-        return Effect.fail('not recorded');
+      const handed = yield* Ref.make<readonly number[]>([]);
+
+      const failure = yield* streamProcessLines(node('setInterval(() => {}, 1000);'), (pid) => {
+        return Ref.update(handed, Array.append(pid)).pipe(Effect.andThen(Effect.fail('not recorded')));
       }).pipe(Stream.runDrain, Effect.flip);
 
+      const pids = yield* Ref.get(handed);
+
+      const outcomes = yield* Effect.forEach(
+        pids,
+        (pid) => {
+          return signalProcess({
+            group: true,
+            id: pid,
+            signal: 'probe',
+          }).pipe(
+            Effect.repeat({
+              schedule: Schedule.spaced(Duration.millis(50)),
+              until: (probed) => {
+                return probed === 'gone';
+              },
+            }),
+            Effect.timeout(Duration.seconds(5)),
+          );
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
       assert.strictEqual(failure, 'not recorded');
+      assert.deepStrictEqual(outcomes, ['gone']);
+    });
+  });
+
+  it.effect('dies for a command that does not lead its own group, before it starts one', () => {
+    return Effect.gen(function* () {
+      const handed = yield* Ref.make<readonly number[]>([]);
+
+      const command = ChildProcess.make('node', ['-e', 'setInterval(() => {}, 1000);'], {
+        detached: false,
+        forceKillAfter: SHUTDOWN_GRACE,
+        stdin: 'ignore',
+      });
+
+      const defect = yield* streamProcessLines(command, (pid) => {
+        return Ref.update(handed, Array.append(pid));
+      }).pipe(Stream.runDrain, Effect.catchDefect(Effect.succeed));
+
+      const recorded = yield* Ref.get(handed);
+
+      assert.deepStrictEqual(recorded, []);
+      assert.isTrue(Predicate.isString(defect) && pipe(defect, String.includes('detached: false')));
     });
   });
 });
