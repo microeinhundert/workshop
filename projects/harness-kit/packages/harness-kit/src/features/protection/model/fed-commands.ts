@@ -40,9 +40,7 @@ const findRunnerProblems = (args: readonly string[]): readonly Unresolved[] => {
     }
 
     return Option.match(Array.get(args, index + 1), {
-      onNone: () => {
-        return Result.failVoid;
-      },
+      onNone: Function.constant(Result.failVoid),
       onSome: (program) => {
         if (!writesFedArguments(program, Array.drop(args, index + 2))) {
           return Result.failVoid;
