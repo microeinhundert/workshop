@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 
 import { noSharedConsoleReads } from '#src/app/lint/no-shared-console-reads.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
+import { messageOf } from '#tests/helpers/message-of.ts';
 
 /**
  * The diagnostic each read of a shared test console reports.
@@ -90,7 +91,7 @@ ruleTester.run('house/no-shared-console-reads', noSharedConsoleReads, {
 
 describe('house/no-shared-console-reads messages', () => {
   it('names buildPerTest as the one remedy of a concurrent block, and says printedBy needs cases that run in sequence', () => {
-    const message = String(noSharedConsoleReads.meta?.messages?.concurrentConsoleRead);
+    const message = messageOf(noSharedConsoleReads, 'concurrentConsoleRead');
 
     assert.include(message, '`{ buildPerTest: true }`');
     assert.include(message, '`printedBy` cannot tell');

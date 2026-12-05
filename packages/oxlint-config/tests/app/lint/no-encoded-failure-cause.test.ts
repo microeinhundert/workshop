@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 
 import { noEncodedFailureCause } from '#src/app/lint/no-encoded-failure-cause.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
+import { messageOf } from '#tests/helpers/message-of.ts';
 
 /**
  * The diagnostic each rejected case reports.
@@ -19,7 +20,7 @@ const TEXT_ERROR = {
 
 describe('house/no-encoded-failure-cause', () => {
   it('names the import of ServerOnlyCause inside @microeinhundert/effect-kit, which reaches it by its #src path', () => {
-    assert.include(noEncodedFailureCause.meta?.messages?.encodedCause, 'inside `@microeinhundert/effect-kit` itself, import it from `#src/shared/lib/server-only-cause.ts`');
+    assert.include(messageOf(noEncodedFailureCause, 'encodedCause'), 'inside `@microeinhundert/effect-kit` itself, import it from `#src/shared/lib/server-only-cause.ts`');
   });
 
   ruleTester.run('house/no-encoded-failure-cause', noEncodedFailureCause, {

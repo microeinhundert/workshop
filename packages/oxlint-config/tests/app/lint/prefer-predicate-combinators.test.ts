@@ -1,8 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Function, Option, pipe, String } from 'effect';
+import { Array, pipe, String } from 'effect';
 
 import { preferPredicateCombinators } from '#src/app/lint/prefer-predicate-combinators.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
+import { messageOf } from '#tests/helpers/message-of.ts';
 
 /**
  * A rejected case that reports one diagnostic.
@@ -73,16 +74,16 @@ ruleTester.run('house/prefer-predicate-combinators', preferPredicateCombinators,
 
 describe('house/prefer-predicate-combinators message', () => {
   it('names the early return for a check that does not take the element', () => {
-    assert.include(preferPredicateCombinators.meta?.messages?.nestedSearch, 'Check the other conditions first, each in an `if` that returns `false`, and end with the search.');
+    assert.include(messageOf(preferPredicateCombinators, 'nestedSearch'), 'Check the other conditions first, each in an `if` that returns `false`, and end with the search.');
   });
 
   it('stays under about 40 words, so an agent can act on it at once', () => {
-    const words = pipe(Option.fromNullishOr(preferPredicateCombinators.meta?.messages?.nestedSearch), Option.map(String.split(' ')), Option.map(Array.length), Option.getOrElse(Function.constant(Number.POSITIVE_INFINITY)));
+    const words = pipe(messageOf(preferPredicateCombinators, 'nestedSearch'), String.split(' '), Array.length);
 
     assert.isAtMost(words, 40);
   });
 
   it('names the reported construct, the Option.exists check joined with another condition', () => {
-    assert.include(preferPredicateCombinators.meta?.messages?.nestedSearch, '`Option.exists`');
+    assert.include(messageOf(preferPredicateCombinators, 'nestedSearch'), '`Option.exists`');
   });
 });

@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 
 import { preferEffectIsSuccess } from '#src/app/lint/prefer-effect-is-success.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
+import { messageOf } from '#tests/helpers/message-of.ts';
 
 /**
  * The diagnostic of a match that answers `true` on success.
@@ -19,7 +20,7 @@ const FAILURE_ERROR = {
 
 describe('house/prefer-effect-is-success', () => {
   it('names, for a Promise, the Effect.catchIf that lets every unexpected rejection die before Effect.isSuccess', () => {
-    assert.include(preferEffectIsSuccess.meta?.messages?.isSuccess, '`Effect.tryPromise({ catch, try })`, then `Effect.catchIf` to `Effect.die` every rejection but the expected one, then `Effect.isSuccess`');
+    assert.include(messageOf(preferEffectIsSuccess, 'isSuccess'), '`Effect.tryPromise({ catch, try })`, then `Effect.catchIf` to `Effect.die` every rejection but the expected one, then `Effect.isSuccess`');
   });
 
   ruleTester.run('house/prefer-effect-is-success', preferEffectIsSuccess, {
