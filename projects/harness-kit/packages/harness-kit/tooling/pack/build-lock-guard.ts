@@ -26,10 +26,20 @@ const GUARD_GONE_PREFIX = `${GUARD_FOLDER}.gone-`;
 const GUARD_POLL = Duration.millis(50);
 
 /**
- * How many times a run that must have the guard (a release) tries for it: twice as long as a guard may stay held, so that
- * a guard a killed run left is broken first.
+ * How long a run that must have the guard tries for it: twice as long as a guard may stay held, so that a guard a killed
+ * run left is broken first. Bounded by the time that passed, not by a count of tries, since each try runs a process to
+ * judge the holder and takes far longer than {@link GUARD_POLL} on a loaded machine.
  */
-const GUARD_TRIES = Math.ceil((Duration.toMillis(GUARD_STALE_AGE) * 2) / Duration.toMillis(GUARD_POLL));
+const GUARD_WAIT = Duration.times(GUARD_STALE_AGE, 2);
+
+/**
+ * When a run tries for the guard again: every {@link GUARD_POLL}, for {@link GUARD_WAIT}.
+ */
+const GUARD_SCHEDULE = Schedule.spaced(GUARD_POLL).pipe(
+  Schedule.upTo({
+    duration: GUARD_WAIT,
+  }),
+);
 
 /**
  * The log event of a folder that could not be removed.
@@ -324,8 +334,7 @@ export const guarded = Effect.fn('guarded')(function* <Value, Failure, Services>
 export const guardedPolling = <Value, Failure, Services>(root: string, holder: Holder, effect: Effect.Effect<Value, Failure, Services>) => {
   return guarded(root, holder, effect).pipe(
     Effect.repeat({
-      schedule: Schedule.spaced(GUARD_POLL),
-      times: GUARD_TRIES,
+      schedule: GUARD_SCHEDULE,
       until: Option.isSome,
     }),
   );
@@ -334,7 +343,7 @@ export const guardedPolling = <Value, Failure, Services>(root: string, holder: H
 /**
  * Runs the effect under the guard, waiting for it up to twice as long as a guard may stay held, and gives its result;
  * none where it was never free. Only for a finalizer (the release of the lock), which no timeout can interrupt: the wait
- * is a count of tries inside the guard's uninterruptible acquire, which a step that can be interrupted must not wait in
+ * is a repeat inside the guard's uninterruptible acquire, which a step that can be interrupted must not wait in
  * ({@link guardedPolling}).
  */
 export const guardedAwait = Effect.fn('guardedAwait')(function* <Value, Failure, Services>(root: string, holder: Holder, effect: Effect.Effect<Value, Failure, Services>) {
@@ -342,8 +351,7 @@ export const guardedAwait = Effect.fn('guardedAwait')(function* <Value, Failure,
 
   const taking = takeGuard(root, holder, token).pipe(
     Effect.repeat({
-      schedule: Schedule.spaced(GUARD_POLL),
-      times: GUARD_TRIES,
+      schedule: GUARD_SCHEDULE,
       until: (taken: boolean) => {
         return taken;
       },
