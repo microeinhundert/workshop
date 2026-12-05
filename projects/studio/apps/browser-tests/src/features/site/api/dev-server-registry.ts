@@ -2,7 +2,7 @@ import { Array, Cause, Effect, FileSystem, Function, Number, Option, Path, pipe,
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
-import { ToolFailed } from '#src/shared/model/tool-failures.ts';
+import { repositoryPath } from '#src/shared/lib/package-paths.ts';
 
 /**
  * The Vite configuration the dev server runs with, in this package, which also identifies its process: a recorded id
@@ -101,28 +101,6 @@ interface SignalRun {
 export const processIsGone = ({ exitCode, output }: SignalRun) => {
   return exitCode !== ChildProcessSpawner.ExitCode(0) && String.includes(output, 'No such process');
 };
-
-/**
- * The id of this process, which a shell it starts reads as its parent (`$PPID`): the id an entry names as its owner.
- */
-export const ownProcessId = Effect.fn('ownProcessId')(function* () {
-  const command = ChildProcess.make('sh', ['-c', 'echo $PPID'], {
-    forceKillAfter: TOOL_SHUTDOWN_GRACE,
-    stdin: 'ignore',
-  });
-
-  const run = yield* runTool('sh', command);
-  const id = Number.parse(String.trim(run.stdout));
-
-  if (Option.isNone(id)) {
-    return yield* ToolFailed.make({
-      message: 'Could not read the id of this process.',
-      output: run.output,
-    });
-  }
-
-  return id.value;
-});
 
 /**
  * Runs `kill`, in the C locale so its message is the one `processIsGone` reads. A negative target is a process group.
@@ -251,14 +229,49 @@ const isDevServerOn = (port: number) => {
 };
 
 /**
- * Kills the group when one of the commands is the dev server of this package on the entry's port.
+ * What tells a group's members apart: the port the entry's dev server listens on and the `node_modules` folder the
+ * workerd of this repository runs from.
  */
-const reapMembers = Effect.fnUntraced(function* (group: number, port: number, commands: Option.Option<readonly string[]>): Effect.fn.Return<GroupOutcome, never, ChildProcessSpawner.ChildProcessSpawner> {
+interface GroupIdentity {
+  readonly modules: string;
+  readonly port: number;
+}
+
+/**
+ * Whether a command line (`<group> <program> <arguments>`) is a workerd of this repository: its program is a file named
+ * `workerd` under the repository's `node_modules`, where the Site's dev server finds it. A `workerd` from elsewhere is
+ * not, so a recycled group id that holds another tool's workerd is never taken for ours.
+ */
+const isOwnWorkerd = (modules: string) => {
+  const prefix = `${modules}/`;
+
+  return (line: string) => {
+    const program = pipe(line, String.split(' '), Array.get(1), Option.getOrElse(Function.constant('')));
+
+    return String.startsWith(program, prefix) && String.endsWith(program, '/workerd');
+  };
+};
+
+/**
+ * Whether every member of a group is a workerd of this repository, and there is one: what the group of a dead run is
+ * left with when its `vp dev` leader exited and its workerd did not. Nothing else holds such a group, so killing it
+ * takes no process of another tool.
+ */
+const holdsOnlyOwnWorkerd = (modules: string, commands: readonly string[]) => {
+  return Array.isReadonlyArrayNonEmpty(commands) && Array.every(commands, isOwnWorkerd(modules));
+};
+
+/**
+ * Kills the group when one of its members is the dev server of this package on the entry's port, or when all of its
+ * members are this repository's workerd (the dev server is gone and its workerd outlived it). Any other member makes it
+ * foreign.
+ */
+const reapMembers = Effect.fnUntraced(function* (group: number, { modules, port }: GroupIdentity, commands: Option.Option<readonly string[]>): Effect.fn.Return<GroupOutcome, never, ChildProcessSpawner.ChildProcessSpawner> {
   if (Option.isNone(commands)) {
     return 'unknown';
   }
 
-  if (!Array.some(commands.value, isDevServerOn(port))) {
+  if (!Array.some(commands.value, isDevServerOn(port)) && !holdsOnlyOwnWorkerd(modules, commands.value)) {
     return 'foreign';
   }
 
@@ -273,16 +286,17 @@ const reapMembers = Effect.fnUntraced(function* (group: number, port: number, co
 
 /**
  * Kills a process group (the dev server and the workerd it started) when any of its members runs a dev server of this
- * package: the leader may be gone while workerd still holds the group.
+ * package, or when workerd of this repository is all that is left of it: the leader may be gone while workerd still
+ * holds the group. A group with any other member, which a recycled id may name, is left alone.
  */
-const reapGroup = Effect.fnUntraced(function* (group: number, port: number): Effect.fn.Return<GroupOutcome, never, ChildProcessSpawner.ChildProcessSpawner> {
+const reapGroup = Effect.fnUntraced(function* (group: number, identity: GroupIdentity): Effect.fn.Return<GroupOutcome, never, ChildProcessSpawner.ChildProcessSpawner> {
   if (!(yield* isRunning(-group))) {
     return 'gone';
   }
 
   const commands = yield* commandsOf(group);
 
-  return yield* reapMembers(group, port, commands);
+  return yield* reapMembers(group, identity, commands);
 });
 
 /**
@@ -300,7 +314,7 @@ const readEntry = Effect.fnUntraced(function* (file: string) {
  * alive stays, and so does one that does not decode (a run may be writing it) or whose group could not be settled. A
  * file that vanished is nothing to reap, and one whose name holds no port is left. Returns the group when it was killed.
  */
-const reapFile = Effect.fnUntraced(function* (file: string, port: Option.Option<number>) {
+const reapFile = Effect.fnUntraced(function* (file: string, port: Option.Option<number>, modules: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const entry = yield* readEntry(file);
 
@@ -308,7 +322,10 @@ const reapFile = Effect.fnUntraced(function* (file: string, port: Option.Option<
     return Option.none<number>();
   }
 
-  const outcome = yield* reapGroup(entry.value.group, port.value);
+  const outcome = yield* reapGroup(entry.value.group, {
+    modules,
+    port: port.value,
+  });
 
   if (outcome !== 'unknown') {
     yield* fileSystem.remove(file, {
@@ -327,11 +344,11 @@ const reapFile = Effect.fnUntraced(function* (file: string, port: Option.Option<
  * Reaps one file of the sweep; a failure or defect of its own (a folder or an unreadable file under its name) is logged as
  * `dev_server_reap_failed` and leaves the file, so the sweep goes on with the others.
  */
-const reapFileQuietly = (folder: string, name: string) => {
+const reapFileQuietly = (folder: string, name: string, modules: string) => {
   return Path.Path.use((path) => {
     const file = path.join(folder, name);
 
-    return reapFile(file, portOfEntry(name)).pipe(
+    return reapFile(file, portOfEntry(name), modules).pipe(
       Effect.tapCause((cause) => {
         return Effect.logWarning('dev_server_reap_failed').pipe(
           Effect.annotateLogs({
@@ -383,10 +400,13 @@ const removeStaleTemporary = Effect.fnUntraced(
 /**
  * Kills the dev servers a previous run left behind, which a handler cannot do for a run killed by SIGKILL: every entry of
  * a run that is gone is removed, and its process group is killed when it still runs a dev server of this package on the
- * entry's port. Entries of a run that is alive (another `serve` or test run beside this one) are left alone, and the
+ * entry's port or holds only this repository's workerd (`modulesFolder`, by default the repository's `node_modules`, is where it runs from). Entries of a run that is alive (another `serve` or test run beside this one) are left alone, and the
  * temporary files of writers that are gone are removed. Returns the groups killed.
  */
-export const reapLeftoverDevServers = Effect.fn('reapLeftoverDevServers')(function* (folder: string) {
+export const reapLeftoverDevServers = Effect.fn('reapLeftoverDevServers')(function* (folder: string, modulesFolder?: string) {
+  const checkout = yield* repositoryPath;
+  const modules = modulesFolder ?? `${checkout}/node_modules`;
+
   const fileSystem = yield* FileSystem.FileSystem;
   const present = yield* fileSystem.exists(folder);
   const listed = present ? yield* fileSystem.readDirectory(folder) : [];
@@ -404,7 +424,7 @@ export const reapLeftoverDevServers = Effect.fn('reapLeftoverDevServers')(functi
   const reaped = yield* Effect.forEach(
     Array.filter(listed, String.endsWith('.json')),
     (name) => {
-      return reapFileQuietly(folder, name);
+      return reapFileQuietly(folder, name, modules);
     },
     {
       concurrency: 1,

@@ -6,7 +6,7 @@ Primitives built from Effect's own parts where Effect has no single one. Each is
 import { LookupTable } from '@microeinhundert/effect-kit';
 ```
 
-The package has no runtime dependency but `effect`. `LookupTable` runs in the browser, the Worker and Node.js; `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`), so a browser build, which resolves the `browser` condition of the `exports` map, gets the browser entry (`src/app/effect-kit-browser.ts`), which leaves `runProcess` and `ProcessSignalled` out. A project's build check can fail when either comes back. It is tagged `config` in Turborepo's boundaries so that every package but `@microeinhundert/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as annotated tables.
+The package has no runtime dependency but `effect`. `LookupTable` runs in the browser, the Worker and Node.js; `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`), so a browser build, which resolves the `browser` condition of the `exports` map, gets the browser entry (`src/app/effect-kit-browser.ts`), which leaves `ownProcessId`, `runProcess` and `ProcessSignalled` out. A project's build check can fail when either comes back. It is tagged `config` in Turborepo's boundaries so that every package but `@microeinhundert/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as annotated tables.
 
 ## LookupTable
 
@@ -41,9 +41,13 @@ const status = runProcess(ChildProcess.make('git', ['status'], { forceKillAfter,
 // Effect<ProcessRun, PlatformError | ProcessSignalled, ChildProcessSpawner>
 ```
 
-- `ProcessRun` is `{ exitCode, stderr, stdout }`; a stream the command does not pipe (`'ignore'`, `'inherit'`) reads as an empty text. What a non-zero exit code means is the caller's to decide.
+- `ProcessRun` is `{ exitCode, pid, stderr, stdout }`; `pid` is the process's id, which is also its process group's id (the spawner starts a command as the leader of its own group, except on Windows), so `kill -- -<pid>` signals what it started; a stream the command does not pipe (`'ignore'`, `'inherit'`) reads as an empty text. What a non-zero exit code means is the caller's to decide.
 - It fails with the platform's error when the command cannot be run, and with `ProcessSignalled`, which names the signal (`signal`, such as `'SIGKILL'`, read from the handle's `exitStatus`) and carries what the process wrote, when a signal ended it. A failure to observe the exit (a lost child, a failed input stream) stays the platform's error.
 - It returns when both pipes have closed. A tool that exits and leaves a descendant holding a pipe keeps the call waiting; bound the call with `Effect.timeout`.
+
+## ownProcessId
+
+The id of this process, as an `Effect<number>`: the id a process it starts reads as its parent's (`$PPID`, `process.ppid`). The `process` global is restricted by `eslint/no-restricted-globals` and no Effect API gives the id, so `src/shared/lib/own-process-id.ts` is the one module that reads it, through a local declaration of the one member it needs (the sources are type-checked without Node's types). Like `runProcess` it runs only in Node.js, so the browser entry leaves it out.
 
 ## unindent
 

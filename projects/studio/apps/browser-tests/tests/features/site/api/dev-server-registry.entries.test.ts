@@ -1,9 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { ownProcessId } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Path, Schema, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { DevServerEntrySchema, entryFile, ownProcessId, reapLeftoverDevServers, recordedCommand } from '#src/features/site/api/dev-server-registry.ts';
+import { DevServerEntrySchema, entryFile, reapLeftoverDevServers, recordedCommand } from '#src/features/site/api/dev-server-registry.ts';
 import { runTool } from '#src/shared/api/tool-run.ts';
 
 /**
@@ -46,7 +47,7 @@ layer(NodeServices.layer, {
       const path = yield* Path.Path;
       const parent = yield* fileSystem.makeTempDirectoryScoped();
       const folder = path.join(parent, 'entries');
-      const id = yield* ownProcessId();
+      const id = yield* ownProcessId;
 
       const location = {
         folder,
@@ -72,7 +73,7 @@ layer(NodeServices.layer, {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const folder = yield* fileSystem.makeTempDirectoryScoped();
-      const id = yield* ownProcessId();
+      const id = yield* ownProcessId;
 
       yield* fileSystem.writeFileString(path.join(folder, `.1.${GONE_RUNNER}.tmp`), '{');
       yield* fileSystem.writeFileString(path.join(folder, `.1.${id}.tmp`), '{');

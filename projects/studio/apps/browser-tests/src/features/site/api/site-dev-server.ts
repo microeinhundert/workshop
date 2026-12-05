@@ -1,8 +1,9 @@
+import { ownProcessId } from '@microeinhundert/effect-kit';
 import { Array, Deferred, Duration, Effect, Function, type PlatformError, Ref, Schedule, Stream } from 'effect';
 import { HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { entryFile, forgetDevServerOnClose, OVERLAY_CONFIG, ownProcessId, reapLeftoverDevServers, recordedCommand } from '#src/features/site/api/dev-server-registry.ts';
+import { entryFile, forgetDevServerOnClose, OVERLAY_CONFIG, reapLeftoverDevServers, recordedCommand } from '#src/features/site/api/dev-server-registry.ts';
 import { siteOrigin } from '#src/features/site/api/free-port.ts';
 import { siteEnvironment, type SiteEnvironmentOptions, TEST_MIGRATION_TOKEN } from '#src/features/site/model/site-environment.ts';
 import { TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
@@ -249,7 +250,7 @@ const reapQuietly = (registry: string) => {
  * only the reaping. Not learning this process's own id fails the start, since the run could not record its server.
  */
 const reapLeftovers = Effect.fnUntraced(function* (port: number) {
-  const owner = yield* ownProcessId();
+  const owner = yield* ownProcessId;
   const registry = yield* packagePath(REGISTRY_DIRECTORY);
 
   const file = yield* entryFile({

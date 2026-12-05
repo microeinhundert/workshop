@@ -132,6 +132,14 @@ layer(NodeServices.layer, {
     },
   );
 
+  it.effect('returns the id of the process it ran, which a detached child leads as its own group', () => {
+    return Effect.gen(function* () {
+      const run = yield* runProcess(node('process.stdout.write(String(process.pid))'));
+
+      assert.strictEqual(run.stdout, `${run.pid}`);
+    });
+  });
+
   it.effect(
     'fails when the command cannot be run',
     () => {

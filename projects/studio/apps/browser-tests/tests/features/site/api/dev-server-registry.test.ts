@@ -1,9 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { ownProcessId } from '@microeinhundert/effect-kit';
 import { Boolean, Deferred, Duration, Effect, FileSystem, Function, Number, Option, Path, Schedule, Schema, Stream, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { DevServerEntrySchema, entryFile, forgetDevServerOnClose, isRunning, OVERLAY_CONFIG, ownProcessId, processIsGone, reapLeftoverDevServers, recordedCommand } from '#src/features/site/api/dev-server-registry.ts';
+import { DevServerEntrySchema, entryFile, forgetDevServerOnClose, isRunning, OVERLAY_CONFIG, processIsGone, reapLeftoverDevServers, recordedCommand } from '#src/features/site/api/dev-server-registry.ts';
 
 /**
  * How long a killed process group may take to be gone.
@@ -30,7 +31,7 @@ const PORT = 1;
  */
 const ownerOf = Effect.fnUntraced(function* (owner: string) {
   if (String.isEmpty(owner)) {
-    return yield* ownProcessId();
+    return yield* ownProcessId;
   }
 
   return Option.getOrElse(Number.parse(owner), Function.constant(0));
@@ -95,6 +96,25 @@ const startedGroup = Effect.fnUntraced(function* (name: string, owner: string, o
     group: entry.group,
   };
 });
+
+/**
+ * A `node_modules` folder, in a temporary folder that goes with the case's scope.
+ */
+const modulesFolder = Effect.fnUntraced(function* () {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const parent = yield* fileSystem.makeTempDirectoryScoped();
+
+  return path.join(parent, 'node_modules');
+});
+
+/**
+ * What the leader of a group runs to leave a stand-in for workerd behind: the script copies `sleep` to `binary`,
+ * so the stand-in's command line starts with that path as workerd's does, starts it, prints its id and exits.
+ */
+const standIn = (binary: string) => {
+  return `mkdir -p "$(dirname ${binary})" && cp "$(command -v sleep)" ${binary} && ${binary} 300 & echo $!; exit 0`;
+};
 
 /**
  * Completes once the process or group is gone, fails when it is still there after the limit.
@@ -178,6 +198,49 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('kills a group whose leader is gone while only this repository’s workerd still holds it', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const modules = yield* modulesFolder();
+
+      const { folder, grandchild, group } = yield* startedGroup(OVERLAY_CONFIG, GONE_RUNNER, {
+        script: standIn(path.join(modules, 'workerd', 'bin', 'workerd')),
+      });
+
+      yield* goneWithin(group);
+      const alive = yield* isRunning(-group);
+      const reaped = yield* reapLeftoverDevServers(folder, modules);
+
+      yield* goneWithin(-group);
+      yield* goneWithin(grandchild);
+      assert.isTrue(alive);
+      assert.deepStrictEqual(reaped, [group]);
+      const remaining = yield* fileSystem.readDirectory(folder);
+
+      assert.deepStrictEqual(remaining, []);
+    });
+  });
+
+  it.effect('leaves a group held by a process named workerd that is not under this repository’s modules', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const modules = yield* modulesFolder();
+      const elsewhere = yield* modulesFolder();
+
+      const { folder, group } = yield* startedGroup(OVERLAY_CONFIG, GONE_RUNNER, {
+        script: standIn(path.join(elsewhere, 'workerd', 'bin', 'workerd')),
+      });
+
+      yield* goneWithin(group);
+      const reaped = yield* reapLeftoverDevServers(folder, modules);
+      const running = yield* isRunning(-group);
+
+      assert.deepStrictEqual(reaped, []);
+      assert.isTrue(running);
+    });
+  });
+
   it.effect('keeps sweeping when an entry vanishes between listing and reading', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
@@ -214,7 +277,7 @@ layer(NodeServices.layer, {
 
       const remaining = yield* fileSystem.readDirectory(folder);
 
-      assert.deepStrictEqual(remaining, [`1-${yield* ownProcessId()}.json`]);
+      assert.deepStrictEqual(remaining, [`1-${yield* ownProcessId}.json`]);
     });
   });
 
@@ -246,7 +309,7 @@ layer(NodeServices.layer, {
 
   it.effect('names this process, which runs, as the owner of the entries it records', () => {
     return Effect.gen(function* () {
-      const id = yield* ownProcessId();
+      const id = yield* ownProcessId;
       const running = yield* isRunning(id);
 
       assert.isAbove(id, 0);

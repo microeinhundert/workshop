@@ -8,6 +8,11 @@ import { ProcessSignalled } from '#src/shared/lib/process-failures.ts';
  */
 export interface ProcessRun {
   readonly exitCode: ChildProcessSpawner.ExitCode;
+  /**
+   * The id of the process, which is also the id of the process group it led (the spawner starts a command as the leader
+   * of its own group on every platform but Windows), so `kill -- -<pid>` signals the process with what it started.
+   */
+  readonly pid: ChildProcessSpawner.ProcessId;
   readonly stderr: string;
   readonly stdout: string;
 }
@@ -55,6 +60,7 @@ export const runProcess = Effect.fn('runProcess')(function* (command: ChildProce
 
   const run: ProcessRun = {
     exitCode: status.code,
+    pid: handle.pid,
     stderr,
     stdout,
   };
