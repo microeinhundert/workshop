@@ -106,25 +106,19 @@ const uploadsLayer = (attempts: Ref.Ref<readonly string[]>, refused: readonly st
 };
 
 /**
- * Runs a case with the in-memory uploads.
- */
-const withUploads = (attempts: Ref.Ref<readonly string[]>, refused: readonly string[]) => {
-  return Effect.provide(uploadsLayer(attempts, refused));
-};
-
-/**
  * Places the recordings of a manifest with the in-memory uploads and returns the placements with the uploads that
  * were attempted.
  */
 const place = Effect.fnUntraced(function* (manifest: Manifest, sources: VideoSources, refused: readonly string[] = []) {
   const attempts = yield* Ref.make<readonly string[]>([]);
-  const placements = yield* placeVideos(manifest, sources).pipe(withUploads(attempts, refused));
+  const uploads = yield* Layer.build(uploadsLayer(attempts, refused));
+  const placements = yield* placeVideos(manifest, sources).pipe(Effect.provideContext(uploads));
 
   return {
     attempts: yield* Ref.get(attempts),
     placements,
   };
-});
+}, Effect.scoped);
 
 /**
  * Ten megabytes (decimal), the largest recording a comment plays inline.

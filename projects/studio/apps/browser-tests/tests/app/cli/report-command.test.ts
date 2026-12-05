@@ -62,7 +62,11 @@ const resultsFolder = Effect.fnUntraced(function* () {
 /**
  * The services the `report` command posts through, on GitHub CLI.
  */
-const reportServices = Effect.provide(Layer.mergeAll(PullRequestComments.layerNoDeps, VideoUploads.layerNoDeps));
+const reportServices = Effect.fnUntraced(function* <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>) {
+  const services = yield* Layer.build(Layer.mergeAll(PullRequestComments.layerNoDeps, VideoUploads.layerNoDeps));
+
+  return yield* Effect.provideContext(effect, services);
+}, Effect.scoped);
 
 layer(NodeServices.layer)('Report command', (it) => {
   it.effect('renders the report to a local file without calling GitHub', () => {

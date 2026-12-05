@@ -25,6 +25,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'house/no-array-length-comparison': 'error',
   'house/no-as-const': 'error',
   'house/no-awaited-stream-cancel': 'error',
+  'house/no-bare-layer-provide': 'error',
   'house/no-byte-arithmetic': 'error',
   'house/no-catch-cause': 'error',
   'house/no-chained-type-assertions': 'error',

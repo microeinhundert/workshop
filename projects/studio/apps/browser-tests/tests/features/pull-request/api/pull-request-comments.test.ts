@@ -72,7 +72,11 @@ const commentsLayer = (bodies: readonly string[]) => {
  * Runs a case on a pull request that starts with the given comments.
  */
 const withComments = (existing: readonly string[]) => {
-  return Effect.provide(commentsLayer(existing));
+  return Effect.fnUntraced(function* <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>) {
+    const comments = yield* Layer.build(commentsLayer(existing));
+
+    return yield* Effect.provideContext(effect, comments);
+  }, Effect.scoped);
 };
 
 /**

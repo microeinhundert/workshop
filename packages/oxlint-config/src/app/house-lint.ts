@@ -59,10 +59,11 @@ export const HOUSE_LINT: OxlintConfig = {
     'effecttsgo/missing-concurrency-option': 'error',
     // Data-first/data-last overloads (`Function.dual`) are for pipeable library modules; application operations are called directly.
     'effecttsgo/missing-pipeable-signature': 'off',
-    // Contradicts the convention that every arrow function has a block body with an explicit return.
     // From the `antipattern` preset, which the strict preset leaves out: a layer is provided at an entry point, and below it
-    // code builds the layer with `Layer.build` (the playbook's "Composition root").
+    // code builds the layer with `Layer.build` (the playbook's "Composition root"). It reports only `x.pipe(Effect.provide(layer))`
+    // not handed to a run; `house/no-bare-layer-provide` reports the bare `Effect.provide(layer)` a helper returns or a constant holds.
     'effecttsgo/strict-effect-provide': 'error',
+    // Contradicts the convention that every arrow function has a block body with an explicit return.
     'effecttsgo/unnecessary-arrow-block': 'off',
     'effecttsgo/unstable-api-usage': 'off',
     'eslint/arrow-body-style': ['error', 'always'],

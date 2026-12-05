@@ -105,7 +105,6 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     files: ['tests/helpers/git-config-isolation.ts'],
     rules: {
       'effecttsgo/process-env': 'off',
-      'effecttsgo/strict-effect-provide': 'off',
       'eslint/no-restricted-properties': 'off',
       'house/no-mutation': 'off',
     },
