@@ -55,6 +55,11 @@ describe('launchedCommand', () => {
       {
         folder: Option.some('sub'),
         guesses: [],
+        line: 'uv run --directory=sub python3 x.py',
+      },
+      {
+        folder: Option.none(),
+        guesses: [],
         line: 'uv run --project=sub python3 x.py',
       },
       {
