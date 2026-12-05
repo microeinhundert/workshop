@@ -64,10 +64,51 @@ const scriptCode = Effect.fnUntraced(function* (run: InterpreterRun) {
 });
 
 /**
- * The code an interpreter run holds: its inline code, the script it runs when that file can be read, and, for one that
- * reads its code from its input, the whole command, which holds the heredoc or the command that feeds it.
+ * The whole command, when it writes the script the run executes: the script is unreadable or stale when the hook decides.
  */
-const interpreterCode = Effect.fnUntraced(function* (run: InterpreterRun, command: string) {
+const writtenScript = (run: InterpreterRun, command: string, found: ShellWrites): readonly RunCode[] => {
+  const file = Option.getOrElse(run.script, Function.constant(''));
+
+  const writesIt = Array.some(found.writes, ({ path }) => {
+    return path === file;
+  });
+
+  if (!writesIt) {
+    return [];
+  }
+
+  return [
+    {
+      code: command,
+      where: `the command that writes the script ${file}`,
+    },
+  ];
+};
+
+/**
+ * The text that reaches an interpreter that reads its code from its input: `ShellWrites.input`, or the whole command
+ * when the parser could not read it completely.
+ */
+const inputCode = (run: InterpreterRun, command: string, found: ShellWrites): readonly RunCode[] => {
+  if (!run.stdin) {
+    return [];
+  }
+
+  return [
+    {
+      code: Option.isSome(found.unparsed) ? command : found.input,
+      where: 'code it reads from its input',
+    },
+  ];
+};
+
+/**
+ * The code an interpreter run holds: its inline code, the script it runs when that file can be read, the whole command
+ * when it writes that script itself (the file is unreadable or stale when the hook decides), and, for one that reads
+ * its code from its input, the text that reaches it as input (`ShellWrites.input`; the whole command when the parser
+ * could not read it completely).
+ */
+const interpreterCode = Effect.fnUntraced(function* (run: InterpreterRun, command: string, found: ShellWrites) {
   const script = yield* scriptCode(run);
 
   const inline = Option.map(run.inline, (code): RunCode => {
@@ -77,23 +118,14 @@ const interpreterCode = Effect.fnUntraced(function* (run: InterpreterRun, comman
     };
   });
 
-  const input: readonly RunCode[] = run.stdin
-    ? [
-        {
-          code: command,
-          where: 'code it reads from its input',
-        },
-      ]
-    : [];
-
-  return [...Option.toArray(inline), ...Option.toArray(script), ...input];
+  return [...Option.toArray(inline), ...Option.toArray(script), ...writtenScript(run, command, found), ...inputCode(run, command, found)];
 });
 
 /**
  * The code an interpreter run holds, each with the interpreter.
  */
-const codeOf = (run: InterpreterRun, command: string) => {
-  return Effect.map(interpreterCode(run, command), (codes) => {
+const codeOf = (run: InterpreterRun, command: string, found: ShellWrites) => {
+  return Effect.map(interpreterCode(run, command, found), (codes) => {
     return Array.map(codes, (held) => {
       return {
         ...held,
@@ -129,7 +161,7 @@ export const interpreterMention = Effect.fnUntraced(function* (call: ToolCall, s
   const runs = yield* Effect.forEach(
     found.interpreters,
     (run) => {
-      return codeOf(run, command);
+      return codeOf(run, command, found);
     },
     {
       concurrency: 1,

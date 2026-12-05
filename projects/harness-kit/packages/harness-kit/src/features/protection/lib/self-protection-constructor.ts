@@ -61,7 +61,8 @@ const areaLoosenings = (central: SelfProtectionOptions, local: SelfProtectionOpt
  * session state, through the edit tools or Bash (redirections, `tee`, `sed -i`, `perl -pi`, `cp`, `mv`, `install`,
  * `rsync`, `ln`, `dd of=`, `rm`, `truncate`, `touch`, `chmod`, `chown`, `find -fprint`, also behind wrappers and in
  * `sh -c`), and a language interpreter run on inline code or a readable script that names a protected file (`python3 x.py`,
- * `node -e`, a heredoc into `python3`); reading stays free. A configuration
+ * `node -e`, a heredoc into `python3`), refused even when its code only reads, since the kit cannot see what it does; reading
+ * through `Read`, `cat` or `grep` stays free. A configuration
  * switches an area off with `<area>: false`; an extending configuration may not. Its rule is `self-protection-rule.ts`.
  */
 export const SELF_PROTECTION = builtInConstructor({
