@@ -39,6 +39,76 @@ layer(SESSION_STATE_LAYER)('self-protection over what feeds an interpreter that 
     });
   });
 
+  it.effect('runs the code of an interpreter whose option prints its version and goes on (`ruby -v`, `lua -v`), or is told to read its input after an information option', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG, SCRIPTS);
+      const list = yield* projectPolicies(project);
+      const body = "File.write('.claude/settings.json', '{}')";
+
+      const commands = [
+        `ruby -ve "${body}"`,
+        `ruby -v - <<'EOF'\n${body}\nEOF`,
+        'ruby -v /dev/stdin < held.py',
+        `ruby -v -- - <<'EOF'\n${body}\nEOF`,
+        `lua -v - <<'EOF'\n${body}\nEOF`,
+        `python3 -V - <<'EOF'\n${body}\nEOF`,
+        `python3 -h /dev/stdin <<'EOF'\n${body}\nEOF`,
+        `node --test - <<'EOF'\n${body}\nEOF`,
+        `node -v -- - <<'EOF'\n${body}\nEOF`,
+        'ruby -v < held.py',
+      ];
+
+      const found = yield* outcomes(list, project.root, commands);
+
+      assert.deepStrictEqual(found, Array.replicate('refuse', commands.length));
+    });
+  });
+
+  it.effect('reads no input for the version or help of ruby, lua, perl, php, python and node when no script is named', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG, SCRIPTS);
+      const list = yield* projectPolicies(project);
+      const commands = ['python3 --version; cat notes.md', 'node -v; cat notes.md', 'perl -v; cat notes.md', 'php -v; cat notes.md', 'ruby --version; cat notes.md', 'lua --version; cat notes.md', 'ruby -h; cat notes.md'];
+
+      const found = yield* outcomes(list, project.root, commands);
+
+      assert.deepStrictEqual(found, Array.replicate('allow', commands.length));
+    });
+  });
+
+  it.effect('counts the arguments of the reader as argv and a substitution only where it reaches a reader, so an interpreter reading a heredoc that names nothing protected is allowed', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG, SCRIPTS);
+      const list = yield* projectPolicies(project);
+      const body = "print('hello')";
+
+      const commands = [
+        `x=$(git rev-parse HEAD); python3 - "$x" <<'EOF'\n${body}\nEOF`,
+        `while read -r f; do python3 - "$f" <<'EOF'\n${body}\nEOF\ndone < files.txt`,
+        `for f in $(ls *.json); do echo $f; done; python3 - <<'EOF'\n${body}\nEOF`,
+        `f() { python3 - "$1" <<'EOF'\n${body}\nEOF\n}`,
+        `(cd sub && python3 - "$PWD" <<'EOF'\n${body}\nEOF\n)`,
+        `python3 - *.json <<'EOF'\n${body}\nEOF`,
+      ];
+
+      const found = yield* outcomes(list, project.root, commands);
+
+      assert.deepStrictEqual(found, Array.replicate('allow', commands.length));
+    });
+  });
+
+  it.effect('still asks about a file a substitution or a pipe feeds an interpreter that the line does not name literally', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG, SCRIPTS);
+      const list = yield* projectPolicies(project);
+
+      const commands = ['cat $(ls held*) | python3', 'F=$(cat held*); echo "$F" | python3', 'python3 < <(cat held*)', 'ls | cat $F | python3 - "$x"'];
+      const found = yield* outcomes(list, project.root, commands);
+
+      assert.deepStrictEqual(found, Array.replicate('ask', commands.length));
+    });
+  });
+
   it.effect('reads the whole input for an interpreter given a file descriptor, `--` and `-`, or a path of the input in another spelling as its script', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG, SCRIPTS);

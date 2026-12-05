@@ -233,11 +233,38 @@ export type NamedCode<Found> = Found & {
 };
 
 /**
+ * The first of the codes that the given reading finds something in, read one after the other (a reading may take its turns
+ * to give other fibers theirs), with the interpreter and where the code is; none when no code holds anything.
+ */
+const firstNamed = <Found extends object>(codes: readonly ProgramCode[], reading: (code: string) => Effect.Effect<Option.Option<Found>>): Effect.Effect<Option.Option<NamedCode<Found>>> => {
+  return Array.match(codes, {
+    onEmpty: Function.constant(Effect.succeedNone),
+    onNonEmpty: ([{ code, program, where }, ...rest]) => {
+      return Effect.flatMap(
+        reading(code),
+        Option.match({
+          onNone: () => {
+            return firstNamed(rest, reading);
+          },
+          onSome: (held) => {
+            return Effect.succeedSome<NamedCode<Found>>({
+              ...held,
+              program,
+              where,
+            });
+          },
+        }),
+      );
+    },
+  });
+};
+
+/**
  * The first language interpreter a Bash command runs on code the given reading finds something in (`interpreterCode`),
  * the reading given the code and the project's folder; none when no code it runs holds anything, or a script cannot be
  * read.
  */
-export const interpreterNaming = Effect.fnUntraced(function* <Found extends object>(call: ToolCall, found: ShellWrites, reading: (code: string, project: string) => Option.Option<Found>) {
+export const interpreterNaming = Effect.fnUntraced(function* <Found extends object>(call: ToolCall, found: ShellWrites, reading: (code: string, project: string) => Effect.Effect<Option.Option<Found>>) {
   const project = yield* projectFolder(call);
   const command = Option.getOrElse(call.toolInput.command, Function.constant(''));
 
@@ -251,14 +278,8 @@ export const interpreterNaming = Effect.fnUntraced(function* <Found extends obje
     },
   );
 
-  return Array.findFirst(Array.flatten(runs), ({ code, program, where }: ProgramCode) => {
-    return Option.map(reading(code, project), (held): NamedCode<Found> => {
-      return {
-        ...held,
-        program,
-        where,
-      };
-    });
+  return yield* firstNamed(Array.flatten(runs), (code) => {
+    return reading(code, project);
   });
 });
 
@@ -268,12 +289,14 @@ export const interpreterNaming = Effect.fnUntraced(function* <Found extends obje
  */
 export const interpreterMention = (call: ToolCall, scope: GuardedPlaces, found: ShellWrites) => {
   return interpreterNaming(call, found, (code, project) => {
-    return codeMention(
-      {
-        ...scope,
-        project,
-      },
-      code,
+    return Effect.succeed(
+      codeMention(
+        {
+          ...scope,
+          project,
+        },
+        code,
+      ),
     );
   });
 };

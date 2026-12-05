@@ -45,10 +45,12 @@ const holds = (outer: Span, inners: readonly Span[]) => {
 };
 
 /**
- * Where commands may feed an interpreter that reads its code from its input: the `regions` of the text they lie in, and the
- * spans of the `pipelines` that hold one.
+ * Where commands may feed an interpreter that reads its code from its input: the `regions` of the text they lie in, the
+ * spans of the `pipelines` that hold one, and the substitutions of a `for` loop's items (`listed`), whose output the loop
+ * body takes apart and which reach an interpreter only through the files they name.
  */
 export interface FeedingPlaces {
+  readonly listed: readonly Span[];
   readonly pipelines: readonly Span[];
   readonly regions: readonly Span[];
 }
@@ -67,14 +69,32 @@ const functionSpans = (commands: readonly Command[]) => {
 };
 
 /**
- * The spans of the scripts of the substitutions of a line's commands (`$(…)`, a backtick, `<(…)`).
+ * Whether a command is a `for` loop.
  */
-const substitutionSpans = (commands: readonly Command[]) => {
-  return Array.flatMap(commands, (command) => {
+const isLoop = (command: Command) => {
+  return Predicate.isTagged(command, 'For');
+};
+
+/**
+ * The spans of the scripts of the substitutions in the words of the given commands.
+ */
+const spansOf = (held: readonly Command[]) => {
+  return Array.flatMap(held, (command) => {
     return Array.map(Array.flatMap(commandWords(command), wordScripts), ({ span }) => {
       return span;
     });
   });
+};
+
+/**
+ * The spans of the scripts of the substitutions of a line's commands (`$(…)`, a backtick, `<(…)`), those of the items of
+ * a `for` loop (`for f in $(ls *.json)`) apart from the others.
+ */
+const substitutionSpans = (commands: readonly Command[]) => {
+  return {
+    listed: spansOf(Array.filter(commands, isLoop)),
+    others: spansOf(Array.filter(commands, Predicate.not(isLoop))),
+  };
 };
 
 /**
@@ -117,8 +137,10 @@ const stageSpans = ({ commands: stages, span: pipeline }: Pipeline, readers: rea
 export const feedingPlaces = (script: Script, readers: readonly Span[]): FeedingPlaces => {
   const commands = lineCommands([script]);
   const pipelines = allPipelines(script);
+  const substitutions = substitutionSpans(commands);
 
   return {
+    listed: substitutions.listed,
     pipelines: Array.filterMap(pipelines, ({ span }) => {
       if (!holds(span, readers)) {
         return Result.failVoid;
@@ -128,7 +150,7 @@ export const feedingPlaces = (script: Script, readers: readonly Span[]): Feeding
     }),
     regions: [
       ...functionSpans(commands),
-      ...substitutionSpans(commands),
+      ...substitutions.others,
       ...Array.flatMap(pipelines, (pipeline) => {
         return stageSpans(pipeline, readers);
       }),
@@ -147,14 +169,29 @@ const isDerived = ({ wrappers }: Invocation) => {
 };
 
 /**
+ * Whether a command of the walk may feed an interpreter an argument the guards cannot name (`mayFeed`, but a command in the
+ * items of a `for` loop is left out: the loop takes its output apart).
+ */
+export const mayFeedUnnamed = ({ pipelines, regions }: FeedingPlaces, invocation: Invocation) => {
+  return Boolean.some([
+    isDerived(invocation),
+    withinAny(invocation.segment, regions),
+    Array.some(pipelines, (pipeline) => {
+      return sameSpan(invocation.segment, pipeline);
+    }),
+  ]);
+};
+
+/**
  * Whether a command of the walk may feed an interpreter that reads its code from its input: it is derived from text, it
  * lies in a place that may (`feedingPlaces`), or it is a stage of a pipeline that holds such an interpreter, which the
  * walk gives the segment of the whole pipeline when the stage is a simple command beside a compound one.
  */
-export const mayFeed = ({ pipelines, regions }: FeedingPlaces, invocation: Invocation) => {
+export const mayFeed = ({ listed, pipelines, regions }: FeedingPlaces, invocation: Invocation) => {
   return Boolean.some([
     isDerived(invocation),
     withinAny(invocation.segment, regions),
+    withinAny(invocation.segment, listed),
     Array.some(pipelines, (pipeline) => {
       return sameSpan(invocation.segment, pipeline);
     }),

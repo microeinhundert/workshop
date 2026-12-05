@@ -3,9 +3,9 @@ import { Array, Function, Match, Option, Predicate, Result } from 'effect';
 import type { ChildProcess } from 'effect/process';
 
 import { expanded } from '#src/features/protection/model/expanded-text.ts';
-import { feedingPlaces, lineCommands, mayFeed } from '#src/features/protection/model/feeding-places.ts';
+import { feedingPlaces, lineCommands, mayFeed, mayFeedUnnamed } from '#src/features/protection/model/feeding-places.ts';
 import { isInputFile } from '#src/features/protection/model/interpreter-runs.ts';
-import { echoedText, type InterpreterInput, invocationInput, operandFiles, readerSegments, unresolvedFile, unresolvedOperands, walkedReaders } from '#src/features/protection/model/piped-input.ts';
+import { echoedText, type InterpreterInput, invocationInput, isReaderStage, operandFiles, readerSegments, unresolvedFile, unresolvedOperands, walkedReaders } from '#src/features/protection/model/piped-input.ts';
 import { firstProgram, type Reader, topLevelReaders } from '#src/features/protection/model/top-level-readers.ts';
 import { resolvePath } from '#src/features/protection/model/write-resolution.ts';
 import { standardCommands } from '#src/shared/model/command-words.ts';
@@ -109,13 +109,13 @@ const redirectedInput = (commands: readonly Command[], walk: CommandLineWalk, lo
 /**
  * What the given commands hand an interpreter as the files they name (`cat x.py`, `head -100 x.py`).
  */
-const operandInput = (stages: readonly ChildProcess.StandardCommand[], location: Location): InterpreterInput => {
+const operandInput = (stages: readonly ChildProcess.StandardCommand[], unnamed: readonly ChildProcess.StandardCommand[], location: Location): InterpreterInput => {
   return {
     files: Array.flatMap(stages, (stage) => {
       return operandFiles(stage, location);
     }),
     text: [],
-    unresolved: Array.flatMap(stages, (stage) => {
+    unresolved: Array.flatMap(unnamed, (stage) => {
       return unresolvedOperands(stage, location);
     }),
   };
@@ -127,6 +127,16 @@ const operandInput = (stages: readonly ChildProcess.StandardCommand[], location:
 const stagesOf = (invocations: readonly Invocation[]) => {
   return Array.flatMap(invocations, ({ command }) => {
     return standardCommands(command);
+  });
+};
+
+/**
+ * The stages that may feed an interpreter: those that are no reader themselves, since an interpreter that reads its code from
+ * its input takes its own arguments as argv, which no one feeds to anything.
+ */
+const feedingStages = (invocations: readonly Invocation[], location: Location) => {
+  return Array.filter(stagesOf(invocations), (stage) => {
+    return !isReaderStage(stage, location);
   });
 };
 
@@ -178,7 +188,16 @@ const wholeLineInput = ({ location, script, scripts, walk }: Line): InterpreterI
 
   return mergedInput([
     redirectedInput(lineCommands(scripts), walk, location),
-    operandInput(stagesOf(feeding), location),
+    operandInput(
+      feedingStages(feeding, location),
+      feedingStages(
+        Array.filter(feeding, (invocation) => {
+          return mayFeedUnnamed(where, invocation);
+        }),
+        location,
+      ),
+      location,
+    ),
     {
       files: [],
       text: Array.flatMap(stagesOf(walk.invocations), echoedText),

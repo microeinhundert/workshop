@@ -56,6 +56,7 @@ const isInputOperand = (arg: string) => {
 interface ReadArguments {
   readonly code: boolean;
   readonly info: boolean;
+  readonly input: boolean;
   readonly module: boolean;
   readonly operand: Option.Option<string>;
   readonly unknown: boolean;
@@ -104,8 +105,18 @@ const longStep = (table: OptionTable, arg: string): OptionStep => {
 };
 
 /**
- * What a short option or a cluster (`-c`, `-pe`, `-Xutf8`) does: its first letter the table knows decides, and its value
- * is the next argument unless letters follow it in the cluster.
+ * Whether the table knows a letter of a short option.
+ */
+const isKnownLetter = (table: OptionTable, letter: string) => {
+  return Array.some([table.code, table.info, table.value, table.module, table.attached], (letterSet) => {
+    return Array.contains(letterSet, letter);
+  });
+};
+
+/**
+ * What a short option or a cluster (`-c`, `-pe`, `-Xutf8`, `-ve`) does: its first letter the table knows that is no
+ * information option decides (an information letter does not end the reading of the cluster, so `-ve` still gives code),
+ * and its value is the next argument unless letters follow it in the cluster.
  */
 const shortStep = (table: OptionTable, arg: string): OptionStep => {
   const letters = pipe(arg, String.slice(1), String.split(''));
@@ -113,8 +124,11 @@ const shortStep = (table: OptionTable, arg: string): OptionStep => {
   return pipe(
     letters,
     Array.findFirstWithIndex((letter) => {
-      return Array.some([table.code, table.info, table.value, table.module, table.attached], (letterSet) => {
-        return Array.contains(letterSet, letter);
+      return isKnownLetter(table, letter) && !Array.contains(table.info, letter);
+    }),
+    Option.orElse(() => {
+      return Array.findFirstWithIndex(letters, (letter) => {
+        return isKnownLetter(table, letter);
       });
     }),
     Option.match({
@@ -122,7 +136,9 @@ const shortStep = (table: OptionTable, arg: string): OptionStep => {
       onSome: ([letter, index]) => {
         return {
           code: Array.contains(table.code, letter),
-          info: Array.contains(table.info, letter),
+          info: Array.some(letters, (other) => {
+            return Array.contains(table.info, other);
+          }),
           module: Array.contains(table.module, letter),
           takesNext: index === letters.length - 1 && !Array.contains(table.attached, letter) && !Array.contains(table.info, letter),
           unknown: false,
@@ -135,10 +151,11 @@ const shortStep = (table: OptionTable, arg: string): OptionStep => {
 /**
  * Arguments that end at the given script operand, or at none.
  */
-const endingAt = (operand: Option.Option<string>): ReadArguments => {
+const endingAt = (operand: Option.Option<string>, input = false): ReadArguments => {
   return {
     code: false,
     info: false,
+    input,
     module: false,
     operand,
     unknown: false,
@@ -177,10 +194,12 @@ const readArguments = (table: OptionTable, args: readonly string[]): ReadArgumen
 
   return Match.value(arg).pipe(
     Match.when('--', () => {
-      return endingAt(Array.head(rest).pipe(Option.filter(Predicate.not(isInputOperand))));
+      const next = Array.head(rest);
+
+      return endingAt(Option.filter(next, Predicate.not(isInputOperand)), Option.exists(next, isInputOperand));
     }),
     Match.when(isInputOperand, () => {
-      return endingAt(Option.none());
+      return endingAt(Option.none(), true);
     }),
     Match.when(
       (text) => {
@@ -267,10 +286,19 @@ const scriptCandidates = (name: string, read: ReadArguments, args: readonly stri
 };
 
 /**
- * Whether an interpreter reads its code from its input: it has no script operand, or the options before the operand are
- * ones the table does not know.
+ * Whether an interpreter reads its code from its input: it is told to (`-`, a file that is its input, `-- -`), or it has no
+ * script operand and no option that only prints information (`--version`, `node --test`), or the options before the
+ * operand are ones the table does not know.
  */
 const readsOwnInput = (read: ReadArguments) => {
+  if (read.input) {
+    return true;
+  }
+
+  if (read.info) {
+    return false;
+  }
+
   return Option.isNone(read.operand) || read.unknown;
 };
 
@@ -302,6 +330,6 @@ export const interpreterRun = (program: string, args: readonly string[], folder:
       : Array.map(scriptCandidates(name, read, args), (file) => {
           return resolvePath(folder, file);
         }),
-    stdin: !Boolean.some([code, read.module, read.info]) && readsOwnInput(read),
+    stdin: !Boolean.some([code, read.module]) && readsOwnInput(read),
   });
 };

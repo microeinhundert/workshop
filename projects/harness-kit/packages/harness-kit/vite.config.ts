@@ -116,6 +116,30 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
+    // The scan of the code an interpreter runs for a protected path reads up to megabytes of text a character at a time
+    // under a Policy's timeout: a state machine over typed buffers it fills in place, with loops, one code unit at a
+    // time, that no function of `Array` can match in cost (measured: the immutable form read 0.35 µs per character and
+    // glob element, 4 MiB took seconds). Only this file holds the buffers, and its steps stay short so that the fiber that
+    // runs them gives way between steps (`code-matcher.ts`).
+    files: ['src/features/paths/model/code-scan.ts'],
+    rules: {
+      'effecttsgo/prefer-effect-array': 'off',
+      'effecttsgo/prefer-effect-string': 'off',
+      'eslint/complexity': 'off',
+      'eslint/max-depth': 'off',
+      'eslint/max-lines-per-function': 'off',
+      'eslint/max-params': 'off',
+      'eslint/max-statements': 'off',
+      'eslint/no-param-reassign': 'off',
+      'eslint/no-restricted-properties': 'off',
+      'house/no-loops': 'off',
+      'house/no-mutation': 'off',
+      'house/readonly-types': 'off',
+      'unicorn/no-unreadable-array-destructuring': 'off',
+      'unicorn/prefer-code-point': 'off',
+    },
+  },
+  {
     // The command line ends its process once it has answered, also with 0, which Effect's `runMain` leaves to the event
     // loop: a configuration module that keeps a timer would otherwise hold the hook. Only Node's `process` ends a process,
     // and importing `node:process` would read standard input when the module loads.

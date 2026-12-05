@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, pipe, type Predicate, Result, String } from 'effect';
+import { Array, Effect, Function, Match, Option, pipe, type Predicate, Result, String } from 'effect';
 
 import { FOLDERS, literalElements, RUN, testElement } from '#src/features/paths/model/code-elements.ts';
 import { findMatch } from '#src/features/paths/model/code-matcher.ts';
@@ -216,16 +216,28 @@ export const codeMentions = (globs: readonly string[]): readonly CodeMention[] =
 };
 
 /**
- * The first reading that finds a protected path in code, with the text of the code that matched.
+ * The first reading that finds a protected path in code, with the text of the code that matched, read in steps that give a
+ * timeout its turn (`findMatch`).
  */
-export const codeMatch = (mentions: readonly CodeMention[], code: string): Option.Option<CodeMatch> => {
-  return Array.findFirst(mentions, ({ exact, glob, program }) => {
-    return Option.map(findMatch(program, code), (mention): CodeMatch => {
-      return {
-        exact,
-        glob,
-        mention,
-      };
-    });
+export const codeMatch = (mentions: readonly CodeMention[], code: string): Effect.Effect<Option.Option<CodeMatch>> => {
+  return Array.match(mentions, {
+    onEmpty: Function.constant(Effect.succeedNone),
+    onNonEmpty: ([{ exact, glob, program }, ...rest]) => {
+      return Effect.flatMap(
+        findMatch(program, code),
+        Option.match({
+          onNone: () => {
+            return codeMatch(rest, code);
+          },
+          onSome: (mention) => {
+            return Effect.succeedSome<CodeMatch>({
+              exact,
+              glob,
+              mention,
+            });
+          },
+        }),
+      );
+    },
   });
 };
