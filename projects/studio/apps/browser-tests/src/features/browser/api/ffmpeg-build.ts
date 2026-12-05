@@ -1,6 +1,7 @@
 import { Array, Boolean, Config, Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
+import { LINK_FOLDER_PREFIX, removeStale } from '#src/features/browser/api/stale-links.ts';
 import { browserLinks, ffmpegExecutableNames, ffmpegInstallLocation, ffmpegMissingMessage, isFfmpegFolder } from '#src/features/browser/model/ffmpeg-install.ts';
 import { BROWSERS_FOLDER_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
 import { checkSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
@@ -113,7 +114,7 @@ const replaceLink = Effect.fnUntraced(function* (target: string, link: string) {
 
   const scratch = yield* fileSystem.makeTempDirectoryScoped({
     directory: path.dirname(link),
-    prefix: '.link-',
+    prefix: LINK_FOLDER_PREFIX,
   });
 
   const staged = path.join(scratch, path.basename(link));
@@ -211,7 +212,8 @@ const checkDistinctFolder = Effect.fnUntraced(function* (real: string, folder: s
 });
 
 /**
- * Synthesizes the browsers folder from the real one, so the build wanted is there.
+ * Synthesizes the browsers folder from the real one, so the build wanted is there, and removes the links and `.link-*`
+ * folders a build left that no entry stands for any more ({@link removeStale}).
  */
 const synthesizeBrowsers = Effect.fnUntraced(function* ({ executables, folder, real, wanted }: SynthesisOptions) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -227,8 +229,10 @@ const synthesizeBrowsers = Effect.fnUntraced(function* ({ executables, folder, r
 
   const usable = yield* usableBuilds(real, entries, executables);
 
+  const links = browserLinks(entries, wanted, usable);
+
   yield* Effect.forEach(
-    browserLinks(entries, wanted, usable),
+    links,
     ({ name, target }) => {
       return ensureLink(path.join(real, target), path.join(folder, name));
     },
@@ -236,6 +240,13 @@ const synthesizeBrowsers = Effect.fnUntraced(function* ({ executables, folder, r
       concurrency: 1,
       discard: true,
     },
+  );
+
+  yield* removeStale(
+    folder,
+    Array.map(links, ({ name }) => {
+      return name;
+    }),
   );
 });
 

@@ -118,23 +118,35 @@ const configurationOf = (placement: BrowsersPlacement, real: string, browsers: s
 };
 
 /**
- * A fake `playwright` whose ffmpeg install location is `location`, and a temporary folder, removed with the scope, that
- * holds a build when the behaviour is `installed`: `provide` runs an effect, and the services it builds, with the fake in place of
- * Playwright, `location` is where the build is, or would be, and `browsers` the temporary folder the synthesized
- * browsers folder is built in unless the placement says otherwise.
+ * Writes the fake `playwright` script into a temporary folder of its own and returns its path.
  */
-export const fakePlaywright = Effect.fnUntraced(function* (behaviour: PlaywrightBehaviour, placement: BrowsersPlacement = 'temporary') {
+const writeScript = Effect.fnUntraced(function* (location: string, behaviour: PlaywrightBehaviour) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const folder = yield* temporaryDirectory();
-  const location = path.join(folder, 'ffmpeg-1013');
-  const playwright = path.join(folder, 'playwright');
-  const browsers = yield* temporaryDirectory();
+  const scripts = yield* temporaryDirectory();
+  const playwright = path.join(scripts, 'playwright');
 
   yield* fileSystem.writeFileString(playwright, fakeScript(location, behaviour), {
     mode: 0o755,
   });
+
+  return playwright;
+});
+
+/**
+ * A fake `playwright` whose ffmpeg install location is `location`, and a temporary folder, removed with the scope, that
+ * stands for the real browsers folder and holds a build when the behaviour is `installed` (the fake script itself lies in a
+ * temporary folder of its own, so no listing of the real folder carries it): `provide` runs an effect, and the services it builds, with the fake in place of
+ * Playwright, `location` is where the build is, or would be, and `browsers` the temporary folder the synthesized
+ * browsers folder is built in unless the placement says otherwise.
+ */
+export const fakePlaywright = Effect.fnUntraced(function* (behaviour: PlaywrightBehaviour, placement: BrowsersPlacement = 'temporary') {
+  const path = yield* Path.Path;
+  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const folder = yield* temporaryDirectory();
+  const location = path.join(folder, 'ffmpeg-1013');
+  const playwright = yield* writeScript(location, behaviour);
+  const browsers = yield* temporaryDirectory();
 
   yield* stockInstallFolder(location, behaviour);
 
