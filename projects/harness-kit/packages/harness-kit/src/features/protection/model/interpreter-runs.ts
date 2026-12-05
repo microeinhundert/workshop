@@ -3,6 +3,7 @@ import { Array, Boolean, Function, Match, Option, pipe, Predicate, String } from
 
 import { optionsOf, type OptionTable } from '#src/features/protection/model/interpreter-options.ts';
 import { launchedProgram } from '#src/features/protection/model/launched-program.ts';
+import { mergedRun } from '#src/features/protection/model/merged-run.ts';
 import { resolvePath } from '#src/features/protection/model/write-resolution.ts';
 import { launchedAs } from '#src/shared/model/package-launchers.ts';
 
@@ -368,8 +369,8 @@ const interpreterOf = (name: string, args: readonly string[], folder: string): O
 /**
  * What the given command of a line runs, if it is a language interpreter: its code as the line holds it, from the
  * folder it runs in. Behind a package launcher, the command it runs (`uv run edit.py` runs a file ending in `.py` as
- * Python), from the folder its `--directory` or `--project` option names; when an option the launcher table does not know
- * comes first, the first of the commands it may run that is an interpreter.
+ * Python), from the folder its `--directory` option names; when an option the launcher table does not know comes first, all of the
+ * commands it may run that are interpreters, merged (`mergedRun`).
  */
 export const interpreterRun = (program: string, args: readonly string[], folder: string): Option.Option<InterpreterRun> => {
   const name = programName(program);
@@ -383,12 +384,14 @@ export const interpreterRun = (program: string, args: readonly string[], folder:
       },
     });
 
-    return Option.firstSomeOf(
-      Array.map([launched.value.command, ...launched.value.guesses], (words) => {
-        const [launcherProgram, launcherArgs] = launchedProgram(words);
+    return mergedRun(
+      Array.getSomes(
+        Array.map([launched.value.command, ...launched.value.guesses], (words) => {
+          const [launcherProgram, launcherArgs] = launchedProgram(words);
 
-        return interpreterRun(launcherProgram, launcherArgs, from);
-      }),
+          return interpreterRun(launcherProgram, launcherArgs, from);
+        }),
+      ),
     );
   }
 

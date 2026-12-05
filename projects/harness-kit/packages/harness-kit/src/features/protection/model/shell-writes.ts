@@ -8,6 +8,7 @@ import { expanded } from '#src/features/protection/model/expanded-text.ts';
 import { isSupplied } from '#src/features/protection/model/fed-runs.ts';
 import { interpreterInputs } from '#src/features/protection/model/input-files.ts';
 import { fedRun, type InterpreterRun, interpreterRun } from '#src/features/protection/model/interpreter-runs.ts';
+import { launcherFolderProblems } from '#src/features/protection/model/launcher-folders.ts';
 import { lineResolution, type WalkedLine } from '#src/features/protection/model/line-resolution.ts';
 import type { InterpreterInput } from '#src/features/protection/model/piped-input.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
@@ -282,7 +283,7 @@ export const shellWrites = (command: string, location: Location): ShellWrites =>
     unparsed: Option.map(Option.liftPredicate(result, Predicate.isTagged('Partial')), () => {
       return liveText(result);
     }),
-    unresolved: [...resolution.unresolved, ...fed.all.unresolved, ...suppliedScriptProblems(walk.invocations, location)],
+    unresolved: [...resolution.unresolved, ...fed.all.unresolved, ...suppliedScriptProblems(walk.invocations, location), ...launcherFolderProblems(walk.invocations, location)],
     writes: [...redirectionWrites(redirections, location), ...lineCommandWrites(walk.invocations, location)],
   };
 };

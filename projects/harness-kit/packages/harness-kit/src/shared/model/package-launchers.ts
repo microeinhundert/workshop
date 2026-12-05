@@ -46,9 +46,10 @@ const FLAG_OPTIONS: readonly string[] = [
 ];
 
 /**
- * The launcher options that change the folder the command runs in or resolves its files from.
+ * The launcher options that change the folder the command runs in or resolves its files from (`uv run --project` only
+ * picks the project and leaves the folder).
  */
-const FOLDER_OPTIONS: readonly string[] = ['--directory', '--project'];
+export const FOLDER_OPTIONS: readonly string[] = ['--directory'];
 
 /**
  * A command as its words, the program first.
@@ -163,7 +164,7 @@ const guessesFrom = (words: readonly string[]): readonly Words[] => {
 /**
  * What a package launcher (`npx`, `npm exec`, `pnpm exec`, `pnpm dlx`, `bunx`, `bun x`, `uv run`, `uvx`, `pipx run`,
  * `yarn exec`) runs: its command as its words, the program first (`prettier --write a.ts` for `pnpm exec prettier
- * --write a.ts` or `npx -y prettier --write a.ts`), the folder its `--directory` or `--project` option names, and the
+ * --write a.ts` or `npx -y prettier --write a.ts`), the folder its `--directory` option names, and the
  * other commands it may run when an option the table does not know comes first; none for words that start with no
  * launcher or name no program after it.
  */

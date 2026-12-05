@@ -72,12 +72,12 @@ layer(SESSION_STATE_LAYER)('self-protection over programs that supply or launch 
       title: 'a script the launcher runs that names no protected file',
     },
     {
-      commands: ['uv run --directory sub python3 inner.py', 'uv run --project sub python3 inner.py', 'uv run --directory=sub python3 inner.py'],
+      commands: ['uv run --directory sub python3 inner.py', 'uv run --directory=sub python3 inner.py'],
       outcome: 'refuse',
       title: 'a script resolved from the folder the launcher changes to',
     },
     {
-      commands: ['uv run --directory sub python3 edit.py'],
+      commands: ['uv run --directory sub python3 edit.py', 'uv run --directory sub --directory . python3 inner.py'],
       outcome: 'allow',
       title: 'a script that is not in the folder the launcher changes to',
     },
@@ -87,7 +87,22 @@ layer(SESSION_STATE_LAYER)('self-protection over programs that supply or launch 
       title: 'an interpreter behind an option the launcher table does not know',
     },
     {
-      commands: ['uv run --cache-dir d python3 clean.py'],
+      commands: ['uv run --project sub python3 edit.py', 'uv run --directory sub --directory . python3 edit.py'],
+      outcome: 'refuse',
+      title: 'a script the launcher runs from its own folder, since --project does not change the folder',
+    },
+    {
+      commands: ['uv run --cache-dir clean.py python3 edit.py', `uv run --cache-dir node python3 -c "${BODY}"`],
+      outcome: 'refuse',
+      title: 'a later command an unknown launcher option leaves possible beside one that reads as an interpreter',
+    },
+    {
+      commands: ['uv run --directory "$D" python3 inner.py', 'uv run --directory "$D" python3 edit.py'],
+      outcome: 'ask',
+      title: 'a launcher folder that is not a literal',
+    },
+    {
+      commands: ['uv run --cache-dir d python3 clean.py', "uv run --cache-dir d python3 -c 'print(1)'"],
       outcome: 'allow',
       title: 'an interpreter behind an unknown option that runs no protected file',
     },
