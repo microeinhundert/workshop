@@ -156,8 +156,6 @@ export const callWrites = Effect.fnUntraced(function* (call: ToolUse) {
     const writes: ShellWrites = {
       copies: [],
       hidden: Option.none<string>(),
-      interpreterInput: '',
-      interpreterInputFiles: [],
       interpreters: [],
       patterns: [],
       resolved: [],

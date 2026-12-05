@@ -1,213 +1,19 @@
-import { type AnyRedirection, type Command, type CommandLineWalk, commandWords, type Invocation, type Location, type Script, wordScripts, wordText } from '@microeinhundert/harness-kit-shell-syntax';
-import { Array, Function, Match, Option, Predicate, Result } from 'effect';
-import type { ChildProcess } from 'effect/process';
+import { type Command, type CommandLineWalk, commandWords, type Location, type Script, wordScripts, wordText } from '@microeinhundert/harness-kit-shell-syntax';
+import { Array, Predicate } from 'effect';
 
-import { expanded } from '#src/features/protection/model/expanded-text.ts';
-import { feedingPlaces, lineCommands, mayFeed, mayFeedUnnamed } from '#src/features/protection/model/feeding-places.ts';
+import { lineCommands } from '#src/features/protection/model/feeding-places.ts';
 import { isInputFile } from '#src/features/protection/model/interpreter-runs.ts';
-import { echoedText, type InterpreterInput, invocationInput, isReaderStage, operandFiles, readerSegments, unresolvedFile, unresolvedOperands, walkedReaders } from '#src/features/protection/model/piped-input.ts';
+import type { InterpreterInput } from '#src/features/protection/model/piped-input.ts';
+import { invocationInput, mergedInput, readerInputs, walkedReaders } from '#src/features/protection/model/reader-inputs.ts';
+import { redirectedInput } from '#src/features/protection/model/redirected-input.ts';
 import { firstProgram, type Reader, topLevelReaders } from '#src/features/protection/model/top-level-readers.ts';
-import { resolvePath } from '#src/features/protection/model/write-resolution.ts';
-import { standardCommands } from '#src/shared/model/command-words.ts';
+import { wholeLineInput } from '#src/features/protection/model/whole-line-input.ts';
 
 /**
  * The programs whose output the precise input follows into an interpreter: they print their arguments or the files they
  * are given, nothing else.
  */
 const FEEDERS = ['echo', 'printf', 'cat'];
-
-/**
- * The text a redirection hands its command as input: a heredoc's body, a here-string's word; none for a file.
- */
-const redirectedText = (redirection: AnyRedirection): readonly string[] => {
-  return Match.valueTags(redirection, {
-    Heredoc: ({ body }) => {
-      return Option.toArray(body);
-    },
-    HereString: ({ word }) => {
-      return [wordText(word)];
-    },
-    Redirection: Function.constant([]),
-  });
-};
-
-/**
- * The redirections a command carries itself; none for a function definition, whose redirections apply to its calls.
- */
-const redirectionsOf = (command: Command) => {
-  if (Predicate.isTagged(command, 'FunctionDefinition')) {
-    return [];
-  }
-
-  return command.redirections;
-};
-
-/**
- * The text the heredocs and here-strings of a command give it.
- */
-const commandRedirectedText = (command: Command) => {
-  return Array.flatMap(redirectionsOf(command), redirectedText);
-};
-
-/**
- * The `<` redirections of a command as the walk found them (by identity).
- */
-const inputTargets = (command: Command, walk: CommandLineWalk) => {
-  return Array.filterMap(redirectionsOf(command), (redirection) => {
-    if (!Predicate.isTagged(redirection, 'Redirection') || !Array.contains(['<', '<>'], redirection.operator)) {
-      return Result.failVoid;
-    }
-
-    return Option.match(
-      Array.findFirst(walk.redirections, (found) => {
-        return found.redirection === redirection;
-      }),
-      {
-        onNone: Function.constant(Result.failVoid),
-        onSome: Result.succeed,
-      },
-    );
-  });
-};
-
-/**
- * The files the `<` redirections of a command open, each as the walk resolved it from the folder its command runs in.
- */
-const inputRedirections = (command: Command, walk: CommandLineWalk, location: Location) => {
-  return Array.map(inputTargets(command, walk), ({ folder, path, target }) => {
-    return Option.getOrElse(path, () => {
-      return resolvePath(Option.getOrElse(folder, Function.constant(location.cwd)), expanded(location, target));
-    });
-  });
-};
-
-/**
- * The files the `<` redirections of a command open that the guards cannot name, since their target is a variable the
- * walk does not know or a pattern (`< held*`).
- */
-const unresolvedRedirections = (command: Command, walk: CommandLineWalk) => {
-  return Array.flatMap(inputTargets(command, walk), ({ target }) => {
-    return unresolvedFile(target);
-  });
-};
-
-/**
- * What the heredocs, here-strings and `<` redirections of the given commands hand an interpreter.
- */
-const redirectedInput = (commands: readonly Command[], walk: CommandLineWalk, location: Location): InterpreterInput => {
-  return {
-    files: Array.flatMap(commands, (command) => {
-      return inputRedirections(command, walk, location);
-    }),
-    text: Array.flatMap(commands, commandRedirectedText),
-    unresolved: Array.flatMap(commands, (command) => {
-      return unresolvedRedirections(command, walk);
-    }),
-  };
-};
-
-/**
- * What the given commands hand an interpreter as the files they name (`cat x.py`, `head -100 x.py`).
- */
-const operandInput = (stages: readonly ChildProcess.StandardCommand[], unnamed: readonly ChildProcess.StandardCommand[], location: Location): InterpreterInput => {
-  return {
-    files: Array.flatMap(stages, (stage) => {
-      return operandFiles(stage, location);
-    }),
-    text: [],
-    unresolved: Array.flatMap(unnamed, (stage) => {
-      return unresolvedOperands(stage, location);
-    }),
-  };
-};
-
-/**
- * The commands of the invocations of a walk, a pipe's commands one by one.
- */
-const stagesOf = (invocations: readonly Invocation[]) => {
-  return Array.flatMap(invocations, ({ command }) => {
-    return standardCommands(command);
-  });
-};
-
-/**
- * The stages that may feed an interpreter: those that are no reader themselves, since an interpreter that reads its code from
- * its input takes its own arguments as argv, which no one feeds to anything.
- */
-const feedingStages = (invocations: readonly Invocation[], location: Location) => {
-  return Array.filter(stagesOf(invocations), (stage) => {
-    return !isReaderStage(stage, location);
-  });
-};
-
-/**
- * The inputs put together.
- */
-const mergedInput = (inputs: readonly InterpreterInput[]): InterpreterInput => {
-  return {
-    files: Array.dedupe(
-      Array.flatMap(inputs, ({ files }) => {
-        return files;
-      }),
-    ),
-    text: Array.flatMap(inputs, ({ text }) => {
-      return text;
-    }),
-    unresolved: Array.dedupe(
-      Array.flatMap(inputs, ({ unresolved }) => {
-        return unresolved;
-      }),
-    ),
-  };
-};
-
-/**
- * A command line as the guards read it: its top-level script, that and the scripts the walk derived from text, the walk and
- * where the line starts.
- */
-interface Line {
-  readonly location: Location;
-  readonly script: Script;
-  readonly scripts: readonly Script[];
-  readonly walk: CommandLineWalk;
-}
-
-/**
- * Everything the line could feed an interpreter: the text of every heredoc and here-string, the arguments of every `echo`
- * and `printf` command, the files of every `<` redirection, and the file operands of the commands that may feed one
- * (`mayFeed`) and of those before it in its own pipe, at any depth, in derived scripts and process substitutions too. The
- * files another command of the line names (`wc -l notes.md` after a group) are no input of any interpreter and are left
- * out.
- */
-const wholeLineInput = ({ location, script, scripts, walk }: Line): InterpreterInput => {
-  const where = feedingPlaces(script, readerSegments(walk, location));
-
-  const feeding = Array.filter(walk.invocations, (invocation) => {
-    return mayFeed(where, invocation);
-  });
-
-  return mergedInput([
-    redirectedInput(lineCommands(scripts), walk, location),
-    operandInput(
-      feedingStages(feeding, location),
-      feedingStages(
-        Array.filter(feeding, (invocation) => {
-          return mayFeedUnnamed(where, invocation);
-        }),
-        location,
-      ),
-      location,
-    ),
-    {
-      files: [],
-      text: Array.flatMap(stagesOf(walk.invocations), echoedText),
-      unresolved: [],
-    },
-    ...Array.map(walk.invocations, (invocation) => {
-      return invocationInput(invocation, location);
-    }),
-  ]);
-};
 
 /**
  * Whether a command of the line is `exec` with redirections only (`exec <<EOF`, `exec < x.py`), which gives the line's
@@ -285,7 +91,11 @@ const stagesUpTo = ({ index, stages }: Reader) => {
 const isSimpleLine = (commands: readonly Command[], readers: readonly Reader[], walked: number) => {
   const functions = functionNames(commands);
 
-  if (walked > readers.length || Array.some(commands, holdsSubstitution)) {
+  const supplied = Array.some(readers, (reader) => {
+    return reader.supplied;
+  });
+
+  if (walked > readers.length || supplied || Array.some(commands, holdsSubstitution)) {
     return false;
   }
 
@@ -324,6 +134,22 @@ const preciseInput = (readers: readonly Reader[], walk: CommandLineWalk, locatio
 };
 
 /**
+ * What each interpreter that reads its code from its input gets in a line of the simplest shape, in the order of the walk:
+ * the redirections of its pipeline up to it and what the commands before it in its pipe feed it, each told apart from
+ * those of the others. When the top-level script and the walk do not find the same interpreters, each gets the input of
+ * them all.
+ */
+const preciseReaderInputs = (redirected: readonly InterpreterInput[], walked: readonly InterpreterInput[], all: InterpreterInput) => {
+  if (walked.length !== redirected.length) {
+    return Array.replicate(all, walked.length);
+  }
+
+  return Array.zipWith(redirected, walked, (redirection, fed) => {
+    return mergedInput([redirection, fed]);
+  });
+};
+
+/**
  * The input of a line with what the guards cannot name left in only when the line runs an interpreter that reads its code
  * from its input (`walked` of them), since no other line is fed by it.
  */
@@ -339,20 +165,52 @@ const askedOnlyForReaders = (walked: number, input: InterpreterInput): Interpret
 };
 
 /**
- * What reaches the interpreters a command line runs that read their code from their input, each from the folder its own
- * command runs in, as the one input of them all.
- *
- * The input is told precisely only in the simplest shape of a line (`isSimpleLine`): every such interpreter is a simple
- * command of the top-level script, only `echo`, `printf` and `cat` simple commands come before it in its pipeline, the
- * line calls no function in that pipeline, holds no process or command substitution and no `exec` with redirections only,
- * and no interpreter is given a file descriptor (`/dev/stdin`, `/dev/fd/3`) as its script. The input is then the heredocs, here-strings and `<`
- * files of those commands and the arguments of the `echo` and `printf` commands and the file operands of the `cat`
- * commands before the interpreter. In every other shape (a group, a subshell, a branch, a loop or a function body,
- * `sh -c`, `eval`, any other program in the pipeline, the walk finding an interpreter the top-level script does not
- * hold) the input is all the line could feed (`wholeLineInput`). A file the input names by a variable, a pattern or a brace
- * group is no input the guards can read: it is asked about (`unresolved`), for a line that runs such an interpreter.
+ * What reaches the interpreters a command line runs that read their code from their input: what reaches each of them
+ * (`readers`, one per interpreter in the order of the walk, as `lineInterpreters` finds them), and all of it together
+ * (`all`), whose `unresolved` the line is asked about.
  */
-export const interpreterInput = (script: Script, walk: CommandLineWalk, location: Location): InterpreterInput => {
+export interface LineInput {
+  readonly all: InterpreterInput;
+  readonly readers: readonly InterpreterInput[];
+}
+
+/**
+ * What reaches the interpreters of a line in the simplest shape, all together and each told apart.
+ */
+const preciseLineInput = (readers: readonly Reader[], walk: CommandLineWalk, location: Location): LineInput => {
+  const all = preciseInput(readers, walk, location);
+
+  return {
+    all: askedOnlyForReaders(walkedReaders(walk, location), all),
+    readers: preciseReaderInputs(
+      Array.map(readers, (reader) => {
+        return redirectionInput(reader, walk, location);
+      }),
+      Array.flatMap(walk.invocations, (invocation) => {
+        return readerInputs(invocation, location);
+      }),
+      all,
+    ),
+  };
+};
+
+/**
+ * What reaches the interpreters a command line runs that read their code from their input, each from the folder its own
+ * command runs in.
+ *
+ * The input is told precisely, interpreter by interpreter, only in the simplest shape of a line (`isSimpleLine`): every
+ * such interpreter is a simple command of the top-level script, only `echo`, `printf` and `cat` simple commands come
+ * before it in its pipeline, no program supplies it (`xargs`, a `coproc`), the line calls no function in that pipeline,
+ * holds no process or command substitution and no `exec` with redirections only, and no interpreter is given a file
+ * descriptor (`/dev/stdin`, `/dev/fd/3`) as its script. The input of one is then the heredocs, here-strings and `<` files
+ * of its pipeline up to it and the arguments of the `echo` and `printf` commands and the file operands of the `cat`
+ * commands before it. In every other shape (a group, a subshell, a branch, a loop or a function body, `sh -c`, `eval`, any
+ * other program in the pipeline, the walk finding an interpreter the top-level script does not hold) the input of each is
+ * all the line could feed (`wholeLineInput`), and a stage before it that may turn text into other code (`base64 -d`, `tr`,
+ * `rev`) is asked about. A file the input names by a variable, a pattern or a brace group is no input the guards can read:
+ * it is asked about (`unresolved`), for a line that runs such an interpreter.
+ */
+export const interpreterInputs = (script: Script, walk: CommandLineWalk, location: Location): LineInput => {
   const scripts = [
     script,
     ...Array.map(walk.derived, (found) => {
@@ -365,16 +223,18 @@ export const interpreterInput = (script: Script, walk: CommandLineWalk, location
   const walked = walkedReaders(walk, location);
 
   if (!isSimpleLine(lineCommands(scripts), readers, walked)) {
-    return askedOnlyForReaders(
-      walked,
-      wholeLineInput({
-        location,
-        script,
-        scripts,
-        walk,
-      }),
-    );
+    const all = wholeLineInput({
+      location,
+      script,
+      scripts,
+      walk,
+    });
+
+    return {
+      all: askedOnlyForReaders(walked, all),
+      readers: Array.replicate(all, walked),
+    };
   }
 
-  return askedOnlyForReaders(walked, preciseInput(readers, walk, location));
+  return preciseLineInput(readers, walk, location);
 };

@@ -9,9 +9,11 @@ export { commandLineWalk, fileRedirections, invocations } from '#src/features/in
 
 export { liveText } from '#src/features/invocation/model/live-text.ts';
 
+export type { Unwrapped } from '#src/features/invocation/model/unwrapped.ts';
+
 export { programName, type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
 
-export { SHELLS } from '#src/features/invocation/model/wrappers.ts';
+export { SHELLS, unwrap } from '#src/features/invocation/model/wrappers.ts';
 
 export { parse, type ParseOptions } from '#src/features/parser/model/parse.ts';
 
