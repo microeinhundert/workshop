@@ -89,6 +89,7 @@
     "release:check-tag": "node tooling/release/check-release-tag.ts",
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
+    "test:models": "vp test run --config tooling/test/model-checks.config.ts",
     "tracker:check": "node tooling/coverage-matrix/check-coverage-matrix.ts",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },

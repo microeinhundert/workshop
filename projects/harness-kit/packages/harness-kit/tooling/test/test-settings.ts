@@ -10,6 +10,15 @@ import { configDefaults } from 'vite-plus/test/config';
 const TIMING_SUITES = ['tests/app/cli.startup.test.ts'];
 
 /**
+ * The model checks: suites that run `everystate` over the TLA+ models of `tooling/models/`, about 6 s for each of the
+ * configurations. The settings below leave them out, so `npm test` and `npm run test:coverage` skip them;
+ * `npm run test:models` runs them with the configuration of their own, `model-checks.config.ts` in this folder, and CI
+ * runs that as the turbo task `test:models`, which reruns only when a model, its test or the lock changed. To run one
+ * model test file: `npx vp test run --config tooling/test/model-checks.config.ts <file>`.
+ */
+export const MODEL_SUITES = ['tests/**/*.model.test.ts'];
+
+/**
  * The suites of the kit's own lint rule (`tooling/lint/`), which run where Vitest installs its globals for RuleTester.
  */
 const LINT_RULE_SUITES = ['tests/tooling/lint/**/*.test.ts'];
@@ -45,13 +54,13 @@ export const TEST_SETTINGS: NonNullable<UserConfig['test']> = {
   // a folder of the run's own (`tests/helpers/compile-cache-isolation.ts`); a bundle that is not built or older than its
   // sources is built first (`tests/helpers/bundle-build.ts`), so a single file runs without `npm run build`; where the
   // build is switched off, a bundled-bin test stops on it (`tests/helpers/bundle-freshness.ts`).
-  globalSetup: ['tests/helpers/git-config-isolation.ts', 'tests/helpers/compile-cache-isolation.ts', 'tests/helpers/bundle-build.ts', 'tests/helpers/bundle-freshness.ts'],
+  globalSetup: ['tests/helpers/git-config-isolation.ts', 'tests/helpers/compile-cache-isolation.ts', 'tests/helpers/bundle-build.ts', 'tests/helpers/bundle-freshness.ts', 'tests/helpers/other-user-probe.ts'],
   isolate: false,
   projects: [
     {
       extends: true,
       test: {
-        exclude: [...configDefaults.exclude, ...TIMING_SUITES, ...LINT_RULE_SUITES],
+        exclude: [...configDefaults.exclude, ...TIMING_SUITES, ...LINT_RULE_SUITES, ...MODEL_SUITES],
         include: ['tests/**/*.test.ts'],
         name: 'suites',
       },

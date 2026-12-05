@@ -1,3 +1,4 @@
+import { inject } from '@effect/vitest';
 import { runProcess } from '@microeinhundert/effect-kit';
 import { Duration, Effect, Option } from 'effect';
 import { ChildProcess } from 'effect/process';
@@ -19,3 +20,12 @@ export const probeAsNobody = Effect.fn('probeAsNobody')(function* (script: strin
     return exitCode === 0;
   });
 });
+
+/**
+ * Whether the run can become the user `nobody`, as the global setup `other-user-probe.ts` probed it before the suites
+ * loaded; a test that needs it skips with `it.effect.skipIf(!canBecomeNobody())` instead of `context.skip` inside the
+ * test, which makes the Effect test runner print an `ERROR … test is skipped` line.
+ */
+export const canBecomeNobody = () => {
+  return inject('canBecomeNobody');
+};
