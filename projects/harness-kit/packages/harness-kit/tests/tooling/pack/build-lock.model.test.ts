@@ -10,7 +10,7 @@ import { ChildProcess } from 'effect/process';
 const MODELS = ['..', '..', '..', 'tooling', 'models'];
 
 /**
- * How long one model check may take; the fixed protocol explores about 110 000 states in a second or two, longer while
+ * How long one model check may take; the fixed protocol explores about 690 000 distinct states in a few seconds, longer while
  * other suites run beside it.
  */
 const CHECK_TIMEOUT = Duration.toMillis(Duration.seconds(120));
@@ -118,6 +118,58 @@ layer(NodeServices.layer)('The build lock model', (it) => {
 
         assert.strictEqual(run.exitCode, 12, run.stdout);
         assert.include(run.stdout, 'Invariant Mutex is violated');
+      });
+    },
+    CHECK_TIMEOUT,
+  );
+
+  it.effect(
+    'a guard broken by its age alone is taken from a holder that stalls: two swaps run at once (finding 1.1 of the audit of 8e040831d)',
+    () => {
+      return Effect.gen(function* () {
+        const run = yield* modelCheck('BuildLock.tla', 'BuildLockStall.cfg');
+
+        assert.strictEqual(run.exitCode, 12, run.stdout);
+        assert.match(run.stdout, /Invariant (Mutex|SwapperOwnsLock) is violated/u);
+      });
+    },
+    CHECK_TIMEOUT,
+  );
+
+  it.effect(
+    'a break that removes the guard it looked at, without a second look, removes the guard of a run that took it in between (finding 2.1)',
+    () => {
+      return Effect.gen(function* () {
+        const run = yield* modelCheck('BuildLock.tla', 'BuildLockBreakRace.cfg');
+
+        assert.strictEqual(run.exitCode, 12, run.stdout);
+        assert.match(run.stdout, /Invariant (Mutex|SwapperOwnsLock) is violated/u);
+      });
+    },
+    CHECK_TIMEOUT,
+  );
+
+  it.effect(
+    'the residual assumption holds the model to its word: a break stopped between its second look and its move displaces a live holder',
+    () => {
+      return Effect.gen(function* () {
+        const run = yield* modelCheck('BuildLock.tla', 'BuildLockBreakGap.cfg');
+
+        assert.strictEqual(run.exitCode, 12, run.stdout);
+        assert.match(run.stdout, /Invariant (Mutex|SwapperOwnsLock) is violated/u);
+      });
+    },
+    CHECK_TIMEOUT,
+  );
+
+  it.effect(
+    'a build that never got the guard and takes a lock of its own waits for the lock its parent holds, for ever (finding 2.3)',
+    () => {
+      return Effect.gen(function* () {
+        const run = yield* modelCheck('BuildLock.tla', 'BuildLockFallbackLive.cfg');
+
+        assert.strictEqual(run.exitCode, 13, run.stdout);
+        assert.include(run.stdout, 'Temporal properties were violated');
       });
     },
     CHECK_TIMEOUT,

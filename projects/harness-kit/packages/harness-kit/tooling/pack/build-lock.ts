@@ -1,7 +1,7 @@
-import { Config, Duration, Effect, FileSystem, Function, Option, Path, type PlatformError, Schedule, String } from 'effect';
+import { Config, Duration, Effect, FileSystem, Option, Path, type PlatformError, Schedule, String } from 'effect';
 
-import { ageOf, dropFolder, guarded, guardedAwait, logNotRemoved } from './build-lock-guard.ts';
-import { HeldLockCheck, hostId, isProcessLive, isTaken, LOCK_FOLDER, LOCK_TOKEN_VARIABLE, newToken, type Owner, ownPid, readOwner, rewriteOwner, writeOwner } from './build-lock-owner.ts';
+import { ageOf, createOwned, dropFolder, guarded, guardedAwait, guardedPolling, type Holder, isOwnerGone, logNotRemoved } from './build-lock-guard.ts';
+import { GUARD_FOLDER, HeldLockCheck, hostId, isTaken, LOCK_FOLDER, LOCK_TOKEN_VARIABLE, newToken, type Owner, ownPid, readOwner, rewriteOwner } from './build-lock-owner.ts';
 import { PackFailed } from './pack-failures.ts';
 
 /**
@@ -33,24 +33,7 @@ const NEW_PREFIX = `${LOCK_FOLDER}.new-`;
 const TAKEN_PREFIX = `${LOCK_FOLDER}.taken-`;
 
 /**
- * Whether the lock's owner process is gone: the process its record names, where the record is of this host; a record of
- * another host, boot or namespace, or none that can be read, names no process to ask about, so the lock is stale by
- * its age alone ({@link STALE_LOCK_AGE}).
- */
-const isOwnerGone = Effect.fn('isOwnerGone')(function* (owner: Option.Option<typeof Owner.Type>, age: Duration.Duration) {
-  const here = yield* hostId();
-
-  if (Option.isNone(owner) || owner.value.host !== here) {
-    return Duration.isGreaterThan(age, STALE_LOCK_AGE);
-  }
-
-  const live = yield* isProcessLive(owner.value.pid);
-
-  return !live;
-});
-
-/**
- * Whether the folder at the lock's path is stale (see {@link isOwnerGone}); false where there is none.
+ * Whether the folder at the lock's path is stale (see `isOwnerGone`: its owner process is gone, or, where the record names none, it is older than {@link STALE_LOCK_AGE}); false where there is none.
  */
 const isStale = Effect.fn('isStale')(function* (lock: string) {
   const age = yield* ageOf(lock);
@@ -61,8 +44,13 @@ const isStale = Effect.fn('isStale')(function* (lock: string) {
 
   const owner = yield* readOwner(lock);
 
-  return yield* isOwnerGone(owner, age.value);
+  return yield* isOwnerGone(owner, age.value, STALE_LOCK_AGE);
 });
+
+/**
+ * The log event of a lock a release could not remove because the take-over guard was never free.
+ */
+const NOT_RELEASED = 'build_lock_not_released';
 
 /**
  * Whether the lock names the token.
@@ -104,7 +92,7 @@ const removeLock = Effect.fn('removeLock')(function* (root: string, lock: string
  * cannot replace one that has files in it, so the lock it judged stale is the lock it removes. Where the guard is held,
  * the run goes back to waiting; the next poll tries again.
  */
-const takeOver = Effect.fn('takeOver')(function* (root: string, lock: string) {
+const takeOver = Effect.fn('takeOver')(function* (root: string, lock: string, holder: Holder) {
   const stale = yield* isStale(lock);
 
   if (!stale) {
@@ -113,6 +101,7 @@ const takeOver = Effect.fn('takeOver')(function* (root: string, lock: string) {
 
   yield* guarded(
     root,
+    holder,
     Effect.gen(function* () {
       const still = yield* isStale(lock);
 
@@ -126,20 +115,30 @@ const takeOver = Effect.fn('takeOver')(function* (root: string, lock: string) {
 /**
  * Removes the lock, but only while it names the run's own token: a lock that was taken over and is now another run's is
  * not this run's to remove. It goes under the guard, so that no take-over moves the lock between the look and the removal.
- * A finalizer, so a failure is logged, with its cause, and goes no further.
+ * A finalizer, so a failure is logged, with its cause, and goes no further; so is a guard that was never free in twice the
+ * time a guard may stay held, where the lock stays (named by this process, so it goes stale once the process ends).
  */
 const releaseLock = Effect.fn('releaseLock')(
-  function* (root: string, lock: string, token: string) {
-    yield* guardedAwait(
+  function* (root: string, lock: string, owner: typeof Owner.Type) {
+    const released = yield* guardedAwait(
       root,
+      owner,
       Effect.gen(function* () {
-        const mine = yield* isHeldBy(lock, token);
+        const mine = yield* isHeldBy(lock, owner.token);
 
         if (mine) {
           yield* removeLock(root, lock);
         }
       }),
     );
+
+    if (Option.isNone(released)) {
+      yield* Effect.logWarning(NOT_RELEASED).pipe(
+        Effect.annotateLogs({
+          lock,
+        }),
+      );
+    }
   },
   (release, _root, lock) => {
     return release.pipe(
@@ -152,26 +151,20 @@ const releaseLock = Effect.fn('releaseLock')(
 );
 
 /**
- * Creates the lock atomically: the owner record is written into a folder of its own beside it, and that folder is renamed
- * to the lock's name. A rename onto a folder that has files in it fails, so it never replaces a lock; a killed run
- * leaves a folder of its own beside the lock, never a lock without its record. A folder that holds nothing, as an older
- * version left between its two steps, is replaced.
+ * Creates the lock atomically (see `createOwned`): the owner record is written into a folder of its own beside it, and
+ * that folder is renamed to the lock's name, so a rename onto a folder that has files in it fails and it never replaces a
+ * lock. A folder that holds nothing, as an older version left between its two steps, is replaced.
  */
-const createLock = Effect.fn('createLock')(function* (root: string, lock: string, owner: typeof Owner.Type) {
-  const fileSystem = yield* FileSystem.FileSystem;
-
-  const staging = yield* fileSystem.makeTempDirectory({
-    directory: root,
-    prefix: NEW_PREFIX,
-  });
-
-  yield* writeOwner(staging, owner).pipe(
-    Effect.andThen(fileSystem.rename(staging, lock)),
-    Effect.tapError(() => {
-      return dropFolder(staging);
-    }),
+const createLock = (root: string, lock: string, owner: typeof Owner.Type) => {
+  return createOwned(
+    {
+      prefix: NEW_PREFIX,
+      root,
+      target: lock,
+    },
+    owner,
   );
-});
+};
 
 /**
  * One try at the lock: creates it, which fails while another run holds it. The resource is the held lock, released with
@@ -179,7 +172,7 @@ const createLock = Effect.fn('createLock')(function* (root: string, lock: string
  */
 const tryLock = Effect.fn('tryLock')(function* (root: string, lock: string, owner: typeof Owner.Type) {
   yield* Effect.acquireRelease(createLock(root, lock, owner), () => {
-    return releaseLock(root, lock, owner.token);
+    return releaseLock(root, lock, owner);
   });
 });
 
@@ -222,12 +215,17 @@ export const buildLock = Effect.fn('buildLock')(function* (root: string) {
       pid,
       token,
     }).pipe(
-      Effect.tapError((error) => {
-        if (isTaken(error)) {
-          return takeOver(root, lock);
-        }
-
-        return Effect.void;
+      Effect.catchIf(isTaken, (error) => {
+        return takeOver(root, lock, {
+          host,
+          pid,
+        }).pipe(
+          Effect.tapError((cause) => {
+            return logNotRemoved(lock, cause);
+          }),
+          Effect.ignore,
+          Effect.andThen(Effect.fail(error)),
+        );
       }),
     ),
   );
@@ -238,14 +236,21 @@ export const buildLock = Effect.fn('buildLock')(function* (root: string) {
 /**
  * Makes the build the holder of its parent's lock, where the lock still names the parent's token: under the guard, the
  * record's process id becomes the build's own, so that the lock stays held while the build runs on, if the parent is
- * killed. False where the lock names another token or is gone (a stale or made-up token), or the guard was never free.
+ * killed. False where the lock names another token or is gone (a stale or made-up token). It waits for the guard like
+ * the take-over does, outside the guard's bracket so that an interrupt ends it at once, and fails where the guard was
+ * never free: the build is the child of a run that holds the lock, so waiting for the lock itself would wait for its
+ * parent.
  */
 const adoptLock = Effect.fn('adoptLock')(function* (root: string, lock: string, token: string) {
   const pid = yield* ownPid();
   const host = yield* hostId();
 
-  const adopted = yield* guardedAwait(
+  const adopted = yield* guardedPolling(
     root,
+    {
+      host,
+      pid,
+    },
     Effect.gen(function* () {
       const mine = yield* isHeldBy(lock, token);
 
@@ -261,7 +266,13 @@ const adoptLock = Effect.fn('adoptLock')(function* (root: string, lock: string, 
     }),
   );
 
-  return Option.getOrElse(adopted, Function.constFalse);
+  if (Option.isNone(adopted)) {
+    return yield* PackFailed.make({
+      message: `the build could not take the lock ${lock} over from its parent: the take-over guard was held by another run for too long; remove ${GUARD_FOLDER} if no build is running.`,
+    });
+  }
+
+  return adopted.value;
 });
 
 /**
@@ -287,7 +298,7 @@ const assertHeld = (lock: string, token: string) => {
  * Runs the effect with the check that the lock still names the token, which a build runs just before it swaps `dist/`:
  * one that lost its lock fails instead of swapping beside the run that holds it now.
  */
-const holding = Effect.fn('holding')(function* <Value, Failure, Services>(lock: string, token: string, effect: Effect.Effect<Value, Failure, Services>) {
+export const holding = Effect.fn('holding')(function* <Value, Failure, Services>(lock: string, token: string, effect: Effect.Effect<Value, Failure, Services>) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
@@ -306,9 +317,9 @@ export const underBuildLock = Effect.fn('underBuildLock')(function* <Value, Fail
   const path = yield* Path.Path;
   const lock = path.join(root, LOCK_FOLDER);
   const inherited = yield* Config.String(LOCK_TOKEN_VARIABLE).pipe(Config.option);
-  const heldByParent = Option.isSome(inherited) && (yield* adoptLock(root, lock, inherited.value));
 
-  if (heldByParent) {
+  // A token the lock does not name (a stale or made-up one) is not trusted: the build takes a lock of its own below.
+  if (Option.isSome(inherited) && (yield* adoptLock(root, lock, inherited.value))) {
     return yield* holding(lock, inherited.value, effect);
   }
 

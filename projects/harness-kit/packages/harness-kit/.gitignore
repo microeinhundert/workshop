@@ -7,3 +7,5 @@ dist.lock/
 dist.lock.takeover/
 dist.lock.new-*/
 dist.lock.taken-*/
+dist.lock.takeover.new-*/
+dist.lock.takeover.gone-*/

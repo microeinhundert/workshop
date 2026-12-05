@@ -1,12 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Clock, ConfigProvider, Duration, Effect, Fiber, FileSystem, Layer, Number, Path, Ref } from 'effect';
+import { Clock, ConfigProvider, Duration, Effect, Exit, Fiber, FileSystem, Layer, Number, Path, Ref } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { deadPid, heldLock } from '#tests/helpers/build-lock-files.ts';
 import { withEnvironment } from '#tests/helpers/session-state.ts';
-import { LOCK_FOLDER, OWNER_FILE, ownPid } from '#tooling/pack/build-lock-owner.ts';
+import { HeldLockCheck, LOCK_FOLDER, OWNER_FILE, ownPid } from '#tooling/pack/build-lock-owner.ts';
 import { STALE_LOCK_AGE } from '#tooling/pack/build-lock.ts';
 import { ensureBuilt, NO_BUILD_VARIABLE } from '#tooling/pack/ensure-built.ts';
 import { runBuild } from '#tooling/pack/run-build.ts';
@@ -240,4 +240,34 @@ layer(
     },
     5000,
   );
+
+  it.effect('gives the build the check that its lock is still its own, which fails once the lock is gone', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { root } = yield* stagedPackage;
+      const seen = yield* Ref.make<readonly boolean[]>([]);
+
+      yield* ensureBuilt(
+        root,
+        ['src'],
+        Effect.gen(function* () {
+          const heldLockCheck = yield* HeldLockCheck;
+          const whileHeld = yield* Effect.exit(heldLockCheck);
+
+          yield* fileSystem.remove(path.join(root, LOCK_FOLDER), {
+            recursive: true,
+          });
+
+          const afterLoss = yield* Effect.exit(heldLockCheck);
+
+          yield* Ref.set(seen, [Exit.isSuccess(whileHeld), Exit.isFailure(afterLoss)]);
+        }),
+      );
+
+      const results = yield* Ref.get(seen);
+
+      assert.deepStrictEqual(results, [true, true]);
+    });
+  });
 });

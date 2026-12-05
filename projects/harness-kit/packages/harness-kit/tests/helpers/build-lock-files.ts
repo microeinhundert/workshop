@@ -4,7 +4,7 @@ import { Clock, ConfigProvider, Duration, Effect, FileSystem, Layer, Number, Opt
 import { Digest } from 'effect/crypto';
 import { ChildProcess } from 'effect/process';
 
-import { encodeOwner, hostId, LOCK_FOLDER, type Owner, OWNER_FILE } from '#tooling/pack/build-lock-owner.ts';
+import { encodeOwner, GUARD_FOLDER, hostId, LOCK_FOLDER, type Owner, OWNER_FILE } from '#tooling/pack/build-lock-owner.ts';
 
 /**
  * How long the shell that tells a process id may take to stop once interrupted.
@@ -50,18 +50,18 @@ export const deadPid = Effect.gen(function* () {
 });
 
 /**
- * Lays a lock folder down with the given owner record. Gives the lock's path.
+ * Lays a folder of the build lock (the lock or its guard) down with the given owner record. Gives the folder's path.
  */
-const layLock = Effect.fn('layLock')(function* (root: string, owner: typeof Owner.Type) {
+const layFolder = Effect.fn('layFolder')(function* (root: string, name: string, owner: typeof Owner.Type) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const lock = path.join(root, LOCK_FOLDER);
+  const folder = path.join(root, name);
   const record = yield* Effect.orDie(encodeOwner(owner));
 
-  yield* fileSystem.makeDirectory(lock);
-  yield* fileSystem.writeFileString(path.join(lock, OWNER_FILE), record);
+  yield* fileSystem.makeDirectory(folder);
+  yield* fileSystem.writeFileString(path.join(folder, OWNER_FILE), record);
 
-  return lock;
+  return folder;
 });
 
 /**
@@ -71,8 +71,33 @@ const layLock = Effect.fn('layLock')(function* (root: string, owner: typeof Owne
 export const heldLock = Effect.fn('heldLock')(function* (root: string, pid: number, token: string) {
   const host = yield* hostId();
 
-  return yield* layLock(root, {
+  return yield* layFolder(root, LOCK_FOLDER, {
     host,
+    pid,
+    token,
+  });
+});
+
+/**
+ * Lays the take-over guard down as a run of this host holds it: its owner record names the given process id and token.
+ * Gives the guard's path.
+ */
+export const heldGuard = Effect.fn('heldGuard')(function* (root: string, pid: number, token: string) {
+  const host = yield* hostId();
+
+  return yield* layFolder(root, GUARD_FOLDER, {
+    host,
+    pid,
+    token,
+  });
+});
+
+/**
+ * Lays the take-over guard down as a run of another host holds it. Gives the guard's path.
+ */
+export const foreignGuard = Effect.fn('foreignGuard')(function* (root: string, pid: number, token: string) {
+  return yield* layFolder(root, GUARD_FOLDER, {
+    host: ANOTHER_HOST,
     pid,
     token,
   });
@@ -82,7 +107,7 @@ export const heldLock = Effect.fn('heldLock')(function* (root: string, pid: numb
  * Lays a lock folder down as a run of another host left it. Gives the lock's path.
  */
 export const foreignLock = Effect.fn('foreignLock')(function* (root: string, pid: number, token: string) {
-  return yield* layLock(root, {
+  return yield* layFolder(root, LOCK_FOLDER, {
     host: ANOTHER_HOST,
     pid,
     token,

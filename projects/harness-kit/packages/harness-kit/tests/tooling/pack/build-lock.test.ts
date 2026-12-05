@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Array, Duration, Effect, Exit, Fiber, FileSystem, Option, Path, Predicate, Ref, Tuple } from 'effect';
+import { Array, Duration, Effect, Exit, Fiber, FileSystem, Option, Path, Predicate, Ref, String, Tuple } from 'effect';
 
 import { buildLockServices, countingSwap, deadPid, heldLock } from '#tests/helpers/build-lock-files.ts';
 import { withEnvironment } from '#tests/helpers/session-state.ts';
@@ -101,7 +101,8 @@ layer(buildLockServices, {
       const watching = FileSystem.make({
         ...fileSystem,
         writeFile: Effect.fnUntraced(function* (file, data, options) {
-          if (path.basename(file) === OWNER_FILE) {
+          // The lock's record, not the guard's: that of the lock is written into a folder `dist.lock.new-…`.
+          if (path.basename(file) === OWNER_FILE && String.startsWith(path.basename(path.dirname(file)), `${LOCK_FOLDER}.new-`)) {
             const existed = yield* fileSystem.exists(lock);
 
             yield* Ref.update(existedAtWrite, (seen) => {
