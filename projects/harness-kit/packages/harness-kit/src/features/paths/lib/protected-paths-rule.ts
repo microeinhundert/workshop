@@ -251,11 +251,11 @@ const mentionText = ({ exact, glob, mention }: CodeMatch) => {
  * The refusal of an interpreter run on code that names a protected path, which harness-kit cannot read for what it
  * writes.
  */
-const interpreterRefusal = (options: ProtectedPathsOptions, { program, where, ...named }: NamedCode<CodeMatch>) => {
+const interpreterRefusal = (options: ProtectedPathsOptions, { program, text, where, ...named }: NamedCode<CodeMatch>) => {
   return DecisionSchema.cases.Deny.make({
     ...ownFixWhen(Predicate.isNotUndefined(options.hint)),
     fix: refusalFix(options),
-    reason: `${program} would run ${where}, which ${mentionText(named)}; this configuration protects (${Array.join(options.paths, ', ')}) from shell writes, and harness-kit cannot read what that code writes.`,
+    reason: `${program} would run ${where}; ${text} ${mentionText(named)}; this configuration protects (${Array.join(options.paths, ', ')}) from shell writes, and harness-kit cannot read what that code writes.`,
   });
 };
 
