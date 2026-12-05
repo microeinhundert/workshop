@@ -1,7 +1,7 @@
 import { Array, MutableHashMap, Option, Predicate, String } from 'effect';
 
 import type { Program } from '#src/features/paths/model/code-program.ts';
-import { BEFORE_NAME, characterAt, type CodeScan, compile, type Compiled, continuesName, holds, PAIR_FIRST_CHARACTER, rowOf, SCAN_STEP, type ScanProgress, startScan } from '#src/features/paths/model/code-scan.ts';
+import { BEFORE_NAME, characterAt, type CodeScan, compile, type Compiled, continuesName, holds, PAIR_FIRST_CHARACTER, rowOf, SCAN_STEP, type ScanProgress, type Span, startScan } from '#src/features/paths/model/code-scan.ts';
 
 /**
  * How many characters before the end of a match the text a scan names may start at most: a match longer than this is named
@@ -207,10 +207,10 @@ const moveOf = (automaton: Automaton, from: Situation, reading: { readonly after
 };
 
 /**
- * The text of a match that ends at the given place: the match that starts first among those within the last characters
+ * The span of a match that ends at the given place: the match that starts first among those within the last characters
  * before it (`NAMED_TEXT`); those characters themselves when no match starts within them.
  */
-const textEndingAt = (program: Program, code: string, end: number) => {
+const spanEndingAt = (program: Program, code: string, end: number): Span => {
   const from = Math.max(0, end - NAMED_TEXT);
 
   const { found } = startScan(program, code, {
@@ -219,7 +219,10 @@ const textEndingAt = (program: Program, code: string, end: number) => {
   }).step();
 
   return Option.getOrElse(found, () => {
-    return code.slice(from, end);
+    return {
+      end,
+      start: from,
+    };
   });
 };
 
@@ -227,14 +230,14 @@ const textEndingAt = (program: Program, code: string, end: number) => {
  * A scan of the code by the program that costs a table read for each character, however many states the pattern has:
  * the sets of states a search may be in are found as the code shows them, each once, with the set each character moves
  * them to. The first place where a match ends is found that way, and the text of the match from there
- * (`textEndingAt`). The code is read in steps of at most `SCAN_STEP` characters, and nothing is read between two
+ * (`spanEndingAt`). The code is read in steps of at most `SCAN_STEP` characters, and nothing is read between two
  * occurrences of the character a pattern starts with while no search runs.
  */
 export const startAutomatonScan = (program: Program, code: string): CodeScan => {
   const automaton = automatonOf(program);
   let situation = situationOf(automaton, new Int32Array());
   let index = 0;
-  let found = Option.none<string>();
+  let found = Option.none<Span>();
 
   /**
    * Reads the next characters of the code, up to a step's worth, until the code is read or a match ends.
@@ -262,7 +265,7 @@ export const startAutomatonScan = (program: Program, code: string): CodeScan => 
       });
 
       if (move.accepts && (!program.wholeName || !continuesName(code, index + width))) {
-        found = Option.some(textEndingAt(program, code, index + width));
+        found = Option.some(spanEndingAt(program, code, index + width));
       }
 
       situation = move.to;

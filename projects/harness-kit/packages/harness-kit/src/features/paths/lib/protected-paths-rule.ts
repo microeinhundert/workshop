@@ -107,8 +107,8 @@ const isProtected = (matching: Matching, root: string) => {
   const removesHolder = mayReach(matching, root, nameSegments);
 
   return (write: FileWrite) => {
-    return Effect.map(rootRelative(root, write.path), (relative) => {
-      if (Option.exists(Option.map(relative, matching.fold), protectedPath)) {
+    return Effect.map(rootRelative(matching.fold(root), matching.fold(write.path)), (relative) => {
+      if (Option.exists(relative, protectedPath)) {
         return true;
       }
 
@@ -236,10 +236,30 @@ const unresolvedRefusal = (matching: Matching, found: ShellWrites) => {
 };
 
 /**
+ * A match with the text the code writes at its span: the code was read folded, which keeps its length, so the span of the
+ * folded text is the span of the original.
+ */
+interface QuotedMatch extends CodeMatch {
+  readonly mention: string;
+}
+
+/**
+ * The match of folded code with the text of the original code (`code`) at its span, as the refusal quotes it.
+ */
+const quoted = (code: string) => {
+  return (match: CodeMatch): QuotedMatch => {
+    return {
+      ...match,
+      mention: pipe(code, String.slice(match.span.start, match.span.end)),
+    };
+  };
+};
+
+/**
  * What the code names that makes an interpreter run refused: a path a glob matches, or, for a glob of more alternatives
  * than a guard reads, any code.
  */
-const mentionText = ({ exact, glob, mention }: CodeMatch) => {
+const mentionText = ({ exact, glob, mention }: QuotedMatch) => {
   if (exact) {
     return `names \`${mention}\`, a protected path`;
   }
@@ -251,7 +271,7 @@ const mentionText = ({ exact, glob, mention }: CodeMatch) => {
  * The refusal of an interpreter run on code that names a protected path, which harness-kit cannot read for what it
  * writes.
  */
-const interpreterRefusal = (options: ProtectedPathsOptions, { program, text, where, ...named }: NamedCode<CodeMatch>) => {
+const interpreterRefusal = (options: ProtectedPathsOptions, { program, text, where, ...named }: NamedCode<QuotedMatch>) => {
   return DecisionSchema.cases.Deny.make({
     ...ownFixWhen(Predicate.isNotUndefined(options.hint)),
     fix: refusalFix(options),
@@ -268,7 +288,7 @@ const interpreterDecision = Effect.fnUntraced(function* (matching: Matching, cal
   const mentions = codeMentions(matching.globs);
 
   const interpreted = yield* interpreterNaming(call, found, (code) => {
-    return codeMatch(mentions, matching.fold(code));
+    return Effect.map(codeMatch(mentions, matching.fold(code)), Option.map(quoted(code)));
   });
 
   return Option.map(interpreted, (named) => {

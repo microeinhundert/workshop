@@ -176,9 +176,9 @@ layer(SESSION_STATE_LAYER)('protected-paths over a long code an interpreter runs
       );
 
       assert.deepStrictEqual(
-        Array.map(found, (match) => {
-          return Option.map(match, ({ mention }) => {
-            return mention;
+        Array.map(found, (match, index) => {
+          return Option.map(match, ({ span }) => {
+            return pipe(codes[index] ?? '', String.slice(span.start, span.end));
           });
         }),
         Array.replicate(Option.some('secrets/'), codes.length),
