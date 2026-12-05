@@ -8,7 +8,7 @@ import { creationDay } from '#src/shared/model/creation-day.ts';
 /**
  * The model that renders every image of the Studio.
  */
-const RESULT_CARD_MODEL = 'FLUX 3 Image';
+const RESULT_CARD_MODEL = 'FLUX 3.1 Image';
 
 /**
  * The space that keeps a size or a day on one line when the summary wraps between them.

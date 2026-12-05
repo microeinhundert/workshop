@@ -195,7 +195,7 @@ export const ComposeEdit = Tool.make('compose_edit', {
  */
 export const ComposeGenerate = Tool.make('compose_generate', {
   description:
-    'Submit one paid FLUX 3 Image generation for this draft. A draft renders one individual generation at a time: it records the request as lastJob before BFL is asked, repeats of the same requestId return that generation without paying again, and any other requestId is refused while that generation is running, finished or of uncertain outcome. Poll lastJob instead; change the image with compose_edit or render it again with compose_repeat. Only after it failed or was deleted does a new requestId submit a fresh attempt. A request that claimed the draft but never saved its generation holds it for one minute; repeat the same requestId meanwhile.',
+    'Submit one paid FLUX 3.1 Image generation for this draft. A draft renders one individual generation at a time: it records the request as lastJob before BFL is asked, repeats of the same requestId return that generation without paying again, and any other requestId is refused while that generation is running, finished or of uncertain outcome. Poll lastJob instead; change the image with compose_edit or render it again with compose_repeat. Only after it failed or was deleted does a new requestId submit a fresh attempt. A request that claimed the draft but never saved its generation holds it for one minute; repeat the same requestId meanwhile.',
   failure: ToolFailureSchema,
   parameters: GenerationRefSchema,
   success: SubmittedGenerationSummarySchema,
@@ -252,7 +252,7 @@ export const ComposePoll = Tool.make('compose_poll', {
  */
 export const ComposeRepeat = Tool.make('compose_repeat', {
   description:
-    'Submit one paid FLUX 3 Image repeat of an existing generation: its saved prompt, references, layout and resolution again under the new repeatRequestId, recorded as repeatOf. The repeat joins the original’s generation group; an original without a group starts a new group of the two. Only when the user asks for another version of that image. Calling again with the SAME repeatRequestId returns the same repeat without paying again; never retry with a different repeatRequestId after an uncertain response. Poll it with compose_poll using draftId and repeatRequestId.',
+    'Submit one paid FLUX 3.1 Image repeat of an existing generation: its saved prompt, references, layout and resolution again under the new repeatRequestId, recorded as repeatOf. The repeat joins the original’s generation group; an original without a group starts a new group of the two. Only when the user asks for another version of that image. Calling again with the SAME repeatRequestId returns the same repeat without paying again; never retry with a different repeatRequestId after an uncertain response. Poll it with compose_poll using draftId and repeatRequestId.',
   failure: ToolFailureSchema,
   parameters: RepeatRequestSchema,
   success: SubmittedGenerationSummarySchema,

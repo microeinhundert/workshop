@@ -1,6 +1,6 @@
 # FLUX Person Compose Studio
 
-FLUX Person Compose Studio composes a person into a scene with BFL's FLUX 3 Image model, driven conversationally from ChatGPT. It consists of two deliverables that are released separately:
+FLUX Person Compose Studio composes a person into a scene with BFL's FLUX 3.1 Image model, driven conversationally from ChatGPT. It consists of two deliverables that are released separately:
 
 | Directory                                      | Deliverable           | What it is                                                                                                                                                                                          |
 | ---------------------------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -1,4 +1,4 @@
-# FLUX 3 Image prompting — mandatory scene-aware photographic realism
+# FLUX 3.1 Image prompting — mandatory scene-aware photographic realism
 
 This file governs **every** initial and follow-up `compose_update.prompt` in FLUX Person Compose Studio. Load it once when needed and apply it before drafting each generation caption; reload only if its context is missing or outdated. The objective for photographed source scenes is a coherent, convincingly natural camera photograph, with particular attention to skin and hair. Apply the baseline semantically and selectively, **not verbatim** as a boilerplate paragraph or keyword stack. A prompt is still a concise description of the specific final image. The user's explicit appearance/style selections and the source image take precedence; never force photographic rendering onto an explicitly nonphotographic source or request. No prompt can guarantee that an output is indistinguishable from a photograph.
 
@@ -32,8 +32,8 @@ The illustration is not a default pose, outfit, hair arrangement, time of day or
 
 ## References and scope
 
-- BFL FLUX 3 Image: https://bfl.ai/models/flux-3-image
-- FLUX 3 Image klein and layout guidance: https://github.com/black-forest-labs/flux-3-image-klein
+- BFL FLUX 3.1 Image: https://docs.bfl.ai/flux_3_1/flux31_image_overview.md
+- FLUX 3.1 Image editing and layout guidance: https://docs.bfl.ai/flux_3_1/flux31_image_edit.md
 - General FLUX-family prompting: https://docs.bfl.ml/guides/prompting_unified_building
 - Multi-reference roles: https://docs.bfl.ml/guides/prompting_editing_multi_reference
 - Affirmative prompt practices: https://docs.bfl.ml/guides/prompting_unified_technical

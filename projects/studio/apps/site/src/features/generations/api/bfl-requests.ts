@@ -9,7 +9,7 @@ import { BflError, BflRequestFailed } from '#src/shared/model/bfl-failures.ts';
 /**
  * BFL endpoint that accepts new image generations.
  */
-const SUBMIT_URL = 'https://api.bfl.ai/v1/flux-3-image';
+const SUBMIT_URL = 'https://api.bfl.ai/v1/flux-3.1-image';
 
 /**
  * The JSON body of a submission; reference images travel as base64 in insertion order. Studio always lets BFL pick
@@ -17,7 +17,7 @@ const SUBMIT_URL = 'https://api.bfl.ai/v1/flux-3-image';
  */
 export const BflSubmissionBodySchema = Schema.Struct({
   aspect_ratio: Schema.Literal('auto').pipe(Schema.withConstructorDefault(Effect.succeed('auto'))),
-  grounding: Schema.Literal(false).pipe(Schema.withConstructorDefault(Effect.succeed(false))),
+  grounding: Schema.Literal('off').pipe(Schema.withConstructorDefault(Effect.succeed('off'))),
   images: Schema.Array(Schema.Uint8ArrayFromBase64),
   prompt: Schema.String,
   resolution: ResolutionSchema,

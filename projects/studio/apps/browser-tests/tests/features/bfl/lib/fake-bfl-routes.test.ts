@@ -53,7 +53,7 @@ const StatusSchema = Schema.Struct({
  * Sends a submission with an accepted key.
  */
 const submission = HttpClient.execute(
-  HttpClientRequest.post('/v1/flux-3-image', {
+  HttpClientRequest.post('/v1/flux-3.1-image', {
     headers: KEY,
   }),
 );

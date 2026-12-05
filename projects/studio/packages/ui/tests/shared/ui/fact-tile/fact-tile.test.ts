@@ -18,7 +18,7 @@ const renderedMarked = renderedView((h) => {
       props: 'Model',
       view: [
         FactTileMarked(h, {
-          props: 'BFL FLUX 3 Image',
+          props: 'BFL FLUX 3.1 Image',
           view: [h.span.attr('data-mark', '')],
         }),
       ],
@@ -32,7 +32,7 @@ layer(TestHost.layer())('FactTileMarked view', (it) => {
       const view = yield* renderedMarked;
       const marked = view.querySelector('dd > span');
 
-      assert.deepStrictEqual([marked?.className, marked?.firstElementChild?.matches('[data-mark]'), marked?.lastElementChild?.textContent], [styles.marked, true, 'BFL FLUX 3 Image']);
+      assert.deepStrictEqual([marked?.className, marked?.firstElementChild?.matches('[data-mark]'), marked?.lastElementChild?.textContent], [styles.marked, true, 'BFL FLUX 3.1 Image']);
     });
   });
 });

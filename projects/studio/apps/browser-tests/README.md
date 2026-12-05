@@ -170,11 +170,11 @@ The Site's source and its `dev` and `build` scripts are untouched, so the BFL cl
 
 The stand-in (`src/features/stand-in/lib/stand-in-server.ts`) listens on a free loopback port and serves:
 
-| Routes                                                                | Module                                                | Answers                                                                           |
-| --------------------------------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `/v1/credits`, `/v1/flux-3-image`, `/v1/get_result`, `/results/:file` | `src/features/bfl/lib/fake-bfl-routes.ts`             | The fake BFL, as its script says (below). Every result is the canned image.       |
-| `/chat-files/*`                                                       | `src/features/stand-in/lib/fake-chat-files-routes.ts` | The canned image for every attachment.                                            |
-| `PUT /control/bfl-behaviour`                                          | `src/features/bfl/lib/bfl-script-routes.ts`           | Selects the fake BFL's behaviour; used by the seeding; the Worker never calls it. |
+| Routes                                                                  | Module                                                | Answers                                                                           |
+| ----------------------------------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `/v1/credits`, `/v1/flux-3.1-image`, `/v1/get_result`, `/results/:file` | `src/features/bfl/lib/fake-bfl-routes.ts`             | The fake BFL, as its script says (below). Every result is the canned image.       |
+| `/chat-files/*`                                                         | `src/features/stand-in/lib/fake-chat-files-routes.ts` | The canned image for every attachment.                                            |
+| `PUT /control/bfl-behaviour`                                            | `src/features/bfl/lib/bfl-script-routes.ts`           | Selects the fake BFL's behaviour; used by the seeding; the Worker never calls it. |
 
 The canned image is `assets/canned-result.png` (1024×768), so the same case shows the same picture on every run.
 

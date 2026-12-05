@@ -101,7 +101,7 @@ const submitPrompt = Effect.fnUntraced(function* (fetch: FetchStub) {
 });
 
 describe('BFL image generator', () => {
-  it.effect('submits images to the FLUX 3 Image endpoint', () => {
+  it.effect('submits images to the FLUX 3.1 Image endpoint', () => {
     return Effect.gen(function* () {
       const { url } = yield* submission;
 
@@ -128,6 +128,14 @@ describe('BFL image generator', () => {
       const { payload } = yield* submission;
 
       assert.strictEqual(payload.aspect_ratio, 'auto');
+    });
+  });
+
+  it.effect('turns web grounding off', () => {
+    return Effect.gen(function* () {
+      const { payload } = yield* submission;
+
+      assert.strictEqual(payload.grounding, 'off');
     });
   });
 

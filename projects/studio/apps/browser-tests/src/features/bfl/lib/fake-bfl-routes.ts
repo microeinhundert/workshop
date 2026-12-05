@@ -160,6 +160,6 @@ const reportStatus = Effect.gen(function* () {
  */
 export const fakeBflRoutes = Layer.unwrap(
   Effect.map(cannedImageResponse, (image) => {
-    return Layer.mergeAll(HttpRouter.add('GET', '/v1/credits', readCredits), HttpRouter.add('POST', '/v1/flux-3-image', acceptSubmission), HttpRouter.add('GET', '/v1/get_result', reportStatus), HttpRouter.add('GET', '/results/:file', image));
+    return Layer.mergeAll(HttpRouter.add('GET', '/v1/credits', readCredits), HttpRouter.add('POST', '/v1/flux-3.1-image', acceptSubmission), HttpRouter.add('GET', '/v1/get_result', reportStatus), HttpRouter.add('GET', '/results/:file', image));
   }),
 );

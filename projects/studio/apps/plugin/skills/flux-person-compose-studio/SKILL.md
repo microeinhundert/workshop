@@ -1,6 +1,6 @@
 ---
 name: flux-person-compose-studio
-description: Compose a person into a scene with FLUX 3 Image using uploaded photos, selectable creative modes, optional visual corrections, and private results. Use for Studio compositions and saved versions, and every follow-up in a chat after Studio has been used. Never use ChatGPT's image generation or editing tools.
+description: Compose a person into a scene with FLUX 3.1 Image using uploaded photos, selectable creative modes, optional visual corrections, and private results. Use for Studio compositions and saved versions, and every follow-up in a chat after Studio has been used. Never use ChatGPT's image generation or editing tools.
 ---
 
 # FLUX Person Compose Studio
@@ -23,7 +23,7 @@ A composition is one operation that runs from the user's last answer to a delive
    - `assistant` at a creative stage (Surprise me): decide every remaining creative stage yourself from the reference pixels and the user's preferences ([mode execution](references/generation-rules.md#mode-execution)), then go to step 4.
    - `assistant` at `reviewAndGenerate`: go to step 4.
    - `result`: `lastJob` is already submitted from this draft. Go to step 7 with it; while that generation is running, finished or of uncertain outcome the backend refuses any other request ID, and a change to its image is a [revision](references/saved-work.md#revision-execution). If the poll finds no such generation, submit that same ID again. If it failed or was deleted and the user asks to try again, submit a new request ID from this draft.
-4. Save the complete plan in one compose_update: the unsaved mode, every decided answer in catalog order, the complete [caption](references/flux3-image-prompting.md), the measured [boxes](references/bounding-box-edits.md) and the resolution ([settings](references/prompt-and-settings.md)). A validation error names what to repair; fix that on the same draft and save again.
+4. Save the complete plan in one compose_update: the unsaved mode, every decided answer in catalog order, the complete [caption](references/flux31-image-prompting.md), the measured [boxes](references/bounding-box-edits.md) and the resolution ([settings](references/prompt-and-settings.md)). A validation error names what to repair; fix that on the same draft and save again.
 5. Verify once: the returned draft is the verification read: `awaiting` is `assistant` at `reviewAndGenerate`, `revisionPending` is false, the caption and boxes are the ones you sent, and the [layout check](references/bounding-box-edits.md#before-submitting) passes. Read again only after a reference changed or a save failed. Then run [preflight](references/generation-rules.md#intent-and-preflight); when BFL is not connected, show the [connect state](references/presentation-contract.md#response-states) and end the turn.
 6. Submit once: pick one request ID, show it in the progress text, and call compose_generate({draftId, requestId}), or for a user-requested count compose_generate_group with that count ([group submission](references/group-generation.md#submit)). That ID belongs to this operation: after a lost or unclear response, read the draft: `awaiting: result` means it was recorded, so poll its `lastJob`; `awaiting: assistant` means nothing was sent, so submit the same ID again.
 7. Poll the same IDs until Ready or a terminal status: compose_poll for one image ([polling](references/generation-rules.md#polling)), compose_poll_group for a group ([group polling](references/group-generation.md#poll)).
@@ -63,7 +63,7 @@ Read a reference when its step comes up, one at a time, and reuse it for the res
 | [saved-work.md](references/saved-work.md)                               | Library, deletion and revisions.                                     |
 | [prompt-and-settings.md](references/prompt-and-settings.md)             | Output resolution.                                                   |
 | [grounding-configuration.md](references/grounding-configuration.md)     | Backend grounding.                                                   |
-| [flux3-image-prompting.md](references/flux3-image-prompting.md)         | The complete caption.                                                |
+| [flux31-image-prompting.md](references/flux31-image-prompting.md)       | The complete caption.                                                |
 | [bounding-box-edits.md](references/bounding-box-edits.md)               | Layout rows, measurement, face boxes and the layout check.           |
 | [pose-recommendations.md](references/pose-recommendations.md)           | Scene-supported poses.                                               |
 | [hair-fall-recommendations.md](references/hair-fall-recommendations.md) | Feasible hair routes.                                                |

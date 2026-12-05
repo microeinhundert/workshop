@@ -1,6 +1,6 @@
-# FLUX 3 Image measured editing boxes
+# FLUX 3.1 Image measured editing boxes
 
-BFL guidance: https://docs.bfl.ml/flux_3/flux3_image_bounding_boxes.md and https://docs.bfl.ml/guides/prompting_editing_multi_reference.md
+BFL guidance: https://docs.bfl.ai/flux_3_1/flux31_image_bounding_boxes.md and https://docs.bfl.ml/guides/prompting_editing_multi_reference.md
 
 ## Required format
 
@@ -38,7 +38,7 @@ Illustrative shape **only**, not coordinates to copy:
 ]
 ```
 
-For hair fall use [selected route](hair-fall-recommendations.md#persist-and-carry-the-selected-geometry), fitting projected silhouette on original scene canvas. Boxes cannot encode front/behind strand relationships; [caption prose](flux3-image-prompting.md#caption-construction) carries those, consistent with confirmed hairstyle/length/pose.
+For hair fall use [selected route](hair-fall-recommendations.md#persist-and-carry-the-selected-geometry), fitting projected silhouette on original scene canvas. Boxes cannot encode front/behind strand relationships; [caption prose](flux31-image-prompting.md#caption-construction) carries those, consistent with confirmed hairstyle/length/pose.
 
 ## Before submitting
 
