@@ -43,14 +43,6 @@ export interface PinMismatch {
 }
 
 /**
- * The pins `vite-plus` declares for its companions.
- */
-interface VitePlusPins {
-  readonly vite: string;
-  readonly vitest: string;
-}
-
-/**
  * A companion whose spec `vite-plus` decides, with that spec and whether the root `overrides` must declare it.
  */
 interface Companion {
@@ -190,9 +182,29 @@ const VitePlusSchema = Schema.Struct({
 });
 
 /**
+ * The pins `vite-plus` declares for its companions.
+ */
+type VitePlusPins = typeof VitePlusSchema.Type.dependencies;
+
+/**
  * Decodes the text of the installed `vite-plus`'s `package.json`.
  */
 const decodeVitePlus = Schema.decodeEffect(Schema.fromJsonString(VitePlusSchema));
+
+/**
+ * Reads and decodes the `package.json` of one workspace folder (`.` for the root).
+ */
+const readManifest = Effect.fn('readManifest')(function* (root: string, folder: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const text = yield* fileSystem.readFileString(path.join(root, folder, 'package.json'));
+  const manifest = yield* decodeManifest(text);
+
+  return {
+    folder,
+    manifest,
+  };
+});
 
 /**
  * The mismatches between the installed `vite-plus` (`node_modules/vite-plus`, which `npm ci` installs from the
@@ -207,15 +219,9 @@ export const repositoryVitePlusMismatches = Effect.fn('repositoryVitePlusMismatc
 
   const manifests = yield* Effect.forEach(
     ['.', ...folders],
-    Effect.fn('readManifest')(function* (folder) {
-      const text = yield* fileSystem.readFileString(path.join(root, folder, 'package.json'));
-      const manifest = yield* decodeManifest(text);
-
-      return {
-        folder,
-        manifest,
-      };
-    }),
+    (folder) => {
+      return readManifest(root, folder);
+    },
     {
       concurrency: 'unbounded',
     },
