@@ -43,10 +43,8 @@ const scopedBlankPage = Effect.gen(function* () {
   );
 });
 
-// The live clock, so that the cap of the page wait runs out; the file system, where the browser is looked up.
-layer(NodeServices.layer, {
-  excludeTestServices: true,
-})('hydrated in a browser', (it) => {
+// The file system, where the browser is looked up.
+layer(NodeServices.layer)('hydrated in a browser', (it) => {
   it.effect('fails, naming the page and what it waited for, when React never hydrates the page', () => {
     return Effect.gen(function* () {
       const page = yield* scopedBlankPage;

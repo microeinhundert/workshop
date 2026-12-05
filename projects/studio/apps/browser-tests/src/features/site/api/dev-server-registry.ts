@@ -233,11 +233,20 @@ const readEntry = Effect.fnUntraced(function* (file: string) {
 
 /**
  * Removes the file of an entry once its group is settled. A group that answers only a refusal (`EPERM`) to its signals is
- * logged once as `dev_server_group_unsignallable` and dropped with its entry, which every later run would otherwise retry
+ * dropped with its entry and then logged once as `dev_server_group_unsignallable` (a failed removal logs nothing, so the
+ * next run logs it instead), which every later run would otherwise retry
  * for ever; one whose state is unknown stays.
  */
-const settleEntry = Effect.fnUntraced(function* (file: string, group: number, outcome: GroupOutcome) {
+export const settleEntry = Effect.fnUntraced(function* (file: string, group: number, outcome: GroupOutcome) {
   const fileSystem = yield* FileSystem.FileSystem;
+
+  if (keepsEntry(outcome)) {
+    return;
+  }
+
+  yield* fileSystem.remove(file, {
+    force: true,
+  });
 
   if (outcome === 'unsignallable') {
     yield* Effect.logWarning('dev_server_group_unsignallable').pipe(
@@ -246,12 +255,6 @@ const settleEntry = Effect.fnUntraced(function* (file: string, group: number, ou
         group,
       }),
     );
-  }
-
-  if (!keepsEntry(outcome)) {
-    yield* fileSystem.remove(file, {
-      force: true,
-    });
   }
 });
 
