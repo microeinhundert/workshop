@@ -1,8 +1,8 @@
 import { expect, type Page, type PageScreenshotOptions } from '@playwright/test';
-import { Array, Effect, FileSystem, Function, Inspectable, Option, Predicate, Schema } from 'effect';
+import { Array, Effect, Function, Inspectable, Option, Predicate, Schema } from 'effect';
 
 import { attempt } from '#src/features/capture/api/capture-files.ts';
-import { keepUnchanged, textDifference, textUnchanged } from '#src/features/capture/api/keep-unchanged.ts';
+import { keepUnchanged, recordText, textDifference, textUnchanged } from '#src/features/capture/api/keep-unchanged.ts';
 import { BASELINE_FOLDER, CAPTURE_FOLDER, REFERENCE_FOLDER } from '#src/features/capture/api/specs/capture-environment.ts';
 import { withFixedAtPageEnd } from '#src/features/capture/api/specs/fixed-elements.ts';
 import { readPageText } from '#src/features/capture/api/specs/in-page.ts';
@@ -89,35 +89,46 @@ const shownText = Effect.fnUntraced(function* (page: Page) {
 });
 
 /**
- * How the text the page shows at the current width differs from the one recorded beside the baseline screenshot
- * `<state>/<page>.<width>.png`, as `<state>/<page>.<width>.txt`: none when it is the same or the baseline recorded none.
+ * The screenshot `<page>.<width>.png` and the record of its text `<page>.<width>.txt` in a folder.
+ */
+const screenshotFiles = (folder: string, name: string, width: number) => {
+  return {
+    record: nodePath.join(folder, `${name}.${width}.txt`),
+    screenshot: nodePath.join(folder, `${name}.${width}.png`),
+  };
+};
+
+/**
+ * How the text the page shows at the current width differs from the one recorded with the baseline screenshot
+ * `<state>/<page>.<width>.png`, as `<state>/<page>.<width>.txt`: none when it is the same.
  */
 export const recordedTextDifference = Effect.fnUntraced(function* ({ page, state }: ScreenshotTarget, name: string, width: number) {
   const baseline = Option.getOrThrow(BASELINE_FOLDER);
 
   const text = yield* shownText(page);
 
-  return yield* textDifference(nodePath.join(baseline, state, `${name}.${width}.txt`), text);
+  return yield* textDifference(screenshotFiles(nodePath.join(baseline, state), name, width), text);
 });
 
 /**
  * Writes the page's screenshot at the current width, unless the baseline holds one the page still matches and whose
- * recorded text is the text the page shows, which it keeps. The text is recorded beside the screenshot either way.
+ * text, recorded with it, is the text the page shows, which it keeps. The text is recorded beside the screenshot either
+ * way, sealed to it.
  */
 export const takeScreenshot = Effect.fnUntraced(function* ({ page, state }: ScreenshotTarget, name: string, width: number) {
-  const file = `${name}.${width}.png`;
-  const textFile = `${name}.${width}.txt`;
+  const captured = screenshotFiles(Option.getOrThrow(CAPTURE_FOLDER), name, width);
   const take = Effect.asVoid(writeScreenshot(page, name, width));
   const text = yield* shownText(page);
-  const fileSystem = yield* FileSystem.FileSystem;
 
   yield* Option.match(REFERENCE_FOLDER, {
     onNone: Function.constant(take),
     onSome: (reference) => {
+      const baseline = screenshotFiles(nodePath.join(reference, state), name, width);
+
       return keepUnchanged({
-        baseline: nodePath.join(reference, state, file),
-        captured: nodePath.join(Option.getOrThrow(CAPTURE_FOLDER), file),
-        matches: Effect.all([screenshotDifference(page, `${state}/${name}`, width).pipe(Effect.map(Array.isReadonlyArrayEmpty)), textUnchanged(nodePath.join(reference, state, textFile), text)], {
+        baseline: baseline.screenshot,
+        captured: captured.screenshot,
+        matches: Effect.all([screenshotDifference(page, `${state}/${name}`, width).pipe(Effect.map(Array.isReadonlyArrayEmpty)), textUnchanged(baseline, text)], {
           concurrency: 1,
         }).pipe(Effect.map(Array.every(Function.identity))),
         take,
@@ -125,5 +136,5 @@ export const takeScreenshot = Effect.fnUntraced(function* ({ page, state }: Scre
     },
   });
 
-  yield* fileSystem.writeFileString(nodePath.join(Option.getOrThrow(CAPTURE_FOLDER), textFile), text);
+  yield* recordText(captured, text);
 });
