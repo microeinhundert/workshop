@@ -149,7 +149,7 @@ layer(SESSION_STATE_LAYER)('self-protection over where an interpreter run finds 
         "echo '.claude/settings.json'; (cd tools && node)",
         "{ node; } <<EOF\nconsole.log(1)\nEOF\necho '.claude/settings.json'",
         "echo '.claude/settings.json' | cat; { python3; }",
-        "echo '.claude/settings.json'; if true; then node --test; fi",
+        "echo '.claude/settings.json'; if true; then node; fi",
       ];
 
       const found = yield* outcomes(list, project.root, commands);
