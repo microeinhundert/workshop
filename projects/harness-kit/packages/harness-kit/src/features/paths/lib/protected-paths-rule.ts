@@ -1,10 +1,11 @@
-import { Array, Effect, Function, Option, pipe, Predicate, String } from 'effect';
+import { Array, Effect, Function, Option, Order, pipe, Predicate, String } from 'effect';
 
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import { type Decision, DecisionSchema, ownFixWhen } from '#src/features/hook/model/decision.ts';
 import type { ProtectedPathsOptions } from '#src/features/paths/lib/protected-paths-constructor.ts';
 import { rootRelative, toolCallRule } from '#src/features/paths/lib/tool-call-rule.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
+import { interpreterNaming, type NamedCode } from '#src/features/protection/lib/interpreter-code.ts';
 import { callWrites, HIDDEN_CODE_FIX, hiddenCodeReason, type ToolCall, unresolvedQuestion, WRITE_MARKER } from '#src/features/protection/lib/tool-call-writes.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
 import type { ShellWrites } from '#src/features/protection/model/shell-writes.ts';
@@ -208,25 +209,114 @@ const unresolvedRefusal = (options: ProtectedPathsOptions, found: ShellWrites) =
 };
 
 /**
+ * A part of a glob that is no wildcard: the pieces between its wildcard characters, without the slashes around them.
+ */
+const WILDCARD_RUN = /[*?{}[\]]+/u;
+
+/**
+ * The text that names the paths one brace alternative of a glob matches in code (`codeMentions`).
+ */
+const alternativeMentions = (alternative: string) => {
+  if (!WILDCARD.test(alternative)) {
+    return [alternative, pipe(alternative, String.split('/'), Array.lastNonEmpty)];
+  }
+
+  return pipe(alternative, String.split(WILDCARD_RUN), Array.map(String.replace(/^\/+/u, '')), Array.sortBy(Order.flip(Order.mapInput(Order.Number, String.length))), Array.head, Option.toArray);
+};
+
+/**
+ * The text that names a protected path in code an interpreter runs: for each glob (its brace alternatives apart), the
+ * path itself and its file name when it holds no wildcard (`config/master.key`, `master.key`), else its longest literal
+ * piece, a folder with its slash (`.env` of `.env*`, `secrets/` of `secrets/**`). A glob of more alternatives than a guard reads gives none.
+ */
+const codeMentions = (options: ProtectedPathsOptions) => {
+  const names = Array.flatMap(options.paths, (glob) => {
+    return Array.flatMap(Option.getOrElse(braceAlternatives(glob), Function.constant([])), alternativeMentions);
+  });
+
+  return Array.dedupe(Array.filter(names, String.isNonEmpty));
+};
+
+/**
+ * The text of a protected path that code names.
+ */
+interface Mention {
+  readonly mention: string;
+}
+
+/**
+ * The refusal of an interpreter run on code that names a protected path, which harness-kit cannot read for what it
+ * writes.
+ */
+const interpreterRefusal = (options: ProtectedPathsOptions, { mention, program, where }: NamedCode<Mention>) => {
+  return DecisionSchema.cases.Deny.make({
+    ...ownFixWhen(Predicate.isNotUndefined(options.hint)),
+    fix: refusalFix(options),
+    reason: `${program} would run ${where}, which names \`${mention}\`, a protected path (${Array.join(options.paths, ', ')}) this configuration protects from shell writes; harness-kit cannot read what that code writes.`,
+  });
+};
+
+/**
+ * The refusal of the first interpreter run of a call whose code names a protected path (`interpreterNaming`); none when
+ * no code it runs names one.
+ */
+const interpreterDecision = Effect.fnUntraced(function* (options: ProtectedPathsOptions, call: ToolCall, found: ShellWrites) {
+  const mentions = codeMentions(options);
+
+  const interpreted = yield* interpreterNaming(call, found, (code) => {
+    return Option.map(
+      Array.findFirst(mentions, (mention) => {
+        return pipe(code, String.includes(mention));
+      }),
+      (mention): Mention => {
+        return {
+          mention,
+        };
+      },
+    );
+  });
+
+  return Option.map(interpreted, (named) => {
+    return interpreterRefusal(options, named);
+  });
+});
+
+/**
+ * The refusal of a call: its first write into a protected path, else what it cannot resolve that names one
+ * (`unresolvedRefusal`), else an interpreter run whose code names one (`interpreterDecision`); none otherwise.
+ */
+const callRefusal = Effect.fnUntraced(function* (options: ProtectedPathsOptions, call: ToolCall, found: ShellWrites) {
+  const write = yield* protectedWrite(options, [...found.writes, ...found.resolved]);
+
+  if (Option.isSome(write)) {
+    return Option.some<Decision>(
+      DecisionSchema.cases.Deny.make({
+        ...ownFixWhen(Predicate.isNotUndefined(options.hint)),
+        fix: refusalFix(options),
+        reason: `${write.value.form} would write ${write.value.path}, which this configuration protects from shell writes (${Array.join(options.paths, ', ')}).`,
+      }),
+    );
+  }
+
+  const unresolved = unresolvedRefusal(options, found);
+
+  if (Option.isSome(unresolved)) {
+    return unresolved;
+  }
+
+  return yield* interpreterDecision(options, call, found);
+});
+
+/**
  * The Decision of `protected-paths` for a Bash call: a deny for its first write into a protected path (from any folder
  * it may run in, or a removal of a folder holding one), else for a write or raw text it cannot resolve that names one
- * (`unresolvedRefusal`); else a question for a write or evaluated code it cannot resolve, or a pattern that may name a
- * protected path; else an allow.
+ * (`unresolvedRefusal`), else for an interpreter run whose code names one (`interpreterNaming`); else a question for a
+ * write or evaluated code it cannot resolve, or a pattern that may name a protected path; else an allow.
  */
 const protectedPathsDecision = (options: ProtectedPathsOptions) => {
   return Effect.fnUntraced(function* (call: ToolCall) {
     const found = yield* callWrites(call);
-    const write = yield* protectedWrite(options, [...found.writes, ...found.resolved]);
-
-    if (Option.isSome(write)) {
-      return DecisionSchema.cases.Deny.make({
-        ...ownFixWhen(Predicate.isNotUndefined(options.hint)),
-        fix: refusalFix(options),
-        reason: `${write.value.form} would write ${write.value.path}, which this configuration protects from shell writes (${Array.join(options.paths, ', ')}).`,
-      });
-    }
-
-    const refusal = unresolvedRefusal(options, found);
+    const refusal = yield* callRefusal(options, call, found);
 
     if (Option.isSome(refusal)) {
       return refusal.value;
