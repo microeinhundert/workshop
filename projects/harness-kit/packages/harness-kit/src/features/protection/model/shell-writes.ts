@@ -3,6 +3,7 @@ import { Array, Function, Option, pipe, Predicate, Record, RegExp, Result, Strin
 import { ChildProcess } from 'effect/process';
 
 import { argvTargets } from '#src/features/protection/model/argv-writes.ts';
+import { type InterpreterRun, interpreterRun } from '#src/features/protection/model/interpreter-runs.ts';
 import { lineResolution, type WalkedLine } from '#src/features/protection/model/line-resolution.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
 import { candidateText, expandedRedirections, type ExpandedWrite, lineValues, type SubstitutedWrite, type WritingRedirection, writingRedirections } from '#src/features/protection/model/redirection-targets.ts';
@@ -15,6 +16,8 @@ import { standardCommands } from '#src/shared/model/command-words.ts';
  * - `writes`: the files it would write, as the walk names them, a target it cannot resolve as written.
  * - `resolved`: every path a write whose target resolves (`write-resolution.ts`) may land on, from its own folder and
  *   from each folder the line visits; `patterns`: those that are patterns the shell expands (`rm dist/*`).
+ * - `interpreters`: the language interpreters it runs (`python3`, `node`, `perl`, …) with the code they run as the line
+ *   holds or names it (`interpreterRun`), which no guard can read for what it writes.
  * - `unresolved`: what it writes or runs that the guards cannot resolve, which they ask the user about.
  * - `substituted`: the writes whose target an expansion builds, with the text a guard matches instead.
  * - `hidden`: text a script of it evaluates that hides a command substitution (`hiddenCode`).
@@ -24,6 +27,7 @@ import { standardCommands } from '#src/shared/model/command-words.ts';
  */
 export interface ShellWrites {
   readonly hidden: Option.Option<string>;
+  readonly interpreters: readonly InterpreterRun[];
   readonly patterns: readonly FileWrite[];
   readonly resolved: readonly FileWrite[];
   readonly substituted: readonly SubstitutedWrite[];
@@ -78,6 +82,24 @@ const commandWrites = (command: ChildProcess.Command, location: Location): reado
       path: resolvePath(folder, file),
       removal,
     };
+  });
+};
+
+/**
+ * The language interpreters the commands a line would run start, a pipe's commands one by one, each with the folder its
+ * command runs in.
+ */
+const commandInterpreters = (command: ChildProcess.Command, location: Location): readonly InterpreterRun[] => {
+  return Array.flatMap(standardCommands(command), ({ args, command: program, options }) => {
+    const texts = Array.filterMap(args, (arg) => {
+      if (!Predicate.isString(arg)) {
+        return Result.failVoid;
+      }
+
+      return Result.succeed(expanded(location, arg));
+    });
+
+    return Option.toArray(interpreterRun(program, texts, options.cwd ?? location.cwd));
   });
 };
 
@@ -166,6 +188,9 @@ export const shellWrites = (command: string, location: Location): ShellWrites =>
 
   return {
     hidden: resolution.hidden,
+    interpreters: Array.flatMap(walk.invocations, ({ command: run }) => {
+      return commandInterpreters(run, location);
+    }),
     patterns: resolution.patterns,
     resolved: resolution.resolved,
     substituted: lineSubstitutedWrites(line, location),
