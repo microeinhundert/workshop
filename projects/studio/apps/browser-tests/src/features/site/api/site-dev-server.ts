@@ -249,28 +249,31 @@ const reapQuietly = (registry: string) => {
  * reaping, and nothing here fails the start.
  */
 const reapLeftovers = Effect.fnUntraced(function* (port: number) {
+  const owner = yield* ownProcessId();
   const registry = yield* packagePath(REGISTRY_DIRECTORY);
 
   const file = yield* entryFile({
     folder: registry,
+    owner,
     port,
   });
 
   yield* reapQuietly(registry);
 
-  return file;
+  return {
+    file,
+    owner,
+  };
 });
 
 /**
  * Fails when the port is taken; only then makes the calling scope remove this run's own entry when it closes, after the
  * dev server was stopped, so a run that fails to start never touches the entry of the live run that holds the port.
  */
-const claimPort = Effect.fnUntraced(function* (entry: string, origin: string, output: Ref.Ref<readonly string[]>) {
+const claimPort = Effect.fnUntraced(function* (entry: { readonly file: string; readonly owner: number }, origin: string, output: Ref.Ref<readonly string[]>) {
   yield* checkFreePort(origin, output);
 
-  const owner = yield* ownProcessId();
-
-  yield* forgetDevServerOnClose(entry, owner);
+  yield* forgetDevServerOnClose(entry.file, entry.owner);
 });
 
 /**
