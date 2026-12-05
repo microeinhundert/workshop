@@ -2,7 +2,7 @@ import { Array, ByteSize, Effect, FileSystem, Function, Option, Result } from 'e
 
 import { projectFolder, type ToolCall } from '#src/features/protection/lib/tool-call-writes.ts';
 import type { InterpreterRun } from '#src/features/protection/model/interpreter-runs.ts';
-import { codeMention, type CodeScope, type ProtectedArea, type ProtectedPlaces } from '#src/features/protection/model/protected-areas.ts';
+import { codeMention, type ProtectedArea, type ProtectedPlaces } from '#src/features/protection/model/protected-areas.ts';
 import type { CopiedFile, ShellWrites } from '#src/features/protection/model/shell-writes.ts';
 import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
@@ -219,25 +219,20 @@ const codeOf = (run: InterpreterRun, command: string, found: ShellWrites) => {
 };
 
 /**
- * The place of a guarded area that a run's code names, if any.
+ * Code an interpreter runs that a guard's reading finds something in: what the guard found, the interpreter and where
+ * the code is (as a refusal says it).
  */
-const mentionIn = (scope: CodeScope) => {
-  return ({ code, program, where }: ProgramCode) => {
-    return Option.map(codeMention(scope, code), (mentioned): InterpreterMention => {
-      return {
-        ...mentioned,
-        program,
-        where,
-      };
-    });
-  };
+export type NamedCode<Found> = Found & {
+  readonly program: string;
+  readonly where: string;
 };
 
 /**
- * The first language interpreter a Bash command runs on code that names a guarded area (`interpreterCode`); none when
- * no code it runs names one, or a script cannot be read.
+ * The first language interpreter a Bash command runs on code the given reading finds something in (`interpreterCode`),
+ * the reading given the code and the project's folder; none when no code it runs holds anything, or a script cannot be
+ * read.
  */
-export const interpreterMention = Effect.fnUntraced(function* (call: ToolCall, scope: GuardedPlaces, found: ShellWrites) {
+export const interpreterNaming = Effect.fnUntraced(function* <Found extends object>(call: ToolCall, found: ShellWrites, reading: (code: string, project: string) => Option.Option<Found>) {
   const project = yield* projectFolder(call);
   const command = Option.getOrElse(call.toolInput.command, Function.constant(''));
 
@@ -251,11 +246,29 @@ export const interpreterMention = Effect.fnUntraced(function* (call: ToolCall, s
     },
   );
 
-  return Array.findFirst(
-    Array.flatten(runs),
-    mentionIn({
-      ...scope,
-      project,
-    }),
-  );
+  return Array.findFirst(Array.flatten(runs), ({ code, program, where }: ProgramCode) => {
+    return Option.map(reading(code, project), (held): NamedCode<Found> => {
+      return {
+        ...held,
+        program,
+        where,
+      };
+    });
+  });
 });
+
+/**
+ * The first language interpreter a Bash command runs on code that names a guarded area (`interpreterNaming`); none when
+ * no code it runs names one, or a script cannot be read.
+ */
+export const interpreterMention = (call: ToolCall, scope: GuardedPlaces, found: ShellWrites) => {
+  return interpreterNaming(call, found, (code, project) => {
+    return codeMention(
+      {
+        ...scope,
+        project,
+      },
+      code,
+    );
+  });
+};

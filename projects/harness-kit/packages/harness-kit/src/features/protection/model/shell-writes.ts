@@ -1,11 +1,11 @@
-import { allPipelines, type AnyRedirection, commandLineWalk, type Invocation, liveText, type Location, parse, programName, type Script, wordText } from '@microeinhundert/harness-kit-shell-syntax';
-import { Array, Function, Match, Option, pipe, Predicate, Result, String } from 'effect';
+import { commandLineWalk, type Invocation, liveText, type Location, parse } from '@microeinhundert/harness-kit-shell-syntax';
+import { Array, Option, pipe, Predicate, Result, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { argvTargets } from '#src/features/protection/model/argv-writes.ts';
 import { copiedFiles } from '#src/features/protection/model/copy-targets.ts';
 import { expanded } from '#src/features/protection/model/expanded-text.ts';
-import { inputFiles } from '#src/features/protection/model/input-files.ts';
+import { interpreterInput } from '#src/features/protection/model/input-files.ts';
 import { type InterpreterRun, interpreterRun } from '#src/features/protection/model/interpreter-runs.ts';
 import { lineResolution, type WalkedLine } from '#src/features/protection/model/line-resolution.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
@@ -29,11 +29,14 @@ export interface CopiedFile {
  *   from each folder the line visits; `patterns`: those that are patterns the shell expands (`rm dist/*`).
  * - `interpreters`: the language interpreters it runs (`python3`, `node`, `perl`, …) with the code they run as the line
  *   holds or names it (`interpreterRun`), which no guard can read for what it writes.
- * - `input`: the text that reaches a command as its input: the bodies of its heredocs, its here-strings and the
- *   literal arguments of the `echo` and `printf` commands it runs, which feed an interpreter its code.
+ * - `input`: the text that reaches an interpreter reading its code from its input (`interpreterInput`): the bodies of
+ *   the heredocs and here-strings on it or on a command before it in its pipeline, and the literal arguments of the
+ *   `echo` and `printf` commands before it, also inside the scripts of `sh -c` and `eval`; nothing another command of
+ *   the line holds.
  * - `copies`: the files its `cp`, `mv`, `ln`, `install` and `rsync` commands put where, as the file read and the place it may land.
- * - `inputFiles`: the files that reach a command that reads its code from its input: a `<` redirection onto it and the
- *   file operands of the `cat` commands before it in its pipeline.
+ * - `inputFiles`: the files that reach an interpreter that reads its code from its input: a `<` redirection onto it and
+ *   the file operands of the `cat` commands before it in its pipeline, each resolved from the folder its own command
+ *   runs in.
  * - `unresolved`: what it writes or runs that the guards cannot resolve, which they ask the user about.
  * - `substituted`: the writes whose target an expansion builds, with the text a guard matches instead.
  * - `hidden`: text a script of it evaluates that hides a command substitution (`hiddenCode`).
@@ -156,52 +159,6 @@ const lineInterpreters = (invocations: readonly Invocation[], location: Location
 };
 
 /**
- * The text a redirection hands its command as input: a heredoc's body, a here-string's word; none for a file.
- */
-const redirectedText = (redirection: AnyRedirection): readonly string[] => {
-  return Match.valueTags(redirection, {
-    Heredoc: ({ body }) => {
-      return Option.toArray(body);
-    },
-    HereString: ({ word }) => {
-      return [wordText(word)];
-    },
-    Redirection: Function.constant([]),
-  });
-};
-
-/**
- * The text the arguments of an `echo` or `printf` command give, which a pipe feeds the next command.
- */
-const echoedText = ({ command }: Invocation): readonly string[] => {
-  return Array.flatMap(standardCommands(command), ({ args, command: program }) => {
-    if (!Array.contains(['echo', 'printf'], programName(program))) {
-      return [];
-    }
-
-    return Array.filter(args, Predicate.isString);
-  });
-};
-
-/**
- * The text a line hands to its commands as input: its heredoc bodies and here-strings, and the arguments of its `echo`
- * and `printf` commands.
- */
-const inputText = (script: Script, invocations: readonly Invocation[]) => {
-  const redirected = Array.flatMap(allPipelines(script), ({ commands }) => {
-    return Array.flatMap(commands, (command) => {
-      if (Predicate.isTagged(command, 'FunctionDefinition')) {
-        return [];
-      }
-
-      return Array.flatMap(command.redirections, redirectedText);
-    });
-  });
-
-  return Array.join([...redirected, ...Array.flatMap(invocations, echoedText)], '\n');
-};
-
-/**
  * The files the given writing redirections write, each resolved from the folder its command runs in; a target whose value the
  * parser cannot tell is resolved as written from the line's folder.
  */
@@ -283,12 +240,13 @@ export const shellWrites = (command: string, location: Location): ShellWrites =>
   };
 
   const resolution = lineResolution(line, location);
+  const fed = interpreterInput(result.script, walk, location);
 
   return {
     copies: lineCopies(walk.invocations, location),
     hidden: resolution.hidden,
-    input: inputText(result.script, walk.invocations),
-    inputFiles: inputFiles(result.script, location),
+    input: Array.join(fed.text, '\n'),
+    inputFiles: fed.files,
     interpreters: lineInterpreters(walk.invocations, location),
     patterns: resolution.patterns,
     resolved: resolution.resolved,

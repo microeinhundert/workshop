@@ -1,0 +1,115 @@
+import { assert, layer } from '@effect/vitest';
+import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { Array, Effect } from 'effect';
+
+import { EMPTY_CONFIG, outcomes, projectPolicies, protectedProject } from '#tests/helpers/protected-project.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
+
+/**
+ * The files a project holds for the interpreter runs: scripts that name a protected file, and a script that does not.
+ */
+const SCRIPTS = {
+  '.claude/settings.json': '{"hooks": {}}\n',
+  'clean.py': "print('hello')\n",
+  'edit.py': "open('.claude/settings.json', 'w').write('{}')\n",
+  'tools/edit.py': "open('../.claude/settings.json', 'w').write('{}')\n",
+};
+
+layer(SESSION_STATE_LAYER)('self-protection over where an interpreter run finds its code', (it) => {
+  it.effect('resolves the source of a symbolic link from the folder of the link', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG, {
+        'tools/edit.py': "open('../harness.config.json', 'w')\n",
+      });
+
+      const list = yield* projectPolicies(project);
+
+      const commands = [
+        'ln -s edit.py tools/x.py && python3 tools/x.py',
+        'ln -sf edit.py tools/x.py && python3 tools/x.py',
+        'ln --symbolic edit.py tools/x.py && python3 tools/x.py',
+        'ln -s edit.py tools/ && python3 tools/edit.py',
+        'cd tools && ln -s edit.py x.py && python3 x.py',
+      ];
+
+      const found = yield* outcomes(list, project.root, commands);
+
+      assert.deepStrictEqual(found, Array.replicate('refuse', commands.length));
+    });
+  });
+
+  it.effect('resolves the files that reach an interpreter as its input from the folder of each command', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG, {
+        'edit.py': "print('clean')\n",
+        'tools/clean.py': "print('clean')\n",
+        'tools/edit.py': "open('../harness.config.json', 'w')\n",
+      });
+
+      const list = yield* projectPolicies(project);
+
+      const refused = yield* outcomes(list, project.root, ['cd tools && python3 < edit.py', 'cd tools && cat edit.py | python3', 'cd tools; python3 - < edit.py', '(cd tools && python3 < edit.py)']);
+      const allowed = yield* outcomes(list, project.root, ['cd tools && python3 < clean.py', 'cd tools && cat clean.py | python3', 'python3 < edit.py', 'cat edit.py | python3']);
+
+      assert.deepStrictEqual(refused, Array.replicate('refuse', 4));
+      assert.deepStrictEqual(allowed, Array.replicate('allow', 4));
+    });
+  });
+
+  it.effect('reads the input of an interpreter that a nested script of sh -c, bash -c or eval feeds it', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG, SCRIPTS);
+      const list = yield* projectPolicies(project);
+
+      const commands = [
+        "bash -c \"python3 <<'EOF'\nopen('.claude/settings.json', 'w')\nEOF\"",
+        'sh -c "python3 < edit.py"',
+        'bash -c "cat edit.py | python3"',
+        `bash -c "python3 <<< \\"open('.claude/settings.json', 'w')\\""`,
+        `eval "python3 <<< \\"open('.claude/settings.json', 'w')\\""`,
+        `bash -c "echo \\"open('.claude/settings.json', 'w')\\" | python3"`,
+      ];
+
+      const found = yield* outcomes(list, project.root, commands);
+
+      assert.deepStrictEqual(found, Array.replicate('refuse', commands.length));
+    });
+  });
+
+  it.effect('lets through a name that only another command of the line holds, since no code of the interpreter names it', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG, SCRIPTS);
+      const list = yield* projectPolicies(project);
+
+      const commands = [
+        "echo 'see harness.config.json'; node --test",
+        "printf 'see .claude/settings.json'; python3",
+        "echo 'see .claude/settings.json' && python3 -",
+        "cat <<'EOF'\nsee .claude/settings.json\nEOF\npython3",
+        "python3 <<< 'print(1)'; echo '.claude/settings.json'",
+        "python3 - <<'EOF'\nprint(1)\nEOF\necho '.claude/settings.json'",
+        "echo '.claude/settings.json' | cat; python3",
+        'python3 < clean.py; cat edit.py',
+      ];
+
+      const found = yield* outcomes(list, project.root, commands);
+
+      assert.deepStrictEqual(found, Array.replicate('allow', commands.length));
+    });
+  });
+
+  it.effect('lets through a script run by its absolute path whose text names no protected file', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+
+      const scratch = yield* temporaryDirectory({
+        'task/script.py': "import json\nprint(json.dumps({'ok': True}))\n",
+      });
+
+      const list = yield* projectPolicies(project);
+      const found = yield* outcomes(list, project.root, [`python3 ${scratch}/task/script.py`, `python3 -u ${scratch}/task/script.py arg`]);
+
+      assert.deepStrictEqual(found, ['allow', 'allow']);
+    });
+  });
+});
