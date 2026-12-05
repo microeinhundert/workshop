@@ -1,12 +1,16 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { runProcess } from '@microeinhundert/effect-kit';
+import { printedBy } from '@microeinhundert/test-kit/features/logs/lib/console-output.ts';
+import { structuredLogs } from '@microeinhundert/test-kit/features/logs/lib/structured-logs.ts';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Clock, Duration, Effect, Exit, Fiber, FileSystem, Option, Path, Ref, Schedule } from 'effect';
+import { Clock, Duration, Effect, Exit, Fiber, FileSystem, Inspectable, Layer, Option, Path, Ref, Schedule } from 'effect';
+import { Digest } from 'effect/crypto';
 import { ChildProcess } from 'effect/process';
+import { TestConsole } from 'effect/testing';
 
 import { guarded } from '#tooling/pack/build-lock-guard.ts';
-import { underSocketMutex } from '#tooling/pack/build-lock-socket.ts';
+import { bindName, socketName, underSocketMutex } from '#tooling/pack/build-lock-socket.ts';
 
 /**
  * How long a holder that was ended may take to let go of the mutex: the system does it when the process ends, so a few
@@ -23,6 +27,11 @@ const HELD_WITHIN = Duration.seconds(30);
  * How long a test that starts a process may take.
  */
 const PROCESS_TEST = Duration.toMillis(Duration.seconds(60));
+
+/**
+ * The socket name of `/work/checkout`, fixed: a change of the name makes runs of two versions miss each other's mutex.
+ */
+const EXPECTED_NAME = '\u0000harness-kit-build-lock-b0413587c248573032bbc860a95ae824';
 
 /**
  * What a nested run of the mutex answers, and whether its attempt ran.
@@ -96,9 +105,28 @@ const untilTaken = Effect.fn('untilTaken')(function* <Failure, Services>(attempt
 });
 
 // A live clock, since the tests wait for a process on it.
-layer(NodeServices.layer, {
+layer(Layer.mergeAll(NodeServices.layer, Digest.layerWebCrypto, structuredLogs, TestConsole.layer), {
   excludeTestServices: true,
 })('The socket mutex of the build lock', (it) => {
+  it.effect('names the socket by the SHA-256 digest of the path, the same name for the same path in every version', () => {
+    return Effect.gen(function* () {
+      const name = yield* socketName('/work/checkout');
+
+      assert.strictEqual(name, EXPECTED_NAME);
+    });
+  });
+
+  it.effect('goes on without the mutex where the bind is refused for another reason than a name in use, and logs a warning with the code', () => {
+    return Effect.gen(function* () {
+      const printed = yield* printedBy(bindName('/no/such/folder/harness-kit.sock').pipe(Effect.scoped));
+      const text = Inspectable.toStringUnknown(printed.logLines);
+
+      assert.isTrue(printed.value);
+      assert.include(text, 'build_lock_socket_unavailable');
+      assert.match(text, /"cause": "E[A-Z]+"/u);
+    });
+  });
+
   it.effect('runs the attempt and answers what it answers, again and again, as it lets go each time', () => {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory();

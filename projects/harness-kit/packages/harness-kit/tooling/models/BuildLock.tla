@@ -99,7 +99,12 @@
 (*   BuildLockBreakGap.cfg   `SockMutex` and `AtomicMove` FALSE: the residual *)
 (*                           below, open: a breaker stopped between its     *)
 (*                           second look and its move displaces a live      *)
-(*                           holder.                                        *)
+(*                           holder;                                        *)
+(*   BuildLockMixedSocket.cfg `SockMutex` TRUE, `AtomicMove` FALSE, `Bare`  *)
+(*                           {r3}: one run that never binds the socket      *)
+(*                           beside runs that do: the residual again, as    *)
+(*                           the bare run's break is not excluded by the    *)
+(*                           others' socket.                                *)
 (*                                                                          *)
 (* Run: npx everystate path/to/BuildLock.tla (from the repository root or   *)
 (* the package; the path needs a folder in it, and the configuration is the *)
@@ -144,7 +149,11 @@
 (* those two calls for that long (a window of one system call). Where       *)
 (* processes of several network namespaces share a checkout (a              *)
 (* devcontainer), the socket excludes only those of one namespace, so the   *)
-(* assumption holds across them.                                            *)
+(* assumption holds across them. The mix is the same residual: a run that   *)
+(* never binds the socket (a refused bind, a run of an older version)       *)
+(* beside runs that do is excluded by none of them, nor does it exclude     *)
+(* them, so the socket protects only among the runs that bind it            *)
+(* (BuildLockMixedSocket.cfg: `Bare` names the runs without it).            *)
 (*                                                                          *)
 (* The steps follow tooling/pack/build-lock-guard.ts: `takeGuard`,          *)
 (* `breakGuard`, `removeGuardNaming` and `dropGuard`.                      *)
@@ -164,6 +173,7 @@ CONSTANTS
   VerifyBreak,   \* whether a break looks again before it moves a guard, and checks what it moved
   AtomicMove,    \* whether a break's second look and its move are one step (the assumption of the header)
   SockMutex,     \* whether a run takes or breaks the guard only while it holds the socket mutex
+  Bare,          \* the runs that never bind the socket (a refused bind, an older version), beside those that do
   AdoptFails,    \* whether a build that never got the guard fails (else it takes a lock of its own)
   MaxKills       \* how many processes may be killed
 
@@ -199,7 +209,8 @@ Stale(l) ==
 \* The socket mutex (an abstract unix-domain socket bound by name, `build-lock-socket.ts`): a run that breaks a guard holds it
 \* from its first look to the end of the break; a run that takes a free guard holds it for that one step. The system
 \* releases it where its holder is killed, so a killed breaker blocks no one: nothing is judged by inspection.
-SockFree == ~SockMutex \/ \A q \in Procs : ~(alive[q] /\ bk[q].ph # "none")
+UsesSock(p) == SockMutex /\ p[1] \notin Bare
+SockFree(p) == ~UsesSock(p) \/ \A q \in Procs : ~(UsesSock(q) /\ alive[q] /\ bk[q].ph # "none")
 
 CanGuard == IF UseGuard THEN guard = None ELSE TRUE
 SetGuard(p) == IF UseGuard THEN guard' = p ELSE UNCHANGED guard
@@ -256,7 +267,7 @@ Taken(pcValue) ==
 GuardTry(p) ==
   /\ pc[p] \in GuardPlaces
   /\ bk[p].ph = "none"
-  /\ SockFree
+  /\ SockFree(p)
   /\ IF CanGuard
        THEN /\ SetGuard(p)
             /\ pc' = [pc EXCEPT ![p] = Taken(pc[p])]
