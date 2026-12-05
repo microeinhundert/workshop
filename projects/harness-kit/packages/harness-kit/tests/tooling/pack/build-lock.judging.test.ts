@@ -290,7 +290,7 @@ layer(buildLockServices, {
     });
   });
 
-  it.effect('with a process of another user as alive, a process that has ended as gone', () => {
+  it.effect('with a process of this user as alive, a process that has ended as gone', () => {
     return Effect.gen(function* () {
       const live = yield* ownPid();
       const gone = yield* deadPid;
@@ -299,16 +299,23 @@ layer(buildLockServices, {
 
       assert.isTrue(asThisUser);
       assert.isFalse(goneAlive);
+    });
+  });
 
-      // For the user `nobody` this test's own process belongs to another user: the signal is refused, not unanswered.
-      // Where the test cannot become that user, `setpriv` fails even on `exit 0`, and only the two answers above are checked.
+  // For the user `nobody` this test's own process belongs to another user: the signal is refused, not unanswered. Where the
+  // test cannot become that user, `setpriv` fails even on `exit 0`: the test is skipped, not passed.
+  it.effect('with a process of another user as alive', (context) => {
+    return Effect.gen(function* () {
       const canSwitch = yield* probeAsNobody('exit 0');
 
-      if (Option.isSome(canSwitch)) {
-        const probed = yield* probeAsNobody(LIVENESS_SCRIPT, `${live}`);
-
-        assert.isTrue(Option.isSome(probed));
+      if (Option.isNone(canSwitch)) {
+        context.skip('the test cannot become another user (setpriv)');
       }
+
+      const live = yield* ownPid();
+      const probed = yield* probeAsNobody(LIVENESS_SCRIPT, `${live}`);
+
+      assert.isTrue(Option.isSome(probed));
     });
   });
 });

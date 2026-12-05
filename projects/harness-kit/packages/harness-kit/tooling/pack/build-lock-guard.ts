@@ -200,8 +200,9 @@ const settleMoved = Effect.fn('settleMoved')(function* (guard: string, aside: st
 /**
  * Removes the guard, but only while it names the expected token (none: a guard with no record that can be read): the
  * token is read, the guard moves aside and the token is read again in the moved folder ({@link settleMoved}). A break
- * runs under the socket mutex ({@link takeGuard}), so no run takes the guard between these steps. Where the system has
- * no such mutex, what stays is the gap between the look and the move, and between the two renames: the residual
+ * runs under the socket mutex ({@link takeGuard}), so no run that binds the socket takes the guard between these steps,
+ * among the runs of one host and network namespace. Where the system has no such mutex, or a run beside this one does
+ * not bind it (BuildLockMixedSocket.cfg), what stays is the gap between the look and the move, and between the two renames: the residual
  * assumption of `tooling/models/BuildLock.tla`. A holder's own `dropGuard` is outside the mutex: its guard is not broken
  * while it lives.
  */
@@ -267,8 +268,9 @@ const takeGuardUnlocked = Effect.fn('takeGuardUnlocked')(function* (root: string
 /**
  * Takes the guard (`dist.lock.takeover`, a folder created atomically with its owner record): true where it did, false
  * where another run holds it. A guard whose holder is gone is broken (the next try takes it). A try, a break included, runs
- * under the socket mutex (`underSocketMutex`), which the system releases when a run is killed: no run takes the path of the
- * guard while another is between its second look and its move, and a mutex another run holds is a guard that is not free
+ * under the socket mutex (`underSocketMutex`), which the system releases when a run is killed: no run that binds the socket
+ * (among the runs of one host and network namespace) takes the path of the guard while another is between its second
+ * look and its move; a run whose bind is refused goes on without it, with a warning, and a mutex another run holds is a guard that is not free
  * for now.
  */
 const takeGuard = (root: string, holder: Holder, token: string) => {

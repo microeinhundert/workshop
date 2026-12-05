@@ -176,6 +176,19 @@ layer(NodeServices.layer)('The build lock model', (it) => {
   );
 
   it.effect(
+    'one run that never binds the socket beside runs that do keeps the residual: its break is excluded by none of them and displaces a live holder',
+    () => {
+      return Effect.gen(function* () {
+        const run = yield* modelCheck('BuildLock.tla', 'BuildLockMixedSocket.cfg');
+
+        assert.strictEqual(run.exitCode, 12, run.stdout);
+        assert.match(run.stdout, /Invariant (Mutex|SwapperOwnsLock) is violated/u);
+      });
+    },
+    CHECK_TIMEOUT,
+  );
+
+  it.effect(
     'a build that never got the guard and takes a lock of its own waits for the lock its parent holds, for ever (finding 2.3)',
     () => {
       return Effect.gen(function* () {
