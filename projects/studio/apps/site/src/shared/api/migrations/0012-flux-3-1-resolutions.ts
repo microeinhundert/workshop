@@ -1,41 +1,35 @@
-import { Array, Effect } from 'effect';
+import { Effect } from 'effect';
 import { SqlClient } from 'effect/sql/SqlClient';
 
 /**
- * A stored record body field that holds an output resolution: its table and its JSON path.
+ * The resolution FLUX 3.1 Image offers nearest to the one a record body holds at `path`: the smallest megapixel tier
+ * for the 768 square tier, two megapixels for the 1.5k tier and the first image's pixel count for the input's.
  */
-interface ResolutionField {
-  readonly path: string;
-  readonly table: string;
-}
+const nearestResolution = (sql: SqlClient, path: string) => {
+  return sql`json_set(body, ${path}, CASE json_extract(body, ${path})
+    WHEN '768sq' THEN '1MP' WHEN '1.5k' THEN '2MP' WHEN 'match_input' THEN 'match_first_image' END)`;
+};
 
 /**
- * Every stored field that holds an output resolution: a draft's own, and both the resolution of a generation or group
- * record and the one of the composition it was submitted from.
+ * Whether a record body holds, at `path`, a resolution FLUX 3.1 Image does not offer.
  */
-const RESOLUTION_FIELDS: readonly ResolutionField[] = [
-  {
-    path: '$.resolution',
-    table: 'drafts',
-  },
-  {
-    path: '$.resolution',
-    table: 'generations',
-  },
-  {
-    path: '$.input.resolution',
-    table: 'generations',
-  },
-];
+const holdsRetiredResolution = (sql: SqlClient, path: string) => {
+  return sql`json_extract(body, ${path}) IN ('768sq', '1.5k', 'match_input')`;
+};
 
 /**
- * Gives a field that holds a resolution FLUX 3.1 Image does not offer the nearest one it does: the 768 square tier
- * the smallest megapixel tier, the 1.5k tier two megapixels, and the input's pixel count the first image's.
+ * Gives every draft the nearest FLUX 3.1 Image resolution to its own.
  */
-const nearestResolution = (sql: SqlClient, { path, table }: ResolutionField) => {
-  return sql`UPDATE ${sql(table)} SET body = json_set(body, ${path}, CASE json_extract(body, ${path})
-      WHEN '768sq' THEN '1MP' WHEN '1.5k' THEN '2MP' WHEN 'match_input' THEN 'match_first_image' END)
-    WHERE json_extract(body, ${path}) IN ('768sq', '1.5k', 'match_input')`;
+const draftResolutions = (sql: SqlClient) => {
+  return sql`UPDATE drafts SET body = ${nearestResolution(sql, '$.resolution')} WHERE ${holdsRetiredResolution(sql, '$.resolution')}`;
+};
+
+/**
+ * Gives every generation and group record, at `path`, the nearest FLUX 3.1 Image resolution: its own, or the one of
+ * the composition it was submitted from.
+ */
+const generationResolutions = (sql: SqlClient, path: string) => {
+  return sql`UPDATE generations SET body = ${nearestResolution(sql, path)} WHERE ${holdsRetiredResolution(sql, path)}`;
 };
 
 /**
@@ -44,7 +38,5 @@ const nearestResolution = (sql: SqlClient, { path, table }: ResolutionField) => 
 export const flux31ResolutionsMigration = Effect.gen(function* () {
   const sqlClient = yield* SqlClient;
 
-  return Array.map(RESOLUTION_FIELDS, (field) => {
-    return nearestResolution(sqlClient, field);
-  });
+  return [draftResolutions(sqlClient), generationResolutions(sqlClient, '$.resolution'), generationResolutions(sqlClient, '$.input.resolution')];
 });
