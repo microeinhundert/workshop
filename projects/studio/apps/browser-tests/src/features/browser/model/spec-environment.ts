@@ -40,7 +40,7 @@ export const BROWSERS_PATH_VARIABLE = 'PLAYWRIGHT_BROWSERS_PATH';
 
 /**
  * Environment variable that names the folder the synthesized browsers folder is built in, in place of the package's
- * `results/browsers`.
+ * `node_modules/.cache/browser-tests/browsers`.
  */
 export const BROWSERS_FOLDER_VARIABLE = 'BROWSER_TESTS_BROWSERS_FOLDER';
 

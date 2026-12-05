@@ -1,14 +1,16 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, Match, Option, Path } from 'effect';
+import { Array, Effect, FileSystem, Match, Option, Path, pipe, String } from 'effect';
 import { Command } from 'effect/cli';
 
 import { runCommand } from '#src/app/cli/run-command.ts';
+import { synthesizedBrowsersPath } from '#src/features/browser/api/ffmpeg-build.ts';
 import { Claude } from '#src/features/claude/api/claude.ts';
 import { PullRequests } from '#src/features/pull-request/api/pull-requests.ts';
 import { readManifest } from '#src/features/results/api/results-folder.ts';
 import { SiteSpecs } from '#src/features/run/lib/site-specs.ts';
-import { type PlaywrightBehaviour, withPlaywright } from '#tests/helpers/fake-playwright.ts';
+import { packagePath } from '#src/shared/lib/package-paths.ts';
+import { type BrowsersPlacement, type PlaywrightBehaviour, withPlaywright } from '#tests/helpers/fake-playwright.ts';
 import { checkoutHead, claudeAnswering, documentationPullRequest, pullRequestsOf } from '#tests/helpers/pull-request-stubs.ts';
 import { failedFor, PASSED, siteSpecsStub } from '#tests/helpers/site-specs-stub.ts';
 import { toolFailureMessage } from '#tests/helpers/tool-failure.ts';
@@ -16,20 +18,21 @@ import { toolFailureMessage } from '#tests/helpers/tool-failure.ts';
 /**
  * The `run` command line, run on the given arguments.
  */
-const run = (args: readonly string[], ffmpeg: PlaywrightBehaviour = 'installed') => {
+const run = (args: readonly string[], ffmpeg: PlaywrightBehaviour = 'installed', placement: BrowsersPlacement = 'temporary') => {
   return withPlaywright(
     ffmpeg,
     Command.runWith(runCommand, {
       version: '0.0.0',
     })(args),
+    placement,
   );
 };
 
 /**
  * The `run` command line without a pull request: neither GitHub nor Claude is asked.
  */
-const runAlone = (args: readonly string[], siteSpecs: (typeof SiteSpecs)['Service']) => {
-  return run(args).pipe(Effect.provideService(SiteSpecs, siteSpecs), Effect.provideService(PullRequests, pullRequestsOf(documentationPullRequest('0000000'))), Effect.provideService(Claude, claudeAnswering({})));
+const runAlone = (args: readonly string[], siteSpecs: (typeof SiteSpecs)['Service'], placement: BrowsersPlacement = 'temporary') => {
+  return run(args, 'installed', placement).pipe(Effect.provideService(SiteSpecs, siteSpecs), Effect.provideService(PullRequests, pullRequestsOf(documentationPullRequest('0000000'))), Effect.provideService(Claude, claudeAnswering({})));
 };
 
 /**
@@ -70,6 +73,50 @@ layer(NodeServices.layer)('Run command', (it) => {
 
       assert.lengthOf(verdicts, 1);
       assert.match(verdicts[0] ?? '', /^passed: /u);
+    });
+  });
+
+  it.effect('keeps the synthesized browsers folder outside the default results folder, which a run refuses or empties', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const results = yield* packagePath('results');
+      const browsers = yield* synthesizedBrowsersPath;
+
+      const relative = path.relative(results, browsers);
+
+      assert.isTrue(pipe(relative, String.startsWith('..')) || path.isAbsolute(relative));
+    });
+  });
+
+  it.effect('runs with the synthesized browsers folder in its default place, and leaves it standing', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const scratch = yield* fileSystem.makeTempDirectoryScoped();
+      const results = path.join(scratch, 'results');
+      const browsers = yield* synthesizedBrowsersPath;
+
+      yield* Effect.addFinalizer(() => {
+        return Effect.orDie(
+          fileSystem.remove(browsers, {
+            force: true,
+            recursive: true,
+          }),
+        );
+      });
+
+      const siteSpecs = yield* siteSpecsStub(() => {
+        return Effect.succeed(PASSED);
+      });
+
+      yield* runAlone(['--results', results], siteSpecs, 'default');
+      yield* runAlone(['--results', results], siteSpecs, 'default');
+
+      const verdicts = yield* verdictsIn(results);
+      const aliased = yield* fileSystem.exists(path.join(browsers, 'ffmpeg-1013', 'ffmpeg-linux'));
+
+      assert.lengthOf(verdicts, 1);
+      assert.isTrue(aliased);
     });
   });
 

@@ -109,19 +109,34 @@ const newestFfmpeg = (entries: readonly string[]) => {
 };
 
 /**
- * What the synthesized browsers folder holds, given the entries of the real one and the name of the ffmpeg build the
- * pinned Playwright wants (`ffmpeg-1013`): every entry under its own name, and, where the wanted build is not among them,
- * the newest shipped `ffmpeg-<revision>` under the wanted name too. No ffmpeg build shipped adds nothing.
+ * Whether an entry of the browsers folder is an ffmpeg build folder (`ffmpeg-<revision>`), whatever it holds.
  */
-export const browserLinks = (entries: readonly string[], wanted: string): readonly BrowserLink[] => {
-  const own = Array.map(entries, (entry): BrowserLink => {
-    return {
-      name: entry,
-      target: entry,
-    };
-  });
+export const isFfmpegFolder = (entry: string) => {
+  return Option.isSome(ffmpegRevision(entry));
+};
 
-  const alias = Option.filter(newestFfmpeg(entries), Function.constant(!Array.contains(entries, wanted)));
+/**
+ * What the synthesized browsers folder holds, given the entries of the real one, the name of the ffmpeg build the
+ * pinned Playwright wants (`ffmpeg-1013`) and the `usable` ffmpeg builds among the entries, the ones that hold an
+ * executable: every entry under its own name, and, where the wanted build is not usable (missing, or a folder that
+ * holds no executable), the newest usable `ffmpeg-<revision>` under the wanted name instead. No usable ffmpeg build
+ * adds nothing.
+ */
+export const browserLinks = (entries: readonly string[], wanted: string, usable: readonly string[]): readonly BrowserLink[] => {
+  const alias = Option.filter(newestFfmpeg(usable), Function.constant(!Array.contains(usable, wanted)));
+
+  const own = Array.flatMap(entries, (entry): readonly BrowserLink[] => {
+    if (entry === wanted && Option.isSome(alias)) {
+      return [];
+    }
+
+    return [
+      {
+        name: entry,
+        target: entry,
+      },
+    ];
+  });
 
   return Option.match(alias, {
     onNone: Function.constant(own),
@@ -139,8 +154,8 @@ export const browserLinks = (entries: readonly string[], wanted: string): readon
 
 /**
  * What a person does when the ffmpeg build at `location` is missing, or holds none of the `executables`, and the
- * browsers folder ships no other revision to use under that name: install it.
+ * browsers folder ships no other revision with one to use under that name: install it.
  */
 export const ffmpegMissingMessage = (location: string, executables: readonly string[], browsers: string) => {
-  return `The ffmpeg build the pinned Playwright records video with is missing at ${location}: it holds none of ${Array.join(executables, ', ')}, and ${browsers} ships none of another revision. Install it with \`npx playwright install ffmpeg\`.`;
+  return `The ffmpeg build the pinned Playwright records video with is missing at ${location}: it holds none of ${Array.join(executables, ', ')}, and ${browsers} ships no other revision with one. Install it with \`npx playwright install ffmpeg\`.`;
 };

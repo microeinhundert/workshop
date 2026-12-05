@@ -28,14 +28,14 @@ describe('ffmpeg install', () => {
 
   describe('browser links', () => {
     it('links every shipped entry under its own name', () => {
-      assert.deepStrictEqual(browserLinks(['chromium-1243', 'ffmpeg-1013'], 'ffmpeg-1013'), [
+      assert.deepStrictEqual(browserLinks(['chromium-1243', 'ffmpeg-1013'], 'ffmpeg-1013', ['ffmpeg-1013']), [
         { name: 'chromium-1243', target: 'chromium-1243' },
         { name: 'ffmpeg-1013', target: 'ffmpeg-1013' },
       ]);
     });
 
     it('adds the wanted ffmpeg name for the newest shipped ffmpeg build when the wanted one is missing', () => {
-      assert.deepStrictEqual(browserLinks(['ffmpeg-1009', 'chromium-1243', 'ffmpeg-1011', 'ffmpeg-999'], 'ffmpeg-1013'), [
+      assert.deepStrictEqual(browserLinks(['ffmpeg-1009', 'chromium-1243', 'ffmpeg-1011', 'ffmpeg-999'], 'ffmpeg-1013', ['ffmpeg-1009', 'ffmpeg-1011', 'ffmpeg-999']), [
         { name: 'ffmpeg-1009', target: 'ffmpeg-1009' },
         { name: 'chromium-1243', target: 'chromium-1243' },
         { name: 'ffmpeg-1011', target: 'ffmpeg-1011' },
@@ -44,8 +44,20 @@ describe('ffmpeg install', () => {
       ]);
     });
 
+    it('replaces a wanted ffmpeg folder that holds no executable by the newest usable build', () => {
+      assert.deepStrictEqual(browserLinks(['ffmpeg-1011', 'ffmpeg-1013', 'ffmpeg-1012'], 'ffmpeg-1013', ['ffmpeg-1011']), [
+        { name: 'ffmpeg-1011', target: 'ffmpeg-1011' },
+        { name: 'ffmpeg-1012', target: 'ffmpeg-1012' },
+        { name: 'ffmpeg-1013', target: 'ffmpeg-1011' },
+      ]);
+    });
+
+    it('keeps a hollow wanted folder under its own name when no other build is usable', () => {
+      assert.deepStrictEqual(browserLinks(['ffmpeg-1013'], 'ffmpeg-1013', []), [{ name: 'ffmpeg-1013', target: 'ffmpeg-1013' }]);
+    });
+
     it('adds nothing when no ffmpeg build is shipped', () => {
-      assert.deepStrictEqual(browserLinks(['chromium-1243'], 'ffmpeg-1013'), [{ name: 'chromium-1243', target: 'chromium-1243' }]);
+      assert.deepStrictEqual(browserLinks(['chromium-1243'], 'ffmpeg-1013', []), [{ name: 'chromium-1243', target: 'chromium-1243' }]);
     });
   });
 });

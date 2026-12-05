@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, FileSystem, Path } from 'effect';
+import { Array, ConfigProvider, Effect, FileSystem, Path, String } from 'effect';
 
 import { requireFfmpegBuild } from '#src/features/browser/api/ffmpeg-build.ts';
 import { fakePlaywright } from '#tests/helpers/fake-playwright.ts';
@@ -23,7 +23,7 @@ layer(NodeServices.layer)('Ffmpeg build', (it) => {
 
       assert.include(message, `missing at ${playwright.location}`);
       assert.include(message, 'npx playwright install ffmpeg');
-      assert.include(message, 'ships none');
+      assert.include(message, 'ships no other revision');
       assert.notInclude(message, 'ln -s');
     });
   });
@@ -77,6 +77,114 @@ layer(NodeServices.layer)('Ffmpeg build', (it) => {
       assert.isTrue(aliased);
       assert.isTrue(chromium);
       assert.isFalse(handMade);
+    });
+  });
+
+  it.effect('leaves a second run as it was, with the same links', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const playwright = yield* fakePlaywright('older');
+
+      const folder = yield* playwright.provide(requireFfmpegBuild);
+      const before = yield* fileSystem.readLink(path.join(folder, 'ffmpeg-1013'));
+      const again = yield* playwright.provide(requireFfmpegBuild);
+      const after = yield* fileSystem.readLink(path.join(again, 'ffmpeg-1013'));
+      const entries = yield* fileSystem.readDirectory(folder);
+
+      assert.strictEqual(again, folder);
+      assert.strictEqual(after, before);
+      assert.deepStrictEqual(Array.sort(entries, String.Order), ['chromium-1243', 'ffmpeg-1011', 'ffmpeg-1013', 'playwright']);
+    });
+  });
+
+  it.effect('replaces a link that dangles or points elsewhere', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const playwright = yield* fakePlaywright('older');
+      const elsewhere = yield* fileSystem.makeTempDirectoryScoped();
+
+      yield* fileSystem.symlink(path.join(elsewhere, 'gone'), path.join(playwright.browsers, 'chromium-1243'));
+      yield* fileSystem.symlink(elsewhere, path.join(playwright.browsers, 'ffmpeg-1013'));
+
+      const folder = yield* playwright.provide(requireFfmpegBuild);
+
+      const chromium = yield* fileSystem.readLink(path.join(folder, 'chromium-1243'));
+      const ffmpeg = yield* fileSystem.readLink(path.join(folder, 'ffmpeg-1013'));
+      const leftovers = yield* fileSystem.readDirectory(folder);
+
+      assert.strictEqual(chromium, path.join(path.dirname(playwright.location), 'chromium-1243'));
+      assert.strictEqual(ffmpeg, path.join(path.dirname(playwright.location), 'ffmpeg-1011'));
+      assert.lengthOf(leftovers, 4);
+    });
+  });
+
+  it.effect('replaces an entry that is a real folder, naming nothing it keeps', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const playwright = yield* fakePlaywright('older');
+
+      yield* fileSystem.makeDirectory(path.join(playwright.browsers, 'chromium-1243', 'inner'), {
+        recursive: true,
+      });
+
+      const folder = yield* playwright.provide(requireFfmpegBuild);
+      const chromium = yield* fileSystem.readLink(path.join(folder, 'chromium-1243'));
+
+      assert.strictEqual(chromium, path.join(path.dirname(playwright.location), 'chromium-1243'));
+    });
+  });
+
+  it.effect('fails, naming the folder, when the real browsers folder is the synthesized one', () => {
+    return Effect.gen(function* () {
+      const playwright = yield* fakePlaywright('installed', 'real');
+
+      const message = yield* toolFailureMessage(playwright.provide(requireFfmpegBuild));
+
+      assert.include(message, 'is the real browsers folder itself');
+      assert.include(message, 'BROWSER_TESTS_BROWSERS_FOLDER');
+    });
+  });
+
+  it.effect('links the newest shipped build under the wanted name when the wanted folder holds no executable', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const playwright = yield* fakePlaywright('hollow');
+      const shipped = path.join(path.dirname(playwright.location), 'ffmpeg-1011');
+
+      yield* fileSystem.makeDirectory(shipped);
+      yield* fileSystem.writeFileString(path.join(shipped, 'ffmpeg-linux'), '');
+
+      const folder = yield* playwright.provide(requireFfmpegBuild);
+      const aliased = yield* fileSystem.exists(path.join(folder, 'ffmpeg-1013', 'ffmpeg-linux'));
+
+      assert.isTrue(aliased);
+    });
+  });
+
+  it.effect('names the folder the failure of building it came from', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const playwright = yield* fakePlaywright('older');
+
+      yield* fileSystem.writeFileString(path.join(playwright.browsers, 'blocked'), '');
+
+      const blocked = requireFfmpegBuild.pipe(
+        Effect.provideService(
+          ConfigProvider.ConfigProvider,
+          ConfigProvider.fromUnknown({
+            BROWSER_TESTS_BROWSERS_FOLDER: path.join(playwright.browsers, 'blocked', 'inside'),
+          }),
+        ),
+      );
+
+      const message = yield* toolFailureMessage(playwright.provide(blocked));
+
+      assert.include(message, 'Could not build the browsers folder');
     });
   });
 });
