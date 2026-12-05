@@ -23,6 +23,17 @@ const COPY_TIMEOUT = Duration.toMillis(Duration.minutes(10));
 const COPIED_TIMEOUT = Duration.toMillis(Duration.seconds(10));
 
 /**
+ * How long React may take to hydrate a page's "Copy Markdown" button on a loaded machine: the server-rendered button
+ * takes clicks before that, which do nothing.
+ */
+const HYDRATED_TIMEOUT = Duration.seconds(15);
+
+/**
+ * What holds in the page once React has hydrated its "Copy Markdown" button: React puts its props on a DOM node it hydrated.
+ */
+const HYDRATED_BUTTON = "Array.from(document.querySelectorAll('button')).some((button) => button.textContent === 'Copy Markdown' && Object.keys(button).some((key) => key.startsWith('__reactProps$')))";
+
+/**
  * How long a page's "Copy Markdown" button may take to show up and take the click.
  */
 const CLICK_TIMEOUT = Duration.seconds(3);
@@ -37,6 +48,21 @@ const CLIPBOARD_TIMEOUT = Duration.seconds(3);
  */
 const copiedMarkdown = Effect.fn('copiedMarkdown')(function* (context: BrowserContext, url: string) {
   const page = yield* scopedPage(context, url);
+
+  // The network going idle does not mean React has hydrated: a click on the server-rendered button before that is lost,
+  // and the button never says it copied. React puts its props on a DOM node once it hydrates it.
+  yield* waitedInTime({
+    awaited: 'the "Copy Markdown" button to be hydrated',
+    page: url,
+    timeout: HYDRATED_TIMEOUT,
+    wait: (timeout) => {
+      // A source string, since the test transform renames the `Array` this file imports from Effect inside a function
+      // that runs in the page.
+      return page.waitForFunction(HYDRATED_BUTTON, undefined, {
+        timeout,
+      });
+    },
+  });
 
   yield* waitedInTime({
     awaited: 'the "Copy Markdown" button to take a click',
