@@ -1,5 +1,7 @@
 export { LookupTable } from '#src/shared/lib/lookup-table.ts';
 
+export { provideBuilt } from '#src/shared/lib/provide-built.ts';
+
 export { ServerOnlyCause } from '#src/shared/lib/server-only-cause.ts';
 
 export { unindent, type UnindentValue } from '#src/shared/lib/unindent.ts';

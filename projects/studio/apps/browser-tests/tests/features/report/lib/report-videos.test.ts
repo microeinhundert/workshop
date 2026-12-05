@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { provideBuilt } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, FileSystem, HashMap, Layer, Option, Path, Record, Ref } from 'effect';
 
@@ -111,8 +112,7 @@ const uploadsLayer = (attempts: Ref.Ref<readonly string[]>, refused: readonly st
  */
 const place = Effect.fnUntraced(function* (manifest: Manifest, sources: VideoSources, refused: readonly string[] = []) {
   const attempts = yield* Ref.make<readonly string[]>([]);
-  const uploads = yield* Layer.build(uploadsLayer(attempts, refused));
-  const placements = yield* placeVideos(manifest, sources).pipe(Effect.provideContext(uploads));
+  const placements = yield* placeVideos(manifest, sources).pipe(provideBuilt(uploadsLayer(attempts, refused)));
 
   return {
     attempts: yield* Ref.get(attempts),

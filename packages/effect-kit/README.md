@@ -81,6 +81,10 @@ const script = unindent`
 
 `house/require-unindent` reports a multi-line template literal with a line at column 0 that is not tagged `unindent`; `@microeinhundert/oxlint-config`, which this package lints with and so cannot depend on, indents its snippets where the indentation does not matter.
 
+## provideBuilt
+
+`provideBuilt(layer)` gives an effect what a layer builds: `effect.pipe(provideBuilt(layer))` builds the layer with `Layer.build` in a scope that lasts as long as the effect, provides the built services with `Effect.provideContext` and releases the layer when the effect ends. It is the form for code below the composition root (a function, a test, a test helper), where `Effect.provide(layer)` is refused (`effecttsgo/strict-effect-provide`, `house/no-bare-layer-provide`). The services the layer does not provide stay in the effect's requirements, and a failure of the layer is the effect's failure. It runs in the browser and the Worker too.
+
 ## ServerOnlyCause
 
 The schema of the `cause` field of a failure class (`Schema.TaggedError`): the underlying error, kept for diagnostics only. It never encodes, so the message of a foreign error a failure wraps cannot reach a client over RPC or MCP, and a decoded failure carries none. A package's failures share this one codec.

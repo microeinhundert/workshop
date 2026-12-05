@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { provideBuilt } from '@microeinhundert/effect-kit';
 import { Array, Effect, Layer, Ref } from 'effect';
 
 import { PullRequestComments, upsertComment } from '#src/features/pull-request/api/pull-request-comments.ts';
@@ -72,11 +73,7 @@ const commentsLayer = (bodies: readonly string[]) => {
  * Runs a case on a pull request that starts with the given comments.
  */
 const withComments = (existing: readonly string[]) => {
-  return Effect.fnUntraced(function* <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>) {
-    const comments = yield* Layer.build(commentsLayer(existing));
-
-    return yield* Effect.provideContext(effect, comments);
-  }, Effect.scoped);
+  return provideBuilt(commentsLayer(existing));
 };
 
 /**
