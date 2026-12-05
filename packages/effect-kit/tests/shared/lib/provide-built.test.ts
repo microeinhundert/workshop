@@ -1,5 +1,5 @@
 import { assert, describe, expectTypeOf, it } from '@effect/vitest';
-import { Context, Effect, Layer, Ref } from 'effect';
+import { Context, Effect, Layer, Ref, type Scope } from 'effect';
 
 import { provideBuilt } from '#src/shared/lib/provide-built.ts';
 
@@ -89,6 +89,32 @@ describe('provideBuilt', () => {
       );
 
       assert.deepStrictEqual([text, farewell.text], ['hello', 'bye']);
+    });
+  });
+
+  it.effect('leaves a Scope the effect needs to the caller, which releases it', () => {
+    return Effect.gen(function* () {
+      const released = yield* Ref.make(false);
+
+      const held = Effect.acquireRelease(Effect.succeed('held'), () => {
+        return Ref.set(released, true);
+      });
+
+      const provided = held.pipe(provideBuilt(greetingLayer));
+
+      expectTypeOf<Effect.Services<typeof provided>>().toEqualTypeOf<Scope.Scope>();
+
+      const releasedInside = yield* Effect.scoped(
+        Effect.gen(function* () {
+          yield* provided;
+
+          return yield* Ref.get(released);
+        }),
+      );
+
+      const releasedOutside = yield* Ref.get(released);
+
+      assert.deepStrictEqual([releasedInside, releasedOutside], [false, true]);
     });
   });
 
