@@ -1,11 +1,14 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Clock, Duration, Effect, FileSystem, Layer, Number, Path, Ref } from 'effect';
+import { Clock, ConfigProvider, Duration, Effect, Fiber, FileSystem, Layer, Number, Path, Ref } from 'effect';
 import { Digest } from 'effect/crypto';
 
+import { deadPid, heldLock } from '#tests/helpers/build-lock-files.ts';
 import { withEnvironment } from '#tests/helpers/session-state.ts';
-import { ensureBuilt, LOCK_FOLDER, NO_BUILD_VARIABLE, STALE_LOCK_AGE } from '#tooling/pack/ensure-built.ts';
+import { LOCK_FOLDER, OWNER_FILE, ownPid } from '#tooling/pack/build-lock-owner.ts';
+import { STALE_LOCK_AGE } from '#tooling/pack/build-lock.ts';
+import { ensureBuilt, NO_BUILD_VARIABLE } from '#tooling/pack/ensure-built.ts';
 import { runBuild } from '#tooling/pack/run-build.ts';
 import { SOURCE_HASHES_FILE, sourceHashes } from '#tooling/pack/source-hashes.ts';
 
@@ -49,10 +52,22 @@ const stagedPackage = Effect.gen(function* () {
   };
 });
 
-// A live clock, since the runners wait for one another on it.
-layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto), {
-  excludeTestServices: true,
-})('Ensuring the bundle is built', (it) => {
+// A live clock, since the runners wait for one another on it. The environment is empty, so that
+// `HARNESS_KIT_TEST_NO_BUILD=true` in the shell that runs the suite does not switch the builds off.
+layer(
+  Layer.mergeAll(
+    NodeServices.layer,
+    Digest.layerWebCrypto,
+    ConfigProvider.layer(
+      ConfigProvider.fromEnv({
+        env: {},
+      }),
+    ),
+  ),
+  {
+    excludeTestServices: true,
+  },
+)('Ensuring the bundle is built', (it) => {
   it.effect('builds a bundle that is not current, so that a single test file runs without a prior `npm run build`', () => {
     return Effect.gen(function* () {
       const { build, builds, root } = yield* stagedPackage;
@@ -176,4 +191,52 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto), {
       assert.include(failure.message, NO_BUILD_VARIABLE);
     });
   });
+
+  it.effect(
+    'takes a lock at once whose owner process is gone, however young it is',
+    () => {
+      return Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const { build, builds, root } = yield* stagedPackage;
+
+        const gone = yield* deadPid;
+
+        yield* heldLock(root, gone, 'left-by-a-killed-run');
+
+        const built = yield* ensureBuilt(root, ['src'], build);
+        const count = yield* Ref.get(builds);
+        const siblings = yield* fileSystem.readDirectory(root);
+
+        assert.isTrue(built);
+        assert.strictEqual(count, 1);
+        assert.notInclude(siblings, LOCK_FOLDER);
+      });
+    },
+    5000,
+  );
+
+  it.effect(
+    'is interrupted promptly while it waits on a lock another run holds, and leaves that lock in place',
+    () => {
+      return Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const { build, builds, root } = yield* stagedPackage;
+        const live = yield* ownPid();
+        const lock = yield* heldLock(root, live, 'another-runner');
+
+        const waiting = yield* Effect.forkChild(ensureBuilt(root, ['src'], build));
+
+        yield* Effect.sleep(Duration.millis(300));
+        yield* Fiber.interrupt(waiting).pipe(Effect.timeout(Duration.seconds(1)));
+
+        const count = yield* Ref.get(builds);
+        const owner = yield* fileSystem.readFileString(path.join(lock, OWNER_FILE));
+
+        assert.strictEqual(count, 0);
+        assert.include(owner, 'another-runner');
+      });
+    },
+    5000,
+  );
 });

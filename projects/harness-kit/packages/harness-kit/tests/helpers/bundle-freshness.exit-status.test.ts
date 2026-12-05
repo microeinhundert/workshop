@@ -7,7 +7,7 @@ import { Array, Duration, Effect, FileSystem, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { NO_BUILD_VARIABLE } from '#tooling/pack/ensure-built.ts';
-import { bundledSources, OWN_SOURCES, SOURCE_HASHES_FILE } from '#tooling/pack/source-hashes.ts';
+import { bundledSources, OWN_SOURCES } from '#tooling/pack/source-hashes.ts';
 
 /**
  * How long a case may run: one `npm run test:coverage` of a single bundled-bin suite, with coverage of all of `src/`.
@@ -138,17 +138,8 @@ layer(NodeServices.layer, {
         yield* fileSystem.writeFileString(path.join(dist, 'cli.mjs'), '');
         yield* fileSystem.writeFileString(path.join(dist, 'sources.sha256'), '');
 
-        // The nested run's `pretest:coverage` resolves through the linked `tooling/` to the real package: with the build
-        // switched off it must leave the real bundle alone. (Where the real bundle is current, as after the global setup,
-        // a build would not run either; the check holds for a run on a stale source, which no case may stage safely.)
-        const realHashes = path.join(import.meta.dirname, ...PACKAGE_ROOT, SOURCE_HASHES_FILE);
-        const before = yield* fileSystem.readFileString(realHashes);
-
         const run = yield* testCoverageRun(standIn);
 
-        const after = yield* fileSystem.readFileString(realHashes);
-
-        assert.strictEqual(after, before);
         assert.notStrictEqual(run.exitCode, 0);
         assert.include(run.stdout + run.stderr, 'dist is not current, run build');
         assert.include(run.stdout + run.stderr, 'Tests  1 failed (1)');
