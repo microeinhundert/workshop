@@ -1,7 +1,7 @@
-import { Array, Duration, Effect, FileSystem, Function, Number, Option, Path, Schema, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Number, Option, Path, pipe, Schema, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { runTool } from '#src/shared/api/tool-run.ts';
+import { runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
 import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
@@ -11,18 +11,24 @@ import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 export const OVERLAY_CONFIG = 'site-overlay.config.ts';
 
 /**
- * How long `ps` and `kill` may take to stop when the run is interrupted before they are killed.
- */
-const TOOL_SHUTDOWN_GRACE = Duration.seconds(2);
-
-/**
  * What runs in the dev server's own process group before the server: it records the group (its own id, which `exec`
  * keeps for the server) and the id of the run that started it (the given owner, or else its parent, the run) in the
  * entry file, so a run killed without a chance to clean up still leaves the means to reap the server. The entry is
- * written to a temporary file and moved into place, so a reader sees all of it or none. Arguments: the folder, the
+ * named by the port and the owner, so two runs on one port never write the same file, and is written to a temporary file
+ * and moved into place, so a reader sees all of it or none. Arguments: the folder, the
  * owner, the port, then the command.
  */
-const RECORDING_SCRIPT = `mkdir -p "$1" && printf '{"group":%s,"owner":%s}' "$$" "\${2:-$PPID}" > "$1/.$3.$$.tmp" && mv "$1/.$3.$$.tmp" "$1/$3.json" && shift 3 && exec "$@"`;
+const RECORDING_SCRIPT = `mkdir -p "$1" && printf '{"group":%s,"owner":%s}' "$$" "\${2:-$PPID}" > "$1/.$3.$$.tmp" && mv "$1/.$3.$$.tmp" "$1/$3-\${2:-$PPID}.json" && shift 3 && exec "$@"`;
+
+/**
+ * The name of an entry file: the port, then the owner after a dash.
+ */
+const ENTRY_NAME = /^(\d+)(?:-\d+)?\.json$/u;
+
+/**
+ * The name of the temporary file an entry is written to: the port, then the id of the writing shell.
+ */
+const TEMPORARY_NAME = /^\.\d+\.(\d+)\.tmp$/u;
 
 /**
  * What one dev server's entry holds: its process group (the id of the process that leads it) and the id of the run that
@@ -49,12 +55,27 @@ interface EntryLocation {
 }
 
 /**
- * The path of the entry of the dev server a run started on a port.
+ * Where the entry of the dev server a run (`owner`) started on a port is written.
  */
-export const entryFile = ({ folder, port }: EntryLocation) => {
+interface OwnedEntryLocation extends EntryLocation {
+  readonly owner: number;
+}
+
+/**
+ * The path of the entry of the dev server a run started on a port: named by both, so a run that fails to start on a port
+ * another run is about to take never writes or removes the other's file.
+ */
+export const entryFile = ({ folder, owner, port }: OwnedEntryLocation) => {
   return Path.Path.use((path) => {
-    return Effect.succeed(path.join(folder, `${port}.json`));
+    return Effect.succeed(path.join(folder, `${port}-${owner}.json`));
   });
+};
+
+/**
+ * The port an entry's file name (`<port>-<owner>.json`, or the older `<port>.json`) names, or nothing for another name.
+ */
+const portOfEntry = (name: string) => {
+  return pipe(name, String.match(ENTRY_NAME), Option.flatMap(Array.get(1)), Option.flatMap(Number.parse));
 };
 
 /**
@@ -186,8 +207,8 @@ const removeOwnedEntry = Effect.fnUntraced(function* (fileSystem: FileSystem.Fil
 
 /**
  * Removes a run's entry for the calling scope when it closes, when the entry is the run's own (`owner`): the dev server
- * is stopped by then, so what stays belongs to a run that was killed before it could. A file already gone is fine; any other failure is logged, since a finalizer
- * may not fail.
+ * is stopped by then, so what stays belongs to a run that was killed before it could. A file already gone is fine; any
+ * other failure is logged, since a finalizer may not fail.
  */
 export const forgetDevServerOnClose = Effect.fnUntraced(function* (file: string, owner: number) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -218,14 +239,26 @@ export const forgetDevServerOnClose = Effect.fnUntraced(function* (file: string,
 type GroupOutcome = 'foreign' | 'gone' | 'killed' | 'unknown';
 
 /**
- * Kills the group when one of the commands is a dev server of this package.
+ * Whether a command line is the dev server of this package on `port`: its overlay configuration and its `--port`. A
+ * group id that was recycled for another run's dev server (on another port) is not the entry's.
  */
-const reapMembers = Effect.fnUntraced(function* (group: number, commands: Option.Option<readonly string[]>): Effect.fn.Return<GroupOutcome, never, ChildProcessSpawner.ChildProcessSpawner> {
+const isDevServerOn = (port: number) => {
+  const argument = ` --port ${port} `;
+
+  return (line: string) => {
+    return String.includes(line, OVERLAY_CONFIG) && String.includes(`${line} `, argument);
+  };
+};
+
+/**
+ * Kills the group when one of the commands is the dev server of this package on the entry's port.
+ */
+const reapMembers = Effect.fnUntraced(function* (group: number, port: number, commands: Option.Option<readonly string[]>): Effect.fn.Return<GroupOutcome, never, ChildProcessSpawner.ChildProcessSpawner> {
   if (Option.isNone(commands)) {
     return 'unknown';
   }
 
-  if (!Array.some(commands.value, String.includes(OVERLAY_CONFIG))) {
+  if (!Array.some(commands.value, isDevServerOn(port))) {
     return 'foreign';
   }
 
@@ -242,14 +275,14 @@ const reapMembers = Effect.fnUntraced(function* (group: number, commands: Option
  * Kills a process group (the dev server and the workerd it started) when any of its members runs a dev server of this
  * package: the leader may be gone while workerd still holds the group.
  */
-const reapGroup = Effect.fnUntraced(function* (group: number): Effect.fn.Return<GroupOutcome, never, ChildProcessSpawner.ChildProcessSpawner> {
+const reapGroup = Effect.fnUntraced(function* (group: number, port: number): Effect.fn.Return<GroupOutcome, never, ChildProcessSpawner.ChildProcessSpawner> {
   if (!(yield* isRunning(-group))) {
     return 'gone';
   }
 
   const commands = yield* commandsOf(group);
 
-  return yield* reapMembers(group, commands);
+  return yield* reapMembers(group, port, commands);
 });
 
 /**
@@ -265,17 +298,17 @@ const readEntry = Effect.fnUntraced(function* (file: string) {
 /**
  * Reaps the entry of a file whose run is gone and removes the file once its group is gone; the entry of a run that is
  * alive stays, and so does one that does not decode (a run may be writing it) or whose group could not be settled. A
- * file that vanished is nothing to reap. Returns the group when it was killed.
+ * file that vanished is nothing to reap, and one whose name holds no port is left. Returns the group when it was killed.
  */
-const reapFile = Effect.fnUntraced(function* (file: string) {
+const reapFile = Effect.fnUntraced(function* (file: string, port: Option.Option<number>) {
   const fileSystem = yield* FileSystem.FileSystem;
   const entry = yield* readEntry(file);
 
-  if (Option.isNone(entry) || (yield* isRunning(entry.value.owner))) {
+  if (Option.isNone(entry) || Option.isNone(port) || (yield* isRunning(entry.value.owner))) {
     return Option.none<number>();
   }
 
-  const outcome = yield* reapGroup(entry.value.group);
+  const outcome = yield* reapGroup(entry.value.group, port.value);
 
   if (outcome !== 'unknown') {
     yield* fileSystem.remove(file, {
@@ -291,20 +324,76 @@ const reapFile = Effect.fnUntraced(function* (file: string) {
 });
 
 /**
+ * Reaps one file of the sweep; a failure of its own (a folder or an unreadable file under its name) is logged as
+ * `dev_server_reap_failed` and leaves the file, so the sweep goes on with the others.
+ */
+const reapFileQuietly = (folder: string, name: string) => {
+  return Path.Path.use((path) => {
+    const file = path.join(folder, name);
+
+    return reapFile(file, portOfEntry(name)).pipe(
+      Effect.tapError((error) => {
+        return Effect.logWarning('dev_server_reap_failed').pipe(
+          Effect.annotateLogs({
+            file,
+            reason: error.message,
+          }),
+        );
+      }),
+      Effect.orElseSucceed(Option.none<number>),
+      Effect.catchDefect(Function.constant(Effect.succeed(Option.none<number>()))),
+    );
+  });
+};
+
+/**
+ * Removes a temporary file an entry was being written to when the writer is gone: a shell killed between writing and
+ * moving it leaves one. The file of a writer that runs, or whose state is unknown, stays.
+ */
+const removeStaleTemporary = Effect.fnUntraced(
+  function* (folder: string, name: string) {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const writer = pipe(name, String.match(TEMPORARY_NAME), Option.flatMap(Array.get(1)), Option.flatMap(Number.parse));
+
+    if (Option.isNone(writer) || (yield* isRunning(writer.value))) {
+      return;
+    }
+
+    yield* fileSystem.remove(path.join(folder, name), {
+      force: true,
+    });
+  },
+  (effect) => {
+    return effect.pipe(Effect.ignore, Effect.catchDefect(Function.constant(Effect.void)));
+  },
+);
+
+/**
  * Kills the dev servers a previous run left behind, which a handler cannot do for a run killed by SIGKILL: every entry of
- * a run that is gone is removed, and its process group is killed when it still runs a dev server of this package.
- * Entries of a run that is alive (another `serve` or test run beside this one) are left alone. Returns the groups killed.
+ * a run that is gone is removed, and its process group is killed when it still runs a dev server of this package on the
+ * entry's port. Entries of a run that is alive (another `serve` or test run beside this one) are left alone, and the
+ * temporary files of writers that are gone are removed. Returns the groups killed.
  */
 export const reapLeftoverDevServers = Effect.fn('reapLeftoverDevServers')(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
   const present = yield* fileSystem.exists(folder);
-  const names = Array.filter(present ? yield* fileSystem.readDirectory(folder) : [], String.endsWith('.json'));
+  const listed = present ? yield* fileSystem.readDirectory(folder) : [];
+
+  yield* Effect.forEach(
+    Array.filter(listed, String.endsWith('.tmp')),
+    (name) => {
+      return removeStaleTemporary(folder, name);
+    },
+    {
+      concurrency: 1,
+    },
+  );
 
   const reaped = yield* Effect.forEach(
-    names,
+    Array.filter(listed, String.endsWith('.json')),
     (name) => {
-      return reapFile(path.join(folder, name));
+      return reapFileQuietly(folder, name);
     },
     {
       concurrency: 1,

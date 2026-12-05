@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Boolean, Deferred, Duration, Effect, FileSystem, Function, Number, Option, Path, Schedule, Schema, Stream } from 'effect';
+import { Boolean, Deferred, Duration, Effect, FileSystem, Function, Number, Option, Path, Schedule, Schema, Stream, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { DevServerEntrySchema, entryFile, forgetDevServerOnClose, isRunning, OVERLAY_CONFIG, ownProcessId, processIsGone, reapLeftoverDevServers, recordedCommand } from '#src/features/site/api/dev-server-registry.ts';
@@ -26,12 +26,32 @@ const GONE_RUNNER = '2147483000';
 const PORT = 1;
 
 /**
+ * The id a recorded entry names as its owner: the given one, or this process when none was given (the shell's parent).
+ */
+const ownerOf = Effect.fnUntraced(function* (owner: string) {
+  if (String.isEmpty(owner)) {
+    return yield* ownProcessId();
+  }
+
+  return Option.getOrElse(Number.parse(owner), Function.constant(0));
+});
+
+/**
+ * What a started group runs and the port its command line names.
+ */
+interface StartOptions {
+  readonly script?: string;
+  readonly served?: number;
+}
+
+/**
  * Starts a process group the way `siteDevServer` starts the dev server (a shell that records the entry, then becomes
  * the command) whose command line carries `name` and which holds a grandchild, as `vp dev` holds its workerd. The group
  * is stopped when the case's scope closes. `script` is what the shell runs as the command, which prints the
  * grandchild's id. Returns the folder of the entries, the group and the grandchild.
  */
-const startedGroup = Effect.fnUntraced(function* (name: string, owner: string, script = 'sleep 300 & echo $!; wait') {
+const startedGroup = Effect.fnUntraced(function* (name: string, owner: string, options: StartOptions = {}) {
+  const { script = 'sleep 300 & echo $!; wait', served = PORT } = options;
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
@@ -44,7 +64,7 @@ const startedGroup = Effect.fnUntraced(function* (name: string, owner: string, s
     port: PORT,
   };
 
-  const command = ChildProcess.make('sh', recordedCommand(location, ['sh', '-c', script, name], owner), {
+  const command = ChildProcess.make('sh', recordedCommand(location, ['sh', '-c', script, name, '--port', `${served}`], owner), {
     forceKillAfter: Duration.seconds(1),
     stdin: 'ignore',
   });
@@ -59,7 +79,13 @@ const startedGroup = Effect.fnUntraced(function* (name: string, owner: string, s
   yield* Effect.forkScoped(output);
 
   const grandchildId = yield* Deferred.await(grandchild).pipe(Effect.timeout(STARTUP_WITHIN));
-  const file = yield* entryFile(location);
+  const ownerId = yield* ownerOf(owner);
+
+  const file = yield* entryFile({
+    ...location,
+    owner: ownerId,
+  });
+
   const text = yield* fileSystem.readFileString(file);
   const entry = yield* Schema.decodeEffect(DevServerEntrySchema)(text);
 
@@ -133,7 +159,10 @@ layer(NodeServices.layer, {
   it.effect('kills a group whose leader is gone while a member still runs the dev server', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
-      const { folder, grandchild, group } = yield* startedGroup(OVERLAY_CONFIG, GONE_RUNNER, 'sh -c "sleep 300; :" "$0" & echo $!; exit 0');
+
+      const { folder, grandchild, group } = yield* startedGroup(OVERLAY_CONFIG, GONE_RUNNER, {
+        script: 'sh -c "sleep 300; :" "$0" "$1" "$2" & echo $!; exit 0',
+      });
 
       yield* goneWithin(group);
       const alive = yield* isRunning(-group);
@@ -185,7 +214,7 @@ layer(NodeServices.layer, {
 
       const remaining = yield* fileSystem.readDirectory(folder);
 
-      assert.deepStrictEqual(remaining, ['1.json']);
+      assert.deepStrictEqual(remaining, [`1-${yield* ownProcessId()}.json`]);
     });
   });
 
@@ -194,8 +223,8 @@ layer(NodeServices.layer, {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const folder = yield* fileSystem.makeTempDirectoryScoped();
-      const own = path.join(folder, '1.json');
-      const other = path.join(folder, '2.json');
+      const own = path.join(folder, '1-4242.json');
+      const other = path.join(folder, '2-4243.json');
 
       yield* fileSystem.writeFileString(own, '{"group":5,"owner":4242}');
       yield* fileSystem.writeFileString(other, '{"group":6,"owner":4243}');
@@ -204,7 +233,7 @@ layer(NodeServices.layer, {
 
       const remaining = yield* fileSystem.readDirectory(folder);
 
-      assert.deepStrictEqual(remaining, ['2.json']);
+      assert.deepStrictEqual(remaining, ['2-4243.json']);
     });
   });
 
@@ -222,6 +251,37 @@ layer(NodeServices.layer, {
 
       assert.isAbove(id, 0);
       assert.isTrue(running);
+    });
+  });
+
+  it.effect('leaves a group that runs the overlay configuration on another port, as when its id was recycled', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+
+      const { folder, group } = yield* startedGroup(OVERLAY_CONFIG, GONE_RUNNER, {
+        served: 4000,
+      });
+
+      const reaped = yield* reapLeftoverDevServers(folder);
+      const running = yield* isRunning(-group);
+      const remaining = yield* fileSystem.readDirectory(folder);
+
+      assert.deepStrictEqual(reaped, []);
+      assert.isTrue(running);
+      assert.deepStrictEqual(remaining, []);
+    });
+  });
+
+  it.effect('keeps sweeping when an entry cannot be read', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { folder, group } = yield* startedGroup(OVERLAY_CONFIG, GONE_RUNNER);
+
+      yield* fileSystem.makeDirectory(path.join(folder, '0-1.json'));
+      const reaped = yield* reapLeftoverDevServers(folder);
+
+      assert.deepStrictEqual(reaped, [group]);
     });
   });
 
