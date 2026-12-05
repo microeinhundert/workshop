@@ -1,9 +1,11 @@
 import { Array, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { isCatchHandler } from '../../shared/lib/catch-handlers.ts';
 import { parameterBindingName, parameterTypeAnnotation } from '../../shared/lib/function-parameters.ts';
 import { type FunctionSignature, functionSignatureVisitor } from '../../shared/lib/function-signatures.ts';
 import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
+import { packageAndGlobalReferences } from '../../shared/lib/references.ts';
 import { createTypeAliasEnvironment, resolvedTypeMatches, UNKNOWN_TYPE } from '../../shared/lib/type-alias-resolution.ts';
 
 /**
@@ -16,11 +18,12 @@ const isTypePredicateSubject = (signature: FunctionSignature, parameterName: str
 };
 
 /**
- * Disallows unknown inputs except explicitly named error-cause enrichment.
+ * Disallows unknown inputs except explicitly named error-cause enrichment and the handler of the `catch` option of `Effect.try` and `Effect.tryPromise`, which turns the `unknown` those calls hand it into a domain failure.
  */
 export const noUnknownParameters = defineRule({
   create: (context) => {
     const environment = createTypeAliasEnvironment(context.sourceCode.ast, context.sourceCode.visitorKeys);
+    const references = packageAndGlobalReferences(context.sourceCode, 'effect');
 
     /**
      * Reports a parameter annotated with `unknown` unless it is a `cause` or the subject of the signature's type predicate.
@@ -48,6 +51,10 @@ export const noUnknownParameters = defineRule({
     };
 
     return functionSignatureVisitor((signature) => {
+      if (isCatchHandler(references, signature)) {
+        return;
+      }
+
       Array.forEach(signature.params, (parameter) => {
         checkParameter(signature, parameter);
       });
@@ -55,7 +62,7 @@ export const noUnknownParameters = defineRule({
   },
   meta: {
     docs: {
-      description: 'Disallow explicitly unknown function parameters except `cause` and type-predicate subjects; decode unknown input at its I/O boundary instead.',
+      description: 'Disallow explicitly unknown function parameters except `cause`, type-predicate subjects and the handler of an Effect.try or Effect.tryPromise catch option; decode unknown input at its I/O boundary instead.',
     },
     messages: {
       unknownParameter: 'Parameter `{{parameter}}` leaves input unparsed. Accept a named domain type; run the expected schema or parser at the I/O boundary before calling this function.',
