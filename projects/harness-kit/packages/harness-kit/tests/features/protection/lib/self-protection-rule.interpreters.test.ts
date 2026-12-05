@@ -108,6 +108,10 @@ layer(SESSION_STATE_LAYER)('self-protection over a script an interpreter runs', 
       family: 'a script file fed to an interpreter as its input',
     },
     {
+      commands: ['node --disable-warning X < edit.mjs', 'cat edit.mjs | node --watch-path .', "node --inspect-port 9230 <<'EOF'\nrequire('fs').writeFileSync('.claude/settings.json', '')\nEOF"],
+      family: 'input behind an option the tables do not know, whose value may be no script',
+    },
+    {
       commands: [`printf "open('.claude/settings.json', 'w')" > x.py && python3 x.py`, "cat > x.py <<'EOF'\nopen('.claude/settings.json', 'w')\nEOF\npython3 x.py"],
       family: 'a script the same command writes, which cannot be read yet',
     },

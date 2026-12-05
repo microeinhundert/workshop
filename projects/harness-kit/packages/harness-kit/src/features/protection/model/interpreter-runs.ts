@@ -353,6 +353,6 @@ export const interpreterRun = (program: string, args: readonly string[], folder:
       : Array.map(candidates, (file) => {
           return resolvePath(folder, file);
         }),
-    stdin: !(code || read.module) && Option.isNone(read.operand),
+    stdin: !(code || read.module) && (Option.isNone(read.operand) || read.unknown),
   });
 };

@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Function, Number, Option, Path, pipe, Schema, String } from 'effect';
+import { Array, Cause, Effect, FileSystem, Function, Number, Option, Path, pipe, Schema, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
@@ -169,7 +169,7 @@ export const isRunning = (id: number) => {
  * The command lines of the processes of a process group, or nothing when `ps` cannot be run.
  */
 const commandsOf = (group: number) => {
-  const ps = ChildProcess.make('ps', ['-eo', 'pgid=,args='], {
+  const ps = ChildProcess.make('ps', ['-ww', '-eo', 'pgid=,args='], {
     forceKillAfter: TOOL_SHUTDOWN_GRACE,
     stdin: 'ignore',
   });
@@ -324,7 +324,7 @@ const reapFile = Effect.fnUntraced(function* (file: string, port: Option.Option<
 });
 
 /**
- * Reaps one file of the sweep; a failure of its own (a folder or an unreadable file under its name) is logged as
+ * Reaps one file of the sweep; a failure or defect of its own (a folder or an unreadable file under its name) is logged as
  * `dev_server_reap_failed` and leaves the file, so the sweep goes on with the others.
  */
 const reapFileQuietly = (folder: string, name: string) => {
@@ -332,11 +332,11 @@ const reapFileQuietly = (folder: string, name: string) => {
     const file = path.join(folder, name);
 
     return reapFile(file, portOfEntry(name)).pipe(
-      Effect.tapError((error) => {
+      Effect.tapCause((cause) => {
         return Effect.logWarning('dev_server_reap_failed').pipe(
           Effect.annotateLogs({
             file,
-            reason: error.message,
+            reason: Cause.pretty(cause),
           }),
         );
       }),
@@ -365,7 +365,17 @@ const removeStaleTemporary = Effect.fnUntraced(
     });
   },
   (effect) => {
-    return effect.pipe(Effect.ignore, Effect.catchDefect(Function.constant(Effect.void)));
+    return effect.pipe(
+      Effect.tapError((error) => {
+        return Effect.logWarning('dev_server_temporary_removal_failed').pipe(
+          Effect.annotateLogs({
+            reason: error.message,
+          }),
+        );
+      }),
+      Effect.ignore,
+      Effect.catchDefect(Function.constant(Effect.void)),
+    );
   },
 );
 
