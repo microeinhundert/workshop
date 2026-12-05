@@ -125,7 +125,7 @@ layer(NodeServices.layer)('Ffmpeg build', (it) => {
 
       assert.strictEqual(again, folder);
       assert.strictEqual(after, before);
-      assert.deepStrictEqual(Array.sort(entries, String.Order), ['chromium-1243', 'ffmpeg-1011', 'ffmpeg-1013', 'playwright']);
+      assert.deepStrictEqual(Array.sort(entries, String.Order), ['chromium-1243', 'ffmpeg-1011', 'ffmpeg-1013']);
     });
   });
 
@@ -147,7 +147,7 @@ layer(NodeServices.layer)('Ffmpeg build', (it) => {
 
       assert.strictEqual(chromium, path.join(path.dirname(playwright.location), 'chromium-1243'));
       assert.strictEqual(ffmpeg, path.join(path.dirname(playwright.location), 'ffmpeg-1011'));
-      assert.lengthOf(leftovers, 4);
+      assert.lengthOf(leftovers, 3);
     });
   });
 
@@ -203,7 +203,7 @@ layer(NodeServices.layer)('Ffmpeg build', (it) => {
       const executable = yield* fileSystem.exists(path.join(playwright.location, 'ffmpeg-linux'));
 
       assert.include(message, 'is the real browsers folder itself');
-      assert.deepStrictEqual(Array.sort(entries, String.Order), ['ffmpeg-1013', 'playwright']);
+      assert.deepStrictEqual(Array.sort(entries, String.Order), ['ffmpeg-1013']);
       assert.isTrue(executable);
     });
   });
