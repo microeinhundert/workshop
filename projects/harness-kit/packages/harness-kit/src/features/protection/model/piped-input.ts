@@ -105,13 +105,20 @@ export const unresolvedOperands = ({ args, command: program }: ChildProcess.Stan
 };
 
 /**
+ * Whether a command runs an interpreter that reads its code from its input: its own arguments are argv, no input.
+ */
+export const isReaderStage = (stage: ChildProcess.StandardCommand, location: Location) => {
+  return Option.exists(interpreterRun(stage.command, stringArguments(stage.args, location), stage.options.cwd ?? location.cwd), ({ stdin }) => {
+    return stdin;
+  });
+};
+
+/**
  * The stages of a command that run an interpreter reading its code from its input.
  */
 const readerStages = (command: ChildProcess.Command, location: Location) => {
   return Array.filter(standardCommands(command), (stage) => {
-    return Option.exists(interpreterRun(stage.command, stringArguments(stage.args, location), stage.options.cwd ?? location.cwd), ({ stdin }) => {
-      return stdin;
-    });
+    return isReaderStage(stage, location);
   });
 };
 

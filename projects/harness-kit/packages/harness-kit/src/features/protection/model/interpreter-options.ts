@@ -41,12 +41,12 @@ const NODE_OPTIONS: OptionTable = {
 };
 
 /**
- * Ruby's options: `-e` gives code, `-r`, `-I`, `-E` and `-C` take a library, a folder, an encoding or a folder to enter.
+ * Ruby's options (its `-v` is verbose and runs the script that follows, so it is no information option): `-e` gives code, `-r`, `-I`, `-E` and `-C` take a library, a folder, an encoding or a folder to enter.
  */
 const RUBY_OPTIONS: OptionTable = {
   attached: [],
   code: ['e'],
-  info: ['v', 'h', '--version', '--help'],
+  info: ['h', '--version', '--help'],
   module: [],
   value: ['r', 'I', 'E', 'C', '--require'],
 };
@@ -74,12 +74,12 @@ const PHP_OPTIONS: OptionTable = {
 };
 
 /**
- * Lua's options: `-e` gives code, `-l` takes a library.
+ * Lua's options (`-v` prints the version and runs the script that follows, so it is no information option): `-e` gives code, `-l` takes a library.
  */
 const LUA_OPTIONS: OptionTable = {
   attached: [],
   code: ['e'],
-  info: ['v', 'h', '--version', '--help'],
+  info: ['h', '--version', '--help'],
   module: [],
   value: ['l'],
 };

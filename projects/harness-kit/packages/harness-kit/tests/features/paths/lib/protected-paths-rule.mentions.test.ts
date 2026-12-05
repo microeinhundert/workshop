@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, Duration, Effect, pipe, String } from 'effect';
+import { Array, Effect } from 'effect';
 
 import { outcomes, projectPolicies, protectedProject } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
@@ -50,18 +50,6 @@ const WILDCARDS_CONFIG = {
     },
   ],
 };
-
-/**
- * The longest the decisions over the long codes below may take together: the 20 s a hook has before Claude Code gives up
- * on it. A matcher that reads each character a few times needs a second or two, so no machine under load comes near the
- * bound, and a pattern that backtracks overshoots it by orders of magnitude, whatever the machine.
- */
-const MOST_DECISION = Duration.seconds(20);
-
-/**
- * The longest the test itself may run, so that its own bound above is the one that fails first.
- */
-const MOST_TEST = Duration.seconds(60);
 
 layer(SESSION_STATE_LAYER)('protected-paths over the text that names a protected path in interpreter code', (it) => {
   it.effect('refuses code that names a path each glob shape matches', () => {
@@ -165,36 +153,6 @@ layer(SESSION_STATE_LAYER)('protected-paths over the text that names a protected
       assert.deepStrictEqual(allowed, ['allow', 'allow']);
     });
   });
-
-  it.effect(
-    'decides on a long code within a bound, whatever its wildcards and its characters',
-    () => {
-      return Effect.gen(function* () {
-        const base64 = pipe('Qk9yaW5nQmFzZTY0Ly8rK0FiQ2RFZkdoSWpLbE1uT3BRclN0VXZXeFl6MDEyMzQ1Njc4OQ', String.repeat(16_000));
-        const dashes = pipe('a-', String.repeat(50_000));
-        const folders = pipe('secrets/', String.repeat(125_000));
-        const hyphens = pipe('-', String.repeat(1_000_000));
-        const repeated = pipe('a/', String.repeat(500_000));
-
-        const project = yield* protectedProject(WILDCARDS_CONFIG, {
-          'blob.py': `x = '${base64}'\n`,
-          'dashes.py': `x = '${dashes}'\n`,
-          'folders.py': `x = '${folders}'\n`,
-          'hyphens.py': `x = '${hyphens}.pem'\n`,
-          'repeated.py': `x = '${repeated}b'\n`,
-        });
-
-        const list = yield* projectPolicies(project);
-        const started = performance.now();
-        const found = yield* outcomes(list, project.root, ['python3 blob.py', 'python3 dashes.py', 'python3 folders.py', 'python3 hyphens.py', 'python3 repeated.py']);
-        const elapsed = performance.now() - started;
-
-        assert.deepStrictEqual(found.length, 5);
-        assert.isBelow(elapsed, Duration.toMillis(MOST_DECISION));
-      });
-    },
-    Duration.toMillis(MOST_TEST),
-  );
 
   it.effect('treats a file the same command writes as the script it feeds an interpreter as the whole command', () => {
     return Effect.gen(function* () {

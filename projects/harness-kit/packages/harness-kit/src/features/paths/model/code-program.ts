@@ -31,19 +31,20 @@ export const Element = Data.taggedEnum<Element>();
 export interface State {
   readonly accepts: boolean;
   readonly follow: readonly number[];
+  readonly literal: string;
   readonly notAfterName: boolean;
   readonly test: Predicate.Predicate<string>;
 }
 
 /**
  * A pattern compiled to a nondeterministic automaton that reads the code once, a character at a time, however many
- * wildcards the pattern has: the states a search is in are at most as many as the pattern has parts. `required` is the
- * longest text the pattern holds as written, which code that lacks it cannot match; `wholeName` is whether the match must
- * end a name (no name character or member after it).
+ * wildcards the pattern has: the states a search is in are at most as many as the pattern has parts. `literals` are the
+ * texts the pattern holds as written, in order, which code that lacks any of them, or holds them in another order, cannot
+ * match; `wholeName` is whether the match must end a name (no name character or member after it).
  */
 export interface Program {
   readonly accepts: boolean;
-  readonly required: string;
+  readonly literals: readonly string[];
   readonly start: readonly number[];
   readonly states: readonly State[];
   readonly wholeName: boolean;
@@ -114,6 +115,7 @@ const slashId = (index: number) => {
 const UNUSED: State = {
   accepts: false,
   follow: [],
+  literal: '',
   notAfterName: false,
   test: Function.constFalse,
 };
@@ -170,12 +172,14 @@ const foldersStates = ({ entry, index }: Position): States => {
     {
       accepts: false,
       follow: [mainId(index), slashId(index)],
+      literal: '',
       notAfterName: false,
       test: isCodeCharacter,
     },
     {
       accepts: entry.accepts,
       follow: entry.ids,
+      literal: '/',
       notAfterName: false,
       test: isSlash,
     },
@@ -185,13 +189,12 @@ const foldersStates = ({ entry, index }: Position): States => {
 /**
  * The states of an element that reads characters of a name, which go on to the given states.
  */
-const readingStates = (next: Entry, notAfterName: boolean, test: Predicate.Predicate<string>): States => {
+const readingStates = (next: Entry, reading: Pick<State, 'literal' | 'notAfterName' | 'test'>): States => {
   return [
     {
       accepts: next.accepts,
       follow: next.ids,
-      notAfterName,
-      test,
+      ...reading,
     },
     UNUSED,
   ];
@@ -202,8 +205,12 @@ const readingStates = (next: Entry, notAfterName: boolean, test: Predicate.Predi
  */
 const statesOf = ({ element, index }: IndexedElement, [entry, rest]: readonly [Entry, Entry]): States => {
   return Match.valueTags(element, {
-    Character: ({ notAfterName, test }) => {
-      return readingStates(rest, notAfterName, test);
+    Character: ({ literal, notAfterName, test }) => {
+      return readingStates(rest, {
+        literal,
+        notAfterName,
+        test,
+      });
     },
     Folders: () => {
       return foldersStates({
@@ -213,7 +220,11 @@ const statesOf = ({ element, index }: IndexedElement, [entry, rest]: readonly [E
       });
     },
     Run: () => {
-      return readingStates(entry, false, isNameCharacter);
+      return readingStates(entry, {
+        literal: '',
+        notAfterName: false,
+        test: isNameCharacter,
+      });
     },
   });
 };
@@ -241,22 +252,10 @@ const writtenText = (element: Element) => {
 };
 
 /**
- * The longest text of a pattern that is written as it stands.
+ * The texts of a pattern that are written as they stand, in order.
  */
-const longestLiteral = (elements: readonly Element[]) => {
-  return pipe(
-    elements,
-    Array.map(writtenText),
-    Array.join(''),
-    String.split(NOT_WRITTEN),
-    Array.reduce('', (longest, text) => {
-      if (text.length > longest.length) {
-        return text;
-      }
-
-      return longest;
-    }),
-  );
+const literalTexts = (elements: readonly Element[]) => {
+  return pipe(elements, Array.map(writtenText), Array.join(''), String.split(NOT_WRITTEN), Array.filter(String.isNonEmpty));
 };
 
 /**
@@ -276,7 +275,7 @@ export const compileProgram = (elements: readonly Element[], wholeName: boolean)
 
   return {
     accepts: start.accepts,
-    required: longestLiteral(elements),
+    literals: literalTexts(elements),
     start: start.ids,
     states: pipe(
       Array.zip(indexed, Array.zip(entries, Array.drop(entries, 1))),
