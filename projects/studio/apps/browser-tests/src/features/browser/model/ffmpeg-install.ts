@@ -1,4 +1,4 @@
-import { Array, Option, pipe, String } from 'effect';
+import { Array, Function, Number, Option, pipe, String } from 'effect';
 
 /**
  * The label before the folder in `playwright install --dry-run ffmpeg`'s output.
@@ -55,9 +55,92 @@ export const ffmpegExecutableNames = (dryRunOutput: string) => {
 };
 
 /**
- * What a person does when the ffmpeg build at `location` is missing, or holds none of the `executables`: install it, or,
- * in a cloud session whose network policy blocks the download, link the build the container image ships.
+ * The folder of an ffmpeg build in Playwright's browsers folder, with its revision.
  */
-export const ffmpegMissingMessage = (location: string, executables: readonly string[]) => {
-  return `The ffmpeg build the pinned Playwright records video with is missing at ${location}: it holds none of ${Array.join(executables, ', ')}. Install it with \`npx playwright install ffmpeg\`; in a cloud session without network access, link the build the image ships: \`ln -s <the installed ffmpeg-<revision> folder> ${location}\`.`;
+const FFMPEG_FOLDER = /^ffmpeg-(\d+)$/u;
+
+/**
+ * An entry of the real browsers folder and the name the synthesized folder gives it.
+ */
+interface BrowserLink {
+  readonly name: string;
+  readonly target: string;
+}
+
+/**
+ * The revision an ffmpeg build folder names; none for any other entry.
+ */
+const ffmpegRevision = (entry: string) => {
+  return pipe(
+    entry,
+    String.match(FFMPEG_FOLDER),
+    Option.flatMap((match) => {
+      return Number.parse(match[1] ?? String.empty);
+    }),
+  );
+};
+
+/**
+ * The newest ffmpeg build among the entries of a browsers folder; none where none is shipped.
+ */
+const newestFfmpeg = (entries: readonly string[]) => {
+  return pipe(
+    entries,
+    Array.flatMap((entry) => {
+      return pipe(
+        ffmpegRevision(entry),
+        Option.map((revision) => {
+          return {
+            entry,
+            revision,
+          };
+        }),
+        Option.toArray,
+      );
+    }),
+    Array.sortWith((build) => {
+      return build.revision;
+    }, Number.Order),
+    Array.last,
+    Option.map((build) => {
+      return build.entry;
+    }),
+  );
+};
+
+/**
+ * What the synthesized browsers folder holds, given the entries of the real one and the name of the ffmpeg build the
+ * pinned Playwright wants (`ffmpeg-1013`): every entry under its own name, and, where the wanted build is not among them,
+ * the newest shipped `ffmpeg-<revision>` under the wanted name too. No ffmpeg build shipped adds nothing.
+ */
+export const browserLinks = (entries: readonly string[], wanted: string): readonly BrowserLink[] => {
+  const own = Array.map(entries, (entry): BrowserLink => {
+    return {
+      name: entry,
+      target: entry,
+    };
+  });
+
+  const alias = Option.filter(newestFfmpeg(entries), Function.constant(!Array.contains(entries, wanted)));
+
+  return Option.match(alias, {
+    onNone: Function.constant(own),
+    onSome: (entry) => {
+      return [
+        ...own,
+        {
+          name: wanted,
+          target: entry,
+        },
+      ];
+    },
+  });
+};
+
+/**
+ * What a person does when the ffmpeg build at `location` is missing, or holds none of the `executables`, and the
+ * browsers folder ships no other revision to use under that name: install it.
+ */
+export const ffmpegMissingMessage = (location: string, executables: readonly string[], browsers: string) => {
+  return `The ffmpeg build the pinned Playwright records video with is missing at ${location}: it holds none of ${Array.join(executables, ', ')}, and ${browsers} ships none of another revision. Install it with \`npx playwright install ffmpeg\`.`;
 };

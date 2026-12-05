@@ -1,14 +1,16 @@
 import { unindent } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Effect, FileSystem, Function, Match, Path } from 'effect';
+import { ConfigProvider, Effect, FileSystem, Function, Match, Path } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+
+import { BROWSERS_FOLDER_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
 
 /**
  * How the fake `playwright` answers `install --dry-run ffmpeg`: `hollow`, `installed` and `missing` print the install
  * location as the pinned Playwright does (`installed` leaves a build with its executable there, `hollow` an empty
- * folder), `unlocated` prints no location and `failing` exits with code 1.
+ * folder, `older` no build there but an `ffmpeg-1011` with its executable and a `chromium-1243` beside it), `unlocated` prints no location and `failing` exits with code 1.
  */
-export type PlaywrightBehaviour = 'failing' | 'hollow' | 'installed' | 'missing' | 'unlocated';
+export type PlaywrightBehaviour = 'failing' | 'hollow' | 'installed' | 'missing' | 'older' | 'unlocated';
 
 /**
  * A `playwright` that answers `install --dry-run ffmpeg` as the behaviour says, with `location` as the folder it
@@ -18,7 +20,7 @@ const fakeScript = (location: string, behaviour: PlaywrightBehaviour) => {
   return Match.value(behaviour).pipe(
     Match.when('failing', Function.constant("#!/bin/sh\necho 'browsers are not installable here' >&2\nexit 1\n")),
     Match.when('unlocated', Function.constant("#!/bin/sh\necho 'nothing to install'\n")),
-    Match.whenOr('hollow', 'installed', 'missing', () => {
+    Match.whenOr('hollow', 'installed', 'missing', 'older', () => {
       return unindent`
         #!/bin/sh
         echo 'FFmpeg (playwright ffmpeg v1013)'
@@ -49,6 +51,19 @@ const spawnerWithPlaywright = (spawner: (typeof ChildProcessSpawner.ChildProcess
 };
 
 /**
+ * Leaves an older ffmpeg build with its executable, and a Chromium build, beside `location`.
+ */
+const stockOlderBuilds = Effect.fnUntraced(function* (location: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const shipped = path.join(path.dirname(location), 'ffmpeg-1011');
+
+  yield* fileSystem.makeDirectory(shipped);
+  yield* fileSystem.writeFileString(path.join(shipped, 'ffmpeg-linux'), '');
+  yield* fileSystem.makeDirectory(path.join(path.dirname(location), 'chromium-1243'));
+});
+
+/**
  * Leaves what the behaviour says is installed at `location`: nothing, an empty folder or a folder with the ffmpeg
  * executable.
  */
@@ -63,7 +78,23 @@ const stockInstallFolder = Effect.fnUntraced(function* (location: string, behavi
   if (behaviour === 'installed') {
     yield* fileSystem.writeFileString(path.join(location, 'ffmpeg-linux'), '');
   }
+
+  if (behaviour === 'older') {
+    yield* stockOlderBuilds(location);
+  }
 });
+
+/**
+ * The configuration of the process, except that the synthesized browsers folder is built in `folder`.
+ */
+const browsersIn = (folder: string) => {
+  return ConfigProvider.orElse(
+    ConfigProvider.fromUnknown({
+      [BROWSERS_FOLDER_VARIABLE]: folder,
+    }),
+    ConfigProvider.fromEnv(),
+  );
+};
 
 /**
  * A fake `playwright` whose ffmpeg install location is `location`, and a temporary folder, removed with the scope, that
@@ -77,6 +108,7 @@ export const fakePlaywright = Effect.fnUntraced(function* (behaviour: Playwright
   const folder = yield* temporaryDirectory();
   const location = path.join(folder, 'ffmpeg-1013');
   const playwright = path.join(folder, 'playwright');
+  const browsers = yield* temporaryDirectory();
 
   yield* fileSystem.writeFileString(playwright, fakeScript(location, behaviour), {
     mode: 0o755,
@@ -86,7 +118,9 @@ export const fakePlaywright = Effect.fnUntraced(function* (behaviour: Playwright
 
   return {
     location,
-    provide: Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawnerWithPlaywright(childProcessSpawner, playwright)),
+    provide: <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>) => {
+      return effect.pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawnerWithPlaywright(childProcessSpawner, playwright)), Effect.provideService(ConfigProvider.ConfigProvider, browsersIn(browsers)));
+    },
   };
 });
 

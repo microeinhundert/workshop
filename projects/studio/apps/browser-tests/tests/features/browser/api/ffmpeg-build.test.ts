@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Effect, FileSystem, Path } from 'effect';
 
 import { requireFfmpegBuild } from '#src/features/browser/api/ffmpeg-build.ts';
 import { fakePlaywright } from '#tests/helpers/fake-playwright.ts';
@@ -23,7 +23,8 @@ layer(NodeServices.layer)('Ffmpeg build', (it) => {
 
       assert.include(message, `missing at ${playwright.location}`);
       assert.include(message, 'npx playwright install ffmpeg');
-      assert.include(message, `ln -s <the installed ffmpeg-<revision> folder> ${playwright.location}`);
+      assert.include(message, 'ships none');
+      assert.notInclude(message, 'ln -s');
     });
   });
 
@@ -56,6 +57,26 @@ layer(NodeServices.layer)('Ffmpeg build', (it) => {
       const message = yield* toolFailureMessage(playwright.provide(requireFfmpegBuild));
 
       assert.include(message, `missing at ${playwright.location}: it holds none of ffmpeg-linux, ffmpeg-linux.exe`);
+    });
+  });
+
+  it.effect('links the shipped build under the wanted name in a folder of its own, beside every other entry', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const playwright = yield* fakePlaywright('older');
+
+      const folder = yield* playwright.provide(requireFfmpegBuild);
+
+      assert.notStrictEqual(folder, path.dirname(playwright.location));
+
+      const aliased = yield* fileSystem.exists(path.join(folder, path.basename(playwright.location), 'ffmpeg-linux'));
+      const chromium = yield* fileSystem.exists(path.join(folder, 'chromium-1243'));
+      const handMade = yield* fileSystem.exists(playwright.location);
+
+      assert.isTrue(aliased);
+      assert.isTrue(chromium);
+      assert.isFalse(handMade);
     });
   });
 });
