@@ -1,12 +1,9 @@
 import { programName } from '@microeinhundert/harness-kit-shell-syntax';
-import { Array, Option, pipe, Predicate, Result, String } from 'effect';
+import { Array, Option, pipe, Result, String } from 'effect';
 
+import { COPYING_PROGRAMS, copyTargets } from '#src/features/protection/model/copy-targets.ts';
+import { operandsOf } from '#src/features/protection/model/operand-words.ts';
 import { launchedCommand } from '#src/shared/model/package-launchers.ts';
-
-/**
- * The programs that write the files they are given: `tee` and the ones that copy or move onto their last operand.
- */
-const COPYING_PROGRAMS = ['cp', 'install', 'ln', 'rsync'];
 
 /**
  * The programs that remove or overwrite the files they are given.
@@ -92,24 +89,6 @@ export interface NamedWrite {
 }
 
 /**
- * The operands of a command: its arguments that are no options, every one after `--`.
- */
-const operandsOf = (args: readonly string[]) => {
-  const end = Array.findFirstIndex(args, (arg) => {
-    return arg === '--';
-  });
-
-  return Option.match(end, {
-    onNone: () => {
-      return Array.filter(args, Predicate.not(String.startsWith('-')));
-    },
-    onSome: (index) => {
-      return [...Array.filter(Array.take(args, index), Predicate.not(String.startsWith('-'))), ...Array.drop(args, index + 1)];
-    },
-  });
-};
-
-/**
  * Whether the argument at an index comes right after one of the given options, as its value.
  */
 const follows = (args: readonly string[], index: number, options: readonly string[]) => {
@@ -163,58 +142,6 @@ const ownerTargets = (args: readonly string[]) => {
 const findOutputs = (args: readonly string[]) => {
   return Array.filter(args, (_, index) => {
     return follows(args, index, FIND_OUTPUTS);
-  });
-};
-
-/**
- * The folder a copy names with `-t <folder>` or `--target-directory=<folder>`.
- */
-const targetFolder = (args: readonly string[]) => {
-  const flagged = pipe(
-    Array.findFirstIndex(args, (arg) => {
-      return arg === '-t';
-    }),
-    Option.flatMap((index) => {
-      return Array.get(args, index + 1);
-    }),
-  );
-
-  return Option.orElse(flagged, () => {
-    return Option.map(Array.findFirst(args, String.startsWith('--target-directory=')), String.slice('--target-directory='.length));
-  });
-};
-
-/**
- * The files a copy or move writes: its destination, and the destination's entry of each source's name, since the
- * destination may be a folder.
- */
-const copyTargets = (args: readonly string[]) => {
-  const operands = operandsOf(args);
-
-  const destination = Option.match(targetFolder(args), {
-    onNone: () => {
-      return {
-        folder: Array.last(operands),
-        sources: Array.dropRight(operands, 1),
-      };
-    },
-    onSome: (folder) => {
-      return {
-        folder: Option.some(folder),
-        sources: Array.filter(operands, (operand) => {
-          return operand !== folder;
-        }),
-      };
-    },
-  });
-
-  return Array.flatMap(Option.toArray(destination.folder), (folder) => {
-    return [
-      folder,
-      ...Array.map(destination.sources, (source) => {
-        return `${folder}/${programName(source)}`;
-      }),
-    ];
   });
 };
 

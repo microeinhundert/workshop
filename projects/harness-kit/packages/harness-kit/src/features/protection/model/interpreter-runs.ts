@@ -41,17 +41,17 @@ const NODE_OPTIONS: OptionTable = {
   attached: [],
   code: ['e', 'p', '--eval', '--print'],
   module: [],
-  value: ['r', 'C', '--require', '--import', '--loader', '--experimental-loader', '--conditions', '--input-type', '--preload'],
+  value: ['r', 'C', 'P', '--require', '--import', '--loader', '--experimental-loader', '--conditions', '--input-type', '--preload', '--title', '--env-file', '--cwd', '--tsconfig', '--project'],
 };
 
 /**
- * Ruby's options: `-e` gives code, `-r` and `-I` take a library or a folder.
+ * Ruby's options: `-e` gives code, `-r`, `-I`, `-E` and `-C` take a library, a folder, an encoding or a folder to enter.
  */
 const RUBY_OPTIONS: OptionTable = {
   attached: [],
   code: ['e'],
   module: [],
-  value: ['r', 'I', '--require'],
+  value: ['r', 'I', 'E', 'C', '--require'],
 };
 
 /**
@@ -65,11 +65,11 @@ const PERL_OPTIONS: OptionTable = {
 };
 
 /**
- * PHP's options: `-r` gives code, `-d`, `-c` and `-z` take a value.
+ * PHP's options: `-r`, `-R`, `-B` and `-E` give code, `-d`, `-c` and `-z` take a value.
  */
 const PHP_OPTIONS: OptionTable = {
   attached: [],
-  code: ['r'],
+  code: ['r', 'R', 'B', 'E'],
   module: [],
   value: ['d', 'c', 'z'],
 };
@@ -112,35 +112,40 @@ const optionsOf = (name: string): OptionTable => {
 
 /**
  * What an interpreter a command runs would execute that the line holds or names: the program, the inline code its
- * arguments hold (all of them, when an option gives code), the script file it runs as an absolute path, and whether it
+ * arguments hold (all of them, when any argument is an option that gives code), the files it may run as absolute paths (the
+ * operand; every argument that is no option when an option the table does not know comes first, or after `bun run` and
+ * `tsx watch`), and whether it
  * reads its code from its input (no script, or `-`), which a heredoc or a pipe feeds. A module run (`python3 -m`) has
  * none of them: its code cannot be read.
  */
 export interface InterpreterRun {
   readonly inline: Option.Option<string>;
   readonly program: string;
-  readonly script: Option.Option<string>;
+  readonly scripts: readonly string[];
   readonly stdin: boolean;
 }
 
 /**
  * What the arguments of an interpreter hold, by its option table: whether an option gave code, whether it runs a module,
- * and the script operand, the first argument that is no option nor an option's value; none for `-`, the input.
+ * whether an option the table does not know (written without `=`) comes before the operand, whose value the table cannot
+ * skip, and the script operand, the first argument that is no option nor an option's value; none for `-`, the input.
  */
 interface ReadArguments {
   readonly code: boolean;
   readonly module: boolean;
   readonly operand: Option.Option<string>;
+  readonly unknown: boolean;
 }
 
 /**
- * What one option does to the arguments after it: whether it gives code, runs a module, and whether the next argument
- * is its value.
+ * What one option does to the arguments after it: whether it gives code, runs a module, whether the next argument
+ * is its value, and whether the table does not know it (and its value, if any, is not attached with `=`).
  */
 interface OptionStep {
   readonly code: boolean;
   readonly module: boolean;
   readonly takesNext: boolean;
+  readonly unknown: boolean;
 }
 
 /**
@@ -150,6 +155,7 @@ const FLAG: OptionStep = {
   code: false,
   module: false,
   takesNext: false,
+  unknown: true,
 };
 
 /**
@@ -158,11 +164,14 @@ const FLAG: OptionStep = {
 const longStep = (table: OptionTable, arg: string): OptionStep => {
   const name = pipe(arg, String.split('='), Array.headNonEmpty);
   const code = Array.contains(table.code, name);
+  const known = code || Array.contains(table.value, name);
+  const attached = pipe(arg, String.includes('='));
 
   return {
     code,
     module: false,
-    takesNext: (code || Array.contains(table.value, name)) && !pipe(arg, String.includes('=')),
+    takesNext: known && !attached,
+    unknown: !known && !attached,
   };
 };
 
@@ -187,6 +196,7 @@ const shortStep = (table: OptionTable, arg: string): OptionStep => {
           code: Array.contains(table.code, letter),
           module: Array.contains(table.module, letter),
           takesNext: index === letters.length - 1 && !Array.contains(table.attached, letter),
+          unknown: false,
         };
       },
     }),
@@ -201,6 +211,7 @@ const endingAt = (operand: Option.Option<string>): ReadArguments => {
     code: false,
     module: false,
     operand,
+    unknown: false,
   };
 };
 
@@ -219,6 +230,7 @@ const afterOption = (step: OptionStep, after: ReadArguments): ReadArguments => {
   return {
     ...after,
     code: step.code || after.code,
+    unknown: step.unknown || after.unknown,
   };
 };
 
@@ -256,6 +268,56 @@ const readArguments = (table: OptionTable, args: readonly string[]): ReadArgumen
 };
 
 /**
+ * Whether an argument is an option that gives code (`-e`, `-pe`, `--eval`), wherever it stands: after an option the table
+ * does not know, the walk of the arguments cannot tell where the operands begin.
+ */
+const givesCode = (table: OptionTable, arg: string): boolean => {
+  if (arg === '-' || arg === '--' || !pipe(arg, String.startsWith('-'))) {
+    return false;
+  }
+
+  if (pipe(arg, String.startsWith('--'))) {
+    return longStep(table, arg).code;
+  }
+
+  return shortStep(table, arg).code;
+};
+
+/**
+ * Whether an argument is no option: `-`, the input, is none either.
+ */
+const isPlain = (arg: string) => {
+  return arg !== '-' && !pipe(arg, String.startsWith('-'));
+};
+
+/**
+ * The arguments that are no options, after `--` all of them, any of which may be the script when the table cannot tell
+ * which one is.
+ */
+const plainArguments = (args: readonly string[]): readonly string[] => {
+  const end = Array.findFirstIndex(args, (arg) => {
+    return arg === '--';
+  });
+
+  return Option.match(end, {
+    onNone: () => {
+      return Array.filter(args, isPlain);
+    },
+    onSome: (index) => {
+      return [...Array.filter(Array.take(args, index), isPlain), ...Array.drop(args, index + 1)];
+    },
+  });
+};
+
+/**
+ * The subcommands that run a script given after them: `bun run x.ts`, `tsx watch x.ts`.
+ */
+const SCRIPT_SUBCOMMANDS: readonly (readonly [string, string])[] = [
+  ['bun', 'run'],
+  ['tsx', 'watch'],
+];
+
+/**
  * What the given command of a line runs, if it is a language interpreter: its code as the line holds it, from the
  * folder it runs in.
  */
@@ -266,24 +328,31 @@ export const interpreterRun = (program: string, args: readonly string[], folder:
     return Option.none();
   }
 
-  const read = readArguments(optionsOf(name), args);
+  const table = optionsOf(name);
+  const read = readArguments(table, args);
 
-  const script = pipe(
-    read.operand,
-    Option.filter(() => {
-      return !read.code;
-    }),
-    Option.filter((arg) => {
-      return !(name === 'bun' && arg === 'run');
-    }),
-  );
+  const code =
+    read.code ||
+    Array.some(args, (arg) => {
+      return givesCode(table, arg);
+    });
+
+  const subcommand = Option.exists(read.operand, (operand) => {
+    return Array.some(SCRIPT_SUBCOMMANDS, ([runner, word]) => {
+      return runner === name && word === operand;
+    });
+  });
+
+  const candidates = read.unknown || subcommand ? plainArguments(args) : Option.toArray(read.operand);
 
   return Option.some({
-    inline: read.code ? Option.some(Array.join(args, ' ')) : Option.none(),
+    inline: code ? Option.some(Array.join(args, ' ')) : Option.none(),
     program: name,
-    script: Option.map(script, (file) => {
-      return resolvePath(folder, file);
-    }),
-    stdin: !(read.code || read.module) && Option.isNone(read.operand),
+    scripts: read.code
+      ? []
+      : Array.map(candidates, (file) => {
+          return resolvePath(folder, file);
+        }),
+    stdin: !(code || read.module) && Option.isNone(read.operand),
   });
 };
