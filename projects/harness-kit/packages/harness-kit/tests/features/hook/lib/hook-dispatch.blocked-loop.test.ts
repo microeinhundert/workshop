@@ -47,21 +47,28 @@ const holdLoop = Effect.sync(() => {
 });
 
 /**
+ * Gives the other run its answer once the loop is free again, from a fiber of its own.
+ */
+const answerLater = (answer: Deferred.Deferred<void>) => {
+  return ANSWER_AFTER.pipe(Effect.sleep, Effect.andThen(Deferred.succeed(answer, undefined)), Effect.forkDetach);
+};
+
+/**
  * A run that starts after a moment, holds the event loop and then goes on for a while, as a long reading in steps does;
  * once the loop is free it gives the other run its answer.
  */
 const busy = (answer: Deferred.Deferred<void>) => {
   return () => {
-    return Effect.sleep(Duration.millis(2)).pipe(
-      Effect.andThen(holdLoop),
-      Effect.andThen(
-        Effect.sync(() => {
-          ANSWER_AFTER.pipe(Effect.sleep, Effect.andThen(Deferred.succeed(answer, undefined)), Effect.runFork);
-        }),
-      ),
-      Effect.andThen(Effect.sleep(Duration.seconds(1))),
-      Effect.as(ALLOW),
-    );
+    return Effect.sleep(Duration.millis(2)).pipe(Effect.andThen(holdLoop), Effect.andThen(answerLater(answer)), Effect.andThen(Effect.sleep(Duration.seconds(1))), Effect.as(ALLOW));
+  };
+};
+
+/**
+ * A run that holds the event loop and returns at once, so that it is done before the timers it made overdue fire.
+ */
+const holdingThenDone = (answer: Deferred.Deferred<void>) => {
+  return () => {
+    return Effect.sleep(Duration.millis(2)).pipe(Effect.andThen(holdLoop), Effect.andThen(answerLater(answer)), Effect.as(ALLOW));
   };
 };
 
@@ -82,6 +89,16 @@ describe('A Policy timeout while another Policy holds the event loop', () => {
       const denial = Option.getOrElse(verdict.denial, Function.constant(''));
 
       assert.include(denial, 'busy-one');
+    });
+  });
+
+  it.live('names the Policy that held the loop although it returned before the timers fired', () => {
+    return Effect.gen(function* () {
+      const answer = yield* Deferred.make<void>();
+      const verdict = yield* dispatchHook([policy('quick-one', quick(answer)), policy('holding-one', holdingThenDone(answer))], preToolUse('git push'));
+      const denial = Option.getOrElse(verdict.denial, Function.constant(''));
+
+      assert.include(denial, 'holding-one');
     });
   });
 });

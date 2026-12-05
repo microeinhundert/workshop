@@ -109,17 +109,21 @@ const unread = (policy: Pick<Policy, 'failMode' | 'id'>, event: HookEvent, probl
 };
 
 /**
- * The Policies of a hook call that are running: a Policy that holds the event loop makes the timers of every other
- * Policy fire late, so the one whose timer fires first is not always the one that was slow.
+ * The Policies of a hook call that are running, and those that ran longer than their timeout and are done: a Policy that
+ * holds the event loop makes the timers of every other Policy fire late, so the one whose timer fires first is not always
+ * the one that was slow, and the slow one may have returned before any timer fired.
  */
-type Running = MutableHashSet.MutableHashSet<PolicyId>;
+interface Running {
+  readonly overran: MutableHashSet.MutableHashSet<PolicyId>;
+  readonly running: MutableHashSet.MutableHashSet<PolicyId>;
+}
 
 /**
- * What a timeout says about the Policies running when it fired: nothing when the timed-out Policy ran alone, else their
- * names, since any of them may be the one that held the event loop.
+ * What a timeout says about the Policies running when it fired or that overran their timeouts: nothing when the
+ * timed-out Policy is the only one, else their names, since any of them may be the one that held the event loop.
  */
-const stillRunning = (running: Running, policy: Pick<Policy, 'id'>) => {
-  const names = Array.fromIterable(running);
+const stillRunning = ({ overran, running }: Running, policy: Pick<Policy, 'id'>) => {
+  const names = Array.dedupe([...running, ...overran]);
 
   if (
     Array.every(names, (name) => {
@@ -129,20 +133,37 @@ const stillRunning = (running: Running, policy: Pick<Policy, 'id'>) => {
     return '';
   }
 
-  return `; these Policies were running then, and one that holds the event loop makes the others time out: ${Array.join(names, ', ')}`;
+  return `; these Policies were running or had overrun their timeouts then, and one that holds the event loop makes the others time out: ${Array.join(names, ', ')}`;
+};
+
+/**
+ * Runs the Policy and notes it as running meanwhile; a run that took longer than the Policy's timeout is noted as
+ * overrun (it held the event loop), which outlives its end.
+ */
+const tracked = <Requirements>(policy: Policy<Requirements>, input: HookInput, state: Running) => {
+  return Effect.suspend(() => {
+    MutableHashSet.add(state.running, policy.id);
+
+    return policy.run(input);
+  }).pipe(
+    Effect.timed,
+    Effect.map(([elapsed, decision]) => {
+      if (Duration.isGreaterThan(elapsed, policy.timeout)) {
+        MutableHashSet.add(state.overran, policy.id);
+      }
+
+      return decision;
+    }),
+  );
 };
 
 /**
  * Runs one Policy on the call under its timeout; a failure, a defect or a timeout gives the Decision of its fail mode.
  * An interruption is not a Policy's failure: it stops the whole hook call, which then fails closed. A timeout names the
- * Policies running with it (`running`).
+ * Policies running with it or overrun (`running`).
  */
 const decide = <Requirements>(policy: Policy<Requirements>, input: HookInput, running: Running) => {
-  return Effect.suspend(() => {
-    MutableHashSet.add(running, policy.id);
-
-    return policy.run(input);
-  }).pipe(
+  return tracked(policy, input, running).pipe(
     Effect.timeoutOrElse({
       duration: policy.timeout,
       orElse: () => {
@@ -151,7 +172,7 @@ const decide = <Requirements>(policy: Policy<Requirements>, input: HookInput, ru
     }),
     Effect.ensuring(
       Effect.sync(() => {
-        MutableHashSet.remove(running, policy.id);
+        MutableHashSet.remove(running.running, policy.id);
       }),
     ),
     Effect.catch((error) => {
@@ -233,7 +254,10 @@ const logOutcome = (policy: PolicyId, decision: Decision, duration: Duration.Dur
  * and how long it took, in the order the Policies are given. Nothing runs after the Verdict.
  */
 export const decideEach = Effect.fn('decideEach')(function* <Requirements>(policies: readonly Policy<Requirements>[], input: HookInput) {
-  const running: Running = MutableHashSet.empty();
+  const running: Running = {
+    overran: MutableHashSet.empty(),
+    running: MutableHashSet.empty(),
+  };
 
   return yield* Effect.forEach(
     Array.filter(policies, (policy) => {
