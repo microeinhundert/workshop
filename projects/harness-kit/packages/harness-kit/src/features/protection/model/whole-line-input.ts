@@ -1,9 +1,10 @@
 import type { CommandLineWalk, Invocation, Location, Script } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, type Predicate } from 'effect';
 
-import { type FeedingPlaces, feedingPlaces, feedsByPipe, lineCommands, mayFeed, mayFeedUnnamed } from '#src/features/protection/model/feeding-places.ts';
+import { type FeedingPlaces, feedingPlaces, feedsByPipe, feedsBySubstitution, lineCommands, mayFeed, mayFeedUnnamed } from '#src/features/protection/model/feeding-places.ts';
+import { transformedStages } from '#src/features/protection/model/pass-through.ts';
 import { echoedText, type InterpreterInput } from '#src/features/protection/model/piped-input.ts';
-import { hasSuppliedReader, invocationInput, mergedInput, readerSegments, transformedStages } from '#src/features/protection/model/reader-inputs.ts';
+import { hasSuppliedReader, invocationInput, mergedInput, readerSegments } from '#src/features/protection/model/reader-inputs.ts';
 import { feedingStages, operandInput, redirectedInput, stagesOf } from '#src/features/protection/model/redirected-input.ts';
 
 /**
@@ -61,7 +62,7 @@ const feedersInput = (feeders: Feeders): InterpreterInput => {
       text: [],
       unresolved: transformedStages(
         stagesFeeding(feeders, (invocation) => {
-          return feedsByPipe(where, invocation);
+          return feedsByPipe(where, invocation) || feedsBySubstitution(where, invocation);
         }),
       ),
     },

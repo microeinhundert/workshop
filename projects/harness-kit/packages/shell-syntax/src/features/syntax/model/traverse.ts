@@ -56,7 +56,7 @@ const expandedBody = ({ bodySpan, parts, quoted }: Heredoc): readonly Word[] => 
 /**
  * The word a redirection reads: its target, its here-string, or the body of an unquoted heredoc.
  */
-const redirectionWords = (redirection: AnyRedirection): readonly Word[] => {
+export const redirectionWords = (redirection: AnyRedirection): readonly Word[] => {
   return Match.valueTags(redirection, {
     Heredoc: expandedBody,
     HereString: ({ word }) => {

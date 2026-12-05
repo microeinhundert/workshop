@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect } from 'effect';
 
-import { EMPTY_CONFIG, outcomes, projectPolicies, protectedProject } from '#tests/helpers/protected-project.ts';
+import { EMPTY_CONFIG, type Outcome, outcomes, projectPolicies, protectedProject } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
@@ -11,6 +11,15 @@ const SCRIPTS = {
   '.claude/settings.json': '{"hooks": {}}\n',
   'clean.py': "print('hello')\n",
 };
+
+/**
+ * Commands and the outcome the Policies answer each of them with.
+ */
+interface Case {
+  readonly commands: readonly string[];
+  readonly outcome: Outcome;
+  readonly title: string;
+}
 
 layer(SESSION_STATE_LAYER)('self-protection over an interpreter fed through a stage that transforms text', (it) => {
   it.effect('asks when a stage other than a pass-through feeds an interpreter that reads its code from its input', () => {
@@ -58,6 +67,45 @@ layer(SESSION_STATE_LAYER)('self-protection over an interpreter fed through a st
       const found = yield* outcomes(list, project.root, commands);
 
       assert.deepStrictEqual(found, Array.replicate('allow', commands.length));
+    });
+  });
+
+  it.effect.each<Case>([
+    {
+      commands: [
+        'python3 < <(base64 -d p.b64)',
+        'python3 <<< "$(rev x)"',
+        'X=$(base64 -d p); echo "$X" | python3',
+        'echo "$(base64 -d p)" | python3',
+        'python3 <<EOF\n$(base64 -d p)\nEOF',
+        'rg x | python3',
+        'grep -r x . | python3',
+        'grep -rn x . | python3',
+        'grep --recursive x . | python3',
+        'egrep -R x . | python3',
+        'printf "print(%d)" 1 | python3',
+        'cat sub | python3',
+        'cat clean.py sub | python3',
+      ],
+      outcome: 'ask',
+      title: 'a transforming stage in a substitution, a recursive or formatting stage or a folder feeding an interpreter',
+    },
+    {
+      commands: ['x=$(git rev-parse HEAD); python3 - "$x" <<EOF\nprint(1)\nEOF', 'python3 <<< "$(cat clean.py)"', 'grep x clean.py | python3', 'printf "print(1)\\n" | python3'],
+      outcome: 'allow',
+      title: 'a substitution that is only an argument, a pass-through substitution and plain stages',
+    },
+  ])('answers $outcome for $title', ({ commands, outcome }) => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG, {
+        ...SCRIPTS,
+        'sub/inner.py': "print('x')\n",
+      });
+
+      const list = yield* projectPolicies(project);
+      const found = yield* outcomes(list, project.root, commands);
+
+      assert.deepStrictEqual(found, Array.replicate(outcome, commands.length));
     });
   });
 });

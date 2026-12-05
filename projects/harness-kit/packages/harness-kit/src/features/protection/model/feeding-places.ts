@@ -1,6 +1,8 @@
 import { allPipelines, type Command, commandWords, type Invocation, type Pipeline, type Script, type Span, wordScripts } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Boolean, Function, Option, Predicate, Result } from 'effect';
 
+import { feedingSubstitutions } from '#src/features/protection/model/substituted-input.ts';
+
 /**
  * Every command of the given scripts, at any depth: those of groups, branches, loops, function bodies and substitutions.
  */
@@ -47,13 +49,15 @@ const holds = (outer: Span, inners: readonly Span[]) => {
 /**
  * Where commands may feed an interpreter that reads its code from its input: the `regions` of the text they lie in, the
  * spans of the `pipelines` that hold one, and the substitutions of a `for` loop's items (`listed`), whose output the loop
- * body takes apart and which reach an interpreter only through the files they name.
+ * body takes apart and which reach an interpreter only through the files they name, and the `substituted` substitutions
+ * whose output becomes the text or the file of an input redirection, or a variable such text reads.
  */
 export interface FeedingPlaces {
   readonly listed: readonly Span[];
   readonly piped: readonly Span[];
   readonly pipelines: readonly Span[];
   readonly regions: readonly Span[];
+  readonly substituted: readonly Span[];
 }
 
 /**
@@ -155,6 +159,7 @@ export const feedingPlaces = (script: Script, readers: readonly Span[]): Feeding
       return Result.succeed(span);
     }),
     regions: [...functionSpans(commands), ...substitutions.others, ...piped],
+    substituted: feedingSubstitutions(commands),
   };
 };
 
@@ -180,6 +185,14 @@ export const feedsByPipe = ({ piped, pipelines }: FeedingPlaces, invocation: Inv
       return sameSpan(invocation.segment, pipeline);
     }),
   ]);
+};
+
+/**
+ * Whether a command of the walk lies in a substitution whose output becomes the input of an interpreter that reads its
+ * code from its input (`python3 <<< "$(rev x)"`, `X=$(base64 -d p); echo "$X" | python3`).
+ */
+export const feedsBySubstitution = ({ substituted }: FeedingPlaces, invocation: Invocation) => {
+  return withinAny(invocation.segment, substituted);
 };
 
 /**

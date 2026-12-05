@@ -51,14 +51,11 @@ const inputTargets = (command: Command, walk: CommandLineWalk) => {
       return Result.failVoid;
     }
 
-    return Option.match(
+    return Result.fromOption(
       Array.findFirst(walk.redirections, (found) => {
         return found.redirection === redirection;
       }),
-      {
-        onNone: Function.constant(Result.failVoid),
-        onSome: Result.succeed,
-      },
+      Function.constVoid,
     );
   });
 };

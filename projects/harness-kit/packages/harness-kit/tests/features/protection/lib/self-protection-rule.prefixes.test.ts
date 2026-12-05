@@ -11,6 +11,7 @@ const SCRIPTS = {
   '.claude/settings.json': '{"hooks": {}}\n',
   'clean.py': "print('hello')\n",
   'edit.py': "open('.claude/settings.json', 'w').write('{}')\n",
+  'sub/inner.py': "open('../.claude/settings.json', 'w').write('{}')\n",
 };
 
 /**
@@ -108,7 +109,7 @@ layer(SESSION_STATE_LAYER)('self-protection over an interpreter behind a prefix 
       const project = yield* protectedProject(EMPTY_CONFIG, SCRIPTS);
       const list = yield* projectPolicies(project);
 
-      const commands = ['echo hi | xargs python3 -c', 'echo hi | xargs node --version', 'echo hi | xargs echo', 'xargs -a clean.py python3', 'coproc cat', 'coproc node --version'];
+      const commands = ['echo hi | xargs python3 -c', 'echo hi | xargs node --version', 'echo hi | xargs echo', 'xargs python3 clean.py', 'echo hi | parallel python3 clean.py {}', 'coproc cat', 'coproc node --version'];
 
       const found = yield* outcomes(list, project.root, commands);
 

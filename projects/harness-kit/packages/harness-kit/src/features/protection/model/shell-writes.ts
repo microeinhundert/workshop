@@ -13,6 +13,7 @@ import type { InterpreterInput } from '#src/features/protection/model/piped-inpu
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
 import { mergedInput } from '#src/features/protection/model/reader-inputs.ts';
 import { candidateText, expandedRedirections, type ExpandedWrite, lineValues, type SubstitutedWrite, type WritingRedirection, writingRedirections } from '#src/features/protection/model/redirection-targets.ts';
+import { findRuns, suppliedScriptProblems } from '#src/features/protection/model/supplied-scripts.ts';
 import { literalTexts, resolvePath, type Unresolved } from '#src/features/protection/model/write-resolution.ts';
 import { standardCommands } from '#src/shared/model/command-words.ts';
 
@@ -121,7 +122,9 @@ const commandCopies = (command: ChildProcess.Command, location: Location): reado
  * command runs in.
  */
 const commandInterpreters = ({ command, wrappers }: Invocation, location: Location): readonly InterpreterRun[] => {
-  return Array.flatMap(standardCommands(command), ({ args, command: program, options }) => {
+  return Array.flatMap(standardCommands(command), (stage) => {
+    const { args, command: program, options } = stage;
+
     const texts = Array.filterMap(args, (arg) => {
       if (!Predicate.isString(arg)) {
         return Result.failVoid;
@@ -132,7 +135,7 @@ const commandInterpreters = ({ command, wrappers }: Invocation, location: Locati
 
     const run = interpreterRun(program, texts, options.cwd ?? location.cwd);
 
-    return Option.toArray(isSupplied(wrappers) ? Option.map(run, fedRun) : run);
+    return [...Option.toArray(isSupplied(wrappers) ? Option.map(run, fedRun) : run), ...findRuns(stage, location)];
   });
 };
 
@@ -279,7 +282,7 @@ export const shellWrites = (command: string, location: Location): ShellWrites =>
     unparsed: Option.map(Option.liftPredicate(result, Predicate.isTagged('Partial')), () => {
       return liveText(result);
     }),
-    unresolved: [...resolution.unresolved, ...fed.all.unresolved],
+    unresolved: [...resolution.unresolved, ...fed.all.unresolved, ...suppliedScriptProblems(walk.invocations, location)],
     writes: [...redirectionWrites(redirections, location), ...lineCommandWrites(walk.invocations, location)],
   };
 };

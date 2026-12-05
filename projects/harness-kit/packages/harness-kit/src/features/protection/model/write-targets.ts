@@ -3,6 +3,7 @@ import { Array, Function, Option, Predicate, Result, Struct } from 'effect';
 
 import { argvTargets } from '#src/features/protection/model/argv-writes.ts';
 import type { WritingRedirection } from '#src/features/protection/model/redirection-targets.ts';
+import { wrapperTargets } from '#src/features/protection/model/wrapper-outputs.ts';
 import { isPattern, literalTexts, requireTextValue, requireWordValue, type ScopedLookup, type Unresolved } from '#src/features/protection/model/write-resolution.ts';
 import { standardCommands } from '#src/shared/model/command-words.ts';
 
@@ -153,7 +154,7 @@ export const invocationTargets = (outer: ScopedLookup, trustedOnly: ScopedLookup
       return {
         folderDoubts: folderProblems(command.command, args, requireValue),
         programs: programProblems(command.command, requireValue(command.command)),
-        targets: Array.map(argvTargets(command.command, args), ({ file, form, removal }): NamedTarget => {
+        targets: Array.map([...argvTargets(command.command, args), ...wrapperTargets(invocation.wrappers)], ({ file, form, removal }): NamedTarget => {
           return {
             form,
             removal,
