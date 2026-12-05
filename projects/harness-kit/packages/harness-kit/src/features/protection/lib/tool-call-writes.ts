@@ -154,8 +154,10 @@ export const callWrites = Effect.fnUntraced(function* (call: ToolUse) {
     const edited = yield* editedFile(call);
 
     const writes: ShellWrites = {
+      copies: [],
       hidden: Option.none<string>(),
       input: '',
+      inputFiles: [],
       interpreters: [],
       patterns: [],
       resolved: [],

@@ -1,14 +1,25 @@
 import { allPipelines, type AnyRedirection, commandLineWalk, type Invocation, liveText, type Location, parse, programName, type Script, wordText } from '@microeinhundert/harness-kit-shell-syntax';
-import { Array, Function, Match, Option, pipe, Predicate, Record, RegExp, Result, String } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate, Result, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { argvTargets } from '#src/features/protection/model/argv-writes.ts';
+import { copiedFiles } from '#src/features/protection/model/copy-targets.ts';
+import { expanded } from '#src/features/protection/model/expanded-text.ts';
+import { inputFiles } from '#src/features/protection/model/input-files.ts';
 import { type InterpreterRun, interpreterRun } from '#src/features/protection/model/interpreter-runs.ts';
 import { lineResolution, type WalkedLine } from '#src/features/protection/model/line-resolution.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
 import { candidateText, expandedRedirections, type ExpandedWrite, lineValues, type SubstitutedWrite, type WritingRedirection, writingRedirections } from '#src/features/protection/model/redirection-targets.ts';
 import { literalTexts, resolvePath, type Unresolved } from '#src/features/protection/model/write-resolution.ts';
 import { standardCommands } from '#src/shared/model/command-words.ts';
+
+/**
+ * A file a command copies, moves or links, as an absolute path, and where it may land.
+ */
+export interface CopiedFile {
+  readonly source: string;
+  readonly target: string;
+}
 
 /**
  * What the hook reads of a Bash command:
@@ -20,6 +31,9 @@ import { standardCommands } from '#src/shared/model/command-words.ts';
  *   holds or names it (`interpreterRun`), which no guard can read for what it writes.
  * - `input`: the text that reaches a command as its input: the bodies of its heredocs, its here-strings and the
  *   literal arguments of the `echo` and `printf` commands it runs, which feed an interpreter its code.
+ * - `copies`: the files its `cp`, `mv`, `ln`, `install` and `rsync` commands put where, as the file read and the place it may land.
+ * - `inputFiles`: the files that reach a command that reads its code from its input: a `<` redirection onto it and the
+ *   file operands of the `cat` commands before it in its pipeline.
  * - `unresolved`: what it writes or runs that the guards cannot resolve, which they ask the user about.
  * - `substituted`: the writes whose target an expansion builds, with the text a guard matches instead.
  * - `hidden`: text a script of it evaluates that hides a command substitution (`hiddenCode`).
@@ -28,8 +42,10 @@ import { standardCommands } from '#src/shared/model/command-words.ts';
  *   substitutions kept.
  */
 export interface ShellWrites {
+  readonly copies: readonly CopiedFile[];
   readonly hidden: Option.Option<string>;
   readonly input: string;
+  readonly inputFiles: readonly string[];
   readonly interpreters: readonly InterpreterRun[];
   readonly patterns: readonly FileWrite[];
   readonly resolved: readonly FileWrite[];
@@ -38,27 +54,6 @@ export interface ShellWrites {
   readonly unresolved: readonly Unresolved[];
   readonly writes: readonly FileWrite[];
 }
-
-/**
- * An argument with a leading `~` and the variables of the line's environment (`$NAME`, `${NAME}`) expanded; a variable
- * it does not know stays.
- */
-const expanded = (location: Location, text: string) => {
-  const home = Record.get(location.environment, 'HOME');
-
-  const withHome = Option.match(home, {
-    onNone: Function.constant(text),
-    onSome: (folder) => {
-      return pipe(text, String.replace(/^~(?=\/|$)/u, folder));
-    },
-  });
-
-  return Array.reduce(Record.toEntries(location.environment), withHome, (current, [name, value]) => {
-    const escaped = RegExp.escape(name);
-
-    return pipe(current, String.replaceAll(new RegExp.RegExp(`\\$(?:\\{${escaped}\\}|${escaped}(?![A-Za-z0-9_]))`, 'gu'), value));
-  });
-};
 
 /**
  * The files the commands a line would run write, a pipe's commands one by one, each resolved from the folder its
@@ -89,6 +84,33 @@ const commandWrites = (command: ChildProcess.Command, location: Location): reado
 };
 
 /**
+ * The copies, moves and links the commands a line would run make, a pipe's commands one by one, each resolved from the
+ * folder its command runs in.
+ */
+const commandCopies = (command: ChildProcess.Command, location: Location): readonly CopiedFile[] => {
+  if (ChildProcess.isPipedCommand(command)) {
+    return [...commandCopies(command.left, location), ...commandCopies(command.right, location)];
+  }
+
+  const folder = command.options.cwd ?? location.cwd;
+
+  const args = Array.filterMap(command.args, (arg) => {
+    if (!Predicate.isString(arg)) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed(expanded(location, arg));
+  });
+
+  return Array.map(copiedFiles(command.command, args), ({ source, target }) => {
+    return {
+      source: resolvePath(folder, source),
+      target: resolvePath(folder, target),
+    };
+  });
+};
+
+/**
  * The language interpreters the commands a line would run start, a pipe's commands one by one, each with the folder its
  * command runs in.
  */
@@ -103,6 +125,24 @@ const commandInterpreters = (command: ChildProcess.Command, location: Location):
     });
 
     return Option.toArray(interpreterRun(program, texts, options.cwd ?? location.cwd));
+  });
+};
+
+/**
+ * The copies, moves and links the commands of a line make.
+ */
+const lineCopies = (invocations: readonly Invocation[], location: Location) => {
+  return Array.flatMap(invocations, ({ command }) => {
+    return commandCopies(command, location);
+  });
+};
+
+/**
+ * The files the commands of a line write.
+ */
+const lineCommandWrites = (invocations: readonly Invocation[], location: Location) => {
+  return Array.flatMap(invocations, ({ command }) => {
+    return commandWrites(command, location);
   });
 };
 
@@ -245,8 +285,10 @@ export const shellWrites = (command: string, location: Location): ShellWrites =>
   const resolution = lineResolution(line, location);
 
   return {
+    copies: lineCopies(walk.invocations, location),
     hidden: resolution.hidden,
     input: inputText(result.script, walk.invocations),
+    inputFiles: inputFiles(result.script, location),
     interpreters: lineInterpreters(walk.invocations, location),
     patterns: resolution.patterns,
     resolved: resolution.resolved,
@@ -255,11 +297,6 @@ export const shellWrites = (command: string, location: Location): ShellWrites =>
       return liveText(result);
     }),
     unresolved: resolution.unresolved,
-    writes: [
-      ...redirectionWrites(redirections, location),
-      ...Array.flatMap(walk.invocations, ({ command: run }) => {
-        return commandWrites(run, location);
-      }),
-    ],
+    writes: [...redirectionWrites(redirections, location), ...lineCommandWrites(walk.invocations, location)],
   };
 };

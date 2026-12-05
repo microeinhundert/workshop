@@ -1,9 +1,9 @@
-import { Array, Effect, FileSystem, Function, Option } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Result } from 'effect';
 
 import { projectFolder, type ToolCall } from '#src/features/protection/lib/tool-call-writes.ts';
 import type { InterpreterRun } from '#src/features/protection/model/interpreter-runs.ts';
 import { codeMention, type CodeScope, type ProtectedArea, type ProtectedPlaces } from '#src/features/protection/model/protected-areas.ts';
-import type { ShellWrites } from '#src/features/protection/model/shell-writes.ts';
+import type { CopiedFile, ShellWrites } from '#src/features/protection/model/shell-writes.ts';
 import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
 /**
@@ -41,48 +41,94 @@ export interface GuardedPlaces {
 }
 
 /**
- * The script an interpreter run executes, when its file can be read.
+ * The files the command copies, moves or links into the given one, as the sources of the copies that may land on it, and
+ * theirs in turn.
  */
-const scriptCode = Effect.fnUntraced(function* (run: InterpreterRun) {
-  const fileSystem = yield* FileSystem.FileSystem;
+const sourcesOf = (file: string, copies: readonly CopiedFile[], seen: readonly string[] = []): readonly string[] => {
+  const sources = Array.filterMap(copies, ({ source, target }) => {
+    if (target !== file || Array.contains(seen, source)) {
+      return Result.failVoid;
+    }
 
-  return yield* Option.match(run.script, {
-    onNone: () => {
-      return Effect.succeed(Option.none<RunCode>());
-    },
-    onSome: (file) => {
-      return Effect.map(absentWhenUnreadable(fileSystem.readFileString(file)), (code) => {
-        return Option.map(code, (text): RunCode => {
-          return {
-            code: text,
-            where: `the script ${file}`,
-          };
-        });
-      });
-    },
+    return Result.succeed(source);
+  });
+
+  return Array.flatMap(sources, (source) => {
+    return [source, ...sourcesOf(source, copies, [...seen, file, ...sources])];
+  });
+};
+
+/**
+ * The code of a file, when it can be read, with where it is.
+ */
+const fileCode = Effect.fnUntraced(function* (file: string, where: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const code = yield* absentWhenUnreadable(fileSystem.readFileString(file));
+
+  return Option.map(code, (text): RunCode => {
+    return {
+      code: text,
+      where,
+    };
   });
 });
 
 /**
- * The whole command, when it writes the script the run executes: the script is unreadable or stale when the hook decides.
+ * The code of the given files that can be read, each with where it is.
  */
-const writtenScript = (run: InterpreterRun, command: string, found: ShellWrites): readonly RunCode[] => {
-  const file = Option.getOrElse(run.script, Function.constant(''));
+const filesCode = Effect.fnUntraced(function* (files: readonly string[], where: (file: string) => string) {
+  const read = yield* Effect.forEach(
+    Array.dedupe(files),
+    (file) => {
+      return fileCode(file, where(file));
+    },
+    {
+      concurrency: 1,
+    },
+  );
 
-  const writesIt = Array.some(found.writes, ({ path }) => {
-    return path === file;
+  return Array.getSomes(read);
+});
+
+/**
+ * The scripts an interpreter run may execute that can be read, and the files the same command copies, moves or links
+ * into them.
+ */
+const scriptCode = Effect.fnUntraced(function* (run: InterpreterRun, found: ShellWrites) {
+  const scripts = yield* filesCode(run.scripts, (file) => {
+    return `the script ${file}`;
   });
 
-  if (!writesIt) {
-    return [];
-  }
+  const sources = yield* filesCode(
+    Array.flatMap(run.scripts, (script) => {
+      return sourcesOf(script, found.copies);
+    }),
+    (file) => {
+      return `${file}, which the command puts in place of the script it runs`;
+    },
+  );
 
-  return [
-    {
+  return [...scripts, ...sources];
+});
+
+/**
+ * The whole command, when it writes a script the run may execute: the script is unreadable or stale when the hook decides.
+ */
+const writtenScript = (run: InterpreterRun, command: string, found: ShellWrites): readonly RunCode[] => {
+  const paths = Array.map(found.writes, ({ path }) => {
+    return path;
+  });
+
+  const written = Array.filter(run.scripts, (file) => {
+    return Array.contains(paths, file);
+  });
+
+  return Array.map(written, (file): RunCode => {
+    return {
       code: command,
       where: `the command that writes the script ${file}`,
-    },
-  ];
+    };
+  });
 };
 
 /**
@@ -103,13 +149,27 @@ const inputCode = (run: InterpreterRun, command: string, found: ShellWrites): re
 };
 
 /**
+ * The files that reach an interpreter reading its code from its input that can be read (`ShellWrites.inputFiles`).
+ */
+const inputFilesCode = (run: InterpreterRun, found: ShellWrites) => {
+  if (!run.stdin) {
+    return Effect.succeed(Array.empty<RunCode>());
+  }
+
+  return filesCode(found.inputFiles, (file) => {
+    return `the file ${file}, which it reads as its input`;
+  });
+};
+
+/**
  * The code an interpreter run holds: its inline code, the script it runs when that file can be read, the whole command
  * when it writes that script itself (the file is unreadable or stale when the hook decides), and, for one that reads
  * its code from its input, the text that reaches it as input (`ShellWrites.input`; the whole command when the parser
  * could not read it completely).
  */
 const interpreterCode = Effect.fnUntraced(function* (run: InterpreterRun, command: string, found: ShellWrites) {
-  const script = yield* scriptCode(run);
+  const scripts = yield* scriptCode(run, found);
+  const inputFiles = yield* inputFilesCode(run, found);
 
   const inline = Option.map(run.inline, (code): RunCode => {
     return {
@@ -118,7 +178,7 @@ const interpreterCode = Effect.fnUntraced(function* (run: InterpreterRun, comman
     };
   });
 
-  return [...Option.toArray(inline), ...Option.toArray(script), ...writtenScript(run, command, found), ...inputCode(run, command, found)];
+  return [...Option.toArray(inline), ...scripts, ...writtenScript(run, command, found), ...inputCode(run, command, found), ...inputFiles];
 });
 
 /**
