@@ -97,21 +97,16 @@ const browsersIn = (folder: string) => {
 };
 
 /**
- * Where the synthesized browsers folder is built: in a temporary folder of its own (`temporary`, the default), in the
- * package's own default folder as a real run has it (`default`), or in the folder the fake build is installed in, which
+ * Where the synthesized browsers folder is built: in a temporary folder of its own (`temporary`, the default), or in the folder the fake build is installed in, which
  * is then the real browsers folder itself (`real`).
  */
-export type BrowsersPlacement = 'default' | 'real' | 'temporary';
+export type BrowsersPlacement = 'real' | 'temporary';
 
 /**
- * The configuration of the process, with the synthesized browsers folder where the placement says: in `browsers`, in the
- * default place, or in `real`, the real browsers folder.
+ * The configuration of the process, with the synthesized browsers folder where the placement says: in `browsers` or in `real`, the real browsers folder.
  */
 const configurationOf = (placement: BrowsersPlacement, real: string, browsers: string) => {
   return Match.value(placement).pipe(
-    Match.when('default', () => {
-      return ConfigProvider.fromEnv();
-    }),
     Match.when('real', () => {
       return browsersIn(real);
     }),

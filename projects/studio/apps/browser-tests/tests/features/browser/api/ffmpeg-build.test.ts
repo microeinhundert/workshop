@@ -6,6 +6,20 @@ import { requireFfmpegBuild } from '#src/features/browser/api/ffmpeg-build.ts';
 import { fakePlaywright } from '#tests/helpers/fake-playwright.ts';
 import { toolFailureMessage } from '#tests/helpers/tool-failure.ts';
 
+/**
+ * The build, with the synthesized browsers folder at `folder`.
+ */
+const inFolder = (folder: string) => {
+  return requireFfmpegBuild.pipe(
+    Effect.provideService(
+      ConfigProvider.ConfigProvider,
+      ConfigProvider.fromUnknown({
+        BROWSER_TESTS_BROWSERS_FOLDER: folder,
+      }),
+    ),
+  );
+};
+
 layer(NodeServices.layer)('Ffmpeg build', (it) => {
   it.effect('passes when the build the pinned Playwright records with is installed', () => {
     return Effect.gen(function* () {
@@ -120,20 +134,87 @@ layer(NodeServices.layer)('Ffmpeg build', (it) => {
     });
   });
 
-  it.effect('replaces an entry that is a real folder, naming nothing it keeps', () => {
+  it.effect('refuses an entry that is a real folder, naming it and leaving it as it was', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const playwright = yield* fakePlaywright('older');
+      const inner = path.join(playwright.browsers, 'chromium-1243', 'inner');
 
-      yield* fileSystem.makeDirectory(path.join(playwright.browsers, 'chromium-1243', 'inner'), {
+      yield* fileSystem.makeDirectory(inner, {
         recursive: true,
       });
 
-      const folder = yield* playwright.provide(requireFfmpegBuild);
-      const chromium = yield* fileSystem.readLink(path.join(folder, 'chromium-1243'));
+      const message = yield* toolFailureMessage(playwright.provide(requireFfmpegBuild));
+      const kept = yield* fileSystem.exists(inner);
 
-      assert.strictEqual(chromium, path.join(path.dirname(playwright.location), 'chromium-1243'));
+      assert.include(message, path.join(playwright.browsers, 'chromium-1243'));
+      assert.include(message, 'remove it by hand');
+      assert.isTrue(kept);
+    });
+  });
+
+  it.effect('refuses an entry that is a file, leaving it as it was', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const playwright = yield* fakePlaywright('older');
+      const file = path.join(playwright.browsers, 'ffmpeg-1013');
+
+      yield* fileSystem.writeFileString(file, 'mine');
+
+      const message = yield* toolFailureMessage(playwright.provide(requireFfmpegBuild));
+      const content = yield* fileSystem.readFileString(file);
+
+      assert.include(message, 'remove it by hand');
+      assert.strictEqual(content, 'mine');
+    });
+  });
+
+  it.effect('fails when the synthesized folder is the real one under another path, and keeps every real entry', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const playwright = yield* fakePlaywright('installed');
+      const real = path.dirname(playwright.location);
+      const alias = path.join(playwright.browsers, 'alias');
+
+      yield* fileSystem.symlink(real, alias);
+
+      const message = yield* toolFailureMessage(playwright.provide(inFolder(alias)));
+      const entries = yield* fileSystem.readDirectory(real);
+      const executable = yield* fileSystem.exists(path.join(playwright.location, 'ffmpeg-linux'));
+
+      assert.include(message, 'is the real browsers folder itself');
+      assert.deepStrictEqual(Array.sort(entries, String.Order), ['ffmpeg-1013', 'playwright']);
+      assert.isTrue(executable);
+    });
+  });
+
+  it.effect('fails when the synthesized folder lies inside the real one, and keeps every real entry', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const playwright = yield* fakePlaywright('installed');
+      const real = path.dirname(playwright.location);
+
+      const message = yield* toolFailureMessage(playwright.provide(inFolder(path.join(real, 'nested'))));
+      const executable = yield* fileSystem.exists(path.join(playwright.location, 'ffmpeg-linux'));
+
+      assert.include(message, 'is the real browsers folder itself');
+      assert.isTrue(executable);
+    });
+  });
+
+  it.effect('fails when the real folder lies inside the synthesized one', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const playwright = yield* fakePlaywright('installed');
+      const real = path.dirname(playwright.location);
+
+      const message = yield* toolFailureMessage(playwright.provide(inFolder(path.dirname(real))));
+
+      assert.include(message, 'is the real browsers folder itself');
     });
   });
 

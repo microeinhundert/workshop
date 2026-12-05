@@ -1,4 +1,4 @@
-import { Array, Config, Effect, FileSystem, Function, Option, Path } from 'effect';
+import { Array, Config, Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { browserLinks, ffmpegExecutableNames, ffmpegInstallLocation, ffmpegMissingMessage, isFfmpegFolder } from '#src/features/browser/model/ffmpeg-install.ts';
@@ -76,18 +76,26 @@ export const synthesizedBrowsersPath = Effect.gen(function* () {
 });
 
 /**
- * The target of a link; none where there is no link, and where the entry is no link (a file or a folder).
+ * The target of a link; none where nothing is at `link`. Fails, naming the entry, where it is no link (a file or a
+ * folder): the run never removes anything but a link, since the folder may be a real browsers folder.
  */
 const linkTarget = Effect.fnUntraced(function* (link: string) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  return yield* fileSystem.readLink(link).pipe(
-    Effect.asSome,
-    Effect.catchReasons('PlatformError', {
-      NotFound: Function.constant(Effect.succeedNone),
-      Unknown: Function.constant(Effect.succeedNone),
-    }),
-  );
+  const info = yield* fileSystem.lstat(link).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
+
+  if (Option.isNone(info)) {
+    return Option.none<string>();
+  }
+
+  if (info.value.type !== 'SymbolicLink') {
+    return yield* ToolFailed.make({
+      message: `${link} in the synthesized browsers folder is no link (it is a ${String.toLowerCase(info.value.type)}), and the run removes nothing but links: remove it by hand, or point ${BROWSERS_FOLDER_VARIABLE} at another folder.`,
+      output: '',
+    });
+  }
+
+  return yield* Effect.asSome(fileSystem.readLink(link));
 });
 
 /**
@@ -111,7 +119,8 @@ const replaceLink = Effect.fnUntraced(function* (target: string, link: string) {
 
 /**
  * Links `target` as `link` unless a working link is there already. A link that dangles or points elsewhere is replaced
- * ({@link replaceLink}); an entry that is no link (a file or a folder) is removed first.
+ * ({@link replaceLink}); an entry that is no link (a file or a folder) fails the run ({@link linkTarget}) and is never
+ * removed.
  */
 const ensureLink = Effect.fnUntraced(function* (target: string, link: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -120,13 +129,6 @@ const ensureLink = Effect.fnUntraced(function* (target: string, link: string) {
 
   if (working && Option.contains(current, target)) {
     return;
-  }
-
-  if (Option.isNone(current)) {
-    yield* fileSystem.remove(link, {
-      force: true,
-      recursive: true,
-    });
   }
 
   yield* replaceLink(target, link);
@@ -167,11 +169,50 @@ interface SynthesisOptions {
 }
 
 /**
+ * Whether `inner` is `outer` or lies inside it.
+ */
+const within = Effect.fnUntraced(function* (outer: string, inner: string) {
+  const path = yield* Path.Path;
+  const relative = path.relative(outer, inner);
+
+  return !(pipe(relative, String.startsWith('..')) || path.isAbsolute(relative));
+});
+
+/**
+ * Fails when the synthesized `folder`, created here, is the real browsers folder (`PLAYWRIGHT_BROWSERS_PATH` exported
+ * to it) under whatever path, or holds it or lies inside it: linking its entries would replace every one by a link to
+ * itself. Compares the real paths, so a link or a linked checkout is seen through.
+ */
+const checkDistinctFolder = Effect.fnUntraced(function* (real: string, folder: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  yield* fileSystem.makeDirectory(folder, {
+    recursive: true,
+  });
+
+  const realFolder = yield* fileSystem.realPath(real).pipe(Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeed(path.resolve(real)))));
+  const realSynthesized = yield* fileSystem.realPath(folder);
+  const overlaps = (yield* within(realFolder, realSynthesized)) || (yield* within(realSynthesized, realFolder));
+
+  if (overlaps) {
+    return yield* ToolFailed.make({
+      message: `The synthesized browsers folder ${folder} is the real browsers folder itself, or holds it, or lies inside it (${real}), so linking its entries would replace every one by a link to itself. Point PLAYWRIGHT_BROWSERS_PATH at the real browsers folder, or ${BROWSERS_FOLDER_VARIABLE} at another one.`,
+      output: '',
+    });
+  }
+
+  return folder;
+});
+
+/**
  * Synthesizes the browsers folder from the real one, so the build wanted is there.
  */
 const synthesizeBrowsers = Effect.fnUntraced(function* ({ executables, folder, real, wanted }: SynthesisOptions) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+
+  yield* checkDistinctFolder(real, folder);
 
   const entries = yield* fileSystem.readDirectory(real).pipe(
     Effect.catchReason('PlatformError', 'NotFound', () => {
@@ -180,10 +221,6 @@ const synthesizeBrowsers = Effect.fnUntraced(function* ({ executables, folder, r
   );
 
   const usable = yield* usableBuilds(real, entries, executables);
-
-  yield* fileSystem.makeDirectory(folder, {
-    recursive: true,
-  });
 
   yield* Effect.forEach(
     browserLinks(entries, wanted, usable),
@@ -195,23 +232,6 @@ const synthesizeBrowsers = Effect.fnUntraced(function* ({ executables, folder, r
       discard: true,
     },
   );
-});
-
-/**
- * The synthesized folder; fails when it is the real browsers folder (`PLAYWRIGHT_BROWSERS_PATH` exported to it), since
- * linking its entries would replace every one by a link to itself.
- */
-const distinctFolder = Effect.fnUntraced(function* (real: string, folder: string) {
-  const path = yield* Path.Path;
-
-  if (path.resolve(real) === path.resolve(folder)) {
-    return yield* ToolFailed.make({
-      message: `The synthesized browsers folder ${folder} is the real browsers folder itself, so linking its entries would replace every one by a link to itself. Point PLAYWRIGHT_BROWSERS_PATH at the real browsers folder, or ${BROWSERS_FOLDER_VARIABLE} at another one.`,
-      output: '',
-    });
-  }
-
-  return folder;
 });
 
 /**
@@ -245,9 +265,7 @@ export const requireFfmpegBuild = Effect.gen(function* () {
   const { executables, location } = yield* installOf;
   const real = path.dirname(location);
 
-  const folder = yield* Effect.flatMap(synthesizedBrowsersPath, (synthesized) => {
-    return distinctFolder(real, synthesized);
-  });
+  const folder = yield* synthesizedBrowsersPath;
 
   yield* buildFolder({
     executables,
