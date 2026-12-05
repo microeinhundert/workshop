@@ -11,11 +11,12 @@ const TIMING_SUITES = ['tests/app/cli.startup.test.ts'];
 
 /**
  * The model checks: suites that run `everystate` over the TLA+ models of `tooling/models/`, about 6 s for each of the
- * configurations. `npm test` and `npm run test:coverage` leave them out; `npm run test:models` runs them, and CI
- * runs that as the turbo task `test:models`, which reruns only when a model, its test or the lock changed. A named
- * file (`npx vp test run <file>`) runs in whichever project holds it.
+ * configurations. The settings below leave them out, so `npm test` and `npm run test:coverage` skip them;
+ * `npm run test:models` runs them with the configuration of their own, `model-checks.config.ts` in this folder, and CI
+ * runs that as the turbo task `test:models`, which reruns only when a model, its test or the lock changed. To run one
+ * model test file: `npx vp test run --config tooling/test/model-checks.config.ts <file>`.
  */
-const MODEL_SUITES = ['tests/**/*.model.test.ts'];
+export const MODEL_SUITES = ['tests/**/*.model.test.ts'];
 
 /**
  * The suites of the kit's own lint rule (`tooling/lint/`), which run where Vitest installs its globals for RuleTester.
@@ -62,13 +63,6 @@ export const TEST_SETTINGS: NonNullable<UserConfig['test']> = {
         exclude: [...configDefaults.exclude, ...TIMING_SUITES, ...LINT_RULE_SUITES, ...MODEL_SUITES],
         include: ['tests/**/*.test.ts'],
         name: 'suites',
-      },
-    },
-    {
-      extends: true,
-      test: {
-        include: MODEL_SUITES,
-        name: 'models',
       },
     },
     {

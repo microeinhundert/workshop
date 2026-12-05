@@ -14,7 +14,7 @@ import { TEST_SETTINGS } from './tooling/test/test-settings.ts';
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
     // Vite takes its configuration as a default export.
-    files: ['vite.config.ts'],
+    files: ['vite.config.ts', 'tooling/test/model-checks.config.ts'],
     rules: {
       'import/no-default-export': 'off',
     },

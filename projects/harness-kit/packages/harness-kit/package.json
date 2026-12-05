@@ -87,9 +87,9 @@
     "pretest": "node tooling/pack/build-if-stale.ts",
     "pretest:coverage": "node tooling/pack/build-if-stale.ts",
     "release:check-tag": "node tooling/release/check-release-tag.ts",
-    "test": "vp test --project suites --project lint-rules --project timing",
-    "test:coverage": "HOUSE_COVERAGE=true vp test --project suites --project lint-rules --project timing",
-    "test:models": "vp test run --project models",
+    "test": "vp test",
+    "test:coverage": "HOUSE_COVERAGE=true vp test",
+    "test:models": "vp test run --config tooling/test/model-checks.config.ts",
     "tracker:check": "node tooling/coverage-matrix/check-coverage-matrix.ts",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
