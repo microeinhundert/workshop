@@ -43,6 +43,10 @@ A session branch whose pull request already merged continues without a force pus
 
 The five default triage labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human` and `wontfix`. See `docs/agents/triage-labels.md`.
 
+### Research sources
+
+When a documentation host is unreachable from a cloud session, read its source repository instead: see `docs/agents/research-sources.md`.
+
 ### Domain docs
 
 Multi-context: [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md) at the root lists one context per project (`projects/<project>/GLOSSARY.md`, its decisions in `projects/<project>/docs/adr/`) beside the repository's own (`GLOSSARY.md`, `docs/adr/`). See `docs/agents/domain.md`.
