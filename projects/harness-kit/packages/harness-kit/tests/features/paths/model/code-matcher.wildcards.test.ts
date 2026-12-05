@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { ByteSize, Duration, Effect, Function, Option, pipe, String } from 'effect';
+import { Array, ByteSize, Duration, Effect, Function, Number as NumberModule, Option, pipe, String } from 'effect';
 
 import { codeMatch, codeMentions } from '#src/features/paths/model/code-mentions.ts';
 
@@ -19,6 +19,13 @@ const MOST_FACTOR = 2;
  * The margin of that bound in milliseconds, which covers the one-time work of a first reading.
  */
 const MARGIN = Duration.millis(300);
+
+/**
+ * How many times the three readings are repeated, one round after the other. Load from outside the test slows single
+ * readings by unrelated amounts; the fastest of the rounds is the one the load disturbed least, and a reading that is
+ * slower by its nature is slower in every round, the fastest too.
+ */
+const ROUNDS = 5;
 
 /**
  * The longest the test itself may run.
@@ -48,6 +55,13 @@ const timedMatch = Effect.fnUntraced(function* (glob: string, code: string) {
   };
 });
 
+/**
+ * The least of a time over the rounds.
+ */
+const fastest = <Round>(rounds: readonly Round[], elapsed: (round: Round) => number) => {
+  return NumberModule.ReducerMin.combineAll(Array.map(rounds, elapsed));
+};
+
 describe('the reading of the largest code for a glob of many wildcards', () => {
   it.effect(
     'takes a time that does not grow with the wildcards, when the match is at the very end or there is none',
@@ -55,14 +69,46 @@ describe('the reading of the largest code for a glob of many wildcards', () => {
       return Effect.gen(function* () {
         const matchingCode = `${pipe('a', String.repeat(MOST_CODE - 1))}b`;
         const lackingCode = `${pipe('a', String.repeat(MOST_CODE - 2))}bc`;
-        const one = yield* timedMatch(ONE_WILDCARD, matchingCode);
-        const matching = yield* timedMatch(TWENTY_WILDCARDS, matchingCode);
-        const lacking = yield* timedMatch(TWENTY_WILDCARDS, lackingCode);
+
+        const rounds = yield* Effect.forEach(
+          Array.range(1, ROUNDS),
+          () => {
+            return Effect.all(
+              {
+                lacking: timedMatch(TWENTY_WILDCARDS, lackingCode),
+                matching: timedMatch(TWENTY_WILDCARDS, matchingCode),
+                one: timedMatch(ONE_WILDCARD, matchingCode),
+              },
+              {
+                concurrency: 1,
+              },
+            );
+          },
+          {
+            concurrency: 1,
+          },
+        );
+
+        const { lacking, matching } = Array.headNonEmpty(rounds);
+
+        const one = fastest(rounds, (round) => {
+          return round.one.elapsed;
+        });
 
         assert.isTrue(Option.isSome(matching.found));
         assert.isTrue(Option.isNone(lacking.found));
-        assert.isBelow(matching.elapsed, one.elapsed * MOST_FACTOR + Duration.toMillis(MARGIN));
-        assert.isBelow(lacking.elapsed, one.elapsed * MOST_FACTOR + Duration.toMillis(MARGIN));
+        assert.isBelow(
+          fastest(rounds, (round) => {
+            return round.matching.elapsed;
+          }),
+          one * MOST_FACTOR + Duration.toMillis(MARGIN),
+        );
+        assert.isBelow(
+          fastest(rounds, (round) => {
+            return round.lacking.elapsed;
+          }),
+          one * MOST_FACTOR + Duration.toMillis(MARGIN),
+        );
       });
     },
     Duration.toMillis(MOST_TEST),
