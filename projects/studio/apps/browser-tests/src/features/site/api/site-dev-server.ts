@@ -2,7 +2,7 @@ import { Array, Deferred, Duration, Effect, Function, type PlatformError, Ref, S
 import { HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { entryFile, forgetDevServerOnClose, OVERLAY_CONFIG, reapLeftoverDevServers, recordedCommand } from '#src/features/site/api/dev-server-registry.ts';
+import { entryFile, forgetDevServerOnClose, OVERLAY_CONFIG, ownProcessId, reapLeftoverDevServers, recordedCommand } from '#src/features/site/api/dev-server-registry.ts';
 import { siteOrigin } from '#src/features/site/api/free-port.ts';
 import { siteEnvironment, type SiteEnvironmentOptions, TEST_MIGRATION_TOKEN } from '#src/features/site/model/site-environment.ts';
 import { TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
@@ -226,11 +226,29 @@ const awaitReady = Effect.fnUntraced(function* (ended: Deferred.Deferred<void, P
 });
 
 /**
- * Kills the dev servers a run killed before this one left behind (and their workerd), which frees their ports and
- * memory, then makes the calling scope remove this run's own entry when it closes, after the dev server was stopped.
- * Best effort: a registry that cannot be read costs only the reaping, and nothing here fails the start.
+ * Reaps the leftover dev servers of a registry, and logs a failure as `dev_server_reap_failed` instead of failing.
  */
-const reapLeftoversAndRegister = Effect.fnUntraced(function* (port: number) {
+const reapQuietly = (registry: string) => {
+  return reapLeftoverDevServers(registry).pipe(
+    Effect.tapError((error) => {
+      return Effect.logWarning('dev_server_reap_failed').pipe(
+        Effect.annotateLogs({
+          reason: error.message,
+          registry,
+        }),
+      );
+    }),
+    Effect.ignore,
+    Effect.catchDefect(Function.constant(Effect.void)),
+  );
+};
+
+/**
+ * Kills the dev servers a run killed before this one left behind (and their workerd), which frees their ports and
+ * memory, and returns where this run's entry will be. Best effort: a registry that cannot be read costs only the
+ * reaping, and nothing here fails the start.
+ */
+const reapLeftovers = Effect.fnUntraced(function* (port: number) {
   const registry = yield* packagePath(REGISTRY_DIRECTORY);
 
   const file = yield* entryFile({
@@ -238,8 +256,21 @@ const reapLeftoversAndRegister = Effect.fnUntraced(function* (port: number) {
     port,
   });
 
-  yield* Effect.ignore(reapLeftoverDevServers(registry));
-  yield* forgetDevServerOnClose(file);
+  yield* reapQuietly(registry);
+
+  return file;
+});
+
+/**
+ * Fails when the port is taken; only then makes the calling scope remove this run's own entry when it closes, after the
+ * dev server was stopped, so a run that fails to start never touches the entry of the live run that holds the port.
+ */
+const claimPort = Effect.fnUntraced(function* (entry: string, origin: string, output: Ref.Ref<readonly string[]>) {
+  yield* checkFreePort(origin, output);
+
+  const owner = yield* ownProcessId();
+
+  yield* forgetDevServerOnClose(entry, owner);
 });
 
 /**
@@ -252,8 +283,9 @@ export const siteDevServer = Effect.fn('siteDevServer')(function* (options: Site
   const output = yield* Ref.make<readonly string[]>([]);
   const origin = siteOrigin(options.port);
 
-  yield* reapLeftoversAndRegister(options.port);
-  yield* checkFreePort(origin, output);
+  const entry = yield* reapLeftovers(options.port);
+
+  yield* claimPort(entry, origin, output);
 
   const ended = yield* Deferred.make<void, PlatformError.PlatformError>();
 

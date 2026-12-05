@@ -1,7 +1,8 @@
-import { Array, Duration, Effect, FileSystem, Function, Option, Path, Schema, String } from 'effect';
+import { Array, Duration, Effect, FileSystem, Function, Number, Option, Path, Schema, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { runTool } from '#src/shared/api/tool-run.ts';
+import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * The Vite configuration the dev server runs with, in this package, which also identifies its process: a recorded id
@@ -17,10 +18,11 @@ const TOOL_SHUTDOWN_GRACE = Duration.seconds(2);
 /**
  * What runs in the dev server's own process group before the server: it records the group (its own id, which `exec`
  * keeps for the server) and the id of the run that started it (the given owner, or else its parent, the run) in the
- * entry file, so a run killed without a chance to clean up still leaves the means to reap the server. Arguments: the
- * folder, the owner, the port, then the command.
+ * entry file, so a run killed without a chance to clean up still leaves the means to reap the server. The entry is
+ * written to a temporary file and moved into place, so a reader sees all of it or none. Arguments: the folder, the
+ * owner, the port, then the command.
  */
-const RECORDING_SCRIPT = `mkdir -p "$1" && printf '{"group":%s,"owner":%s}' "$$" "\${2:-$PPID}" > "$1/$3.json" && shift 3 && exec "$@"`;
+const RECORDING_SCRIPT = `mkdir -p "$1" && printf '{"group":%s,"owner":%s}' "$$" "\${2:-$PPID}" > "$1/.$3.$$.tmp" && mv "$1/.$3.$$.tmp" "$1/$3.json" && shift 3 && exec "$@"`;
 
 /**
  * What one dev server's entry holds: its process group (the id of the process that leads it) and the id of the run that
@@ -64,15 +66,64 @@ export const recordedCommand = (location: EntryLocation, command: readonly strin
 };
 
 /**
- * Runs `kill` and tells whether it succeeded. A negative target is a process group.
+ * What `kill` printed and how it ended.
  */
-const kill = (signal: string, target: number) => {
-  const command = ChildProcess.make('kill', [signal, '--', `${target}`], {
+interface SignalRun {
+  readonly exitCode: ChildProcessSpawner.ExitCode;
+  readonly output: string;
+}
+
+/**
+ * Whether a failed `kill -0` says the process does not exist. Only "No such process" does: any other failure (no
+ * permission, no tool) leaves the process possibly alive, and a live owner's server must not be reaped.
+ */
+export const processIsGone = ({ exitCode, output }: SignalRun) => {
+  return exitCode !== ChildProcessSpawner.ExitCode(0) && String.includes(output, 'No such process');
+};
+
+/**
+ * The id of this process, which a shell it starts reads as its parent (`$PPID`): the id an entry names as its owner.
+ */
+export const ownProcessId = Effect.fn('ownProcessId')(function* () {
+  const command = ChildProcess.make('sh', ['-c', 'echo $PPID'], {
     forceKillAfter: TOOL_SHUTDOWN_GRACE,
     stdin: 'ignore',
   });
 
-  return runTool('kill', command).pipe(
+  const run = yield* runTool('sh', command);
+  const id = Number.parse(String.trim(run.stdout));
+
+  if (Option.isNone(id)) {
+    return yield* ToolFailed.make({
+      message: 'Could not read the id of this process.',
+      output: run.output,
+    });
+  }
+
+  return id.value;
+});
+
+/**
+ * Runs `kill`, in the C locale so its message is the one `processIsGone` reads. A negative target is a process group.
+ */
+const signal = (name: string, target: number) => {
+  const command = ChildProcess.make('kill', [name, '--', `${target}`], {
+    env: {
+      LC_ALL: 'C',
+    },
+    extendEnv: true,
+    forceKillAfter: TOOL_SHUTDOWN_GRACE,
+    stdin: 'ignore',
+  });
+
+  return runTool('kill', command);
+};
+
+/**
+ * Kills a process group and tells whether `kill` succeeded.
+ */
+const killGroup = (group: number) => {
+  return signal('-KILL', -group).pipe(
     Effect.map((run) => {
       return run.exitCode === ChildProcessSpawner.ExitCode(0);
     }),
@@ -81,39 +132,68 @@ const kill = (signal: string, target: number) => {
 };
 
 /**
- * Whether a process (or, given a negative id, a process group) exists.
+ * Whether a process (or, given a negative id, a process group) exists. Fails closed: anything but "No such process",
+ * including `kill` not running, counts as alive.
  */
 export const isRunning = (id: number) => {
-  return kill('-0', id);
-};
-
-/**
- * The command line of a process, or an empty text when there is none or `ps` cannot be run.
- */
-const commandOf = (pid: number) => {
-  const ps = ChildProcess.make('ps', ['-o', 'command=', '-p', `${pid}`], {
-    forceKillAfter: TOOL_SHUTDOWN_GRACE,
-    stdin: 'ignore',
-  });
-
-  return runTool('ps', ps).pipe(
+  return signal('-0', id).pipe(
     Effect.map((run) => {
-      return run.stdout;
+      return !processIsGone(run);
     }),
-    Effect.orElseSucceed(Function.constant('')),
+    Effect.orElseSucceed(Function.constTrue),
   );
 };
 
 /**
- * Removes a run's entry for the calling scope when it closes: the dev server is stopped by then, so what stays belongs
- * to a run that was killed before it could. A file already gone is fine; any other failure is logged, since a finalizer
+ * The command lines of the processes of a process group, or nothing when `ps` cannot be run.
+ */
+const commandsOf = (group: number) => {
+  const ps = ChildProcess.make('ps', ['-eo', 'pgid=,args='], {
+    forceKillAfter: TOOL_SHUTDOWN_GRACE,
+    stdin: 'ignore',
+  });
+
+  const prefix = `${group} `;
+
+  return runTool('ps', ps).pipe(
+    Effect.map((run) => {
+      const lines = Array.map(String.split(run.stdout, '\n'), String.trim);
+
+      return Option.some(
+        Array.filter(lines, (line) => {
+          return String.startsWith(line, prefix);
+        }),
+      );
+    }),
+    Effect.orElseSucceed(Option.none<readonly string[]>),
+  );
+};
+
+/**
+ * Removes the entry at `file` when it names `owner` as its run: a run that failed to start on a port a live run holds
+ * must not delete that run's entry. An entry that does not decode is left as it is.
+ */
+const removeOwnedEntry = Effect.fnUntraced(function* (fileSystem: FileSystem.FileSystem, file: string, owner: number) {
+  const text = yield* fileSystem.readFileString(file);
+  const entry = decodeEntry(text);
+
+  if (Option.isSome(entry) && entry.value.owner === owner) {
+    yield* fileSystem.remove(file, {
+      force: true,
+    });
+  }
+});
+
+/**
+ * Removes a run's entry for the calling scope when it closes, when the entry is the run's own (`owner`): the dev server
+ * is stopped by then, so what stays belongs to a run that was killed before it could. A file already gone is fine; any other failure is logged, since a finalizer
  * may not fail.
  */
-export const forgetDevServerOnClose = Effect.fnUntraced(function* (file: string) {
+export const forgetDevServerOnClose = Effect.fnUntraced(function* (file: string, owner: number) {
   const fileSystem = yield* FileSystem.FileSystem;
 
   yield* Effect.addFinalizer(() => {
-    return fileSystem.remove(file).pipe(
+    return removeOwnedEntry(fileSystem, file, owner).pipe(
       Effect.catchReason('PlatformError', 'NotFound', () => {
         return Effect.void;
       }),
@@ -126,49 +206,88 @@ export const forgetDevServerOnClose = Effect.fnUntraced(function* (file: string)
         );
       }),
       Effect.ignore,
+      Effect.catchDefect(Function.constant(Effect.void)),
     );
   });
 });
 
 /**
- * Kills a process group (the dev server and the workerd it started) when it still runs a dev server of this package,
- * and tells whether it did.
+ * What became of the process group an entry names: no longer there, killed, not a dev server of this package (its id was
+ * reused), or still there for a reason `kill` or `ps` hides.
  */
-const reapGroup = Effect.fnUntraced(function* (group: number) {
-  if (!(yield* isRunning(-group))) {
-    return false;
+type GroupOutcome = 'foreign' | 'gone' | 'killed' | 'unknown';
+
+/**
+ * Kills the group when one of the commands is a dev server of this package.
+ */
+const reapMembers = Effect.fnUntraced(function* (group: number, commands: Option.Option<readonly string[]>): Effect.fn.Return<GroupOutcome, never, ChildProcessSpawner.ChildProcessSpawner> {
+  if (Option.isNone(commands)) {
+    return 'unknown';
   }
 
-  const command = yield* commandOf(group);
+  if (!Array.some(commands.value, String.includes(OVERLAY_CONFIG))) {
+    return 'foreign';
+  }
 
-  return String.includes(command, OVERLAY_CONFIG) && (yield* kill('-KILL', -group));
+  const killed = yield* killGroup(group);
+
+  if (!killed) {
+    return 'unknown';
+  }
+
+  return 'killed';
 });
 
 /**
- * Reaps the entry of a file whose run is gone and removes the file; the entry of a run that is alive stays. Returns the
- * group when it was killed.
+ * Kills a process group (the dev server and the workerd it started) when any of its members runs a dev server of this
+ * package: the leader may be gone while workerd still holds the group.
+ */
+const reapGroup = Effect.fnUntraced(function* (group: number): Effect.fn.Return<GroupOutcome, never, ChildProcessSpawner.ChildProcessSpawner> {
+  if (!(yield* isRunning(-group))) {
+    return 'gone';
+  }
+
+  const commands = yield* commandsOf(group);
+
+  return yield* reapMembers(group, commands);
+});
+
+/**
+ * Reads an entry file, or nothing when it vanished since the folder was listed or does not decode.
+ */
+const readEntry = Effect.fnUntraced(function* (file: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const text = yield* fileSystem.readFileString(file).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
+
+  return Option.flatMap(text, decodeEntry);
+});
+
+/**
+ * Reaps the entry of a file whose run is gone and removes the file once its group is gone; the entry of a run that is
+ * alive stays, and so does one that does not decode (a run may be writing it) or whose group could not be settled. A
+ * file that vanished is nothing to reap. Returns the group when it was killed.
  */
 const reapFile = Effect.fnUntraced(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const text = yield* fileSystem.readFileString(file);
-  const entry = decodeEntry(text);
+  const entry = yield* readEntry(file);
 
-  if (Option.isSome(entry) && (yield* isRunning(entry.value.owner))) {
+  if (Option.isNone(entry) || (yield* isRunning(entry.value.owner))) {
     return Option.none<number>();
   }
 
-  const reaped = Option.isSome(entry) && (yield* reapGroup(entry.value.group));
+  const outcome = yield* reapGroup(entry.value.group);
 
-  yield* fileSystem.remove(file, {
-    force: true,
-  });
+  if (outcome !== 'unknown') {
+    yield* fileSystem.remove(file, {
+      force: true,
+    });
+  }
 
-  return Option.filter(
-    Option.map(entry, ({ group }) => {
-      return group;
-    }),
-    Function.constant(reaped),
-  );
+  if (outcome !== 'killed') {
+    return Option.none<number>();
+  }
+
+  return Option.some(entry.value.group);
 });
 
 /**
@@ -180,7 +299,7 @@ export const reapLeftoverDevServers = Effect.fn('reapLeftoverDevServers')(functi
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const present = yield* fileSystem.exists(folder);
-  const names = present ? yield* fileSystem.readDirectory(folder) : [];
+  const names = Array.filter(present ? yield* fileSystem.readDirectory(folder) : [], String.endsWith('.json'));
 
   const reaped = yield* Effect.forEach(
     names,
