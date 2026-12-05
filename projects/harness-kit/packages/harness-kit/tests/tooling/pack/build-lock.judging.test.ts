@@ -1,10 +1,9 @@
 import { assert, layer } from '@effect/vitest';
-import { runProcess } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Duration, Effect, FileSystem, Number, Option, Path, Ref } from 'effect';
-import { ChildProcess } from 'effect/process';
 
 import { ageFolder, buildLockServices, deadPid, foreignGuard, foreignLock, heldGuard, heldLock } from '#tests/helpers/build-lock-files.ts';
+import { probeAsNobody } from '#tests/helpers/other-user.ts';
 import { GUARD_STALE_AGE } from '#tooling/pack/build-lock-guard.ts';
 import { GUARD_FOLDER, isProcessLive, LIVENESS_SCRIPT, LOCK_FOLDER, OWNER_FILE, ownPid, readOwner } from '#tooling/pack/build-lock-owner.ts';
 import { buildLock, STALE_LOCK_AGE } from '#tooling/pack/build-lock.ts';
@@ -98,23 +97,6 @@ const withRival = Effect.fn('withRival')(function* (root: string, when: Rival) {
 
       yield* fileSystem.rename(from, to);
     }),
-  });
-});
-
-/**
- * Runs the liveness probe as the user `nobody`, a user other than the one this test runs as; none where the machine has
- * no `setpriv` or the test may not become another user.
- */
-const probeAsNobody = Effect.fn('probeAsNobody')(function* (script: string, ...args: readonly string[]) {
-  const run = yield* runProcess(
-    ChildProcess.make('setpriv', ['--reuid=65534', '--regid=65534', '--clear-groups', 'sh', '-c', script, 'probe', ...args], {
-      forceKillAfter: Duration.seconds(1),
-      stdin: 'ignore',
-    }),
-  ).pipe(Effect.option);
-
-  return Option.filter(run, ({ exitCode }) => {
-    return exitCode === 0;
   });
 });
 
