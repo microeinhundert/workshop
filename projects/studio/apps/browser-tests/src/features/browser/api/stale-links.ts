@@ -24,39 +24,51 @@ const removeIfLink = Effect.fnUntraced(function* (entry: string) {
   });
 
   if (isLink) {
-    yield* fileSystem.remove(entry);
+    yield* fileSystem.remove(entry, {
+      force: true,
+    });
   }
 
   return isLink;
 });
 
 /**
- * Whether `scratch` is a real folder (no link) that nothing has touched for longer than the grace period.
+ * Whether `scratch` is a real folder (no link) that nothing has touched for longer than the grace period. A folder a
+ * concurrent sweep removed meanwhile is not.
  */
 const isOld = Effect.fnUntraced(function* (scratch: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const now = yield* Clock.currentTimeMillis;
-  const info = yield* fileSystem.lstat(scratch);
+  const info = yield* fileSystem.lstat(scratch).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
 
-  return (
-    info.type === 'Directory' &&
-    Option.exists(info.mtime, (modified) => {
-      return now - modified.getTime() > Duration.toMillis(LINK_FOLDER_GRACE);
-    })
-  );
+  const folder = Option.filter(info, (found) => {
+    return found.type === 'Directory';
+  });
+
+  const modified = Option.flatMap(folder, (found) => {
+    return found.mtime;
+  });
+
+  return Option.exists(modified, (time) => {
+    return now - time.getTime() > Duration.toMillis(LINK_FOLDER_GRACE);
+  });
 });
 
 /**
- * Whether none of the `entries` of the folder `scratch` is anything but a symbolic link.
+ * Whether none of the `entries` of the folder `scratch` is anything but a symbolic link. An entry a concurrent sweep
+ * removed meanwhile is none.
  */
 const holdsOnlyLinks = Effect.fnUntraced(function* (scratch: string, entries: readonly string[]) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
   const foreign = yield* Effect.findFirst(entries, (entry) => {
-    return Effect.map(fileSystem.lstat(path.join(scratch, entry)), (found) => {
-      return found.type !== 'SymbolicLink';
-    });
+    return fileSystem.lstat(path.join(scratch, entry)).pipe(
+      Effect.map((found) => {
+        return found.type !== 'SymbolicLink';
+      }),
+      Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeed(false))),
+    );
   });
 
   return Option.isNone(foreign);
@@ -70,9 +82,10 @@ const removeAbandonedLinkFolder = Effect.fnUntraced(function* (scratch: string) 
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const old = yield* isOld(scratch);
-  const entries = old ? yield* fileSystem.readDirectory(scratch) : [];
+  const listed = old ? yield* fileSystem.readDirectory(scratch).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone))) : Option.none<readonly string[]>();
+  const entries = Option.getOrElse(listed, Array.empty<string>);
 
-  if (!old || !(yield* holdsOnlyLinks(scratch, entries))) {
+  if (Option.isNone(listed) || !(yield* holdsOnlyLinks(scratch, entries))) {
     return;
   }
 
@@ -87,7 +100,9 @@ const removeAbandonedLinkFolder = Effect.fnUntraced(function* (scratch: string) 
     },
   );
 
-  yield* fileSystem.remove(scratch);
+  yield* fileSystem.remove(scratch, {
+    force: true,
+  });
 });
 
 /**

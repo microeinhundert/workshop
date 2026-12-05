@@ -1,10 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Array, DateTime, Duration, Effect, FileSystem, Path, String } from 'effect';
+import { Array, DateTime, Duration, Effect, FileSystem, Path, Ref, String, Tuple } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { requireFfmpegBuild } from '#src/features/browser/api/ffmpeg-build.ts';
+import { removeStale } from '#src/features/browser/api/stale-links.ts';
 import { fakePlaywright } from '#tests/helpers/fake-playwright.ts';
 
 /**
@@ -14,6 +15,44 @@ const fixNow = Effect.gen(function* () {
   yield* TestClock.setTime(Duration.days(20_000).pipe(Duration.toMillis));
 
   return yield* DateTime.now;
+});
+
+/**
+ * Runs `effect` with a file system that removes `target` once, just before the first `operation` on it: the race of a
+ * concurrent run or sweep that removed the entry between this sweep's listing and its check.
+ */
+const withVanishing = Effect.fnUntraced(function* <Value, Failure, Requirements>(operation: 'lstat' | 'readDirectory' | 'remove', target: string, effect: Effect.Effect<Value, Failure, Requirements>) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const done = yield* Ref.make(false);
+
+  /**
+   * Removes `path` before the `when` operation on it, when it is the target and nothing removed it yet.
+   */
+  const vanishBefore = Effect.fnUntraced(function* (when: typeof operation, path: string) {
+    if (when !== operation || path !== target || (yield* Ref.getAndSet(done, true))) {
+      return;
+    }
+
+    yield* fileSystem.remove(path, {
+      force: true,
+      recursive: true,
+    });
+  });
+
+  const vanishing = FileSystem.FileSystem.of({
+    ...fileSystem,
+    lstat: (path) => {
+      return Effect.andThen(vanishBefore('lstat', path), fileSystem.lstat(path));
+    },
+    readDirectory: (path, options) => {
+      return Effect.andThen(vanishBefore('readDirectory', path), fileSystem.readDirectory(path, options));
+    },
+    remove: (path, options) => {
+      return Effect.andThen(vanishBefore('remove', path), fileSystem.remove(path, options));
+    },
+  });
+
+  return yield* Effect.provideService(effect, FileSystem.FileSystem, vanishing);
 });
 
 layer(NodeServices.layer)('Stale links of the synthesized browsers folder', (it) => {
@@ -119,6 +158,89 @@ layer(NodeServices.layer)('Stale links of the synthesized browsers folder', (it)
 
       assert.deepStrictEqual(Array.sort(entries, String.Order), ['.link-fresh', '.link-with-file', 'chromium-1243', 'ffmpeg-1011', 'ffmpeg-1013']);
       assert.strictEqual(mine, 'mine');
+    });
+  });
+
+  it.effect('survives two sweeps running at once over leftover links and abandoned .link- folders', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const playwright = yield* fakePlaywright('older');
+      const now = yield* fixNow;
+
+      const old = now.pipe(
+        DateTime.subtract({
+          minutes: 60,
+        }),
+        DateTime.toDateUtc,
+      );
+
+      const folder = yield* playwright.provide(requireFfmpegBuild);
+
+      yield* Effect.forEach(
+        Array.range(0, 19),
+        (index) => {
+          return Effect.gen(function* () {
+            const scratch = path.join(folder, `.link-abandoned-${index}`);
+
+            yield* fileSystem.makeDirectory(scratch);
+            yield* fileSystem.symlink(playwright.location, path.join(scratch, 'ffmpeg-1013'));
+            yield* fileSystem.utimes(scratch, old, old);
+            yield* fileSystem.symlink(playwright.location, path.join(folder, `chromium-${index}`));
+          });
+        },
+        {
+          concurrency: 1,
+          discard: true,
+        },
+      );
+
+      yield* Effect.all([playwright.provide(requireFfmpegBuild), playwright.provide(requireFfmpegBuild)], {
+        concurrency: 2,
+      });
+
+      const entries = yield* fileSystem.readDirectory(folder);
+
+      assert.deepStrictEqual(Array.sort(entries, String.Order), ['chromium-1243', 'ffmpeg-1011', 'ffmpeg-1013']);
+    });
+  });
+
+  const vanishing: readonly (readonly [string, 'lstat' | 'readDirectory' | 'remove', string])[] = [
+    Tuple.make('the link before its removal', 'remove', 'stale'),
+    Tuple.make('an abandoned folder before its age check', 'lstat', '.link-gone'),
+    Tuple.make('an abandoned folder before its listing', 'readDirectory', '.link-gone'),
+    Tuple.make('an entry of an abandoned folder before its check', 'lstat', '.link-gone/ffmpeg-1013'),
+    Tuple.make('an abandoned folder before its removal', 'remove', '.link-gone'),
+  ];
+
+  Array.forEach(vanishing, ([title, operation, vanished]) => {
+    it.effect(`a sweep goes on when ${title} was removed by another run`, () => {
+      return Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const now = yield* fixNow;
+
+        const old = now.pipe(
+          DateTime.subtract({
+            minutes: 60,
+          }),
+          DateTime.toDateUtc,
+        );
+
+        const folder = yield* temporaryDirectory({});
+        const scratch = path.join(folder, '.link-gone');
+
+        yield* fileSystem.makeDirectory(scratch);
+        yield* fileSystem.symlink(folder, path.join(scratch, 'ffmpeg-1013'));
+        yield* fileSystem.utimes(scratch, old, old);
+        yield* fileSystem.symlink(folder, path.join(folder, 'stale'));
+
+        yield* withVanishing(operation, path.join(folder, vanished), removeStale(folder, ['ffmpeg-1013']));
+
+        const entries = yield* fileSystem.readDirectory(folder);
+
+        assert.deepStrictEqual(entries, []);
+      });
     });
   });
 });
