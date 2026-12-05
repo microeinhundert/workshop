@@ -83,6 +83,10 @@ The Site's helpers import the Site's aliases, components and assets, which only 
 
 A case whose state no builder covers seeds the rest inside its spec, through the app's own tools (`callTool` of `src/features/authoring/api/specs/recorded-test.ts`), and sets `usesOneOffBuilder`; the manifest records it.
 
+### Dev servers of a killed run
+
+A run stops its dev servers with their whole process group (`vp dev` and its workerd) when it ends or gets SIGINT or SIGTERM. A run killed by SIGKILL (the kernel's out-of-memory killer, a killed turbo task) cannot, so each dev server starts through a shell that first writes `.dev-servers/<port>.json` (git-ignored, in this folder) with its process group and the id of the run; the run removes the file when it stops the server. Every dev server start first reaps the entries of runs that are gone (`reapLeftoverDevServers`, `src/features/site/api/dev-server-registry.ts`): it kills a recorded group that still runs this package's `site-overlay.config.ts` (a reused id with another command line is left alone) and deletes the entry. Entries of a run that is alive, such as another `serve` beside this one, stay.
+
 ### Results folder
 
 The folder holds `manifest.json` (`ManifestSchema`, `src/features/results/model/manifest.ts`), each case's recording as `<id>.mp4` and the screenshot of a failed or inconclusive case as `<id>.png`. It is the only contract between `run` and `report`.

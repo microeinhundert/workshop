@@ -2,6 +2,7 @@ import { Array, Deferred, Duration, Effect, Function, type PlatformError, Ref, S
 import { HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
+import { entryFile, forgetDevServerOnClose, OVERLAY_CONFIG, reapLeftoverDevServers, recordedCommand } from '#src/features/site/api/dev-server-registry.ts';
 import { siteOrigin } from '#src/features/site/api/free-port.ts';
 import { siteEnvironment, type SiteEnvironmentOptions, TEST_MIGRATION_TOKEN } from '#src/features/site/model/site-environment.ts';
 import { TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
@@ -10,9 +11,10 @@ import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 import { VP } from '#src/shared/model/vite-plus.ts';
 
 /**
- * The Vite configuration the dev server runs with, in this package.
+ * The folder of this package where each run records the process groups of its dev servers, for the next run to reap
+ * those of a run that was killed.
  */
-const OVERLAY_CONFIG = 'site-overlay.config.ts';
+const REGISTRY_DIRECTORY = '.dev-servers';
 
 /**
  * How long the dev server may take to answer its first request.
@@ -49,20 +51,35 @@ interface SiteDevServerOptions extends SiteEnvironmentOptions {
 
 /**
  * The Site's `vp dev` with the overlay configuration, run in the Site package with the browser-testing environment.
- * The spawner runs it as a process group, so stopping it also stops its workerd.
+ * The spawner runs it as a process group, so stopping it also stops its workerd; a shell that first records the group in
+ * the registry (`recordedCommand`) starts it, so a run killed without a chance to stop it leaves the means for the next
+ * run to do so.
  */
 const devCommand = Effect.fnUntraced(function* ({ port, ...environment }: SiteDevServerOptions) {
   const overlay = yield* packagePath(OVERLAY_CONFIG);
+  const registry = yield* packagePath(REGISTRY_DIRECTORY);
 
   const cwd = yield* sitePath('.');
 
-  return ChildProcess.make(VP, ['dev', '--config', overlay, '--configLoader', 'native', '--port', `${port}`, '--strictPort'], {
-    cwd,
-    env: siteEnvironment(environment),
-    extendEnv: true,
-    forceKillAfter: TOOL_SHUTDOWN_GRACE,
-    stdin: 'ignore',
-  });
+  const dev = [VP, 'dev', '--config', overlay, '--configLoader', 'native', '--port', `${port}`, '--strictPort'];
+
+  return ChildProcess.make(
+    'sh',
+    recordedCommand(
+      {
+        folder: registry,
+        port,
+      },
+      dev,
+    ),
+    {
+      cwd,
+      env: siteEnvironment(environment),
+      extendEnv: true,
+      forceKillAfter: TOOL_SHUTDOWN_GRACE,
+      stdin: 'ignore',
+    },
+  );
 });
 
 /**
@@ -201,6 +218,31 @@ const migrateDatabase = Effect.fnUntraced(function* (origin: string, output: Ref
 });
 
 /**
+ * Waits until the dev server answers, then migrates its database.
+ */
+const awaitReady = Effect.fnUntraced(function* (ended: Deferred.Deferred<void, PlatformError.PlatformError>, output: Ref.Ref<readonly string[]>, origin: string) {
+  yield* awaitStart(ended, output, origin);
+  yield* migrateDatabase(origin, output);
+});
+
+/**
+ * Kills the dev servers a run killed before this one left behind (and their workerd), which frees their ports and
+ * memory, then makes the calling scope remove this run's own entry when it closes, after the dev server was stopped.
+ * Best effort: a registry that cannot be read costs only the reaping, and nothing here fails the start.
+ */
+const reapLeftoversAndRegister = Effect.fnUntraced(function* (port: number) {
+  const registry = yield* packagePath(REGISTRY_DIRECTORY);
+
+  const file = yield* entryFile({
+    folder: registry,
+    port,
+  });
+
+  yield* Effect.ignore(reapLeftoverDevServers(registry));
+  yield* forgetDevServerOnClose(file);
+});
+
+/**
  * Runs the Site's dev server for as long as the calling scope lives and returns its origin once it answers: the
  * Worker in workerd with the mock sign-in, local R2, a migrated local D1, and every outbound request sent to the
  * stand-in.
@@ -210,14 +252,14 @@ export const siteDevServer = Effect.fn('siteDevServer')(function* (options: Site
   const output = yield* Ref.make<readonly string[]>([]);
   const origin = siteOrigin(options.port);
 
+  yield* reapLeftoversAndRegister(options.port);
   yield* checkFreePort(origin, output);
 
   const ended = yield* Deferred.make<void, PlatformError.PlatformError>();
 
   yield* releasedOnClose(origin);
   yield* Effect.forkScoped(runServer(command, output, ended));
-  yield* awaitStart(ended, output, origin);
-  yield* migrateDatabase(origin, output);
+  yield* awaitReady(ended, output, origin);
 
   return {
     origin,
