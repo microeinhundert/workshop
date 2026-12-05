@@ -233,8 +233,9 @@ const writeDecision = (places: ProtectedPlaces, guarded: readonly ProtectedArea[
  * The Decision of self-protection for a tool call: a deny for a command hidden in text bash evaluates, for the first
  * write that resolves into a guarded area (from any folder it may run in), for a write whose target an expansion builds
  * from text that names a guarded area, or, for a Bash command the parser cannot read completely, for raw text that
- * mentions a guarded area next to a word that may write; else a question for a write or evaluated code it cannot
- * resolve, or a pattern that may name a guarded area; else an allow. Nothing is asked while every area is off.
+ * mentions a guarded area next to a word that may write; else a deny for an interpreter run whose code names a guarded
+ * place (`interpreterMention`); else a question for a write or evaluated code it cannot resolve, or a pattern that may
+ * name a guarded area; else an allow.
  */
 const decideCall = Effect.fnUntraced(function* (call: ToolCall, guarded: readonly ProtectedArea[]) {
   const places = yield* protectedPlaces(call);

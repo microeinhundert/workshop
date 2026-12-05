@@ -245,8 +245,8 @@ const reapQuietly = (registry: string) => {
 
 /**
  * Kills the dev servers a run killed before this one left behind (and their workerd), which frees their ports and
- * memory, and returns where this run's entry will be. Best effort: a registry that cannot be read costs only the
- * reaping, and nothing here fails the start.
+ * memory, and returns where this run's entry will be. The reaping is best effort: a registry that cannot be read costs
+ * only the reaping. Not learning this process's own id fails the start, since the run could not record its server.
  */
 const reapLeftovers = Effect.fnUntraced(function* (port: number) {
   const owner = yield* ownProcessId();

@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, ConfigProvider, Effect, FileSystem, Path, String } from 'effect';
 
-import { requireFfmpegBuild } from '#src/features/browser/api/ffmpeg-build.ts';
+import { requireFfmpegBuild, synthesizedBrowsersPath } from '#src/features/browser/api/ffmpeg-build.ts';
 import { fakePlaywright } from '#tests/helpers/fake-playwright.ts';
 import { toolFailureMessage } from '#tests/helpers/tool-failure.ts';
 
@@ -21,6 +21,23 @@ const inFolder = (folder: string) => {
 };
 
 layer(NodeServices.layer)('Ffmpeg build', (it) => {
+  it.effect('resolves a relative synthesized browsers folder to an absolute path', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const folder = yield* synthesizedBrowsersPath.pipe(
+        Effect.provideService(
+          ConfigProvider.ConfigProvider,
+          ConfigProvider.fromUnknown({
+            BROWSER_TESTS_BROWSERS_FOLDER: 'relative/browsers',
+          }),
+        ),
+      );
+
+      assert.strictEqual(folder, path.resolve('relative/browsers'));
+    });
+  });
+
   it.effect('passes when the build the pinned Playwright records with is installed', () => {
     return Effect.gen(function* () {
       const playwright = yield* fakePlaywright('installed');

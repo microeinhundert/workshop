@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Function, Option, Result } from 'effect';
+import { Array, ByteSize, Effect, FileSystem, Function, Option, Result } from 'effect';
 
 import { projectFolder, type ToolCall } from '#src/features/protection/lib/tool-call-writes.ts';
 import type { InterpreterRun } from '#src/features/protection/model/interpreter-runs.ts';
@@ -59,10 +59,33 @@ const sourcesOf = (file: string, copies: readonly CopiedFile[], seen: readonly s
 };
 
 /**
- * The code of a file, when it can be read, with where it is.
+ * The largest file read as code: a script is far smaller, and a larger file would hold up the hook.
+ */
+const MAX_CODE_SIZE = ByteSize.mebibytes(4);
+
+/**
+ * Whether a file is one the guard reads as code: a regular file no larger than `MAX_CODE_SIZE`. A device such as
+ * `/dev/zero` or a FIFO is never read, since its read would never end.
+ */
+const readableAsCode = Effect.fnUntraced(function* (file: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const info = yield* absentWhenUnreadable(fileSystem.stat(file));
+
+  return Option.exists(info, ({ size, type }) => {
+    return type === 'File' && ByteSize.isLessThanOrEqualTo(size, MAX_CODE_SIZE);
+  });
+});
+
+/**
+ * The code of a file, when it is a regular file that can be read, with where it is.
  */
 const fileCode = Effect.fnUntraced(function* (file: string, where: string) {
   const fileSystem = yield* FileSystem.FileSystem;
+
+  if (!(yield* readableAsCode(file))) {
+    return Option.none<RunCode>();
+  }
+
   const code = yield* absentWhenUnreadable(fileSystem.readFileString(file));
 
   return Option.map(code, (text): RunCode => {

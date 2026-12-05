@@ -62,7 +62,8 @@ const SYNTHESIZED_BROWSERS = 'node_modules/.cache/browser-tests/browsers';
 
 /**
  * The absolute path of the synthesized browsers folder, built by `requireFfmpegBuild`: the one
- * `BROWSER_TESTS_BROWSERS_FOLDER` names, or else the package's own.
+ * `BROWSER_TESTS_BROWSERS_FOLDER` names, resolved from the folder the command runs in (the spawned Playwright runs in
+ * the package), or else the package's own.
  */
 export const synthesizedBrowsersPath = Effect.gen(function* () {
   const named = yield* Config.String(BROWSERS_FOLDER_VARIABLE).pipe(Config.option, Effect.orDie);
@@ -71,7 +72,11 @@ export const synthesizedBrowsersPath = Effect.gen(function* () {
     onNone: () => {
       return packagePath(SYNTHESIZED_BROWSERS);
     },
-    onSome: Effect.succeed,
+    onSome: (folder) => {
+      return Path.Path.use((path) => {
+        return Effect.succeed(path.resolve(folder));
+      });
+    },
   });
 });
 
