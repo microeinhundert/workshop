@@ -99,6 +99,7 @@ layer(applicationLayer, {
       const fiber = yield* provider
         .submit(
           {
+            boundingBoxes: [],
             images: {},
             prompt: 'mock',
             resolution: '2k',

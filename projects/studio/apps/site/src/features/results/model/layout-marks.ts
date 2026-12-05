@@ -1,7 +1,7 @@
 import { Array, Chunk, Number, Option, Tuple } from 'effect';
 
-import type { PromptLayoutRow } from '#src/features/drafts/model/flux-prompt-layout.ts';
 import type { LayoutElementId } from '#src/features/drafts/model/layout-element-id.ts';
+import type { SubmittedLayoutRow } from '#src/features/drafts/model/submitted-layout-row.ts';
 import { type BoxRect, boxRect } from '#src/features/results/model/layout-boxes.ts';
 import type { Dimensions } from '#src/shared/model/images.ts';
 
@@ -21,7 +21,7 @@ const LAYOUT_TONES = Tuple.make('--color-layout-first', '--color-layout-second',
  */
 export interface NumberedLayoutRow {
   readonly number: number;
-  readonly row: PromptLayoutRow;
+  readonly row: SubmittedLayoutRow;
 }
 
 /**
@@ -38,7 +38,7 @@ export interface LayoutMark {
 /**
  * Every row of a layout with its number.
  */
-export const numberedRows = (layout: readonly PromptLayoutRow[]): readonly NumberedLayoutRow[] => {
+export const numberedRows = (layout: readonly SubmittedLayoutRow[]): readonly NumberedLayoutRow[] => {
   return Array.map(layout, (row, index) => {
     return {
       number: index + 1,
@@ -50,7 +50,7 @@ export const numberedRows = (layout: readonly PromptLayoutRow[]): readonly Numbe
 /**
  * The numbered row of a layout whose id a tag names, as a citation of it in the prompt draws it, or none.
  */
-export const numberedRow = (layout: readonly PromptLayoutRow[], tag: string) => {
+export const numberedRow = (layout: readonly SubmittedLayoutRow[], tag: string) => {
   return Array.findFirst(numberedRows(layout), (numbered) => {
     return numbered.row.id === tag;
   });
@@ -114,7 +114,7 @@ const clearShift = (placed: Chunk.Chunk<LayoutMark>, place: TagPlace, reach: num
  * The boxes a layout places on the image, numbered like its rows, each with its number tag clear of the tags of the
  * boxes before it; a row that removes an element has no box.
  */
-export const layoutMarks = (layout: readonly PromptLayoutRow[], dimensions: Dimensions): readonly LayoutMark[] => {
+export const layoutMarks = (layout: readonly SubmittedLayoutRow[], dimensions: Dimensions): readonly LayoutMark[] => {
   const reach = dimensions.width * TAG_REACH;
 
   const rects = Array.getSomes(

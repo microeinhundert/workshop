@@ -1,8 +1,9 @@
-import { type DateTime, Effect, Option, Predicate, Result, Schema, SchemaGetter, String, Struct } from 'effect';
+import { Array, type DateTime, Effect, Option, Predicate, Result, Schema, SchemaGetter, String, Struct } from 'effect';
 
 import { type GenerationInput, GenerationInputSchema } from '#src/features/drafts/model/generation-input.ts';
 import { referenceImagesOf } from '#src/features/drafts/model/reference-images.ts';
 import { ResolutionSchema } from '#src/features/drafts/model/resolution.ts';
+import type { SubmittedLayoutRow } from '#src/features/drafts/model/submitted-layout-row.ts';
 import { GenerationStatusSchema, isGenerationReady, standingStatus } from '#src/features/generations/model/generation-status.ts';
 import { type GroupMembership, GroupOriginSchema } from '#src/features/generations/model/group-membership.ts';
 import type { PromptDetails } from '#src/features/generations/model/prompt-details.ts';
@@ -146,6 +147,14 @@ export class Generation extends Schema.Class<
         references: [],
       },
     );
+  }
+
+  /**
+   * The layout rows the generation's request sent beside its prompt, without Studio's own face box; a tombstone has
+   * none.
+   */
+  get submittedLayout(): readonly SubmittedLayoutRow[] {
+    return Array.map(this.input?.boxes ?? [], Struct.omit(['faceBbox']));
   }
 
   /**

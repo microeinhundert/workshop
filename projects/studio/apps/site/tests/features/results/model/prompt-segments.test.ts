@@ -1,14 +1,14 @@
 import { assert, describe, it } from '@effect/vitest';
 
-import type { PromptLayoutRow } from '#src/features/drafts/model/flux-prompt-layout.ts';
 import { LayoutElementIdSchema } from '#src/features/drafts/model/layout-element-id.ts';
+import type { SubmittedLayoutRow } from '#src/features/drafts/model/submitted-layout-row.ts';
 import { PROMPT_SEGMENT, type PromptCitations, promptSegments } from '#src/features/results/model/prompt-segments.ts';
 import { OUTFIT_REFERENCE, PERSON_REFERENCE, RESULT_REFERENCES, SCENE_REFERENCE } from '#tests/helpers/result-references.ts';
 
 /**
  * The layout row that places the person.
  */
-const PERSON_ROW: PromptLayoutRow = {
+const PERSON_ROW: SubmittedLayoutRow = {
   desc: 'The person from <ref_image_1>',
   from: 'ref_image_1',
   id: LayoutElementIdSchema.make('person_1'),

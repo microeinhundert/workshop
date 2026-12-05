@@ -3,6 +3,7 @@ import { bodyText, type FetchStub, firstRequest, respondWith } from '@microeinhu
 import { recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Array, Effect, Option, Record, Result, Schema } from 'effect';
 
+import { LayoutElementIdSchema } from '#src/features/drafts/model/layout-element-id.ts';
 import { referenceImagesOf } from '#src/features/drafts/model/reference-images.ts';
 import { requireReplacementLayout } from '#src/features/drafts/model/replacement-layout.ts';
 import { type Resolution, ResolutionSchema } from '#src/features/drafts/model/resolution.ts';
@@ -49,22 +50,26 @@ const storedReference = (id: string, bytes: Uint8Array) => {
 const submissionAt = Effect.fn('submissionAt')(function* (resolution: Resolution) {
   const fetch = respondWith(acceptedSubmission);
   const generator = yield* generatorWith(fetch);
+
+  const replacement = Result.getOrThrow(
+    requireReplacementLayout({
+      boxes: layout(),
+      prompt: CAPTION,
+      referenceImages: referenceImagesOf({
+        references: [],
+      }),
+    }),
+  );
+
   yield* generator.submit(
     {
+      boundingBoxes: replacement.boundingBoxes,
       // The provider encodes images in insertion order, so the scene must be inserted first.
       images: Record.fromEntries([
         ['scene', storedReference('scene', SCENE)],
         ['person', storedReference('person', PERSON)],
       ]),
-      prompt: Result.getOrThrow(
-        requireReplacementLayout({
-          boxes: layout(),
-          prompt: CAPTION,
-          referenceImages: referenceImagesOf({
-            references: [],
-          }),
-        }),
-      ).toPrompt('visible'),
+      prompt: replacement.toPrompt('visible'),
       resolution,
     },
     TEST_KEY,
@@ -92,6 +97,7 @@ const submitPrompt = Effect.fnUntraced(function* (fetch: FetchStub) {
 
   return yield* generator.submit(
     {
+      boundingBoxes: [],
       images: {},
       prompt: CAPTION,
       resolution: '2k',
@@ -128,6 +134,28 @@ describe('BFL image generator', () => {
       const { payload } = yield* submission;
 
       assert.strictEqual(payload.aspect_ratio, 'auto');
+    });
+  });
+
+  it.effect('sends the layout rows as bounding boxes on fractions of the image', () => {
+    return Effect.gen(function* () {
+      const { payload } = yield* submission;
+
+      assert.deepStrictEqual(payload.bounding_boxes, [
+        {
+          desc: 'The reference person wearing a blue jacket',
+          from: 'ref_image_1',
+          id: LayoutElementIdSchema.make('person_1'),
+          src_bbox: [0.05, 0.1, 0.95, 0.9],
+          tgt_bbox: [0.1, 0.3, 0.9, 0.7],
+        },
+        {
+          desc: 'Hair hanging to the knees behind the shoulders',
+          from: 'target',
+          id: LayoutElementIdSchema.make('hair_1'),
+          tgt_bbox: [0.15, 0.33, 0.85, 0.68],
+        },
+      ]);
     });
   });
 

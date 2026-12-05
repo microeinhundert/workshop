@@ -1,6 +1,7 @@
 import { Effect, Record, type Redacted, Schema } from 'effect';
 import { HttpClientRequest } from 'effect/http';
 
+import { FluxBoundingBoxSchema } from '#src/features/drafts/model/flux-bounding-boxes.ts';
 import { ResolutionSchema } from '#src/features/drafts/model/resolution.ts';
 import { keyHeader } from '#src/features/generations/api/bfl-key-header.ts';
 import type { GenerationImages, SubmissionInput } from '#src/features/generations/model/image-generator.ts';
@@ -12,11 +13,13 @@ import { BflError, BflRequestFailed } from '#src/shared/model/bfl-failures.ts';
 const SUBMIT_URL = 'https://api.bfl.ai/v1/flux-3.1-image';
 
 /**
- * The JSON body of a submission; reference images travel as base64 in insertion order. Studio always lets BFL pick
- * the aspect ratio and never grounds a prompt, so both settings are filled in on construction.
+ * The JSON body of a submission; reference images travel as base64 in insertion order, and the layout as the bounding
+ * boxes the prompt cites. Studio always lets BFL pick the aspect ratio and never grounds a prompt, so both settings
+ * are filled in on construction.
  */
 export const BflSubmissionBodySchema = Schema.Struct({
   aspect_ratio: Schema.Literal('auto').pipe(Schema.withConstructorDefault(Effect.succeed('auto'))),
+  bounding_boxes: Schema.Array(FluxBoundingBoxSchema),
   grounding: Schema.Literal('off').pipe(Schema.withConstructorDefault(Effect.succeed('off'))),
   images: Schema.Array(Schema.Uint8ArrayFromBase64),
   prompt: Schema.String,
@@ -43,7 +46,7 @@ const withSubmissionBody = HttpClientRequest.schemaBodyJson(BflSubmissionBodySch
 /**
  * Encodes the reference images and builds the authenticated submission request.
  */
-export const submissionRequest = Effect.fnUntraced(function* ({ images, prompt, resolution }: SubmissionInput, key: Redacted.Redacted) {
+export const submissionRequest = Effect.fnUntraced(function* ({ boundingBoxes, images, prompt, resolution }: SubmissionInput, key: Redacted.Redacted) {
   const references = yield* Effect.forEach(Record.values(images), imageBytes, {
     concurrency: 1,
   });
@@ -53,6 +56,7 @@ export const submissionRequest = Effect.fnUntraced(function* ({ images, prompt, 
   }).pipe(
     withSubmissionBody(
       BflSubmissionBodySchema.make({
+        bounding_boxes: boundingBoxes,
         images: references,
         prompt,
         resolution,

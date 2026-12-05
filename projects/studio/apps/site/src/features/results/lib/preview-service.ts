@@ -11,7 +11,6 @@ import { requireStoredResult } from '#src/features/generations/model/stored-resu
 import { cachedPreview, type PreviewSlot, renderedPreview, renderIfMissing } from '#src/features/results/lib/preview-cache.ts';
 import { PreviewImages, type PreviewRenderer } from '#src/features/results/model/preview-renderer.ts';
 import { type PreviewRequest, type PreviewSpec, requirePreviewSpec } from '#src/features/results/model/preview-spec.ts';
-import { resultPrompt } from '#src/features/results/model/result-prompt.ts';
 import { resultReferences } from '#src/features/results/model/result-references.ts';
 import { STANDARD_PREVIEW_REQUESTS } from '#src/features/results/model/standard-previews.ts';
 import { rendersFromWorkingCopy, WORKING_COPY_REQUEST } from '#src/features/results/model/working-copy.ts';
@@ -228,7 +227,7 @@ const prepareOperation = (dependencies: PreviewDependencies) => {
 
 /**
  * Builds the operation that describes a finished generation for its detail page: its stored image's type, size and
- * dimensions, the prompt it was generated from with its layout rows apart, the reference images it was submitted with
+ * dimensions, the prompt it was generated from and the layout rows sent beside it, the reference images it was submitted with
  * and where it comes from and belongs.
  */
 const resultInfoOperation = (dependencies: PreviewDependencies) => {
@@ -241,8 +240,9 @@ const resultInfoOperation = (dependencies: PreviewDependencies) => {
       ...Struct.pick(ready.asset, ASSET_TYPE_AND_SIZE_KEYS),
       ...Struct.pick(ready.generation, ['favoritedAt']),
       ...dimensions,
-      ...resultPrompt(ready.generation.promptDetails()),
+      layout: ready.generation.submittedLayout,
       lineage: generationLineage(ready.generation),
+      prompt: ready.generation.promptDetails(),
       references: resultReferences(ready.generation.referenceImages),
       ...sceneCreditField(ready.generation.input?.scene),
     };
