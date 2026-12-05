@@ -1,4 +1,4 @@
-import { Array, Config, Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
+import { Array, Boolean, Config, Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { browserLinks, ffmpegExecutableNames, ffmpegInstallLocation, ffmpegMissingMessage, isFfmpegFolder } from '#src/features/browser/model/ffmpeg-install.ts';
@@ -175,7 +175,7 @@ const within = Effect.fnUntraced(function* (outer: string, inner: string) {
   const path = yield* Path.Path;
   const relative = path.relative(outer, inner);
 
-  return !(pipe(relative, String.startsWith('..')) || path.isAbsolute(relative));
+  return !Boolean.some([relative === '..', pipe(relative, String.startsWith(`..${path.sep}`)), path.isAbsolute(relative)]);
 });
 
 /**

@@ -88,7 +88,7 @@ layer(NodeServices.layer)('Run command', (it) => {
     });
   });
 
-  it.effect('runs twice with the synthesized browsers folder, and leaves it standing', () => {
+  it.effect('runs twice in one results folder with the synthesized browsers folder', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;

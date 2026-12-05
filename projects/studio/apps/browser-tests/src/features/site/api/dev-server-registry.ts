@@ -364,12 +364,13 @@ const removeStaleTemporary = Effect.fnUntraced(
       force: true,
     });
   },
-  (effect) => {
+  (effect, folder, name) => {
     return effect.pipe(
-      Effect.tapError((error) => {
+      Effect.tapCause((cause) => {
         return Effect.logWarning('dev_server_temporary_removal_failed').pipe(
           Effect.annotateLogs({
-            reason: error.message,
+            file: `${folder}/${name}`,
+            reason: Cause.pretty(cause),
           }),
         );
       }),
