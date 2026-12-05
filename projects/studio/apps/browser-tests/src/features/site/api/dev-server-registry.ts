@@ -1,6 +1,8 @@
+import { signalProcess } from '@microeinhundert/effect-kit';
 import { Array, Cause, Effect, FileSystem, Function, Number, Option, Path, pipe, Schema, String } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { ChildProcess, type ChildProcessSpawner } from 'effect/process';
 
+import { DevServerEntrySchema } from '#src/features/site/api/dev-server-recording.ts';
 import { runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
 import { repositoryPath } from '#src/shared/lib/package-paths.ts';
 
@@ -11,65 +13,19 @@ import { repositoryPath } from '#src/shared/lib/package-paths.ts';
 export const OVERLAY_CONFIG = 'site-overlay.config.ts';
 
 /**
- * What runs in the dev server's own process group before the server: it records the group (its own id, which `exec`
- * keeps for the server) and the id of the run that started it (the given owner, or else its parent, the run) in the
- * entry file, so a run killed without a chance to clean up still leaves the means to reap the server. The entry is
- * named by the port and the owner, so two runs on one port never write the same file, and is written to a temporary file
- * and moved into place, so a reader sees all of it or none. Arguments: the folder, the
- * owner, the port, then the command.
- */
-const RECORDING_SCRIPT = `mkdir -p "$1" && printf '{"group":%s,"owner":%s}' "$$" "\${2:-$PPID}" > "$1/.$3.$$.tmp" && mv "$1/.$3.$$.tmp" "$1/$3-\${2:-$PPID}.json" && shift 3 && exec "$@"`;
-
-/**
  * The name of an entry file: the port, then the owner after a dash.
  */
 const ENTRY_NAME = /^(\d+)(?:-\d+)?\.json$/u;
 
 /**
- * The name of the temporary file an entry is written to: the port, then the id of the writing shell.
+ * The name of the temporary file an entry is written to: the port, then the id of the writing run (the entry's owner).
  */
 const TEMPORARY_NAME = /^\.\d+\.(\d+)\.tmp$/u;
-
-/**
- * What one dev server's entry holds: its process group (the id of the process that leads it) and the id of the run that
- * started it.
- */
-export const DevServerEntrySchema = Schema.fromJsonString(
-  Schema.Struct({
-    group: Schema.Int,
-    owner: Schema.Int,
-  }),
-);
 
 /**
  * Reads an entry's text, or nothing for a file that is not one.
  */
 const decodeEntry = Schema.decodeUnknownOption(DevServerEntrySchema);
-
-/**
- * Where a dev server's entry on a port is written.
- */
-interface EntryLocation {
-  readonly folder: string;
-  readonly port: number;
-}
-
-/**
- * Where the entry of the dev server a run (`owner`) started on a port is written.
- */
-interface OwnedEntryLocation extends EntryLocation {
-  readonly owner: number;
-}
-
-/**
- * The path of the entry of the dev server a run started on a port: named by both, so a run that fails to start on a port
- * another run is about to take never writes or removes the other's file.
- */
-export const entryFile = ({ folder, owner, port }: OwnedEntryLocation) => {
-  return Path.Path.use((path) => {
-    return Effect.succeed(path.join(folder, `${port}-${owner}.json`));
-  });
-};
 
 /**
  * The port an entry's file name (`<port>-<owner>.json`, or the older `<port>.json`) names, or nothing for another name.
@@ -79,67 +35,48 @@ const portOfEntry = (name: string) => {
 };
 
 /**
- * The arguments of the shell that runs `command` as the dev server of a run: it writes the entry, then becomes the
- * command. The owner is the run that starts it, which is the shell's parent; a test names another.
+ * Whether the process with the given id exists. Fails closed: anything but "no such process", including a refusal to
+ * look, counts as alive, and a live owner's server must not be reaped.
  */
-export const recordedCommand = (location: EntryLocation, command: readonly string[], owner = '') => {
-  return ['-c', RECORDING_SCRIPT, 'sh', location.folder, owner, `${location.port}`, ...command];
-};
-
-/**
- * What `kill` printed and how it ended.
- */
-interface SignalRun {
-  readonly exitCode: ChildProcessSpawner.ExitCode;
-  readonly output: string;
-}
-
-/**
- * Whether a failed `kill -0` says the process does not exist. Only "No such process" does: any other failure (no
- * permission, no tool) leaves the process possibly alive, and a live owner's server must not be reaped.
- */
-export const processIsGone = ({ exitCode, output }: SignalRun) => {
-  return exitCode !== ChildProcessSpawner.ExitCode(0) && String.includes(output, 'No such process');
-};
-
-/**
- * Runs `kill`, in the C locale so its message is the one `processIsGone` reads. A negative target is a process group.
- */
-const signal = (name: string, target: number) => {
-  const command = ChildProcess.make('kill', [name, '--', `${target}`], {
-    env: {
-      LC_ALL: 'C',
-    },
-    extendEnv: true,
-    forceKillAfter: TOOL_SHUTDOWN_GRACE,
-    stdin: 'ignore',
-  });
-
-  return runTool('kill', command);
-};
-
-/**
- * Kills a process group and tells whether `kill` succeeded.
- */
-const killGroup = (group: number) => {
-  return signal('-KILL', -group).pipe(
-    Effect.map((run) => {
-      return run.exitCode === ChildProcessSpawner.ExitCode(0);
+export const isRunning = (id: number) => {
+  return signalProcess({
+    group: false,
+    id,
+    signal: 'probe',
+  }).pipe(
+    Effect.map((outcome) => {
+      return outcome !== 'gone';
     }),
-    Effect.orElseSucceed(Function.constFalse),
   );
 };
 
 /**
- * Whether a process (or, given a negative id, a process group) exists. Fails closed: anything but "No such process",
- * including `kill` not running, counts as alive.
+ * Whether the process group with the given id has a member. Fails closed like `isRunning`.
  */
-export const isRunning = (id: number) => {
-  return signal('-0', id).pipe(
-    Effect.map((run) => {
-      return !processIsGone(run);
+export const isGroupRunning = (group: number) => {
+  return signalProcess({
+    group: true,
+    id: group,
+    signal: 'probe',
+  }).pipe(
+    Effect.map((outcome) => {
+      return outcome !== 'gone';
     }),
-    Effect.orElseSucceed(Function.constTrue),
+  );
+};
+
+/**
+ * Kills a process group and tells whether the signal was delivered.
+ */
+const killGroup = (group: number) => {
+  return signalProcess({
+    group: true,
+    id: group,
+    signal: 'SIGKILL',
+  }).pipe(
+    Effect.map((outcome) => {
+      return outcome === 'delivered';
+    }),
   );
 };
 
@@ -290,7 +227,7 @@ const reapMembers = Effect.fnUntraced(function* (group: number, { modules, port 
  * holds the group. A group with any other member, which a recycled id may name, is left alone.
  */
 const reapGroup = Effect.fnUntraced(function* (group: number, identity: GroupIdentity): Effect.fn.Return<GroupOutcome, never, ChildProcessSpawner.ChildProcessSpawner> {
-  if (!(yield* isRunning(-group))) {
+  if (!(yield* isGroupRunning(group))) {
     return 'gone';
   }
 

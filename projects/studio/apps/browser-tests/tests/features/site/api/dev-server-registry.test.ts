@@ -2,9 +2,10 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { ownProcessId } from '@microeinhundert/effect-kit';
 import { Boolean, Deferred, Duration, Effect, FileSystem, Function, Number, Option, Path, Schedule, Schema, Stream, String } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { ChildProcess } from 'effect/process';
 
-import { DevServerEntrySchema, entryFile, forgetDevServerOnClose, isRunning, OVERLAY_CONFIG, processIsGone, reapLeftoverDevServers, recordedCommand } from '#src/features/site/api/dev-server-registry.ts';
+import { DevServerEntrySchema, entryFile, recordedLines } from '#src/features/site/api/dev-server-recording.ts';
+import { forgetDevServerOnClose, isGroupRunning, isRunning, OVERLAY_CONFIG, reapLeftoverDevServers } from '#src/features/site/api/dev-server-registry.ts';
 
 /**
  * How long a killed process group may take to be gone.
@@ -46,31 +47,32 @@ interface StartOptions {
 }
 
 /**
- * Starts a process group the way `siteDevServer` starts the dev server (a shell that records the entry, then becomes
- * the command) whose command line carries `name` and which holds a grandchild, as `vp dev` holds its workerd. The group
- * is stopped when the case's scope closes. `script` is what the shell runs as the command, which prints the
- * grandchild's id. Returns the folder of the entries, the group and the grandchild.
+ * Starts a process group the way `siteDevServer` starts the dev server (the command, whose spawn records the entry)
+ * whose command line carries `name` and which holds a grandchild, as `vp dev` holds its workerd. The group is stopped
+ * when the case's scope closes. `script` is what the shell runs as the command, which prints the grandchild's id.
+ * Returns the folder of the entries, the group and the grandchild.
  */
 const startedGroup = Effect.fnUntraced(function* (name: string, owner: string, options: StartOptions = {}) {
   const { script = 'sleep 300 & echo $!; wait', served = PORT } = options;
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const parent = yield* fileSystem.makeTempDirectoryScoped();
   const folder = path.join(parent, 'entries');
   const grandchild = yield* Deferred.make<number>();
+  const ownerId = yield* ownerOf(owner);
 
   const location = {
     folder,
+    owner: ownerId,
     port: PORT,
   };
 
-  const command = ChildProcess.make('sh', recordedCommand(location, ['sh', '-c', script, name, '--port', `${served}`], owner), {
+  const command = ChildProcess.make('sh', ['-c', script, name, '--port', `${served}`], {
     forceKillAfter: Duration.seconds(1),
     stdin: 'ignore',
   });
 
-  const output = childProcessSpawner.streamLines(command).pipe(
+  const output = recordedLines(location, command).pipe(
     Stream.runForEach((line) => {
       return Deferred.succeed(grandchild, Option.getOrElse(Number.parse(line), Function.constant(0)));
     }),
@@ -80,13 +82,7 @@ const startedGroup = Effect.fnUntraced(function* (name: string, owner: string, o
   yield* Effect.forkScoped(output);
 
   const grandchildId = yield* Deferred.await(grandchild).pipe(Effect.timeout(STARTUP_WITHIN));
-  const ownerId = yield* ownerOf(owner);
-
-  const file = yield* entryFile({
-    ...location,
-    owner: ownerId,
-  });
-
+  const file = yield* entryFile(location);
   const text = yield* fileSystem.readFileString(file);
   const entry = yield* Schema.decodeEffect(DevServerEntrySchema)(text);
 
@@ -117,20 +113,10 @@ const standIn = (binary: string) => {
 };
 
 /**
- * Completes once the process or group is gone, fails when it is still there after the limit.
+ * Completes once the check says the target is gone, fails when it is still there after the limit.
  */
-const goneWithin = (id: number) => {
-  return isRunning(id).pipe(Effect.filterOrFail(Boolean.not, Function.constant('alive')), Effect.retry(Schedule.spaced(Duration.millis(50))), Effect.timeout(GONE_WITHIN));
-};
-
-/**
- * Whether a `kill -0` that ended with the exit code and printed the output says the process is gone.
- */
-const killRun = (exitCode: number, output: string) => {
-  return processIsGone({
-    exitCode: ChildProcessSpawner.ExitCode(exitCode),
-    output,
-  });
+const gone = (running: Effect.Effect<boolean>) => {
+  return running.pipe(Effect.filterOrFail(Boolean.not, Function.constant('alive')), Effect.retry(Schedule.spaced(Duration.millis(50))), Effect.timeout(GONE_WITHIN));
 };
 
 layer(NodeServices.layer, {
@@ -143,8 +129,8 @@ layer(NodeServices.layer, {
 
       const reaped = yield* reapLeftoverDevServers(folder);
 
-      yield* goneWithin(-group);
-      yield* goneWithin(grandchild);
+      yield* gone(isGroupRunning(group));
+      yield* gone(isRunning(grandchild));
       assert.deepStrictEqual(reaped, [group]);
       const remaining = yield* fileSystem.readDirectory(folder);
 
@@ -157,7 +143,7 @@ layer(NodeServices.layer, {
       const { folder, group } = yield* startedGroup(OVERLAY_CONFIG, '');
 
       const reaped = yield* reapLeftoverDevServers(folder);
-      const running = yield* isRunning(-group);
+      const running = yield* isGroupRunning(group);
 
       assert.deepStrictEqual(reaped, []);
       assert.isTrue(running);
@@ -169,7 +155,7 @@ layer(NodeServices.layer, {
       const { folder, group } = yield* startedGroup('something-else', GONE_RUNNER);
 
       const reaped = yield* reapLeftoverDevServers(folder);
-      const running = yield* isRunning(-group);
+      const running = yield* isGroupRunning(group);
 
       assert.deepStrictEqual(reaped, []);
       assert.isTrue(running);
@@ -184,12 +170,12 @@ layer(NodeServices.layer, {
         script: 'sh -c "sleep 300; :" "$0" "$1" "$2" & echo $!; exit 0',
       });
 
-      yield* goneWithin(group);
-      const alive = yield* isRunning(-group);
+      yield* gone(isRunning(group));
+      const alive = yield* isGroupRunning(group);
       const reaped = yield* reapLeftoverDevServers(folder);
 
-      yield* goneWithin(-group);
-      yield* goneWithin(grandchild);
+      yield* gone(isGroupRunning(group));
+      yield* gone(isRunning(grandchild));
       assert.isTrue(alive);
       assert.deepStrictEqual(reaped, [group]);
       const remaining = yield* fileSystem.readDirectory(folder);
@@ -208,12 +194,12 @@ layer(NodeServices.layer, {
         script: standIn(path.join(modules, 'workerd', 'bin', 'workerd')),
       });
 
-      yield* goneWithin(group);
-      const alive = yield* isRunning(-group);
+      yield* gone(isRunning(group));
+      const alive = yield* isGroupRunning(group);
       const reaped = yield* reapLeftoverDevServers(folder, modules);
 
-      yield* goneWithin(-group);
-      yield* goneWithin(grandchild);
+      yield* gone(isGroupRunning(group));
+      yield* gone(isRunning(grandchild));
       assert.isTrue(alive);
       assert.deepStrictEqual(reaped, [group]);
       const remaining = yield* fileSystem.readDirectory(folder);
@@ -232,9 +218,9 @@ layer(NodeServices.layer, {
         script: standIn(path.join(elsewhere, 'workerd', 'bin', 'workerd')),
       });
 
-      yield* goneWithin(group);
+      yield* gone(isRunning(group));
       const reaped = yield* reapLeftoverDevServers(folder, modules);
-      const running = yield* isRunning(-group);
+      const running = yield* isGroupRunning(group);
 
       assert.deepStrictEqual(reaped, []);
       assert.isTrue(running);
@@ -270,6 +256,20 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('records the group at spawn: the id of the leader, which runs while the entry is read', () => {
+    return Effect.gen(function* () {
+      const { group } = yield* startedGroup(OVERLAY_CONFIG, '', {
+        script: 'echo $$; sleep 300',
+      });
+
+      const leader = yield* isRunning(group);
+      const members = yield* isGroupRunning(group);
+
+      assert.isTrue(leader);
+      assert.isTrue(members);
+    });
+  });
+
   it.effect('leaves no temporary file behind when it records the entry', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
@@ -300,13 +300,6 @@ layer(NodeServices.layer, {
     });
   });
 
-  it('counts only "No such process" as a process that is gone', () => {
-    assert.isTrue(killRun(1, 'kill: (123): No such process'));
-    assert.isFalse(killRun(1, 'kill: (1): Operation not permitted'));
-    assert.isFalse(killRun(0, ''));
-    assert.isFalse(killRun(1, ''));
-  });
-
   it.effect('names this process, which runs, as the owner of the entries it records', () => {
     return Effect.gen(function* () {
       const id = yield* ownProcessId;
@@ -326,7 +319,7 @@ layer(NodeServices.layer, {
       });
 
       const reaped = yield* reapLeftoverDevServers(folder);
-      const running = yield* isRunning(-group);
+      const running = yield* isGroupRunning(group);
       const remaining = yield* fileSystem.readDirectory(folder);
 
       assert.deepStrictEqual(reaped, []);

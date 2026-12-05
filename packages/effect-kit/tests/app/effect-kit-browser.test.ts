@@ -5,7 +5,7 @@ import { Array, Effect, FileSystem, Order, Path, Schema, Struct } from 'effect';
 /**
  * The exports of the package's entry that the browser entry leaves out: what runs a child process, which only Node can.
  */
-const BROWSER_LEFT_OUT = ['ownProcessId', 'ProcessSignalled', 'runProcess'];
+const BROWSER_LEFT_OUT = ['ownProcessId', 'ProcessSignalled', 'runProcess', 'signalProcess', 'streamProcessLines'];
 
 /**
  * The package's manifest, two folders above this file's folder.

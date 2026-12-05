@@ -1,11 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { ownProcessId } from '@microeinhundert/effect-kit';
-import { Array, Effect, FileSystem, Path, Schema, String } from 'effect';
+import { Array, Duration, Effect, FileSystem, Number, Option, Path, Schema, Stream, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { DevServerEntrySchema, entryFile, reapLeftoverDevServers, recordedCommand } from '#src/features/site/api/dev-server-registry.ts';
-import { runTool } from '#src/shared/api/tool-run.ts';
+import { DevServerEntrySchema, entryFile, recordedLines } from '#src/features/site/api/dev-server-recording.ts';
+import { reapLeftoverDevServers } from '#src/features/site/api/dev-server-registry.ts';
 
 /**
  * The id of a run that is gone: above the largest id Linux hands out, so no process has it.
@@ -17,6 +17,14 @@ const GONE_RUNNER = '2147483000';
  */
 const PORT = 1;
 
+/**
+ * A shell that prints its own id and ends.
+ */
+const printsItsId = ChildProcess.make('sh', ['-c', 'echo $$'], {
+  forceKillAfter: Duration.seconds(1),
+  stdin: 'ignore',
+});
+
 layer(NodeServices.layer, {
   excludeTestServices: true,
 })('Naming and clearing the entries of the dev servers', (it) => {
@@ -27,13 +35,27 @@ layer(NodeServices.layer, {
       const parent = yield* fileSystem.makeTempDirectoryScoped();
       const folder = path.join(parent, 'entries');
 
-      const location = {
-        folder,
-        port: PORT,
-      };
+      yield* Stream.runDrain(
+        recordedLines(
+          {
+            folder,
+            owner: 111,
+            port: PORT,
+          },
+          printsItsId,
+        ),
+      );
 
-      yield* runTool('sh', ChildProcess.make('sh', recordedCommand(location, ['true'], '111')));
-      yield* runTool('sh', ChildProcess.make('sh', recordedCommand(location, ['true'], '222')));
+      yield* Stream.runDrain(
+        recordedLines(
+          {
+            folder,
+            owner: 222,
+            port: PORT,
+          },
+          printsItsId,
+        ),
+      );
 
       const remaining = yield* fileSystem.readDirectory(folder);
 
@@ -41,30 +63,50 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('records the id of this process as the owner when none is given', () => {
+  it.effect('records the id of the spawned process as the group and the given run as the owner', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const parent = yield* fileSystem.makeTempDirectoryScoped();
-      const folder = path.join(parent, 'entries');
-      const id = yield* ownProcessId;
+      const owner = yield* ownProcessId;
 
       const location = {
-        folder,
+        folder: path.join(parent, 'entries'),
+        owner,
         port: PORT,
       };
 
-      yield* runTool('sh', ChildProcess.make('sh', recordedCommand(location, ['true'])));
-
-      const file = yield* entryFile({
-        ...location,
-        owner: id,
-      });
-
+      const lines = yield* Stream.runCollect(recordedLines(location, printsItsId));
+      const file = yield* entryFile(location);
       const text = yield* fileSystem.readFileString(file);
       const entry = yield* Schema.decodeEffect(DevServerEntrySchema)(text);
 
-      assert.strictEqual(entry.owner, id);
+      assert.deepStrictEqual(Array.map(lines, Number.parse), [Option.some(entry.group)]);
+      assert.strictEqual(entry.owner, owner);
+    });
+  });
+
+  it.effect('fails the start, and records nothing, when the entry cannot be written', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const parent = yield* fileSystem.makeTempDirectoryScoped();
+      const blocker = path.join(parent, 'entries');
+
+      yield* fileSystem.writeFileString(blocker, 'a file where the folder should be');
+
+      const failure = yield* Stream.runDrain(
+        recordedLines(
+          {
+            folder: blocker,
+            owner: 1,
+            port: PORT,
+          },
+          printsItsId,
+        ),
+      ).pipe(Effect.flip);
+
+      assert.strictEqual(failure._tag, 'PlatformError');
     });
   });
 

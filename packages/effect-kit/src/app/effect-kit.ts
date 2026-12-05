@@ -8,4 +8,8 @@ export { type ProcessRun, runProcess } from '#src/shared/lib/run-process.ts';
 
 export { ServerOnlyCause } from '#src/shared/lib/server-only-cause.ts';
 
+export { type ProcessSignalOutcome, type ProcessSignalTarget, signalProcess } from '#src/shared/lib/signal-process.ts';
+
+export { streamProcessLines } from '#src/shared/lib/stream-process-lines.ts';
+
 export { unindent, type UnindentValue } from '#src/shared/lib/unindent.ts';

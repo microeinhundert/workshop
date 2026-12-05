@@ -6,7 +6,7 @@ Primitives built from Effect's own parts where Effect has no single one. Each is
 import { LookupTable } from '@microeinhundert/effect-kit';
 ```
 
-The package has no runtime dependency but `effect`. `LookupTable` runs in the browser, the Worker and Node.js; `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`), so a browser build, which resolves the `browser` condition of the `exports` map, gets the browser entry (`src/app/effect-kit-browser.ts`), which leaves `ownProcessId`, `runProcess` and `ProcessSignalled` out. A project's build check can fail when either comes back. It is tagged `config` in Turborepo's boundaries so that every package but `@microeinhundert/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as annotated tables.
+The package has no runtime dependency but `effect`. `LookupTable` runs in the browser, the Worker and Node.js; `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`), so a browser build, which resolves the `browser` condition of the `exports` map, gets the browser entry (`src/app/effect-kit-browser.ts`), which leaves `ownProcessId`, `runProcess`, `signalProcess`, `streamProcessLines` and `ProcessSignalled` out. A project's build check can fail when either comes back. It is tagged `config` in Turborepo's boundaries so that every package but `@microeinhundert/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as annotated tables.
 
 ## LookupTable
 
@@ -44,6 +44,19 @@ const status = runProcess(ChildProcess.make('git', ['status'], { forceKillAfter,
 - `ProcessRun` is `{ exitCode, pid, stderr, stdout }`; `pid` is the process's id, which is also its process group's id (the spawner starts a command as the leader of its own group, except on Windows), so `kill -- -<pid>` signals what it started; a stream the command does not pipe (`'ignore'`, `'inherit'`) reads as an empty text. What a non-zero exit code means is the caller's to decide.
 - It fails with the platform's error when the command cannot be run, and with `ProcessSignalled`, which names the signal (`signal`, such as `'SIGKILL'`, read from the handle's `exitStatus`) and carries what the process wrote, when a signal ended it. A failure to observe the exit (a lost child, a failed input stream) stays the platform's error.
 - It returns when both pipes have closed. A tool that exits and leaves a descendant holding a pipe keeps the call waiting; bound the call with `Effect.timeout`.
+
+## streamProcessLines
+
+Starts a command and streams the lines of its standard output and standard error as they are written, handing the started process's id to `onSpawn` before the first line is read: `runProcess` returns `pid` only once the process has ended, which a long-running server never does, so a caller that must record the process (or its group, which it leads) at its start uses this. The process is scoped to the stream, so ending or interrupting the stream stops it, and a failure of `onSpawn` fails the stream and stops the process. Like `runProcess` it spawns through `ChildProcessSpawner.spawn`, which `house/no-raw-child-process-spawn` allows only here and in `run-process.ts`.
+
+```ts
+const lines = streamProcessLines(command, (pid) => record(pid));
+// Stream<string, PlatformError | E, ChildProcessSpawner | R>
+```
+
+## signalProcess
+
+Signals a process, or the process group it leads (`group: true`, the negative id `kill -- -<id>` takes), with `'SIGKILL'`, `'SIGTERM'` or the `'probe'`, which sends nothing and only finds out whether the target exists, without a `kill` subprocess. It never fails and returns `'delivered'`, `'gone'` (no such process or group, `ESRCH`) or `'refused'` (any other failure, such as a missing permission: the target may be alive, so a caller that must not act on a live target treats it as alive). Like `ownProcessId` it reads the `process` global in one module, through a local declaration of the member it needs.
 
 ## ownProcessId
 

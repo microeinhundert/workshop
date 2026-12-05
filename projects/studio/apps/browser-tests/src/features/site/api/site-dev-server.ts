@@ -1,9 +1,10 @@
 import { ownProcessId } from '@microeinhundert/effect-kit';
 import { Array, Deferred, Duration, Effect, Function, type PlatformError, Ref, Schedule, Stream } from 'effect';
 import { HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { ChildProcess } from 'effect/process';
 
-import { entryFile, forgetDevServerOnClose, OVERLAY_CONFIG, reapLeftoverDevServers, recordedCommand } from '#src/features/site/api/dev-server-registry.ts';
+import { entryFile, type OwnedEntryLocation, recordedLines } from '#src/features/site/api/dev-server-recording.ts';
+import { forgetDevServerOnClose, OVERLAY_CONFIG, reapLeftoverDevServers } from '#src/features/site/api/dev-server-registry.ts';
 import { siteOrigin } from '#src/features/site/api/free-port.ts';
 import { siteEnvironment, type SiteEnvironmentOptions, TEST_MIGRATION_TOKEN } from '#src/features/site/model/site-environment.ts';
 import { TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
@@ -52,60 +53,49 @@ interface SiteDevServerOptions extends SiteEnvironmentOptions {
 
 /**
  * The Site's `vp dev` with the overlay configuration, run in the Site package with the browser-testing environment.
- * The spawner runs it as a process group, so stopping it also stops its workerd; a shell that first records the group in
- * the registry (`recordedCommand`) starts it, so a run killed without a chance to stop it leaves the means for the next
- * run to do so.
+ * The spawner runs it as a process group, so stopping it also stops its workerd; `recordedLines` records the group in
+ * the registry when it spawns it, so a run killed without a chance to stop it leaves the means for the next run to do so.
  */
 const devCommand = Effect.fnUntraced(function* ({ port, ...environment }: SiteDevServerOptions) {
   const overlay = yield* packagePath(OVERLAY_CONFIG);
-  const registry = yield* packagePath(REGISTRY_DIRECTORY);
-
   const cwd = yield* sitePath('.');
 
-  const dev = [VP, 'dev', '--config', overlay, '--configLoader', 'native', '--port', `${port}`, '--strictPort'];
+  const dev = ['dev', '--config', overlay, '--configLoader', 'native', '--port', `${port}`, '--strictPort'];
 
-  return ChildProcess.make(
-    'sh',
-    recordedCommand(
-      {
-        folder: registry,
-        port,
-      },
-      dev,
-    ),
-    {
-      cwd,
-      env: siteEnvironment(environment),
-      extendEnv: true,
-      forceKillAfter: TOOL_SHUTDOWN_GRACE,
-      stdin: 'ignore',
-    },
-  );
+  return ChildProcess.make(VP, dev, {
+    cwd,
+    env: siteEnvironment(environment),
+    extendEnv: true,
+    forceKillAfter: TOOL_SHUTDOWN_GRACE,
+    stdin: 'ignore',
+  });
 });
 
 /**
- * Runs the dev server, keeping the last lines it printed, and completes `ended` when it is gone: its output closed, or
- * it could not be run. The service's `streamLines` owns the process and reads its standard output and standard error to
- * their end, and stops the process when the scope of the caller closes.
+ * What starts the dev server: its command and the entry its group is recorded in.
  */
-const runServer = Effect.fnUntraced(function* (command: ChildProcess.Command, output: Ref.Ref<readonly string[]>, ended: Deferred.Deferred<void, PlatformError.PlatformError>) {
-  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+interface DevServerRun {
+  readonly command: ChildProcess.Command;
+  readonly entry: OwnedEntryLocation;
+}
 
-  yield* childProcessSpawner
-    .streamLines(command, {
-      includeStderr: true,
-    })
-    .pipe(
-      Stream.runForEach((line) => {
-        return Ref.update(output, (lines) => {
-          return Array.takeRight([...lines, line], OUTPUT_TAIL_LINES);
-        });
-      }),
-      Effect.onExit((exit) => {
-        return Deferred.done(ended, exit);
-      }),
-      Effect.ignore,
-    );
+/**
+ * Runs the dev server, keeping the last lines it printed, and completes `ended` when it is gone: its output closed, or
+ * it could not be run. `recordedLines` owns the process, records its group when it starts and reads its standard output
+ * and standard error to their end, and stops the process when the scope of the caller closes.
+ */
+const runServer = Effect.fnUntraced(function* (server: DevServerRun, output: Ref.Ref<readonly string[]>, ended: Deferred.Deferred<void, PlatformError.PlatformError>) {
+  yield* recordedLines(server.entry, server.command).pipe(
+    Stream.runForEach((line) => {
+      return Ref.update(output, (lines) => {
+        return Array.takeRight([...lines, line], OUTPUT_TAIL_LINES);
+      });
+    }),
+    Effect.onExit((exit) => {
+      return Deferred.done(ended, exit);
+    }),
+    Effect.ignore,
+  );
 });
 
 /**
@@ -263,15 +253,24 @@ const reapLeftovers = Effect.fnUntraced(function* (port: number) {
 
   return {
     file,
+    folder: registry,
     owner,
+    port,
   };
 });
+
+/**
+ * Where this run records its dev server: the entry's location and the file it is written to.
+ */
+interface RunEntry extends OwnedEntryLocation {
+  readonly file: string;
+}
 
 /**
  * Fails when the port is taken; only then makes the calling scope remove this run's own entry when it closes, after the
  * dev server was stopped, so a run that fails to start never touches the entry of the live run that holds the port.
  */
-const claimPort = Effect.fnUntraced(function* (entry: { readonly file: string; readonly owner: number }, origin: string, output: Ref.Ref<readonly string[]>) {
+const claimPort = Effect.fnUntraced(function* (entry: RunEntry, origin: string, output: Ref.Ref<readonly string[]>) {
   yield* checkFreePort(origin, output);
 
   yield* forgetDevServerOnClose(entry.file, entry.owner);
@@ -294,7 +293,16 @@ export const siteDevServer = Effect.fn('siteDevServer')(function* (options: Site
   const ended = yield* Deferred.make<void, PlatformError.PlatformError>();
 
   yield* releasedOnClose(origin);
-  yield* Effect.forkScoped(runServer(command, output, ended));
+  yield* Effect.forkScoped(
+    runServer(
+      {
+        command,
+        entry,
+      },
+      output,
+      ended,
+    ),
+  );
   yield* awaitReady(ended, output, origin);
 
   return {
