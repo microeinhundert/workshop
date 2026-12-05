@@ -1,19 +1,21 @@
-import { type CommandLineWalk, type Invocation, type Location, programName } from '@microeinhundert/harness-kit-shell-syntax';
+import { type CommandLineWalk, type Invocation, type Location, programName, type Span } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Option, pipe, Predicate, Result, String } from 'effect';
 import type { ChildProcess } from 'effect/process';
 
 import { expanded } from '#src/features/protection/model/expanded-text.ts';
 import { interpreterRun } from '#src/features/protection/model/interpreter-runs.ts';
-import { resolvePath } from '#src/features/protection/model/write-resolution.ts';
+import { resolvePath, type Unresolved } from '#src/features/protection/model/write-resolution.ts';
 import { standardCommands } from '#src/shared/model/command-words.ts';
 
 /**
  * What reaches the interpreters of a line that read their code from their input: the text of heredocs, here-strings
- * and echoed arguments, and the files, as absolute paths.
+ * and echoed arguments, and the files, as absolute paths, and the files the guards cannot name as absolute paths
+ * (`unresolved`), which they ask the user about.
  */
 export interface InterpreterInput {
   readonly files: readonly string[];
   readonly text: readonly string[];
+  readonly unresolved: readonly Unresolved[];
 }
 
 /**
@@ -64,6 +66,56 @@ export const operandFiles = ({ args, command: program, options }: ChildProcess.S
 };
 
 /**
+ * What makes a text name more than one file, or a file the guards cannot tell: a variable, a pattern (`*`, `?`, `[…]`), a
+ * brace group or a home folder of a user (`~name`) the shell expands.
+ */
+const EXPANDED_TEXT = /[$*?[{]|^~/u;
+
+/**
+ * Why a file that feeds an interpreter cannot be read: the shell expands its name.
+ */
+const UNNAMED_FILE = 'a file that feeds an interpreter reading its code from its input, named by an expansion or a pattern the shell resolves, so harness-kit cannot read what the interpreter would run';
+
+/**
+ * The given text as something the guards cannot resolve, when the shell expands it; none otherwise.
+ */
+export const unresolvedFile = (text: string): readonly Unresolved[] => {
+  if (!EXPANDED_TEXT.test(text)) {
+    return [];
+  }
+
+  return [
+    {
+      text,
+      why: UNNAMED_FILE,
+    },
+  ];
+};
+
+/**
+ * The operands of a command that name files the shell expands (`unresolvedFile`), which the command may feed the next
+ * command of a pipeline; none for `echo` and `printf`.
+ */
+export const unresolvedOperands = ({ args, command: program }: ChildProcess.StandardCommand, location: Location) => {
+  if (Array.contains(['echo', 'printf'], programName(program))) {
+    return [];
+  }
+
+  return Array.flatMap(catOperands(stringArguments(args, location)), unresolvedFile);
+};
+
+/**
+ * The stages of a command that run an interpreter reading its code from its input.
+ */
+const readerStages = (command: ChildProcess.Command, location: Location) => {
+  return Array.filter(standardCommands(command), (stage) => {
+    return Option.exists(interpreterRun(stage.command, stringArguments(stage.args, location), stage.options.cwd ?? location.cwd), ({ stdin }) => {
+      return stdin;
+    });
+  });
+};
+
+/**
  * What the commands before an interpreter that reads its code from its input feed it, in a command of the walk: the
  * arguments of the `echo` and `printf` commands and the file operands of the commands that precede it in its pipe.
  */
@@ -91,6 +143,9 @@ export const invocationInput = ({ command }: Invocation, location: Location): In
       return operandFiles(stage, location);
     }),
     text: Array.flatMap(before, echoedText),
+    unresolved: Array.flatMap(before, (stage) => {
+      return unresolvedOperands(stage, location);
+    }),
   };
 };
 
@@ -99,12 +154,19 @@ export const invocationInput = ({ command }: Invocation, location: Location): In
  */
 export const walkedReaders = (walk: CommandLineWalk, location: Location) => {
   return Array.reduce(walk.invocations, 0, (count, { command }) => {
-    const readers = Array.filter(standardCommands(command), (stage) => {
-      return Option.exists(interpreterRun(stage.command, stringArguments(stage.args, location), stage.options.cwd ?? location.cwd), ({ stdin }) => {
-        return stdin;
-      });
-    });
+    return count + readerStages(command, location).length;
+  });
+};
 
-    return count + readers.length;
+/**
+ * The segments of the commands of a walk that run an interpreter reading its code from their input.
+ */
+export const readerSegments = (walk: CommandLineWalk, location: Location): readonly Span[] => {
+  return Array.filterMap(walk.invocations, ({ command, segment }) => {
+    if (!Array.isReadonlyArrayNonEmpty(readerStages(command, location))) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed(segment);
   });
 };

@@ -54,7 +54,7 @@ export {
   WordPart,
 } from '#src/features/syntax/model/syntax-tree.ts';
 
-export { allPipelines, commandWords, nestedScripts } from '#src/features/syntax/model/traverse.ts';
+export { allPipelines, commandWords, nestedScripts, wordScripts } from '#src/features/syntax/model/traverse.ts';
 
 export { holdsExpansion, wordExpands } from '#src/features/syntax/model/word-expansion.ts';
 

@@ -39,7 +39,8 @@ export interface CopiedFile {
  * - `interpreterInputFiles`: the files that reach the interpreters of the line that read their code from their input, as
  *   absolute paths, all of them together: a `<` redirection onto one or onto a command that encloses it and the file
  *   operands of the `cat` commands before it in its pipeline, each resolved from the folder its own command runs in.
- * - `unresolved`: what it writes or runs that the guards cannot resolve, which they ask the user about.
+ * - `unresolved`: what it writes or runs that the guards cannot resolve, which they ask the user about, and the files
+ *   that feed an interpreter reading its code from its input that a variable, a pattern or a brace group names.
  * - `substituted`: the writes whose target an expansion builds, with the text a guard matches instead.
  * - `hidden`: text a script of it evaluates that hides a command substitution (`hiddenCode`).
  * - `unparsed`: when the parser could not read all of it, the raw text a guard then matches and says so: the text it
@@ -256,7 +257,7 @@ export const shellWrites = (command: string, location: Location): ShellWrites =>
     unparsed: Option.map(Option.liftPredicate(result, Predicate.isTagged('Partial')), () => {
       return liveText(result);
     }),
-    unresolved: resolution.unresolved,
+    unresolved: [...resolution.unresolved, ...fed.unresolved],
     writes: [...redirectionWrites(redirections, location), ...lineCommandWrites(walk.invocations, location)],
   };
 };

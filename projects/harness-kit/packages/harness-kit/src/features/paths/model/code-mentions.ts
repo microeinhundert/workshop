@@ -1,17 +1,19 @@
-import { Array, Function, Match, Option, pipe, RegExp, Result, String } from 'effect';
+import { Array, Function, Match, Option, pipe, type Predicate, Result, String } from 'effect';
 
+import { FOLDERS, literalElements, RUN, testElement } from '#src/features/paths/model/code-elements.ts';
+import { findMatch } from '#src/features/paths/model/code-matcher.ts';
+import { compileProgram, type Element, isNameCharacter, type Program } from '#src/features/paths/model/code-program.ts';
 import { braceAlternatives, WILDCARD } from '#src/shared/model/glob-match.ts';
-import { checkedRegExp, type RegExpText, RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
- * A reading of a protected glob in the code an interpreter runs: the glob, the pattern that finds a name of a path it
- * matches in code, and whether the pattern reads the glob (`exact`), or is the fallback of a glob too large to read, which
+ * A reading of a protected glob in the code an interpreter runs: the glob, the program that finds a name of a path it
+ * matches in code, and whether the program reads the glob (`exact`), or is the fallback of a glob too large to read, which
  * every code matches.
  */
 export interface CodeMention {
   readonly exact: boolean;
   readonly glob: string;
-  readonly pattern: RegExpText;
+  readonly program: Program;
 }
 
 /**
@@ -22,36 +24,6 @@ export interface CodeMatch {
   readonly glob: string;
   readonly mention: string;
 }
-
-/**
- * A character of a file name as code writes it, which a wildcard of a glob stands for: any but a quote (which ends the
- * string that holds the name), a newline and a slash (a wildcard never crosses a folder).
- */
-const NAME_CHARACTER = `[^'"\\n/]`;
-
-/**
- * The most characters a `*` stands for. Every wildcard of a pattern is bounded, and none but a folder wildcard may
- * contain a slash, so that no pattern backtracks more than polynomially on long code.
- */
-const MOST_NAME = 255;
-
-/**
- * The most folders a `**` between two names stands for.
- */
-const MOST_FOLDERS = 64;
-
-/**
- * What may not come before a name in code for it to be a file or folder name that starts there: a name character, a
- * closing bracket or parenthesis or a `?`, since `process.env`, `os.environ`, `import.meta.env` and `obj?.env` hold
- * `.env` as a member of a name, not as a file.
- */
-const NOT_AFTER_NAME = '(?<![\\w$)\\]?])';
-
-/**
- * What may not follow a name in code for it to be the whole file name: more name characters (`.envrc` is no `.env`) or a
- * member (`.pem.length`).
- */
-const NOT_BEFORE_MORE = '(?![\\w-]|\\.\\w)';
 
 /**
  * The parts of a glob: a leading-folder wildcard (`**` and the slash after it, which may match nothing), a run of
@@ -120,49 +92,37 @@ const isLoose = ({ kind }: Piece) => {
 const innerPieces = (pieces: readonly Piece[]) => {
   const trimmed = pipe(pieces, Array.dropWhile(isLoose), Array.reverse, Array.dropWhile(isLoose), Array.reverse);
 
-  return Array.filter(trimmed, (piece, index) => {
-    return !(
-      isLoose(piece) &&
-      Option.exists(Array.get(trimmed, index - 1), ({ kind }) => {
-        return kind === piece.kind;
-      })
-    );
+  return Array.dedupeAdjacentWith(trimmed, (left, right) => {
+    return isLoose(left) && left.kind === right.kind;
   });
 };
 
 /**
- * The pattern a glob piece stands for in code: a wildcard for the characters of a name (bounded), `**` for the folders
- * before it (each ends in its slash, so there is one way to split them), a literal for itself, which needs no name
- * character before it when it starts a name.
+ * What a glob piece stands for in code: a wildcard for the characters of a name, `**` for the folders before it (each
+ * ends in its slash, so there is one way to split them), a literal for its characters, which need no name character
+ * before the first when it starts a name.
  */
-const piecePattern = ({ kind, startsName, text }: Piece) => {
+const pieceElements = ({ kind, startsName, text }: Piece): readonly Element[] => {
   return Match.value(kind).pipe(
-    Match.when('folders', () => {
-      return `(?:${NAME_CHARACTER}{0,${MOST_NAME}}/){0,${MOST_FOLDERS}}`;
-    }),
-    Match.when('one', Function.constant(NAME_CHARACTER)),
-    Match.when('run', () => {
-      return `${NAME_CHARACTER}{0,${MOST_NAME}}`;
-    }),
+    Match.when('folders', Function.constant<readonly Element[]>([FOLDERS])),
+    Match.when('one', Function.constant<readonly Element[]>([testElement(isNameCharacter)])),
+    Match.when('run', Function.constant<readonly Element[]>([RUN])),
     Match.when('literal', () => {
-      if (startsName) {
-        return String.concat(NOT_AFTER_NAME, RegExp.escape(text));
-      }
-
-      return RegExp.escape(text);
+      return literalElements(text, startsName);
     }),
     Match.exhaustive,
   );
 };
 
 /**
- * The pattern, as text, that finds the paths a glob without brace alternatives matches in code, as one token the code
- * writes (`open('keys/id_rsa')` for `keys/id_[rd]sa`): its wildcards stand for the characters of a name, a literal at
- * the start of a name needs no name character before it (so `.env*` finds `.env.local` and not `process.env`), and a
- * literal that ends the glob needs no more name or member after it (so `*.pem` finds `server.pem`, not `x.pem.length`).
- * A wildcard at either end of the glob is left out, since the code is searched whole.
+ * The program that finds the paths a glob without brace alternatives matches in code, as one token the code writes
+ * (`open('keys/id_rsa')` for `keys/id_[rd]sa`): its wildcards stand for the characters of a name, a literal at the start
+ * of a name needs no name character before it (so `.env*` finds `.env.local` and not `process.env`), and a literal that
+ * ends the glob needs no more name or member after it (so `*.pem` finds `server.pem`, not `x.pem.length`). A wildcard
+ * at either end of the glob is left out, since the code is searched whole. The program reads the code once, however many
+ * wildcards the glob has.
  */
-const globPattern = (glob: string) => {
+const globProgram = (glob: string) => {
   const tokens = globTokens(glob);
 
   const pieces = Array.map(tokens, (token, index): Piece => {
@@ -177,16 +137,14 @@ const globPattern = (glob: string) => {
     return kind === 'literal' && !pipe(text, String.endsWith('/'));
   });
 
-  const body = Array.join([...Array.map(innerPieces(pieces), piecePattern), endsName ? NOT_BEFORE_MORE : ''], '');
-
-  return RegExpTextSchema.make(String.isNonEmpty(body) ? body : '(?:)');
+  return compileProgram(Array.flatMap(innerPieces(pieces), pieceElements), endsName);
 };
 
 /**
- * The pattern, as text, that finds a plain path, or its file name, as a name in code.
+ * The program that finds a plain path, or its file name, as a name in code.
  */
-const namePattern = (name: string) => {
-  return RegExpTextSchema.make(Array.join([NOT_AFTER_NAME, RegExp.escape(name), NOT_BEFORE_MORE], ''));
+const nameProgram = (name: string) => {
+  return compileProgram(literalElements(name, true), true);
 };
 
 /**
@@ -199,7 +157,7 @@ const alternativeMentions = (glob: string, alternative: string): readonly CodeMe
       {
         exact: true,
         glob,
-        pattern: globPattern(alternative),
+        program: globProgram(alternative),
       },
     ];
   }
@@ -214,9 +172,16 @@ const alternativeMentions = (glob: string, alternative: string): readonly CodeMe
     return Result.succeed<CodeMention>({
       exact: true,
       glob,
-      pattern: namePattern(name),
+      program: nameProgram(name),
     });
   });
+};
+
+/**
+ * A character that is no white space.
+ */
+const isVisible: Predicate.Predicate<string> = (character) => {
+  return !/\s/u.test(character);
 };
 
 /**
@@ -227,7 +192,7 @@ const unreadable = (glob: string): CodeMention => {
   return {
     exact: false,
     glob,
-    pattern: RegExpTextSchema.make('\\S'),
+    program: compileProgram([testElement(isVisible)], false),
   };
 };
 
@@ -254,17 +219,13 @@ export const codeMentions = (globs: readonly string[]): readonly CodeMention[] =
  * The first reading that finds a protected path in code, with the text of the code that matched.
  */
 export const codeMatch = (mentions: readonly CodeMention[], code: string): Option.Option<CodeMatch> => {
-  return Array.findFirst(mentions, ({ exact, glob, pattern }) => {
-    return pipe(
-      code,
-      String.match(checkedRegExp(pattern)),
-      Option.map(([mention]): CodeMatch => {
-        return {
-          exact,
-          glob,
-          mention: mention ?? '',
-        };
-      }),
-    );
+  return Array.findFirst(mentions, ({ exact, glob, program }) => {
+    return Option.map(findMatch(program, code), (mention): CodeMatch => {
+      return {
+        exact,
+        glob,
+        mention,
+      };
+    });
   });
 };
