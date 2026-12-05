@@ -1,4 +1,4 @@
-import { type AnyRedirection, type Command, programName, redirectionWords, type Span, wordScripts, wordText } from '@microeinhundert/harness-kit-shell-syntax';
+import { type AnyRedirection, type Command, programName, redirectionWords, type Span, type Word, wordScripts, wordText } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Option, pipe, Predicate, Result, String } from 'effect';
 
 /**
@@ -56,31 +56,120 @@ const variablesRead = (text: string) => {
     text,
     String.matchAll(VARIABLE_READ),
     Array.fromIterable,
-    Array.map(([, name]) => {
-      return name;
+    Array.filterMap(([, name]) => {
+      if (Predicate.isUndefined(name)) {
+        return Result.failVoid;
+      }
+
+      return Result.succeed(name);
     }),
   );
 };
 
 /**
- * The assigned values of the commands of a line whose variable the given text reads (`X=$(base64 -d p)` for `echo "$X"`).
+ * A read of a variable through another one's value, which may name any variable of the line: `${!NAME}`.
  */
-const readAssignments = (commands: readonly Command[], text: string) => {
-  const names = variablesRead(text);
+const INDIRECT_READ = /\$\{!/u;
 
+/**
+ * The builtins whose `NAME=value` arguments assign a variable: `export B=$A`, `readonly B=$A`.
+ */
+const DECLARATION_BUILTINS: readonly string[] = ['export', 'readonly', 'local', 'declare', 'typeset'];
+
+/**
+ * The name a `NAME=value` or `NAME+=value` argument of a declaration builtin assigns.
+ */
+const DECLARED_NAME = /^([A-Za-z_]\w*)\+?=/u;
+
+/**
+ * A variable a line assigns: its name, and the word that gives its value (for a declaration builtin, the whole
+ * `NAME=value` argument, whose reads and substitutions are its value's).
+ */
+interface LineAssignment {
+  readonly name: string;
+  readonly value: Word;
+}
+
+/**
+ * The `NAME=value` arguments of a declaration builtin, as the variables they assign; none for another command.
+ */
+const declaredAssignments = (words: readonly Word[]): readonly LineAssignment[] => {
+  const declares = Option.exists(Array.head(words), (first) => {
+    return Array.contains(DECLARATION_BUILTINS, wordText(first));
+  });
+
+  if (!declares) {
+    return [];
+  }
+
+  return Array.flatMap(Array.drop(words, 1), (word) => {
+    return pipe(
+      wordText(word),
+      String.match(DECLARED_NAME),
+      Option.flatMap((match) => {
+        return Array.get(match, 1);
+      }),
+      Option.map((name) => {
+        return {
+          name,
+          value: word,
+        };
+      }),
+      Option.toArray,
+    );
+  });
+};
+
+/**
+ * The assignments of the commands of a line: their `NAME=value` prefixes and the arguments of their declaration
+ * builtins.
+ */
+const lineAssignments = (commands: readonly Command[]): readonly LineAssignment[] => {
   return Array.flatMap(commands, (command) => {
     if (!Predicate.isTagged(command, 'SimpleCommand')) {
       return [];
     }
 
-    return Array.filterMap(command.assignments, ({ name, value }) => {
-      if (!Array.contains(names, name)) {
-        return Result.failVoid;
-      }
-
-      return Result.succeed(value);
-    });
+    return [...command.assignments, ...declaredAssignments(command.words)];
   });
+};
+
+/**
+ * The names of the variables a text reads: those it names, or with an indirect read every variable the line assigns.
+ */
+const namesRead = (text: string, assignments: readonly LineAssignment[]) => {
+  if (INDIRECT_READ.test(text)) {
+    return Array.map(assignments, ({ name }) => {
+      return name;
+    });
+  }
+
+  return variablesRead(text);
+};
+
+/**
+ * The assigned values of the commands of a line whose variable the given text reads, and those of the variables these
+ * values read in turn (`X=$(base64 -d p)` for `echo "$X"`, and through `Y=$X`, `export Y=$X` or `${!R}` for
+ * `echo "$Y"`); `followed` holds the
+ * names already read, so a cycle (`A=$B; B=$A`) ends.
+ */
+const readAssignments = (commands: readonly Command[], text: string, followed: readonly string[] = []): readonly Word[] => {
+  const assignments = lineAssignments(commands);
+  const names = Array.difference(Array.dedupe(namesRead(text, assignments)), followed);
+
+  if (Array.isReadonlyArrayEmpty(names)) {
+    return [];
+  }
+
+  const values = Array.filterMap(assignments, ({ name, value }) => {
+    if (!Array.contains(names, name)) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed(value);
+  });
+
+  return [...values, ...readAssignments(commands, Array.join(Array.map(values, wordText), '\n'), [...followed, ...names])];
 };
 
 /**

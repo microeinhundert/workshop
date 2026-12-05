@@ -94,7 +94,7 @@ layer(SESSION_STATE_LAYER)('self-protection over what it cannot resolve', (it) =
       family: 'a program an expansion or a pattern names',
     },
     {
-      commands: ["find . -name '*.tmp' | xargs rm", 'xargs -I{} cp {} out/ < list.txt', "find . -name '*.tmp' -delete", 'find . -exec rm {} +', "find . -exec sh -c 'echo' \\;"],
+      commands: ["find . -name '*.tmp' | xargs rm", 'xargs -I{} cp {} out/ < list.txt', "find . -name '*.tmp' -delete", 'find . -exec rm {} +', "find . -exec sh -c 'echo' \\;", 'find . -exec ls {} \\; -exec rm {} +', 'find . -exec ls {} + -exec sh {} \\;'],
       family: 'xargs and find writing files their input or search names',
     },
     {
@@ -249,6 +249,8 @@ layer(SESSION_STATE_LAYER)('self-protection over what it cannot resolve', (it) =
         'cd "$CLAUDE_PROJECT_DIR" && npm test && echo done > out.txt',
         'git ls-files | xargs grep foo',
         "find . -name '*.log' -exec cat {} +",
+        'find . -exec ls {} +',
+        'find . -exec ls {} \\; -exec cat {} +',
         'npm run dev &',
         'echo "elapsed: $(( $(date +%s) - 5 ))"',
         "python3 - <<'EOF'\nprint(1)\nEOF",

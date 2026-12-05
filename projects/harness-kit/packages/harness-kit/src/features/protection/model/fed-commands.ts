@@ -1,14 +1,10 @@
 import { type Invocation, programName, SHELLS } from '@microeinhundert/harness-kit-shell-syntax';
-import { Array, Match, Option, pipe, Predicate, String } from 'effect';
+import { Array, Function, Match, Option, Predicate, Result, String } from 'effect';
 
 import { argvTargets } from '#src/features/protection/model/argv-writes.ts';
+import { FIND_RUNNERS, runnerCommands } from '#src/features/protection/model/supplied-scripts.ts';
 import { type Unresolved, unresolvedWhen } from '#src/features/protection/model/write-resolution.ts';
 import { standardCommands } from '#src/shared/model/command-words.ts';
-
-/**
- * The options of `find` that run a command on what it finds.
- */
-const FIND_RUNNERS = ['-exec', '-execdir', '-ok', '-okdir'];
 
 /**
  * The options after which a shell reads no script at all.
@@ -29,36 +25,50 @@ const writesFedArguments = (program: string, args: readonly string[]) => {
 };
 
 /**
- * Why the command `find -exec` runs on what it finds may write it: one that writes the files it is given, or a shell.
+ * Why the commands `find`'s runners run on what it finds may write it, one for each `-exec`, `-execdir`, `-ok` or
+ * `-okdir` clause whose command writes the files it is given or is a shell (two such clauses of one program give one
+ * reason).
  */
-const findRunnerProblem = (args: readonly string[]): Option.Option<Unresolved> => {
-  return pipe(
-    Array.findFirstIndex(args, (arg) => {
-      return Array.contains(FIND_RUNNERS, arg);
-    }),
-    Option.flatMap((index) => {
-      return Option.flatMap(Array.get(args, index + 1), (program) => {
-        return unresolvedWhen(writesFedArguments(program, Array.drop(args, index + 2)), {
-          text: `find ${pipe(args, Array.drop(index), Array.take(2), Array.join(' '))}`,
-          why: 'the command it runs on the files it finds may write them, which the line does not name',
-        });
-      });
-    }),
-  );
+const findRunnerProblems = (args: readonly string[]): readonly Unresolved[] => {
+  const runners = Array.filter(args, (arg) => {
+    return Array.contains(FIND_RUNNERS, arg);
+  });
+
+  const problems = Array.filterMap(Array.zip(runners, runnerCommands(args)), ([runner, words]) => {
+    return Option.match(Array.head(words), {
+      onNone: Function.constant(Result.failVoid),
+      onSome: (program) => {
+        if (!writesFedArguments(program, Array.drop(words, 1))) {
+          return Result.failVoid;
+        }
+
+        return Result.succeed(`find ${runner} ${program}`);
+      },
+    });
+  });
+
+  return Array.map(Array.dedupe(problems), (text) => {
+    return {
+      text,
+      why: 'the command it runs on the files it finds may write them, which the line does not name',
+    };
+  });
 };
 
 /**
  * Why `find` writes what the line does not name: `-delete`, or a command it runs on what it finds that writes files.
  */
-const findProblem = (args: readonly string[]): Option.Option<Unresolved> => {
+const findProblems = (args: readonly string[]): readonly Unresolved[] => {
   if (Array.contains(args, '-delete')) {
-    return Option.some({
-      text: 'find -delete',
-      why: 'it removes the files it finds, which the line does not name',
-    });
+    return [
+      {
+        text: 'find -delete',
+        why: 'it removes the files it finds, which the line does not name',
+      },
+    ];
   }
 
-  return findRunnerProblem(args);
+  return findRunnerProblems(args);
 };
 
 /**
@@ -118,13 +128,11 @@ export const invocationProblems = (invocation: Invocation): readonly Unresolved[
 
     const found = Match.value(programName(program)).pipe(
       Match.when('find', () => {
-        return findProblem(texts);
+        return findProblems(texts);
       }),
-      Match.orElse(() => {
-        return Option.none<Unresolved>();
-      }),
+      Match.orElse(Function.constant(Array.empty<Unresolved>())),
     );
 
-    return Array.getSomes([fedProblem(xargs, program, texts), found, inputShellProblem(program, texts)]);
+    return [...Array.getSomes([fedProblem(xargs, program, texts), inputShellProblem(program, texts)]), ...found];
   });
 };

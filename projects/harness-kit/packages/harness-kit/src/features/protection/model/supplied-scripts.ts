@@ -1,4 +1,4 @@
-import { type Invocation, type Location, programName, type Wrapper } from '@microeinhundert/harness-kit-shell-syntax';
+import { type Invocation, isParallelSource, type Location, programName, type Wrapper } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Boolean, Function, Match, Option, pipe, Result, String } from 'effect';
 import type { ChildProcess } from 'effect/process';
 
@@ -15,19 +15,9 @@ import { standardCommands } from '#src/shared/model/command-words.ts';
 const ARGUMENT_SUPPLIERS: readonly string[] = ['xargs', 'parallel'];
 
 /**
- * The options of `find` that run a command on what it finds, which the word `;` or `+` ends.
+ * The options of `find` that run a command on what it finds, which the word `;`, or `+` after `{}`, ends.
  */
-const FIND_RUNNERS: readonly string[] = ['-exec', '-execdir', '-ok', '-okdir'];
-
-/**
- * The words that end the command of a `find` runner.
- */
-const FIND_TERMINATORS: readonly string[] = [';', '+'];
-
-/**
- * The words of a command that `parallel` gives its arguments after: `:::`, `::::`, `:::+`.
- */
-const PARALLEL_SOURCE = /^::::?\+?$/u;
+export const FIND_RUNNERS: readonly string[] = ['-exec', '-execdir', '-ok', '-okdir'];
 
 /**
  * The placeholders `xargs -I` and `parallel` replace with an argument when none is set: `{}`, and for `parallel` its
@@ -36,22 +26,33 @@ const PARALLEL_SOURCE = /^::::?\+?$/u;
 const DEFAULT_PLACEHOLDER = '{}';
 
 /**
- * The commands of `find`'s runners among its arguments, each as its words: those between `-exec` and its `;` or `+`.
+ * Whether the word at an index of a `find` runner's words ends its command: `;`, or `+` right after `{}` (a `+`
+ * elsewhere is an argument).
  */
-const runnerCommands = (args: readonly string[]): readonly (readonly string[])[] => {
+const endsRunner = (words: readonly string[], index: number) => {
+  const afterPlaceholder = Option.contains(Array.get(words, index - 1), DEFAULT_PLACEHOLDER);
+
+  return Option.exists(Array.get(words, index), (word) => {
+    return Boolean.some([word === ';', afterPlaceholder && word === '+']);
+  });
+};
+
+/**
+ * The commands of `find`'s runners among its arguments, each as its words: those between `-exec` and the word that ends
+ * it, or the end of the arguments.
+ */
+export const runnerCommands = (args: readonly string[]): readonly (readonly string[])[] => {
   return Array.filterMap(args, (arg, index) => {
     if (!Array.contains(FIND_RUNNERS, arg)) {
       return Result.failVoid;
     }
 
+    const words = Array.drop(args, index + 1);
+
     return Result.succeed(
-      pipe(
-        args,
-        Array.drop(index + 1),
-        Array.takeWhile((word) => {
-          return !Array.contains(FIND_TERMINATORS, word);
-        }),
-      ),
+      Array.takeWhile(words, (_, at) => {
+        return !endsRunner(words, at);
+      }),
     );
   });
 };
@@ -139,14 +140,12 @@ const supplied = (supplier: string, run: InterpreterRun): Unresolved => {
 
 /**
  * Whether the arguments of a run supplied by `xargs` or `parallel` take the script from the supplier: it reads its code
- * from its input (no operand), names its script by a placeholder, or `parallel` gives it its arguments after `:::`.
+ * from its input (no operand), names its script by a placeholder, or `parallel` gives it its arguments after `:::`,
+ * which follow the command's words, or the wrapper's own when it runs a command given as one word as a script
+ * (`parallel 'node {.}.js' ::: x`).
  */
 const takesScript = (run: InterpreterRun, wrapper: Wrapper, args: readonly string[]) => {
-  const parallelSource =
-    supplierName(wrapper) === 'parallel' &&
-    Array.some(args, (arg) => {
-      return PARALLEL_SOURCE.test(arg);
-    });
+  const parallelSource = supplierName(wrapper) === 'parallel' && Array.some([...args, ...wrapper.argv], isParallelSource);
 
   return Boolean.some([run.stdin, namesPlaceholder(run, [DEFAULT_PLACEHOLDER, ...replaceStrings(wrapper.argv)]), parallelSource]);
 };
