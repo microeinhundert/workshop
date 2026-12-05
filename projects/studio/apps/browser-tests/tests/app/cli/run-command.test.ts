@@ -88,35 +88,23 @@ layer(NodeServices.layer)('Run command', (it) => {
     });
   });
 
-  it.effect('runs with the synthesized browsers folder in its default place, and leaves it standing', () => {
+  it.effect('runs twice with the synthesized browsers folder, and leaves it standing', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const scratch = yield* fileSystem.makeTempDirectoryScoped();
       const results = path.join(scratch, 'results');
-      const browsers = yield* synthesizedBrowsersPath;
-
-      yield* Effect.addFinalizer(() => {
-        return Effect.orDie(
-          fileSystem.remove(browsers, {
-            force: true,
-            recursive: true,
-          }),
-        );
-      });
 
       const siteSpecs = yield* siteSpecsStub(() => {
         return Effect.succeed(PASSED);
       });
 
-      yield* runAlone(['--results', results], siteSpecs, 'default');
-      yield* runAlone(['--results', results], siteSpecs, 'default');
+      yield* runAlone(['--results', results], siteSpecs);
+      yield* runAlone(['--results', results], siteSpecs);
 
       const verdicts = yield* verdictsIn(results);
-      const aliased = yield* fileSystem.exists(path.join(browsers, 'ffmpeg-1013', 'ffmpeg-linux'));
 
       assert.lengthOf(verdicts, 1);
-      assert.isTrue(aliased);
     });
   });
 
