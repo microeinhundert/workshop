@@ -28,15 +28,11 @@ interface HydratedOptions {
  * the wait to the control it interacts with (a source string, since the test transform renames the imports of a function
  * that runs in the page). Fails naming the page when it takes longer than the timeout.
  */
-export const hydrated = (page: Page, url: string, options: HydratedOptions = {}) => {
-  // Read from the options here, not destructured in the parameters, which the lint rule for functions that run in the
-  // page would take for the function `waitForFunction` is given.
-  const ready = options.ready ?? ANY_HYDRATED_NODE;
-
+export const hydrated = (page: Page, url: string, { awaited = 'the page to be hydrated by React', ready = ANY_HYDRATED_NODE, timeout = HYDRATED_TIMEOUT }: HydratedOptions = {}) => {
   return waitedInTime({
-    awaited: options.awaited ?? 'the page to be hydrated by React',
+    awaited,
     page: url,
-    timeout: options.timeout ?? HYDRATED_TIMEOUT,
+    timeout,
     wait: (remaining) => {
       return page.waitForFunction(ready, undefined, {
         timeout: remaining,

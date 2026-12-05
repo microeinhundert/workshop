@@ -58,6 +58,14 @@ ruleTester.run('house/no-import-in-page-function', noImportInPageFunction, {
     'interface Options { readonly prefix: string }\nawait page.evaluate((options: Options) => options.prefix, { prefix: "a" });',
     'type Selector = string;\nawait page.evaluate((selector) => document.querySelector(selector as Selector), "a");',
     {
+      code: 'const PREFIX = "a";\nconst wait = (page, ready = "x") => page.waitForFunction(ready, PREFIX);',
+      name: 'a parameter with a default is a runtime value, not the function enclosing it',
+    },
+    {
+      code: 'const PREFIX = "a";\nfunction wait(page, { ready }) { return page.waitForFunction(ready, PREFIX); }',
+      name: 'a destructured parameter is a runtime value, not the function enclosing it',
+    },
+    {
       code: 'const read = () => document.title;',
       options: [everyOptions],
     },

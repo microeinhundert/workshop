@@ -18,9 +18,15 @@ type PageFunction = ESTree.ArrowFunctionExpression | ESTree.Function;
 
 /**
  * The function a variable is declared as: a function declaration, or a `const` initialized with a function expression.
+ * A parameter is a runtime value, though its definition's node is the function it belongs to, which is not the function
+ * the argument stands for.
  */
 const boundFunction = ({ defs }: Variable): Option.Option<PageFunction> => {
-  return Option.flatMap(Array.head(defs), ({ node }) => {
+  const definition = Option.filter(Array.head(defs), ({ type }) => {
+    return type !== 'Parameter';
+  });
+
+  return Option.flatMap(definition, ({ node }) => {
     return Match.value(node).pipe(
       Match.discriminator('type')('VariableDeclarator', ({ init }) => {
         return Option.filter(Option.fromNullishOr(init), isRuntimeFunction);
