@@ -12,6 +12,7 @@ const SCRIPTS = {
   'clean.py': "print('hello')\n",
   'edit.mjs': "import { writeFileSync } from 'node:fs';\nwriteFileSync('harness.config.json', '{}');\n",
   'edit.py': "open('.claude/settings.json', 'w').write('{}')\n",
+  'edit.rb': "File.write('.claude/settings.json', '{}')\n",
 };
 
 layer(SESSION_STATE_LAYER)('self-protection over a script an interpreter runs', (it) => {
@@ -43,6 +44,29 @@ layer(SESSION_STATE_LAYER)('self-protection over a script an interpreter runs', 
       ],
       family: 'a heredoc or a pipe into an interpreter whose code names a protected file',
     },
+    {
+      commands: [
+        'python3 -E edit.py',
+        'python3 -B -u edit.py',
+        'python3 -X utf8 edit.py',
+        'python3 -W error edit.py',
+        'node -r dotenv/config edit.mjs',
+        'node --require dotenv/config edit.mjs',
+        'node --import tsx edit.mjs',
+        'node --loader tsx edit.mjs',
+        'ruby -r json edit.rb',
+        'ruby -I lib edit.rb',
+      ],
+      family: 'a script behind options that take no code, or take a value that is not the script',
+    },
+    {
+      commands: [`printf "open('.claude/settings.json', 'w')" > x.py && python3 x.py`, "cat > x.py <<'EOF'\nopen('.claude/settings.json', 'w')\nEOF\npython3 x.py"],
+      family: 'a script the same command writes, which cannot be read yet',
+    },
+    {
+      commands: [`python3 <<< "open('.claude/settings.json', 'w')"`, `printf "open('.claude/settings.json')" | python3 -`, `node -e "require('fs').readFileSync('.claude/settings.json')"`],
+      family: 'code that reaches an interpreter as text or inline code, even when it only reads',
+    },
   ])('refuses $family', ({ commands }) => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG, SCRIPTS);
@@ -55,7 +79,25 @@ layer(SESSION_STATE_LAYER)('self-protection over a script an interpreter runs', 
 
   it.effect.each([
     {
-      commands: ['python3 clean.py', 'node clean.mjs', 'python3 missing.py', `python3 -c "print('hello')"`, `node -e "console.log(1)"`, "python3 - <<'EOF'\nprint('hello')\nEOF", 'python3 --version', 'node'],
+      commands: [
+        'python3 clean.py',
+        'node clean.mjs',
+        'python3 missing.py',
+        `python3 -c "print('hello')"`,
+        `node -e "console.log(1)"`,
+        "python3 - <<'EOF'\nprint('hello')\nEOF",
+        'python3 --version',
+        'node',
+        'python3 -E clean.py',
+        'node -r dotenv/config clean.mjs',
+        'python3 -X utf8 clean.py',
+        'node --import tsx clean.mjs',
+        'python3 -m http.server',
+        'python3 -m clean',
+        'cat .claude/settings.json | node',
+        'cat .claude/settings.json | python3 -',
+        'grep hooks .claude/settings.json | python3',
+      ],
       family: 'a script, inline code or input that names no protected file, or a script that cannot be read',
     },
   ])('lets through $family', ({ commands }) => {
