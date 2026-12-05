@@ -1,5 +1,7 @@
 import { join } from 'node:path';
 
+import { assert, describe, it } from '@effect/vitest';
+
 import { packageLayout } from '#src/app/lint/package-layout.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
@@ -256,4 +258,10 @@ ruleTester.run('house/package-layout', packageLayout, {
       filename: '/no-such-folder/helpers/format.ts',
     },
   ],
+});
+
+describe('house/package-layout unmirrored message', () => {
+  it('names tests/files/ as the place for a test of files, configuration or another subject that is no module', () => {
+    assert.include(packageLayout.meta?.messages?.unmirrored, 'test of files, configuration or any other subject that is no module (a stylesheet, a manifest, a document) goes in `tests/files/`');
+  });
 });
