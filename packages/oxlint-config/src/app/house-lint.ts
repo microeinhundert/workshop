@@ -60,6 +60,9 @@ export const HOUSE_LINT: OxlintConfig = {
     // Data-first/data-last overloads (`Function.dual`) are for pipeable library modules; application operations are called directly.
     'effecttsgo/missing-pipeable-signature': 'off',
     // Contradicts the convention that every arrow function has a block body with an explicit return.
+    // From the `antipattern` preset, which the strict preset leaves out: a layer is provided at an entry point, and below it
+    // code builds the layer with `Layer.build` (the playbook's "Composition root").
+    'effecttsgo/strict-effect-provide': 'error',
     'effecttsgo/unnecessary-arrow-block': 'off',
     'effecttsgo/unstable-api-usage': 'off',
     'eslint/arrow-body-style': ['error', 'always'],
