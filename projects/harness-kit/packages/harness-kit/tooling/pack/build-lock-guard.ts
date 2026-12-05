@@ -1,6 +1,7 @@
 import { Clock, Duration, Effect, Equal, FileSystem, Option, Path, Schedule, String } from 'effect';
 
 import { GUARD_FOLDER, hostId, isProcessLive, isTaken, newToken, type Owner, readOwner, writeOwner } from './build-lock-owner.ts';
+import { underSocketMutex } from './build-lock-socket.ts';
 
 /**
  * How old the take-over guard may be before it is taken to be left by a killed run where its owner record cannot say so
@@ -198,9 +199,11 @@ const settleMoved = Effect.fn('settleMoved')(function* (guard: string, aside: st
 
 /**
  * Removes the guard, but only while it names the expected token (none: a guard with no record that can be read): the
- * token is read, the guard moves aside and the token is read again in the moved folder ({@link settleMoved}). What stays is
- * the gap between the look and the move, and between the two renames: the residual assumption of
- * `tooling/models/BuildLock.tla`.
+ * token is read, the guard moves aside and the token is read again in the moved folder ({@link settleMoved}). A break
+ * runs under the socket mutex ({@link takeGuard}), so no run takes the guard between these steps. Where the system has
+ * no such mutex, what stays is the gap between the look and the move, and between the two renames: the residual
+ * assumption of `tooling/models/BuildLock.tla`. A holder's own `dropGuard` is outside the mutex: its guard is not broken
+ * while it lives.
  */
 const removeGuardNaming = Effect.fn('removeGuardNaming')(function* (root: string, guard: string, expected: Option.Option<string>) {
   const looked = yield* readOwner(guard);
@@ -237,10 +240,9 @@ const breakGuard = Effect.fn('breakGuard')(function* (root: string, guard: strin
 });
 
 /**
- * Takes the guard (`dist.lock.takeover`, a folder created atomically with its owner record): true where it did, false
- * where another run holds it. A guard whose holder is gone is broken (the next try takes it).
+ * One try at the guard, without the socket mutex (`takeGuard`).
  */
-const takeGuard = Effect.fn('takeGuard')(function* (root: string, holder: Holder, token: string) {
+const takeGuardUnlocked = Effect.fn('takeGuardUnlocked')(function* (root: string, holder: Holder, token: string) {
   const path = yield* Path.Path;
   const guard = path.join(root, GUARD_FOLDER);
 
@@ -261,6 +263,17 @@ const takeGuard = Effect.fn('takeGuard')(function* (root: string, holder: Holder
     }),
   );
 });
+
+/**
+ * Takes the guard (`dist.lock.takeover`, a folder created atomically with its owner record): true where it did, false
+ * where another run holds it. A guard whose holder is gone is broken (the next try takes it). A try, a break included, runs
+ * under the socket mutex (`underSocketMutex`), which the system releases when a run is killed: no run takes the path of the
+ * guard while another is between its second look and its move, and a mutex another run holds is a guard that is not free
+ * for now.
+ */
+const takeGuard = (root: string, holder: Holder, token: string) => {
+  return underSocketMutex(root, takeGuardUnlocked(root, holder, token));
+};
 
 /**
  * Lets go of the guard, if it still names the token: a guard that was broken under a stalled run, and is another run's
