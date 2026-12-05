@@ -10,7 +10,9 @@ layer(NodeServices.layer)('The harness-kit release workflow’s versions and pub
       const release = yield* workflowText('harness-kit-release.yml');
       const plan = job(release, 'plan');
 
-      assert.include(plan, "find .changeset -name '*.md' ! -name README.md");
+      assert.include(plan, 'changeset status --output');
+      assert.include(plan, 'tooling/release/pending-release.ts');
+      assert.notInclude(plan, "find .changeset -name '*.md'");
       assert.include(plan, 'git rev-parse --quiet --verify "refs/tags/$tag"');
       assert.include(plan, "require('./projects/harness-kit/packages/harness-kit/package.json').version");
     });
