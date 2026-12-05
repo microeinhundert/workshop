@@ -44,13 +44,28 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # The manifest's `version` is the one source of the version, and its tag says whether it was released.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: package-lock.json
+      # The Changesets CLI, without the root `prepare` script's build of the kit.
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      # The manifest's `version` is the one source of the version, and its tag says whether it was released. A changeset
+      # is pending when Changesets' own release plan holds a release: one that names only a workspace Changesets never
+      # versions (no `version`, or private) is never consumed, so its file must not keep the plan pending (#1261). Only a
+      # push applies changesets; a manual run is a dry run, and `changeset status` fails on a branch that changed
+      # packages without one.
       - name: Plan the release
         id: plan
         run: |
           tag="harness-kit@$(node -p "require('./projects/harness-kit/packages/harness-kit/package.json').version")"
           pending=false
-          [[ -n "$(find .changeset -name '*.md' ! -name README.md -print -quit)" ]] && pending=true
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            npx changeset status --output "$RUNNER_TEMP/release-plan.json"
+            pending="$(RELEASE_PLAN="$RUNNER_TEMP/release-plan.json" node projects/harness-kit/packages/harness-kit/tooling/release/pending-release.ts)"
+          fi
           release=false
           if [[ "$pending" == false ]] && ! git rev-parse --quiet --verify "refs/tags/$tag" > /dev/null; then
             release=true
