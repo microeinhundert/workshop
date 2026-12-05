@@ -46,6 +46,16 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
+    // The case folding of the code an interpreter runs reads megabytes of text with one native replacement, whose callback
+    // the string functions of `effect` do not take, and `HostPlatform` is the one place the kit reads Node's `process`
+    // for the platform it runs on.
+    files: ['src/shared/model/case-folding.ts'],
+    rules: {
+      'effecttsgo/prefer-effect-string': 'off',
+      'eslint/no-restricted-properties': 'off',
+    },
+  },
+  {
     // The kit's own rule applies to its source, where a copy of the editing tools would go unnoticed by a Policy.
     files: ['src/**'],
     rules: {
@@ -122,7 +132,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // time, that no function of `Array` can match in cost (measured: the immutable form read 0.35 µs per character and
     // glob element, 4 MiB took seconds). Only this file holds the buffers, and its steps stay short so that the fiber that
     // runs them gives way between steps (`code-matcher.ts`).
-    files: ['src/features/paths/model/code-scan.ts'],
+    files: ['src/features/paths/model/code-scan.ts', 'src/features/paths/model/code-automaton.ts'],
     rules: {
       ...PERFORMANCE_KERNEL_RULES,
       'eslint/no-restricted-properties': 'off',

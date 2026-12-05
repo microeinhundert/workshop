@@ -1,4 +1,4 @@
-import { Array, Duration, Effect, Match, PlatformError, Predicate } from 'effect';
+import { Array, Duration, Effect, Match, MutableHashSet, PlatformError, Predicate } from 'effect';
 
 import { causeProblem } from '#src/features/hook/model/cause-problem.ts';
 import type { HookEvent, HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
@@ -109,19 +109,51 @@ const unread = (policy: Pick<Policy, 'failMode' | 'id'>, event: HookEvent, probl
 };
 
 /**
- * Runs one Policy on the call under its timeout; a failure, a defect or a timeout gives the Decision of its fail mode.
- * An interruption is not a Policy's failure: it stops the whole hook call, which then fails closed.
+ * The Policies of a hook call that are running: a Policy that holds the event loop makes the timers of every other
+ * Policy fire late, so the one whose timer fires first is not always the one that was slow.
  */
-const decide = <Requirements>(policy: Policy<Requirements>, input: HookInput) => {
+type Running = MutableHashSet.MutableHashSet<PolicyId>;
+
+/**
+ * What a timeout says about the Policies running when it fired: nothing when the timed-out Policy ran alone, else their
+ * names, since any of them may be the one that held the event loop.
+ */
+const stillRunning = (running: Running, policy: Pick<Policy, 'id'>) => {
+  const names = Array.fromIterable(running);
+
+  if (
+    Array.every(names, (name) => {
+      return name === policy.id;
+    })
+  ) {
+    return '';
+  }
+
+  return `; these Policies were running then, and one that holds the event loop makes the others time out: ${Array.join(names, ', ')}`;
+};
+
+/**
+ * Runs one Policy on the call under its timeout; a failure, a defect or a timeout gives the Decision of its fail mode.
+ * An interruption is not a Policy's failure: it stops the whole hook call, which then fails closed. A timeout names the
+ * Policies running with it (`running`).
+ */
+const decide = <Requirements>(policy: Policy<Requirements>, input: HookInput, running: Running) => {
   return Effect.suspend(() => {
+    MutableHashSet.add(running, policy.id);
+
     return policy.run(input);
   }).pipe(
     Effect.timeoutOrElse({
       duration: policy.timeout,
       orElse: () => {
-        return undecided(policy, `it did not decide within ${Duration.format(policy.timeout)}`, true);
+        return undecided(policy, `it did not decide within ${Duration.format(policy.timeout)}${stillRunning(running, policy)}`, true);
       },
     }),
+    Effect.ensuring(
+      Effect.sync(() => {
+        MutableHashSet.remove(running, policy.id);
+      }),
+    ),
     Effect.catch((error) => {
       return undecided(policy, causeProblem(error), failurePasses(error));
     }),
@@ -201,12 +233,14 @@ const logOutcome = (policy: PolicyId, decision: Decision, duration: Duration.Dur
  * and how long it took, in the order the Policies are given. Nothing runs after the Verdict.
  */
 export const decideEach = Effect.fn('decideEach')(function* <Requirements>(policies: readonly Policy<Requirements>[], input: HookInput) {
+  const running: Running = MutableHashSet.empty();
+
   return yield* Effect.forEach(
     Array.filter(policies, (policy) => {
       return appliesTo(policy, input);
     }),
     (policy) => {
-      return Effect.flatMap(Effect.timed(decide(policy, input)), ([duration, decision]) => {
+      return Effect.flatMap(Effect.timed(decide(policy, input, running)), ([duration, decision]) => {
         const outcome: PolicyOutcome = {
           decision,
           duration,
