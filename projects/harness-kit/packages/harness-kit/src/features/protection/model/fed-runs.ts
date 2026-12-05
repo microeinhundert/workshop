@@ -4,11 +4,11 @@ import { Array, Option } from 'effect';
 import { fedRun, type InterpreterRun, interpreterRun } from '#src/features/protection/model/interpreter-runs.ts';
 
 /**
- * The programs that supply the code or the arguments of the command they run from their own input: `xargs` appends what
- * it reads to the command's arguments (`xargs -0 python3 -c`), and a `coproc` hands the shell's writes to the descriptor
- * `${COPROC[1]}` to the command as its input.
+ * The programs that supply the code or the arguments of the command they run from their own input: `xargs` and
+ * `parallel` append what they read to the command's arguments (`xargs -0 python3 -c`), and a `coproc` hands the shell's
+ * writes to the descriptor `${COPROC[1]}` to the command as its input.
  */
-const SUPPLYING_PROGRAMS = ['xargs', 'coproc'];
+const SUPPLYING_PROGRAMS = ['xargs', 'coproc', 'parallel'];
 
 /**
  * Whether a command behind the given wrappers is supplied its code by one of them (`SUPPLYING_PROGRAMS`).

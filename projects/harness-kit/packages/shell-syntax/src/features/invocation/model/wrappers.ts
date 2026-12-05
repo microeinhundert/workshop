@@ -1,5 +1,6 @@
 import { Array, Function, Match, Option, pipe } from 'effect';
 
+import { takeCallString } from '#src/features/invocation/model/call-strings.ts';
 import { takePrefix } from '#src/features/invocation/model/prefix-wrappers.ts';
 import { takeWrapper, type Unwrapped, unwrappedNothing } from '#src/features/invocation/model/unwrapped.ts';
 import { programName } from '#src/features/invocation/model/word-value.ts';
@@ -88,6 +89,12 @@ const unwrapEval = (unwrapped: Unwrapped): Unwrapped => {
 const unwrapLast = (unwrapped: Unwrapped, program: string) => {
   if (Array.contains(SHELLS, program)) {
     return unwrapShell(unwrapped);
+  }
+
+  const called = takeCallString(unwrapped);
+
+  if (Option.isSome(called)) {
+    return called.value;
   }
 
   return Match.value(program).pipe(

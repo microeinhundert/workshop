@@ -1,5 +1,5 @@
 import { type Command, type CommandLineWalk, commandWords, type Location, type Script, wordScripts, wordText } from '@microeinhundert/harness-kit-shell-syntax';
-import { Array, Predicate } from 'effect';
+import { Array, Function, Predicate } from 'effect';
 
 import { lineCommands } from '#src/features/protection/model/feeding-places.ts';
 import { isInputFile } from '#src/features/protection/model/interpreter-runs.ts';
@@ -141,7 +141,7 @@ const preciseInput = (readers: readonly Reader[], walk: CommandLineWalk, locatio
  */
 const preciseReaderInputs = (redirected: readonly InterpreterInput[], walked: readonly InterpreterInput[], all: InterpreterInput) => {
   if (walked.length !== redirected.length) {
-    return Array.replicate(all, walked.length);
+    return Array.map(walked, Function.constant(all));
   }
 
   return Array.zipWith(redirected, walked, (redirection, fed) => {
@@ -232,7 +232,12 @@ export const interpreterInputs = (script: Script, walk: CommandLineWalk, locatio
 
     return {
       all: askedOnlyForReaders(walked, all),
-      readers: Array.replicate(all, walked),
+      readers: Array.map(
+        Array.flatMap(walk.invocations, (invocation) => {
+          return readerInputs(invocation, location);
+        }),
+        Function.constant(all),
+      ),
     };
   }
 

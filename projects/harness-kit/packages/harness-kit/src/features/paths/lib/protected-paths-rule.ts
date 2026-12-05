@@ -6,6 +6,7 @@ import type { ProtectedPathsOptions } from '#src/features/paths/lib/protected-pa
 import { rootRelative, toolCallRule } from '#src/features/paths/lib/tool-call-rule.ts';
 import { codeMatch, type CodeMatch, codeMentions } from '#src/features/paths/model/code-mentions.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
+import { withDirectoryInputs } from '#src/features/protection/lib/input-directories.ts';
 import { interpreterNaming, type NamedCode } from '#src/features/protection/lib/interpreter-code.ts';
 import { callWrites, HIDDEN_CODE_FIX, hiddenCodeReason, type ToolCall, unresolvedQuestion, WRITE_MARKER } from '#src/features/protection/lib/tool-call-writes.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
@@ -341,7 +342,8 @@ const protectedPathsDecision = (options: ProtectedPathsOptions) => {
 
     const pattern = yield* patternReach(matching, found.patterns);
 
-    const question = unresolvedQuestion(found, pattern, `the paths this configuration protects (${Array.join(options.paths, ', ')})`);
+    const asked = yield* withDirectoryInputs(found);
+    const question = unresolvedQuestion(asked, pattern, `the paths this configuration protects (${Array.join(options.paths, ', ')})`);
 
     return Option.getOrElse<Decision, Decision>(question, () => {
       return DecisionSchema.cases.Allow.make({});

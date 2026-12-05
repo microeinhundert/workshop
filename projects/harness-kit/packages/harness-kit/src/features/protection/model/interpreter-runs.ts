@@ -2,8 +2,9 @@ import { programName } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Boolean, Function, Match, Option, pipe, Predicate, String } from 'effect';
 
 import { optionsOf, type OptionTable } from '#src/features/protection/model/interpreter-options.ts';
+import { launchedProgram } from '#src/features/protection/model/launched-program.ts';
 import { resolvePath } from '#src/features/protection/model/write-resolution.ts';
-import { launchedCommand } from '#src/shared/model/package-launchers.ts';
+import { launchedAs } from '#src/shared/model/package-launchers.ts';
 
 /**
  * The language interpreters whose script or inline code `self-protection` reads for the files it names: Python, Node,
@@ -334,17 +335,10 @@ const readsOwnInput = (read: ReadArguments) => {
 };
 
 /**
- * What the given command of a line runs, if it is a language interpreter: its code as the line holds it, from the
- * folder it runs in.
+ * What the given interpreter program (by its name) runs with the given arguments, from the folder it runs in; none for a
+ * program that is no language interpreter.
  */
-export const interpreterRun = (program: string, args: readonly string[], folder: string): Option.Option<InterpreterRun> => {
-  const name = programName(program);
-  const launched = launchedCommand([name, ...args]);
-
-  if (Option.isSome(launched)) {
-    return interpreterRun(Array.headNonEmpty(launched.value), Array.drop(launched.value, 1), folder);
-  }
-
+const interpreterOf = (name: string, args: readonly string[], folder: string): Option.Option<InterpreterRun> => {
   if (!INTERPRETER_PROGRAM.test(name)) {
     return Option.none();
   }
@@ -369,4 +363,34 @@ export const interpreterRun = (program: string, args: readonly string[], folder:
         }),
     stdin: !Boolean.some([code, read.module]) && readsOwnInput(read),
   });
+};
+
+/**
+ * What the given command of a line runs, if it is a language interpreter: its code as the line holds it, from the
+ * folder it runs in. Behind a package launcher, the command it runs (`uv run edit.py` runs a file ending in `.py` as
+ * Python), from the folder its `--directory` or `--project` option names; when an option the launcher table does not know
+ * comes first, the first of the commands it may run that is an interpreter.
+ */
+export const interpreterRun = (program: string, args: readonly string[], folder: string): Option.Option<InterpreterRun> => {
+  const name = programName(program);
+  const launched = launchedAs([name, ...args]);
+
+  if (Option.isSome(launched)) {
+    const from = Option.match(launched.value.folder, {
+      onNone: Function.constant(folder),
+      onSome: (moved) => {
+        return resolvePath(folder, moved);
+      },
+    });
+
+    return Option.firstSomeOf(
+      Array.map([launched.value.command, ...launched.value.guesses], (words) => {
+        const [launcherProgram, launcherArgs] = launchedProgram(words);
+
+        return interpreterRun(launcherProgram, launcherArgs, from);
+      }),
+    );
+  }
+
+  return interpreterOf(name, args, folder);
 };

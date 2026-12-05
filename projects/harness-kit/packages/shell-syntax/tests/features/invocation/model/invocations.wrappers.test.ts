@@ -94,6 +94,14 @@ describe('invocations: the wrappers a command hides behind', () => {
       source: 'coproc node',
     },
     {
+      expected: ["python3 '{}' ::: a.py <- command: parallel -j 2"],
+      source: 'parallel -j 2 python3 {} ::: a.py',
+    },
+    {
+      expected: ['python3 x.py <- script: npx -y -c python3 x.py'],
+      source: "npx -y -c 'python3 x.py'",
+    },
+    {
       expected: ['git push <- command: sudo <- command: env A=1 <- command: nohup'],
       source: 'sudo env A=1 nohup git push',
     },

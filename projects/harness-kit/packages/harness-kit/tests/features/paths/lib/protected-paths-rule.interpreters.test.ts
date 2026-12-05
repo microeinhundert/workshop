@@ -30,6 +30,7 @@ const SCRIPTS = {
   'edit.py': "open('config/master.key', 'w').write('k')\n",
   'env.py': "open('.env.local', 'a').write('X=1')\n",
   'tools/edit.py': "open('../config/master.key', 'w').write('k')\n",
+  'tools/only.py': "open('../config/master.key', 'w').write('k')\n",
 };
 
 layer(SESSION_STATE_LAYER)('protected-paths over a script an interpreter runs', (it) => {
@@ -71,6 +72,10 @@ layer(SESSION_STATE_LAYER)('protected-paths over a script an interpreter runs', 
         `python3 <<< "print(1)"; node <<< "require('fs').writeFileSync('secrets/t', 'x')"`,
       ],
       family: 'an interpreter behind a prefix program or supplied by xargs, or one of several runs on a line',
+    },
+    {
+      commands: ['uv run edit.py', 'pipx run edit.py', 'uv run --directory tools python3 only.py', "npx -c 'python3 edit.py'", 'find . -exec python3 edit.py {} +', 'strace -o secrets/trace true', 'time --output=config/master.key ls'],
+      family: 'a script a launcher runs as Python, a script in the folder a launcher moves to, a script of npx -c or find -exec, or a file strace or time writes',
     },
     {
       commands: [`printf "open('config/master.key', 'w')" > x.py && python3 x.py`, "cat > x.py <<'EOF'\nopen('secrets/t', 'w')\nEOF\npython3 x.py"],

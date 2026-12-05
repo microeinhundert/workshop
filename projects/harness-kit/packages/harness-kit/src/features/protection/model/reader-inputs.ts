@@ -1,26 +1,14 @@
-import { type CommandLineWalk, type Invocation, type Location, programName, type Span } from '@microeinhundert/harness-kit-shell-syntax';
-import { Array, Function, Option, pipe, Predicate, Result } from 'effect';
+import type { CommandLineWalk, Invocation, Location, Span } from '@microeinhundert/harness-kit-shell-syntax';
+import { Array, Function, Option, pipe, Result, String } from 'effect';
 import type { ChildProcess } from 'effect/process';
 
 import { expanded } from '#src/features/protection/model/expanded-text.ts';
 import { isSupplied } from '#src/features/protection/model/fed-runs.ts';
 import { fedRun, interpreterRun } from '#src/features/protection/model/interpreter-runs.ts';
+import { transformedStages } from '#src/features/protection/model/pass-through.ts';
 import { echoedText, type InterpreterInput, operandFiles, stringArguments, unresolvedFile, unresolvedOperands } from '#src/features/protection/model/piped-input.ts';
-import { resolvePath, type Unresolved } from '#src/features/protection/model/write-resolution.ts';
+import { resolvePath } from '#src/features/protection/model/write-resolution.ts';
 import { standardCommands } from '#src/shared/model/command-words.ts';
-
-/**
- * The programs whose output is the text they were given, or lines or files of it, unchanged: the guards read what they are
- * fed (`echo`, `printf`) or name (`cat`, `head x.py`) as what the interpreter after them runs. Any other stage before an
- * interpreter that reads its code from its input may turn that text into other code (`base64 -d`, `tr`, `rev`, `sed`), which
- * no guard can read.
- */
-const PASS_THROUGH = ['cat', 'echo', 'printf', 'head', 'tail', 'tac', 'tee', 'sort', 'uniq', 'grep', 'egrep', 'fgrep', 'rg'];
-
-/**
- * Why a stage before an interpreter that reads its code from its input is asked about.
- */
-const TRANSFORMS_TEXT = 'a stage before an interpreter that reads its code from its input, which may turn the text it is given into other code, so harness-kit cannot read what the interpreter would run';
 
 /**
  * The inputs put together.
@@ -41,25 +29,6 @@ export const mergedInput = (inputs: readonly InterpreterInput[]): InterpreterInp
       }),
     ),
   };
-};
-
-/**
- * The stages that are no pass-through, as something the guards ask about: they may turn the text they are given into
- * other code.
- */
-export const transformedStages = (stages: readonly ChildProcess.StandardCommand[]): readonly Unresolved[] => {
-  return Array.filterMap(stages, ({ command: program }) => {
-    const name = programName(program);
-
-    if (Array.contains(PASS_THROUGH, name)) {
-      return Result.failVoid;
-    }
-
-    return Result.succeed({
-      text: name,
-      why: TRANSFORMS_TEXT,
-    });
-  });
 };
 
 /**
@@ -145,20 +114,23 @@ const SEPARATE_ARG_FILE = /^(?:--arg-file|-\w*a)$/u;
  */
 const argumentFiles = (argv: readonly string[]) => {
   return Array.filterMap(argv, (word, index) => {
-    const attached = ATTACHED_ARG_FILE.exec(word)?.[1];
+    const attached = pipe(
+      word,
+      String.match(ATTACHED_ARG_FILE),
+      Option.flatMap((match) => {
+        return Array.get(match, 1);
+      }),
+    );
 
-    if (Predicate.isNotUndefined(attached)) {
-      return Result.succeed(attached);
+    if (Option.isSome(attached)) {
+      return Result.succeed(attached.value);
     }
 
     if (!SEPARATE_ARG_FILE.test(word)) {
       return Result.failVoid;
     }
 
-    return Option.match(Array.get(argv, index + 1), {
-      onNone: Function.constant(Result.failVoid),
-      onSome: Result.succeed,
-    });
+    return Result.fromOption(Array.get(argv, index + 1), Function.constVoid);
   });
 };
 

@@ -4,6 +4,7 @@ import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import { ConfigChain } from '#src/features/config/model/config-chain.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
+import { withDirectoryInputs } from '#src/features/protection/lib/input-directories.ts';
 import { type InterpreterMention, interpreterMention } from '#src/features/protection/lib/interpreter-code.ts';
 import { describeArea, type SelfProtectionOptions } from '#src/features/protection/lib/self-protection-constructor.ts';
 import { callWrites, HIDDEN_CODE_FIX, hiddenCodeReason, projectFolder, type ToolCall, unresolvedQuestion, WRITE_MARKER } from '#src/features/protection/lib/tool-call-writes.ts';
@@ -260,7 +261,9 @@ const decideCall = Effect.fnUntraced(function* (call: ToolCall, guarded: readonl
     return interpreterRefusal(interpreted.value);
   }
 
-  return Option.getOrElse(protectionQuestion(places, guarded, found), () => {
+  const asked = yield* withDirectoryInputs(found);
+
+  return Option.getOrElse(protectionQuestion(places, guarded, asked), () => {
     return DecisionSchema.cases.Allow.make({});
   });
 });

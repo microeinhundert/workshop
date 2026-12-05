@@ -1,0 +1,103 @@
+import { type AnyRedirection, type Command, programName, redirectionWords, type Span, wordScripts, wordText } from '@microeinhundert/harness-kit-shell-syntax';
+import { Array, Option, pipe, Predicate, Result, String } from 'effect';
+
+/**
+ * The programs whose arguments are the text they print, which a pipe feeds the next command.
+ */
+const TEXT_PROGRAMS = ['echo', 'printf'];
+
+/**
+ * Whether a redirection hands its command text or a file as input: a heredoc, a here-string, `<` or `<>`.
+ */
+const readsInput = (redirection: AnyRedirection) => {
+  if (!Predicate.isTagged(redirection, 'Redirection')) {
+    return true;
+  }
+
+  return Array.contains(['<', '<>'], redirection.operator);
+};
+
+/**
+ * The words of a command that carry text or a file name into an interpreter that reads its code from its input: those of
+ * its input redirections (a process substitution after `<`, a here-string, an unquoted heredoc body) and, for `echo` and
+ * `printf`, its arguments.
+ */
+const inputWords = (command: Command) => {
+  if (Predicate.isTagged(command, 'FunctionDefinition')) {
+    return [];
+  }
+
+  const redirected = Array.flatMap(Array.filter(command.redirections, readsInput), redirectionWords);
+
+  if (!Predicate.isTagged(command, 'SimpleCommand')) {
+    return redirected;
+  }
+
+  const printed = pipe(
+    Array.head(command.words),
+    Option.exists((first) => {
+      return Array.contains(TEXT_PROGRAMS, programName(wordText(first)));
+    }),
+  );
+
+  return [...redirected, ...(printed ? Array.drop(command.words, 1) : [])];
+};
+
+/**
+ * A read of a variable in a text: `$NAME`, `${NAME}`, `${NAME:-x}`.
+ */
+const VARIABLE_READ = /\$\{?([A-Za-z_]\w*)/gu;
+
+/**
+ * The names of the variables a text reads.
+ */
+const variablesRead = (text: string) => {
+  return pipe(
+    text,
+    String.matchAll(VARIABLE_READ),
+    Array.fromIterable,
+    Array.map(([, name]) => {
+      return name;
+    }),
+  );
+};
+
+/**
+ * The assigned values of the commands of a line whose variable the given text reads (`X=$(base64 -d p)` for `echo "$X"`).
+ */
+const readAssignments = (commands: readonly Command[], text: string) => {
+  const names = variablesRead(text);
+
+  return Array.flatMap(commands, (command) => {
+    if (!Predicate.isTagged(command, 'SimpleCommand')) {
+      return [];
+    }
+
+    return Array.filterMap(command.assignments, ({ name, value }) => {
+      if (!Array.contains(names, name)) {
+        return Result.failVoid;
+      }
+
+      return Result.succeed(value);
+    });
+  });
+};
+
+/**
+ * The spans of the substitutions (`$(…)`, a backtick, `<(…)`) of a line whose output may become the input of an
+ * interpreter that reads its code from its input: those in the words that carry text into one (`inputWords`), and those
+ * assigned to a variable such a word reads. A substitution that only gives an argument (`x=$(git rev-parse HEAD);
+ * python3 - "$x"`) is none of them.
+ */
+export const feedingSubstitutions = (commands: readonly Command[]): readonly Span[] => {
+  const words = Array.flatMap(commands, inputWords);
+  const text = Array.join(Array.map(words, wordText), '\n');
+
+  return pipe(
+    [...words, ...readAssignments(commands, text)],
+    Array.flatMap(wordScripts),
+    Array.map(({ span }) => {
+      return span;
+    }),
+  );
+};
