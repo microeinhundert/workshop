@@ -5,4 +5,4 @@
  * (`chunk-boundary.ts`).
  */
 export const SHELL_SYNTAX_CHUNK =
-  /packages[\\/]shell-syntax[\\/]|[\\/]src[\\/]shared[\\/]model[\\/](?:command-words|git-invocation|package-launchers|redirection-writes)\.ts$|[\\/](?:argv-writes|copy-targets|evaluated-text|expanded-text|hidden-code|input-files|line-variables|operand-words|shell-writes)\.ts$/u;
+  /packages[\\/]shell-syntax[\\/]|[\\/]src[\\/]shared[\\/]model[\\/](?:command-words|git-invocation|package-launchers|redirection-writes)\.ts$|[\\/](?:argv-writes|copy-targets|evaluated-text|expanded-text|hidden-code|input-files|line-variables|operand-words|piped-input|shell-writes)\.ts$/u;

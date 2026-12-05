@@ -1,21 +1,17 @@
-import { Array, Effect, Function, Option, Order, pipe, Predicate, String } from 'effect';
+import { Array, Effect, Function, Option, pipe, Predicate, String } from 'effect';
 
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import { type Decision, DecisionSchema, ownFixWhen } from '#src/features/hook/model/decision.ts';
 import type { ProtectedPathsOptions } from '#src/features/paths/lib/protected-paths-constructor.ts';
 import { rootRelative, toolCallRule } from '#src/features/paths/lib/tool-call-rule.ts';
+import { codeMatch, type CodeMatch, codeMentions } from '#src/features/paths/model/code-mentions.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { interpreterNaming, type NamedCode } from '#src/features/protection/lib/interpreter-code.ts';
 import { callWrites, HIDDEN_CODE_FIX, hiddenCodeReason, type ToolCall, unresolvedQuestion, WRITE_MARKER } from '#src/features/protection/lib/tool-call-writes.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
 import type { ShellWrites } from '#src/features/protection/model/shell-writes.ts';
 import type { Unresolved } from '#src/features/protection/model/write-resolution.ts';
-import { braceAlternatives, matchesAnyGlob, nameSegments, PathSegment, patternSegments, segmentsMeet } from '#src/shared/model/glob-match.ts';
-
-/**
- * A character that makes a glob segment match more than its own text.
- */
-const WILDCARD = /[*?{}]/u;
+import { braceAlternatives, matchesAnyGlob, nameSegments, PathSegment, patternSegments, segmentsMeet, WILDCARD } from '#src/shared/model/glob-match.ts';
 
 /**
  * The plain segments of the globs (`settings.json` of `.claude/settings.json`), which raw command text names a
@@ -209,50 +205,26 @@ const unresolvedRefusal = (options: ProtectedPathsOptions, found: ShellWrites) =
 };
 
 /**
- * A part of a glob that is no wildcard: the pieces between its wildcard characters, without the slashes around them.
+ * What the code names that makes an interpreter run refused: a path a glob matches, or, for a glob of more alternatives
+ * than a guard reads, any code.
  */
-const WILDCARD_RUN = /[*?{}[\]]+/u;
-
-/**
- * The text that names the paths one brace alternative of a glob matches in code (`codeMentions`).
- */
-const alternativeMentions = (alternative: string) => {
-  if (!WILDCARD.test(alternative)) {
-    return [alternative, pipe(alternative, String.split('/'), Array.lastNonEmpty)];
+const mentionText = ({ exact, glob, mention }: CodeMatch) => {
+  if (exact) {
+    return `names \`${mention}\`, a protected path`;
   }
 
-  return pipe(alternative, String.split(WILDCARD_RUN), Array.map(String.replace(/^\/+/u, '')), Array.sortBy(Order.flip(Order.mapInput(Order.Number, String.length))), Array.head, Option.toArray);
+  return `is code that may name a protected path, since the glob \`${glob}\` has more alternatives than harness-kit reads`;
 };
-
-/**
- * The text that names a protected path in code an interpreter runs: for each glob (its brace alternatives apart), the
- * path itself and its file name when it holds no wildcard (`config/master.key`, `master.key`), else its longest literal
- * piece, a folder with its slash (`.env` of `.env*`, `secrets/` of `secrets/**`). A glob of more alternatives than a guard reads gives none.
- */
-const codeMentions = (options: ProtectedPathsOptions) => {
-  const names = Array.flatMap(options.paths, (glob) => {
-    return Array.flatMap(Option.getOrElse(braceAlternatives(glob), Function.constant([])), alternativeMentions);
-  });
-
-  return Array.dedupe(Array.filter(names, String.isNonEmpty));
-};
-
-/**
- * The text of a protected path that code names.
- */
-interface Mention {
-  readonly mention: string;
-}
 
 /**
  * The refusal of an interpreter run on code that names a protected path, which harness-kit cannot read for what it
  * writes.
  */
-const interpreterRefusal = (options: ProtectedPathsOptions, { mention, program, where }: NamedCode<Mention>) => {
+const interpreterRefusal = (options: ProtectedPathsOptions, { program, where, ...named }: NamedCode<CodeMatch>) => {
   return DecisionSchema.cases.Deny.make({
     ...ownFixWhen(Predicate.isNotUndefined(options.hint)),
     fix: refusalFix(options),
-    reason: `${program} would run ${where}, which names \`${mention}\`, a protected path (${Array.join(options.paths, ', ')}) this configuration protects from shell writes; harness-kit cannot read what that code writes.`,
+    reason: `${program} would run ${where}, which ${mentionText(named)}; this configuration protects (${Array.join(options.paths, ', ')}) from shell writes, and harness-kit cannot read what that code writes.`,
   });
 };
 
@@ -261,19 +233,10 @@ const interpreterRefusal = (options: ProtectedPathsOptions, { mention, program, 
  * no code it runs names one.
  */
 const interpreterDecision = Effect.fnUntraced(function* (options: ProtectedPathsOptions, call: ToolCall, found: ShellWrites) {
-  const mentions = codeMentions(options);
+  const mentions = codeMentions(options.paths);
 
   const interpreted = yield* interpreterNaming(call, found, (code) => {
-    return Option.map(
-      Array.findFirst(mentions, (mention) => {
-        return pipe(code, String.includes(mention));
-      }),
-      (mention): Mention => {
-        return {
-          mention,
-        };
-      },
-    );
+    return codeMatch(mentions, code);
   });
 
   return Option.map(interpreted, (named) => {
