@@ -1,8 +1,9 @@
 import { Effect, FileSystem, Path, Schema } from 'effect';
 import { ChildProcess } from 'effect/process';
 
+import { synthesizedBrowsersPath } from '#src/features/browser/api/ffmpeg-build.ts';
 import { PlaywrightReportSchema, reportedRun } from '#src/features/browser/model/playwright-report.ts';
-import { REPORT_FILE, specEnvironment } from '#src/features/browser/model/spec-environment.ts';
+import { BROWSERS_PATH_VARIABLE, REPORT_FILE, specEnvironment } from '#src/features/browser/model/spec-environment.ts';
 import { specOutcome } from '#src/features/browser/model/spec-outcome.ts';
 import { runTool, TOOL_SHUTDOWN_GRACE, type ToolRun } from '#src/shared/api/tool-run.ts';
 import { packagePath } from '#src/shared/lib/package-paths.ts';
@@ -52,16 +53,20 @@ const readReport = Effect.fnUntraced(function* (run: ToolRun, output: string) {
 });
 
 /**
- * Runs one spec in a recorded browser against the dev server and returns its outcome. A failing spec is an outcome,
+ * Runs one spec in a recorded browser against the dev server and returns its outcome. It runs Playwright with the browsers folder `requireFfmpegBuild` synthesized. A failing spec is an outcome,
  * not a failure: Playwright's exit code is not read, only its report.
  */
 export const runSpec = Effect.fn('runSpec')(function* ({ args = [], output, siteOrigin, spec, variables = {} }: SpecRunOptions) {
   const config = yield* packagePath(PLAYWRIGHT_CONFIG);
   const cwd = yield* packagePath('.');
+  const browsers = yield* synthesizedBrowsersPath;
 
   const command = ChildProcess.make(PLAYWRIGHT, ['test', '--config', config, ...args, spec], {
     cwd,
-    env: specEnvironment(siteOrigin, output, variables),
+    env: specEnvironment(siteOrigin, output, {
+      ...variables,
+      [BROWSERS_PATH_VARIABLE]: browsers,
+    }),
     extendEnv: true,
     forceKillAfter: TOOL_SHUTDOWN_GRACE,
     stdin: 'ignore',

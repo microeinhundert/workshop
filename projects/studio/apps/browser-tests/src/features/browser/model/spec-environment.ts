@@ -34,6 +34,17 @@ export const PAGES_VARIABLE = 'BROWSER_TESTS_PAGES';
 export const REFERENCE_FOLDER_VARIABLE = 'BROWSER_TESTS_REFERENCE_FOLDER';
 
 /**
+ * Environment variable of Playwright that names the folder it finds its browsers and its ffmpeg build in.
+ */
+export const BROWSERS_PATH_VARIABLE = 'PLAYWRIGHT_BROWSERS_PATH';
+
+/**
+ * Environment variable that names the folder the synthesized browsers folder is built in, in place of the package's
+ * `results/browsers`.
+ */
+export const BROWSERS_FOLDER_VARIABLE = 'BROWSER_TESTS_BROWSERS_FOLDER';
+
+/**
  * Name of the JSON report inside the output folder.
  */
 export const REPORT_FILE = 'report.json';
