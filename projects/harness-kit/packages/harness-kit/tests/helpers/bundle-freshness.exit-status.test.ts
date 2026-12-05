@@ -6,6 +6,7 @@ import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/tempora
 import { Array, Duration, Effect, FileSystem, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
+import { NO_BUILD_VARIABLE } from '#tests/helpers/bundle-build.ts';
 import { bundledSources, OWN_SOURCES } from '#tooling/pack/source-hashes.ts';
 
 /**
@@ -41,6 +42,7 @@ const NO_THRESHOLDS = ['--coverage.thresholds.lines=0', '--coverage.thresholds.b
  */
 const NESTED_ENVIRONMENT = {
   FORCE_COLOR: undefined,
+  [NO_BUILD_VARIABLE]: 'true',
   NO_COLOR: '1',
   NODE_V8_COVERAGE: undefined,
   VITEST: undefined,
