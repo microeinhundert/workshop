@@ -17,6 +17,14 @@ export interface ScanProgress {
 }
 
 /**
+ * The part of the code a scan reads: from a place to a limit, where the match of a scan that stops there must end.
+ */
+export interface ScanBounds {
+  readonly from: number;
+  readonly limit: number;
+}
+
+/**
  * A scan of one code by one program, which a step at a time reads more of the code.
  */
 export interface CodeScan {
@@ -41,7 +49,7 @@ const PAIR_END = 0xdb_ff;
 /**
  * The first character that takes a pair.
  */
-const PAIR_FIRST_CHARACTER = 0x1_00_00;
+export const PAIR_FIRST_CHARACTER = 0x1_00_00;
 
 /**
  * The code unit of a dot.
@@ -72,7 +80,7 @@ const unitTable = (pattern: RegExp) => {
  * bracket or parenthesis or a `?`, since `process.env`, `os.environ`, `import.meta.env` and `obj?.env` hold `.env` as a
  * member of a name, not as a file.
  */
-const BEFORE_NAME = unitTable(/[\w$)\]?]/u);
+export const BEFORE_NAME = unitTable(/[\w$)\]?]/u);
 
 /**
  * A character that makes more of a name when it follows one: a word character or a hyphen (`.envrc` is no `.env`).
@@ -87,7 +95,7 @@ const WORD = unitTable(/\w/u);
 /**
  * Whether a table holds a code unit.
  */
-const holds = (table: Uint8Array, unit: number) => {
+export const holds = (table: Uint8Array, unit: number) => {
   return unit < ASCII && table[unit] === 1;
 };
 
@@ -96,7 +104,7 @@ const holds = (table: Uint8Array, unit: number) => {
  * `followFrom[state]` to `followFrom[state + 1]`), whether the pattern is whole after it and whether a name character
  * before it stops it, and, for each character of the code as it shows up, the states that read it (a row).
  */
-interface Compiled {
+export interface Compiled {
   readonly accepts: Uint8Array;
   readonly asciiRows: (Uint8Array | undefined)[];
   readonly followFrom: Int32Array;
@@ -167,7 +175,7 @@ const flags = (program: Program, flag: 'accepts' | 'notAfterName') => {
 /**
  * The compilation of a program.
  */
-const compile = (program: Program): Compiled => {
+export const compile = (program: Program): Compiled => {
   const found = COMPILED.get(program);
 
   if (Predicate.isNotUndefined(found)) {
@@ -210,7 +218,7 @@ const rowFor = ({ program }: Compiled, character: number) => {
 /**
  * The row of a character, kept for the next time the code shows it.
  */
-const rowOf = (compiled: Compiled, character: number) => {
+export const rowOf = (compiled: Compiled, character: number) => {
   if (character < ASCII) {
     const known = compiled.asciiRows[character];
 
@@ -238,7 +246,7 @@ const rowOf = (compiled: Compiled, character: number) => {
  * Whether the code after a match, from a code unit, continues the name it names: more name characters, or a member
  * (`.length`).
  */
-const continuesName = (code: string, from: number) => {
+export const continuesName = (code: string, from: number) => {
   const next = code.codePointAt(from) ?? 0;
 
   if (holds(MORE_NAME, next)) {
@@ -251,7 +259,7 @@ const continuesName = (code: string, from: number) => {
 /**
  * The character at a place of the code: a code point, so a pair of code units is one character.
  */
-const characterAt = (code: string, index: number) => {
+export const characterAt = (code: string, index: number) => {
   const unit = code.charCodeAt(index);
 
   if (unit >= PAIR_START && unit <= PAIR_END) {
@@ -343,7 +351,7 @@ const readCharacter = (compiled: Compiled, threads: Threads, row: Uint8Array, re
  * nothing is read between two occurrences of the character a pattern starts with while no search runs (`indexOf` jumps
  * over them).
  */
-export const startScan = (program: Program, code: string): CodeScan => {
+export const startScan = (program: Program, code: string, bounds: ScanBounds): CodeScan => {
   const compiled = compile(program);
 
   const threads: Threads = {
@@ -356,22 +364,22 @@ export const startScan = (program: Program, code: string): CodeScan => {
     turn: 1,
   };
 
-  let index = 0;
+  let index = bounds.from;
   let found = Option.none<string>();
 
   /**
    * Reads the next characters of the code, up to a step's worth, until the code is read or a match is found.
    */
   const step = (): ScanProgress => {
-    const stop = Math.min(code.length, index + SCAN_STEP);
+    const stop = Math.min(bounds.limit, index + SCAN_STEP);
 
     while (index < stop && Option.isNone(found)) {
       if (threads.active === 0 && String.isNonEmpty(compiled.literalStart)) {
         const jump = code.indexOf(compiled.literalStart, index);
 
-        index = jump === -1 ? code.length : jump;
+        index = jump === -1 ? bounds.limit : jump;
 
-        if (index >= code.length) {
+        if (index >= bounds.limit) {
           break;
         }
       }
@@ -398,7 +406,7 @@ export const startScan = (program: Program, code: string): CodeScan => {
     }
 
     return {
-      done: Option.isSome(found) || index >= code.length,
+      done: Option.isSome(found) || index >= bounds.limit,
       found,
     };
   };

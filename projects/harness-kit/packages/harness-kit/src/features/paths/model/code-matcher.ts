@@ -1,7 +1,8 @@
 import { Array, Effect, Option, pipe, String } from 'effect';
 
+import { startAutomatonScan } from '#src/features/paths/model/code-automaton.ts';
 import type { Program } from '#src/features/paths/model/code-program.ts';
-import { type CodeScan, startScan } from '#src/features/paths/model/code-scan.ts';
+import type { CodeScan } from '#src/features/paths/model/code-scan.ts';
 
 /**
  * Whether the code holds every text of the program as written, in order, each after the one before it: code that lacks
@@ -56,5 +57,5 @@ export const findMatch = (program: Program, code: string): Effect.Effect<Option.
     return Effect.succeedNone;
   }
 
-  return pipe(startScan(program, code), scanned);
+  return pipe(startAutomatonScan(program, code), scanned);
 };
