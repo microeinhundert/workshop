@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect } from 'effect';
+import { Array, Duration, Effect, pipe, String } from 'effect';
 
 import { outcomes, projectPolicies, protectedProject } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
@@ -34,6 +34,27 @@ const MANY_ALTERNATIVES_CONFIG = {
     },
   ],
 };
+
+/**
+ * A configuration of globs whose wildcards, at the ends and in the middle, a long code could make a pattern backtrack
+ * on, and of a lone bracket.
+ */
+const WILDCARDS_CONFIG = {
+  policies: [
+    {
+      id: 'secret-writes',
+      options: {
+        paths: ['secrets/*.json', 'secrets/**/*.json', '**/*.pem', '**/*-*.pem', 'lit[', '.env*'],
+      },
+      use: 'protected-paths',
+    },
+  ],
+};
+
+/**
+ * The longest a decision over a long code may take.
+ */
+const MOST_DECISION = Duration.seconds(2);
 
 layer(SESSION_STATE_LAYER)('protected-paths over the text that names a protected path in interpreter code', (it) => {
   it.effect('refuses code that names a path each glob shape matches', () => {
@@ -103,10 +124,60 @@ layer(SESSION_STATE_LAYER)('protected-paths over the text that names a protected
       const list = yield* projectPolicies(project);
 
       const refused = yield* outcomes(list, project.root, ["{ node; } <<EOF\nopen('.env', 'w')\nEOF", `echo "open('secrets/t', 'w')" | (python3)`, "f() { python3; }; f <<EOF\nopen('config/master.key')\nEOF", "exec <<EOF\nopen('.env')\nEOF\npython3"]);
-      const allowed = yield* outcomes(list, project.root, ["echo 'see .env'; { node --test; }", "{ python3; } <<EOF\nprint(1)\nEOF\necho '.env'"]);
+      const allowed = yield* outcomes(list, project.root, ["echo 'see .env'; node --test", "python3 <<EOF\nprint(1)\nEOF\necho '.env'", '{ python3; } <<EOF\nprint(1)\nEOF']);
+      const whole = yield* outcomes(list, project.root, ["echo 'see .env'; { node --test; }", "{ python3; } <<EOF\nprint(1)\nEOF\necho '.env'"]);
 
       assert.deepStrictEqual(refused, Array.replicate('refuse', 4));
-      assert.deepStrictEqual(allowed, Array.replicate('allow', 2));
+      assert.deepStrictEqual(allowed, Array.replicate('allow', 3));
+      assert.deepStrictEqual(whole, Array.replicate('refuse', 2));
+    });
+  });
+
+  it.effect('reads a wildcard as any file-name character but a quote, a newline and a slash', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(WILDCARDS_CONFIG);
+      const list = yield* projectPolicies(project);
+
+      const refused = yield* outcomes(list, project.root, [`python3 -c "open('secrets/my file.json', 'w')"`, `python3 -c "open('secrets/ключ.json')"`, `python3 -c "open('secrets/a,b.json')"`, `python3 -c "open('secrets/x/my file.json')"`]);
+      const allowed = yield* outcomes(list, project.root, [`python3 -c "open('secrets/x/y', 'w'); open('z.json')"`, `python3 -c "print('secrets/', 'a.json')"`, 'node -e "console.log(process.env.HOME, cert.pem.length)"', 'node -e "console.log(obj?.env)"']);
+
+      assert.deepStrictEqual(refused, Array.replicate('refuse', 4));
+      assert.deepStrictEqual(allowed, Array.replicate('allow', 4));
+    });
+  });
+
+  it.effect('reads a lone bracket of a glob as itself and `?` before a name as no start of it', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(WILDCARDS_CONFIG);
+      const list = yield* projectPolicies(project);
+
+      const refused = yield* outcomes(list, project.root, [`python3 -c "open('lit[')"`]);
+      const allowed = yield* outcomes(list, project.root, [`python3 -c "open('lit')"`, 'node -e "console.log(obj?.env)"']);
+
+      assert.deepStrictEqual(refused, ['refuse']);
+      assert.deepStrictEqual(allowed, ['allow', 'allow']);
+    });
+  });
+
+  it.effect('decides on a long code within a bound, whatever its wildcards and its characters', () => {
+    return Effect.gen(function* () {
+      const base64 = pipe('Qk9yaW5nQmFzZTY0Ly8rK0FiQ2RFZkdoSWpLbE1uT3BRclN0VXZXeFl6MDEyMzQ1Njc4OQ', String.repeat(16_000));
+      const dashes = pipe('a-', String.repeat(50_000));
+      const folders = pipe('secrets/', String.repeat(125_000));
+
+      const project = yield* protectedProject(WILDCARDS_CONFIG, {
+        'blob.py': `x = '${base64}'\n`,
+        'dashes.py': `x = '${dashes}'\n`,
+        'folders.py': `x = '${folders}'\n`,
+      });
+
+      const list = yield* projectPolicies(project);
+      const started = performance.now();
+      const found = yield* outcomes(list, project.root, ['python3 blob.py', 'python3 dashes.py', 'python3 folders.py']);
+      const elapsed = performance.now() - started;
+
+      assert.deepStrictEqual(found.length, 3);
+      assert.isBelow(elapsed, Duration.toMillis(MOST_DECISION));
     });
   });
 

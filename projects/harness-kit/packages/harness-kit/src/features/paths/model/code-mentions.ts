@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, pipe, Predicate, RegExp, Result, String } from 'effect';
+import { Array, Function, Match, Option, pipe, RegExp, Result, String } from 'effect';
 
 import { braceAlternatives, WILDCARD } from '#src/shared/model/glob-match.ts';
 import { checkedRegExp, type RegExpText, RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
@@ -24,16 +24,28 @@ export interface CodeMatch {
 }
 
 /**
- * A character of a path as code writes it, which a wildcard of a glob stands for.
+ * A character of a file name as code writes it, which a wildcard of a glob stands for: any but a quote (which ends the
+ * string that holds the name), a newline and a slash (a wildcard never crosses a folder).
  */
-const PATH_CHARACTER = '[\\w.\\-/@+~%]';
+const NAME_CHARACTER = `[^'"\\n/]`;
 
 /**
- * What may not come before a name in code for it to be a file or folder name that starts there: a name character or a
- * closing bracket or parenthesis, since `process.env`, `os.environ` and `import.meta.env` hold `.env` as a member of a
- * name, not as a file.
+ * The most characters a `*` stands for. Every wildcard of a pattern is bounded, and none but a folder wildcard may
+ * contain a slash, so that no pattern backtracks more than polynomially on long code.
  */
-const NOT_AFTER_NAME = '(?<![\\w$)\\]])';
+const MOST_NAME = 255;
+
+/**
+ * The most folders a `**` between two names stands for.
+ */
+const MOST_FOLDERS = 64;
+
+/**
+ * What may not come before a name in code for it to be a file or folder name that starts there: a name character, a
+ * closing bracket or parenthesis or a `?`, since `process.env`, `os.environ`, `import.meta.env` and `obj?.env` hold
+ * `.env` as a member of a name, not as a file.
+ */
+const NOT_AFTER_NAME = '(?<![\\w$)\\]?])';
 
 /**
  * What may not follow a name in code for it to be the whole file name: more name characters (`.envrc` is no `.env`) or a
@@ -48,33 +60,34 @@ const NOT_BEFORE_MORE = '(?![\\w-]|\\.\\w)';
 const GLOB_TOKEN = /\*\*\/|\*+|\?|\[[^\]]*\]|\{[^}]*\}|[^*?[{]+|[[{]/gu;
 
 /**
- * Whether a token of a glob is a wildcard: a run of stars, a `?`, a class or a brace group, not a lone bracket.
+ * What a part of a glob stands for in code: `folders` (a `**` and its slash: any number of folders), `run` (any characters of a name),
+ * `one` (a `?` or a class: one character) or `literal` (itself).
  */
-const isWildcard = (token: string) => {
-  return WILDCARD.test(token) && !Array.contains(['[', '{'], token);
-};
+type PieceKind = 'folders' | 'literal' | 'one' | 'run';
 
 /**
- * Whether a token of a glob is a literal text: no wildcard.
+ * A part of a glob, with whether it is the first of a name (the start of the glob, or right after `**` and its slash).
  */
-const isLiteral = Predicate.not(isWildcard);
+interface Piece {
+  readonly kind: PieceKind;
+  readonly startsName: boolean;
+  readonly text: string;
+}
 
 /**
- * The pattern a glob token stands for in code: a wildcard for the characters of a path, a literal for itself.
+ * What a glob token stands for. A lone `[` or `{` is no wildcard but a literal.
  */
-const tokenPattern = (token: string) => {
+const pieceKind = (token: string): PieceKind => {
   return Match.value(token).pipe(
-    Match.when('**/', () => {
-      return `(?:${PATH_CHARACTER}*/)?`;
-    }),
+    Match.when('**/', Function.constant<PieceKind>('folders')),
+    Match.when('?', Function.constant<PieceKind>('one')),
     Match.when((text) => {
-      return pipe(text, String.startsWith('['));
-    }, Function.constant(PATH_CHARACTER)),
-    Match.when('?', Function.constant(PATH_CHARACTER)),
-    Match.when(isWildcard, () => {
-      return `${PATH_CHARACTER}*`;
-    }),
-    Match.orElse(RegExp.escape),
+      return pipe(text, String.startsWith('[')) && pipe(text, String.endsWith(']'));
+    }, Function.constant<PieceKind>('one')),
+    Match.when((text) => {
+      return WILDCARD.test(text) && !Array.contains(['[', '{'], text);
+    }, Function.constant<PieceKind>('run')),
+    Match.orElse(Function.constant<PieceKind>('literal')),
   );
 };
 
@@ -93,25 +106,80 @@ const globTokens = (glob: string) => {
 };
 
 /**
+ * Whether a piece is a wildcard that may match nothing, which the ends of a pattern need not hold: code is searched, not
+ * anchored, so the text a leading or trailing one stands for is no part of what decides whether a path is named.
+ */
+const isLoose = ({ kind }: Piece) => {
+  return kind === 'folders' || kind === 'run';
+};
+
+/**
+ * The pieces of a glob without its leading and trailing wildcards that may match nothing, and with adjacent ones of a
+ * kind merged into one (`**` after `*` stands for what `*` stands for).
+ */
+const innerPieces = (pieces: readonly Piece[]) => {
+  const trimmed = pipe(pieces, Array.dropWhile(isLoose), Array.reverse, Array.dropWhile(isLoose), Array.reverse);
+
+  return Array.filter(trimmed, (piece, index) => {
+    return !(
+      isLoose(piece) &&
+      Option.exists(Array.get(trimmed, index - 1), ({ kind }) => {
+        return kind === piece.kind;
+      })
+    );
+  });
+};
+
+/**
+ * The pattern a glob piece stands for in code: a wildcard for the characters of a name (bounded), `**` for the folders
+ * before it (each ends in its slash, so there is one way to split them), a literal for itself, which needs no name
+ * character before it when it starts a name.
+ */
+const piecePattern = ({ kind, startsName, text }: Piece) => {
+  return Match.value(kind).pipe(
+    Match.when('folders', () => {
+      return `(?:${NAME_CHARACTER}{0,${MOST_NAME}}/){0,${MOST_FOLDERS}}`;
+    }),
+    Match.when('one', Function.constant(NAME_CHARACTER)),
+    Match.when('run', () => {
+      return `${NAME_CHARACTER}{0,${MOST_NAME}}`;
+    }),
+    Match.when('literal', () => {
+      if (startsName) {
+        return String.concat(NOT_AFTER_NAME, RegExp.escape(text));
+      }
+
+      return RegExp.escape(text);
+    }),
+    Match.exhaustive,
+  );
+};
+
+/**
  * The pattern, as text, that finds the paths a glob without brace alternatives matches in code, as one token the code
- * writes (`open('keys/id_rsa')` for `keys/id_[rd]sa`): its wildcards stand for the characters of a path, a literal at
+ * writes (`open('keys/id_rsa')` for `keys/id_[rd]sa`): its wildcards stand for the characters of a name, a literal at
  * the start of a name needs no name character before it (so `.env*` finds `.env.local` and not `process.env`), and a
  * literal that ends the glob needs no more name or member after it (so `*.pem` finds `server.pem`, not `x.pem.length`).
+ * A wildcard at either end of the glob is left out, since the code is searched whole.
  */
 const globPattern = (glob: string) => {
   const tokens = globTokens(glob);
 
-  const parts = Array.map(tokens, (token, index) => {
-    const startsName = index === 0 || tokens[index - 1] === '**/';
-
-    return Array.join([startsName && isLiteral(token) ? NOT_AFTER_NAME : '', tokenPattern(token)], '');
+  const pieces = Array.map(tokens, (token, index): Piece => {
+    return {
+      kind: pieceKind(token),
+      startsName: index === 0 || tokens[index - 1] === '**/',
+      text: token,
+    };
   });
 
-  const endsName = Option.exists(Array.last(tokens), (token) => {
-    return isLiteral(token) && !pipe(token, String.endsWith('/'));
+  const endsName = Option.exists(Array.last(pieces), ({ kind, text }) => {
+    return kind === 'literal' && !pipe(text, String.endsWith('/'));
   });
 
-  return RegExpTextSchema.make(Array.join([...parts, endsName ? NOT_BEFORE_MORE : ''], ''));
+  const body = Array.join([...Array.map(innerPieces(pieces), piecePattern), endsName ? NOT_BEFORE_MORE : ''], '');
+
+  return RegExpTextSchema.make(String.isNonEmpty(body) ? body : '(?:)');
 };
 
 /**
@@ -166,7 +234,7 @@ const unreadable = (glob: string): CodeMention => {
 /**
  * How a protected glob is found in the code an interpreter runs (`codeMatch`): for each glob, its brace alternatives
  * apart, a path without a wildcard by itself and by its file name, a path with one as the glob read into code (a
- * wildcard stands for the characters of a path, `secrets/**` for `secrets/` and what follows). A glob of more
+ * wildcard stands for the characters of a name, `secrets/**` for `secrets/` and what follows). A glob of more
  * alternatives than a guard reads matches any code.
  */
 export const codeMentions = (globs: readonly string[]): readonly CodeMention[] => {

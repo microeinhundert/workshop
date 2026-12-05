@@ -12,6 +12,7 @@ const SCRIPTS = {
   '.claude/settings.json': '{"hooks": {}}\n',
   'clean.py': "print('hello')\n",
   'edit.py': "open('.claude/settings.json', 'w').write('{}')\n",
+  'held.py': "open('.claude/settings.json', 'w').write('{}')\n",
   'tools/edit.py': "open('../.claude/settings.json', 'w').write('{}')\n",
 };
 
@@ -125,7 +126,20 @@ layer(SESSION_STATE_LAYER)('self-protection over where an interpreter run finds 
     });
   });
 
-  it.effect('lets through a nested interpreter whose enclosing input and earlier stages name no protected file', () => {
+  it.effect('lets through a nested interpreter when nothing the line could feed it names a protected file', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG, SCRIPTS);
+      const list = yield* projectPolicies(project);
+
+      const commands = ['{ python3; }; echo hi', '(cd tools && node)', '{ node; } <<EOF\nconsole.log(1)\nEOF', 'f() { python3; }; echo hi', 'if true; then node --test; fi', '{ python3; } < clean.py'];
+
+      const found = yield* outcomes(list, project.root, commands);
+
+      assert.deepStrictEqual(found, Array.replicate('allow', commands.length));
+    });
+  });
+
+  it.effect('reads every echoed text of the line as the input of a nested interpreter, since the tree does not say what feeds it', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG, SCRIPTS);
       const list = yield* projectPolicies(project);
@@ -135,8 +149,72 @@ layer(SESSION_STATE_LAYER)('self-protection over where an interpreter run finds 
         "echo '.claude/settings.json'; (cd tools && node)",
         "{ node; } <<EOF\nconsole.log(1)\nEOF\necho '.claude/settings.json'",
         "echo '.claude/settings.json' | cat; { python3; }",
-        'f() { python3; }; echo hi',
         "echo '.claude/settings.json'; if true; then node --test; fi",
+      ];
+
+      const found = yield* outcomes(list, project.root, commands);
+
+      assert.deepStrictEqual(found, Array.replicate('refuse', commands.length));
+    });
+  });
+
+  it.effect('reads the whole line as the input of an interpreter whose feed the syntax tree does not state in its simplest shape', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG, SCRIPTS);
+      const list = yield* projectPolicies(project);
+      const body = "open('.claude/settings.json', 'w')";
+
+      const commands = [
+        `{ echo "${body}"; } | python3`,
+        `( echo "${body}" ) | python3`,
+        `if true; then echo "${body}"; fi | python3`,
+        `for i in 1; do echo "${body}"; done | python3`,
+        `case a in a) echo "${body}";; esac | python3`,
+        `{ cat <<E1\n${body}\nE1\n} | python3`,
+        `f() { echo "${body}"; }; f | python3`,
+        '{ cat held.py; } | python3',
+        '(cat held.py) | python3',
+        `echo "${body}" | { cat; } | python3`,
+        'cat held.py | (cat) | python3',
+        'cat < held.py | python3',
+        `sh -c 'python3' <<E1\n${body}\nE1`,
+        `bash -c 'python3' <<< "${body}"`,
+        `echo "${body}" | bash -c python3`,
+        `echo "${body}" | sh -c 'python3'`,
+        `eval python3 <<< "${body}"`,
+        `python3 < <(echo "${body}")`,
+        'python3 < <(cat held.py)',
+        'cat <(cat held.py) | python3',
+        'head -100 held.py | python3',
+        'python3 /dev/stdin < held.py',
+        `echo "${body}" | node /dev/stdin`,
+        `echo "${body}" | python3 /dev/fd/0`,
+        `echo "${body}" | python3 -`,
+      ];
+
+      const found = yield* outcomes(list, project.root, commands);
+
+      assert.deepStrictEqual(
+        Array.filter(Array.zip(commands, found), ([, outcome]) => {
+          return outcome !== 'refuse';
+        }),
+        [],
+      );
+    });
+  });
+
+  it.effect('keeps the precise input for a reader that is a top-level command after echo, printf and cat commands only', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG, SCRIPTS);
+      const list = yield* projectPolicies(project);
+
+      const commands = [
+        "echo 'see harness.config.json'; node --test",
+        "echo '.claude/settings.json'; node --test",
+        "echo '.claude/settings.json' | cat; python3 clean.py",
+        "echo 'print(1)' | python3; echo '.claude/settings.json'",
+        "echo 'print(1)' | cat | python3; echo '.claude/settings.json'",
+        'cat clean.py | python3; cat edit.py',
       ];
 
       const found = yield* outcomes(list, project.root, commands);

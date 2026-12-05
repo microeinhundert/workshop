@@ -50,10 +50,11 @@ export const stringArguments = (args: readonly unknown[], location: Location) =>
 };
 
 /**
- * The files a `cat` command in a pipeline feeds the next command, each resolved from the folder the `cat` runs in.
+ * The files a command may feed the next command of a pipeline, its operands (`cat x.py`, `head -100 x.py`), each
+ * resolved from the folder it runs in; none for `echo` and `printf`, whose arguments are text.
  */
-export const catFiles = ({ args, command: program, options }: ChildProcess.StandardCommand, location: Location) => {
-  if (programName(program) !== 'cat') {
+export const operandFiles = ({ args, command: program, options }: ChildProcess.StandardCommand, location: Location) => {
+  if (Array.contains(['echo', 'printf'], programName(program))) {
     return [];
   }
 
@@ -64,7 +65,7 @@ export const catFiles = ({ args, command: program, options }: ChildProcess.Stand
 
 /**
  * What the commands before an interpreter that reads its code from its input feed it, in a command of the walk: the
- * arguments of the `echo` and `printf` commands and the files of the `cat` commands that precede it in its pipe.
+ * arguments of the `echo` and `printf` commands and the file operands of the commands that precede it in its pipe.
  */
 export const invocationInput = ({ command }: Invocation, location: Location): InterpreterInput => {
   const stages = standardCommands(command);
@@ -87,7 +88,7 @@ export const invocationInput = ({ command }: Invocation, location: Location): In
 
   return {
     files: Array.flatMap(before, (stage) => {
-      return catFiles(stage, location);
+      return operandFiles(stage, location);
     }),
     text: Array.flatMap(before, echoedText),
   };
