@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, ConfigProvider, Effect, FileSystem, Path, String } from 'effect';
 
-import { requireFfmpegBuild, synthesizedBrowsersPath } from '#src/features/browser/api/ffmpeg-build.ts';
+import { ffmpegBrowsersFolder, synthesizedBrowsersPath } from '#src/features/browser/api/ffmpeg-build.ts';
 import { fakePlaywright } from '#tests/helpers/fake-playwright.ts';
 import { toolFailureMessage } from '#tests/helpers/tool-failure.ts';
 
@@ -10,7 +10,7 @@ import { toolFailureMessage } from '#tests/helpers/tool-failure.ts';
  * The build, with the synthesized browsers folder at `folder`.
  */
 const inFolder = (folder: string) => {
-  return requireFfmpegBuild.pipe(
+  return ffmpegBrowsersFolder.pipe(
     Effect.provideService(
       ConfigProvider.ConfigProvider,
       ConfigProvider.fromUnknown({
@@ -42,7 +42,7 @@ layer(NodeServices.layer)('Ffmpeg build', (it) => {
     return Effect.gen(function* () {
       const playwright = yield* fakePlaywright('installed');
 
-      yield* playwright.provide(requireFfmpegBuild);
+      yield* playwright.provide(ffmpegBrowsersFolder);
     });
   });
 
@@ -50,7 +50,7 @@ layer(NodeServices.layer)('Ffmpeg build', (it) => {
     return Effect.gen(function* () {
       const playwright = yield* fakePlaywright('missing');
 
-      const message = yield* toolFailureMessage(playwright.provide(requireFfmpegBuild));
+      const message = yield* toolFailureMessage(playwright.provide(ffmpegBrowsersFolder));
 
       assert.include(message, `missing at ${playwright.location}`);
       assert.include(message, 'npx playwright install ffmpeg');
@@ -63,7 +63,7 @@ layer(NodeServices.layer)('Ffmpeg build', (it) => {
     return Effect.gen(function* () {
       const playwright = yield* fakePlaywright('unlocated');
 
-      const message = yield* toolFailureMessage(playwright.provide(requireFfmpegBuild));
+      const message = yield* toolFailureMessage(playwright.provide(ffmpegBrowsersFolder));
 
       assert.include(message, 'playwright install --dry-run ffmpeg named no install location.');
       assert.include(message, 'nothing to install');
@@ -74,7 +74,7 @@ layer(NodeServices.layer)('Ffmpeg build', (it) => {
     return Effect.gen(function* () {
       const playwright = yield* fakePlaywright('failing');
 
-      const message = yield* toolFailureMessage(playwright.provide(requireFfmpegBuild));
+      const message = yield* toolFailureMessage(playwright.provide(ffmpegBrowsersFolder));
 
       assert.include(message, 'playwright install --dry-run ffmpeg failed with exit code 1.');
       assert.include(message, 'browsers are not installable here');
@@ -85,7 +85,7 @@ layer(NodeServices.layer)('Ffmpeg build', (it) => {
     return Effect.gen(function* () {
       const playwright = yield* fakePlaywright('hollow');
 
-      const message = yield* toolFailureMessage(playwright.provide(requireFfmpegBuild));
+      const message = yield* toolFailureMessage(playwright.provide(ffmpegBrowsersFolder));
 
       assert.include(message, `missing at ${playwright.location}: it holds none of ffmpeg-linux, ffmpeg-linux.exe`);
     });
@@ -97,7 +97,7 @@ layer(NodeServices.layer)('Ffmpeg build', (it) => {
       const path = yield* Path.Path;
       const playwright = yield* fakePlaywright('older');
 
-      const folder = yield* playwright.provide(requireFfmpegBuild);
+      const folder = yield* playwright.provide(ffmpegBrowsersFolder);
 
       assert.notStrictEqual(folder, path.dirname(playwright.location));
 
@@ -117,9 +117,9 @@ layer(NodeServices.layer)('Ffmpeg build', (it) => {
       const path = yield* Path.Path;
       const playwright = yield* fakePlaywright('older');
 
-      const folder = yield* playwright.provide(requireFfmpegBuild);
+      const folder = yield* playwright.provide(ffmpegBrowsersFolder);
       const before = yield* fileSystem.readLink(path.join(folder, 'ffmpeg-1013'));
-      const again = yield* playwright.provide(requireFfmpegBuild);
+      const again = yield* playwright.provide(ffmpegBrowsersFolder);
       const after = yield* fileSystem.readLink(path.join(again, 'ffmpeg-1013'));
       const entries = yield* fileSystem.readDirectory(folder);
 
@@ -139,7 +139,7 @@ layer(NodeServices.layer)('Ffmpeg build', (it) => {
       yield* fileSystem.symlink(path.join(elsewhere, 'gone'), path.join(playwright.browsers, 'chromium-1243'));
       yield* fileSystem.symlink(elsewhere, path.join(playwright.browsers, 'ffmpeg-1013'));
 
-      const folder = yield* playwright.provide(requireFfmpegBuild);
+      const folder = yield* playwright.provide(ffmpegBrowsersFolder);
 
       const chromium = yield* fileSystem.readLink(path.join(folder, 'chromium-1243'));
       const ffmpeg = yield* fileSystem.readLink(path.join(folder, 'ffmpeg-1013'));
@@ -162,7 +162,7 @@ layer(NodeServices.layer)('Ffmpeg build', (it) => {
         recursive: true,
       });
 
-      const message = yield* toolFailureMessage(playwright.provide(requireFfmpegBuild));
+      const message = yield* toolFailureMessage(playwright.provide(ffmpegBrowsersFolder));
       const kept = yield* fileSystem.exists(inner);
 
       assert.include(message, path.join(playwright.browsers, 'chromium-1243'));
@@ -180,7 +180,7 @@ layer(NodeServices.layer)('Ffmpeg build', (it) => {
 
       yield* fileSystem.writeFileString(file, 'mine');
 
-      const message = yield* toolFailureMessage(playwright.provide(requireFfmpegBuild));
+      const message = yield* toolFailureMessage(playwright.provide(ffmpegBrowsersFolder));
       const content = yield* fileSystem.readFileString(file);
 
       assert.include(message, 'remove it by hand');
@@ -239,7 +239,7 @@ layer(NodeServices.layer)('Ffmpeg build', (it) => {
     return Effect.gen(function* () {
       const playwright = yield* fakePlaywright('installed', 'real');
 
-      const message = yield* toolFailureMessage(playwright.provide(requireFfmpegBuild));
+      const message = yield* toolFailureMessage(playwright.provide(ffmpegBrowsersFolder));
 
       assert.include(message, 'is the real browsers folder itself');
       assert.include(message, 'BROWSER_TESTS_BROWSERS_FOLDER');
@@ -256,7 +256,7 @@ layer(NodeServices.layer)('Ffmpeg build', (it) => {
       yield* fileSystem.makeDirectory(shipped);
       yield* fileSystem.writeFileString(path.join(shipped, 'ffmpeg-linux'), '');
 
-      const folder = yield* playwright.provide(requireFfmpegBuild);
+      const folder = yield* playwright.provide(ffmpegBrowsersFolder);
       const aliased = yield* fileSystem.exists(path.join(folder, 'ffmpeg-1013', 'ffmpeg-linux'));
 
       assert.isTrue(aliased);
@@ -271,7 +271,7 @@ layer(NodeServices.layer)('Ffmpeg build', (it) => {
 
       yield* fileSystem.writeFileString(path.join(playwright.browsers, 'blocked'), '');
 
-      const blocked = requireFfmpegBuild.pipe(
+      const blocked = ffmpegBrowsersFolder.pipe(
         Effect.provideService(
           ConfigProvider.ConfigProvider,
           ConfigProvider.fromUnknown({

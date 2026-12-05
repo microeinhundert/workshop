@@ -1,6 +1,7 @@
 import { Function, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { isEffectGenValue } from '../../shared/lib/effect-gen-value.ts';
 import { identifierName } from '../../shared/lib/effect-source-scope.ts';
 import { annotatedReturnType, createScope, isEffectFunction, isResultType, REQUIRE_NAME, returnsResult, type Scope } from '../../shared/lib/result-functions.ts';
 
@@ -55,7 +56,7 @@ const inferredProblem = (scope: Scope, name: string, value: ESTree.Node): Option
  * or from the `Result` it builds and returns.
  */
 const nameProblem = (scope: Scope, name: string, value: ESTree.Node): Option.Option<NameProblem> => {
-  if (isEffectFunction(scope, value)) {
+  if (isEffectFunction(scope, value) || isEffectGenValue(scope, value)) {
     return misnamedRequire(name);
   }
 
@@ -194,8 +195,8 @@ const checkDeclarator = (scope: Scope, { id, init }: ESTree.VariableDeclarator):
  *   from `effect`), or, without an annotation, one of its returns is a call of a `Result` constructor (`Result.gen`,
  *   `Result.fail`, `Result.map(result, f)`, …; a dual one only in its data-first form, since `Result.map(f)` returns a
  *   function), a `Result` value (`Result.void`) or a call of a `require…` function or method;
- * - it is named `require<What>` and is built with `Effect.fn`, `Effect.fnUntraced` or `Effect.fnUntracedEager`, or is
- *   annotated with a type other than `Result`. A plain `require…` function (not built with `Effect.fn`) without an
+ * - it is named `require<What>` and is built with `Effect.fn`, `Effect.fnUntraced` or `Effect.fnUntracedEager`, is bound
+ *   to an `Effect.gen(…)` effect or a `.pipe(…)` of one, or is annotated with a type other than `Result`. A plain `require…` function (not built with `Effect.fn`) without an
  *   annotation is never reported.
  *
  * A member of an object is checked only for the second problem, because the keys of an object are often fixed by what

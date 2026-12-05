@@ -4,7 +4,7 @@ import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/tempora
 import { Array, DateTime, Duration, Effect, FileSystem, Path, Ref, String, Tuple } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { requireFfmpegBuild } from '#src/features/browser/api/ffmpeg-build.ts';
+import { ffmpegBrowsersFolder } from '#src/features/browser/api/ffmpeg-build.ts';
 import { removeStale } from '#src/features/browser/api/stale-links.ts';
 import { fakePlaywright } from '#tests/helpers/fake-playwright.ts';
 
@@ -63,7 +63,7 @@ layer(NodeServices.layer)('Stale links of the synthesized browsers folder', (it)
       const playwright = yield* fakePlaywright('older');
       const real = path.dirname(playwright.location);
 
-      const folder = yield* playwright.provide(requireFfmpegBuild);
+      const folder = yield* playwright.provide(ffmpegBrowsersFolder);
 
       yield* fileSystem.makeDirectory(path.join(folder, 'kept'));
       yield* fileSystem.writeFileString(path.join(folder, 'kept', 'mine'), 'mine');
@@ -72,7 +72,7 @@ layer(NodeServices.layer)('Stale links of the synthesized browsers folder', (it)
         recursive: true,
       });
 
-      yield* playwright.provide(requireFfmpegBuild);
+      yield* playwright.provide(ffmpegBrowsersFolder);
 
       const entries = yield* fileSystem.readDirectory(folder);
       const kept = yield* fileSystem.readFileString(path.join(folder, 'kept', 'mine'));
@@ -94,10 +94,10 @@ layer(NodeServices.layer)('Stale links of the synthesized browsers folder', (it)
         'precious.txt': 'mine',
       });
 
-      const folder = yield* playwright.provide(requireFfmpegBuild);
+      const folder = yield* playwright.provide(ffmpegBrowsersFolder);
 
       yield* fileSystem.symlink(elsewhere, path.join(folder, 'chromium-1000'));
-      yield* playwright.provide(requireFfmpegBuild);
+      yield* playwright.provide(ffmpegBrowsersFolder);
 
       const entries = yield* fileSystem.readDirectory(folder);
       const precious = yield* fileSystem.readFileString(path.join(elsewhere, 'precious.txt'));
@@ -128,7 +128,7 @@ layer(NodeServices.layer)('Stale links of the synthesized browsers folder', (it)
         DateTime.toDateUtc,
       );
 
-      const folder = yield* playwright.provide(requireFfmpegBuild);
+      const folder = yield* playwright.provide(ffmpegBrowsersFolder);
       const abandoned = path.join(folder, '.link-abandoned');
       const fresh = path.join(folder, '.link-fresh');
       const withFile = path.join(folder, '.link-with-file');
@@ -151,7 +151,7 @@ layer(NodeServices.layer)('Stale links of the synthesized browsers folder', (it)
       yield* fileSystem.utimes(fresh, recent, recent);
       yield* fileSystem.utimes(withFile, old, old);
 
-      yield* playwright.provide(requireFfmpegBuild);
+      yield* playwright.provide(ffmpegBrowsersFolder);
 
       const entries = yield* fileSystem.readDirectory(folder);
       const mine = yield* fileSystem.readFileString(path.join(withFile, 'mine'));
@@ -175,7 +175,7 @@ layer(NodeServices.layer)('Stale links of the synthesized browsers folder', (it)
         DateTime.toDateUtc,
       );
 
-      const folder = yield* playwright.provide(requireFfmpegBuild);
+      const folder = yield* playwright.provide(ffmpegBrowsersFolder);
 
       yield* Effect.forEach(
         Array.range(0, 19),
@@ -195,7 +195,7 @@ layer(NodeServices.layer)('Stale links of the synthesized browsers folder', (it)
         },
       );
 
-      yield* Effect.all([playwright.provide(requireFfmpegBuild), playwright.provide(requireFfmpegBuild)], {
+      yield* Effect.all([playwright.provide(ffmpegBrowsersFolder), playwright.provide(ffmpegBrowsersFolder)], {
         concurrency: 2,
       });
 

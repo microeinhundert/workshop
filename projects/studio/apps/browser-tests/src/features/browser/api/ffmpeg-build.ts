@@ -62,7 +62,7 @@ const installOf = Effect.gen(function* () {
 const SYNTHESIZED_BROWSERS = 'node_modules/.cache/browser-tests/browsers';
 
 /**
- * The absolute path of the synthesized browsers folder, built by `requireFfmpegBuild`: the one
+ * The absolute path of the synthesized browsers folder, built by `ffmpegBrowsersFolder`: the one
  * `BROWSER_TESTS_BROWSERS_FOLDER` names, resolved from the folder the command runs in (the spawned Playwright runs in
  * the package), or else the package's own.
  */
@@ -275,7 +275,7 @@ const buildFolder = (options: SynthesisOptions) => {
  * that one is missing or holds none. Every command that records video runs it first (`BrowsersFolder`); without a build
  * every spec fails minutes into a run, before a page opens.
  */
-export const requireFfmpegBuild = Effect.gen(function* () {
+export const ffmpegBrowsersFolder = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const { executables, location } = yield* installOf;
