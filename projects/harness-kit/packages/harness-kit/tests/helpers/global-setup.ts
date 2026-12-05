@@ -1,7 +1,7 @@
 import { Effect, Exit, Layer, Scope } from 'effect';
 
 /**
- * Runs a Vitest global setup (`globalSetup` in `vite.config.ts`) written as one scoped effect, with the services of
+ * Runs a Vitest global setup (`globalSetup` in `tooling/test/test-settings.ts`) written as one scoped effect, with the services of
  * `services`, and gives Vitest the teardown it awaits once the run ends: closing the setup's scope, which releases what
  * the setup acquired in it (`Effect.acquireRelease`, `makeTempDirectoryScoped`), then the resources of the layer, which
  * is built into the same scope. A setup that fails releases what it

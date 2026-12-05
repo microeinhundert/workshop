@@ -17,11 +17,19 @@ import { repositoryText } from '#tests/helpers/repository-files.ts';
 const STARTUP_BUDGET = Duration.millis(200);
 
 /**
- * The measured runs after the warm-up; their fastest CPU time counts. Load from outside the suite (other packages of a
- * root check, a swapping machine) only adds CPU time to a run, in cache misses and page faults, so a median of runs
- * that all share one loaded stretch moved (3640 ms once, against 130 to 170 ms alone); a real regression slows every run,
- * the fastest too. The median is still printed. The package's other suites do not compete: this one runs alone after
- * them (`TIMING_SUITES` in `tooling/test/test-settings.ts`).
+ * The most the median of the runs' CPU time may be: three times the budget. Load from outside the suite only adds CPU
+ * time, and a median of runs that all share one loaded stretch moved (3640 ms once, against 130 to 170 ms alone), so
+ * the median may not be held to the budget itself; but a regression that slows most runs (the median, at 130 to 170 ms
+ * alone, would reach 600 ms only by a threefold slowdown) is still caught where the fastest run happens to be spared.
+ */
+const MEDIAN_LIMIT = Duration.times(STARTUP_BUDGET, 3);
+
+/**
+ * The measured runs after the warm-up. The fastest one is held to the budget: load from outside the suite (other
+ * packages of a root check, a swapping machine) only adds CPU time to a run, so a fast run proves the code is within
+ * the budget, and a real regression slows every run, the fastest too. The median is held to the looser
+ * {@link MEDIAN_LIMIT}. The package's other suites do not compete: this one runs alone after them (`TIMING_SUITES` in
+ * `tooling/test/test-settings.ts`).
  */
 const MEASURED_RUNS = 11;
 
@@ -69,7 +77,7 @@ const measuredHook = Effect.fn('measuredHook')(function* (project: string, paylo
 
 /**
  * Runs the hook in the given project once to warm it, then {@link MEASURED_RUNS} times; prints the median and fastest
- * CPU and wall time, and fails when the fastest CPU time exceeds the budget or a run does not allow the call.
+ * CPU and wall time, and fails when the fastest CPU time exceeds the budget, the median {@link MEDIAN_LIMIT}, or a run does not allow the call.
  */
 const assertWithinBudget = Effect.fn('assertWithinBudget')(function* (name: string, project: string, payload: Effect.Effect<string>) {
   yield* measuredHook(project, payload);
@@ -91,6 +99,7 @@ const assertWithinBudget = Effect.fn('assertWithinBudget')(function* (name: stri
   // Printed on every run, so a passing run can be compared with a failing one.
   yield* Console.log(measured);
   assert.isTrue(Duration.isLessThanOrEqualTo(fastest(cpu), STARTUP_BUDGET), measured);
+  assert.isTrue(Duration.isLessThanOrEqualTo(median(cpu), MEDIAN_LIMIT), `${measured}; CPU median limit ${inMillis(MEDIAN_LIMIT)}`);
   assert.deepStrictEqual(
     Array.map(runs, ({ run }) => {
       return run.exitCode;

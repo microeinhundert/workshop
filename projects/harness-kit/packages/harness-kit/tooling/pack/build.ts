@@ -47,7 +47,7 @@ const pack = Effect.fn('pack')(function* (packageRoot: string, folder: string) {
 
 /**
  * The package's build (`npm run build`): `vp pack`, then the compile hints, the hashes of the bundled sources and the
- * reference, all written into `dist.next/`, which replaces `dist/` only once every step has passed
+ * reference, all written into a folder of its own beside `dist/` (`dist.next-<unique>/`), which replaces `dist/` only once every step has passed
  * (`buildInStaging`), so the hooks and the docs keep the previous build while this one runs.
  */
 const build = Effect.gen(function* () {

@@ -1,15 +1,22 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Effect, FileSystem, Layer, Number, Path, Ref } from 'effect';
+import { Clock, Duration, Effect, FileSystem, Layer, Number, Path, Ref } from 'effect';
 import { Digest } from 'effect/crypto';
 
-import { ensureBuilt } from '#tooling/pack/ensure-built.ts';
+import { withEnvironment } from '#tests/helpers/session-state.ts';
+import { ensureBuilt, LOCK_FOLDER, NO_BUILD_VARIABLE, STALE_LOCK_AGE } from '#tooling/pack/ensure-built.ts';
+import { runBuild } from '#tooling/pack/run-build.ts';
 import { SOURCE_HASHES_FILE, sourceHashes } from '#tooling/pack/source-hashes.ts';
 
 /**
- * A package with one source file and the sources the bundle is built from, no bundle yet; `build` stands in for
- * `npm run build`: it counts its runs, and writes a bundle with the hashes of the sources as they are.
+ * How long the stand-in build takes, so that a second runner arrives while the first one builds.
+ */
+const SLOW_BUILD = Duration.millis(300);
+
+/**
+ * A package with one source file and no bundle; `build` stands in for `npm run build`: it counts its runs, takes
+ * {@link SLOW_BUILD} and writes a bundle with the hashes of the sources as they are.
  */
 const stagedPackage = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -26,6 +33,7 @@ const stagedPackage = Effect.gen(function* () {
    */
   const build = Effect.gen(function* () {
     yield* Ref.update(builds, Number.increment);
+    yield* Effect.sleep(SLOW_BUILD);
     yield* fileSystem.makeDirectory(path.join(root, 'dist'), {
       recursive: true,
     });
@@ -41,15 +49,19 @@ const stagedPackage = Effect.gen(function* () {
   };
 });
 
-layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('ensureBuilt', (it) => {
-  it.effect('builds a bundle that is missing, and then builds nothing while the sources stand', () => {
+// A live clock, since the runners wait for one another on it.
+layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto), {
+  excludeTestServices: true,
+})('Ensuring the bundle is built', (it) => {
+  it.effect('builds a bundle that is not current, so that a single test file runs without a prior `npm run build`', () => {
     return Effect.gen(function* () {
       const { build, builds, root } = yield* stagedPackage;
 
-      const first = yield* ensureBuilt(root, ['src'], build);
-      const second = yield* ensureBuilt(root, ['src'], build);
+      const built = yield* ensureBuilt(root, ['src'], build);
+      const count = yield* Ref.get(builds);
 
-      assert.deepStrictEqual([first, second, yield* Ref.get(builds)], [true, false, 1]);
+      assert.isTrue(built);
+      assert.strictEqual(count, 1);
     });
   });
 
@@ -64,6 +76,104 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('ensureBuilt', (it
       const rebuilt = yield* ensureBuilt(root, ['src'], build);
 
       assert.deepStrictEqual([rebuilt, yield* Ref.get(builds)], [true, 2]);
+    });
+  });
+
+  it.effect('builds nothing when told not to, leaving the stale bundle for the tests to stop on', () => {
+    return Effect.gen(function* () {
+      const { build, builds, root } = yield* stagedPackage;
+
+      const built = yield* ensureBuilt(root, ['src'], build).pipe(
+        withEnvironment({
+          [NO_BUILD_VARIABLE]: 'true',
+        }),
+      );
+
+      const count = yield* Ref.get(builds);
+
+      assert.isFalse(built);
+      assert.strictEqual(count, 0);
+    });
+  });
+
+  it.effect('builds nothing for a current bundle', () => {
+    return Effect.gen(function* () {
+      const { build, builds, root } = yield* stagedPackage;
+
+      yield* build;
+
+      const built = yield* ensureBuilt(root, ['src'], build);
+      const count = yield* Ref.get(builds);
+
+      assert.isFalse(built);
+      assert.strictEqual(count, 1);
+    });
+  });
+
+  it.effect('builds once when two runners start at once, and leaves a current bundle and no lock', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const { build, builds, root } = yield* stagedPackage;
+
+      const runs = yield* Effect.all([ensureBuilt(root, ['src'], build), ensureBuilt(root, ['src'], build)], {
+        concurrency: 'unbounded',
+      });
+
+      const count = yield* Ref.get(builds);
+      const siblings = yield* fileSystem.readDirectory(root);
+      const again = yield* ensureBuilt(root, ['src'], build);
+
+      assert.sameMembers(runs, [true, false]);
+      assert.strictEqual(count, 1);
+      assert.notInclude(siblings, LOCK_FOLDER);
+      assert.isFalse(again);
+    });
+  });
+
+  it.effect('releases the lock when the build fails', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const { root } = yield* stagedPackage;
+
+      const failure = yield* Effect.flip(ensureBuilt(root, ['src'], Effect.fail('the build failed')));
+      const siblings = yield* fileSystem.readDirectory(root);
+
+      assert.strictEqual(failure, 'the build failed');
+      assert.notInclude(siblings, LOCK_FOLDER);
+    });
+  });
+
+  it.effect('takes over a lock older than the longest build', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { build, builds, root } = yield* stagedPackage;
+      const lock = path.join(root, LOCK_FOLDER);
+      const now = yield* Clock.currentTimeMillis;
+      const old = now / 1000 - Duration.toSeconds(STALE_LOCK_AGE) - Duration.toSeconds(Duration.minutes(1));
+
+      yield* fileSystem.makeDirectory(lock);
+      yield* fileSystem.utimes(lock, old, old);
+
+      const built = yield* ensureBuilt(root, ['src'], build);
+      const count = yield* Ref.get(builds);
+      const siblings = yield* fileSystem.readDirectory(root);
+
+      assert.isTrue(built);
+      assert.strictEqual(count, 1);
+      assert.notInclude(siblings, LOCK_FOLDER);
+    });
+  });
+
+  it.effect('names the way to run suites that need no bundle when the build fails', () => {
+    return Effect.gen(function* () {
+      const { root } = yield* stagedPackage;
+
+      // The package has no `tooling/pack/build.ts`, so the real build step exits non-zero.
+      const failure = yield* Effect.flip(ensureBuilt(root, ['src'], runBuild(root)));
+
+      assert.strictEqual(failure._tag, 'PackFailed');
+      assert.include(failure.message, NO_BUILD_VARIABLE);
     });
   });
 });

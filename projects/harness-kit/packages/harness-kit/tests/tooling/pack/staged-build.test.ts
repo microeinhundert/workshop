@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Effect, FileSystem, Path } from 'effect';
+import { Effect, FileSystem, Path, Ref } from 'effect';
 
 import { PackFailed } from '#tooling/pack/pack-failures.ts';
 import { buildInStaging } from '#tooling/pack/staged-build.ts';
@@ -24,6 +24,26 @@ const writeTo = Effect.fn('writeTo')(function* (folder: string, file: string, te
   const path = yield* Path.Path;
 
   yield* fileSystem.writeFileString(path.join(folder, file), text);
+});
+
+/**
+ * The build of a staging folder that runs another build of the target inside it, and checks that the inner one staged
+ * elsewhere and left this one's files.
+ */
+const nestedBuild = Effect.fn('nestedBuild')(function* (target: string, outer: string) {
+  yield* writeTo(outer, 'cli.mjs', 'outer');
+
+  const inner = yield* Ref.make(outer);
+
+  yield* buildInStaging(target, (staging) => {
+    return Effect.andThen(Ref.set(inner, staging), writeTo(staging, 'cli.mjs', 'inner'));
+  });
+
+  const kept = yield* textOf(outer, 'cli.mjs');
+  const staged = yield* Ref.get(inner);
+
+  assert.notStrictEqual(staged, outer);
+  assert.strictEqual(kept, 'outer');
 });
 
 layer(NodeServices.layer)('A staged build', (it) => {
@@ -111,28 +131,26 @@ layer(NodeServices.layer)('A staged build', (it) => {
     });
   });
 
-  it.effect('clears what an interrupted earlier build left beside the target', () => {
+  it.effect('stages each build in a folder of its own, so that a build that runs inside another removes nothing of it', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
 
       const root = yield* temporaryDirectory({
-        'dist.next/stale.mjs': 'stale',
-        'dist.previous/cli.mjs': 'older',
         'dist/cli.mjs': 'previous',
       });
 
       const target = path.join(root, 'dist');
 
-      yield* buildInStaging(target, (staging) => {
-        return writeTo(staging, 'cli.mjs', 'next');
+      yield* buildInStaging(target, (outer) => {
+        return nestedBuild(target, outer);
       });
 
+      const bin = yield* textOf(target, 'cli.mjs');
       const siblings = yield* fileSystem.readDirectory(root);
-      const files = yield* fileSystem.readDirectory(target);
 
+      assert.strictEqual(bin, 'outer');
       assert.deepStrictEqual(siblings, ['dist']);
-      assert.deepStrictEqual(files, ['cli.mjs']);
     });
   });
 });
