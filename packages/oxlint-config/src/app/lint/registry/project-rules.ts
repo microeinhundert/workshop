@@ -4,9 +4,10 @@ import { noReExport } from '../no-re-export.ts';
 import { noWorkerEnvironmentImport } from '../no-worker-environment-import.ts';
 import { packageLayout } from '../package-layout.ts';
 import { pagePlacement } from '../page-placement.ts';
+import { vitePluginNaming } from '../vite-plugin-naming.ts';
 
 /**
- * Rules on the layout of a package, its dependencies and its modules.
+ * Rules on the layout of a package, its dependencies, its modules and its Vite plugins.
  */
 export const projectRules = {
   'declared-dependencies': declaredDependencies,
@@ -15,4 +16,5 @@ export const projectRules = {
   'no-worker-environment-import': noWorkerEnvironmentImport,
   'package-layout': packageLayout,
   'page-placement': pagePlacement,
+  'vite-plugin-naming': vitePluginNaming,
 };
