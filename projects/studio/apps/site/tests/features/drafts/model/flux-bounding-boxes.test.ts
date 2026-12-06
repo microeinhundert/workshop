@@ -13,8 +13,8 @@ describe('FLUX bounding boxes', () => {
         desc: 'The reference person wearing a blue jacket',
         from: 'ref_image_1',
         id: LayoutElementIdSchema.make('person_1'),
-        src_bbox: [0.05, 0.1, 0.95, 0.9],
-        tgt_bbox: [0.1, 0.3, 0.9, 0.7],
+        sourceBox: [0.05, 0.1, 0.95, 0.9],
+        targetBox: [0.1, 0.3, 0.9, 0.7],
       },
     ]);
   });
@@ -27,7 +27,7 @@ describe('FLUX bounding boxes', () => {
         desc: 'The person from <ref_image_1> standing in the replaced person’s place',
         from: 'target',
         id: LayoutElementIdSchema.make('person_1'),
-        tgt_bbox: [0.1, 0.3, 0.9, 0.7],
+        targetBox: [0.1, 0.3, 0.9, 0.7],
       },
     ]);
   });
@@ -48,8 +48,8 @@ describe('FLUX bounding boxes', () => {
         desc: 'A floor lamp',
         from: 'ref_image_0',
         id: LayoutElementIdSchema.make('lamp_1'),
-        src_bbox: [0, 0, 0.1, 0.4],
-        tgt_bbox: null,
+        sourceBox: [0, 0, 0.1, 0.4],
+        targetBox: null,
       },
     ]);
   });

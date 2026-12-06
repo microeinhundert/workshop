@@ -3,7 +3,6 @@ import { bodyText, type FetchStub, firstRequest, respondWith } from '@microeinhu
 import { recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Array, Effect, Option, Record, Result, Schema } from 'effect';
 
-import { LayoutElementIdSchema } from '#src/features/drafts/model/layout-element-id.ts';
 import { referenceImagesOf } from '#src/features/drafts/model/reference-images.ts';
 import { requireReplacementLayout } from '#src/features/drafts/model/replacement-layout.ts';
 import { type Resolution, ResolutionSchema } from '#src/features/drafts/model/resolution.ts';
@@ -28,6 +27,30 @@ const PERSON = new Uint8Array([4, 5, 6]);
  * Decodes the JSON body of a BFL submission through the adapter's wire schema.
  */
 const decodeSubmission = Schema.decodeUnknownEffect(Schema.fromJsonString(BflSubmissionBodySchema));
+
+/**
+ * A box of FLUX 3.1 Image's `bounding_boxes` as BFL documents it: `[y_min, x_min, y_max, x_max]` in fractions.
+ */
+const WireBoxSchema = Schema.Tuple([Schema.Finite, Schema.Finite, Schema.Finite, Schema.Finite]);
+
+/**
+ * Decodes the `bounding_boxes` of a submission body under the key names BFL documents.
+ */
+const decodeWireBoxes = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(
+    Schema.Struct({
+      bounding_boxes: Schema.Array(
+        Schema.Struct({
+          desc: Schema.String,
+          from: Schema.String,
+          id: Schema.String,
+          src_bbox: Schema.optionalKey(WireBoxSchema),
+          tgt_bbox: Schema.NullOr(WireBoxSchema),
+        }),
+      ),
+    }),
+  ),
+);
 
 /**
  * Stored PNG reference image whose bytes the provider reads.
@@ -139,20 +162,21 @@ describe('BFL image generator', () => {
 
   it.effect('sends the layout rows as bounding boxes on fractions of the image', () => {
     return Effect.gen(function* () {
-      const { payload } = yield* submission;
+      const { init } = yield* submission;
+      const wire = yield* decodeWireBoxes(bodyText(init?.body));
 
-      assert.deepStrictEqual(payload.bounding_boxes, [
+      assert.deepStrictEqual(wire.bounding_boxes, [
         {
           desc: 'The reference person wearing a blue jacket',
           from: 'ref_image_1',
-          id: LayoutElementIdSchema.make('person_1'),
+          id: 'person_1',
           src_bbox: [0.05, 0.1, 0.95, 0.9],
           tgt_bbox: [0.1, 0.3, 0.9, 0.7],
         },
         {
           desc: 'Hair hanging to the knees behind the shoulders',
           from: 'target',
-          id: LayoutElementIdSchema.make('hair_1'),
+          id: 'hair_1',
           tgt_bbox: [0.15, 0.33, 0.85, 0.68],
         },
       ]);
