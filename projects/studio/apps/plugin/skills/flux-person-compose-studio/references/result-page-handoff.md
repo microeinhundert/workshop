@@ -18,7 +18,7 @@ Keep group heading/counts and returned **View generation group** link; ordinary 
 
 - `/results/:draftId/:requestId`: authenticated HTML with stored image, actual format/size, separate **Download <format>** from actual MIME.
 - `/image/:draftId/:requestId?view=&width=&version=`: authenticated same-origin resized inline preview, versioned for browser caching.
-- `/download/:draftId/:requestId`: authenticated attachment with actual MIME/filename; legacy links remain valid, used inside detail page rather than primary chat navigation.
+- `/download/:draftId/:requestId`: authenticated attachment with actual MIME/filename; the detail page, result cards and group items link it as `downloadUrl`, never as primary chat navigation.
 - `/image/:draftId/:requestId/references/:imageNumber?view=&width=&version=` and `/download/:draftId/:requestId/references/:imageNumber`: authenticated preview/original of a submitted scene/person/optional reference, numbered by prompt tag; shown in the detail page References grid and prompt chips.
 
 All require signed-in draft ownership; opening/refreshing pages neither submits nor polls. Do not promise public/cross-account access. Download may open an OS share/download sheet; mention Save Image/Files or touch-and-hold actions only when offered. A copied private page can be opened in Safari subject to sign-in, not a confirmed device fix.
