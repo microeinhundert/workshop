@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Duration, Effect, String } from 'effect';
 
-import { scopedBrowser } from '#tests/helpers/accessibility.ts';
+import { BROWSER_CASE_TIMEOUT, scopedBrowser } from '#tests/helpers/accessibility.ts';
 import { hydrated } from '#tests/helpers/hydrated.ts';
 
 /**
@@ -45,33 +45,41 @@ const scopedBlankPage = Effect.gen(function* () {
 
 // The file system, where the browser is looked up.
 layer(NodeServices.layer)('hydrated in a browser', (it) => {
-  it.effect('fails, naming the page and what it waited for, when React never hydrates the page', () => {
-    return Effect.gen(function* () {
-      const page = yield* scopedBlankPage;
+  it.effect(
+    'fails, naming the page and what it waited for, when React never hydrates the page',
+    () => {
+      return Effect.gen(function* () {
+        const page = yield* scopedBlankPage;
 
-      yield* Effect.promise(() => {
-        return page.setContent(SERVER_RENDERED);
+        yield* Effect.promise(() => {
+          return page.setContent(SERVER_RENDERED);
+        });
+
+        const timedOut = yield* hydrated(page, 'http://localhost/docs', {
+          timeout: NEVER_HYDRATED_TIMEOUT,
+        }).pipe(Effect.flip);
+
+        assert.strictEqual(timedOut.message, 'http://localhost/docs: gave up waiting for the page to be hydrated by React after 500ms');
       });
+    },
+    BROWSER_CASE_TIMEOUT,
+  );
 
-      const timedOut = yield* hydrated(page, 'http://localhost/docs', {
-        timeout: NEVER_HYDRATED_TIMEOUT,
-      }).pipe(Effect.flip);
+  it.effect(
+    'waits until React has put its props on a DOM node of the page',
+    () => {
+      return Effect.gen(function* () {
+        const page = yield* scopedBlankPage;
 
-      assert.strictEqual(timedOut.message, 'http://localhost/docs: gave up waiting for the page to be hydrated by React after 500ms');
-    });
-  });
+        yield* Effect.promise(() => {
+          return page.setContent(String.concat(SERVER_RENDERED, HYDRATE_BUTTON_LATER));
+        });
 
-  it.effect('waits until React has put its props on a DOM node of the page', () => {
-    return Effect.gen(function* () {
-      const page = yield* scopedBlankPage;
-
-      yield* Effect.promise(() => {
-        return page.setContent(String.concat(SERVER_RENDERED, HYDRATE_BUTTON_LATER));
+        yield* hydrated(page, 'http://localhost/docs', {
+          timeout: LATER_TIMEOUT,
+        });
       });
-
-      yield* hydrated(page, 'http://localhost/docs', {
-        timeout: LATER_TIMEOUT,
-      });
-    });
-  });
+    },
+    BROWSER_CASE_TIMEOUT,
+  );
 });
