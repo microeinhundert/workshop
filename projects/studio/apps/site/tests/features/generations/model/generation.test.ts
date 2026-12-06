@@ -59,4 +59,20 @@ describe('Generation observations', () => {
 
     assertSome(observed.error, 'BFL moderation flagged: Violence, Sexual Content');
   });
+
+  it('keeps the moderation reasons when BFL’s error detail is not text', () => {
+    const observed = generation().observe(
+      ProviderObservationSchema.make({
+        details: Option.some({
+          error: {
+            code: 7,
+          },
+          'Moderation Reasons': ['Self Harm'],
+        }),
+        status: 'Content Moderated',
+      }),
+    );
+
+    assertSome(observed.error, 'BFL moderation flagged: Self Harm');
+  });
 });

@@ -1,4 +1,4 @@
-import { Array, type DateTime, Effect, Option, Predicate, Result, Schema, SchemaGetter, String, Struct } from 'effect';
+import { Array, type DateTime, Effect, Option, Result, Schema, SchemaGetter, String, Struct } from 'effect';
 
 import { type GenerationInput, GenerationInputSchema } from '#src/features/drafts/model/generation-input.ts';
 import { referenceImagesOf } from '#src/features/drafts/model/reference-images.ts';
@@ -51,7 +51,7 @@ const GroupIdFromColumn = Schema.optionalKey(RequestIdSchema).pipe(
  * The provider error as stored text, truncated to a safe length, if BFL reported one.
  */
 const observedError = (result: ProviderObservation) => {
-  return reportedError(result).pipe(Option.filter(Predicate.isString), Option.map(String.takeLeft(MAX_ERROR_LENGTH)));
+  return Option.map(reportedError(result), String.takeLeft(MAX_ERROR_LENGTH));
 };
 
 /**

@@ -99,8 +99,16 @@ const isBranchTest = (node: ESTree.Node): boolean => {
 };
 
 /**
+ * Whether a call passes a `status` read as one of its arguments, such as `isKeyRefusal(response.status)`.
+ */
+const passesStatus = ({ arguments: callArguments }: ESTree.CallExpression): boolean => {
+  return Array.some(callArguments, isStatusRead);
+};
+
+/**
  * Rejects branching on a response's numeric `status` by hand: a `===`, `!==`, `<`, `<=`, `>` or `>=` comparison of a
- * `.status` read with a number literal in the test of an `if` or a conditional expression. `HttpClientResponse.matchStatus`
+ * `.status` read with a number literal, or a call given a `.status` read (a predicate such as `isKeyRefusal(response.status)`), in
+ * the test of an `if` or a conditional expression. `HttpClientResponse.matchStatus`
  * names the cases (`'2xx'`, `404`, `orElse`) in one place. Only modules that import `HttpClientResponse` or `HttpClient`
  * from `effect/http` are checked: a server response (`HttpServerResponse`) has no `matchStatus`.
  */
@@ -117,14 +125,22 @@ export const preferMatchStatus = defineRule({
           });
         }
       },
+      CallExpression: (node) => {
+        if (clientModule && passesStatus(node) && isBranchTest(node)) {
+          context.report({
+            messageId: 'manualStatus',
+            node,
+          });
+        }
+      },
     };
   },
   meta: {
     docs: {
-      description: 'Require HttpClientResponse.matchStatus instead of comparing a `.status` with a number in an if or a conditional.',
+      description: 'Require HttpClientResponse.matchStatus instead of comparing a `.status` with a number, or passing it to a predicate, in an if or a conditional.',
     },
     messages: {
-      manualStatus: "Branch on the status with `HttpClientResponse.matchStatus({ '2xx': …, 404: …, orElse: … })` instead of comparing `.status` with a number.",
+      manualStatus: "Branch on the status with `HttpClientResponse.matchStatus({ '2xx': …, 404: …, orElse: … })` instead of comparing `.status` with a number or passing it to a predicate.",
     },
     type: 'suggestion',
   },

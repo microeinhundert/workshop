@@ -1,4 +1,6 @@
-import { Array, Effect, Option, Predicate, Schema } from 'effect';
+import { Array, Effect, Option, Schema } from 'effect';
+
+import { isPresentText } from '#src/shared/lib/present-text.ts';
 
 /**
  * Statuses BFL reports for a submitted job.
@@ -99,16 +101,17 @@ const moderationReasons = (details: typeof ProviderFailureDetailsSchema.Type) =>
 };
 
 /**
- * The provider's error value: the top-level error, else the one in the failure details, else the moderation reasons.
+ * The provider's error text: the top-level error, else the one in the failure details, else the moderation reasons.
+ * An error that is not text, or empty, says nothing a person can read, so the next source stands in for it.
  */
-export const reportedError = (observation: ProviderObservation): Option.Option<unknown> => {
-  if (Predicate.isTruthy(observation.error)) {
-    return Option.some(observation.error);
-  }
+export const reportedError = (observation: ProviderObservation): Option.Option<string> => {
+  const topLevel = Option.liftPredicate(observation.error, isPresentText);
 
-  return Option.flatMap(observation.details, (details) => {
-    return Option.orElse(Option.fromNullishOr(details.error), () => {
-      return moderationReasons(details);
+  return Option.orElse(topLevel, () => {
+    return Option.flatMap(observation.details, (details) => {
+      return Option.orElse(Option.liftPredicate(details.error, isPresentText), () => {
+        return moderationReasons(details);
+      });
     });
   });
 };

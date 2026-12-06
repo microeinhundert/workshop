@@ -25,7 +25,11 @@ describe('BFL refusals', () => {
       status: 400,
     },
     {
-      expected: 'BFL refused the request (HTTP 402): the BFL account has too few credits; add credits at BFL and submit again.',
+      expected: 'BFL refused the request (HTTP 401): BFL did not accept the key; connect a valid key.',
+      status: 401,
+    },
+    {
+      expected: 'BFL refused the request (HTTP 402): the BFL account has too few credits; add credits at BFL.',
       status: 402,
     },
     {
@@ -37,15 +41,15 @@ describe('BFL refusals', () => {
       status: 422,
     },
     {
-      expected: 'BFL refused the request (HTTP 429): the account’s rate limit is reached; wait a moment and submit again.',
+      expected: 'BFL refused the request (HTTP 429): the account’s rate limit is reached; try again in a moment.',
       status: 429,
     },
     {
-      expected: 'BFL refused the request (HTTP 500): BFL failed internally; submit again later.',
+      expected: 'BFL refused the request (HTTP 500): BFL failed internally; try again later.',
       status: 500,
     },
     {
-      expected: 'BFL refused the request (HTTP 503): BFL is temporarily unavailable; wait a moment and submit again.',
+      expected: 'BFL refused the request (HTTP 503): BFL is temporarily unavailable; try again in a moment.',
       status: 503,
     },
     {
@@ -83,14 +87,31 @@ describe('BFL refusals', () => {
     });
   });
 
-  it.live.each([{ status: 402 }, { status: 429 }, { status: 500 }, { status: 503 }])('reports BFL’s refusal, not a rejected key, when key verification is answered with HTTP $status', ({ status }) => {
+  it.live.each([
+    {
+      expected: 'BFL refused the request (HTTP 402): the BFL account has too few credits; add credits at BFL.',
+      status: 402,
+    },
+    {
+      expected: 'BFL refused the request (HTTP 429): the account’s rate limit is reached; try again in a moment.',
+      status: 429,
+    },
+    {
+      expected: 'BFL refused the request (HTTP 500): BFL failed internally; try again later.',
+      status: 500,
+    },
+    {
+      expected: 'BFL refused the request (HTTP 503): BFL is temporarily unavailable; try again in a moment.',
+      status: 503,
+    },
+  ])('reports BFL’s refusal, not a rejected key, when key verification is answered with HTTP $status', ({ expected, status }) => {
     return Effect.gen(function* () {
       const generator = yield* generatorWith(answeringWith(status));
 
       const failure = yield* Effect.flip(generator.verify(TEST_KEY));
 
       assert.strictEqual(failure.reason._tag, 'BflRequestFailed');
-      assert.include(failure.message, `HTTP ${status}`);
+      assert.strictEqual(failure.message, expected);
     });
   });
 
