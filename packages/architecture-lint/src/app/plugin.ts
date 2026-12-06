@@ -1,7 +1,7 @@
 import { definePlugin } from 'vite-plus/lint/plugins';
 
-import type { Architecture } from '../../shared/model/architecture.ts';
-import { hexagonalArchitectureRule } from './hexagonal-architecture-rule.ts';
+import type { Architecture } from '../shared/model/architecture.ts';
+import { hexagonalArchitectureRule } from './lint/hexagonal-architecture-rule.ts';
 
 /**
  * An Oxlint plugin with one rule, `<name>/hexagonal-architecture`, that enforces the given architecture. A package

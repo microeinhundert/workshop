@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, pipe, String } from 'effect';
 
-import { HOUSE_LINT } from '#src/app/house-lint.ts';
+import { HOUSE_PRESET } from '#src/app/preset.ts';
 import { lintProbe, type ProbeModule } from '#tests/helpers/oxlint-probe.ts';
 
 /**
@@ -25,7 +25,7 @@ layer(NodeServices.layer)('the inferrable types entry of the preset, run through
       const { output } = yield* lintProbe(
         {
           rules: {
-            'typescript/no-inferrable-types': HOUSE_LINT.rules?.['typescript/no-inferrable-types'],
+            'typescript/no-inferrable-types': HOUSE_PRESET.rules?.['typescript/no-inferrable-types'],
           },
         },
         PROBES,

@@ -23,7 +23,7 @@ checkWrapper();
  * The house Oxlint configuration: every stable category (all but `nursery`) as an error, Effect's strict preset, the house rules, and
  * the documented exemptions. Plugin paths resolve from the project root, where `vite.config.ts` lives.
  */
-export const HOUSE_LINT: OxlintConfig = {
+export const HOUSE_PRESET: OxlintConfig = {
   categories: {
     correctness: 'error',
     pedantic: 'error',

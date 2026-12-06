@@ -1,10 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
-import { HOUSE_LINT } from '@microeinhundert/oxlint-config/preset';
+import { HOUSE_PRESET } from '@microeinhundert/oxlint-config/preset';
 import { withRulePlugins } from '@microeinhundert/oxlint-config/rule-plugins';
 import { Array, Option, pipe } from 'effect';
 import type { OxlintConfig } from 'vite-plus/lint';
 
-import { STUDIO_RULES } from '#src/app/studio-rules.ts';
+import { STUDIO_RULES } from '#src/app/rules.ts';
 
 /**
  * Whether a configuration's plugin list loads the Studio's plugin.
@@ -15,14 +15,14 @@ const loadsStudioPlugin = (jsPlugins: OxlintConfig['jsPlugins']): boolean => {
 
 describe('STUDIO_RULES', () => {
   it('adds the Studio plugin to the house preset and enables the select rule', () => {
-    const { jsPlugins, rules } = withRulePlugins(HOUSE_LINT, [STUDIO_RULES]);
+    const { jsPlugins, rules } = withRulePlugins(HOUSE_PRESET, [STUDIO_RULES]);
 
     assert.isTrue(loadsStudioPlugin(jsPlugins));
     assert.propertyVal(rules, 'studio/prefer-studio-select', 'error');
   });
 
   it('leaves the house preset itself without any Studio rule', () => {
-    assert.isFalse(loadsStudioPlugin(HOUSE_LINT.jsPlugins));
-    assert.notProperty(HOUSE_LINT.rules, 'studio/prefer-studio-select');
+    assert.isFalse(loadsStudioPlugin(HOUSE_PRESET.jsPlugins));
+    assert.notProperty(HOUSE_PRESET.rules, 'studio/prefer-studio-select');
   });
 });

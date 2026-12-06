@@ -1,6 +1,6 @@
 import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
 import { RESTRICTED_GLOBALS } from '@microeinhundert/oxlint-config/effect-replacements';
-import { HOUSE_LINT } from '@microeinhundert/oxlint-config/preset';
+import { HOUSE_PRESET } from '@microeinhundert/oxlint-config/preset';
 import { Array, Option, pipe } from 'effect';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
@@ -21,7 +21,7 @@ const isTestOverride = (override: Override): boolean => {
  * The preset's exemptions for tests, applied to this package's source: every module of `src/` is test support that
  * other packages' tests import, so it takes the same test APIs and relaxations as a test.
  */
-const TEST_SUPPORT_EXEMPTIONS = Array.flatMap(HOUSE_LINT.overrides ?? [], (override) => {
+const TEST_SUPPORT_EXEMPTIONS = Array.flatMap(HOUSE_PRESET.overrides ?? [], (override) => {
   return pipe(
     Option.liftPredicate(override, isTestOverride),
     Option.map((test) => {
@@ -93,8 +93,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
 
 export default defineConfig({
   lint: {
-    ...HOUSE_LINT,
-    overrides: [...(HOUSE_LINT.overrides ?? []), ...TEST_SUPPORT_EXEMPTIONS, ...PACKAGE_EXEMPTIONS],
+    ...HOUSE_PRESET,
+    overrides: [...(HOUSE_PRESET.overrides ?? []), ...TEST_SUPPORT_EXEMPTIONS, ...PACKAGE_EXEMPTIONS],
   },
   test: {
     // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.

@@ -1,13 +1,13 @@
 # @microeinhundert/oxlint-config
 
-The house Oxlint configuration: the house rules (the `house` Oxlint plugin) and the shared preset (`HOUSE_LINT`) that every TypeScript package of the workspace lints with.
+The house Oxlint configuration: the house rules (the `house` Oxlint plugin) and the shared preset (`HOUSE_PRESET`) that every TypeScript package of the workspace lints with.
 
 `house/package-layout` finds the package from the file's own path (the nearest ancestor directory holding a `package.json`, read with `node:fs`, since a rule runs synchronously and Effect's `FileSystem` does not), never from the working directory, because Oxlint runs from the repository root, a package or an editor and lints files of several packages in one run.
 
 ## Adding a rule
 
 1. Write the rule in `src/app/lint/<rule-name>.ts`.
-2. Register it in the module of its area in `src/app/lint/registry/` (`effect-rules.ts`, `project-rules.ts`, `style-rules.ts`, `tests-rules.ts`, `types-rules.ts` or `ui-rules.ts`), which `src/app/house-plugin.ts` merges; a new area is a new module there and one spread in the plugin.
+2. Register it in the module of its area in `src/app/lint/registry/` (`effect-rules.ts`, `project-rules.ts`, `style-rules.ts`, `tests-rules.ts`, `types-rules.ts` or `ui-rules.ts`), which `src/app/plugin.ts` merges; a new area is a new module there and one spread in the plugin.
 3. Enable it as an error in `HOUSE_RULES` of `src/app/house-rules.ts`, or, for a rule that checks only source or only tests, in the override of `HOUSE_RULE_EXEMPTIONS` that covers those files (`src/**` or `tests/**`), where it does not run on the others; exempt files where it legitimately does not apply, with the reason, in `HOUSE_RULE_EXEMPTIONS` or in the configuration of the package the files belong to.
 4. Test it in `tests/app/lint/<rule-name>.test.ts` with `ruleTester` (or `scriptRuleTester` for cases parsed as JavaScript) from `#src/shared/lib/rule-tester.ts`; an expected error whose `data` its message has no placeholder for fails the file (the RuleTester alone would ignore it). A test of a file that is no module (a JSON manifest, a stylesheet, a document) has no module to mirror and goes in `tests/files/<name>.test.ts` (`tests/files/rule-kit-exports.test.ts` tests this package's `package.json`); `house/package-layout` reports such a test under `tests/app/` or `tests/shared/`.
 5. Fix what it reports across the workspace in the same change; `npm run lint:rule -- <rule...> [package...]` lists what it reports, naming packages by package name such as `@microeinhundert/atlas-site` (below).
@@ -34,7 +34,7 @@ The `RuleTester` refuses an error that gives both `message` and `messageId`, so 
 
 ## Testing a rule of the `effecttsgo` plugin
 
-The Oxlint probe (`tests/helpers/oxlint-probe.ts`) and the plain `oxlint` binary cannot load the `effecttsgo` plugin ("Unknown plugin"); only the effect-tsgo wrapper does. A test that needs what such a rule reports lints a module through `wrapperLint` (`tests/helpers/wrapper-lint.ts`: it writes the module to `tests/lint-probe/`, runs `effect-tsgo --tsrs-lint vp lint` on it and removes it) and asserts on the printed `effecttsgo(<rule>)` line, as `tests/app/house-lint.strict-effect-provide.test.ts` does. A run takes a few seconds, so keep it to one positive case and one control per rule, and use it from one test file at a time, since all runs share the fixture folder.
+The Oxlint probe (`tests/helpers/oxlint-probe.ts`) and the plain `oxlint` binary cannot load the `effecttsgo` plugin ("Unknown plugin"); only the effect-tsgo wrapper does. A test that needs what such a rule reports lints a module through `wrapperLint` (`tests/helpers/wrapper-lint.ts`: it writes the module to `tests/lint-probe/`, runs `effect-tsgo --tsrs-lint vp lint` on it and removes it) and asserts on the printed `effecttsgo(<rule>)` line, as `tests/app/preset.strict-effect-provide.test.ts` does. A run takes a few seconds, so keep it to one positive case and one control per rule, and use it from one test file at a time, since all runs share the fixture folder.
 
 ## Writing rule code against the node types
 
@@ -44,7 +44,7 @@ The Oxlint probe (`tests/helpers/oxlint-probe.ts`) and the plain `oxlint` binary
 
 ## The four lint limits that rule code meets
 
-Rule code is mostly AST predicates and reports, so it meets the package's own limits on nearly every function (`HOUSE_RULES` in `src/app/house-rules.ts` and the `eslint/*` entries of `src/app/house-lint.ts`). Write each of these shapes at once instead of finding them in lint rounds:
+Rule code is mostly AST predicates and reports, so it meets the package's own limits on nearly every function (`HOUSE_RULES` in `src/app/house-rules.ts` and the `eslint/*` entries of `src/app/preset.ts`). Write each of these shapes at once instead of finding them in lint rounds:
 
 | Limit                                                                                    | What it rejects                                                                       | The shape that satisfies it                                                                                                                                                                                                                                                    |
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

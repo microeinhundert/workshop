@@ -1,6 +1,6 @@
 # @microeinhundert/studio-lint-rules
 
-The Studio's own lint rules, the `studio` Oxlint plugin (`src/app/studio-plugin.ts`). They name the Studio's code, so they live in the Studio and not in the house preset of [`@microeinhundert/oxlint-config`](../../../../packages/oxlint-config/README.md):
+The Studio's own lint rules, the `studio` Oxlint plugin (`src/app/plugin.ts`). They name the Studio's code, so they live in the Studio and not in the house preset of [`@microeinhundert/oxlint-config`](../../../../packages/oxlint-config/README.md):
 
 - `studio/no-bare-ignore-in-client-module` reports a bare `Effect.ignore` or `Effect.ignoreCause` in a `client/` module of the Site, whose helpers its commands run and `house/no-silent-command-failure` does not follow; `ignoreLogged` and `ignoreCauseLogged` replace it.
 - `studio/prefer-studio-select` reports a native `h.select`, which the Studio's select component of its design system replaces.
@@ -9,10 +9,10 @@ The Studio's own lint rules, the `studio` Oxlint plugin (`src/app/studio-plugin.
 
 ## Adopting it
 
-A Studio package adds `STUDIO_RULES` (`src/app/studio-rules.ts`) to the house preset with `withRulePlugins` of `@microeinhundert/oxlint-config/rule-plugins`, which loads the plugin and enables `studio/prefer-studio-select`:
+A Studio package adds `STUDIO_RULES` (`src/app/rules.ts`) to the house preset with `withRulePlugins` of `@microeinhundert/oxlint-config/rule-plugins`, which loads the plugin and enables `studio/prefer-studio-select`:
 
 ```ts
-const PACKAGE_LINT = withRulePlugins(HOUSE_LINT, [STUDIO_RULES]);
+const PACKAGE_LINT = withRulePlugins(HOUSE_PRESET, [STUDIO_RULES]);
 ```
 
 The Site enables `studio/no-bare-ignore-in-client-module`, `studio/require-settle-call` and `studio/require-user-scoped-sql` itself, since only it has `settleCall` and per-user SQL adapters.

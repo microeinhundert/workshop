@@ -7,7 +7,7 @@ import { Array, Effect, FileSystem, Path } from 'effect';
 import { projects, repositoryViolations } from '#src/features/structure/api/repository-violations.ts';
 
 /**
- * A repository with one project, a shared package that depends on it and a README that names it and links a missing guide, a vendored skill with a broken link, a binary file and a
+ * A repository with one project, a shared package that depends on it and exports a module not named after it, a README that names it and links a missing guide, a vendored skill with a broken link, a binary file and a
  * symbolic link that name it too, and a workspace in no workspace folder.
  */
 const FIXTURE = {
@@ -19,6 +19,9 @@ const FIXTURE = {
   'packages/kit/package.json': {
     dependencies: {
       '@microeinhundert/atlas-ui': '*',
+    },
+    exports: {
+      '.': './src/app/main.ts',
     },
     name: '@microeinhundert/kit',
   },
@@ -72,6 +75,7 @@ layer(NodeServices.layer)('repositoryViolations', (it) => {
         [
           'location: tools/release',
           'dependency: packages/kit -> @microeinhundert/atlas-ui',
+          'entry-module: packages/kit: . -> ./src/app/main.ts',
           'mention: README.md names atlas',
           'mention: packages/kit/package.json names atlas',
           'broken-link: README.md links docs/guide.md',

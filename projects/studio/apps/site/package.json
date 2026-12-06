@@ -21,7 +21,7 @@
       "types": "./src/app/import-meta-env.d.ts"
     },
     "./studio-assets": {
-      "types": "./src/app/assets.d.ts"
+      "types": "./src/app/studio-assets.d.ts"
     }
   },
   "scripts": {

@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { HOUSE_LINT } from '#src/app/house-lint.ts';
+import { HOUSE_PRESET } from '#src/app/preset.ts';
 import { lintProbe, type ProbeModule } from '#tests/helpers/oxlint-probe.ts';
 
 /**
@@ -23,10 +23,10 @@ layer(NodeServices.layer)('the array-type entry of the preset, run through the O
     return Effect.gen(function* () {
       const { output } = yield* lintProbe(
         {
-          categories: HOUSE_LINT.categories,
+          categories: HOUSE_PRESET.categories,
           plugins: ['typescript'],
           rules: {
-            'typescript/array-type': HOUSE_LINT.rules?.['typescript/array-type'],
+            'typescript/array-type': HOUSE_PRESET.rules?.['typescript/array-type'],
           },
         },
         [WRAPPED_ARRAY],
