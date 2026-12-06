@@ -1,18 +1,30 @@
 import { Array, Function, Option, pipe } from 'effect';
 
 /**
- * The options of an interpreter family that matter to where its code is: the ones that give it code (`code`), the ones
- * that take a value that is no script (`value`: a module, a library, a warning filter), those that take only an
- * attached value (`attached`), the ones that only print information or run tests and read no code from the input (`info`:
- * `--version`, `-V`, `--help`, `-h`, `node --test`) and the one that runs a module by name (`module`), which no guard can
- * read. Short options are single letters (`-c`, also in a cluster such as `-pe`), long ones are written with their
- * dashes.
+ * The options of an interpreter family that matter to where its code is. Short options are single letters (`-c`, also
+ * in a cluster such as `-pe`), long ones are written with their dashes.
  */
 export interface OptionTable {
+  /**
+   * The ones that take only an attached value.
+   */
   readonly attached: readonly string[];
+  /**
+   * The ones that give it code.
+   */
   readonly code: readonly string[];
+  /**
+   * The ones that only print information or run tests and read no code from the input (`--version`, `-V`, `--help`,
+   * `-h`, `node --test`).
+   */
   readonly info: readonly string[];
+  /**
+   * The one that runs a module by name, which no guard can read.
+   */
   readonly module: readonly string[];
+  /**
+   * The ones that take a value that is no script (a module, a library, a warning filter).
+   */
   readonly value: readonly string[];
 }
 

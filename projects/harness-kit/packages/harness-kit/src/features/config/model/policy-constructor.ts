@@ -26,15 +26,22 @@ export type ConstructorServices = ChildProcessSpawner.ChildProcessSpawner | Conf
 export type PolicyRule = Omit<Policy<ConstructorServices | PolicyServices>, 'failMode' | 'id' | 'override' | 'timeout'>;
 
 /**
- * What a constructor's `make` learns of the entry it builds a rule for: the folder of the configuration file that
- * names it (`configFolder`, none for a rule built alone), which its relative paths start from; its `id`, which a stop
- * check keys its marker by
- * (`stopCheck`), and its `override`, which a rule reads only to word or widen what the override already lets through
- * (the command Policy's allow items in its allow file).
+ * What a constructor's `make` learns of the entry it builds a rule for.
  */
 export interface ConstructedEntry {
+  /**
+   * The folder of the configuration file that names the entry (none for a rule built alone), which its relative paths
+   * start from.
+   */
   readonly configFolder: Option.Option<string>;
+  /**
+   * The entry's id, which a stop check keys its marker by (`stopCheck`).
+   */
   readonly id: PolicyId;
+  /**
+   * The entry's override, which a rule reads only to word or widen what the override already lets through (the command
+   * Policy's allow items in its allow file).
+   */
   readonly override: Option.Option<PolicyOverride>;
 }
 
@@ -49,59 +56,86 @@ export interface RuleEntry {
 }
 
 /**
- * A Policy constructor, as the configuration loader uses it:
- *
- * - `name`: what an entry's `use` names it by.
- * - `options`: the Schema of its options, which the docs site's reference renders as JSON Schema.
- * - `failMode`: the default an entry may override.
- * - `hintFacts`: the placeholders besides the call's (`{branch}`, `{command}`, `{path}`) that an entry's `hint` may name
- *   because the Policy's refusals carry them as `facts`; none for most.
- * - `timeoutFor`: the timeout of the Policy built from the given options, which an entry's `timeoutMillis` overrides;
- *   the constructor's `timeout` unless it derives one from its options (`timeoutOf`).
- * - `defaultId`: the id of the entry with its default options that every configuration holds, added to the root of its
- *   `extend` chain when no entry of that file uses the constructor; none for a constructor that runs only where an entry
- *   names it.
- * - `requireRule`: decodes the entry's options and builds the Policy's rule from them and the entry's `id` and
- *   `override` ({@link RuleEntry}).
- * - `requireLoosenings`: decodes the options of an extended configuration's entry and of the entry that overrides it,
- *   and names each way the second loosens the first; none when it only tightens it.
+ * A Policy constructor, as the configuration loader uses it.
  *
  * Build one with {@link policyConstructor}.
  */
 export interface PolicyConstructor {
+  /**
+   * The id of the entry with its default options that every configuration holds, added to the root of its `extend` chain
+   * when no entry of that file uses the constructor; none for a constructor that runs only where an entry names it.
+   */
   readonly defaultId: Option.Option<PolicyId>;
+  /**
+   * The default an entry may override.
+   */
   readonly failMode: FailMode;
+  /**
+   * The placeholders besides the call's (`{branch}`, `{command}`, `{path}`) that an entry's `hint` may name because the
+   * Policy's refusals carry them as `facts`; none for most.
+   */
   readonly hintFacts: readonly string[];
+  /**
+   * What an entry's `use` names it by.
+   */
   readonly name: PolicyConstructorName;
+  /**
+   * The Schema of its options, which the docs site's reference renders as JSON Schema.
+   */
   readonly options: Schema.Top;
+  /**
+   * Decodes the options of an extended configuration's entry and of the entry that overrides it, and names each way the
+   * second loosens the first; none when it only tightens it.
+   */
   readonly requireLoosenings: (central: Schema.Json, local: Schema.Json) => Result.Result<readonly string[], Schema.SchemaError>;
+  /**
+   * Decodes the entry's options and builds the Policy's rule from them and the entry's `id` and `override`
+   * ({@link RuleEntry}).
+   */
   readonly requireRule: (options: Schema.Json, entry?: RuleEntry) => Result.Result<PolicyRule, Schema.SchemaError>;
+  /**
+   * The timeout of the Policy built from the given options, which an entry's `timeoutMillis` overrides; the
+   * constructor's `timeout` unless it derives one from its options (`timeoutOf`).
+   */
   readonly timeoutFor: (options: Schema.Json) => Duration.Duration;
 }
 
 /**
- * How a constructor is defined, typed by its options:
- *
- * - `options`: the Schema of its options, whose defaults an entry without options gets.
- * - `defaultId`: makes the Policy on by default under this id (see {@link PolicyConstructor}).
- * - `hintFacts`: the names of the facts the Policy's refusals carry, which an entry's `hint` may use as placeholders.
- * - `make`: builds the Policy's rule from decoded options and the entry's `id` and `override` ({@link ConstructedEntry}).
- * - `loosenings`: names each way the local options loosen the central ones (narrower allows are fine, wider ones are
- *   not). Without it, a local entry must keep the central options unchanged, since nothing can tell a change that
- *   tightens from one that loosens.
- * - `timeout`: the Policy's timeout; with `timeoutOf`, only for options that do not decode.
- * - `timeoutOf`: derives the Policy's timeout from decoded options, such as a deadline of its own that the timeout
- *   must cover, so the Policy says why it could not finish before the dispatcher stops it.
+ * How a constructor is defined, typed by its options.
  */
 export interface PolicyConstructorDefinition<Options> {
+  /**
+   * Makes the Policy on by default under this id (see {@link PolicyConstructor}).
+   */
   readonly defaultId?: PolicyId;
   readonly failMode: FailMode;
+  /**
+   * The names of the facts the Policy's refusals carry, which an entry's `hint` may use as placeholders.
+   */
   readonly hintFacts?: readonly string[];
+  /**
+   * Names each way the local options loosen the central ones (narrower allows are fine, wider ones are not). Without it,
+   * a local entry must keep the central options unchanged, since nothing can tell a change that tightens from one that
+   * loosens.
+   */
   readonly loosenings?: (central: Options, local: Options) => readonly string[];
+  /**
+   * Builds the Policy's rule from decoded options and the entry's `id` and `override` ({@link ConstructedEntry}).
+   */
   readonly make: (options: Options, entry: ConstructedEntry) => PolicyRule;
   readonly name: PolicyConstructorName;
+  /**
+   * The Schema of its options, whose defaults an entry without options gets.
+   */
   readonly options: Schema.Decoder<Options>;
+  /**
+   * The Policy's timeout; with `timeoutOf`, only for options that do not decode.
+   */
   readonly timeout: Duration.Duration;
+  /**
+   * Derives the Policy's timeout from decoded options, such as a deadline of its own that the timeout must cover, so the
+   * Policy says why it could not finish before the dispatcher stops it.
+   */
   readonly timeoutOf?: (options: Options) => Duration.Duration;
 }
 

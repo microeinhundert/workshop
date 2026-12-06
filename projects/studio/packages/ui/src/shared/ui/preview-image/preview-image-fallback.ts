@@ -21,9 +21,12 @@ export const FADE_IN = Motion.Animate({
 );
 
 /**
- * Options of {@link PreviewImageFallback}: its `props`.
+ * Options of {@link PreviewImageFallback}.
  */
 export interface PreviewImageFallbackOptions {
+  /**
+   * The props of the fallback.
+   */
   readonly props: {
     readonly class: string | undefined;
     readonly isLabelled: boolean;

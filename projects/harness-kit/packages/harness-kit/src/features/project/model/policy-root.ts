@@ -26,11 +26,16 @@ export type PolicyServices = PolicyRoot | ProjectResolver;
 
 /**
  * A Policy as a configuration lists it, before it is placed: its `run` and `afterVerdict` read {@link PolicyServices}
- * beside the given services, `scope` is where it runs, from its entry's `stack` or `whenFile` (none: the whole
- * repository), and `projectKinds` the kinds of project it runs for, from its entry's `projectKind` (absent: every kind,
- * and a repository the catalog does not resolve).
+ * beside the given services.
  */
 export interface ConfiguredPolicy<Requirements = never> extends Policy<PolicyServices | Requirements> {
+  /**
+   * The kinds of project it runs for, from its entry's `projectKind` (absent: every kind, and a repository the catalog
+   * does not resolve).
+   */
   readonly projectKinds?: readonly string[];
+  /**
+   * Where it runs, from its entry's `stack` or `whenFile` (none: the whole repository).
+   */
   readonly scope: Option.Option<PolicyScope>;
 }

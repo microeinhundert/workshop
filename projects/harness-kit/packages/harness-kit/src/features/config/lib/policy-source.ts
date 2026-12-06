@@ -120,11 +120,16 @@ export const readyPolicies = Effect.fnUntraced(function* (loaded: LoadedPolicies
 });
 
 /**
- * Which configuration a policy source reads (`flag`, the `--config` flag) and what its Policies may do through the
- * adapters (`access`).
+ * Which configuration a policy source reads and what its Policies may do through the adapters.
  */
 interface PolicyRequest {
+  /**
+   * What its Policies may do through the adapters.
+   */
   readonly access: AdapterAccess;
+  /**
+   * The `--config` flag.
+   */
   readonly flag: Option.Option<string>;
 }
 

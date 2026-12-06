@@ -188,13 +188,15 @@ const NO_GATES: GatesConfig = {};
 
 /**
  * A configuration as a hook uses it: its adapters, the files of its `extend` chain, its Policies, each with where it
- * runs, the settings its project resolver is built with, its gates, the bin its hook entries run (`hookBin`) and the
- * package manager it names.
+ * runs, the settings its project resolver is built with, its gates and the package manager it names.
  */
 export interface UsableConfig {
   readonly adapters: readonly ConfiguredAdapter[];
   readonly files: readonly string[];
   readonly gates: GatesConfig;
+  /**
+   * The bin its hook entries run.
+   */
   readonly hookBin: Option.Option<string>;
   readonly hookRuntime: Option.Option<string>;
   readonly packageManager: Option.Option<SupportedPackageManager>;

@@ -21,13 +21,20 @@ export const StageScopeOptionsSchema = Schema.Struct({
 export type StageScopeOptions = typeof StageScopeOptionsSchema.Type;
 
 /**
- * A `git add` that stages more than the files it names, as far as its words tell: `args` are the words after `add`,
- * which its dry run is given again; `pathspecs` what it names, and `sweeps` whether an option makes it stage the whole
- * tree (`-A`, `--all`, `-u`, `--update`).
+ * A `git add` that stages more than the files it names, as far as its words tell.
  */
 export interface BroadAdd {
+  /**
+   * The words after `add`, which its dry run is given again.
+   */
   readonly args: readonly string[];
+  /**
+   * What it names.
+   */
   readonly pathspecs: readonly string[];
+  /**
+   * Whether an option makes it stage the whole tree (`-A`, `--all`, `-u`, `--update`).
+   */
   readonly sweeps: boolean;
 }
 

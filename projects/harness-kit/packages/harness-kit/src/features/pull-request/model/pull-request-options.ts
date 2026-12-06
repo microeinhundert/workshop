@@ -5,15 +5,22 @@ import { unexpressedCheck } from '#src/shared/model/json-schema-check.ts';
 import { compilesAsRegExp, RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
- * What the pull request checks share: `protectedBranches`, globs of the shared branches work is cut from and merged
- * into, never judged themselves (default: the repository's default branch, which `<remote>/HEAD` names, else `main`;
- * the deploy branches of the repository's project are never judged either); `remote`, the remote branches are pushed
- * to (default `origin`); and `copies`, how a worktree's copy of a branch is named, so it answers for its original's
- * pull request.
+ * What the pull request checks share.
  */
 interface SharedOptions {
+  /**
+   * How a worktree's copy of a branch is named, so it answers for its original's pull request.
+   */
   readonly copies: Copies;
+  /**
+   * Globs of the shared branches work is cut from and merged into, never judged themselves (default: the repository's
+   * default branch, which `<remote>/HEAD` names, else `main`; the deploy branches of the repository's project are never
+   * judged either).
+   */
   readonly protectedBranches?: readonly string[];
+  /**
+   * The remote branches are pushed to (default `origin`).
+   */
   readonly remote: string;
 }
 

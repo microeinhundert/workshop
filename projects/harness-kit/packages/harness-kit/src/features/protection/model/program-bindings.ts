@@ -24,14 +24,22 @@ const isLiteral = (node: WordPart): node is Literal => {
 export type BindingKind = 'list' | 'number' | 'unknown' | 'value';
 
 /**
- * A variable a command binds: its name, how (`kind`), the words that give its value (the value of a `value`, the list
- * of a `list`), and whether the binding only sets the variable without reading it first (`defines`: an assignment,
- * not `i++` or `i+=1`).
+ * A variable a command binds: its name, how it binds it, the words that give its value and whether the binding only
+ * sets the variable.
  */
 export interface FoundBinding {
+  /**
+   * Whether the binding only sets the variable without reading it first (an assignment, not `i++` or `i+=1`).
+   */
   readonly defines: boolean;
+  /**
+   * How the command binds the variable.
+   */
   readonly kind: BindingKind;
   readonly name: string;
+  /**
+   * The words that give its value (the value of a `value`, the list of a `list`).
+   */
   readonly words: readonly Word[];
 }
 

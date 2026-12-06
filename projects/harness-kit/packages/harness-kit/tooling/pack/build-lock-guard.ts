@@ -117,11 +117,14 @@ export const isOwnerGone = Effect.fn('isOwnerGone')(function* (owner: Option.Opt
 });
 
 /**
- * Where a folder of the lock is created: the folder it is beside (`root`), the prefix of the folder its record is written
- * into first, and the path it is renamed to.
+ * Where a folder of the lock is created: the folder it is beside, the prefix of the folder its record is written into
+ * first, and the path it is renamed to.
  */
 export interface Place {
   readonly prefix: string;
+  /**
+   * The folder it is beside.
+   */
   readonly root: string;
   readonly target: string;
 }

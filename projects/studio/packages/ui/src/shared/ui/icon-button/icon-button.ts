@@ -39,10 +39,16 @@ const lookAttributes = (look: IconButtonLook) => {
 };
 
 /**
- * Options of {@link IconButton}: its `onPress` and its `props`.
+ * Options of {@link IconButton}.
  */
 export interface IconButtonOptions<Msg> {
+  /**
+   * The message a press sends.
+   */
   readonly onPress?: Msg;
+  /**
+   * The props of the button.
+   */
   readonly props: IconButtonProps;
 }
 
@@ -58,9 +64,12 @@ export const IconButton = <Msg>(h: Html.H<Msg>, options: IconButtonOptions<Msg>)
 };
 
 /**
- * Options of {@link IconButtonLink}: its `props`.
+ * Options of {@link IconButtonLink}.
  */
 export interface IconButtonLinkOptions {
+  /**
+   * The props of the link.
+   */
   readonly props: IconButtonLinkProps;
 }
 

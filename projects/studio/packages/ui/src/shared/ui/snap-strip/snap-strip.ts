@@ -21,9 +21,9 @@ export const SlideIdSchema = Schema.NonEmptyString.pipe(Schema.brand('SlideId'))
 export type SlideId = typeof SlideIdSchema.Type;
 
 /**
- * Props of {@link SnapStrip}: the carousel's name, the ids of its slides in order, the slide it opens at (`start`,
- * which also sends it to a slide from outside), the slide it shows, which the caller keeps from `onShow`, and the
- * names of its arrows.
+ * Props of {@link SnapStrip}: the carousel's name, the ids of its slides in order, the slide it opens at, which also
+ * sends it to a slide from outside, the slide it shows, which the caller keeps from `onShow`, and the names of its
+ * arrows.
  */
 export interface SnapStripProps {
   readonly label: string;
@@ -49,9 +49,12 @@ interface SnapStripArrowProps {
 }
 
 /**
- * Options of {@link SnapStripArrow}: its `props`.
+ * Options of {@link SnapStripArrow}.
  */
 interface SnapStripArrowOptions {
+  /**
+   * The props of the arrow.
+   */
   readonly props: SnapStripArrowProps;
 }
 
@@ -87,9 +90,12 @@ interface SnapStripTrackProps {
 }
 
 /**
- * Options of {@link SnapStripTrack}: its `props`.
+ * Options of {@link SnapStripTrack}.
  */
 interface SnapStripTrackOptions {
+  /**
+   * The props of the track.
+   */
   readonly props: SnapStripTrackProps;
 }
 
@@ -165,9 +171,12 @@ export interface SnapStripSlideProps {
 }
 
 /**
- * Options of {@link SnapStripSlide}: its `props`.
+ * Options of {@link SnapStripSlide}.
  */
 export interface SnapStripSlideOptions {
+  /**
+   * The props of the slide.
+   */
   readonly props: SnapStripSlideProps;
 }
 

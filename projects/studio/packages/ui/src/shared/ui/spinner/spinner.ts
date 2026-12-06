@@ -10,9 +10,12 @@ export interface SpinnerProps {
 }
 
 /**
- * Options of {@link Spinner}: its `props`.
+ * Options of {@link Spinner}.
  */
 export interface SpinnerOptions {
+  /**
+   * The props of the spinner.
+   */
   readonly props?: SpinnerProps;
 }
 

@@ -29,9 +29,8 @@ export interface Track {
 
 /**
  * What a search holds between two rounds: the eligible snapshots so far and how many a page holds at most, the candidates
- * judged, the drops per rule, the rounds and the requests made, the round a resumed scan asks again (`round`, the providers
- * whose pages formed it, none when the scan starts a new one) with the origin keys of the photographs of it already shown
- * (`shown`) and every provider's track.
+ * judged, the drops per rule, the rounds and the requests made, the round a resumed scan asks again and every provider's
+ * track.
  */
 export interface Scan {
   readonly candidates: number;
@@ -39,8 +38,14 @@ export interface Scan {
   readonly kept: readonly Snapshot[];
   readonly pageSize: number;
   readonly requests: number;
+  /**
+   * The providers whose pages formed the round a resumed scan asks again, none when the scan starts a new one.
+   */
   readonly round: readonly SnapshotProviderName[];
   readonly rounds: number;
+  /**
+   * The origin keys of the photographs of the resumed round already shown.
+   */
   readonly shown: readonly SnapshotId[];
   readonly tracks: readonly Track[];
 }
@@ -239,11 +244,13 @@ export const providerScanOf = (track: Track): ProviderScan => {
 };
 
 /**
- * How a scan is sized: how many snapshots its page holds at most, and the round it resumes, none when `resumed` holds no
- * providers.
+ * How a scan is sized: how many snapshots its page holds at most, and the round it resumes.
  */
 export interface ScanSizes {
   readonly pageSize: number;
+  /**
+   * The round the scan resumes, none when it holds no providers.
+   */
   readonly resumed: ResumedRound;
 }
 

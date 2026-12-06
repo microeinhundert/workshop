@@ -9,9 +9,12 @@ export interface OutlineIconDotProps {
 }
 
 /**
- * Options of {@link OutlineIconDot}: its `props`.
+ * Options of {@link OutlineIconDot}.
  */
 export interface OutlineIconDotOptions {
+  /**
+   * The props of the dot.
+   */
   readonly props: OutlineIconDotProps;
 }
 

@@ -3,9 +3,12 @@ import type { Html } from '@effect/ui/html';
 import styles from '#src/shared/ui/ambient-backdrop/ambient-backdrop.module.css';
 
 /**
- * Options of {@link AmbientBackdropStill}: the address of the picture it blurs, as its `props`.
+ * Options of {@link AmbientBackdropStill}.
  */
 export interface AmbientBackdropStillOptions {
+  /**
+   * The address of the picture it blurs.
+   */
   readonly props: string;
 }
 

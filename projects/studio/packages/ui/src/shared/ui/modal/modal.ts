@@ -27,9 +27,12 @@ export interface ModalProps {
 }
 
 /**
- * Options of {@link ModalPopup}: the kit's `parts`.
+ * Options of {@link ModalPopup}.
  */
 export interface ModalPopupOptions {
+  /**
+   * The parts of the kit's dialog.
+   */
   readonly parts: AlertDialogParts;
 }
 
@@ -57,12 +60,20 @@ export interface ModalPanelProps {
 }
 
 /**
- * Options of {@link ModalPanel}: the kit's `parts`, its `props`, a standard panel while it has none, and the content of
- * the panel, its `view`.
+ * Options of {@link ModalPanel}.
  */
 export interface ModalPanelOptions<Msg, Content extends View.Children<Msg>> {
+  /**
+   * The parts of the kit's dialog.
+   */
   readonly parts: AlertDialogParts;
+  /**
+   * The props of the panel, a standard panel while it has none.
+   */
   readonly props?: ModalPanelProps;
+  /**
+   * The content of the panel.
+   */
   readonly view: Content;
 }
 

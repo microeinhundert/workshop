@@ -15,14 +15,24 @@ import { standardCommands } from '#src/shared/model/command-words.ts';
 import { braceAlternatives } from '#src/shared/model/glob-match.ts';
 
 /**
- * What the guards make of a Bash command beyond the files its walk names: every path a write it can resolve may land
- * on (`resolved`, or `patterns` when the path is one the shell expands), what it cannot resolve (`unresolved`), and the
- * first command a script of the line hides in text bash evaluates (`hidden`).
+ * What the guards make of a Bash command beyond the files its walk names.
  */
 export interface LineResolution {
+  /**
+   * The first command a script of the line hides in text bash evaluates.
+   */
   readonly hidden: Option.Option<string>;
+  /**
+   * Every path a write it can resolve may land on, when the path is one the shell expands.
+   */
   readonly patterns: readonly FileWrite[];
+  /**
+   * Every path a write it can resolve may land on.
+   */
   readonly resolved: readonly FileWrite[];
+  /**
+   * What it cannot resolve.
+   */
   readonly unresolved: readonly Unresolved[];
 }
 

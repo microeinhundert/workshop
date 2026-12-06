@@ -19,10 +19,13 @@ export interface ScriptedRun {
 }
 
 /**
- * Where a screened command line runs: the Policy's root, the session's folder (the payload's `cwd`), the environment
- * the hook sees, the entry's override and the machine's programs.
+ * Where a screened command line runs: the Policy's root, the session's folder, the environment the hook sees, the
+ * entry's override and the machine's programs.
  */
 export interface ScreeningSetup {
+  /**
+   * The session's folder (the payload's `cwd`).
+   */
   readonly cwd?: string;
   readonly environment?: {
     readonly [name in string]: string;

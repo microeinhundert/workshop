@@ -72,7 +72,7 @@ const withSubstitutedVariables = (target: string, variables: Variables) => {
 /**
  * The text a guard matches for a write target that holds an expansion, which may name any of several paths: its text,
  * each variable assigned from a substitution written as that substitution, then the values it may take of every
- * variable it references (`variables`), whatever operator follows the name, all without
+ * variable it references, whatever operator follows the name, all without
  * {@link SUBSTITUTION_PUNCTUATION}. A guard refuses the write when that text names a protected path.
  */
 export const candidateText = (target: string, { substituted, variables }: LineValues) => {
@@ -80,11 +80,16 @@ export const candidateText = (target: string, { substituted, variables }: LineVa
 };
 
 /**
- * What the variables of a command line may hold: every value it assigns or its environment gives (`variables`), and
- * the source text of those a substitution builds (`substituted`).
+ * What the variables of a command line may hold.
  */
 export interface LineValues {
+  /**
+   * The source text of the values a substitution builds.
+   */
   readonly substituted: Variables;
+  /**
+   * Every value the line assigns or its environment gives.
+   */
   readonly variables: Variables;
 }
 

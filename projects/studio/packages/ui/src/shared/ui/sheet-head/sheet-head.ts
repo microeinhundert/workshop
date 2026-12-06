@@ -4,10 +4,16 @@ import type { Html } from '@effect/ui/html';
 import styles from '#src/shared/ui/sheet-head/sheet-head.module.css';
 
 /**
- * Options of {@link SheetHead}: the title's words as `props`, and the subtitle under it, its `view`.
+ * Options of {@link SheetHead}.
  */
 export interface SheetHeadOptions<Msg, Subtitle extends View.Children<Msg>> {
+  /**
+   * The words of the title.
+   */
   readonly props: string;
+  /**
+   * The subtitle under the title.
+   */
   readonly view: Subtitle;
 }
 

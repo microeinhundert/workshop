@@ -8,13 +8,15 @@ import { decodeJiraConfig, type JiraConfigInput } from '#src/features/jira/model
 
 /**
  * A response of Jira recorded for one request: the method and path it answers, its status (or `network` for a request
- * that never reached Jira, `hang` for one Jira never answers) and its JSON body, or, when `stalled`, a body that never
- * ends.
+ * that never reached Jira, `hang` for one Jira never answers) and its JSON body, or a body that never ends.
  */
 export interface Recording {
   readonly body?: WireValue;
   readonly method: string;
   readonly path: string;
+  /**
+   * Whether the body never ends, in place of the JSON body.
+   */
   readonly stalled?: boolean;
   readonly status: 'hang' | 'network' | number;
 }

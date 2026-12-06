@@ -12,9 +12,12 @@ export interface ThinkingAuraProps {
 }
 
 /**
- * Options of {@link ThinkingAura}: its `props`.
+ * Options of {@link ThinkingAura}.
  */
 export interface ThinkingAuraOptions {
+  /**
+   * The props of the aura.
+   */
   readonly props?: ThinkingAuraProps;
 }
 

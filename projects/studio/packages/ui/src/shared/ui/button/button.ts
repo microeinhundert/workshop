@@ -45,10 +45,16 @@ const buttonClass = (look: ButtonLook) => {
 };
 
 /**
- * Options of {@link Button}: its `onPress` and its `props`.
+ * Options of {@link Button}.
  */
 export interface ButtonOptions<Msg> {
+  /**
+   * The message a press sends.
+   */
   readonly onPress?: Msg;
+  /**
+   * The props of the button.
+   */
   readonly props: ButtonProps;
 }
 
@@ -64,9 +70,12 @@ export const Button = <Msg>(h: Html.H<Msg>, options: ButtonOptions<Msg>) => {
 };
 
 /**
- * Options of {@link ButtonLink}: its `props`.
+ * Options of {@link ButtonLink}.
  */
 export interface ButtonLinkOptions {
+  /**
+   * The props of the link.
+   */
   readonly props: ButtonLinkProps;
 }
 

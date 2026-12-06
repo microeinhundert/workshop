@@ -22,9 +22,12 @@ interface EntryLocation {
 }
 
 /**
- * Where the entry of the dev server a run (`owner`) started on a port is written.
+ * Where the entry of the dev server a run started on a port is written.
  */
 export interface OwnedEntryLocation extends EntryLocation {
+  /**
+   * The run that started the dev server.
+   */
   readonly owner: number;
 }
 

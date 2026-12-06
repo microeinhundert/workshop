@@ -8,12 +8,17 @@ import { ModalPopup } from '#src/shared/ui/modal/modal.ts';
 import styles from '#src/shared/ui/viewer-dialog/viewer-dialog.module.css';
 
 /**
- * Options of {@link ViewerDialog}: the parts of the kit's `Dialog`, the name of the dialog as `props`, and what the popup
- * holds, its `view`.
+ * Options of {@link ViewerDialog}: the parts of the kit's `Dialog`.
  */
 export interface ViewerDialogOptions<Msg, Content extends View.Children<Msg>> {
   readonly parts: AlertDialogParts;
+  /**
+   * The name of the dialog.
+   */
   readonly props: string;
+  /**
+   * What the popup holds.
+   */
   readonly view: Content;
 }
 

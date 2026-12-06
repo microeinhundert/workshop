@@ -32,9 +32,12 @@ export interface SeasonStripProps {
 }
 
 /**
- * Options of {@link SeasonStrip}: its `props`.
+ * Options of {@link SeasonStrip}.
  */
 export interface SeasonStripOptions {
+  /**
+   * The props of the strip.
+   */
   readonly props: SeasonStripProps;
 }
 

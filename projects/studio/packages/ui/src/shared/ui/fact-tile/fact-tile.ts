@@ -4,18 +4,30 @@ import type { Html } from '@effect/ui/html';
 import styles from '#src/shared/ui/fact-tile/fact-tile.module.css';
 
 /**
- * Options of {@link FactTile}: the fact's name as `props`, and its value, its `view`.
+ * Options of {@link FactTile}.
  */
 export interface FactTileOptions<Msg, Value extends View.Children<Msg>> {
+  /**
+   * The name of the fact.
+   */
   readonly props: string;
+  /**
+   * The value of the fact.
+   */
   readonly view: Value;
 }
 
 /**
- * Options of {@link FactTileMarked}: the value's words as `props`, and the mark before them, its `view`.
+ * Options of {@link FactTileMarked}.
  */
 export interface FactTileMarkedOptions<Msg, Mark extends View.Children<Msg>> {
+  /**
+   * The words of the value.
+   */
   readonly props: string;
+  /**
+   * The mark before the words.
+   */
   readonly view: Mark;
 }
 

@@ -76,13 +76,15 @@ export const toolFolder = Effect.fnUntraced(function* (tools: { readonly [Name i
 });
 
 /**
- * Where a toolchain check runs: the session's folder (`CLAUDE_PROJECT_DIR` and the payload's `cwd`), the folder of
- * stand-in tools that is its `PATH`, any other variable of its environment, the id of the entry the Policy is
- * built for (the constructor's name by default) and the folder of the configuration file that names it (none by
- * default).
+ * Where a toolchain check runs: the folder of stand-in tools that is its `PATH`, any other variable of its
+ * environment, the id of the entry the Policy is built for (the constructor's name by default) and the folder of the
+ * configuration file that names it (none by default).
  */
 export interface ToolchainSession {
   readonly configFolder?: string;
+  /**
+   * The session's folder (`CLAUDE_PROJECT_DIR` and the payload's `cwd`).
+   */
   readonly cwd: string;
   readonly entryId?: string;
   readonly env?: { readonly [Name in string]: string };

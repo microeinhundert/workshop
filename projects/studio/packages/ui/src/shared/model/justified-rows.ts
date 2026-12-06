@@ -12,13 +12,21 @@ export interface JustifiedLayout {
 }
 
 /**
- * One row of a justified layout: the items from `start` up to `end` (excluded), how tall it is drawn, and whether its
- * items are stretched to fill the width (`isFilled`), which every row is but a last one too short to fill it.
+ * One row of a justified layout: a span of its items and how tall it is drawn.
  */
 export interface JustifiedRow {
+  /**
+   * The index the items of the row run up to, excluded.
+   */
   readonly end: number;
   readonly height: number;
+  /**
+   * Whether the items are stretched to fill the width, which every row is but a last one too short to fill it.
+   */
   readonly isFilled: boolean;
+  /**
+   * The index of the first item of the row.
+   */
   readonly start: number;
 }
 
@@ -41,10 +49,16 @@ const positiveRatio = (ratio: number) => {
 };
 
 /**
- * The items of a row from `start` up to `end` (excluded).
+ * The items of a row, as a span of their indexes.
  */
 interface RowSpan {
+  /**
+   * The index the items run up to, excluded.
+   */
   readonly end: number;
+  /**
+   * The index of the first item.
+   */
   readonly start: number;
 }
 

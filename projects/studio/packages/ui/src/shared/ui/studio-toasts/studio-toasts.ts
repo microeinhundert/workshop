@@ -129,9 +129,12 @@ interface StudioToastsMarkProps {
 }
 
 /**
- * Options of {@link StudioToastsMark}: its `props`.
+ * Options of {@link StudioToastsMark}.
  */
 interface StudioToastsMarkOptions {
+  /**
+   * The props of the mark.
+   */
   readonly props: StudioToastsMarkProps;
 }
 
@@ -165,21 +168,34 @@ interface StudioToastsItemProps {
 }
 
 /**
- * Options of {@link StudioToastsItem}: the message the Undo button of an undo toast sends given the toast's id, when
- * the page hears undo (`onUndo`), the provider's `parts` and its `props`.
+ * Options of {@link StudioToastsItem}.
  */
 interface StudioToastsItemOptions<Msg> {
+  /**
+   * The message the Undo button of an undo toast sends given the toast's id, when the page hears undo.
+   */
   readonly onUndo: Option.Option<(id: ToastId) => Msg>;
+  /**
+   * The parts of the toasts' provider.
+   */
   readonly parts: ToastProviderParts<Msg>;
+  /**
+   * The props of the item.
+   */
   readonly props: StudioToastsItemProps;
 }
 
 /**
- * Options of {@link StudioToastsUndoElement}: the message its Undo button sends given the toast's id (`onUndo`) and
- * the toast, as its `props`.
+ * Options of {@link StudioToastsUndoElement}.
  */
 interface StudioToastsUndoElementOptions<Msg> {
+  /**
+   * The message its Undo button sends given the toast's id.
+   */
   readonly onUndo: (id: ToastId) => Msg;
+  /**
+   * The props of the toast.
+   */
   readonly props: StudioToastsItemProps;
 }
 
@@ -278,10 +294,13 @@ const StudioToastsItem = <Msg>(h: Html.H<Msg>, options: StudioToastsItemOptions<
 };
 
 /**
- * Options of {@link StudioToasts}: its `view`.
+ * Options of {@link StudioToasts}.
  */
 export interface StudioToastsOptions<Msg, Requirements> {
   readonly onUndo?: (id: ToastId) => Msg;
+  /**
+   * Draws the page with the stack of toasts where it belongs.
+   */
   readonly view: (stack: View.Content<Msg>) => View.Content<Msg, Requirements>;
 }
 

@@ -26,14 +26,24 @@ export interface JustifiedVirtualGridProps<Item> {
 }
 
 /**
- * Options of {@link JustifiedVirtualGrid}: its `key` among the grids of one view, the content of the cell of an item
- * (`cell`), which is also told what the grid is doing, the message it sends when the page scrolls to its end
- * (`onReachEnd`), if any, and its `props`.
+ * Options of {@link JustifiedVirtualGrid}.
  */
 export interface JustifiedVirtualGridOptions<Msg, Item, Requirements> {
+  /**
+   * The content of the cell of an item, which is also told what the grid is doing.
+   */
   readonly cell: (item: Item, state: VirtualGridCellState) => View.Content<Msg, Requirements>;
+  /**
+   * The key of the grid among the grids of one view.
+   */
   readonly key: string;
+  /**
+   * The message the grid sends when the page scrolls to its end, if any.
+   */
   readonly onReachEnd?: Msg;
+  /**
+   * The props of the grid.
+   */
   readonly props: JustifiedVirtualGridProps<Item>;
 }
 
@@ -108,13 +118,15 @@ const JustifiedVirtualGridRow = <Msg, Item, Requirements>(h: Html.H<Msg>, option
 };
 
 /**
- * Options of {@link JustifiedVirtualGridList}: the grid's, the frame part its width is measured on (`parts`), and the
- * grid's props with that width.
+ * Options of {@link JustifiedVirtualGridList}: the grid's, and the grid's props with the width its frame has.
  */
 interface JustifiedVirtualGridListOptions<Msg, Item, Requirements> {
   readonly cell: (item: Item, state: VirtualGridCellState) => View.Content<Msg, Requirements>;
   readonly key: string;
   readonly onReachEnd?: Msg;
+  /**
+   * The frame part its width is measured on.
+   */
   readonly parts: {
     readonly frame: View.Part<'div', Types.Mutable<readonly []>>;
   };

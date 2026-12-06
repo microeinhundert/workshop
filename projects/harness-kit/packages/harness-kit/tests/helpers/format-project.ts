@@ -14,12 +14,15 @@ import { projectPolicies, protectedProject, type SessionVariables } from '#tests
 const EXECUTABLE_MODE = 0o755;
 
 /**
- * A repository whose configuration formats edited files, with stand-in formatters that record each call in `log`, one
- * line each: the program's name, the folder it ran in and its arguments.
+ * A repository whose configuration formats edited files, with stand-in formatters that record each call.
  */
 export interface FormatProject {
   readonly bin: string;
   readonly home: string;
+  /**
+   * Where the stand-in formatters record each call, one line each: the program's name, the folder it ran in and its
+   * arguments.
+   */
   readonly log: string;
   readonly root: string;
   readonly variables: SessionVariables;

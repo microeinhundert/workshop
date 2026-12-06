@@ -74,21 +74,36 @@ export const skipMarkers = (options: WorkSavedOptions) => {
 };
 
 /**
- * What git says about a touched branch at turn end:
- *
- * - `root`, `branch`, `head`: the working copy, the branch and the commit it points at.
- * - `checkedOut`: whether the working copy has it checked out, so that its changes are the branch's.
- * - `changed`: the changed and untracked files, as `git status --porcelain` lists them (none when not checked out).
- * - `ahead`: the commits its upstream lacks, or, with no upstream, that no remote has.
- * - `upstream`: whether it has an upstream branch.
+ * What git says about a touched branch at turn end.
  */
 export interface BranchStatus {
+  /**
+   * The commits its upstream lacks, or, with no upstream, that no remote has.
+   */
   readonly ahead: number;
+  /**
+   * The branch.
+   */
   readonly branch: string;
+  /**
+   * The changed and untracked files, as `git status --porcelain` lists them (none when not checked out).
+   */
   readonly changed: readonly string[];
+  /**
+   * Whether the working copy has it checked out, so that its changes are the branch's.
+   */
   readonly checkedOut: boolean;
+  /**
+   * The commit the branch points at.
+   */
   readonly head: string;
+  /**
+   * The working copy.
+   */
   readonly root: string;
+  /**
+   * Whether it has an upstream branch.
+   */
   readonly upstream: boolean;
 }
 

@@ -31,27 +31,49 @@ export type RuleAfterVerdict = NonNullable<PolicyRule['afterVerdict']>;
  * How a built-in constructor is defined: as a {@link PolicyConstructorDefinition}, but with its rule split in two.
  *
  * - The descriptor, loaded on every hook call with the configuration: the name, options Schema, fail mode, timeouts and
- *   loosenings, and `matchers`, the events, tools and agent types the rule runs for.
- * - The rule, loaded on demand: `rules` is the dynamic `import(…)` of its module, named `<constructor name>-rule.ts`,
- *   which `vp pack` writes into a chunk of its own. `decide` builds the rule's `run` from that module, the options and
- *   the entry; without it every call is allowed and the rule's work is its `afterVerdict`, built likewise.
- * - The gate, `admits`, from the descriptor's own imports: where it gives one, a call it turns away is allowed before
- *   the rule's module loads, so a Policy that has nothing to do on most calls its matchers name costs them no load.
+ *   loosenings, and the matchers, the events, tools and agent types the rule runs for.
+ * - The rule, loaded on demand from a module of its own.
+ * - The gate, from the descriptor's own imports: where it gives one, a call it turns away is allowed before the rule's
+ *   module loads.
  *
  * The module loads the first time a call the matchers name reaches the rule, so a configuration without the constructor,
  * and a call of an event it does not answer, never loads it.
  *
- * Its `name` is the plain text an entry's `use` names it by, and its `options` a Schema whose encoded side is the
- * options as an entry writes them, so the constructor it builds carries both as types: `defineConfig` types an entry's
- * `options` by its `use` from them.
+ * The constructor it builds carries the name and the options Schema as types, so that `defineConfig` types an entry's
+ * options by its `use` from them.
  */
 export interface BuiltInConstructorDefinition<Options, Rules, Name extends string = string, Encoded = unknown> extends Omit<PolicyConstructorDefinition<Options>, 'make' | 'name' | 'options'> {
+  /**
+   * The gate, from the descriptor's own imports: where it gives one, a call it turns away is allowed before the rule's
+   * module loads, so a Policy that has nothing to do on most calls its matchers name costs them no load.
+   */
   readonly admits?: (options: Options, entry: ConstructedEntry) => RuleGate;
+  /**
+   * Builds what the Policy does once the call's Verdict is known from the rule's module, the options and the entry;
+   * without a `decide` every call is allowed and the rule's work is this.
+   */
   readonly afterVerdict?: (rules: Rules, options: Options, entry: ConstructedEntry) => RuleAfterVerdict;
+  /**
+   * Builds the rule's `run` from the rule's module, the options and the entry; without it every call is allowed and the
+   * rule's work is its `afterVerdict`, built likewise.
+   */
   readonly decide?: (rules: Rules, options: Options, entry: ConstructedEntry) => RuleRun;
+  /**
+   * The events, tools and agent types the rule runs for.
+   */
   readonly matchers: (options: Options) => RuleMatchers;
+  /**
+   * The plain text an entry's `use` names the constructor by.
+   */
   readonly name: Name;
+  /**
+   * A Schema whose encoded side is the options as an entry writes them.
+   */
   readonly options: Schema.Codec<Options, Encoded>;
+  /**
+   * The dynamic `import(…)` of the rule's module, named `<constructor name>-rule.ts`, which `vp pack` writes into a
+   * chunk of its own; loaded on demand.
+   */
   readonly rules: () => Promise<Rules>;
 }
 

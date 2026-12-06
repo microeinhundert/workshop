@@ -5,22 +5,31 @@ import type { ChildProcess } from 'effect/process';
 import { commandArgv, standardCommands } from '#src/shared/model/command-words.ts';
 
 /**
- * One command a screened command line would run, as a guard reads it:
- *
- * - `words`: its program and arguments, as the shell would pass them; a redacted word counts as none.
- * - `cwd`: the folder it runs in, followed through `cd`, `pushd` and `popd`; none where the line moves somewhere the
- *   parser cannot follow.
- * - `environment`: the variables the line gives it (`NAME=value` prefixes, `env`).
- * - `segment`: the span of the pipeline it comes from, in the screened text.
- * - `wrappers`: what it hides behind (`sudo`, `sh -c`, …), outermost first.
+ * One command a screened command line would run, as a guard reads it.
  */
 export interface ScreenedCommand {
+  /**
+   * The folder it runs in, followed through `cd`, `pushd` and `popd`; none where the line moves somewhere the parser
+   * cannot follow.
+   */
   readonly cwd: Option.Option<string>;
+  /**
+   * The variables the line gives it (`NAME=value` prefixes, `env`).
+   */
   readonly environment: {
     readonly [name in string]: string;
   };
+  /**
+   * The span of the pipeline it comes from, in the screened text.
+   */
   readonly segment: Span;
+  /**
+   * Its program and arguments, as the shell would pass them; a redacted word counts as none.
+   */
   readonly words: readonly string[];
+  /**
+   * What it hides behind (`sudo`, `sh -c`, …), outermost first.
+   */
   readonly wrappers: readonly Wrapper[];
 }
 

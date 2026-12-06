@@ -10,9 +10,12 @@ export interface ProgressiveBlurProps {
 }
 
 /**
- * Options of {@link ProgressiveBlur}: its `props`.
+ * Options of {@link ProgressiveBlur}.
  */
 export interface ProgressiveBlurOptions {
+  /**
+   * The props of the blur.
+   */
   readonly props?: ProgressiveBlurProps;
 }
 

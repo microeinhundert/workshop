@@ -4,13 +4,24 @@ import type { Objection } from '#src/features/session/lib/stop-check.ts';
 import { boundOutput, type OutputBounds } from '#src/features/stop-command/model/output-bound.ts';
 
 /**
- * What a stop command's objection is about: the `command` as it ran, the folder it ran in (`root`), and the `log` file
- * that holds its full output, by its path and by its name in the session state (`logName`).
+ * What a stop command's objection is about.
  */
 export interface CheckRun {
+  /**
+   * The command as it ran.
+   */
   readonly command: string;
+  /**
+   * The path of the log file that holds its full output.
+   */
   readonly log: string;
+  /**
+   * The name of the log file in the session state.
+   */
   readonly logName: string;
+  /**
+   * The folder it ran in.
+   */
   readonly root: string;
 }
 
@@ -23,10 +34,13 @@ export interface CommandOutcome {
 }
 
 /**
- * A file a stop command needs, relative to the folder it runs in, and the command (`hint`) that installs it.
+ * A file a stop command needs, relative to the folder it runs in.
  */
 export interface RequiredFile {
   readonly file: string;
+  /**
+   * The command that installs it.
+   */
   readonly hint: string;
 }
 

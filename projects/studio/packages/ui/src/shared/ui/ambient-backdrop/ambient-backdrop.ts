@@ -15,9 +15,12 @@ export interface AmbientBackdropProps {
 }
 
 /**
- * Options of {@link AmbientBackdrop}: its `props`.
+ * Options of {@link AmbientBackdrop}.
  */
 export interface AmbientBackdropOptions {
+  /**
+   * The props of the backdrop.
+   */
   readonly props: AmbientBackdropProps;
 }
 

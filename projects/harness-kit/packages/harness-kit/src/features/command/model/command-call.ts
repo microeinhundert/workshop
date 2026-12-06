@@ -5,19 +5,26 @@ import type { CommandTable } from '#src/features/command/model/command-table.ts'
 import { commandArgv, standardCommands } from '#src/shared/model/command-words.ts';
 
 /**
- * One command a command table screens:
- *
- * - `argv`: its words as written, the program first, for messages.
- * - `args`: the words after the program (and after a launcher such as `bundle exec`).
- * - `words`: the words its lists are matched against: its arguments without options and their values, a subcommand
- *   alias expanded and the subcommand prefix taken off; for a table without a tool, its program first.
- * - `invocation`: the command the parser read, with its folder and wrappers; none for a command matched in the raw text
- *   of a line the parser could not read completely.
+ * One command a command table screens.
  */
 export interface CommandCall {
+  /**
+   * The words after the program (and after a launcher such as `bundle exec`).
+   */
   readonly args: readonly string[];
+  /**
+   * Its words as written, the program first, for messages.
+   */
   readonly argv: readonly string[];
+  /**
+   * The command the parser read, with its folder and wrappers; none for a command matched in the raw text of a line the
+   * parser could not read completely.
+   */
   readonly invocation: Option.Option<Invocation>;
+  /**
+   * The words its lists are matched against: its arguments without options and their values, a subcommand alias
+   * expanded and the subcommand prefix taken off; for a table without a tool, its program first.
+   */
   readonly words: readonly string[];
 }
 

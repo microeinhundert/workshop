@@ -43,10 +43,13 @@ const notedDecision = (decision: Decision, command: string): Decision => {
 export type BashJudge<Requirements, Failure extends Error = GitReadFailed> = (call: BashCall, start: Location, input: HookInput) => Effect.Effect<Option.Option<Decision>, Failure, Requirements>;
 
 /**
- * The rule of a guard over Bash command lines: its `run`. The events it runs for, with `Bash` as its only tool, are its
+ * The rule of a guard over Bash command lines. The events it runs for, with `Bash` as its only tool, are its
  * constructor's (`guard-constructors.ts`).
  */
 export interface BashRule<Requirements> {
+  /**
+   * Decides one call, as the `run` of a Policy does.
+   */
   readonly run: Policy<Requirements>['run'];
 }
 

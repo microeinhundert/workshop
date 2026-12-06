@@ -68,37 +68,52 @@ export interface ProjectKindCheck {
 /**
  * One guardrail: the hook calls it applies to, the effect that decides one, and what happens when that effect fails.
  *
- * - `events`: the Claude Code events it runs for.
- * - `tools`: the tools it runs for on `PreToolUse` and `PostToolUse`, each an exact name (`Bash`) or a name with `*` for
- *   any run of characters (`mcp__tracker__*`, `mcp__*__createIssue`); every tool when absent. Events without a tool ignore it.
- * - `agentTypes`: the agent types it runs for (the payload's `agent_type`, which only subagents and `--agent` main
- *   threads have); every agent and the main session when absent.
- * - `run`: decides one call; it may fail with any error (a `Schema.TaggedError`, say) or die, which `failMode`
- *   answers.
- * - `failMode` and `timeout`: a failure, a defect or a run longer than `timeout` allows the call when `open` and
- *   denies it when `closed`. At the timeout `run` is interrupted and its finalizers run before the call is answered, so
- *   a process it starts carries `forceKillAfter`.
- * - `afterVerdict`: what it does once every Policy of the call has decided, with their merged Verdict, such as keeping
- *   the machine awake only for a turn that goes on; it cannot change the answer. It runs under `timeout` too, and a
- *   failure, a defect or a timeout of it is logged as `policy_after_verdict_failed`.
- * - `override`: how a person may loosen it (an environment variable, a user-level allow file); a refusal it lets
- *   through becomes a note in the hook's output.
- *
- * - `projectKindCheck`: set on a Policy limited to projects of some kinds (`projectKind`); tells for a call whether the
- *   repository's project is of one of them and why, which `explain` prints.
- *
- * Its requirements are the services its `run` needs, provided where the Policies are listed.
+ * Its requirements are the services the effect that decides a call needs, provided where the Policies are listed.
  */
 export interface Policy<Requirements = never> {
+  /**
+   * What it does once every Policy of the call has decided, with their merged Verdict, such as keeping the machine
+   * awake only for a turn that goes on; it cannot change the answer. It runs under `timeout` too, and a failure, a
+   * defect or a timeout of it is logged as `policy_after_verdict_failed`.
+   */
   readonly afterVerdict?: (input: HookInput, verdict: Verdict) => Effect.Effect<void, Error, Requirements>;
+  /**
+   * The agent types it runs for (the payload's `agent_type`, which only subagents and `--agent` main threads have);
+   * every agent and the main session when absent.
+   */
   readonly agentTypes?: readonly string[];
+  /**
+   * The Claude Code events it runs for.
+   */
   readonly events: readonly HookEvent[];
+  /**
+   * A failure, a defect or a run longer than `timeout` allows the call when `open` and denies it when `closed`.
+   */
   readonly failMode: FailMode;
   readonly id: PolicyId;
+  /**
+   * How a person may loosen it (an environment variable, a user-level allow file); a refusal it lets through becomes a
+   * note in the hook's output.
+   */
   readonly override?: PolicyOverride;
+  /**
+   * Set on a Policy limited to projects of some kinds (`projectKind`); tells for a call whether the repository's
+   * project is of one of them and why, which `explain` prints.
+   */
   readonly projectKindCheck?: (input: HookInput) => Effect.Effect<ProjectKindCheck, Error>;
+  /**
+   * Decides one call; it may fail with any error (a `Schema.TaggedError`, say) or die, which `failMode` answers.
+   */
   readonly run: (input: HookInput) => Effect.Effect<Decision, Error, Requirements>;
+  /**
+   * How long a run may take. At the timeout `run` is interrupted and its finalizers run before the call is answered,
+   * so a process it starts carries `forceKillAfter`.
+   */
   readonly timeout: Duration.Duration;
+  /**
+   * The tools it runs for on `PreToolUse` and `PostToolUse`, each an exact name (`Bash`) or a name with `*` for any run
+   * of characters (`mcp__tracker__*`, `mcp__*__createIssue`); every tool when absent. Events without a tool ignore it.
+   */
   readonly tools?: readonly string[];
 }
 

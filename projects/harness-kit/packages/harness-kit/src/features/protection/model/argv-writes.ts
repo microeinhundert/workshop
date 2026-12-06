@@ -79,12 +79,15 @@ const givesScript = (arg: string) => {
 };
 
 /**
- * A file a command names to write, as written, with the form that writes it and whether it is removed, moved away or
- * has its mode or owner changed (`removal`), which reaches below a folder and creates no file.
+ * A file a command names to write, as written, with the form that writes it.
  */
 export interface NamedWrite {
   readonly file: string;
   readonly form: string;
+  /**
+   * Whether the file is removed, moved away or has its mode or owner changed, which reaches below a folder and creates
+   * no file.
+   */
   readonly removal: boolean;
 }
 

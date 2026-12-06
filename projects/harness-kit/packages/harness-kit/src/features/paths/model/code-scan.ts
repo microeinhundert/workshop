@@ -18,10 +18,16 @@ export interface Span {
 }
 
 /**
- * Where a scan stands after a step: the code is read to its end or a match is found (`done`), and where it lies, if any.
+ * Where a scan stands after a step.
  */
 export interface ScanProgress {
+  /**
+   * Whether the code is read to its end or a match is found.
+   */
   readonly done: boolean;
+  /**
+   * Where the match lies, if any.
+   */
   readonly found: Option.Option<Span>;
 }
 
@@ -109,14 +115,17 @@ export const holds = (table: Uint8Array, unit: number) => {
 };
 
 /**
- * What a program does for the characters it reads, found once: for each state its follow states (`followIds`, from
- * `followFrom[state]` to `followFrom[state + 1]`), whether the pattern is whole after it and whether a name character
- * before it stops it, and, for each character of the code as it shows up, the states that read it (a row).
+ * What a program does for the characters it reads, found once: for each state its follow states, whether the pattern is
+ * whole after it and whether a name character before it stops it, and, for each character of the code as it shows up,
+ * the states that read it (a row).
  */
 export interface Compiled {
   readonly accepts: Uint8Array;
   readonly asciiRows: (Uint8Array | undefined)[];
   readonly followFrom: Int32Array;
+  /**
+   * The follow states of each state, from `followFrom[state]` to `followFrom[state + 1]`.
+   */
   readonly followIds: Int32Array;
   readonly literalStart: string;
   readonly notAfterName: Uint8Array;
@@ -279,17 +288,24 @@ export const characterAt = (code: string, index: number) => {
 };
 
 /**
- * The states a search is in, each once with where its text starts, the one that started first kept; the states that read
- * the next character are the `current` ones, and `turn` tells which states are in them (a state is in them when its
- * `marks` entry is the turn).
+ * The states a search is in, each once with where its text starts, the one that started first kept.
  */
 interface Threads {
   active: number;
+  /**
+   * The states that read the next character.
+   */
   current: Int32Array;
   currentStarts: Int32Array;
   following: Int32Array;
   followingStarts: Int32Array;
+  /**
+   * For each state, the turn it was added in: a state is among the current ones when its entry is the turn.
+   */
   readonly marks: Int32Array;
+  /**
+   * Tells which states are among the current ones (a state is among them when its entry in the marks is the turn).
+   */
   turn: number;
 }
 

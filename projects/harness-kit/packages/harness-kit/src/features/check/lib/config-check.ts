@@ -16,10 +16,16 @@ import { CAPABILITIES_OPERATION } from '#src/shared/model/protocol-message.ts';
 type ProbedPort = Pick<ForgePort, 'capabilities' | 'whoami'>;
 
 /**
- * The ports the configured `forge` and `tracker` adapters answer.
+ * The ports the configured forge and tracker adapters answer.
  */
 interface AdapterPorts {
+  /**
+   * The port the configured forge adapter answers.
+   */
   readonly forge: ProbedPort;
+  /**
+   * The port the configured tracker adapter answers.
+   */
   readonly tracker: ProbedPort;
 }
 

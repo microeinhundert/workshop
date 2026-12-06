@@ -8,11 +8,16 @@ import type { PolicyServices } from '#src/features/project/model/policy-root.ts'
 import { SessionState } from '#src/features/session/api/session-state.ts';
 
 /**
- * The text an entry gives every refusal of its Policy: `hint`, which replaces the fix, and `ruleDoc`, the document the
- * refusal names.
+ * The text an entry gives every refusal of its Policy.
  */
 export interface EntryText {
+  /**
+   * Replaces the fix of every refusal of the Policy.
+   */
   readonly hint?: string;
+  /**
+   * The document every refusal names.
+   */
   readonly ruleDoc?: string;
 }
 

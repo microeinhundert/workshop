@@ -4,14 +4,19 @@ import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts'
 
 /**
  * A git working copy as the session state reads it.
- *
- * - `root`: the folder that holds its `.git`.
- * - `gitDir`: its own git dir: the `.git` folder, or for a linked worktree the folder its `.git` file names.
- * - `branch`: the branch its `HEAD` is on; none when `HEAD` is detached.
  */
 export interface Checkout {
+  /**
+   * The branch its `HEAD` is on; none when `HEAD` is detached.
+   */
   readonly branch: Option.Option<string>;
+  /**
+   * Its own git dir: the `.git` folder, or for a linked worktree the folder its `.git` file names.
+   */
   readonly gitDir: string;
+  /**
+   * The folder that holds its `.git`.
+   */
   readonly root: string;
 }
 

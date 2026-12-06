@@ -4,9 +4,12 @@ import type { Html } from '@effect/ui/html';
 import styles from '#src/shared/ui/action-pill/action-pill.module.css';
 
 /**
- * Options of {@link ActionPill}: the controls it holds, its `view`.
+ * Options of {@link ActionPill}.
  */
 export interface ActionPillOptions<Msg, Controls extends View.Children<Msg>> {
+  /**
+   * The controls the pill holds.
+   */
   readonly view: Controls;
 }
 
@@ -28,9 +31,12 @@ export interface ActionPillButtonProps {
 }
 
 /**
- * Options of {@link ActionPillButton}: its `props`.
+ * Options of {@link ActionPillButton}.
  */
 export interface ActionPillButtonOptions {
+  /**
+   * The props of the button.
+   */
   readonly props: ActionPillButtonProps;
 }
 

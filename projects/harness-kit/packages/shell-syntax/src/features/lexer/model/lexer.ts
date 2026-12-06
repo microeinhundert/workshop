@@ -34,17 +34,22 @@ interface HeredocLine {
 
 /**
  * The state of reading one text: the text, the cursor, the failures met so far, the heredoc bodies of the current line
- * and how to parse a nested script, such as the body of `$(…)`. Spans are offsets of the text the caller parsed, which
- * `callerOffset` gives for an offset of `source`: `source` may sit inside that text, with escapes removed, as the inside
- * of a backtick pair does.
+ * and how to parse a nested script, such as the body of `$(…)`. Spans are offsets of the text the caller parsed.
  */
 export interface Lexer {
   readonly backticks: BacktickReading;
+  /**
+   * Gives the offset in the text the caller parsed for an offset of the text being read.
+   */
   readonly callerOffset: (offset: number) => number;
   readonly cursor: MutableRef.MutableRef<number>;
   readonly failures: MutableRef.MutableRef<readonly SyntaxFailure[]>;
   readonly heredocLine: MutableRef.MutableRef<Option.Option<HeredocLine>>;
   readonly parseNested: NestedParser;
+  /**
+   * The text being read, which may sit inside the text the caller parsed, with escapes removed, as the inside of a
+   * backtick pair does.
+   */
   readonly source: string;
 }
 

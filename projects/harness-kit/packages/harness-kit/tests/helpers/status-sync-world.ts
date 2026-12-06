@@ -38,14 +38,29 @@ export const BOARD = {
 };
 
 /**
- * A test world: a clone whose `branch` a push claimed (only edited with `editedOnly`, untouched with `touched: false`),
- * and claimed worktree `copies` before it; the `calls` run in order, the clone then ends on `endOn` before the stop.
+ * A test world: a clone whose branch a push claimed, and claimed worktree copies before it; the clone then ends on a
+ * branch before the stop.
  */
 interface World {
+  /**
+   * The branch a push claimed.
+   */
   readonly branch?: string;
+  /**
+   * The calls, which run in order.
+   */
   readonly calls?: (root: string) => readonly HookInput[];
+  /**
+   * The claimed worktree copies before the clone's.
+   */
   readonly copies?: readonly string[];
+  /**
+   * Whether the branch is only edited.
+   */
   readonly editedOnly?: boolean;
+  /**
+   * The branch the clone then ends on before the stop.
+   */
   readonly endOn?: string;
   readonly issues?: readonly IssueDetails[];
   readonly options?: Schema.Json;

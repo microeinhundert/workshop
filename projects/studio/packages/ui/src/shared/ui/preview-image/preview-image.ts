@@ -74,9 +74,12 @@ interface PreviewImagePictureProps {
 }
 
 /**
- * Options of {@link PreviewImagePicture}: its `props`.
+ * Options of {@link PreviewImagePicture}.
  */
 interface PreviewImagePictureOptions {
+  /**
+   * The props of the picture.
+   */
   readonly props: PreviewImagePictureProps;
 }
 
@@ -110,9 +113,12 @@ const PreviewImagePicture = (h: Html.H<typeof PreviewImageMessage.Type>, options
 };
 
 /**
- * Options of {@link PreviewImageSpent}: its `props`, the preview's.
+ * Options of {@link PreviewImageSpent}.
  */
 interface PreviewImageSpentOptions {
+  /**
+   * The props of the preview.
+   */
   readonly props: typeof PreviewImageProps.Type;
 }
 

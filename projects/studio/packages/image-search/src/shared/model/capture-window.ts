@@ -14,10 +14,16 @@ const WINDOW_ZONE = DateTime.zoneMakeNamedUnsafe('Europe/Berlin');
 const WINDOW_YEARS = 5;
 
 /**
- * The days a photograph's capture date must fall within: from `first` to `last`, both included, as ISO dates.
+ * The days a photograph's capture date must fall within, both ends included, as ISO dates.
  */
 export interface CaptureWindow {
+  /**
+   * The first day of the window.
+   */
   readonly first: string;
+  /**
+   * The last day of the window.
+   */
   readonly last: string;
 }
 

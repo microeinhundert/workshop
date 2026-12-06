@@ -2,11 +2,16 @@ import { Data, Effect, PlatformError } from 'effect';
 import type { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 /**
- * How a stand-in process ends, as a hand-built `ChildProcessSpawner.makeHandle` reports it: its `exitCode` and its
- * `exitStatus`, which says whether it exited with a code or a signal ended it.
+ * How a stand-in process ends, as a hand-built `ChildProcessSpawner.makeHandle` reports it.
  */
 export interface StandInExit {
+  /**
+   * Its exit code.
+   */
   readonly exitCode: Effect.Effect<ChildProcessSpawner.ExitCode, PlatformError.PlatformError>;
+  /**
+   * Says whether it exited with a code or a signal ended it.
+   */
   readonly exitStatus: Effect.Effect<ChildProcessSpawner.ExitStatus, PlatformError.PlatformError>;
 }
 

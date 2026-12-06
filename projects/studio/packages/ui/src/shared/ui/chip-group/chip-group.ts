@@ -28,10 +28,16 @@ export interface ChipGroupProps {
 }
 
 /**
- * Options of {@link ChipGroup}: the message a picked chip sends (`onPick`, with its value) and its `props`.
+ * Options of {@link ChipGroup}.
  */
 export interface ChipGroupOptions<Msg> {
+  /**
+   * The message a picked chip sends, with its value.
+   */
   readonly onPick: (value: string) => Msg;
+  /**
+   * The props of the group.
+   */
   readonly props: ChipGroupProps;
 }
 
@@ -41,10 +47,13 @@ export interface ChipGroupOptions<Msg> {
 export type ChipGroupParts = Component.Headless.Parts<typeof RadioGroup>;
 
 /**
- * Options of {@link ChipGroupChip}: the kit's parts of the group and the item it draws, as its `props`.
+ * Options of {@link ChipGroupChip}: the kit's parts of the group and the item it draws.
  */
 interface ChipGroupChipOptions {
   readonly parts: ChipGroupParts;
+  /**
+   * The item the chip draws.
+   */
   readonly props: ChipGroupItem;
 }
 
