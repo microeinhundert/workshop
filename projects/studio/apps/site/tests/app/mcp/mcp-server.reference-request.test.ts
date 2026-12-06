@@ -43,6 +43,7 @@ describe(
             referenceKey: ReferenceKeySchema.make('shoes'),
           }),
         );
+        assert.deepStrictEqual(draftCard.photos, []);
         assert.strictEqual(draftCard.id, draft.id);
       });
     });

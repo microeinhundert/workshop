@@ -190,11 +190,13 @@ export const ComposeEdit = Tool.make('compose_edit', {
  */
 export const ComposeGenerate = Tool.make('compose_generate', {
   description:
-    'Submit one paid FLUX 3.1 Image generation for this draft. A draft renders one individual generation at a time: it records the request as lastJob before BFL is asked, repeats of the same requestId return that generation without paying again, and any other requestId is refused while that generation is running, finished or of uncertain outcome. Poll lastJob instead; change the image with compose_edit or render it again with compose_repeat. Only after it failed or was deleted does a new requestId submit a fresh attempt. A request that claimed the draft but never saved its generation holds it for one minute; repeat the same requestId meanwhile.',
+    'Submit one paid FLUX 3.1 Image generation for this draft. A draft renders one individual generation at a time: it records the request as lastJob before BFL is asked, repeats of the same requestId return that generation without paying again, and any other requestId is refused while that generation is running, finished or of uncertain outcome. Its card tracks the generation and shows the finished image, so the turn may end once the submission is confirmed. Poll lastJob instead of submitting again; change the image with compose_edit or render it again with compose_repeat. Only after it failed or was deleted does a new requestId submit a fresh attempt. A request that claimed the draft but never saved its generation holds it for one minute; repeat the same requestId meanwhile.',
   failure: ToolFailureSchema,
   parameters: GenerationRefSchema,
   success: SubmittedGenerationSummarySchema,
-}).annotateMerge(OPEN_WORLD_TOOL);
+})
+  .annotateMerge(OPEN_WORLD_TOOL)
+  .annotate(Tool.Meta, TOOL_WIDGET_META);
 
 /**
  * Links the private preview page of a finished generation.

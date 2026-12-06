@@ -57,7 +57,7 @@ const imageOf = (subject: CardSubject, facts: readonly ResultCardFacts[], links:
   return withSiteLinks(links.origin, {
     ...Option.getOrElse(found, Function.constant({})),
     ...linksOf(subject, links),
-    requestId: subject.requestId,
+    ...Struct.pick(subject, GENERATION_REF_KEYS),
     status: subject.status,
   });
 };

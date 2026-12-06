@@ -4,8 +4,9 @@ import { Effect, Option } from 'effect';
 
 import { WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts';
 import { UploadPhoto, WidgetApp } from '#src/app/ui/widget-app/widget-app.ts';
+import { photoSlot } from '#src/features/drafts/model/upload-slot.ts';
 import { UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
-import { ASKING_DRAFT_CARD, EMPTY_DRAFT_CARD, SCENE_SLOT, toolResultOf } from '#tests/helpers/draft-cards.ts';
+import { ASKING_DRAFT_CARD, EMPTY_DRAFT_CARD, OUTFIT_SLOT, REFERENCE_DRAFT_CARD, toolResultOf } from '#tests/helpers/draft-cards.ts';
 import { receivedToolResult, TOOL_RESULTS } from '#tests/helpers/widget-scenes.ts';
 
 /**
@@ -47,23 +48,60 @@ describe('Widget app story, photo upload', () => {
     });
   });
 
-  it.effect('shows the chosen photo saving and uploads it to the slot its draft card asks for, then shows the reason when the command answers a failure', () => {
+  it.effect('shows the photo chosen on the person picture saving and uploads it to the person slot though no scene is attached, then shows the reason when the command answers a failure', () => {
     return Effect.gen(function* () {
       const { story } = yield* storyShowing(ASKING_DRAFT_CARD);
 
       const sent = story.send(
         WidgetAppMessage.ChoseUploadFiles({
           files: [PHOTO],
+          slot: photoSlot('person'),
         }),
       );
 
-      assert.deepStrictEqual(story.model.upload, UploadStatusSchema.cases.Saving.make({}));
+      assert.deepStrictEqual(
+        story.model.upload,
+        UploadStatusSchema.cases.Saving.make({
+          what: 'photo',
+        }),
+      );
 
       sent.resolve(
         UploadPhoto.make({
           draftId: ASKING_DRAFT_CARD.id,
           file: PHOTO,
-          slot: SCENE_SLOT,
+          slot: photoSlot('person'),
+        }),
+        WidgetAppMessage.FailedUploadPhoto({
+          message: 'Try again.',
+        }),
+      );
+
+      assert.deepStrictEqual(
+        story.model.upload,
+        UploadStatusSchema.cases.Failed.make({
+          message: 'Try again.',
+        }),
+      );
+    });
+  });
+
+  it.effect('uploads a photo chosen for the requested reference to the reference slot', () => {
+    return Effect.gen(function* () {
+      const { story } = yield* storyShowing(REFERENCE_DRAFT_CARD);
+
+      const sent = story.send(
+        WidgetAppMessage.ChoseUploadFiles({
+          files: [PHOTO],
+          slot: OUTFIT_SLOT,
+        }),
+      );
+
+      sent.resolve(
+        UploadPhoto.make({
+          draftId: REFERENCE_DRAFT_CARD.id,
+          file: PHOTO,
+          slot: OUTFIT_SLOT,
         }),
         WidgetAppMessage.FailedUploadPhoto({
           message: 'Try again.',
@@ -86,6 +124,7 @@ describe('Widget app story, photo upload', () => {
       story.send(
         WidgetAppMessage.ChoseUploadFiles({
           files: [],
+          slot: photoSlot('scene'),
         }),
       );
 
@@ -93,13 +132,14 @@ describe('Widget app story, photo upload', () => {
     });
   });
 
-  it.effect('does nothing when the card of the draft asks for no photo', () => {
+  it.effect('does nothing while the widget shows no draft card', () => {
     return Effect.gen(function* () {
-      const { story } = yield* storyShowing(EMPTY_DRAFT_CARD);
+      const story = yield* widgetStory;
 
       story.send(
         WidgetAppMessage.ChoseUploadFiles({
           files: [PHOTO],
+          slot: photoSlot('scene'),
         }),
       );
 

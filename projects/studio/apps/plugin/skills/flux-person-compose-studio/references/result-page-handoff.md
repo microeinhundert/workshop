@@ -2,7 +2,7 @@
 
 ## Single result
 
-Use [response states](presentation-contract.md#response-states) for headings/actions. Delivery order: supported composition stepper → status/title → actual authorized inline image → actual format/dimensions/size, omitting unknown fields → state actions. Make no quality, fit or identity claim. Bind all media/actions to the exact saved generation.
+A single image's result card shows the finished image and its links by itself; this section governs delivery on the user's request for the result, and a group's. Use [response states](presentation-contract.md#response-states) for headings/actions. Delivery order: supported composition stepper → status/title → actual authorized inline image → actual format/dimensions/size, omitting unknown fields → state actions. Make no quality, fit or identity claim. Bind all media/actions to the exact saved generation.
 
 Use a host-supported attachment/media reference actually returned by the tool. If GenUI cannot interleave it inside a box, place native media immediately adjacent to its text/action card in the same response. Never invent an image component, media ID or placeholder URL. Never force display with public/private asset exposure, base64, provider fetch URLs, re-upload, bulk chunking or a new generation.
 

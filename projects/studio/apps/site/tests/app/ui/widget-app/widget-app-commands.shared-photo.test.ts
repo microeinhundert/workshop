@@ -3,9 +3,10 @@ import { Array, Duration, Effect, Fiber, MutableRef } from 'effect';
 import { TestClock, TestConsole } from 'effect/testing';
 
 import { uploadPhoto } from '#src/app/ui/widget-app/widget-app-commands.ts';
+import { ReferenceKeySchema } from '#src/features/drafts/model/reference-images.ts';
 import { UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
 import { HostRequestFailed } from '#src/shared/client/mcp-apps/mcp-apps-failures.ts';
-import { SHARING_DRAFT_CARD, toolResultOf } from '#tests/helpers/draft-cards.ts';
+import { ATTACHED_DRAFT_CARD, toolResultOf } from '#tests/helpers/draft-cards.ts';
 import { BridgeRequest, HOSTED_FILE, recordingBridge } from '#tests/helpers/recording-bridge.ts';
 
 /**
@@ -16,10 +17,11 @@ const PHOTO = new File(['photo'], 'photo.png', {
 });
 
 /**
- * The slot of the person photo.
+ * The slot of a reference photo, whose save the conversation is told.
  */
-const PERSON_SLOT = UploadSlotSchema.cases.Photo.make({
-  role: 'person',
+const OUTFIT_SLOT = UploadSlotSchema.cases.Reference.make({
+  purpose: 'Use this outfit',
+  referenceKey: ReferenceKeySchema.make('outfit'),
 });
 
 describe('Sharing the thumbnails of a saved photo', () => {
@@ -27,14 +29,14 @@ describe('Sharing the thumbnails of a saved photo', () => {
     return Effect.gen(function* () {
       const { bridge, requests } = recordingBridge({
         callTool: () => {
-          return Effect.orDie(toolResultOf(SHARING_DRAFT_CARD));
+          return Effect.orDie(toolResultOf(ATTACHED_DRAFT_CARD));
         },
       });
 
       yield* uploadPhoto(bridge, {
-        draftId: SHARING_DRAFT_CARD.id,
+        draftId: ATTACHED_DRAFT_CARD.id,
         file: PHOTO,
-        slot: PERSON_SLOT,
+        slot: OUTFIT_SLOT,
       });
 
       assert.deepStrictEqual(
@@ -52,7 +54,7 @@ describe('Sharing the thumbnails of a saved photo', () => {
 
       const { bridge, requests } = recordingBridge({
         callTool: () => {
-          return Effect.orDie(toolResultOf(SHARING_DRAFT_CARD));
+          return Effect.orDie(toolResultOf(ATTACHED_DRAFT_CARD));
         },
         uploadFile: () => {
           if (MutableRef.incrementAndGet(uploads) === 1) {
@@ -68,9 +70,9 @@ describe('Sharing the thumbnails of a saved photo', () => {
       });
 
       yield* uploadPhoto(bridge, {
-        draftId: SHARING_DRAFT_CARD.id,
+        draftId: ATTACHED_DRAFT_CARD.id,
         file: PHOTO,
-        slot: PERSON_SLOT,
+        slot: OUTFIT_SLOT,
       });
 
       assert.isTrue(Array.some(MutableRef.get(requests), BridgeRequest.$is('SendMessage')));
@@ -86,7 +88,7 @@ describe('Sharing the thumbnails of a saved photo', () => {
 
       const { bridge, requests } = recordingBridge({
         callTool: () => {
-          return Effect.orDie(toolResultOf(SHARING_DRAFT_CARD));
+          return Effect.orDie(toolResultOf(ATTACHED_DRAFT_CARD));
         },
         uploadFile: () => {
           if (MutableRef.incrementAndGet(uploads) === 1) {
@@ -99,9 +101,9 @@ describe('Sharing the thumbnails of a saved photo', () => {
 
       const pending = yield* Effect.forkChild(
         uploadPhoto(bridge, {
-          draftId: SHARING_DRAFT_CARD.id,
+          draftId: ATTACHED_DRAFT_CARD.id,
           file: PHOTO,
-          slot: PERSON_SLOT,
+          slot: OUTFIT_SLOT,
         }),
       );
 

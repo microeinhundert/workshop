@@ -7,14 +7,14 @@ import { ThumbnailShareSchema } from '#src/app/ui/widget-app/widget-app-messages
 import { HostRequestFailed } from '#src/shared/client/mcp-apps/mcp-apps-failures.ts';
 import { SharedImagesSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
 import { HostFileIdSchema } from '#src/shared/model/host-file-id.ts';
-import { SHARING_DRAFT_CARD } from '#tests/helpers/draft-cards.ts';
+import { ATTACHED_DRAFT_CARD } from '#tests/helpers/draft-cards.ts';
 import { BridgeRequest, HOSTED_FILE, recordingBridge } from '#tests/helpers/recording-bridge.ts';
 
 /**
  * The thumbnails of a draft with a scene and a person, as its card carries them.
  */
 const SHARE = ThumbnailShareSchema.make({
-  draftId: SHARING_DRAFT_CARD.id,
+  draftId: ATTACHED_DRAFT_CARD.id,
   thumbnails: [
     {
       data: Uint8Array.of(1, 2, 3),
@@ -33,7 +33,7 @@ const SHARE = ThumbnailShareSchema.make({
  * The record of what the widget shared of the draft with a scene and a person.
  */
 const SHARED_RECORD = {
-  draftId: SHARING_DRAFT_CARD.id,
+  draftId: ATTACHED_DRAFT_CARD.id,
   thumbnails: [
     {
       bytes: 3,
@@ -114,7 +114,7 @@ describe('Sharing the thumbnails of a draft card with the model', () => {
       assert.deepStrictEqual(shownImages(requests), [
         {
           imageIds: [HostFileIdSchema.make('file-1'), HostFileIdSchema.make('file-2')],
-          modelContent: `FLUX Person Compose Studio draft ${SHARING_DRAFT_CARD.id}: the images are its saved references, in this order: scene, person.`,
+          modelContent: `FLUX Person Compose Studio draft ${ATTACHED_DRAFT_CARD.id}: the images are its saved references, in this order: scene, person.`,
           privateContent: SHARED_RECORD,
         },
       ]);
@@ -134,7 +134,7 @@ describe('Sharing the thumbnails of a draft card with the model', () => {
         Array.map(shownImages(requests), ({ modelContent }) => {
           return modelContent;
         }),
-        [`FLUX Person Compose Studio draft ${SHARING_DRAFT_CARD.id}: the images are its saved references, in this order: person.`],
+        [`FLUX Person Compose Studio draft ${ATTACHED_DRAFT_CARD.id}: the images are its saved references, in this order: person.`],
       );
     });
   });

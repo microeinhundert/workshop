@@ -21,14 +21,14 @@ Each state lists what to show, in order, and then its primary action followed by
   - Show: **Connect FLUX Studio**. **Connect your BFL account to continue.**
   - Then: **Connect account** → exact `setupUrl`; **Show help**. Stop. Never ask for a key in chat. With no connection tool, explain how to enable the plugin rather than inventing a link.
 - **Missing required photo**
-  - Show: Current role's [photo-card copy](rich-chat-ui.md#photo-cards).
-  - Then: The draft card's upload button (**Upload your scene photo** / **Upload your person photo**); **Photo upload help** (`upload_help`), optional **Show saved choices** (`review_saved`) when a saved draft exists. Stop.
-- **Required photo saved** (a `FLUX ui: action=photo_saved` message from the draft card, [`photo_saved`](next-actions-and-results.md))
-  - Show: Optional **Scene photo saved.** / **Person photo saved.** above the next actual screen; no standalone success card.
-  - Then: Continue [attachment ordering](draft-rules.md#attachments), then [mode guard](generation-rules.md#mode-guard).
+  - Show: The [photo-card copy](rich-chat-ui.md#photo-cards) for both photos.
+  - Then: The draft card's scene and person pictures (**Upload your scene photo** / **Upload your person photo**) and its mode buttons; end the turn; **Photo upload help** (`upload_help`), optional **Show saved choices** (`review_saved`) when a saved draft exists. Stop.
+- **Reference photo saved** (a `FLUX ui: action=photo_saved` message from the draft card, [`photo_saved`](next-actions-and-results.md))
+  - Show: Optional **Reference photo saved.** above the next actual screen; no standalone success card.
+  - Then: Continue [attachments](draft-rules.md#attachments).
 - **Mode genuinely unanswered**
-  - Show: **How would you like to generate your composition?** Exactly **Surprise me** and **Walk through** in catalog order with its default selected ([mode guard](generation-rules.md#mode-guard)).
-  - Then: **Continue** → save and [mode execution](generation-rules.md#mode-execution); optional **Show help**.
+  - Show: One sentence that the mode is chosen in the draft card with **Surprise me** or **Walk through** ([mode guard](generation-rules.md#mode-guard)).
+  - Then: End the turn; the `mode_chosen` message starts [mode execution](generation-rules.md#mode-execution).
 - **Creative choice / clarification**
   - Show: Catalog question, otherwise **Choose {plain-language stage name}**; clarification **Choose {missing item}**. Optional one-sentence context, canonical choice body.
   - Then: **Continue**; optional **Show help**. Save already supplied answers instead of asking.
@@ -49,7 +49,7 @@ Each state lists what to show, in order, and then its primary action followed by
   - Then: **Continue editing** if choices missing, otherwise **Review saved choices**; library if available. Complete eligible held drafts may additionally offer [paid held submission](next-actions-and-results.md#held-submission). No auto-release.
 - **Submission confirmed**
   - Show: **Generating your composition** / **Generating {count} compositions**. **{resolution} · {mode label}**.
-  - Then: **Stop waiting**, **Show help** on initial card; automatically [poll](generation-rules.md#polling).
+  - Then: One image: end the turn as in the [run loop](../SKILL.md#run-loop), step 7. Group: **Stop waiting**, **Show help** on initial card; automatically [poll](generation-rules.md#polling).
 - **Pending / Reasoning / Generating**
   - Show: **Your composition is still generating.** Group: **{ready} ready · {active} generating · {failed} failed · {uncertain} uncertain.**
   - Then: Nonterminal commentary about every 30 seconds or meaningful change, then next poll; retain initial actions, no repeated waiting/refresh gate.

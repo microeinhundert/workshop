@@ -5,14 +5,20 @@ import { assert, layer } from '@effect/vitest';
 import { renderedSendingView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
 import { Effect } from 'effect';
 
+import type { DraftCardSchema } from '#src/features/drafts/model/draft-card.ts';
 import { UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
 import { DraftCardUpload } from '#src/features/drafts/ui/draft-card/draft-card-upload.ts';
-import { SCENE_SLOT } from '#tests/helpers/draft-cards.ts';
+import { ASKING_DRAFT_CARD, EMPTY_DRAFT_CARD, REFERENCE_DRAFT_CARD } from '#tests/helpers/draft-cards.ts';
 
 /**
- * The upload control of a card that asks for the scene photo, as a page draws it, with the given upload status.
+ * What the card says when the host offers no file upload.
  */
-const renderedUpload = (status: typeof UploadStatusSchema.Type) => {
+const UNAVAILABLE = 'This ChatGPT app cannot upload files, so photos cannot be added from this card.';
+
+/**
+ * The upload of a card, as a page draws it, for a host that can upload or not and with the given save status.
+ */
+const renderedUpload = (card: typeof DraftCardSchema.Type, canUpload: boolean, status: typeof UploadStatusSchema.Type = UploadStatusSchema.cases.Idle.make({})) => {
   return renderedSendingView((h, sent) => {
     return h.div.children(
       ...DraftCardUpload(h, {
@@ -20,9 +26,9 @@ const renderedUpload = (status: typeof UploadStatusSchema.Type) => {
           return sent('choose-files');
         },
         props: {
-          canUpload: true,
-          slot: SCENE_SLOT,
-          status,
+          canUpload,
+          card,
+          upload: status,
         },
       }),
     );
@@ -37,34 +43,62 @@ const fileInputOf = (container: Element) => {
 };
 
 layer(TestHost.layer())('Draft card upload control', (it) => {
-  it.effect('disables the file input while the chosen photo is saving, and says so', () => {
+  it.effect('draws the button of the requested reference photo around an enabled file input', () => {
     return Effect.gen(function* () {
-      const container = yield* renderedUpload(UploadStatusSchema.cases.Saving.make({}));
+      const container = yield* renderedUpload(REFERENCE_DRAFT_CARD, true);
 
-      assert.isTrue(fileInputOf(container)?.hasAttribute('disabled'));
-      assert.include(container.querySelector('[role="status"]')?.textContent, 'Uploading and saving your photo');
+      assert.include(container.querySelector('label')?.textContent, 'Upload the reference photo: Use this outfit');
+      assert.isFalse(fileInputOf(container)?.hasAttribute('disabled'));
+      assert.strictEqual(fileInputOf(container)?.getAttribute('aria-label'), 'Upload the reference photo: Use this outfit');
     });
   });
 
-  it.effect('keeps the file input enabled after a failed upload, so the user can choose again, and shows the reason', () => {
+  it.effect('disables the file input while a save is under way', () => {
     return Effect.gen(function* () {
       const container = yield* renderedUpload(
-        UploadStatusSchema.cases.Failed.make({
-          message: 'The photo is not a PNG.',
+        REFERENCE_DRAFT_CARD,
+        true,
+        UploadStatusSchema.cases.Saving.make({
+          what: 'photo',
         }),
       );
 
-      assert.isFalse(fileInputOf(container)?.hasAttribute('disabled'));
-      assert.strictEqual(container.querySelector('[role="alert"]')?.textContent, 'The photo is not a PNG.');
+      assert.isTrue(fileInputOf(container)?.hasAttribute('disabled'));
     });
   });
 
-  it.effect('keeps the file input enabled and says nothing before a photo is chosen', () => {
+  it.effect('says photos cannot be added when the host cannot upload and the card takes photos through its pictures', () => {
     return Effect.gen(function* () {
-      const container = yield* renderedUpload(UploadStatusSchema.cases.Idle.make({}));
+      const container = yield* renderedUpload(ASKING_DRAFT_CARD, false);
 
-      assert.isFalse(fileInputOf(container)?.hasAttribute('disabled'));
-      assert.isNull(container.querySelector('[role]'));
+      assert.strictEqual(container.textContent, UNAVAILABLE);
+      assert.isNull(fileInputOf(container));
+    });
+  });
+
+  it.effect('says photos cannot be added when the host cannot upload and the card asks for a reference photo', () => {
+    return Effect.gen(function* () {
+      const container = yield* renderedUpload(REFERENCE_DRAFT_CARD, false);
+
+      assert.strictEqual(container.textContent, UNAVAILABLE);
+    });
+  });
+
+  it.effect('draws nothing for a card that takes no photo, with or without upload', () => {
+    return Effect.gen(function* () {
+      const capable = yield* renderedUpload(EMPTY_DRAFT_CARD, true);
+      const incapable = yield* renderedUpload(EMPTY_DRAFT_CARD, false);
+
+      assert.strictEqual(capable.textContent, '');
+      assert.strictEqual(incapable.textContent, '');
+    });
+  });
+
+  it.effect('draws no button for a card whose photos are its pictures', () => {
+    return Effect.gen(function* () {
+      const container = yield* renderedUpload(ASKING_DRAFT_CARD, true);
+
+      assert.isNull(fileInputOf(container));
     });
   });
 });

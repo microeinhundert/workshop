@@ -3,7 +3,9 @@ import { Option } from 'effect';
 
 import { WidgetAppLoading } from '#src/app/ui/widget-app/widget-app-loading.ts';
 import { WidgetCard } from '#src/app/ui/widget-app/widget-app-messages.ts';
+import type { ChosenMode } from '#src/features/drafts/model/mode-choice.ts';
 import type { UploadStatus } from '#src/features/drafts/model/upload-status.ts';
+import type { DraftCardUploadChoice } from '#src/features/drafts/ui/draft-card/draft-card-upload.ts';
 import { DraftCard } from '#src/features/drafts/ui/draft-card/draft-card.ts';
 import { ResultCard } from '#src/features/results/ui/result-card/result-card.ts';
 import { SnapshotCard } from '#src/features/snapshots/ui/snapshot-card/snapshot-card.ts';
@@ -15,7 +17,11 @@ interface WidgetAppCardOptions<Msg> {
   /**
    * The message that the user chose photos to upload in the draft card.
    */
-  readonly onChooseFiles: (files: readonly File[]) => Msg;
+  readonly onChooseFiles: DraftCardUploadChoice<Msg>;
+  /**
+   * The message that the user chose a generation mode in the draft card.
+   */
+  readonly onChooseMode: (mode: ChosenMode) => Msg;
   /**
    * The message that asks the host to open a link.
    */
@@ -56,6 +62,7 @@ const WidgetAppCardShown = <Msg>(h: Html.H<Msg>, options: WidgetAppCardShownOpti
     DraftCard: (draft) => {
       return DraftCard(h, {
         onChooseFiles: options.onChooseFiles,
+        onChooseMode: options.onChooseMode,
         props: {
           canUpload,
           card: draft.card,
@@ -89,6 +96,7 @@ export const WidgetAppCard = <Msg>(h: Html.H<Msg>, options: WidgetAppCardOptions
     onSome: (shown) => {
       return WidgetAppCardShown(h, {
         onChooseFiles: options.onChooseFiles,
+        onChooseMode: options.onChooseMode,
         onOpenLink: options.onOpenLink,
         props: {
           ...options.props,

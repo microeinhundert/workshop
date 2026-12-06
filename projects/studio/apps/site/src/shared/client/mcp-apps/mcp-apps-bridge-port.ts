@@ -1,7 +1,7 @@
 import type { Effect, Option, Stream } from 'effect';
 
 import type { HostRequestFailed } from '#src/shared/client/mcp-apps/mcp-apps-failures.ts';
-import type { HostFileSchema, SharedImagesSchema, ToolCallSchema, ToolResultSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
+import type { ConversationMessageSchema, HostFileSchema, SharedImagesSchema, ToolCallSchema, ToolResultSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
 
 /**
  * What a widget asks of the MCP Apps host that shows it: to hear the tool results the host sends, to call a tool of the
@@ -25,10 +25,11 @@ export interface McpAppsBridgePort {
   readonly openLink: (url: string) => Effect.Effect<void>;
 
   /**
-   * Adds a text to the conversation as the user's message (`ui/message`), which the model then answers; the host may
-   * refuse, and the widget does not wait for its answer.
+   * Adds a message to the conversation as the user's (`ui/message`), which the model then answers: its text and, for a
+   * host that says it takes image blocks in a message, its images. The host may refuse, and the widget does not wait
+   * for its answer.
    */
-  readonly sendMessage: (text: string) => Effect.Effect<void>;
+  readonly sendMessage: (message: typeof ConversationMessageSchema.Type) => Effect.Effect<void>;
 
   /**
    * What the widget shared with the model before, as the host holds it in the widget's state, none when it holds none; a

@@ -121,7 +121,7 @@ describe('MCP Apps window bridge tool calls and messages', () => {
     });
   });
 
-  it.live('fails with the host’s error message when the host answers with an error', () => {
+  it.live('fails with the host’s error message, as a failure the call may not meet again, when the host answers with an error', () => {
     return Effect.gen(function* () {
       const { call, host, id } = yield* callingTool;
 
@@ -138,11 +138,17 @@ describe('MCP Apps window bridge tool calls and messages', () => {
       assert.isTrue(Exit.isFailure(exit));
       assert.deepStrictEqual(
         Exit.findErrorOption(exit).pipe(
-          Option.map(({ message }) => {
-            return message;
+          Option.map(({ message, retryable }) => {
+            return {
+              message,
+              retryable,
+            };
           }),
         ),
-        Option.some('Tool not allowed'),
+        Option.some({
+          message: 'Tool not allowed',
+          retryable: true,
+        }),
       );
     });
   });
@@ -218,12 +224,15 @@ describe('MCP Apps window bridge tool calls and messages', () => {
     });
   });
 
-  it.live('posts a ui/message request that adds the text to the conversation as the user’s', () => {
+  it.live('posts a ui/message request whose content is the list of the message’s blocks', () => {
     return Effect.gen(function* () {
       const { viewWindow } = yield* hostedWindow;
       const posted = yield* postedRequests;
 
-      yield* windowBridge(viewWindow).sendMessage('FLUX ui: action=photo_saved');
+      yield* windowBridge(viewWindow).sendMessage({
+        images: [],
+        text: 'FLUX ui: action=photo_saved',
+      });
       yield* settled('the host received ui/message', () => {
         return MutableRef.get(posted).length === 1;
       });
@@ -233,10 +242,12 @@ describe('MCP Apps window bridge tool calls and messages', () => {
           id: 2,
           method: 'ui/message',
           params: {
-            content: {
-              text: 'FLUX ui: action=photo_saved',
-              type: 'text',
-            },
+            content: [
+              {
+                text: 'FLUX ui: action=photo_saved',
+                type: 'text',
+              },
+            ],
             role: 'user',
           },
         },

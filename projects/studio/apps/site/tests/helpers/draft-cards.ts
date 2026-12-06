@@ -2,8 +2,11 @@ import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts
 import { Effect, Schema } from 'effect';
 
 import { type DraftCardRole, DraftCardSchema } from '#src/features/drafts/model/draft-card.ts';
+import { ReferenceKeySchema } from '#src/features/drafts/model/reference-images.ts';
+import { UploadStageIdSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
 import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
+import { SURPRISE_ME_MODE, WALK_THROUGH_MODE } from '#tests/helpers/generation-modes.ts';
 
 /**
  * A draft with no attachments, no chosen options and no prompt: what a new draft shows.
@@ -16,25 +19,35 @@ export const EMPTY_DRAFT_CARD = DraftCardSchema.make({
   },
   choices: [],
   id: DraftIdSchema.make('draft-7'),
+  modes: [],
+  photos: [],
   prompt: '',
   resolution: '2k',
-  sharesThumbnails: false,
   thumbnails: [],
 });
 
 /**
- * The slot of the scene photo a new draft asks for.
- */
-export const SCENE_SLOT = UploadSlotSchema.cases.Photo.make({
-  role: 'scene',
-});
-
-/**
- * A new draft whose card asks for its scene photo.
+ * A new draft whose card takes its scene and person photos through their pictures.
  */
 export const ASKING_DRAFT_CARD = DraftCardSchema.make({
   ...EMPTY_DRAFT_CARD,
-  upload: SCENE_SLOT,
+  photos: UploadStageIdSchema.literals,
+});
+
+/**
+ * The slot of the outfit reference photo a card asks for through its button.
+ */
+export const OUTFIT_SLOT = UploadSlotSchema.cases.Reference.make({
+  purpose: 'Use this outfit',
+  referenceKey: ReferenceKeySchema.make('outfit'),
+});
+
+/**
+ * A draft whose card asks for the outfit reference photo through its button.
+ */
+export const REFERENCE_DRAFT_CARD = DraftCardSchema.make({
+  ...EMPTY_DRAFT_CARD,
+  upload: OUTFIT_SLOT,
 });
 
 /**
@@ -72,16 +85,16 @@ export const ATTACHED_DRAFT_CARD = DraftCardSchema.make({
     },
   ],
   prompt: 'Edit image 1 by replacing the person with the person from image 2.',
-  sharesThumbnails: false,
   thumbnails: [thumbnailOf('scene'), thumbnailOf('person')],
 });
 
 /**
- * A draft with a scene and a person whose card shows its thumbnails to the model.
+ * A draft with a scene and a person whose card offers both generation modes, and whose pictures replace their photos.
  */
-export const SHARING_DRAFT_CARD = DraftCardSchema.make({
+export const MODE_DRAFT_CARD = DraftCardSchema.make({
   ...ATTACHED_DRAFT_CARD,
-  sharesThumbnails: true,
+  modes: [SURPRISE_ME_MODE, WALK_THROUGH_MODE],
+  photos: UploadStageIdSchema.literals,
 });
 
 /**

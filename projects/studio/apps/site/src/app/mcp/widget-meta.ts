@@ -7,7 +7,7 @@ import { OriginSchema, STUDIO_ORIGIN } from '#src/shared/model/studio-origin.ts'
  * caches a widget by this URI, so a breaking change of the widget's HTML, script or stylesheet publishes a new version
  * of it and updates every tool that links to it.
  */
-export const WIDGET_RESOURCE_URI = 'ui://studio/widget-v4.html';
+export const WIDGET_RESOURCE_URI = 'ui://studio/widget-v5.html';
 
 /**
  * The MIME type of an MCP Apps widget: HTML that the host renders in a sandboxed frame and speaks to over the MCP Apps

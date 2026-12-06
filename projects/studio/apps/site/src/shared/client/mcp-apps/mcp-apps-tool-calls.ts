@@ -71,7 +71,12 @@ const failureText = ({ content = [] }: ToolResult) => {
  */
 const outcomeOf = (response: typeof ResponseSchema.Type): Effect.Effect<ToolResult, HostRequestFailed> => {
   if (isErrorResponse(response)) {
-    return callFailed(response.error.message);
+    return Effect.fail(
+      HostRequestFailed.make({
+        message: response.error.message,
+        retryable: true,
+      }),
+    );
   }
 
   return Option.match(decodeCallToolResult(response.result), {

@@ -4,6 +4,7 @@ import { TestClock } from 'effect/testing';
 
 import { uploadPhoto } from '#src/app/ui/widget-app/widget-app-commands.ts';
 import { WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts';
+import { ReferenceKeySchema } from '#src/features/drafts/model/reference-images.ts';
 import { UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
 import { HostRequestFailed } from '#src/shared/client/mcp-apps/mcp-apps-failures.ts';
 import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
@@ -28,8 +29,16 @@ const PERSON_SLOT = UploadSlotSchema.cases.Photo.make({
   role: 'person',
 });
 
+/**
+ * The slot of a reference photo.
+ */
+const OUTFIT_SLOT = UploadSlotSchema.cases.Reference.make({
+  purpose: 'Use this outfit',
+  referenceKey: ReferenceKeySchema.make('outfit'),
+});
+
 describe('Uploading a photo of the draft card', () => {
-  it.effect('uploads the photo, attaches the hosted file to the slot, then tells the conversation it was saved', () => {
+  it.effect('uploads the photo and attaches the hosted file to the slot of a person photo, and says nothing to the conversation', () => {
     return Effect.gen(function* () {
       const { bridge, requests } = recordingBridge();
 
@@ -63,8 +72,49 @@ describe('Uploading a photo of the draft card', () => {
             name: 'compose_attach_image',
           },
         }),
+      ]);
+    });
+  });
+
+  it.effect.each([
+    {
+      slot: UploadSlotSchema.cases.Photo.make({
+        role: 'scene',
+      }),
+    },
+    {
+      slot: PERSON_SLOT,
+    },
+  ])('says nothing to the conversation once a $slot.role photo is saved', ({ slot }) => {
+    return Effect.gen(function* () {
+      const { bridge, requests } = recordingBridge();
+
+      yield* uploadPhoto(bridge, {
+        draftId: DRAFT_ID,
+        file: PHOTO,
+        slot,
+      });
+
+      assert.isFalse(Array.some(MutableRef.get(requests), BridgeRequest.$is('SendMessage')));
+    });
+  });
+
+  it.effect('tells the conversation once a reference photo is saved', () => {
+    return Effect.gen(function* () {
+      const { bridge, requests } = recordingBridge();
+
+      yield* uploadPhoto(bridge, {
+        draftId: DRAFT_ID,
+        file: PHOTO,
+        slot: OUTFIT_SLOT,
+      });
+
+      assert.deepStrictEqual(Array.filter(MutableRef.get(requests), BridgeRequest.$is('SendMessage')), [
         BridgeRequest.SendMessage({
-          text: `FLUX ui: action=photo_saved; draft=${DRAFT_ID}; role=person`,
+          message: {
+            images: [],
+            text: `FLUX ui: action=photo_saved; draft=${DRAFT_ID}; role=reference; referenceKey=outfit`,
+          },
         }),
       ]);
     });
@@ -156,7 +206,7 @@ describe('Uploading a photo of the draft card', () => {
         uploadPhoto(bridge, {
           draftId: DRAFT_ID,
           file: PHOTO,
-          slot: PERSON_SLOT,
+          slot: OUTFIT_SLOT,
         }),
       );
 

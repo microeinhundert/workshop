@@ -24,7 +24,7 @@ A failed replacement/hold/stop retains justified verified fill; paused/error cop
 
 ## Chat cards
 
-Some hosts draw the Studio's own cards beside a tool result. The eight draft tools (compose_create, compose_draft_state, compose_read, compose_attach_image_url, compose_attach_snapshot, compose_update, compose_remove_reference, compose_request_reference) link the draft card: scene and person thumbnails, prompt and options, a dashed slot for each image not attached, the draft card's upload button for the photo the draft asks for next and, for a snapshot scene, the credit and the share-alike note. The four result tools (compose_result, compose_poll, compose_group_status, compose_poll_group) link the result card: the images, their size, model and date, and the Download and Details buttons. Apart from the photo upload, a card only shows what its tool result holds, never the state the draft is in, who it waits for or what comes next (the card carries no status chip, so say these in text); every change still goes through the chat.
+Some hosts draw the Studio's own cards beside a tool result. The eight draft tools (compose_create, compose_draft_state, compose_read, compose_attach_image_url, compose_attach_snapshot, compose_update, compose_remove_reference, compose_request_reference) link the draft card: scene and person thumbnails, prompt and options, the scene and person pictures, each the upload control of its own photo while the draft awaits a photo or its mode (a press on the picture, or on its dashed slot while empty, opens the picker; either photo first, and a saved one can be replaced), an upload button only for a requested reference photo, the mode buttons once both photos are saved and, for a snapshot scene, the credit and the share-alike note. The five result tools (compose_generate, compose_result, compose_poll, compose_group_status, compose_poll_group) link the result card: the images, their size, model and date, and the Download and Details buttons; the card of compose_generate follows its generation and shows the image once it is ready. Apart from the photo upload and the mode buttons, a card only shows what its tool result holds, never the state the draft is in, who it waits for or what comes next (the card carries no status chip, so say these in text); every other change goes through the chat.
 
 - When the host shows the card, do not repeat in text what it shows: no thumbnail captions, prompt or option lists, status lines, credit or share-alike note, image list, size, model, date or Download/Details links. Say only what the card does not: the next question, an error, the paid-action disclosure, what changed and why.
 - When the host shows no card (no widget support, or the tool result carries none), describe the draft or the result in text as the [presentation contract](presentation-contract.md#rendering) says, with its links.
@@ -32,7 +32,7 @@ Some hosts draw the Studio's own cards beside a tool result. The eight draft too
 
 ## Photo cards
 
-Follow [attachment ordering and verification](draft-rules.md#attachments): scene then person, one photo per screen, one current-role card only. No second empty slot, combined checklist or request for both. Use this fixed role substitution:
+Follow [attachments](draft-rules.md#attachments): the draft card takes the scene, then the person, then the mode, and posts no message after a photo (`photo_saved` is for [reference photos](draft-rules.md#optional-references) only). Use this fixed role substitution:
 
 | Role   | Heading                   | Card label       | Purpose                                       |
 | ------ | ------------------------- | ---------------- | --------------------------------------------- |
@@ -43,7 +43,7 @@ Snapshot candidates for the scene are shown by the snapshot_preview card, not as
 
 Status vocabulary: **Needed**, **Received — not yet saved**, **Saving**, **Saved**, **Upload failed**, **Saved — replacement failed** when a valid earlier photo remains. Saved cards may show actual format/dimensions/host filename; no invented thumbnail/private URL. Optional references use **Reference: {purpose} — Saved** after verification, not empty required slots; product attribution follows its response state.
 
-Canonical missing-photo body (substitute role-table values and actual helper menu; prepend the supported stepper). Show the draft card with compose_create or compose_draft_state first:
+Canonical missing-photo body (one block per missing role, substituting role-table values and the actual helper menu; prepend the supported stepper). Show the draft card with compose_create or compose_draft_state first:
 
 ```jsx
 {@body const menuId = "<actual immutable role-bound upload-help menu ID>"}
@@ -57,7 +57,7 @@ Canonical missing-photo body (substitute role-table values and actual helper men
     <text>**{label}**</text>
     <text>Needed · {purpose}</text>
   </box>
-  <text>Use the upload button on the draft card above (**Upload your {role} photo**) to choose your {role} photo.</text>
+  <text>Press the {role} picture on the draft card above (**Upload your {role} photo**) to choose your {role} photo, then choose the mode there.</text>
   <text>At least 256 × 256 pixels · up to 16 MP · up to 9 MiB per photo.</text>
   <button block onClick={() => GenUI.issueNewTurn("FLUX ui: action=upload_help; menu="+menuId)}>Photo upload help</button>
 </box>

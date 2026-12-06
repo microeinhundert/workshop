@@ -2,7 +2,7 @@
 
 ## State reads
 
-Use returned mutation state when sufficient. Otherwise compose_draft_state({draftId}) supplies answers, prompt/layout, settings, reference metadata/map, nextStage, awaiting, lastJob and lineage without image bytes. Use compose_read only for first/changed/missing visual reference context ([saved reference pixels](image-inspection.md#saved-reference-pixels)): its card shares every saved reference into the chat as an image, so one read per change is enough. Reuse available image IDs with the latest map; metadata is not pixels.
+Use returned mutation state when sufficient. Otherwise compose_draft_state({draftId}) supplies answers, prompt/layout, settings, reference metadata/map, nextStage, awaiting, lastJob and lineage without image bytes. Use compose_read only for changed/missing visual reference context ([saved reference pixels](image-inspection.md#saved-reference-pixels)): the `mode_chosen` message carries the images, and compose_read's card shares them again, so one read per change is enough; when none is visible, [missing pixels](image-inspection.md#delivery-failures) apply. Reuse available image IDs with the latest map; metadata is not pixels.
 
 If the connector lacks compose_draft_state, use its supported compose_read fallback with compact output; do not invent parameters, loop on the missing optimization or block work. The stage catalog is fixed: read it once per chat and reuse it. Read each [reference](../SKILL.md#references) once, section by section, when its step comes up. Repeat in your replies only the fields needed for the next decision, not whole tool results, rules, prompts/layouts or history pages. Retain the current immutable menu and consumed-operation identities needed for safe replay, not obsolete cards/transcripts. Paginate only until the relevant operation/lineage is established. Saved-choice review follows its [action](next-actions-and-results.md#free-actions).
 
@@ -24,7 +24,7 @@ Never tell the user that the workflow cannot go on, to start a new chat, or to u
 
 ## Compact polling
 
-Known active IDs need their poll, not repeated catalog/draft/reference/connection/history preflight. Apply the [poll protocol](generation-rules.md#polling). Use ordinary bounded polls, one tool call each, with only read-only calls for that same job between them and no mutation or paid tool. Stop polling on Ready/error/terminal/unknown outcome, and honor a user stop before the next call. Use the [active-progress presentation cadence](presentation-contract.md#response-states).
+Known active IDs polled for a group, a repeat or a status request need their poll, not repeated catalog/draft/reference/connection/history preflight. Apply the [poll protocol](generation-rules.md#polling). A single image's card tracks it, so no poll follows its submission. Use ordinary bounded polls, one tool call each, with only read-only calls for that same job between them and no mutation or paid tool. Stop polling on Ready/error/terminal/unknown outcome, and honor a user stop before the next call. Use the [active-progress presentation cadence](presentation-contract.md#response-states).
 
 ## Recovery
 

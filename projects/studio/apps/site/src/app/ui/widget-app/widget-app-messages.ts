@@ -2,7 +2,9 @@ import { UiSchema } from '@effect/ui';
 import { Schema } from 'effect';
 
 import { DraftCardSchema } from '#src/features/drafts/model/draft-card.ts';
+import { GenerationModeAnswerSchema } from '#src/features/drafts/model/generation-mode.ts';
 import { UploadStageIdSchema } from '#src/features/drafts/model/stage-catalog.ts';
+import { UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
 import { UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
 import { ResultCardSchema } from '#src/features/results/model/result-card.ts';
 import { SnapshotCardSchema } from '#src/features/snapshots/model/snapshot-card.ts';
@@ -10,13 +12,22 @@ import { ToolResultSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.
 import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
- * What the widget is told: the host sent the result of the tool call it shows, the user asked to open a link or chose
- * a photo to upload, and the upload saved the photo or failed.
+ * What the widget is told: the host sent the result of the tool call it shows, the user asked to open a link, chose a
+ * generation mode or chose a photo to upload, the save of the mode or the photo succeeded or failed, and a poll of the
+ * generation its result card tracks answered or could not be made.
  */
 export const WidgetAppMessage = UiSchema.TaggedEnum({
+  ChoseMode: {
+    mode: GenerationModeAnswerSchema,
+  },
   ChoseUploadFiles: {
     files: Schema.Array(Schema.instanceOf(File)),
+    slot: UploadSlotSchema,
   },
+  FailedChooseMode: {
+    message: Schema.String,
+  },
+  FailedTrackGeneration: {},
   FailedUploadPhoto: {
     message: Schema.String,
   },
@@ -25,6 +36,12 @@ export const WidgetAppMessage = UiSchema.TaggedEnum({
   },
   RequestedOpenLink: {
     url: Schema.String,
+  },
+  SucceededChooseMode: {
+    result: ToolResultSchema,
+  },
+  SucceededTrackGeneration: {
+    result: ToolResultSchema,
   },
   SucceededUploadPhoto: {
     result: ToolResultSchema,
@@ -41,8 +58,8 @@ export const WidgetAppProps = Schema.Struct({
 });
 
 /**
- * What the widget holds: the latest tool result, none until the host sends the first, and where its photo upload
- * stands.
+ * What the widget holds: the latest tool result, none until the host sends the first, and where the save of its draft
+ * card stands, the upload of a photo or the choice of a mode.
  */
 export const WidgetAppModel = Schema.Struct({
   result: Schema.Option(ToolResultSchema),

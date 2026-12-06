@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 
 import { withSiteLinks } from '#src/features/results/model/result-card-link.ts';
 import type { ResultCardImageSchema } from '#src/features/results/model/result-card.ts';
-import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * The origin the links must be on.
@@ -15,6 +15,7 @@ const ORIGIN = 'https://studio.example';
 const imageWith = (links: Pick<typeof ResultCardImageSchema.Type, 'detailsUrl' | 'downloadUrl'>): typeof ResultCardImageSchema.Type => {
   return {
     ...links,
+    draftId: DraftIdSchema.make('draft-1'),
     requestId: RequestIdSchema.make('request-1'),
     status: 'Ready',
   };
