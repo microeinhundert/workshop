@@ -69,7 +69,7 @@ describe('Public tool contracts', () => {
       const attachment = yield* contractOf('compose_attach_image');
 
       assert.deepStrictEqual(attachment._meta?.ui, {
-        resourceUri: 'ui://studio/widget-v3.html',
+        resourceUri: 'ui://studio/widget-v4.html',
         visibility: ['app'],
       });
     });

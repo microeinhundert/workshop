@@ -1,13 +1,14 @@
-import type { Effect, Stream } from 'effect';
+import type { Effect, Option, Stream } from 'effect';
 
 import type { HostRequestFailed } from '#src/shared/client/mcp-apps/mcp-apps-failures.ts';
-import type { HostFileSchema, ToolCallSchema, ToolResultSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
+import type { HostFileSchema, SharedImagesSchema, ToolCallSchema, ToolResultSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
 
 /**
  * What a widget asks of the MCP Apps host that shows it: to hear the tool results the host sends, to call a tool of the
- * Studio's server, to add a message to the conversation and to open a link in the user's browser. A widget that must
+ * Studio's server, to add a message to the conversation, to open a link in the user's browser, to upload a file, to
+ * read what it shared with the model before and to show the model images. A widget that must
  * tell the host something more adds its operation here and to the adapter (`windowBridge`), which owns the
- * `postMessage` channel.
+ * `postMessage` channel and the host's extensions of the window.
  */
 export interface McpAppsBridgePort {
   /**
@@ -28,6 +29,19 @@ export interface McpAppsBridgePort {
    * refuse, and the widget does not wait for its answer.
    */
   readonly sendMessage: (text: string) => Effect.Effect<void>;
+
+  /**
+   * What the widget shared with the model before, as the host holds it in the widget's state, none when it holds none; a
+   * widget mounted again reads it to tell what it shared already, through ChatGPT's widget-state extension of MCP Apps.
+   */
+  readonly sharedImages: Effect.Effect<Option.Option<typeof SharedImagesSchema.Type>>;
+
+  /**
+   * Shows the model images and their text through the widget's state (`window.openai.setWidgetState`), which is how
+   * ChatGPT hands a model the files the widget uploaded; a host without the extension leaves it undone, and a host that
+   * refuses it, or a state that cannot be encoded, fails with the reason.
+   */
+  readonly showImages: (images: typeof SharedImagesSchema.Type) => Effect.Effect<void, HostRequestFailed>;
 
   /**
    * The results of the tool call the widget shows, in the order the host sends them: reading the stream opens the

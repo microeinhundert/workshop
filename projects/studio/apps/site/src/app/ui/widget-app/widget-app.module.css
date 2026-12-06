@@ -18,7 +18,7 @@
 
 /**
  * The stand-in card shown until the host sends the tool result: the glass of a Studio card around shimmering bars of
- * an eyebrow and a pill, a headline, a picture and a line.
+ * an eyebrow and an id, a picture and a line.
  */
 .loadingCard {
   display: grid;
@@ -29,20 +29,6 @@
   background: var(--glass-background-dense);
   border: var(--glass-border);
   box-shadow: var(--glass-shadow);
-}
-
-.loadingTopline {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  justify-self: stretch;
-  gap: var(--space-2);
-  font-size: var(--font-size-caption);
-}
-
-.loadingHeadline {
-  font-size: var(--font-size-body-large);
-  line-height: var(--line-height-heading);
 }
 
 .loadingPicture {

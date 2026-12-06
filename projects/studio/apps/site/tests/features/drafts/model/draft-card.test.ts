@@ -1,7 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Option } from 'effect';
 
-import { draftCardStatus } from '#src/features/drafts/model/draft-card-status.ts';
 import { draftCardOf, type DraftCardSource } from '#src/features/drafts/model/draft-card.ts';
 import { ReferenceKeySchema } from '#src/features/drafts/model/reference-images.ts';
 import { UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
@@ -21,7 +20,6 @@ const DRAFT: DraftCardSource = {
       label: 'Standing tall',
     },
   },
-  awaiting: 'user',
   id: DraftIdSchema.make('draft-1'),
   nextStage: 'scene',
   prompt: '',
@@ -45,6 +43,15 @@ const NO_THUMBNAILS = {
 };
 
 /**
+ * The options of a card whose upload control asks for the photo the draft needs next, and whose thumbnails are for the
+ * widget alone.
+ */
+const PLAIN = {
+  requested: Option.none(),
+  sharesThumbnails: false,
+};
+
+/**
  * The slot of a reference photo a model asked for.
  */
 const OUTFIT_SLOT = UploadSlotSchema.cases.Reference.make({
@@ -54,7 +61,7 @@ const OUTFIT_SLOT = UploadSlotSchema.cases.Reference.make({
 
 describe('Draft card', () => {
   it('lists the chosen options in the order the questionnaire asks them, under the title of their stage', () => {
-    const card = draftCardOf(DRAFT, NO_THUMBNAILS, Option.none());
+    const card = draftCardOf(DRAFT, NO_THUMBNAILS, PLAIN);
 
     assert.deepStrictEqual(card.choices, [
       {
@@ -81,7 +88,7 @@ describe('Draft card', () => {
           mime: 'image/jpeg',
         }),
       },
-      Option.none(),
+      PLAIN,
     );
 
     assert.deepStrictEqual(card.thumbnails, [
@@ -93,57 +100,28 @@ describe('Draft card', () => {
     ]);
   });
 
-  it('names the images a draft still needs, and the step that comes next', () => {
-    const status = draftCardStatus(
-      draftCardOf(
-        {
-          ...DRAFT,
-          scene: ATTACHED,
-        },
-        NO_THUMBNAILS,
-        Option.none(),
-      ),
+  it('tells which images are attached and how many references there are', () => {
+    const card = draftCardOf(
+      {
+        ...DRAFT,
+        references: [
+          {
+            ...ATTACHED,
+            key: ReferenceKeySchema.make('outfit'),
+            purpose: 'Use this outfit',
+          },
+        ],
+        scene: ATTACHED,
+      },
+      NO_THUMBNAILS,
+      PLAIN,
     );
 
-    assert.deepStrictEqual(status, {
-      headline: 'Waiting for you',
-      isComplete: false,
-      missing: ['Person photo'],
-      next: 'Scene photo',
-      summary: 'Still needed: Person photo',
+    assert.deepStrictEqual(card.attachments, {
+      person: false,
+      references: 1,
+      scene: true,
     });
-  });
-
-  it.each<{
-    readonly awaiting: DraftCardSource['awaiting'];
-    readonly headline: string;
-  }>([
-    {
-      awaiting: 'assistant',
-      headline: 'Assistant is working',
-    },
-    {
-      awaiting: 'result',
-      headline: 'Generating',
-    },
-  ])('says "$headline" of a draft awaiting $awaiting', ({ awaiting, headline }) => {
-    const status = draftCardStatus(
-      draftCardOf(
-        {
-          ...DRAFT,
-          awaiting,
-          person: ATTACHED,
-          scene: ATTACHED,
-        },
-        NO_THUMBNAILS,
-        Option.none(),
-      ),
-    );
-
-    assert.strictEqual(status.headline, headline);
-    assert.isTrue(status.isComplete);
-    assert.deepStrictEqual(status.missing, []);
-    assert.strictEqual(status.summary, 'Next: Scene photo');
   });
 
   it.each<{
@@ -163,7 +141,7 @@ describe('Draft card', () => {
       },
     },
   ])('asks for the $role photo while the next stage is the $role upload', ({ role, source }) => {
-    const card = draftCardOf(source, NO_THUMBNAILS, Option.none());
+    const card = draftCardOf(source, NO_THUMBNAILS, PLAIN);
 
     assert.deepStrictEqual(
       card.upload,
@@ -182,7 +160,7 @@ describe('Draft card', () => {
         scene: ATTACHED,
       },
       NO_THUMBNAILS,
-      Option.none(),
+      PLAIN,
     );
 
     assert.notProperty(card, 'upload');
@@ -204,9 +182,28 @@ describe('Draft card', () => {
         nextStage,
       },
       NO_THUMBNAILS,
-      Option.some(OUTFIT_SLOT),
+      {
+        ...PLAIN,
+        requested: Option.some(OUTFIT_SLOT),
+      },
     );
 
     assert.deepStrictEqual(card.upload, OUTFIT_SLOT);
+  });
+
+  it.each([
+    {
+      sharesThumbnails: true,
+    },
+    {
+      sharesThumbnails: false,
+    },
+  ])('marks its thumbnails as for the model: $sharesThumbnails', ({ sharesThumbnails }) => {
+    const card = draftCardOf(DRAFT, NO_THUMBNAILS, {
+      ...PLAIN,
+      sharesThumbnails,
+    });
+
+    assert.strictEqual(card.sharesThumbnails, sharesThumbnails);
   });
 });

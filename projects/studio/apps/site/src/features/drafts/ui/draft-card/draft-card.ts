@@ -1,6 +1,5 @@
 import type { Html } from '@effect/ui/html';
 
-import { draftCardStatus } from '#src/features/drafts/model/draft-card-status.ts';
 import type { DraftCard as DraftCardData } from '#src/features/drafts/model/draft-card.ts';
 import type { UploadStatus } from '#src/features/drafts/model/upload-status.ts';
 import { DraftCardCredit } from '#src/features/drafts/ui/draft-card/draft-card-credit.ts';
@@ -30,8 +29,7 @@ interface DraftCardOptions<Msg> {
 }
 
 /**
- * The card that shows a draft in the chat, in the order it is read: who it waits for and what it still needs or does
- * next, the upload control of the photo it asks for, its scene and person thumbnails, its prompt and chosen options
+ * The card that shows a draft in the chat, in the order it is read: its id, the upload control of the photo it asks for, its scene and person thumbnails, its prompt and chosen options
  * and, for a snapshot scene, the attribution and the share-alike warning. The upload is the one change it makes;
  * every other goes through the conversation.
  */
@@ -45,7 +43,6 @@ export const DraftCard = <Msg>(h: Html.H<Msg>, options: DraftCardOptions<Msg>) =
       DraftCardHeader(h, {
         props: {
           id: card.id,
-          status: draftCardStatus(card),
         },
       }),
       ...DraftCardUpload(h, {

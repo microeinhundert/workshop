@@ -13,7 +13,7 @@ type HostAnswer = Promise<Schema.Json>;
  * The file operations ChatGPT adds to a widget's window as `window.openai`, an extension of MCP Apps that other hosts
  * lack: each may be missing.
  */
-interface HostFileApi {
+export interface HostFileApi {
   /**
    * Answers a temporary download link of an uploaded file, as `{ downloadUrl }`.
    */

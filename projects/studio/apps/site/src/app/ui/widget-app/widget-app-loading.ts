@@ -32,27 +32,20 @@ const WidgetAppLoadingBar = <Msg>(h: Html.H<Msg>, options: WidgetAppLoadingBarOp
 };
 
 /**
- * The stand-in of the card's head: the eyebrow and the pill on one row, and the headline beneath them.
+ * The stand-in of the card's head: the eyebrow and the id beneath it.
  */
 const WidgetAppLoadingHead = <Msg>(h: Html.H<Msg>) => {
   return [
-    h.div.class(styles.loadingTopline).children(
-      WidgetAppLoadingBar(h, {
-        props: {
-          text: 'Studio',
-        },
-      }),
-      WidgetAppLoadingBar(h, {
-        props: {
-          text: 'Waiting for you',
-        },
-      }),
-    ),
     WidgetAppLoadingBar(h, {
       props: {
-        text: 'Next: the step that comes next',
+        text: 'Draft',
       },
-    }).class(styles.loadingHeadline),
+    }),
+    WidgetAppLoadingBar(h, {
+      props: {
+        text: 'draft-0000-0000-0000',
+      },
+    }),
   ];
 };
 
@@ -70,8 +63,8 @@ const WidgetAppLoadingPicture = <Msg>(h: Html.H<Msg>) => {
 };
 
 /**
- * The card the widget shows until the host sends the tool result: the shape of a Studio card, an eyebrow and a pill,
- * a headline, a picture and a line, drawn as one shimmering stand-in in a busy region that announces what loads.
+ * The card the widget shows until the host sends the tool result: the shape of a Studio card, an eyebrow and an id,
+ * a picture and a line, drawn as one shimmering stand-in in a busy region that announces what loads.
  */
 export const WidgetAppLoading = <Msg>(h: Html.H<Msg>) => {
   return LoadingRegion(h, {

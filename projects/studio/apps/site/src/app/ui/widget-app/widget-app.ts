@@ -3,9 +3,9 @@ import { Html } from '@effect/ui/html';
 import { Array, Function, Option, Schema, Stream } from 'effect';
 
 import { WidgetAppCard } from '#src/app/ui/widget-app/widget-app-card.ts';
-import { openSiteLink, uploadPhoto } from '#src/app/ui/widget-app/widget-app-commands.ts';
-import { WidgetAppMessage, WidgetAppModel, WidgetAppProps } from '#src/app/ui/widget-app/widget-app-messages.ts';
-import { cardOf, uploadTarget } from '#src/app/ui/widget-app/widget-app-state.ts';
+import { openSiteLink, shareThumbnails, uploadPhoto } from '#src/app/ui/widget-app/widget-app-commands.ts';
+import { ThumbnailShareSchema, WidgetAppMessage, WidgetAppModel, WidgetAppProps } from '#src/app/ui/widget-app/widget-app-messages.ts';
+import { cardOf, thumbnailShareOf, uploadTarget } from '#src/app/ui/widget-app/widget-app-state.ts';
 import { UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
 import { UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
 import { McpAppsBridge } from '#src/shared/client/mcp-apps/mcp-apps-bridge.ts';
@@ -60,6 +60,26 @@ export class OpenLink extends Command.Service<OpenLink>()('@microeinhundert/stud
 }
 
 /**
+ * Shows the model the thumbnails of the draft the card shows, through `shareThumbnails`, which uploads nothing the
+ * widget state records as shown already. The widget takes no action on the answer, so the command is silent.
+ */
+export class ShareThumbnails extends Command.Service<ShareThumbnails>()('@microeinhundert/studio-site/app/ui/widget-app/widget-app/ShareThumbnails', {
+  args: ThumbnailShareSchema.fields,
+  mode: 'queue',
+}) {
+  /**
+   * The command answered by the MCP Apps bridge.
+   */
+  static readonly layer = this.toLayer(
+    McpAppsBridge.useSync((mcpAppsBridge) => {
+      return (share) => {
+        return shareThumbnails(mcpAppsBridge, share);
+      };
+    }),
+  );
+}
+
+/**
  * Uploads the photo the user chose in the draft card and has the Studio save it in the card's slot, through
  * `uploadPhoto`; it answers the saved draft's tool result or the reason the photo was not saved.
  */
@@ -87,7 +107,8 @@ export class UploadPhoto extends Command.Service<UploadPhoto>()('@microeinhunder
  * The widget a ChatGPT conversation shows for a Studio tool result, mounted client-only in the host's sandboxed frame:
  * it hears the tool result over the MCP Apps bridge and draws it as a card (`WidgetAppCard`). It only shows; every
  * change goes through the conversation but one: the draft card's upload control, whose photo the widget uploads to the
- * host and has the Studio save, telling the model once it is saved. It also asks the host to open links.
+ * host and has the Studio save, telling the model once it is saved. It also asks the host to open links and, for a
+ * draft card whose thumbnails are for the model, shows the model those thumbnails (`ShareThumbnails`).
  */
 export const WidgetApp = Html.component({
   message: WidgetAppMessage,
@@ -128,9 +149,17 @@ export const WidgetApp = Html.component({
         });
       },
       ReceivedToolResult: ($, { result }) => {
-        return $.evolve({
+        const received = $.evolve({
           result: Option.some(result),
         });
+
+        const share = thumbnailShareOf(result);
+
+        if (Option.isNone(share)) {
+          return received;
+        }
+
+        return received.run(ShareThumbnails.make(share.value));
       },
       RequestedOpenLink: ($, { url }) => {
         return $.run(
@@ -169,4 +198,4 @@ export const WidgetApp = Html.component({
       );
     },
   })
-  .pipe(Component.provide([OpenLink.layer, UploadPhoto.layer]));
+  .pipe(Component.provide([OpenLink.layer, ShareThumbnails.layer, UploadPhoto.layer]));

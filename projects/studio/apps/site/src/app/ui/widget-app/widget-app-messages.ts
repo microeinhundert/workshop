@@ -2,10 +2,12 @@ import { UiSchema } from '@effect/ui';
 import { Schema } from 'effect';
 
 import { DraftCardSchema } from '#src/features/drafts/model/draft-card.ts';
+import { UploadStageIdSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
 import { ResultCardSchema } from '#src/features/results/model/result-card.ts';
 import { SnapshotCardSchema } from '#src/features/snapshots/model/snapshot-card.ts';
 import { ToolResultSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
+import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * What the widget is told: the host sent the result of the tool call it shows, the user asked to open a link or chose
@@ -63,4 +65,26 @@ export const WidgetCard = UiSchema.TaggedEnum({
   SnapshotCard: {
     card: SnapshotCardSchema,
   },
+});
+
+/**
+ * The thumbnails of a draft the widget shows the model, as its draft card carries them: scene first, then person.
+ */
+export const ThumbnailShareSchema = Schema.Struct({
+  draftId: DraftIdSchema,
+  thumbnails: DraftCardSchema.fields.thumbnails,
+});
+
+/**
+ * What the widget records in its widget state of the thumbnails it showed the model, which only the widget sees and the
+ * host hands back when it mounts the widget again: the draft, and the role and byte length of each thumbnail.
+ */
+export const SharedThumbnailsSchema = Schema.Struct({
+  draftId: DraftIdSchema,
+  thumbnails: Schema.Array(
+    Schema.Struct({
+      bytes: Schema.Int,
+      role: UploadStageIdSchema,
+    }),
+  ),
 });
