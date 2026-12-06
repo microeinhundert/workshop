@@ -32,38 +32,67 @@ interface WidgetAppCardOptions<Msg> {
 }
 
 /**
- * The card of the widget: the one its tool result is shown as, or a shimmering stand-in of a card while the host has sent none. A new
- * kind of card is a member of `WidgetCard`, and its case here.
+ * Options of {@link WidgetAppCardShown}.
  */
-export const WidgetAppCard = <Msg>(h: Html.H<Msg>, options: WidgetAppCardOptions<Msg>) => {
+interface WidgetAppCardShownOptions<Msg> extends Omit<WidgetAppCardOptions<Msg>, 'props'> {
+  /**
+   * The card the tool result is shown as, whether the host lets the widget upload files and where the draft card's
+   * upload stands.
+   */
+  readonly props: {
+    readonly canUpload: boolean;
+    readonly card: typeof WidgetCard.Type;
+    readonly upload: UploadStatus;
+  };
+}
+
+/**
+ * The card a tool result is shown as, by its kind. A new kind of card is a member of `WidgetCard`, and its case here.
+ */
+const WidgetAppCardShown = <Msg>(h: Html.H<Msg>, options: WidgetAppCardShownOptions<Msg>) => {
   const { canUpload, card, upload } = options.props;
 
-  return Option.match(card, {
+  return WidgetCard.match(card, {
+    DraftCard: (draft) => {
+      return DraftCard(h, {
+        onChooseFiles: options.onChooseFiles,
+        props: {
+          canUpload,
+          card: draft.card,
+          upload,
+        },
+      });
+    },
+    ResultCard: ({ card: resultCard }) => {
+      return ResultCard(h, {
+        onOpenLink: options.onOpenLink,
+        props: resultCard,
+      });
+    },
+    SnapshotCard: ({ card: snapshotCard }) => {
+      return SnapshotCard(h, {
+        props: snapshotCard,
+      });
+    },
+  });
+};
+
+/**
+ * The card of the widget: the one its tool result is shown as (`WidgetAppCardShown`), or a shimmering stand-in of a
+ * card while the host has sent none.
+ */
+export const WidgetAppCard = <Msg>(h: Html.H<Msg>, options: WidgetAppCardOptions<Msg>) => {
+  return Option.match(options.props.card, {
     onNone: () => {
       return WidgetAppLoading(h);
     },
     onSome: (shown) => {
-      return WidgetCard.match(shown, {
-        DraftCard: (draft) => {
-          return DraftCard(h, {
-            onChooseFiles: options.onChooseFiles,
-            props: {
-              canUpload,
-              card: draft.card,
-              upload,
-            },
-          });
-        },
-        ResultCard: ({ card: resultCard }) => {
-          return ResultCard(h, {
-            onOpenLink: options.onOpenLink,
-            props: resultCard,
-          });
-        },
-        SnapshotCard: ({ card: snapshotCard }) => {
-          return SnapshotCard(h, {
-            props: snapshotCard,
-          });
+      return WidgetAppCardShown(h, {
+        onChooseFiles: options.onChooseFiles,
+        onOpenLink: options.onOpenLink,
+        props: {
+          ...options.props,
+          card: shown,
         },
       });
     },
