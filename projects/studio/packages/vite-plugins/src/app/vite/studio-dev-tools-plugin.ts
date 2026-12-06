@@ -16,7 +16,7 @@ const DEVTOOLS = 'import.meta.env.STUDIO_DEVTOOLS';
 const DEVTOOLS_SERVER = 'import.meta.env.STUDIO_DEVTOOLS_SERVER';
 
 /**
- * Options of {@link studioDevTools}: whether the DevTools run under `vp dev`, and the port of their server,
+ * Options of {@link studioDevToolsPlugin}: whether the DevTools run under `vp dev`, and the port of their server,
  * `DevToolsServer.defaultPort` by default.
  */
 interface StudioDevToolsOptions {
@@ -79,7 +79,7 @@ const definesPlugin = ({ enabled, port }: StudioDevToolsOptions): Plugin => {
         Effect.runPromise,
       );
     },
-    name: 'studio-devtools-defines',
+    name: 'studio-dev-tools-defines',
   };
 };
 
@@ -163,7 +163,7 @@ const serverPlugin = ({ port = DevToolsServer.defaultPort }: StudioDevToolsOptio
         MutableHashMap.set(RUNNING_SERVERS, port, fiber);
       }).pipe(Effect.runPromise);
     },
-    name: 'studio-devtools-server',
+    name: 'studio-dev-tools-server',
   };
 };
 
@@ -172,7 +172,7 @@ const serverPlugin = ({ port = DevToolsServer.defaultPort }: StudioDevToolsOptio
  * through, and the defines that turn on the Worker's DevTools page policy and the hydrate program's overlay. With the
  * DevTools off, as Vitest and browser testing run, only the defines remain, saying so.
  */
-export const studioDevTools = (options: StudioDevToolsOptions): readonly Plugin[] => {
+export const studioDevToolsPlugin = (options: StudioDevToolsOptions): readonly Plugin[] => {
   if (!options.enabled) {
     return [definesPlugin(options)];
   }

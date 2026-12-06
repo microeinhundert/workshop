@@ -66,7 +66,7 @@ const devClock = Effect.fnUntraced(function* (start: string, serverStartedAt: st
 });
 
 /**
- * The Worker's clock for the `STUDIO_CLOCK_START` and `STUDIO_SERVER_STARTED_AT` defines of `studioClock`
+ * The Worker's clock for the `STUDIO_CLOCK_START` and `STUDIO_SERVER_STARTED_AT` defines of `studioClockPlugin`
  * (`@microeinhundert/studio-vite-plugins`): the real clock for an empty start, as every build and every run without the variable has,
  * and under `vp dev` with it, as browser testing's capture and verify runs set, a clock that read the start when the
  * dev server started, so a reload of the Worker, which builds a new runtime, keeps the clock where it was.

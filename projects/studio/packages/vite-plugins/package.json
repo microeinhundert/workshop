@@ -10,10 +10,11 @@
   "exports": {
     "./browser-bundle": "./src/app/vite/browser-bundle.ts",
     "./bundle-modules": "./src/app/vite/bundle-modules.ts",
-    "./css-modules": "./src/app/vite/css-modules.ts",
-    "./studio-assets": "./src/app/vite/studio-assets.ts",
-    "./studio-clock": "./src/app/vite/studio-clock.ts",
-    "./studio-devtools": "./src/app/vite/studio-devtools.ts"
+    "./studio-assets-plugin": "./src/app/vite/studio-assets-plugin.ts",
+    "./studio-clock-plugin": "./src/app/vite/studio-clock-plugin.ts",
+    "./studio-css": "./src/app/vite/studio-css.ts",
+    "./studio-css-modules-plugin": "./src/app/vite/studio-css-modules-plugin.ts",
+    "./studio-dev-tools-plugin": "./src/app/vite/studio-dev-tools-plugin.ts"
   },
   "scripts": {
     "fmt": "vp fmt",

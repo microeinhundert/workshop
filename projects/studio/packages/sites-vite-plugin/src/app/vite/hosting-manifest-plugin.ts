@@ -35,6 +35,6 @@ export const hostingManifestPlugin = (): Plugin => {
     configResolved: (config) => {
       MutableRef.set(root, config.root);
     },
-    name: 'sites-hosting-manifest',
+    name: 'hosting-manifest',
   };
 };

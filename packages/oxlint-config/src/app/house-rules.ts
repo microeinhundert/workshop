@@ -194,6 +194,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'house/ui-schema-type-name': 'error',
   'house/view-function-case': 'error',
   'house/view-function-options': 'error',
+  'house/vite-plugin-naming': 'error',
   'house/vitest-environment-first': 'error',
 };
 

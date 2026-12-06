@@ -6,7 +6,7 @@ import { HttpClient, HttpClientResponse } from 'effect/http';
 import { NetAddress } from 'effect/net';
 import { createServer, type Plugin, resolveConfig } from 'vite-plus';
 
-import { devToolsDefinesOf, studioDevTools } from '#src/app/vite/studio-devtools.ts';
+import { devToolsDefinesOf, studioDevToolsPlugin } from '#src/app/vite/studio-dev-tools-plugin.ts';
 import { DevServerFailed } from '#tests/helpers/dev-server-failures.ts';
 
 /**
@@ -35,7 +35,7 @@ const resolvedDefines = (enabled: boolean, command: 'build' | 'serve') => {
         configFile: false,
         logLevel: 'silent',
         plugins: [
-          ...studioDevTools({
+          ...studioDevToolsPlugin({
             enabled,
           }),
         ],
@@ -86,7 +86,7 @@ const createdDevServer = (port: number) => {
         configFile: false,
         logLevel: 'silent',
         plugins: [
-          ...studioDevTools({
+          ...studioDevToolsPlugin({
             enabled: true,
             port,
           }),
@@ -174,24 +174,24 @@ layer(Layer.mergeAll(NodeServices.layer, NodeHttpClient.layerUndici))('Studio De
     return Effect.sync(() => {
       assert.deepStrictEqual(
         namesOf(
-          studioDevTools({
+          studioDevToolsPlugin({
             enabled: false,
           }),
         ),
-        ['studio-devtools-defines'],
+        ['studio-dev-tools-defines'],
       );
     });
   });
 
   it.effect('adds the DevTools server plugin, applied under serve only, when enabled', () => {
     return Effect.sync(() => {
-      const plugins = studioDevTools({
+      const plugins = studioDevToolsPlugin({
         enabled: true,
       });
 
       assert.strictEqual(plugins.length, 2);
-      assert.strictEqual(plugins[0]?.name, 'studio-devtools-defines');
-      assert.notStrictEqual(plugins[1]?.name, 'studio-devtools-defines');
+      assert.strictEqual(plugins[0]?.name, 'studio-dev-tools-defines');
+      assert.notStrictEqual(plugins[1]?.name, 'studio-dev-tools-defines');
       assert.strictEqual(plugins[1]?.apply, 'serve');
     });
   });

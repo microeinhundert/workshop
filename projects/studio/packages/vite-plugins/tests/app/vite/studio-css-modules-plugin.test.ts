@@ -3,7 +3,8 @@ import { assert, layer } from '@effect/vitest';
 import { Effect, FileSystem, Path } from 'effect';
 import { build } from 'vite-plus';
 
-import { STUDIO_CSS, studioCssModules } from '#src/app/vite/css-modules.ts';
+import { studioCssModulesPlugin } from '#src/app/vite/studio-css-modules-plugin.ts';
+import { STUDIO_CSS } from '#src/app/vite/studio-css.ts';
 import { projectOf } from '#tests/helpers/browser-projects.ts';
 
 /**
@@ -21,21 +22,13 @@ const buildWithPlugin = (root: string, entry: string) => {
       configFile: false,
       css: STUDIO_CSS,
       logLevel: 'silent',
-      plugins: [studioCssModules()],
+      plugins: [studioCssModulesPlugin()],
       root,
     });
   });
 };
 
-layer(NodeServices.layer)('CSS modules', (it) => {
-  it('scopes a class name as its local name and a six-digit hash', () => {
-    assert.deepStrictEqual(STUDIO_CSS, {
-      modules: {
-        generateScopedName: '[local]_[hash:6]',
-      },
-    });
-  });
-
+layer(NodeServices.layer)('Studio CSS modules plugin', (it) => {
   it.effect('writes a typing of the classes a CSS module declares beside it', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
