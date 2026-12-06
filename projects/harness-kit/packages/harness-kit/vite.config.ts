@@ -110,6 +110,14 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
+    // A timing test reads the CPU time of its own thread, which only Node's `process` reports and which, unlike the time
+    // a piece of code takes, does not grow while other processes wait for the machine (#1356).
+    files: ['tests/helpers/thread-cpu-time.ts'],
+    rules: {
+      'eslint/no-restricted-properties': 'off',
+    },
+  },
+  {
     // The `harness-kit` command npm links is a committed stand-in for the bundled bin, since `npm ci` links executables
     // before the `prepare` script builds `dist/`: it may import nothing but a Node builtin, which exists before the
     // install, and runs on whatever Node starts it, so it is held to the same rules as the bin's own check.
