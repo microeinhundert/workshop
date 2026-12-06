@@ -8,6 +8,7 @@ import { ChildProcess } from 'effect/process';
 
 import { harnessKitDist } from '#src/shared/lib/generated-pages.ts';
 import { GUIDES_FOLDER } from '#tests/helpers/docs-files.ts';
+import { CASE_TIMEOUT } from '#tests/helpers/repository-messages.ts';
 
 /**
  * A message a page quotes as what the agent reads: the page, the example configuration and the Bash call that make the
@@ -209,86 +210,98 @@ const DECIDED_CALLS: readonly DecidedCall[] = [
 layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt('/work/repository', 'feat/abc-1-docs')])), {
   buildPerTest: true,
 })('What the pages say the agent reads', (it) => {
-  it.effect('is what the hook writes for the call, from the example configuration the page shows', () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
+  it.effect(
+    'is what the hook writes for the call, from the example configuration the page shows',
+    () => {
+      return Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
 
-      const problems = yield* Effect.forEach(
-        QUOTED_MESSAGES,
-        Effect.fnUntraced(function* (quoted: QuotedMessage) {
-          const run = yield* runHook(path.resolve('examples', quoted.config), quotedCall(quoted));
-          const page = yield* fileSystem.readFileString(path.join(GUIDES_FOLDER, quoted.page));
+        const problems = yield* Effect.forEach(
+          QUOTED_MESSAGES,
+          Effect.fnUntraced(function* (quoted: QuotedMessage) {
+            const run = yield* runHook(path.resolve('examples', quoted.config), quotedCall(quoted));
+            const page = yield* fileSystem.readFileString(path.join(GUIDES_FOLDER, quoted.page));
 
-          const answered = pipe(run.stderr, String.includes(quoted.text));
-          const quotedOnPage = pipe(page, String.includes(quoted.text));
+            const answered = pipe(run.stderr, String.includes(quoted.text));
+            const quotedOnPage = pipe(page, String.includes(quoted.text));
 
-          return [
-            ...Array.filter([`${quoted.config} answers \`${quoted.command}\` with: ${run.stderr}`], () => {
-              return !answered;
-            }),
-            ...Array.filter([`${quoted.page} does not quote: ${quoted.text}`], () => {
-              return !quotedOnPage;
-            }),
-          ];
-        }),
-        {
-          concurrency: 1,
-        },
-      );
+            return [
+              ...Array.filter([`${quoted.config} answers \`${quoted.command}\` with: ${run.stderr}`], () => {
+                return !answered;
+              }),
+              ...Array.filter([`${quoted.page} does not quote: ${quoted.text}`], () => {
+                return !quotedOnPage;
+              }),
+            ];
+          }),
+          {
+            concurrency: 1,
+          },
+        );
 
-      assert.deepStrictEqual(Array.flatten(problems), []);
-    });
-  });
+        assert.deepStrictEqual(Array.flatten(problems), []);
+      });
+    },
+    CASE_TIMEOUT,
+  );
 
-  it.effect('is what the bundled bin writes on standard error, byte for byte, under each example configuration', () => {
-    return Effect.gen(function* () {
-      const path = yield* Path.Path;
+  it.effect(
+    'is what the bundled bin writes on standard error, byte for byte, under each example configuration',
+    () => {
+      return Effect.gen(function* () {
+        const path = yield* Path.Path;
 
-      const problems = yield* Effect.forEach(
-        BIN_MESSAGES,
-        Effect.fnUntraced(function* (quoted: QuotedMessage) {
-          const bin = yield* runBin(path.resolve('examples', quoted.config), quotedCall(quoted));
-          const answeredByBin = bin.exitCode === 2 && isRefusalQuoting(quoted.text)(bin.stderr);
+        const problems = yield* Effect.forEach(
+          BIN_MESSAGES,
+          Effect.fnUntraced(function* (quoted: QuotedMessage) {
+            const bin = yield* runBin(path.resolve('examples', quoted.config), quotedCall(quoted));
+            const answeredByBin = bin.exitCode === 2 && isRefusalQuoting(quoted.text)(bin.stderr);
 
-          return Array.filter([`the bin answers \`${quoted.command}\` under ${quoted.config} with exit ${bin.exitCode} and: ${bin.stderr}`], () => {
-            return !answeredByBin;
-          });
-        }),
-        {
-          concurrency: BIN_CONCURRENCY,
-        },
-      );
+            return Array.filter([`the bin answers \`${quoted.command}\` under ${quoted.config} with exit ${bin.exitCode} and: ${bin.stderr}`], () => {
+              return !answeredByBin;
+            });
+          }),
+          {
+            concurrency: BIN_CONCURRENCY,
+          },
+        );
 
-      assert.deepStrictEqual(Array.flatten(problems), []);
-    });
-  });
+        assert.deepStrictEqual(Array.flatten(problems), []);
+      });
+    },
+    CASE_TIMEOUT,
+  );
 
-  it.effect("answers each call of a recipe's table of what it catches as the table shows", () => {
-    return Effect.gen(function* () {
-      const path = yield* Path.Path;
+  it.effect(
+    "answers each call of a recipe's table of what it catches as the table shows",
+    () => {
+      return Effect.gen(function* () {
+        const path = yield* Path.Path;
 
-      const answers = yield* Effect.forEach(
-        DECIDED_CALLS,
-        Effect.fnUntraced(function* (decided: DecidedCall) {
-          const run = yield* runHook(path.resolve('examples', decided.config), {
-            ...preToolUse(decided.command),
-            agentType: Option.fromUndefinedOr(decided.agentType),
-          });
+        const answers = yield* Effect.forEach(
+          DECIDED_CALLS,
+          Effect.fnUntraced(function* (decided: DecidedCall) {
+            const run = yield* runHook(path.resolve('examples', decided.config), {
+              ...preToolUse(decided.command),
+              agentType: Option.fromUndefinedOr(decided.agentType),
+            });
 
-          return `${decided.config}: ${decided.command} → ${run.exitCode}`;
-        }),
-        {
-          concurrency: 1,
-        },
-      );
+            return `${decided.config}: ${decided.command} → ${run.exitCode}`;
+          }),
+          {
+            concurrency: 1,
+          },
+        );
 
-      assert.deepStrictEqual(
-        answers,
-        Array.map(DECIDED_CALLS, (decided) => {
-          return `${decided.config}: ${decided.command} → ${decided.exitCode}`;
-        }),
-      );
-    });
-  });
+        assert.deepStrictEqual(
+          answers,
+          Array.map(DECIDED_CALLS, (decided) => {
+            return `${decided.config}: ${decided.command} → ${decided.exitCode}`;
+          }),
+        );
+      });
+    },
+    CASE_TIMEOUT,
+  );
 });

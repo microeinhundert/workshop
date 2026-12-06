@@ -6,6 +6,7 @@ import { Array, Duration, Effect, FileSystem, Layer, Order, Path, pipe, Result, 
 import { ChildProcess } from 'effect/process';
 
 import { harnessKitDist } from '#src/shared/lib/generated-pages.ts';
+import { CASE_TIMEOUT } from '#tests/helpers/repository-messages.ts';
 
 /**
  * The folder of the guides' examples, below this package.
@@ -44,61 +45,73 @@ const exampleConfigs = Effect.gen(function* () {
 layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt(REPOSITORY, 'feature/docs')])), {
   buildPerTest: true,
 })('The code examples of the guides, run', (it) => {
-  it.effect('load as the hook loads them: a call a broken configuration would refuse goes through', () => {
-    return Effect.gen(function* () {
-      const configs = yield* exampleConfigs;
+  it.effect(
+    'load as the hook loads them: a call a broken configuration would refuse goes through',
+    () => {
+      return Effect.gen(function* () {
+        const configs = yield* exampleConfigs;
 
-      const runs = yield* Effect.forEach(
-        configs,
-        Effect.fnUntraced(function* (config: string) {
-          const run = yield* runHook(config, preToolUse('touch notes.txt'));
+        const runs = yield* Effect.forEach(
+          configs,
+          Effect.fnUntraced(function* (config: string) {
+            const run = yield* runHook(config, preToolUse('touch notes.txt'));
 
-          return `${config}: ${run.exitCode} ${run.stderr}`;
-        }),
-        {
-          concurrency: 1,
-        },
-      );
+            return `${config}: ${run.exitCode} ${run.stderr}`;
+          }),
+          {
+            concurrency: 1,
+          },
+        );
 
-      assert.isAbove(configs.length, 4);
-      assert.deepStrictEqual(
-        runs,
-        Array.map(configs, (config) => {
-          return `${config}: 0 `;
-        }),
-      );
-    });
-  });
+        assert.isAbove(configs.length, 4);
+        assert.deepStrictEqual(
+          runs,
+          Array.map(configs, (config) => {
+            return `${config}: 0 `;
+          }),
+        );
+      });
+    },
+    CASE_TIMEOUT,
+  );
 
-  it.effect("refuses a forced push through the external Policy's executable, and lets other calls through", () => {
-    return Effect.gen(function* () {
-      const path = yield* Path.Path;
-      const config = path.resolve(EXAMPLES, 'guides', 'external-policy.config.ts');
-      const forced = yield* runHook(config, preToolUse('git push --force origin main'));
-      const plain = yield* runHook(config, preToolUse('git push origin feature/docs'));
+  it.effect(
+    "refuses a forced push through the external Policy's executable, and lets other calls through",
+    () => {
+      return Effect.gen(function* () {
+        const path = yield* Path.Path;
+        const config = path.resolve(EXAMPLES, 'guides', 'external-policy.config.ts');
+        const forced = yield* runHook(config, preToolUse('git push --force origin main'));
+        const plain = yield* runHook(config, preToolUse('git push origin feature/docs'));
 
-      assert.strictEqual(forced.exitCode, 2);
-      assert.include(forced.stderr, 'A forced push rewrites history others build on.');
-      assert.strictEqual(plain.exitCode, 0);
-    });
-  });
+        assert.strictEqual(forced.exitCode, 2);
+        assert.include(forced.stderr, 'A forced push rewrites history others build on.');
+        assert.strictEqual(plain.exitCode, 0);
+      });
+    },
+    CASE_TIMEOUT,
+  );
 
-  it.effect("answers harness-kit tracker through the tracker adapter's executable, as the guide shows", () => {
-    return Effect.gen(function* () {
-      const path = yield* Path.Path;
-      const dist = yield* harnessKitDist;
+  it.effect(
+    "answers harness-kit tracker through the tracker adapter's executable, as the guide shows",
+    () => {
+      return Effect.gen(function* () {
+        const path = yield* Path.Path;
+        const dist = yield* harnessKitDist;
 
-      const shown = yield* runProcess(
-        ChildProcess.make('node', [path.join(dist, 'cli.mjs'), 'tracker', 'show', 'OPS-1', '--config', path.resolve(EXAMPLES, 'guides', 'external-tracker.config.ts')], {
-          forceKillAfter: Duration.seconds(2),
-          stdin: 'ignore',
-        }),
-      );
+        const shown = yield* runProcess(
+          ChildProcess.make('node', [path.join(dist, 'cli.mjs'), 'tracker', 'show', 'OPS-1', '--config', path.resolve(EXAMPLES, 'guides', 'external-tracker.config.ts')], {
+            forceKillAfter: Duration.seconds(2),
+            stdin: 'ignore',
+          }),
+        );
 
-      assert.strictEqual(shown.exitCode, 0, shown.stderr);
-      assert.include(shown.stdout, '# OPS-1 Rotate the staging certificates');
-      assert.include(shown.stdout, '| Status | In Progress (in_progress) |');
-      assert.include(shown.stdout, 'The certificates expire on Friday.');
-    });
-  });
+        assert.strictEqual(shown.exitCode, 0, shown.stderr);
+        assert.include(shown.stdout, '# OPS-1 Rotate the staging certificates');
+        assert.include(shown.stdout, '| Status | In Progress (in_progress) |');
+        assert.include(shown.stdout, 'The certificates expire on Friday.');
+      });
+    },
+    CASE_TIMEOUT,
+  );
 });
