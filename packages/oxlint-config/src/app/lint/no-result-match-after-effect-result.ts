@@ -81,35 +81,56 @@ const matchesValue = (references: References, call: ESTree.Node, value: ESTree.N
 };
 
 /**
- * Whether a read of a binding is the value a `Result.match` folds, the read's parent being the call or, for
- * `value.pipe(…)`, the member whose parent is.
+ * The call of `Result.match` that folds a read of a binding, the read's parent being the call or, for `value.pipe(…)`,
+ * the member whose parent is; none for any other read.
  */
-const isMatchedRead = (references: References, { identifier }: Reference): boolean => {
+const matchOfRead = (references: References, { identifier }: Reference): Option.Option<ESTree.Node> => {
   const { parent } = identifier;
 
-  return Array.some([parent, parent?.parent], (call) => {
-    return Predicate.isNotNullish(call) && matchesValue(references, call, identifier);
+  return Array.findFirst([parent, parent?.parent], (call) => {
+    return Option.liftPredicate(call, (candidate): candidate is ESTree.Node => {
+      return Predicate.isNotNullish(candidate) && matchesValue(references, candidate, identifier);
+    });
   });
 };
 
 /**
- * Whether a binding never changes and is read exactly once, by a `Result.match`.
+ * The call of `Result.match` that is the one read of a binding that never changes; none for a binding read otherwise.
  */
-const isOnlyMatched = (references: References, variable: Variable): boolean => {
+const onlyMatch = (references: References, variable: Variable): Option.Option<ESTree.Node> => {
   if (isReassigned(variable)) {
-    return false;
+    return Option.none();
   }
 
   const reads = Array.filter(variable.references, (reference) => {
     return reference.isRead();
   });
 
-  return Predicate.isTupleOf(reads, 1) && isMatchedRead(references, reads[0]);
+  if (!Predicate.isTupleOf(reads, 1)) {
+    return Option.none();
+  }
+
+  return matchOfRead(references, reads[0]);
 };
 
 /**
- * Reports a binding of `yield* Effect.result(effect)` whose only read is `Result.match`: `Effect.match` folds the
- * effect's outcome in one step, without the intermediate `Result`.
+ * The message for a match: `Effect.matchEffect` where the match is yielded, since its handlers then return effects the
+ * generator runs, `Effect.match` otherwise.
+ */
+const messageFor = (match: ESTree.Node): 'effectMatch' | 'effectMatchEffect' => {
+  const { parent } = match;
+
+  if (parent?.type === 'YieldExpression' && parent.delegate) {
+    return 'effectMatchEffect';
+  }
+
+  return 'effectMatch';
+};
+
+/**
+ * Reports a binding of `yield* Effect.result(effect)` whose only read is `Result.match`: `Effect.match` (or
+ * `Effect.matchEffect`, where the match is yielded) folds the effect's outcome in one step, without the intermediate
+ * `Result`.
  */
 export const noResultMatchAfterEffectResult = defineRule({
   create: (context) => {
@@ -121,11 +142,11 @@ export const noResultMatchAfterEffectResult = defineRule({
           return;
         }
 
-        const onlyMatched = Array.some(context.sourceCode.getDeclaredVariables(node), (variable) => {
-          return isOnlyMatched(references, variable);
+        const match = Array.findFirst(context.sourceCode.getDeclaredVariables(node), (variable) => {
+          return onlyMatch(references, variable);
         });
 
-        if (!onlyMatched) {
+        if (Option.isNone(match)) {
           return;
         }
 
@@ -133,7 +154,7 @@ export const noResultMatchAfterEffectResult = defineRule({
           data: {
             name: node.id.name,
           },
-          messageId: 'effectMatch',
+          messageId: messageFor(match.value),
           node,
         });
       },
@@ -141,10 +162,12 @@ export const noResultMatchAfterEffectResult = defineRule({
   },
   meta: {
     docs: {
-      description: 'Require `Effect.match` where the outcome of `yield* Effect.result(effect)` is only read by `Result.match`.',
+      description: 'Require `Effect.match` (or `Effect.matchEffect`) where the outcome of `yield* Effect.result(effect)` is only read by `Result.match`.',
     },
     messages: {
       effectMatch: '`{{name}}` holds the outcome of `Effect.result` only for `Result.match` to fold. Fold the effect itself: `yield* Effect.match(effect, { onFailure, onSuccess })` with the same handlers, which like the match lets a defect fail.',
+      effectMatchEffect:
+        '`{{name}}` holds the outcome of `Effect.result` only for a yielded `Result.match`, whose handlers return effects. Fold the effect itself: `yield* Effect.matchEffect(effect, { onFailure, onSuccess })` with the same handlers, which runs the effect the handler returns and like the match lets a defect fail.',
     },
     type: 'suggestion',
   },

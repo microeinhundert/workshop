@@ -47,6 +47,30 @@ ruleTester.run('house/no-result-match-after-effect-result', noResultMatchAfterEf
       errors: [error('outcome')],
       name: 'namespace imports under other names',
     },
+    {
+      code: inGenerator('const outcome = yield* Effect.result(save);\nreturn yield* Result.match(outcome, { onFailure: retry, onSuccess: Effect.succeed });'),
+      errors: [
+        {
+          data: {
+            name: 'outcome',
+          },
+          messageId: 'effectMatchEffect',
+        },
+      ],
+      name: 'a yielded match, whose handlers return effects',
+    },
+    {
+      code: inGenerator('const outcome = yield* Effect.result(save);\nyield* outcome.pipe(Result.match({ onFailure: retry, onSuccess: report }));'),
+      errors: [
+        {
+          data: {
+            name: 'outcome',
+          },
+          messageId: 'effectMatchEffect',
+        },
+      ],
+      name: 'a yielded match in a pipe',
+    },
   ],
   valid: [
     // The outcome is read besides the match, or not by a match at all.
