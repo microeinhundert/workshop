@@ -62,6 +62,22 @@ export const projectOf = Effect.fn('projectOf')(function* (files: { readonly [ke
 });
 
 /**
+ * A symbolic link to a project's root, in a temporary directory removed when the test's scope closes: a root reached
+ * through a link, as a checkout below a linked folder is, and as every temporary directory on macOS is (`/var` links to
+ * `/private/var`).
+ */
+export const linkTo = Effect.fn('linkTo')(function* (root: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const parent = yield* fileSystem.makeTempDirectoryScoped();
+  const link = path.join(parent, 'project');
+
+  yield* fileSystem.symlink(root, link);
+
+  return link;
+});
+
+/**
  * The files the browser build of {@link BROWSER_PROJECT} emits.
  */
 export const builtBrowserProject = Effect.gen(function* () {
