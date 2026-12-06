@@ -3,7 +3,10 @@ import { Array, type Cause, Console, Effect, flow, MutableHashMap, MutableRef, t
 import type { McpAppsBridgePort } from '#src/shared/client/mcp-apps/mcp-apps-bridge-port.ts';
 import { type HostFileApi, uploadToHost } from '#src/shared/client/mcp-apps/mcp-apps-host-files.ts';
 import { readSharedImages, showImagesOnHost, type WidgetStateApi } from '#src/shared/client/mcp-apps/mcp-apps-host-widget-state.ts';
+import { messageBlocks } from '#src/shared/client/mcp-apps/mcp-apps-message-blocks.ts';
 import {
+  type ConversationMessageSchema,
+  ImageMessageHostSchema,
   INITIALIZE_REQUEST,
   INITIALIZE_REQUEST_ID,
   INITIALIZED_NOTIFICATION,
@@ -44,11 +47,13 @@ const OPAQUE_ORIGINS = ['', 'null'];
 type HostOrigin = MutableRef.MutableRef<string>;
 
 /**
- * What the bridge keeps of its conversation with the host: the origin it posts to, the id of the last request it sent
- * and the tool calls it waits on.
+ * What the bridge keeps of its conversation with the host: the origin it posts to, the id of the last request it sent,
+ * the tool calls it waits on and whether the host takes image blocks in a message, which it does not until its answer
+ * to `ui/initialize` says so.
  */
 interface Conversation {
   readonly hostOrigin: HostOrigin;
+  readonly hostTakesImages: MutableRef.MutableRef<boolean>;
   readonly lastRequestId: MutableRef.MutableRef<number>;
   readonly pending: PendingCalls;
 }
@@ -93,6 +98,11 @@ const decodeToolResult = decodeHostMessage(ToolResultNotificationSchema);
  * Decodes a message as the host's answer to a request of the widget.
  */
 const decodeResponse = decodeHostMessage(ResponseSchema);
+
+/**
+ * Whether the host's answer to `ui/initialize` says it takes image blocks in a message.
+ */
+const takesImageMessages = Schema.is(ImageMessageHostSchema);
 
 /**
  * Whether a message carries the id of `ui/initialize`, as the host's answer to it does.
@@ -223,15 +233,16 @@ const hasParentFrame = (viewWindow: BridgeWindow) => {
 
 /**
  * The host's answer to `ui/initialize`, which the widget meets with `ui/notifications/initialized`, posted to the
- * origin the answer came from.
+ * origin the answer came from, and which says whether the host takes image blocks in a message.
  */
-const initializeAnswer = (viewWindow: BridgeWindow, { hostOrigin }: Conversation, event: MessageEvent): MessageKind<unknown> => {
+const initializeAnswer = (viewWindow: BridgeWindow, { hostOrigin, hostTakesImages }: Conversation, event: MessageEvent): MessageKind<typeof InitializeResponseSchema.Type> => {
   return {
     decode: decodeInitializeResponse,
     means: meansInitializeAnswer,
     name: 'the answer to ui/initialize',
-    onRead: () => {
+    onRead: ({ result }) => {
       learnHostOrigin(hostOrigin, event);
+      MutableRef.set(hostTakesImages, takesImageMessages(result));
       viewWindow.parent.postMessage(INITIALIZED_NOTIFICATION, MutableRef.get(hostOrigin));
     },
   };
@@ -308,20 +319,17 @@ const requestOpenLink = (viewWindow: BridgeWindow, conversation: Conversation) =
 };
 
 /**
- * Posts a `ui/message` request that adds a text to the conversation as the user's, under the next request id.
+ * Posts a `ui/message` request that adds a message to the conversation as the user's, under the next request id.
  */
 const requestMessage = (viewWindow: BridgeWindow, conversation: Conversation) => {
-  return (text: string) => {
+  return (message: typeof ConversationMessageSchema.Type) => {
     return Effect.sync(() => {
       postToHost(viewWindow, conversation, {
         id: MutableRef.incrementAndGet(conversation.lastRequestId),
         jsonrpc: '2.0',
         method: 'ui/message',
         params: {
-          content: {
-            text,
-            type: 'text',
-          },
+          content: messageBlocks(message, MutableRef.get(conversation.hostTakesImages)),
           role: 'user',
         },
       });
@@ -384,14 +392,15 @@ const hostToolResults = (viewWindow: BridgeWindow, conversation: Conversation) =
 /**
  * The bridge over the `postMessage` channel between the widget's window and the host's frame (MCP Apps JSON-RPC):
  * `toolResults` are the host's tool results; `callTool` sends `tools/call` and waits on its answer, which only the
- * listener of `toolResults` hears; `openLink` (`ui/open-link`) and `sendMessage` (`ui/message`) leave their answers
- * unread; `uploadFile` goes through the host's file extension, and `showImages` and `sharedImages` through its
+ * listener of `toolResults` hears; `openLink` (`ui/open-link`) and `sendMessage` (`ui/message`, with its images for a host whose answer to
+ * `ui/initialize` says it takes them) leave their answers unread; `uploadFile` goes through the host's file extension, and `showImages` and `sharedImages` through its
  * widget-state extension. The request for `ui/initialize` goes to any origin;
  * every message after the host's answer goes to the origin that answer came from.
  */
 export const windowBridge = (viewWindow: BridgeWindow): McpAppsBridgePort => {
   const conversation: Conversation = {
     hostOrigin: MutableRef.make(ANY_ORIGIN),
+    hostTakesImages: MutableRef.make(false),
     lastRequestId: MutableRef.make(INITIALIZE_REQUEST_ID),
     pending: MutableHashMap.empty(),
   };

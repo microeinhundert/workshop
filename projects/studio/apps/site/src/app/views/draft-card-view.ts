@@ -33,11 +33,6 @@ export interface DraftCardTool<Input> {
    * The upload slot the tool's input asks its card for.
    */
   readonly requestedUpload?: RequestedUpload<Input>;
-
-  /**
-   * Whether the card's thumbnails are for the model.
-   */
-  readonly sharesThumbnails?: boolean;
 }
 
 /**
@@ -62,12 +57,9 @@ const thumbnailsOf = (studio: Studio, { person, scene }: DraftCardSource) => {
  * The view of a draft operation extended with the draft's card: after the operation ran, the thumbnails of the draft it
  * answered are prepared, and its presentation answers the card beside the view it presented before. The card's upload
  * control asks for the slot the operation's input requests (`requestedUpload`), or else for the photo the draft needs
- * next; its thumbnails are for the model only when the tool says so (`sharesThumbnails`).
+ * next.
  */
-export const withDraftCard = <Input, Value extends DraftCardSource, View>(
-  linked: LinkedView<Input, Value, View>,
-  { requestedUpload = NO_REQUESTED_UPLOAD, sharesThumbnails = false }: DraftCardTool<Input> = {},
-): LinkedView<Input, ThumbnailedValue<Value>, CardedView<View>> => {
+export const withDraftCard = <Input, Value extends DraftCardSource, View>(linked: LinkedView<Input, Value, View>, { requestedUpload = NO_REQUESTED_UPLOAD }: DraftCardTool<Input> = {}): LinkedView<Input, ThumbnailedValue<Value>, CardedView<View>> => {
   return {
     input: linked.input,
     present: ({ options, thumbnails, value }, links) => {
@@ -84,7 +76,6 @@ export const withDraftCard = <Input, Value extends DraftCardSource, View>(
       return {
         options: {
           requested: requestedUpload(input),
-          sharesThumbnails,
         },
         thumbnails: yield* thumbnailsOf(studio, value),
         value,

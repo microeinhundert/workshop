@@ -9,7 +9,7 @@ import type { ToolName } from '#tests/helpers/tool-success.ts';
  */
 const WIDGET_LINK = {
   ui: {
-    resourceUri: 'ui://studio/widget-v4.html',
+    resourceUri: 'ui://studio/widget-v5.html',
   },
 };
 

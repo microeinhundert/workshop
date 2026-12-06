@@ -4,8 +4,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
 import { ShareThumbnails, WidgetApp } from '#src/app/ui/widget-app/widget-app.ts';
-import { DraftCardSchema } from '#src/features/drafts/model/draft-card.ts';
-import { ATTACHED_DRAFT_CARD, EMPTY_DRAFT_CARD, SHARING_DRAFT_CARD, toolResultOf } from '#tests/helpers/draft-cards.ts';
+import { ATTACHED_DRAFT_CARD, EMPTY_DRAFT_CARD, toolResultOf } from '#tests/helpers/draft-cards.ts';
 import { receivedToolResult, TOOL_RESULTS } from '#tests/helpers/widget-scenes.ts';
 
 /**
@@ -17,15 +16,15 @@ const widgetStory = Story.make(WidgetApp, {
 });
 
 describe('Widget app story, sharing thumbnails with the model', () => {
-  it.effect('shares the thumbnails of a draft card that says they are for the model', () => {
+  it.effect('shares the thumbnails of a draft card that carries some', () => {
     return Effect.gen(function* () {
       const story = yield* widgetStory;
-      const result = yield* toolResultOf(SHARING_DRAFT_CARD);
+      const result = yield* toolResultOf(ATTACHED_DRAFT_CARD);
 
       story.subscription(TOOL_RESULTS, receivedToolResult(result)).resolve(
         ShareThumbnails.make({
-          draftId: SHARING_DRAFT_CARD.id,
-          thumbnails: SHARING_DRAFT_CARD.thumbnails,
+          draftId: ATTACHED_DRAFT_CARD.id,
+          thumbnails: ATTACHED_DRAFT_CARD.thumbnails,
         }),
         Component.noop,
       );
@@ -34,22 +33,10 @@ describe('Widget app story, sharing thumbnails with the model', () => {
     });
   });
 
-  it.effect.each([
-    {
-      card: ATTACHED_DRAFT_CARD,
-      description: 'keeps its thumbnails for the widget',
-    },
-    {
-      card: DraftCardSchema.make({
-        ...EMPTY_DRAFT_CARD,
-        sharesThumbnails: true,
-      }),
-      description: 'has no thumbnails',
-    },
-  ])('shares nothing of a draft card that $description', ({ card }) => {
+  it.effect('shares nothing of a draft card that has no thumbnails', () => {
     return Effect.gen(function* () {
       const story = yield* widgetStory;
-      const result = yield* toolResultOf(card);
+      const result = yield* toolResultOf(EMPTY_DRAFT_CARD);
 
       story.subscription(TOOL_RESULTS, receivedToolResult(result));
 

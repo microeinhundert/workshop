@@ -2,7 +2,7 @@ import { Array, Data, Effect, MutableRef, Option, Stream } from 'effect';
 
 import type { McpAppsBridgePort } from '#src/shared/client/mcp-apps/mcp-apps-bridge-port.ts';
 import type { HostRequestFailed } from '#src/shared/client/mcp-apps/mcp-apps-failures.ts';
-import { HostFileSchema, type SharedImagesSchema, type ToolCallSchema, type ToolResultSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
+import { type ConversationMessageSchema, HostFileSchema, type SharedImagesSchema, type ToolCallSchema, type ToolResultSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
 import { HostFileIdSchema } from '#src/shared/model/host-file-id.ts';
 
 /**
@@ -16,7 +16,7 @@ export type BridgeRequest = Data.TaggedEnum<{
     readonly url: string;
   };
   readonly SendMessage: {
-    readonly text: string;
+    readonly message: typeof ConversationMessageSchema.Type;
   };
   readonly ShowImages: {
     readonly images: typeof SharedImagesSchema.Type;
@@ -96,11 +96,11 @@ const unanswered = (requests: MutableRef.MutableRef<readonly BridgeRequest[]>) =
         Effect.void,
       );
     },
-    sendMessage: (text: string) => {
+    sendMessage: (message: typeof ConversationMessageSchema.Type) => {
       return answered(
         requests,
         BridgeRequest.SendMessage({
-          text,
+          message,
         }),
         Effect.void,
       );

@@ -1,6 +1,7 @@
 import { Schema } from 'effect';
 
 import { HostFileIdSchema } from '#src/shared/model/host-file-id.ts';
+import { ImageBytesSchema } from '#src/shared/model/images.ts';
 
 /**
  * The JSON-RPC id of the one request the widget sends the host, `ui/initialize`, which the host's response names.
@@ -101,19 +102,52 @@ export const ToolCallRequestSchema = Schema.Struct({
 });
 
 /**
+ * A message the widget adds to the conversation as the user's: its text, and the images the model receives with it.
+ */
+export const ConversationMessageSchema = Schema.Struct({
+  images: Schema.Array(ImageBytesSchema),
+  text: Schema.String,
+});
+
+/**
+ * A content block of a `ui/message` request, as MCP writes one: a text, or an image as base64 with its media type.
+ */
+export const MessageBlockSchema = Schema.Union([
+  Schema.Struct({
+    text: Schema.String,
+    type: Schema.Literal('text'),
+  }),
+  Schema.Struct({
+    data: Schema.String,
+    mimeType: Schema.String,
+    type: Schema.Literal('image'),
+  }),
+]);
+
+/**
  * The widget's `ui/message` request: a message the host adds to the conversation as the user's, after which the model
- * answers it. The widget takes no action on the host's answer.
+ * answers it. Its content is a list of blocks (OpenAI's MCP Apps extension, `MessageParams`). The widget takes no
+ * action on the host's answer.
  */
 export const MessageRequestSchema = Schema.Struct({
   id: Schema.Int,
   jsonrpc: Schema.Literal('2.0'),
   method: Schema.Literal('ui/message'),
   params: Schema.Struct({
-    content: Schema.Struct({
-      text: Schema.String,
-      type: Schema.Literal('text'),
-    }),
+    content: Schema.Array(MessageBlockSchema),
     role: Schema.Literal('user'),
+  }),
+});
+
+/**
+ * The answer to `ui/initialize` of a host that takes image blocks in `ui/message`: it says so under
+ * `hostCapabilities.message.image`.
+ */
+export const ImageMessageHostSchema = Schema.Struct({
+  hostCapabilities: Schema.Struct({
+    message: Schema.Struct({
+      image: Schema.Json,
+    }),
   }),
 });
 

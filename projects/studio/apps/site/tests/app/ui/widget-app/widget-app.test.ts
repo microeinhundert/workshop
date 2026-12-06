@@ -12,7 +12,7 @@ import { WidgetCard } from '#src/app/ui/widget-app/widget-app-messages.ts';
 import { UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
 import { ResultCardSchema } from '#src/features/results/model/result-card.ts';
 import { SnapshotCardSchema } from '#src/features/snapshots/model/snapshot-card.ts';
-import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { STUDIO_ORIGIN } from '#src/shared/model/studio-origin.ts';
 import { EMPTY_DRAFT_CARD, SHARE_ALIKE_DRAFT_CARD } from '#tests/helpers/draft-cards.ts';
 
@@ -24,10 +24,12 @@ const GROUP_CARD = ResultCardSchema.make({
     {
       detailsUrl: `${STUDIO_ORIGIN}/results/draft-1/request-1`,
       downloadUrl: `${STUDIO_ORIGIN}/download/draft-1/request-1`,
+      draftId: DraftIdSchema.make('draft-1'),
       requestId: RequestIdSchema.make('request-1'),
       status: 'Ready',
     },
     {
+      draftId: DraftIdSchema.make('draft-1'),
       requestId: RequestIdSchema.make('request-2'),
       status: 'Pending',
     },
@@ -62,6 +64,9 @@ const renderedCard = (card: Option.Option<typeof WidgetCard.Type>) => {
     return WidgetAppCard(h, {
       onChooseFiles: () => {
         return sent('choose-files');
+      },
+      onChooseMode: () => {
+        return sent('choose-mode');
       },
       onOpenLink: () => {
         return sent('open-link');

@@ -6,7 +6,9 @@ import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
 import { Effect, type Schema } from 'effect';
 
-import { OpenLink } from '#src/app/ui/widget-app/widget-app.ts';
+import { WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts';
+import { OpenLink, TrackGeneration } from '#src/app/ui/widget-app/widget-app.ts';
+import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { STUDIO_ORIGIN } from '#src/shared/model/studio-origin.ts';
 import { widgetSceneShowing } from '#tests/helpers/widget-scenes.ts';
 
@@ -39,6 +41,7 @@ const finishedImage = (requestId: string) => {
     created: '2026-11-30T10:15:00.000Z',
     detailsUrl: `${STUDIO_ORIGIN}/results/draft-1/${requestId}`,
     downloadUrl: `${STUDIO_ORIGIN}/download/draft-1/${requestId}`,
+    draftId: 'draft-1',
     mime: 'image/png',
     preview: {
       data: PREVIEW_DATA,
@@ -55,6 +58,7 @@ const finishedImage = (requestId: string) => {
  */
 const pendingImage = (requestId: string) => {
   return {
+    draftId: 'draft-1',
     requestId,
     status: 'Pending',
   };
@@ -118,7 +122,18 @@ describe('Widget result card scenes', () => {
     return Effect.gen(function* () {
       const scene = yield* widgetSceneShowing(toolResultOf([pendingImage('request-1')]));
 
-      scene.expect(Locator.text('Pending…')).toExist().expect(BUTTONS).toBeAbsent();
+      scene
+        .resolve(
+          TrackGeneration.make({
+            draftId: DraftIdSchema.make('draft-1'),
+            requestId: RequestIdSchema.make('request-1'),
+          }),
+          WidgetAppMessage.FailedTrackGeneration(),
+        )
+        .expect(Locator.text('Pending…'))
+        .toExist()
+        .expect(BUTTONS)
+        .toBeAbsent();
     });
   });
 

@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 
 import { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
-import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * A preview picture as the card shows it: its encoded bytes as base64, and their image type.
@@ -12,7 +12,7 @@ const ResultCardPreviewSchema = Schema.Struct({
 });
 
 /**
- * One image of the result card: its generation and status; for a finished one when it was created, the type and size
+ * One image of the result card: its generation, by its draft and request, and status; for a finished one when it was created, the type and size
  * of its original, its preview while the tool result's budget lasts, and the absolute URLs that download the original
  * and open the result page.
  */
@@ -20,6 +20,7 @@ export const ResultCardImageSchema = Schema.Struct({
   created: Schema.optionalKey(Schema.DateTimeUtcFromString),
   detailsUrl: Schema.optionalKey(Schema.String),
   downloadUrl: Schema.optionalKey(Schema.String),
+  draftId: DraftIdSchema,
   mime: Schema.optionalKey(Schema.String),
   preview: Schema.optionalKey(ResultCardPreviewSchema),
   requestId: RequestIdSchema,

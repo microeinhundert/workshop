@@ -3,13 +3,15 @@ import { Html } from '@effect/ui/html';
 import { Array, Function, Option, Schema, Stream } from 'effect';
 
 import { WidgetAppCard } from '#src/app/ui/widget-app/widget-app-card.ts';
-import { openSiteLink, shareThumbnails, uploadPhoto } from '#src/app/ui/widget-app/widget-app-commands.ts';
+import { chooseMode, openSiteLink, shareThumbnails, trackGeneration, uploadPhoto } from '#src/app/ui/widget-app/widget-app-commands.ts';
 import { ThumbnailShareSchema, WidgetAppMessage, WidgetAppModel, WidgetAppProps } from '#src/app/ui/widget-app/widget-app-messages.ts';
-import { cardOf, thumbnailShareOf, uploadTarget } from '#src/app/ui/widget-app/widget-app-state.ts';
+import { cardOf, modeTarget, thumbnailShareOf, trackedGenerationOf, uploadTarget } from '#src/app/ui/widget-app/widget-app-state.ts';
+import { GenerationModeAnswerSchema } from '#src/features/drafts/model/generation-mode.ts';
 import { UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
 import { UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
 import { McpAppsBridge } from '#src/shared/client/mcp-apps/mcp-apps-bridge.ts';
-import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
+import type { ToolResultSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
+import { DraftIdSchema, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
 import styles from '#src/app/ui/widget-app/widget-app.module.css';
 
@@ -60,6 +62,29 @@ export class OpenLink extends Command.Service<OpenLink>()('@microeinhundert/stud
 }
 
 /**
+ * Saves the generation mode the user chose on the draft card and starts the composition, through `chooseMode`; it
+ * answers the saved draft's tool result or the reason the mode was not saved.
+ */
+export class ChooseMode extends Command.Service<ChooseMode>()('@microeinhundert/studio-site/app/ui/widget-app/widget-app/ChooseMode', {
+  args: {
+    draftId: DraftIdSchema,
+    mode: GenerationModeAnswerSchema,
+  },
+  success: WidgetAppMessage,
+}) {
+  /**
+   * The command answered by the MCP Apps bridge.
+   */
+  static readonly layer = this.toLayer(
+    McpAppsBridge.useSync((mcpAppsBridge) => {
+      return (choice) => {
+        return chooseMode(mcpAppsBridge, choice);
+      };
+    }),
+  );
+}
+
+/**
  * Shows the model the thumbnails of the draft the card shows, through `shareThumbnails`, which uploads nothing the
  * widget state records as shown already. The widget takes no action on the answer, so the command is silent.
  */
@@ -74,6 +99,28 @@ export class ShareThumbnails extends Command.Service<ShareThumbnails>()('@microe
     McpAppsBridge.useSync((mcpAppsBridge) => {
       return (share) => {
         return shareThumbnails(mcpAppsBridge, share);
+      };
+    }),
+  );
+}
+
+/**
+ * Polls the generation the result card tracks, through `trackGeneration`; it answers the tool result of where the
+ * generation stands, or that the poll could not be made. A widget tracks one generation: a new run replaces the poll
+ * in flight.
+ */
+export class TrackGeneration extends Command.Service<TrackGeneration>()('@microeinhundert/studio-site/app/ui/widget-app/widget-app/TrackGeneration', {
+  args: GenerationRefSchema.fields,
+  mode: 'switch',
+  success: WidgetAppMessage,
+}) {
+  /**
+   * The command answered by the MCP Apps bridge.
+   */
+  static readonly layer = this.toLayer(
+    McpAppsBridge.useSync((mcpAppsBridge) => {
+      return (generation) => {
+        return trackGeneration(mcpAppsBridge, generation);
       };
     }),
   );
@@ -104,11 +151,38 @@ export class UploadPhoto extends Command.Service<UploadPhoto>()('@microeinhunder
 }
 
 /**
+ * The command that shows the model the thumbnails of a tool result's draft card, none for a result without any.
+ */
+const sharing = (result: typeof ToolResultSchema.Type) => {
+  return Option.toArray(
+    Option.map(thumbnailShareOf(result), (share) => {
+      return ShareThumbnails.make(share);
+    }),
+  );
+};
+
+/**
+ * The command that polls the generation a tool result's card tracks; for a result whose card tracks none, the one that
+ * ends a poll in flight, so it cannot replace the card with an earlier one.
+ */
+const tracking = (result: typeof ToolResultSchema.Type) => {
+  return Option.match(trackedGenerationOf(result), {
+    onNone: () => {
+      return Command.interrupt(TrackGeneration);
+    },
+    onSome: (generation) => {
+      return TrackGeneration.make(generation);
+    },
+  });
+};
+
+/**
  * The widget a ChatGPT conversation shows for a Studio tool result, mounted client-only in the host's sandboxed frame:
- * it hears the tool result over the MCP Apps bridge and draws it as a card (`WidgetAppCard`). It only shows; every
- * change goes through the conversation but one: the draft card's upload control, whose photo the widget uploads to the
- * host and has the Studio save, telling the model once it is saved. It also asks the host to open links and, for a
- * draft card whose thumbnails are for the model, shows the model those thumbnails (`ShareThumbnails`).
+ * it hears the tool result over the MCP Apps bridge and draws it as a card (`WidgetAppCard`). Every change goes
+ * through the conversation but two of the draft card: its upload control, whose photo the widget uploads to the host
+ * and has the Studio save, and its mode buttons, whose mode the widget has the Studio save before it asks for the image
+ * in the conversation. It also asks the host to open links, shows the model the thumbnails of a draft card
+ * (`ShareThumbnails`) and polls the generation of a result card until it is finished or ended (`TrackGeneration`).
  */
 export const WidgetApp = Html.component({
   message: WidgetAppMessage,
@@ -125,6 +199,22 @@ export const WidgetApp = Html.component({
       return [TOOL_RESULTS];
     },
     update: {
+      ChoseMode: ($, { mode }) => {
+        const target = modeTarget($.model);
+
+        if (Option.isNone(target)) {
+          return $.model;
+        }
+
+        return $.evolve({
+          upload: UploadStatusSchema.cases.Saving.make({}),
+        }).run(
+          ChooseMode.make({
+            draftId: target.value,
+            mode,
+          }),
+        );
+      },
       ChoseUploadFiles: ($, { files }) => {
         const upload = Option.zipWith(Array.head(files), uploadTarget($.model), (file, target) => {
           return {
@@ -141,6 +231,16 @@ export const WidgetApp = Html.component({
           upload: UploadStatusSchema.cases.Saving.make({}),
         }).run(UploadPhoto.make(upload.value));
       },
+      FailedChooseMode: ($, { message }) => {
+        return $.evolve({
+          upload: UploadStatusSchema.cases.Failed.make({
+            message,
+          }),
+        });
+      },
+      FailedTrackGeneration: ($) => {
+        return $.model;
+      },
       FailedUploadPhoto: ($, { message }) => {
         return $.evolve({
           upload: UploadStatusSchema.cases.Failed.make({
@@ -153,13 +253,7 @@ export const WidgetApp = Html.component({
           result: Option.some(result),
         });
 
-        const share = thumbnailShareOf(result);
-
-        if (Option.isNone(share)) {
-          return received;
-        }
-
-        return received.run(ShareThumbnails.make(share.value));
+        return received.run(...sharing(result), tracking(result));
       },
       RequestedOpenLink: ($, { url }) => {
         return $.run(
@@ -168,6 +262,17 @@ export const WidgetApp = Html.component({
             url,
           }),
         );
+      },
+      SucceededChooseMode: ($, { result }) => {
+        return $.evolve({
+          result: Option.some(result),
+          upload: UploadStatusSchema.cases.Idle.make({}),
+        });
+      },
+      SucceededTrackGeneration: ($, { result }) => {
+        return $.evolve({
+          result: Option.some(result),
+        }).run(tracking(result));
       },
       SucceededUploadPhoto: ($, { result }) => {
         return $.evolve({
@@ -184,6 +289,11 @@ export const WidgetApp = Html.component({
               files,
             });
           },
+          onChooseMode: (mode) => {
+            return WidgetAppMessage.ChoseMode({
+              mode,
+            });
+          },
           onOpenLink: (url) => {
             return WidgetAppMessage.RequestedOpenLink({
               url,
@@ -198,4 +308,4 @@ export const WidgetApp = Html.component({
       );
     },
   })
-  .pipe(Component.provide([OpenLink.layer, ShareThumbnails.layer, UploadPhoto.layer]));
+  .pipe(Component.provide([ChooseMode.layer, OpenLink.layer, ShareThumbnails.layer, TrackGeneration.layer, UploadPhoto.layer]));

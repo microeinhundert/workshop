@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Option } from 'effect';
 
 import { draftCardOf, type DraftCardSource } from '#src/features/drafts/model/draft-card.ts';
+import { GENERATION_MODE_OPTIONS } from '#src/features/drafts/model/generation-mode.ts';
 import { ReferenceKeySchema } from '#src/features/drafts/model/reference-images.ts';
 import { UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
 import { DraftIdSchema, ImageIdSchema } from '#src/shared/model/identifiers.ts';
@@ -43,12 +44,10 @@ const NO_THUMBNAILS = {
 };
 
 /**
- * The options of a card whose upload control asks for the photo the draft needs next, and whose thumbnails are for the
- * widget alone.
+ * The options of a card whose upload control asks for the photo the draft needs next.
  */
 const PLAIN = {
   requested: Option.none(),
-  sharesThumbnails: false,
 };
 
 /**
@@ -191,19 +190,46 @@ describe('Draft card', () => {
     assert.deepStrictEqual(card.upload, OUTFIT_SLOT);
   });
 
-  it.each([
-    {
-      sharesThumbnails: true,
-    },
-    {
-      sharesThumbnails: false,
-    },
-  ])('marks its thumbnails as for the model: $sharesThumbnails', ({ sharesThumbnails }) => {
-    const card = draftCardOf(DRAFT, NO_THUMBNAILS, {
-      ...PLAIN,
-      sharesThumbnails,
-    });
+  it('offers both generation modes while the next stage is the generation mode', () => {
+    const card = draftCardOf(
+      {
+        ...DRAFT,
+        nextStage: 'generationMode',
+        person: ATTACHED,
+        scene: ATTACHED,
+      },
+      NO_THUMBNAILS,
+      PLAIN,
+    );
 
-    assert.strictEqual(card.sharesThumbnails, sharesThumbnails);
+    assert.deepStrictEqual(card.modes, GENERATION_MODE_OPTIONS);
+  });
+
+  it('offers no generation mode while the next stage is another', () => {
+    const card = draftCardOf(
+      {
+        ...DRAFT,
+        nextStage: 'pose',
+      },
+      NO_THUMBNAILS,
+      PLAIN,
+    );
+
+    assert.deepStrictEqual(card.modes, []);
+  });
+
+  it('offers no generation mode when the caller asked for an upload slot', () => {
+    const card = draftCardOf(
+      {
+        ...DRAFT,
+        nextStage: 'generationMode',
+      },
+      NO_THUMBNAILS,
+      {
+        requested: Option.some(OUTFIT_SLOT),
+      },
+    );
+
+    assert.deepStrictEqual(card.modes, []);
   });
 });

@@ -19,6 +19,7 @@ const widgetShowingLinks = (detailsUrl: string, downloadUrl: string, origin: str
             {
               detailsUrl,
               downloadUrl,
+              draftId: 'draft-1',
               requestId: 'request-1',
               status: 'Ready',
             },

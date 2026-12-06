@@ -1,9 +1,10 @@
-import { Subscription } from '@effect/ui';
+import { Component, Subscription } from '@effect/ui';
 import { HtmlScene } from '@effect/ui/html/testing';
-import { Effect } from 'effect';
+import { Effect, Function, Option } from 'effect';
 
 import { WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts';
-import { TOOL_RESULTS_SUBSCRIPTION, WidgetApp } from '#src/app/ui/widget-app/widget-app.ts';
+import { thumbnailShareOf } from '#src/app/ui/widget-app/widget-app-state.ts';
+import { ShareThumbnails, TOOL_RESULTS_SUBSCRIPTION, WidgetApp } from '#src/app/ui/widget-app/widget-app.ts';
 import type { ToolResultSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
 import { STUDIO_ORIGIN } from '#src/shared/model/studio-origin.ts';
 
@@ -39,10 +40,16 @@ export const receivedToolResult = (result: typeof ToolResultSchema.Type) => {
 
 /**
  * The widget as a scene once the host has sent the given tool result, opening links on the origin and uploading files
- * unless the host cannot.
+ * unless the host cannot. The thumbnails of a draft card, which the widget shows the model, are settled as shown.
  */
 export const widgetSceneShowing = Effect.fn('widgetSceneShowing')(function* (result: typeof ToolResultSchema.Type, origin: string = STUDIO_ORIGIN, canUpload: boolean = true) {
   const scene = yield* waitingWidgetSceneAt(origin, canUpload);
+  const received = scene.subscription(TOOL_RESULTS, receivedToolResult(result));
 
-  return scene.subscription(TOOL_RESULTS, receivedToolResult(result));
+  return Option.match(thumbnailShareOf(result), {
+    onNone: Function.constant(received),
+    onSome: (share) => {
+      return received.resolve(ShareThumbnails.make(share), Component.noop);
+    },
+  });
 });

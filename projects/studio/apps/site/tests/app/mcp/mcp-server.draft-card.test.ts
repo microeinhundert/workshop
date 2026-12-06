@@ -119,22 +119,18 @@ describe(
     });
 
     it.effect.each<{
-      readonly shared: boolean;
       readonly tool: 'compose_draft_state' | 'compose_read' | 'compose_update';
     }>([
       {
-        shared: true,
         tool: 'compose_read',
       },
       {
-        shared: false,
         tool: 'compose_draft_state',
       },
       {
-        shared: false,
         tool: 'compose_update',
       },
-    ])('marks the thumbnails of the card of $tool as for the model: $shared', ({ shared, tool }) => {
+    ])('carries the thumbnails of the scene and the person in the card of $tool', ({ tool }) => {
       return Effect.gen(function* () {
         const fixture = yield* studio();
         const draft = yield* fixture.draftWithImages;
@@ -145,20 +141,20 @@ describe(
           }),
         );
 
-        assert.strictEqual(card.sharesThumbnails, shared);
+        assert.lengthOf(card.thumbnails, 2);
       });
     });
 
-    it.effect('marks the thumbnails of the card of compose_create as not for the model', () => {
+    it.effect('carries no thumbnails in the card of compose_create', () => {
       return Effect.gen(function* () {
         const fixture = yield* studio();
         const card = yield* cardOf(fixture.call('compose_create'));
 
-        assert.isFalse(card.sharesThumbnails);
+        assert.lengthOf(card.thumbnails, 0);
       });
     });
 
-    it.effect('marks the thumbnails of the card of compose_attach_image as for the model', () => {
+    it.effect('carries the thumbnail of the scene in the card of compose_attach_image', () => {
       return Effect.gen(function* () {
         const fixture = yield* studio();
         const draft = yield* fixture.tool('compose_create');
@@ -171,11 +167,11 @@ describe(
           }),
         );
 
-        assert.isTrue(card.sharesThumbnails);
+        assert.lengthOf(card.thumbnails, 1);
       });
     });
 
-    it.effect('marks the thumbnails of the card of compose_attach_image_url as for the model', () => {
+    it.effect('carries the thumbnail of the scene in the card of compose_attach_image_url', () => {
       return Effect.gen(function* () {
         const fixture = yield* studio();
         const draft = yield* fixture.tool('compose_create');
@@ -190,7 +186,7 @@ describe(
           }),
         );
 
-        assert.isTrue(card.sharesThumbnails);
+        assert.lengthOf(card.thumbnails, 1);
       });
     });
 
@@ -257,7 +253,7 @@ describe(
         );
 
         assert.isTrue(card.attachments.scene);
-        assert.isTrue(card.sharesThumbnails);
+        assert.lengthOf(card.thumbnails, 1);
         assert.include(card.sceneCredit?.warning, 'share-alike');
       });
     });

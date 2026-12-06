@@ -22,9 +22,6 @@ const jsonToolHandlers = JsonTools.toLayer({
   compose_edit: (input) => {
     return respond(LINKED_VIEWS.edit, input);
   },
-  compose_generate: (input) => {
-    return respond(LINKED_VIEWS.generate, input);
-  },
   compose_generations: (input) => {
     return respond(LINKED_VIEWS.listGenerations, input);
   },

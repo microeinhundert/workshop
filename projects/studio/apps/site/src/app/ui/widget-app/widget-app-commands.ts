@@ -1,19 +1,27 @@
-import { Array, Console, Duration, Effect, Option, Schema } from 'effect';
+import { Array, Console, Duration, Effect, Function, Option, Schedule, Schema, Struct } from 'effect';
 
 import { SharedThumbnailsSchema, type ThumbnailShareSchema, WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts';
 import { thumbnailShareOf } from '#src/app/ui/widget-app/widget-app-state.ts';
 import { encodeSlotAttachment } from '#src/features/drafts/model/attachment-request.ts';
-import { photoSavedMessage, type UploadSlot } from '#src/features/drafts/model/upload-slot.ts';
+import { type ChosenMode, encodeModeChoice, modeChosenMessage } from '#src/features/drafts/model/mode-choice.ts';
+import { photoSavedMessage, type UploadSlot, UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
+import { PollRequestSchema } from '#src/features/generations/model/generation-views.ts';
+import { MAX_POLL_WAIT } from '#src/features/generations/model/polling-policy.ts';
 import { siteLink } from '#src/features/results/model/result-card-link.ts';
 import type { McpAppsBridgePort } from '#src/shared/client/mcp-apps/mcp-apps-bridge-port.ts';
 import { HostRequestFailed } from '#src/shared/client/mcp-apps/mcp-apps-failures.ts';
 import type { ToolResultSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
-import type { DraftId } from '#src/shared/model/identifiers.ts';
+import type { DraftId, GenerationRef } from '#src/shared/model/identifiers.ts';
 
 /**
  * The tool that attaches a photo the card uploaded, which only the widget may call.
  */
 export const ATTACH_TOOL = 'compose_attach_image';
+
+/**
+ * The tool that saves the mode the user chose on the card.
+ */
+export const UPDATE_TOOL = 'compose_update';
 
 /**
  * Longest the host's upload of a photo may take before it counts as failed. The upload and the share of the thumbnails
@@ -39,9 +47,9 @@ const SHARE_TIMEOUT = Duration.seconds(30);
 const SHARE_TIMED_OUT = 'Showing the model the images of its draft took too long.';
 
 /**
- * What the user is told when the Studio could not write the request that attaches the photo.
+ * What the user is told when the Studio could not write the request that saves a photo or a mode.
  */
-const REQUEST_UNWRITABLE = 'The Studio could not save this photo. Try again.';
+const REQUEST_UNWRITABLE = 'The Studio could not save this. Try again.';
 
 /**
  * Logged, with the reason, when the widget could not show the model the thumbnails of a draft.
@@ -72,6 +80,14 @@ const encodeSharedThumbnails = Schema.encodeEffect(SharedThumbnailsSchema);
  * Whether two records of shared thumbnails name the same draft, roles and byte lengths.
  */
 const isSameRecord = Schema.toEquivalence(SharedThumbnailsSchema);
+
+/**
+ * A generation mode the user chose, and the draft it is saved to.
+ */
+export interface ModeChoice {
+  readonly draftId: DraftId;
+  readonly mode: ChosenMode;
+}
 
 /**
  * A photo the user chose, and the draft and slot it goes to.
@@ -118,7 +134,7 @@ const shareTimedOut = () => {
 };
 
 /**
- * Fails an upload whose attach request could not be written.
+ * Fails a save whose request could not be written.
  */
 const requestUnwritable = (cause: Schema.SchemaError) => {
   return HostRequestFailed.make({
@@ -229,8 +245,23 @@ const shareSavedThumbnails = (bridge: McpAppsBridgePort, result: typeof ToolResu
 };
 
 /**
+ * Tells the model in the conversation that a reference photo it asked for is saved, which resumes its work. The scene
+ * and the person need no message: the card that saved one asks for the next photo or the mode itself.
+ */
+const announceSavedPhoto = (bridge: McpAppsBridgePort, draftId: DraftId, slot: UploadSlot) => {
+  if (UploadSlotSchema.guards.Photo(slot)) {
+    return Effect.void;
+  }
+
+  return bridge.sendMessage({
+    images: [],
+    text: photoSavedMessage(draftId, slot),
+  });
+};
+
+/**
  * Uploads a photo to the host, has the Studio attach it to its draft's slot and, once saved, shows the model the saved draft's
- * thumbnails and tells it in the conversation; it answers the tool result of the saved draft.
+ * thumbnails and, for a reference photo, tells it in the conversation; it answers the tool result of the saved draft.
  */
 const savePhoto = Effect.fnUntraced(function* (bridge: McpAppsBridgePort, { draftId, file, slot }: PhotoUpload) {
   const hosted = yield* bridge.uploadFile(file).pipe(
@@ -248,7 +279,7 @@ const savePhoto = Effect.fnUntraced(function* (bridge: McpAppsBridgePort, { draf
   });
 
   yield* shareSavedThumbnails(bridge, result);
-  yield* bridge.sendMessage(photoSavedMessage(draftId, slot));
+  yield* announceSavedPhoto(bridge, draftId, slot);
 
   return result;
 });
@@ -271,5 +302,120 @@ export const uploadPhoto = Effect.fnUntraced(
         message,
       }),
     );
+  }),
+);
+
+/**
+ * The images of a tool result's draft: the thumbnails of its scene and person, none for a result without a draft card.
+ */
+const referenceImagesOf = (result: typeof ToolResultSchema.Type) => {
+  return Option.match(thumbnailShareOf(result), {
+    onNone: Function.constant([]),
+    onSome: Struct.get('thumbnails'),
+  });
+};
+
+/**
+ * Has the Studio save the mode the user chose for a draft and, once saved, shows the model the draft's thumbnails and
+ * asks for the image in the conversation, with one message that carries the scene and the person; it answers the tool
+ * result of the saved draft.
+ */
+const saveMode = Effect.fnUntraced(function* (bridge: McpAppsBridgePort, { draftId, mode }: ModeChoice) {
+  const result = yield* bridge.callTool({
+    arguments: yield* Effect.mapError(encodeModeChoice(draftId, mode), requestUnwritable),
+    name: UPDATE_TOOL,
+  });
+
+  yield* shareSavedThumbnails(bridge, result);
+  yield* bridge.sendMessage({
+    images: referenceImagesOf(result),
+    text: modeChosenMessage(draftId, mode),
+  });
+
+  return result;
+});
+
+/**
+ * Saves the mode the user chose and starts the composition (`saveMode`). It answers the saved draft's tool result, or
+ * the reason the mode was not saved, which the card shows.
+ */
+export const chooseMode = Effect.fnUntraced(
+  function* (bridge: McpAppsBridgePort, choice: ModeChoice) {
+    const result = yield* saveMode(bridge, choice);
+
+    return WidgetAppMessage.SucceededChooseMode({
+      result,
+    });
+  },
+  Effect.catchTag('HostRequestFailed', ({ message }) => {
+    return Effect.succeed(
+      WidgetAppMessage.FailedChooseMode({
+        message,
+      }),
+    );
+  }),
+);
+
+/**
+ * The tool that polls a submitted generation, which never submits or charges.
+ */
+export const POLL_TOOL = 'compose_poll';
+
+/**
+ * The pause before each poll, so a poll the Studio answers at once is not repeated without a break.
+ */
+const POLL_PAUSE = Duration.seconds(2);
+
+/**
+ * How a poll the host itself failed is tried again: after a pause that doubles from the poll's own, four more times. A
+ * poll the tool refused is not, since it would be refused again.
+ */
+const POLL_RETRIES = {
+  schedule: Schedule.exponential(POLL_PAUSE),
+  times: 4,
+  while: (failure: HostRequestFailed) => {
+    return failure.retryable === true;
+  },
+};
+
+/**
+ * Encodes a poll of a generation as the tool reads it.
+ */
+const encodePoll = Schema.encodeEffect(PollRequestSchema);
+
+/**
+ * Polls a generation once through the host, after the pause, and answers the tool result of where it stands.
+ */
+const pollOnce = Effect.fnUntraced(function* (bridge: McpAppsBridgePort, generation: GenerationRef) {
+  const poll = encodePoll({
+    ...generation,
+    waitSeconds: Duration.toSeconds(MAX_POLL_WAIT),
+  });
+
+  const request = yield* Effect.mapError(poll, requestUnwritable);
+
+  yield* Effect.sleep(POLL_PAUSE);
+
+  return yield* bridge.callTool({
+    arguments: request,
+    name: POLL_TOOL,
+  });
+});
+
+/**
+ * Polls the generation a result card tracks and answers where it stands, as the tool result whose card the widget
+ * shows next; a poll the host fails is tried again (`POLL_RETRIES`), and one that keeps failing, or that the tool refuses,
+ * ends the tracking with a warning in the console. It only reads: nothing is submitted or charged.
+ */
+export const trackGeneration = Effect.fnUntraced(
+  function* (bridge: McpAppsBridgePort, generation: GenerationRef) {
+    const result = yield* Effect.retry(pollOnce(bridge, generation), POLL_RETRIES);
+
+    return WidgetAppMessage.SucceededTrackGeneration({
+      result,
+    });
+  },
+  Effect.catchTag('HostRequestFailed', ({ message }) => {
+    return Effect.as(Console.warn(`The generation is no longer tracked: ${message}`), WidgetAppMessage.FailedTrackGeneration());
   }),
 );

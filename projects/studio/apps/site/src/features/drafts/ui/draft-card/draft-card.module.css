@@ -244,3 +244,28 @@
 .uploadFailure {
   color: var(--color-danger);
 }
+
+/**
+ * The generation modes the card offers: its buttons side by side, each above what it does, stacked on a narrow card,
+ * and beneath them what the card says of the chosen one.
+ */
+.modes {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.modeList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mode {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-2);
+}

@@ -1,8 +1,8 @@
 import { Schema } from 'effect';
 
 /**
- * Where the photo upload of a draft card stands: nothing chosen yet, a chosen photo being uploaded and saved, or a
- * photo that could not be saved, with the reason the user is shown.
+ * Where the save of a draft card stands, the upload of a photo or the choice of a generation mode: nothing chosen yet,
+ * a choice being saved, or one that could not be saved, with the reason the user is shown.
  */
 export const UploadStatusSchema = Schema.TaggedUnion({
   Failed: {
@@ -13,6 +13,6 @@ export const UploadStatusSchema = Schema.TaggedUnion({
 });
 
 /**
- * Where the photo upload of a draft card stands.
+ * Where the save of a draft card stands.
  */
 export type UploadStatus = typeof UploadStatusSchema.Type;
