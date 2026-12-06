@@ -87,8 +87,9 @@ export class ChooseMode extends Command.Service<ChooseMode>()('@microeinhundert/
 /**
  * Shows the model the thumbnails of the draft the card shows, through `shareThumbnails`, which uploads nothing the
  * widget state records as shown already. The widget takes no action on the answer, so the command is silent. A save
- * of a photo or a mode ends it, since the save shares the saved draft's thumbnails itself and must set the widget
- * state last.
+ * of a photo or a mode ends it before its next call of the host, and no card shares while a save is under way: a save
+ * that succeeds shares the saved draft's thumbnails itself and must set the widget state last, and one that fails
+ * shares those of the card the widget shows.
  */
 export class ShareThumbnails extends Command.Service<ShareThumbnails>()('@microeinhundert/studio-site/app/ui/widget-app/widget-app/ShareThumbnails', {
   args: ThumbnailShareSchema.fields,
@@ -161,6 +162,14 @@ const sharing = (result: typeof ToolResultSchema.Type) => {
       return ShareThumbnails.make(share);
     }),
   );
+};
+
+/**
+ * The command that shares the thumbnails of the card the widget shows, none while it shows none: what a save that
+ * failed runs, since it ended the card's share and shared nothing itself.
+ */
+const sharingShown = (model: typeof WidgetAppModel.Type) => {
+  return Array.flatMap(Option.toArray(model.result), sharing);
 };
 
 /**
@@ -244,7 +253,7 @@ export const WidgetApp = Html.component({
           upload: UploadStatusSchema.cases.Failed.make({
             message,
           }),
-        });
+        }).run(...sharingShown($.model));
       },
       FailedTrackGeneration: ($) => {
         return $.model;
@@ -254,12 +263,16 @@ export const WidgetApp = Html.component({
           upload: UploadStatusSchema.cases.Failed.make({
             message,
           }),
-        });
+        }).run(...sharingShown($.model));
       },
       ReceivedToolResult: ($, { result }) => {
         const received = $.evolve({
           result: Option.some(result),
         });
+
+        if (UploadStatusSchema.guards.Saving($.model.upload)) {
+          return received.run(tracking(result));
+        }
 
         return received.run(...sharing(result), tracking(result));
       },

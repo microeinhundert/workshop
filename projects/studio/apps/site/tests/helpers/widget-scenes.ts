@@ -5,6 +5,7 @@ import { Effect, Function, Option } from 'effect';
 import { WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts';
 import { thumbnailShareOf } from '#src/app/ui/widget-app/widget-app-state.ts';
 import { ShareThumbnails, TOOL_RESULTS_SUBSCRIPTION, WidgetApp } from '#src/app/ui/widget-app/widget-app.ts';
+import type { DraftCard } from '#src/features/drafts/model/draft-card.ts';
 import type { ToolResultSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
 import { STUDIO_ORIGIN } from '#src/shared/model/studio-origin.ts';
 
@@ -53,3 +54,13 @@ export const widgetSceneShowing = Effect.fn('widgetSceneShowing')(function* (res
     },
   });
 });
+
+/**
+ * The command that shares the thumbnails of a draft card with the model.
+ */
+export const shareOf = ({ id, thumbnails }: Pick<DraftCard, 'id' | 'thumbnails'>) => {
+  return ShareThumbnails.make({
+    draftId: id,
+    thumbnails,
+  });
+};

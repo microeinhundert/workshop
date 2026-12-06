@@ -4,11 +4,11 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
 import { WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts';
-import { ChooseMode, ShareThumbnails, WidgetApp } from '#src/app/ui/widget-app/widget-app.ts';
+import { ChooseMode, WidgetApp } from '#src/app/ui/widget-app/widget-app.ts';
 import { UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
 import { EMPTY_DRAFT_CARD, MODE_DRAFT_CARD, toolResultOf } from '#tests/helpers/draft-cards.ts';
 import { SURPRISE_ME_MODE } from '#tests/helpers/generation-modes.ts';
-import { receivedToolResult, TOOL_RESULTS } from '#tests/helpers/widget-scenes.ts';
+import { receivedToolResult, shareOf, TOOL_RESULTS } from '#tests/helpers/widget-scenes.ts';
 
 /**
  * The widget as a story, before any tool result arrives.
@@ -32,19 +32,13 @@ const storyShowing = Effect.fnUntraced(function* (card: typeof MODE_DRAFT_CARD) 
   const story = yield* widgetStory;
   const result = yield* toolResultOf(card);
 
-  story.subscription(TOOL_RESULTS, receivedToolResult(result)).resolve(
-    ShareThumbnails.make({
-      draftId: card.id,
-      thumbnails: card.thumbnails,
-    }),
-    Component.noop,
-  );
+  story.subscription(TOOL_RESULTS, receivedToolResult(result)).resolve(shareOf(card), Component.noop);
 
   return story;
 });
 
 describe('Widget app story, generation mode', () => {
-  it.effect('shows the choice saving and saves the mode to the draft of its card, then shows the reason when the command answers a failure', () => {
+  it.effect('shows the choice saving and saves the mode to the draft of its card, then shows the reason and shares the card when the command answers a failure', () => {
     return Effect.gen(function* () {
       const story = yield* storyShowing(MODE_DRAFT_CARD);
       const sent = story.send(CHOSE_SURPRISE_ME);
@@ -56,15 +50,17 @@ describe('Widget app story, generation mode', () => {
         }),
       );
 
-      sent.resolve(
-        ChooseMode.make({
-          draftId: MODE_DRAFT_CARD.id,
-          mode: SURPRISE_ME_MODE,
-        }),
-        WidgetAppMessage.FailedChooseMode({
-          message: 'Try again.',
-        }),
-      );
+      sent
+        .resolve(
+          ChooseMode.make({
+            draftId: MODE_DRAFT_CARD.id,
+            mode: SURPRISE_ME_MODE,
+          }),
+          WidgetAppMessage.FailedChooseMode({
+            message: 'Try again.',
+          }),
+        )
+        .resolve(shareOf(MODE_DRAFT_CARD), Component.noop);
 
       assert.deepStrictEqual(
         story.model.upload,
@@ -110,12 +106,14 @@ describe('Widget app story, generation mode', () => {
 
       assert.lengthOf(kept.pending, 1);
 
-      kept.resolve(
-        choosing,
-        WidgetAppMessage.FailedChooseMode({
-          message: 'Try again.',
-        }),
-      );
+      kept
+        .resolve(
+          choosing,
+          WidgetAppMessage.FailedChooseMode({
+            message: 'Try again.',
+          }),
+        )
+        .resolve(shareOf(MODE_DRAFT_CARD), Component.noop);
     });
   });
 

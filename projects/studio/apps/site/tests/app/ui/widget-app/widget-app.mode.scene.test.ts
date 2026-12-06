@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import { Component } from '@effect/ui';
 import { HtmlLocator } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
@@ -9,7 +10,7 @@ import { WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts'
 import { ChooseMode } from '#src/app/ui/widget-app/widget-app.ts';
 import { ATTACHED_DRAFT_CARD, MODE_DRAFT_CARD, toolResultOf } from '#tests/helpers/draft-cards.ts';
 import { SURPRISE_ME_MODE } from '#tests/helpers/generation-modes.ts';
-import { widgetSceneShowing } from '#tests/helpers/widget-scenes.ts';
+import { shareOf, widgetSceneShowing } from '#tests/helpers/widget-scenes.ts';
 
 /**
  * The button of a mode.
@@ -78,7 +79,8 @@ describe('Widget app scenes, generation mode', () => {
           WidgetAppMessage.FailedChooseMode({
             message: 'Try again.',
           }),
-        );
+        )
+        .resolve(shareOf(MODE_DRAFT_CARD), Component.noop);
     });
   });
 

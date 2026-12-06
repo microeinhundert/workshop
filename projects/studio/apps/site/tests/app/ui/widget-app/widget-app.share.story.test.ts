@@ -8,7 +8,7 @@ import { ChooseMode, ShareThumbnails, UploadPhoto, WidgetApp } from '#src/app/ui
 import { photoSlot } from '#src/features/drafts/model/upload-slot.ts';
 import { ATTACHED_DRAFT_CARD, EMPTY_DRAFT_CARD, MODE_DRAFT_CARD, toolResultOf } from '#tests/helpers/draft-cards.ts';
 import { SURPRISE_ME_MODE } from '#tests/helpers/generation-modes.ts';
-import { receivedToolResult, TOOL_RESULTS } from '#tests/helpers/widget-scenes.ts';
+import { receivedToolResult, shareOf, TOOL_RESULTS } from '#tests/helpers/widget-scenes.ts';
 
 /**
  * The photo the user chose.
@@ -22,6 +22,21 @@ const PHOTO = new File(['photo'], 'photo.png', {
  */
 const SAVE_FAILED = WidgetAppMessage.FailedUploadPhoto({
   message: 'Try again.',
+});
+
+/**
+ * The message that the user chose Surprise me on the card.
+ */
+const CHOSE_MODE = WidgetAppMessage.ChoseMode({
+  mode: SURPRISE_ME_MODE,
+});
+
+/**
+ * The save of that mode to the draft of the card that offers the modes.
+ */
+const SAVING_MODE = ChooseMode.make({
+  draftId: MODE_DRAFT_CARD.id,
+  mode: SURPRISE_ME_MODE,
 });
 
 /**
@@ -63,14 +78,9 @@ describe('Widget app story, sharing thumbnails with the model', () => {
 
   it.effect.each([
     {
-      chosen: WidgetAppMessage.ChoseMode({
-        mode: SURPRISE_ME_MODE,
-      }),
+      chosen: CHOSE_MODE,
       name: 'a mode',
-      save: ChooseMode.make({
-        draftId: MODE_DRAFT_CARD.id,
-        mode: SURPRISE_ME_MODE,
-      }),
+      save: SAVING_MODE,
     },
     {
       chosen: WidgetAppMessage.ChoseUploadFiles({
@@ -84,14 +94,29 @@ describe('Widget app story, sharing thumbnails with the model', () => {
         slot: photoSlot('person'),
       }),
     },
-  ])('ends the share of the card under way when the user chooses $name, whose save shares the saved draft itself', ({ chosen, save }) => {
+  ])('runs one share of the card when the save of $name, which ended the share under way, fails', ({ chosen, save }) => {
     return Effect.gen(function* () {
       const story = yield* widgetStory;
       const result = yield* toolResultOf(MODE_DRAFT_CARD);
 
-      story.subscription(TOOL_RESULTS, receivedToolResult(result)).send(chosen).resolve(save, SAVE_FAILED);
+      const failed = story.subscription(TOOL_RESULTS, receivedToolResult(result)).send(chosen).resolve(save, SAVE_FAILED);
 
-      assert.deepStrictEqual(story.pending, []);
+      assert.lengthOf(failed.pending, 1);
+
+      failed.resolve(shareOf(MODE_DRAFT_CARD), Component.noop);
+    });
+  });
+
+  it.effect('shares nothing of a card that arrives while a save is under way', () => {
+    return Effect.gen(function* () {
+      const story = yield* widgetStory;
+      const result = yield* toolResultOf(MODE_DRAFT_CARD);
+
+      const saving = story.subscription(TOOL_RESULTS, receivedToolResult(result)).send(CHOSE_MODE).keepPending(SAVING_MODE).subscription(TOOL_RESULTS, receivedToolResult(result));
+
+      assert.lengthOf(saving.pending, 1);
+
+      saving.resolve(SAVING_MODE, SAVE_FAILED).resolve(shareOf(MODE_DRAFT_CARD), Component.noop);
     });
   });
 });
