@@ -40,19 +40,30 @@ export interface ImageGridOptions<Msg> {
 }
 
 /**
- * Options of {@link ImageGridLabel}: the section, as its `props`.
+ * Options of {@link ImageGridLabel}.
  */
 interface ImageGridLabelOptions {
+  /**
+   * The section.
+   */
   readonly props: ImageSection;
 }
 
 /**
- * Options of {@link ImageGridSection}: the grid's, the key telling the section apart from the grid's others, and the
- * section it draws among its `props`.
+ * Options of {@link ImageGridSection}.
  */
 interface ImageGridSectionOptions<Msg> {
+  /**
+   * The key telling the section apart from the grid's others.
+   */
   readonly key: string;
+  /**
+   * The grid's message that opens an image at its position.
+   */
   readonly onOpen: (index: number) => Msg;
+  /**
+   * The grid's props and the section it draws.
+   */
   readonly props: ImageGridProps & {
     readonly section: ImageSection;
   };

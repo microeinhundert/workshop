@@ -16,9 +16,12 @@ export interface GroupCoverProps {
 }
 
 /**
- * Options of {@link GroupCover}: its `props`.
+ * Options of {@link GroupCover}.
  */
 export interface GroupCoverOptions {
+  /**
+   * The props of the cover.
+   */
   readonly props: GroupCoverProps;
 }
 

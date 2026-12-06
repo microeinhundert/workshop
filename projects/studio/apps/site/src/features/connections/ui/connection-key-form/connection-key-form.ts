@@ -12,9 +12,12 @@ import { FormRoute } from '#src/shared/model/routes/form-route.ts';
 import styles from '#src/features/connections/ui/connection-key-form/connection-key-form.module.css';
 
 /**
- * Options of {@link ConnectionKeyFormSubmit}: the form's props, which it labels itself for, as its `props`.
+ * Options of {@link ConnectionKeyFormSubmit}.
  */
 interface ConnectionKeyFormSubmitOptions {
+  /**
+   * The form's props, which it labels itself for.
+   */
   readonly props: typeof ConnectionKeyFormProps.Type;
 }
 

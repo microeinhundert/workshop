@@ -38,9 +38,12 @@ export interface LibraryViewerImagesActionsProps extends LibraryViewerImagesActi
 }
 
 /**
- * Options of {@link LibraryViewerImagesActions} and of its details: their `props`.
+ * Options of {@link LibraryViewerImagesActions} and of its details.
  */
 export interface LibraryViewerImagesActionsOptions {
+  /**
+   * The props of the actions and of their details.
+   */
   readonly props: LibraryViewerImagesActionsProps;
 }
 
@@ -133,9 +136,12 @@ export const LibraryViewerImagesActions = (h: Html.H<typeof LibraryViewerImagesM
 };
 
 /**
- * Options of {@link imageActions} and of the images' view: the images' Model and props, as their `props`.
+ * Options of {@link imageActions} and of the images' view.
  */
 export interface ImageActionsOptions {
+  /**
+   * The images' Model and props.
+   */
   readonly props: {
     readonly model: LibraryViewerImagesModel;
     readonly viewer: typeof LibraryViewerImagesProps.Type;

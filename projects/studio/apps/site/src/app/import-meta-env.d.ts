@@ -28,8 +28,11 @@ interface ImportMetaEnv {
 }
 
 /**
- * The `import.meta` of a module Vite builds, whose `env` carries the build-time values.
+ * The `import.meta` of a module Vite builds.
  */
 interface ImportMeta {
+  /**
+   * The build-time values it carries.
+   */
   readonly env: ImportMetaEnv;
 }

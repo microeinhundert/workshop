@@ -61,10 +61,13 @@ interface ResultDetailsContentProps {
 }
 
 /**
- * Options of {@link ResultDetailsContent} that {@link ResultDetailsHead} and {@link ResultDetailsSections} take on their
- * own: their `props`.
+ * Options of {@link ResultDetailsContent} that {@link ResultDetailsHead} and {@link ResultDetailsSections} take on
+ * their own.
  */
 interface ResultDetailsContentOptions {
+  /**
+   * The props of the content.
+   */
   readonly props: ResultDetailsContentProps;
 }
 
@@ -77,10 +80,16 @@ interface ResultDetailsActionsOptions<Msg> extends ResultDetailsContentOptions {
 }
 
 /**
- * Options of {@link ResultDetailsFailure}: the press that loads the details again, and the failed result as `props`.
+ * Options of {@link ResultDetailsFailure}.
  */
 interface ResultDetailsFailureOptions<Msg> {
+  /**
+   * The press that loads the details again.
+   */
   readonly onRetry: Msg;
+  /**
+   * The failed result.
+   */
   readonly props: AsyncResult.Failure<unknown, StreamFailure>;
 }
 

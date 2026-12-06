@@ -12,10 +12,16 @@ export interface SetupStepProps {
 }
 
 /**
- * Options of {@link SetupStep}: its `explanation` and its `props`.
+ * Options of {@link SetupStep}.
  */
 export interface SetupStepOptions<Msg> {
+  /**
+   * The explanation of the step.
+   */
   readonly explanation: View.Content<Msg>;
+  /**
+   * The props of the step.
+   */
   readonly props: SetupStepProps;
 }
 

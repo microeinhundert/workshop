@@ -10,9 +10,12 @@ import { DraftCardMedia } from '#src/features/drafts/ui/draft-card/draft-card-me
 import styles from '#src/features/drafts/ui/draft-card/draft-card.module.css';
 
 /**
- * Options of {@link DraftCard}: the draft it shows, as its `props`.
+ * Options of {@link DraftCard}.
  */
 interface DraftCardOptions {
+  /**
+   * The draft it shows.
+   */
   readonly props: {
     readonly card: DraftCardData;
   };

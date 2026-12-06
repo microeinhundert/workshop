@@ -61,10 +61,16 @@ const BROWSER_ASSETS = {
 type RequestContext = Context.Context<SchemaMigrations | UserData>;
 
 /**
- * How a request reports its end to the host: `end` runs once the request's scope has closed, which settles what `whenEnded` answers. Nothing waits on the request's deferred until the response exists.
+ * How a request reports its end to the host. Nothing waits on the request's deferred until the response exists.
  */
 interface RequestEnding {
+  /**
+   * Runs once the request's scope has closed, which settles what `whenEnded` answers.
+   */
   readonly end: Effect.Effect<void>;
+  /**
+   * Answers once `end` has run.
+   */
   readonly whenEnded: () => Promise<void>;
 }
 

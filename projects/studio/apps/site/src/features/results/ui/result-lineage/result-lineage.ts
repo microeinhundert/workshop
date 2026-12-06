@@ -7,9 +7,12 @@ import type { LineageLinkSchema } from '#src/features/results/model/result-views
 import styles from '#src/features/results/ui/result-lineage/result-lineage.module.css';
 
 /**
- * Options of {@link ResultLineage}: its `props`.
+ * Options of {@link ResultLineage}.
  */
 export interface ResultLineageOptions {
+  /**
+   * The props of the lineage.
+   */
   readonly props: readonly (typeof LineageLinkSchema.Type)[];
 }
 

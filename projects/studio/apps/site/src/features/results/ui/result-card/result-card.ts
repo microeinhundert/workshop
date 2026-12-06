@@ -16,10 +16,16 @@ import { ResultCardFooter } from '#src/features/results/ui/result-card/result-ca
 import styles from '#src/features/results/ui/result-card/result-card.module.css';
 
 /**
- * Options of {@link ResultCard}: the message that asks the host to open a URL, and the card as `props`.
+ * Options of {@link ResultCard}.
  */
 interface ResultCardOptions<Msg> {
+  /**
+   * The message that asks the host to open a URL.
+   */
   readonly onOpenLink: (url: string) => Msg;
+  /**
+   * The card.
+   */
   readonly props: typeof ResultCardSchema.Type;
 }
 
@@ -31,17 +37,26 @@ interface ResultCardImageProps extends ResultCardPlace {
 }
 
 /**
- * Options of {@link ResultCardImage}: the message that asks the host to open a URL, and the image as `props`.
+ * Options of {@link ResultCardImage}.
  */
 interface ResultCardImageOptions<Msg> {
+  /**
+   * The message that asks the host to open a URL.
+   */
   readonly onOpenLink: (url: string) => Msg;
+  /**
+   * The image.
+   */
   readonly props: ResultCardImageProps;
 }
 
 /**
- * Options of {@link ResultCardPicture} and {@link ResultCardNote}: the image as `props`.
+ * Options of {@link ResultCardPicture} and {@link ResultCardNote}.
  */
 interface ResultCardPictureOptions {
+  /**
+   * The image.
+   */
   readonly props: ResultCardImageProps;
 }
 
@@ -54,10 +69,16 @@ interface ResultCardActionProps<Msg> extends ResultCardPlace {
 }
 
 /**
- * Options of {@link ResultCardAction}: the message a press sends, and its `props`.
+ * Options of {@link ResultCardAction}.
  */
 interface ResultCardActionOptions<Msg> {
+  /**
+   * The message a press sends.
+   */
   readonly onPress: Msg;
+  /**
+   * The props of the action.
+   */
   readonly props: ResultCardActionProps<Msg>;
 }
 
@@ -87,10 +108,16 @@ interface ResultCardLinkProps<Msg> extends ResultCardActionProps<Msg> {
 }
 
 /**
- * Options of {@link ResultCardLink}: the message that asks the host to open a URL, and its `props`.
+ * Options of {@link ResultCardLink}.
  */
 interface ResultCardLinkOptions<Msg> {
+  /**
+   * The message that asks the host to open a URL.
+   */
   readonly onOpenLink: (url: string) => Msg;
+  /**
+   * The props of the link.
+   */
   readonly props: ResultCardLinkProps<Msg>;
 }
 

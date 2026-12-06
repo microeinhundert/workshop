@@ -18,17 +18,26 @@ export interface ResultRepeatProps {
 }
 
 /**
- * Options of {@link ResultRepeatLink}: the live progress of the submitted repeat as `props`.
+ * Options of {@link ResultRepeatLink}.
  */
 interface ResultRepeatLinkOptions {
+  /**
+   * The live progress of the submitted repeat.
+   */
   readonly props: Option.Option<RepeatProgress>;
 }
 
 /**
- * Options of {@link ResultRepeat}: the press that asks for the repeat, and its `props`.
+ * Options of {@link ResultRepeat}.
  */
 export interface ResultRepeatOptions<Msg> {
+  /**
+   * The press that asks for the repeat.
+   */
   readonly onRepeat: Msg;
+  /**
+   * The props of the repeat.
+   */
   readonly props: ResultRepeatProps;
 }
 

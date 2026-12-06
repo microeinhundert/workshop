@@ -32,9 +32,12 @@ export interface GroupFolderProps {
 }
 
 /**
- * Options of {@link GroupFolder}: its `props`.
+ * Options of {@link GroupFolder}.
  */
 export interface GroupFolderOptions {
+  /**
+   * The props of the folder.
+   */
   readonly props: GroupFolderProps;
 }
 
@@ -44,9 +47,12 @@ export interface GroupFolderOptions {
 type GroupFolderLayer = 'back' | 'front' | 'middle';
 
 /**
- * Options of {@link GroupFolderCard}: the group and the card of its pile, as its `props`.
+ * Options of {@link GroupFolderCard}.
  */
 interface GroupFolderCardOptions {
+  /**
+   * The group and the card of its pile.
+   */
   readonly props: {
     readonly card: GroupCard;
     readonly layer: GroupFolderLayer;
@@ -54,9 +60,12 @@ interface GroupFolderCardOptions {
 }
 
 /**
- * Options of {@link GroupFolderStack}: the group, as its `props`.
+ * Options of {@link GroupFolderStack}.
  */
 interface GroupFolderStackOptions {
+  /**
+   * The group.
+   */
   readonly props: GroupCard;
 }
 

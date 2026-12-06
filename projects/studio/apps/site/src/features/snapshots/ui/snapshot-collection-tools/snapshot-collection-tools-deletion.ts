@@ -9,9 +9,12 @@ import type { SnapshotCollection } from '#src/features/snapshots/model/snapshot-
 import { SnapshotCollectionToolsMessage } from '#src/features/snapshots/ui/snapshot-collection-tools/snapshot-collection-tools-messages.ts';
 
 /**
- * Options of {@link SnapshotCollectionToolsDeletion}: the collection and whether the dialog is open, as its `props`.
+ * Options of {@link SnapshotCollectionToolsDeletion}.
  */
 export interface SnapshotCollectionToolsDeletionOptions {
+  /**
+   * The collection and whether the dialog is open.
+   */
   readonly props: {
     readonly collection: SnapshotCollection;
     readonly isOpen: boolean;

@@ -52,9 +52,12 @@ interface StudioDockTabProps {
 }
 
 /**
- * Options of {@link StudioDockTab}: its `props`.
+ * Options of {@link StudioDockTab}.
  */
 interface StudioDockTabOptions {
+  /**
+   * The props of the tab.
+   */
   readonly props: StudioDockTabProps;
 }
 
@@ -71,9 +74,12 @@ const StudioDockTab = <Msg>(h: Html.H<Msg>, options: StudioDockTabOptions) => {
 };
 
 /**
- * Options of {@link StudioDock}: its `props`.
+ * Options of {@link StudioDock}.
  */
 export interface StudioDockOptions {
+  /**
+   * The props of the dock.
+   */
   readonly props: StudioDockProps;
 }
 

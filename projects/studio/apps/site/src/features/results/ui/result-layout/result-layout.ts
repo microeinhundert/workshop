@@ -36,9 +36,12 @@ interface ResultLayoutMarkProps {
 }
 
 /**
- * Options of {@link ResultLayoutMarkBox} and {@link ResultLayoutMarkNumber}: their `props`.
+ * Options of {@link ResultLayoutMarkBox} and {@link ResultLayoutMarkNumber}.
  */
 interface ResultLayoutMarkOptions {
+  /**
+   * The props of the marks.
+   */
   readonly props: ResultLayoutMarkProps;
 }
 
@@ -51,9 +54,12 @@ interface ResultLayoutSourceProps {
 }
 
 /**
- * Options of {@link ResultLayoutSource} and {@link ResultLayoutMeta}: their `props`.
+ * Options of {@link ResultLayoutSource} and {@link ResultLayoutMeta}.
  */
 interface ResultLayoutSourceOptions {
+  /**
+   * The props of the source and of the meta.
+   */
   readonly props: ResultLayoutSourceProps;
 }
 
@@ -65,9 +71,12 @@ interface ResultLayoutBoxProps extends ResultLayoutProps {
 }
 
 /**
- * Options of {@link ResultLayoutBox}: its `props`.
+ * Options of {@link ResultLayoutBox}.
  */
 interface ResultLayoutBoxOptions {
+  /**
+   * The props of the box.
+   */
   readonly props: ResultLayoutBoxProps;
 }
 
@@ -104,9 +113,12 @@ const ResultLayoutMarkNumber = <Msg>(h: Html.H<Msg>, options: ResultLayoutMarkOp
 };
 
 /**
- * Options of {@link ResultLayoutMarks}: the details whose layout they draw, as `props`.
+ * Options of {@link ResultLayoutMarks}.
  */
 interface ResultLayoutMarksOptions {
+  /**
+   * The details whose layout they draw.
+   */
   readonly props: ResultLayoutProps['details'];
 }
 
@@ -145,9 +157,12 @@ const ResultLayoutMarks = <Msg>(h: Html.H<Msg>, options: ResultLayoutMarksOption
 };
 
 /**
- * Options of {@link ResultLayout}: its `props`.
+ * Options of {@link ResultLayout}.
  */
 export interface ResultLayoutOptions {
+  /**
+   * The props of the layout.
+   */
   readonly props: ResultLayoutProps;
 }
 

@@ -17,9 +17,12 @@ export interface LayoutChipProps {
 }
 
 /**
- * Options of {@link LayoutChip}: its `props`.
+ * Options of {@link LayoutChip}.
  */
 export interface LayoutChipOptions {
+  /**
+   * The props of the chip.
+   */
   readonly props: LayoutChipProps;
 }
 

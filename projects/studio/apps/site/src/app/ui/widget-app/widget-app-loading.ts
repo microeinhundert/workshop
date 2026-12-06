@@ -11,9 +11,12 @@ const STAND_IN = {
 };
 
 /**
- * Options of {@link WidgetAppLoadingBar}: the text of typical length it stands for, as its `props`.
+ * Options of {@link WidgetAppLoadingBar}.
  */
 interface WidgetAppLoadingBarOptions {
+  /**
+   * The text of typical length it stands for.
+   */
   readonly props: {
     readonly text: string;
   };

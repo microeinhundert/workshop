@@ -17,13 +17,16 @@ import styles from '#src/features/results/ui/image-tile/image-tile.module.css';
 
 /**
  * Props of {@link ImageTile}: how it enters, the image, its place in the grid, how eagerly its preview loads, whether
- * the viewer over the grid gives focus back to it as it closes (`returnsFocus`) and the widths the grid draws it at.
+ * the viewer over the grid gives focus back to it as it closes and the widths the grid draws it at.
  */
 export interface ImageTileProps {
   readonly enter: Enter;
   readonly image: ViewerImage;
   readonly index: number;
   readonly priority: PreviewPriority;
+  /**
+   * Whether the viewer over the grid gives focus back to it as it closes.
+   */
   readonly returnsFocus: boolean;
   readonly sizes: string;
 }
@@ -37,24 +40,36 @@ export interface ImageTileOptions<Msg> {
 }
 
 /**
- * Options of {@link ImageTileContent}: its `props`.
+ * Options of {@link ImageTileContent}.
  */
 interface ImageTileContentOptions {
+  /**
+   * The props of the tile.
+   */
   readonly props: ImageTileProps;
 }
 
 /**
- * Options of {@link ImageTileState}: the image, as its `props`.
+ * Options of {@link ImageTileState}.
  */
 interface ImageTileStateOptions {
+  /**
+   * The image.
+   */
   readonly props: ViewerImage;
 }
 
 /**
- * Options of {@link ImageTileTarget}: the message opening the image, and the image, as its `props`.
+ * Options of {@link ImageTileTarget}.
  */
 interface ImageTileTargetOptions<Msg> {
+  /**
+   * The message opening the image.
+   */
   readonly onOpen: Msg;
+  /**
+   * The image.
+   */
   readonly props: ViewerImage;
 }
 

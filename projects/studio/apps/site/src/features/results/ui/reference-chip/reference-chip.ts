@@ -18,9 +18,12 @@ export interface ReferenceChipProps {
 }
 
 /**
- * Options of {@link ReferenceChip}: its `props`.
+ * Options of {@link ReferenceChip}.
  */
 export interface ReferenceChipOptions {
+  /**
+   * The props of the chip.
+   */
   readonly props: ReferenceChipProps;
 }
 

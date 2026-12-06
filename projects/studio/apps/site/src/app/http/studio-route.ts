@@ -54,11 +54,16 @@ const isRoutePath = (path: string): path is RoutePath => {
 };
 
 /**
- * Options of an endpoint: whether it is also registered with a trailing slash, which the strict router does not match
- * otherwise, and whether the whole route is a write, which a client disconnect never cuts short (`writes`).
+ * Options of an endpoint.
  */
 interface EndpointOptions {
+  /**
+   * Whether it is also registered with a trailing slash, which the strict router does not match otherwise.
+   */
   readonly trailingSlash?: boolean;
+  /**
+   * Whether the whole route is a write, which a client disconnect never cuts short.
+   */
   readonly writes?: boolean;
 }
 

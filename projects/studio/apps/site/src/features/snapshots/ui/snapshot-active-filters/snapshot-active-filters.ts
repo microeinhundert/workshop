@@ -6,11 +6,16 @@ import type { ActiveFilter } from '#src/features/snapshots/model/snapshot-active
 import type { SnapshotFilterName } from '#src/shared/model/snapshot-query.ts';
 
 /**
- * Options of {@link SnapshotActiveFilters}: the message that takes a filter off (`onRemove`, with the filter's name), and
- * the filters that narrow the search, as its `props`.
+ * Options of {@link SnapshotActiveFilters}.
  */
 export interface SnapshotActiveFiltersOptions<Msg> {
+  /**
+   * The message that takes a filter off, with the filter's name.
+   */
   readonly onRemove: (name: SnapshotFilterName) => Msg;
+  /**
+   * The filters that narrow the search.
+   */
   readonly props: {
     readonly filters: readonly ActiveFilter[];
   };

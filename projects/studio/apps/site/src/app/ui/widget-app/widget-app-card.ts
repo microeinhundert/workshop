@@ -7,11 +7,16 @@ import { DraftCard } from '#src/features/drafts/ui/draft-card/draft-card.ts';
 import { ResultCard } from '#src/features/results/ui/result-card/result-card.ts';
 
 /**
- * Options of {@link WidgetAppCard}: the card to draw, if the widget holds a result a card shows, as its `props`, and the
- * message that asks the host to open a link.
+ * Options of {@link WidgetAppCard}.
  */
 interface WidgetAppCardOptions<Msg> {
+  /**
+   * The message that asks the host to open a link.
+   */
   readonly onOpenLink: (url: string) => Msg;
+  /**
+   * The card to draw, if the widget holds a result a card shows.
+   */
   readonly props: Option.Option<typeof WidgetCard.Type>;
 }
 

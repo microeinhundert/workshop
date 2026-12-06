@@ -25,9 +25,12 @@ export interface CitedTextProps {
 }
 
 /**
- * Options of {@link CitedText}: its `props`.
+ * Options of {@link CitedText}.
  */
 export interface CitedTextOptions {
+  /**
+   * The props of the cited text.
+   */
   readonly props: CitedTextProps;
 }
 

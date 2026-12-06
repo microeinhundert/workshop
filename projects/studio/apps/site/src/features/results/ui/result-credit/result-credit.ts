@@ -6,9 +6,12 @@ import type { SceneCredit } from '#src/shared/model/scene-credit.ts';
 import styles from '#src/features/results/ui/result-credit/result-credit.module.css';
 
 /**
- * Options of {@link ResultCreditWarning}: the warning as `props`, none for a scene that asks no share-alike.
+ * Options of {@link ResultCreditWarning}.
  */
 interface ResultCreditWarningOptions {
+  /**
+   * The warning, none for a scene that asks no share-alike.
+   */
   readonly props: string | undefined;
 }
 
@@ -32,9 +35,12 @@ const ResultCreditWarning = <Msg>(h: Html.H<Msg>, options: ResultCreditWarningOp
 };
 
 /**
- * Options of {@link ResultCredit}: the credit of the scene as `props`, none when the scene came from no snapshot.
+ * Options of {@link ResultCredit}.
  */
 export interface ResultCreditOptions {
+  /**
+   * The credit of the scene, none when the scene came from no snapshot.
+   */
   readonly props: SceneCredit | undefined;
 }
 

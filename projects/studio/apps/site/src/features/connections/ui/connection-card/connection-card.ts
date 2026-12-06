@@ -9,10 +9,16 @@ import { DisconnectRow } from '#src/features/connections/ui/disconnect-row/disco
 import styles from '#src/features/connections/ui/connection-card/connection-card.module.css';
 
 /**
- * Options of {@link disconnectRowOf}: the message its row sends and the page whose state it shows, as its `props`.
+ * Options of {@link disconnectRowOf}.
  */
 interface DisconnectRowOfOptions<Msg> {
+  /**
+   * The message its row sends.
+   */
   readonly onDisconnect: Msg;
+  /**
+   * The page whose state it shows.
+   */
   readonly props: ConnectionView;
 }
 
@@ -37,9 +43,12 @@ const disconnectRowOf = <Msg>(h: Html.H<Msg>, options: DisconnectRowOfOptions<Ms
 };
 
 /**
- * Options of {@link connectionDot}: the page whose state it shows, as its `props`.
+ * Options of {@link connectionDot}.
  */
 interface ConnectionDotOptions {
+  /**
+   * The page whose state it shows.
+   */
   readonly props: ConnectionView;
 }
 
@@ -61,9 +70,12 @@ const connectionDot = <Msg>(h: Html.H<Msg>, options: ConnectionDotOptions) => {
 };
 
 /**
- * Options of {@link ConnectionCardTop}: the page whose state it shows, as its `props`.
+ * Options of {@link ConnectionCardTop}.
  */
 interface ConnectionCardTopOptions {
+  /**
+   * The page whose state it shows.
+   */
   readonly props: ConnectionView;
 }
 
