@@ -142,9 +142,7 @@ const lintFix = Effect.gen(function* () {
     fixed,
     ({ name, remaining }) => {
       return Option.match(remaining, {
-        onNone: () => {
-          return Effect.void;
-        },
+        onNone: Function.constant(Effect.void),
         onSome: (report) => {
           return Console.log(`--- still reported in ${name} ---\n${report}`);
         },

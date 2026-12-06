@@ -1,5 +1,5 @@
 import { Mount } from '@effect/ui';
-import { Effect, MutableRef, Option, Schema, Stream } from 'effect';
+import { Effect, Function, MutableRef, Option, Schema, Stream } from 'effect';
 
 import { onEach, reportEach } from '#src/shared/lib/event-streams.ts';
 import { type Progress, type ScrollingStrip, SlideSteps } from '#src/shared/ui/snap-strip/slide-steps.ts';
@@ -49,9 +49,7 @@ export interface FollowSlidesArgs {
  */
 const follow = (node: HTMLElement, args: FollowSlidesArgs, changes: Stream.Stream<FollowSlidesArgs>) => {
   return Option.match(Option.fromNullOr(node.firstElementChild), {
-    onNone: () => {
-      return Stream.empty;
-    },
+    onNone: Function.constant(Stream.empty),
     onSome: (strip) => {
       const starts = changes.pipe(
         Stream.runForEach(({ start }) => {

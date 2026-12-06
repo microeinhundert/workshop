@@ -1,4 +1,4 @@
-import { Effect, FileSystem, Option, type Schema } from 'effect';
+import { Effect, FileSystem, Function, Option, type Schema } from 'effect';
 
 import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
@@ -11,9 +11,7 @@ export const readDecoded = Effect.fnUntraced(function* <Decoded>(file: string, d
   const text = yield* absentWhenUnreadable(fileSystem.readFileString(file));
 
   return yield* Option.match(text, {
-    onNone: () => {
-      return Effect.succeedNone;
-    },
+    onNone: Function.constant(Effect.succeedNone),
     onSome: (found) => {
       return Effect.option(decode(found));
     },

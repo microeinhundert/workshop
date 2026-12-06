@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Array, Effect, Fiber, FileSystem, Layer, Option, Path, pipe, String } from 'effect';
+import { Array, Effect, Fiber, FileSystem, Function, Layer, Option, Path, pipe, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { awaitGateCall } from '#src/features/gate/lib/gate-await.ts';
@@ -56,9 +56,7 @@ const lostRun = Effect.fn('lostRun')(function* (store: string, group: Option.Opt
   yield* fileSystem.writeFileString(`${base}.pid`, `${DEAD_PID}\n`);
 
   yield* Option.match(group, {
-    onNone: () => {
-      return Effect.void;
-    },
+    onNone: Function.constant(Effect.void),
     onSome: (id) => {
       return fileSystem.writeFileString(`${base}.group`, `${id}\n`);
     },

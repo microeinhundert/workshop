@@ -48,8 +48,15 @@ ruleTester.run('house/prefer-function-constant', preferFunctionConstant, {
     rejected('const f = function () { return true; };', 'Function.constTrue'),
     rejected('xs.pipe(Option.getOrElse(function () { return -1; }));', 'Function.constant(value)'),
     rejected('const f = function () {};', 'Function.constVoid'),
+    rejected("import { Result } from 'effect';\nconst f = () => { return Result.failVoid; };", 'Function.constant(value)'),
+    rejected("import { Effect } from 'effect';\nconst f = () => Effect.void;", 'Function.constant(value)'),
+    rejected("import * as Fx from 'effect/Effect';\nconst f = () => Fx.never;", 'Function.constant(value)'),
   ],
   valid: [
+    // A member of no `effect` import, which may change, a computed member and a member of a member.
+    'const f = () => state.value;',
+    "import { Effect } from 'effect';\nconst f = () => Effect[key];",
+    "import { Result } from 'effect';\nconst f = () => Result.failVoid.value;",
     // Arrows that have parameters.
     'const f = (x) => true;',
     'const f = (_) => { return null; };',

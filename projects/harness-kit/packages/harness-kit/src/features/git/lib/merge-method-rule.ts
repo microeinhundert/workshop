@@ -162,9 +162,7 @@ const pullRequestBase = Effect.fnUntraced(function* (subject: Option.Option<stri
   const lookup = yield* namedPullRequest(forge.value, subject, folder);
 
   return yield* Option.match(lookup, {
-    onNone: () => {
-      return Effect.succeedNone;
-    },
+    onNone: Function.constant(Effect.succeedNone),
     onSome: (pullRequest) => {
       return pullRequest.pipe(
         Effect.provideService(

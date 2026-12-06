@@ -1,4 +1,4 @@
-import { Data, Result } from 'effect';
+import { Data, Function, Result } from 'effect';
 
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
@@ -39,7 +39,5 @@ export const requireWritten = SAVE_OUTCOME.$match({
       }),
     );
   },
-  Written: (): Result.Result<void, NotFoundError> => {
-    return Result.void;
-  },
+  Written: Function.constant(Result.void),
 });

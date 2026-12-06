@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
-import { Array, Effect, Number, Ref, Struct } from 'effect';
+import { Array, Effect, Function, Number, Ref, Struct } from 'effect';
 
 import { Images } from '#src/features/drafts/model/image-store.ts';
 import { SqlGenerationGroups } from '#src/features/generations/api/sql-generation-groups.ts';
@@ -61,9 +61,7 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const { app, ref } = yield* completedWithFaceBox;
       const { ports } = yield* ApplicationFixture;
-      answerNext(ports.faceMask.blur, () => {
-        return Effect.interrupt;
-      });
+      answerNext(ports.faceMask.blur, Function.constant(Effect.interrupt));
 
       yield* Effect.exit(
         app.repeat({

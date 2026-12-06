@@ -65,12 +65,7 @@ export const hasIndex = Effect.fn('hasIndex')(function* (root: string) {
 export const idleSince = Effect.fn('idleSince')(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  const info = yield* fileSystem.stat(file).pipe(
-    Effect.asSome,
-    Effect.catchReason('PlatformError', 'NotFound', () => {
-      return Effect.succeedNone;
-    }),
-  );
+  const info = yield* fileSystem.stat(file).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
 
   if (Option.isNone(info)) {
     return Option.none<Duration.Duration>();
@@ -103,12 +98,7 @@ export const readIndexBuild = Effect.fn('readIndexBuild')(function* (log: string
     return Option.none<IndexBuild>();
   }
 
-  const text = yield* fileSystem.readFileString(log).pipe(
-    Effect.asSome,
-    Effect.catchReason('PlatformError', 'NotFound', () => {
-      return Effect.succeedNone;
-    }),
-  );
+  const text = yield* fileSystem.readFileString(log).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
 
   return Option.map(text, (found) => {
     return indexBuildOf(found, idle.value);

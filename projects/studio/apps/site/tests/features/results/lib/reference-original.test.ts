@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Fiber, MutableRef, Option } from 'effect';
+import { Effect, Fiber, Function, MutableRef, Option } from 'effect';
 
 import type { ImageStore } from '#src/features/drafts/model/image-store.ts';
 import { originalBytes } from '#src/features/results/lib/reference-original.ts';
@@ -19,15 +19,9 @@ const storeOf = (original: Option.Option<StoredAsset>): ImageStore => {
     get: () => {
       return Effect.succeed(original);
     },
-    getPreview: () => {
-      return Effect.succeedNone;
-    },
-    put: () => {
-      return Effect.void;
-    },
-    putPreview: () => {
-      return Effect.void;
-    },
+    getPreview: Function.constant(Effect.succeedNone),
+    put: Function.constant(Effect.void),
+    putPreview: Function.constant(Effect.void),
   };
 };
 

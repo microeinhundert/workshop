@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, Layer, Option, pipe, String } from 'effect';
+import { Effect, Function, Layer, Option, pipe, String } from 'effect';
 
 import { KeepAwakeProcesses } from '#src/features/power/api/keep-awake-processes.ts';
 import type { KeepAwakeCommand } from '#src/features/power/model/keep-awake.ts';
@@ -19,9 +19,7 @@ const startStandIn = Effect.gen(function* () {
 
   yield* Effect.addFinalizer(() => {
     return Option.match(started, {
-      onNone: () => {
-        return Effect.void;
-      },
+      onNone: Function.constant(Effect.void),
       onSome: (process) => {
         return Effect.ignore(keepAwakeProcesses.stop(process.pid));
       },

@@ -3,7 +3,7 @@ import { defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
 import type { FunctionLike } from '../../shared/lib/local-definitions.ts';
 import type { LiteralNode } from '../../shared/lib/node-types.ts';
-import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
 import { constInitializer, isReassigned } from '../../shared/lib/variable-bindings.ts';
@@ -242,6 +242,18 @@ const helperForIdentifier = (references: References, arrow: FunctionLike, identi
 };
 
 /**
+ * The helper that replaces an arrow function returning this member: one an `effect` namespace import holds
+ * (`Result.failVoid`, `Effect.void`), which never changes; none for a computed member or one of another object.
+ */
+const helperForMember = (references: References, member: ESTree.MemberExpression): Option.Option<string> => {
+  if (member.computed || member.object.type !== 'Identifier') {
+    return Option.none();
+  }
+
+  return Option.as(referencePath(references, member), 'Function.constant(value)');
+};
+
+/**
  * The helper that replaces an arrow function returning this expression, or `none` when the value is none a constant
  * can stand in for: a call, an object or array with content, or a binding that can still change.
  */
@@ -263,6 +275,9 @@ const helperFor = (references: References, arrow: FunctionLike, expression: ESTr
     Match.discriminator('type')('Identifier', (identifier) => {
       return helperForIdentifier(references, arrow, identifier);
     }),
+    Match.discriminator('type')('MemberExpression', (member) => {
+      return helperForMember(references, member);
+    }),
     Match.orElse(() => {
       return Option.none();
     }),
@@ -271,7 +286,8 @@ const helperFor = (references: References, arrow: FunctionLike, expression: ESTr
 
 /**
  * Requires `Function.constant` or one of the `Function.const*` helpers for a parameterless arrow function or function
- * expression that only returns a literal, `undefined`, an empty array or object, or a binding that does not change.
+ * expression that only returns a literal, `undefined`, an empty array or object, a binding that does not change, or a
+ * member of an `effect` namespace import.
  */
 export const preferFunctionConstant = defineRule({
   create: (context) => {

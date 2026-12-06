@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { structuredLogs } from '@microeinhundert/test-kit/features/logs/lib/structured-logs.ts';
-import { Array, Effect, Fiber, Layer, Predicate, Stream } from 'effect';
+import { Array, Effect, Fiber, Function, Layer, Predicate, Stream } from 'effect';
 import { TestClock, TestConsole } from 'effect/testing';
 
 import { pollGroups } from '#src/features/generations/client/group-polls.ts';
@@ -86,9 +86,7 @@ layer(Layer.merge(studioClientLayer, structuredLogs), {
       const ref = yield* requestedGroup(2);
 
       const hangingClient = {
-        GroupProgress: () => {
-          return Stream.never;
-        },
+        GroupProgress: Function.constant(Stream.never),
       };
 
       const round = yield* Effect.forkChild(pollGroups(hangingClient, [ref]));

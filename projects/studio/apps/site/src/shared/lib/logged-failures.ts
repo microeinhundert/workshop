@@ -101,12 +101,6 @@ export const ignoreCauseLogged = (log: Effect.Effect<void>) => {
  */
 export const optionalCauseLogged = (log: Effect.Effect<void>) => {
   return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
-    return effect.pipe(
-      Effect.asSome,
-      tapLoggedCause(log),
-      Effect.catchCause(() => {
-        return Effect.succeedNone;
-      }),
-    );
+    return effect.pipe(Effect.asSome, tapLoggedCause(log), Effect.catchCause(Function.constant(Effect.succeedNone)));
   };
 };
