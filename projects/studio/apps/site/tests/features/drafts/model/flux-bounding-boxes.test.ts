@@ -53,4 +53,25 @@ describe('FLUX bounding boxes', () => {
       },
     ]);
   });
+
+  it('keeps the reference an element is taken from when the row gives no source box', () => {
+    const boxes = fluxBoundingBoxes([
+      {
+        desc: 'A floor lamp',
+        from: 'ref_image_2',
+        id: LayoutElementIdSchema.make('lamp_1'),
+        srcBbox: null,
+        tgtBbox: [0, 0, 100, 400],
+      },
+    ]);
+
+    assert.deepStrictEqual(boxes, [
+      {
+        desc: 'A floor lamp',
+        from: 'ref_image_2',
+        id: LayoutElementIdSchema.make('lamp_1'),
+        targetBox: [0, 0, 0.1, 0.4],
+      },
+    ]);
+  });
 });

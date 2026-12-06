@@ -27,6 +27,7 @@ const INVALID_CODE = [
   'if (isKeyRefusal(response.status)) rejectKey();',
   'if (!Array.contains(KEY_REFUSALS, response.status)) handleOther();',
   'const label = isMissing(response.status) ? "missing" : "found";',
+  'if (isRedirect(redirectResponse.status)) follow();',
 ];
 
 /**
@@ -44,6 +45,7 @@ const VALID_CODE = [
   'logStatus(response.status);',
   'const isRefused = isKeyRefusal(response.status);',
   'if (isReady(response.statusText)) handleReady();',
+  'if (isGenerationReady(generation.status)) deliver();',
 ];
 
 ruleTester.run('prefer-match-status', preferMatchStatus, {

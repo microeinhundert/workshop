@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { assertSome } from '@effect/vitest/utils';
+import { assertNone, assertSome } from '@effect/vitest/utils';
 import { DateTime, Option, Result } from 'effect';
 
 import { Generation } from '#src/features/generations/model/generation.ts';
@@ -74,5 +74,18 @@ describe('Generation observations', () => {
     );
 
     assertSome(observed.error, 'BFL moderation flagged: Self Harm');
+  });
+
+  it('keeps no error for a moderated job BFL names no moderation reason for', () => {
+    const observed = generation().observe(
+      ProviderObservationSchema.make({
+        details: Option.some({
+          'Moderation Reasons': [],
+        }),
+        status: 'Content Moderated',
+      }),
+    );
+
+    assertNone(observed.error);
   });
 });

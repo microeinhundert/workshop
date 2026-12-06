@@ -97,4 +97,17 @@ describe('BFL status answer', () => {
       assertSome(observation.details, details);
     });
   });
+
+  it.effect('reads a moderated job whose moderation reasons are not a list of text', () => {
+    return Effect.gen(function* () {
+      const observation = yield* decodeObservation({
+        details: {
+          'Moderation Reasons': null,
+        },
+        status: 'Content Moderated',
+      });
+
+      assert.strictEqual(observation.status, 'Content Moderated');
+    });
+  });
 });

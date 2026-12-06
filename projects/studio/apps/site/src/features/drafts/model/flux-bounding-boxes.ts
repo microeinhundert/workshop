@@ -1,4 +1,4 @@
-import { Array, Option, pipe, Predicate, Schema } from 'effect';
+import { Array, Function, Option, pipe, Predicate, Schema } from 'effect';
 
 import { type BoundingBox, GRID_SIZE } from '#src/features/drafts/model/bounding-box.ts';
 import { LayoutElementIdSchema } from '#src/features/drafts/model/layout-element-id.ts';
@@ -50,11 +50,25 @@ const targetOf = (targetBox: BoundingBox | null) => {
 };
 
 /**
+ * The source box of a row taken from a reference, as fractions of the image; nothing when the row gives none.
+ */
+const sourceOf = (sourceBox: BoundingBox | null) => {
+  return Option.match(Option.fromNullOr(sourceBox), {
+    onNone: Function.constant({}),
+    onSome: (box) => {
+      return {
+        sourceBox: fractionOf(box),
+      };
+    },
+  });
+};
+
+/**
  * One layout row as FLUX 3.1 Image reads it: a new element (`from: null`) is generated in its target box, one from a
  * reference is moved from its source box there or removed. The face box is Studio's own and is never sent.
  */
 const fluxBoundingBox = ({ desc, from, id, srcBbox: sourceBox, tgtBbox: targetBox }: LayoutRow): FluxBoundingBox => {
-  if (Predicate.isNull(from) || Predicate.isNull(sourceBox)) {
+  if (Predicate.isNull(from)) {
     return {
       desc,
       from: 'target',
@@ -67,7 +81,7 @@ const fluxBoundingBox = ({ desc, from, id, srcBbox: sourceBox, tgtBbox: targetBo
     desc,
     from,
     id,
-    sourceBox: fractionOf(sourceBox),
+    ...sourceOf(sourceBox),
     targetBox: targetOf(targetBox),
   };
 };

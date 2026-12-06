@@ -61,12 +61,17 @@ export type ProviderSubmission = typeof ProviderSubmissionSchema.Type;
 
 /**
  * The details the provider attaches to a failed job, which may carry its error, and for a moderated job the categories
- * its moderation flagged.
+ * its moderation flagged. Both are read as reported, so a value of another shape never fails the job's status.
  */
 export const ProviderFailureDetailsSchema = Schema.Struct({
   error: Schema.optionalKey(Schema.Unknown),
-  'Moderation Reasons': Schema.String.pipe(Schema.Array, Schema.optionalKey),
+  'Moderation Reasons': Schema.optionalKey(Schema.Unknown),
 });
+
+/**
+ * Whether reported moderation reasons name at least one category, each as text.
+ */
+const isReasonList = Schema.is(Schema.NonEmptyArray(Schema.String));
 
 /**
  * The provider's result of a finished job: the signed URL its image is delivered from.
@@ -92,10 +97,10 @@ export const ProviderObservationSchema = Schema.Struct({
 export type ProviderObservation = typeof ProviderObservationSchema.Type;
 
 /**
- * The categories the provider's moderation flagged, as one line.
+ * The categories the provider's moderation flagged, as one line; none when it named none.
  */
 const moderationReasons = (details: typeof ProviderFailureDetailsSchema.Type) => {
-  return Option.map(Option.fromUndefinedOr(details['Moderation Reasons']), (reasons) => {
+  return Option.map(Option.liftPredicate(details['Moderation Reasons'], isReasonList), (reasons) => {
     return `BFL moderation flagged: ${Array.join(reasons, ', ')}`;
   });
 };
