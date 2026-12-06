@@ -37,17 +37,11 @@ interface Finding {
 }
 
 /**
- * A camelCase name in kebab-case: `site-dev-tools-plugin` of `siteDevToolsPlugin`.
- */
-const kebabCase = (name: string): string => {
-  return pipe(name, String.camelToSnake, String.snakeToKebab);
-};
-
-/**
- * The name a factory's plugin takes: the factory's name without `Plugin`, in kebab-case.
+ * The name a factory's plugin takes: the factory's name without `Plugin`, in kebab-case, an acronym as one word
+ * (`String.kebabCase`: `parse-url` of `parseURLPlugin`).
  */
 const pluginNameFor = (factory: string): string => {
-  return kebabCase(pipe(factory, String.slice(0, -FACTORY_SUFFIX.length)));
+  return pipe(factory, String.slice(0, -FACTORY_SUFFIX.length), String.kebabCase);
 };
 
 /**
@@ -72,7 +66,7 @@ const isFactoryFolder = (filename: string): boolean => {
  * What the module's name and folder break for an exported factory named `<name>Plugin`.
  */
 const placeFindings = (filename: string, { id, name }: PluginFactory): readonly Finding[] => {
-  const module = String.concat(kebabCase(name), '.ts');
+  const module = String.concat(String.kebabCase(name), '.ts');
   const isNamed = String.concat(modulePlace(filename).stem, '.ts') === module;
 
   const misnamed: readonly Finding[] = isNamed

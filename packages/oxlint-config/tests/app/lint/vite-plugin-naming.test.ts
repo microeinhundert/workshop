@@ -141,8 +141,34 @@ ruleTester.run('house/vite-plugin-naming', vitePluginNaming, {
       filename: `${VITE_FOLDER}/site-dev-tools-plugin.ts`,
       name: 'a private sub-plugin without a role',
     },
+    {
+      code: `${IMPORT_PLUGIN}export const siteCSSPlugin = (): Plugin => {\n  return { name: 'site-c-s-s' };\n};\n`,
+      errors: [
+        {
+          data: {
+            factory: 'siteCSSPlugin',
+            module: 'site-css-plugin.ts',
+          },
+          messageId: 'moduleName',
+        },
+        {
+          data: {
+            expected: 'site-css',
+            name: 'site-c-s-s',
+          },
+          messageId: 'pluginName',
+        },
+      ],
+      filename: `${VITE_FOLDER}/site-c-s-s-plugin.ts`,
+      name: 'an acronym split into letters',
+    },
   ],
   valid: [
+    {
+      code: `${IMPORT_PLUGIN}export const parseURLPlugin = (): Plugin => {\n  return { name: 'parse-url' };\n};\n`,
+      filename: `${VITE_FOLDER}/parse-url-plugin.ts`,
+      name: 'an acronym as one word',
+    },
     {
       code: CLOCK_PLUGIN,
       filename: `${VITE_FOLDER}/site-clock-plugin.ts`,
