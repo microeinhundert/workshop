@@ -232,4 +232,16 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Keep unchanged sc
       assert.deepStrictEqual(problems, [UNSEALED]);
     });
   });
+
+  it.effect('reports a problem when the record lies beside no screenshot', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const files = yield* groupScreenshot;
+      yield* fileSystem.remove(files.screenshot);
+
+      const problems = yield* textDifference(files, 'GROUP 2 images');
+
+      assert.deepStrictEqual(problems, [UNSEALED]);
+    });
+  });
 });

@@ -62,13 +62,15 @@ const sealOf = Effect.fnUntraced(function* (screenshot: string, text: string) {
 });
 
 /**
- * The text recorded with the screenshot as it is: none when no record lies beside it, the record holds no seal, or its
- * seal is not the one of the screenshot and the recorded text, as after either was edited by hand.
+ * The text recorded with the screenshot as it is: none when the screenshot or the record beside it is missing, the
+ * record holds no seal, or its seal is not the one of the screenshot and the recorded text, as after either was edited
+ * by hand.
  */
 export const recordedText = Effect.fnUntraced(function* ({ record, screenshot }: RecordedScreenshot) {
   const fileSystem = yield* FileSystem.FileSystem;
+  const hasBoth = (yield* fileSystem.exists(screenshot)) && (yield* fileSystem.exists(record));
 
-  if (!(yield* fileSystem.exists(record))) {
+  if (!hasBoth) {
     return Option.none<string>();
   }
 
