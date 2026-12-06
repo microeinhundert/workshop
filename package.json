@@ -12,7 +12,7 @@
     "boundaries": "turbo boundaries",
     "browser-tests": "npm run browser-tests --workspace=@microeinhundert/studio-browser-tests --",
     "build": "turbo run build",
-    "check": "turbo run fmt:check fmt:root:check lint typecheck test test:models settings:check && turbo boundaries",
+    "check": "turbo run fmt:check fmt:root:check lint typecheck test test:models settings:check --continue=dependencies-successful && turbo boundaries",
     "dev": "turbo run dev --filter=@microeinhundert/studio-site",
     "fmt": "turbo run fmt fmt:root",
     "fmt:check": "turbo run fmt:check fmt:root:check",
