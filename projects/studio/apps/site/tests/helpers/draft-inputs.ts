@@ -16,7 +16,7 @@ interface LayoutWireRow extends LayoutRow, WireArguments {}
 export const CAPTION = 'Edit image 1 by replacing the person with the person from image 2.';
 
 /**
- * Native chat attachment pointing at the fixture image for one role.
+ * The uploaded file of the draft card pointing at the fixture image for one role.
  */
 export const imageFile = (role = 'scene') => {
   return {

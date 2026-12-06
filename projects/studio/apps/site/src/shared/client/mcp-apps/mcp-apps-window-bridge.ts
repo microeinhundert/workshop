@@ -136,10 +136,14 @@ const meansInitializeAnswer = ({ data }: MessageEvent) => {
 };
 
 /**
- * Whether an event's message means to answer a request of the widget, read or not: one with a request id and no
- * method.
+ * Whether an event's message means to answer a request of the widget other than `ui/initialize`, read or not: one
+ * with a request id that is not the id of `ui/initialize`, and no method.
  */
 const meansAnswer = ({ data }: MessageEvent) => {
+  if (carriesInitializeId(data)) {
+    return false;
+  }
+
   return carriesRequestId(data) && !namesMethod(data);
 };
 

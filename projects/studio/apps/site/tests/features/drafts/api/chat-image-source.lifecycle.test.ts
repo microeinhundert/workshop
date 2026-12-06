@@ -6,7 +6,7 @@ import { TestClock } from 'effect/testing';
 import { chatImageSourceOver } from '#tests/helpers/chat-image-source.ts';
 
 /**
- * Native chat file the attachment tests download.
+ * The uploaded file the attachment tests download.
  */
 const FILE = {
   downloadUrl: 'https://files.oaiusercontent.com/photo',

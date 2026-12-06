@@ -75,7 +75,7 @@ describe('Public tool contracts', () => {
     });
   });
 
-  it.effect('declares no native ChatGPT file parameter on the attachment tool', () => {
+  it.effect('declares no ChatGPT file parameter on the attachment tool', () => {
     return Effect.gen(function* () {
       const attachment = yield* contractOf('compose_attach_image');
 

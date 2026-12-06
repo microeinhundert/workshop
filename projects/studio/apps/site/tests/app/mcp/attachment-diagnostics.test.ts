@@ -43,7 +43,7 @@ const firstWarning = Effect.fn('firstWarning')(function* (fixture: Studio) {
 });
 
 /**
- * Attaches a scene through MCP from the given native file fields that Studio must refuse, and returns the fixture,
+ * Attaches a scene through MCP from the given uploaded file fields that Studio must refuse, and returns the fixture,
  * the response and its machine-readable failure.
  */
 const attachThroughMcp = Effect.fn('attachThroughMcp')(function* (file?: WireArguments) {
@@ -109,7 +109,7 @@ const rejectedUrl = Effect.fn('rejectedUrl')(function* (downloadUrl: string) {
 
 describe('Attachment diagnostics', () => {
   describe('upload failures', () => {
-    it.effect('reports a missing native file input with an actionable code', () => {
+    it.effect('reports a missing uploaded file with an actionable code', () => {
       return Effect.gen(function* () {
         const { failure } = yield* attachThroughMcp();
 

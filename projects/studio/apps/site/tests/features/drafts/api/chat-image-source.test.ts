@@ -27,7 +27,7 @@ const pngFile = () => {
 };
 
 /**
- * Downloads the default native file through the given `fetch` stub, or another binding of it when given.
+ * Downloads the default uploaded file through the given `fetch` stub, or another binding of it when given.
  */
 const downloadWith = Effect.fnUntraced(function* (fetch: FetchStub, file: AttachmentFileInput = imageFile()) {
   const source = yield* chatImageSourceOver(fetch.run);
@@ -38,7 +38,7 @@ const downloadWith = Effect.fnUntraced(function* (fetch: FetchStub, file: Attach
 });
 
 /**
- * Downloads the default native file from a different URL through the given `fetch` stub.
+ * Downloads the default uploaded file from a different URL through the given `fetch` stub.
  */
 const downloadFrom = (fetch: FetchStub, url: string) => {
   return downloadWith(fetch, {
@@ -104,13 +104,13 @@ describe('Chat image source', () => {
         missing: 'downloadUrl',
       },
     ),
-  )('requires the native file’s $missing', ({ missing }) => {
+  )('requires the uploaded file’s $missing', ({ missing }) => {
     return Effect.gen(function* () {
       const file = Record.remove(imageFile(), missing);
 
       const failure = yield* Effect.flip(downloadWith(respondWith(pngFile), file));
 
-      assert.match(failure.message, /file input/u);
+      assert.match(failure.message, /did not send a usable uploaded file/u);
     });
   });
 
@@ -277,7 +277,7 @@ describe('Chat image source', () => {
     });
   });
 
-  it.effect('identifies an invalid native file binding as an attachment failure', () => {
+  it.effect('identifies an invalid uploaded file binding as an attachment failure', () => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(downloadWith(respondWith(pngFile), {}));
 

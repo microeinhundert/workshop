@@ -233,6 +233,9 @@
   box-shadow: var(--light-shadow);
   color: var(--color-on-light);
   cursor: pointer;
+  transition:
+    filter var(--spring-snappy),
+    opacity var(--spring-snappy);
 }
 
 .uploadButton:hover {

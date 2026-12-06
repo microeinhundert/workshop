@@ -67,12 +67,40 @@ const DEFAULT_ANSWERS: BridgeAnswers = {
 };
 
 /**
- * Appends a request to the log, as an effect that runs when the widget makes it.
+ * Appends a request to the log when the widget makes it, then answers it as the answer says.
  */
-const recordedIn = (requests: MutableRef.MutableRef<readonly BridgeRequest[]>, request: BridgeRequest) => {
-  return Effect.sync(() => {
+const answered = <Answer, Failure>(requests: MutableRef.MutableRef<readonly BridgeRequest[]>, request: BridgeRequest, answer: Effect.Effect<Answer, Failure>) => {
+  const record = Effect.sync(() => {
     MutableRef.update(requests, Array.append(request));
   });
+
+  return Effect.andThen(record, answer);
+};
+
+/**
+ * The operations of the bridge that need no answer: opening a link and adding a message to the conversation.
+ */
+const unanswered = (requests: MutableRef.MutableRef<readonly BridgeRequest[]>) => {
+  return {
+    openLink: (url: string) => {
+      return answered(
+        requests,
+        BridgeRequest.OpenLink({
+          url,
+        }),
+        Effect.void,
+      );
+    },
+    sendMessage: (text: string) => {
+      return answered(
+        requests,
+        BridgeRequest.SendMessage({
+          text,
+        }),
+        Effect.void,
+      );
+    },
+  };
 };
 
 /**
@@ -80,42 +108,23 @@ const recordedIn = (requests: MutableRef.MutableRef<readonly BridgeRequest[]>, r
  */
 const bridgeOver = (requests: MutableRef.MutableRef<readonly BridgeRequest[]>, answers: BridgeAnswers): McpAppsBridgePort => {
   return {
+    ...unanswered(requests),
     callTool: (call) => {
-      return Effect.andThen(
-        recordedIn(
-          requests,
-          BridgeRequest.CallTool({
-            call,
-          }),
-        ),
+      return answered(
+        requests,
+        BridgeRequest.CallTool({
+          call,
+        }),
         answers.callTool(call),
-      );
-    },
-    openLink: (url) => {
-      return recordedIn(
-        requests,
-        BridgeRequest.OpenLink({
-          url,
-        }),
-      );
-    },
-    sendMessage: (text) => {
-      return recordedIn(
-        requests,
-        BridgeRequest.SendMessage({
-          text,
-        }),
       );
     },
     toolResults: Stream.empty,
     uploadFile: (file) => {
-      return Effect.andThen(
-        recordedIn(
-          requests,
-          BridgeRequest.UploadFile({
-            file,
-          }),
-        ),
+      return answered(
+        requests,
+        BridgeRequest.UploadFile({
+          file,
+        }),
         answers.uploadFile(file),
       );
     },
