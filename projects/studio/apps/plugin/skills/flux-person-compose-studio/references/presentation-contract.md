@@ -22,8 +22,8 @@ Each state lists what to show, in order, and then its primary action followed by
   - Then: **Connect account** → exact `setupUrl`; **Show help**. Stop. Never ask for a key in chat. With no connection tool, explain how to enable the plugin rather than inventing a link.
 - **Missing required photo**
   - Show: Current role's [photo-card copy](rich-chat-ui.md#photo-cards).
-  - Then: The draft card's **Upload photo** control; **Photo upload help** (`upload_help`), optional **Show saved choices** (`review_saved`) when a saved draft exists. Stop.
-- **Required photo saved**
+  - Then: The draft card's upload button (**Upload your scene photo** / **Upload your person photo**); **Photo upload help** (`upload_help`), optional **Show saved choices** (`review_saved`) when a saved draft exists. Stop.
+- **Required photo saved** (a `FLUX ui: action=photo_saved` message from the draft card, [`photo_saved`](next-actions-and-results.md))
   - Show: Optional **Scene photo saved.** / **Person photo saved.** above the next actual screen; no standalone success card.
   - Then: Continue [attachment ordering](draft-rules.md#attachments), then [mode guard](generation-rules.md#mode-guard).
 - **Mode genuinely unanswered**

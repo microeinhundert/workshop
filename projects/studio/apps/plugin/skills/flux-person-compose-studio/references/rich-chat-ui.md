@@ -24,7 +24,7 @@ A failed replacement/hold/stop retains justified verified fill; paused/error cop
 
 ## Chat cards
 
-Some hosts draw the Studio's own cards beside a tool result. The eight draft tools (compose_create, compose_draft_state, compose_read, compose_attach_image_url, compose_attach_snapshot, compose_update, compose_remove_reference, compose_request_reference) link the draft card: scene and person thumbnails, prompt and options, attachment status, the **Upload photo** control for the photo the draft asks for next and, for a snapshot scene, the credit and the share-alike note. The four result tools (compose_result, compose_poll, compose_group_status, compose_poll_group) link the result card: the images, their size, model and date, and the Download and Details buttons. Apart from the photo upload, a card only shows; every change still goes through the chat.
+Some hosts draw the Studio's own cards beside a tool result. The eight draft tools (compose_create, compose_draft_state, compose_read, compose_attach_image_url, compose_attach_snapshot, compose_update, compose_remove_reference, compose_request_reference) link the draft card: scene and person thumbnails, prompt and options, attachment status, the draft card's upload button for the photo the draft asks for next and, for a snapshot scene, the credit and the share-alike note. The four result tools (compose_result, compose_poll, compose_group_status, compose_poll_group) link the result card: the images, their size, model and date, and the Download and Details buttons. Apart from the photo upload, a card only shows; every change still goes through the chat.
 
 - When the host shows the card, do not repeat in text what it shows: no thumbnail captions, prompt or option lists, status lines, credit or share-alike note, image list, size, model, date or Download/Details links. Say only what the card does not: the next question, an error, the paid-action disclosure, what changed and why.
 - When the host shows no card (no widget support, or the tool result carries none), describe the draft or the result in text as the [presentation contract](presentation-contract.md#rendering) says, with its links.
@@ -57,7 +57,7 @@ Canonical missing-photo body (substitute role-table values and actual helper men
     <text>**{label}**</text>
     <text>Needed · {purpose}</text>
   </box>
-  <text>Use the **Upload photo** control on the draft card above to choose your {role} photo.</text>
+  <text>Use the upload button on the draft card above (**Upload your {role} photo**) to choose your {role} photo.</text>
   <text>At least 256 × 256 pixels · up to 16 MP · up to 9 MiB per photo.</text>
   <button block onClick={() => GenUI.issueNewTurn("FLUX ui: action=upload_help; menu="+menuId)}>Photo upload help</button>
 </box>
