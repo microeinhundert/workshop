@@ -1,9 +1,10 @@
 import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
+import { functionConstantFix, type Reported } from '../../shared/lib/function-constant-fix.ts';
 import type { FunctionLike } from '../../shared/lib/local-definitions.ts';
 import type { LiteralNode } from '../../shared/lib/node-types.ts';
-import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
 import { constInitializer, isReassigned } from '../../shared/lib/variable-bindings.ts';
@@ -242,6 +243,18 @@ const helperForIdentifier = (references: References, arrow: FunctionLike, identi
 };
 
 /**
+ * The helper that replaces an arrow function returning this member: one an `effect` namespace import holds
+ * (`Result.failVoid`, `Effect.void`), which never changes; none for a computed member or one of another object.
+ */
+const helperForMember = (references: References, member: ESTree.MemberExpression): Option.Option<string> => {
+  if (member.computed || member.object.type !== 'Identifier') {
+    return Option.none();
+  }
+
+  return Option.as(referencePath(references, member), 'Function.constant(value)');
+};
+
+/**
  * The helper that replaces an arrow function returning this expression, or `none` when the value is none a constant
  * can stand in for: a call, an object or array with content, or a binding that can still change.
  */
@@ -263,6 +276,9 @@ const helperFor = (references: References, arrow: FunctionLike, expression: ESTr
     Match.discriminator('type')('Identifier', (identifier) => {
       return helperForIdentifier(references, arrow, identifier);
     }),
+    Match.discriminator('type')('MemberExpression', (member) => {
+      return helperForMember(references, member);
+    }),
     Match.orElse(() => {
       return Option.none();
     }),
@@ -270,8 +286,34 @@ const helperFor = (references: References, arrow: FunctionLike, expression: ESTr
 };
 
 /**
+ * What the rule reports about a function: the helper that replaces it and the value it returns; none for a function
+ * that does more than return a constant.
+ */
+const reportedOf = (references: References, node: FunctionLike): Option.Option<Reported> => {
+  return Option.flatMap(returnedBy(node), (returned) => {
+    const helper = Option.match(returned, {
+      onNone: () => {
+        return Option.some('Function.constVoid');
+      },
+      onSome: (expression) => {
+        return helperFor(references, node, expression);
+      },
+    });
+
+    return Option.map(helper, (found) => {
+      return {
+        helper: found,
+        returned,
+      };
+    });
+  });
+};
+
+/**
  * Requires `Function.constant` or one of the `Function.const*` helpers for a parameterless arrow function or function
- * expression that only returns a literal, `undefined`, an empty array or object, or a binding that does not change.
+ * expression that only returns a literal, `undefined`, an empty array or object, a binding that does not change, or a
+ * member of an `effect` namespace import. The fix writes the helper and adds `Function` to the module's import of
+ * `effect` (or a declaration of its own), except where `functionConstantFix` says why it may not.
  */
 export const preferFunctionConstant = defineRule({
   create: (context) => {
@@ -279,29 +321,17 @@ export const preferFunctionConstant = defineRule({
 
     return {
       'ArrowFunctionExpression, FunctionExpression': (node: FunctionLike) => {
-        const returned = returnedBy(node);
+        const reported = reportedOf(references, node);
 
-        if (Option.isNone(returned)) {
-          return;
-        }
-
-        const helper = Option.match(returned.value, {
-          onNone: () => {
-            return Option.some('Function.constVoid');
-          },
-          onSome: (expression) => {
-            return helperFor(references, node, expression);
-          },
-        });
-
-        if (Option.isNone(helper)) {
+        if (Option.isNone(reported)) {
           return;
         }
 
         context.report({
           data: {
-            helper: helper.value,
+            helper: reported.value.helper,
           },
+          fix: functionConstantFix(context, node, reported.value),
           messageId: 'useConstant',
           node,
         });
@@ -312,6 +342,7 @@ export const preferFunctionConstant = defineRule({
     docs: {
       description: 'Require `Function.constant` or a `Function.const*` helper for a parameterless function that only returns a constant.',
     },
+    fixable: 'code',
     messages: {
       useConstant: 'This function only returns a constant. Use `{{helper}}` from `effect`.',
     },

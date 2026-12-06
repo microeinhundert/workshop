@@ -88,9 +88,7 @@ describe('Image preview renderer inspection', () => {
       const { permit, renderer } = yield* rendererWithPermit;
 
       const stalled = {
-        read: () => {
-          return Effect.never;
-        },
+        read: Function.constant(Effect.never),
         size: 1,
       };
 

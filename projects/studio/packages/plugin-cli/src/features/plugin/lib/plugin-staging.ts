@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Option, Path, pipe, type PlatformError, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Path, pipe, type PlatformError, String } from 'effect';
 
 import { directoryFiles } from '#src/shared/api/directory-files.ts';
 import { failedWith, validationFailed } from '#src/shared/model/validation-failures.ts';
@@ -36,12 +36,7 @@ const isMetadata = (relative: string, separator: string): boolean => {
 const refuseLinkedTarget = Effect.fnUntraced(function* (target: string) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  const link = yield* fileSystem.lstat(target).pipe(
-    Effect.asSome,
-    Effect.catchReason('PlatformError', 'NotFound', () => {
-      return Effect.succeedNone;
-    }),
-  );
+  const link = yield* fileSystem.lstat(target).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
 
   const isLink = Option.exists(link, (information) => {
     return information.type === 'SymbolicLink';

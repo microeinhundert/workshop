@@ -1,4 +1,4 @@
-import { Effect, type Option, type PlatformError } from 'effect';
+import { Effect, Function, type Option, type PlatformError } from 'effect';
 
 /**
  * The result of a file system call, none when its path is missing, cannot be read, or is not the kind of entry the call
@@ -10,15 +10,9 @@ export const absentWhenUnreadable = <Value, Context>(read: Effect.Effect<Value, 
   return read.pipe(
     Effect.asSome,
     Effect.catchReasons('PlatformError', {
-      BadResource: () => {
-        return Effect.succeedNone;
-      },
-      NotFound: () => {
-        return Effect.succeedNone;
-      },
-      PermissionDenied: () => {
-        return Effect.succeedNone;
-      },
+      BadResource: Function.constant(Effect.succeedNone),
+      NotFound: Function.constant(Effect.succeedNone),
+      PermissionDenied: Function.constant(Effect.succeedNone),
     }),
     Effect.orDie,
   );

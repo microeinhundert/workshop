@@ -1,7 +1,7 @@
 import { Array, Function, HashSet, Match, Option, Predicate } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
-import { isClosingBrace, isNotSemicolon, isSingleLine } from './blank-lines.ts';
+import { isClosingBrace, isNotSemicolon, staysOnOneLine } from './blank-lines.ts';
 
 /**
  * Test whether a statement, unwrapped from its labels, belongs to a kind the spacing policy distinguishes.
@@ -30,11 +30,11 @@ const keywordStatement = (keyword: string, ...types: readonly string[]): Stateme
 };
 
 /**
- * Statements of the given kind that span more than one line.
+ * Statements of the given kind that span more than one line, as written or once formatted.
  */
 const multiline = (kind: StatementKind): StatementKind => {
   return (statement, sourceCode) => {
-    return kind(statement, sourceCode) && !isSingleLine(statement);
+    return kind(statement, sourceCode) && !staysOnOneLine(statement, sourceCode);
   };
 };
 

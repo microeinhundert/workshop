@@ -1,4 +1,4 @@
-import { Array, Boolean, Effect, FileSystem, Option, Path, pipe, Record, Result, Schema, String } from 'effect';
+import { Array, Boolean, Effect, FileSystem, Function, Option, Path, pipe, Record, Result, Schema, String } from 'effect';
 
 /**
  * The lockfile of npm, which names every package an install puts below `node_modules/`.
@@ -64,12 +64,7 @@ const lockfileText = Effect.fnUntraced(function* (root: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  return yield* fileSystem.readFileString(path.join(root, LOCKFILE)).pipe(
-    Effect.asSome,
-    Effect.catchReason('PlatformError', 'NotFound', () => {
-      return Effect.succeedNone;
-    }),
-  );
+  return yield* fileSystem.readFileString(path.join(root, LOCKFILE)).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
 });
 
 /**
@@ -134,9 +129,5 @@ export const missingPackages = Effect.fn('missingPackages')(function* (root: str
     return Option.none<MissingPackages>();
   }
 
-  return yield* lockedAndMissing(root).pipe(
-    Effect.catchTag('PlatformError', () => {
-      return Effect.succeedNone;
-    }),
-  );
+  return yield* lockedAndMissing(root).pipe(Effect.catchTag('PlatformError', Function.constant(Effect.succeedNone)));
 });

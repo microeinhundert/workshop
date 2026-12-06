@@ -1,5 +1,5 @@
 import { causeProblem } from '@microeinhundert/kit-foundation';
-import { Console, Duration, Effect, Match, Option } from 'effect';
+import { Console, Duration, Effect, Function, Match, Option } from 'effect';
 
 import { withDebugLog } from '#src/features/hook/lib/debug-log.ts';
 import { dispatchHook, dispatchUnreadHook } from '#src/features/hook/lib/hook-dispatch.ts';
@@ -82,9 +82,7 @@ const answer = Effect.fn('answer')(function* (event: HookEvent) {
 
   const printed = yield* encodeAnswer(event, verdict);
   yield* Option.match(printed, {
-    onNone: () => {
-      return Effect.void;
-    },
+    onNone: Function.constant(Effect.void),
     onSome: Console.log,
   });
 });

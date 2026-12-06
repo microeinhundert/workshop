@@ -1,7 +1,7 @@
 import { Function, Match } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
-import { isSingleLine } from './blank-lines.ts';
+import { staysOnOneLine } from './blank-lines.ts';
 import { hasLeadingComment } from './module-statements.ts';
 
 /**
@@ -26,10 +26,10 @@ const hasBody = (member: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a node spans more than one line or has a leading comment of its own.
+ * Whether a node spans more than one line, as written or once formatted, or has a leading comment of its own.
  */
 const isMultilineOrDocumented = (member: ESTree.Node, sourceCode: SourceCode): boolean => {
-  return !isSingleLine(member) || hasLeadingComment(member, sourceCode);
+  return !staysOnOneLine(member, sourceCode) || hasLeadingComment(member, sourceCode);
 };
 
 /**
@@ -48,25 +48,25 @@ export const isSpacedMember = (member: ESTree.Node, sourceCode: SourceCode): boo
 };
 
 /**
- * Whether a node has no code of its own and is written on one line.
+ * Whether a node has no code of its own and is written on one line, where the formatter keeps it.
  */
-const isSinglelineWithoutBody = (member: ESTree.Node): boolean => {
-  return !hasBody(member) && isSingleLine(member);
+const isSinglelineWithoutBody = (member: ESTree.Node, sourceCode: SourceCode): boolean => {
+  return !hasBody(member) && staysOnOneLine(member, sourceCode);
 };
 
 /**
  * Class members without code of their own written on one line: fields, accessors, index signatures and abstract
  * methods, which may stay together as a group.
  */
-export const isSinglelineField = (member: ESTree.Node): boolean => {
-  return isClassMember(member) && isSinglelineWithoutBody(member);
+export const isSinglelineField = (member: ESTree.Node, sourceCode: SourceCode): boolean => {
+  return isClassMember(member) && isSinglelineWithoutBody(member, sourceCode);
 };
 
 /**
  * Single-line class fields without a leading comment of their own; a documented field starts a new group.
  */
 export const isUndocumentedSinglelineField = (member: ESTree.Node, sourceCode: SourceCode): boolean => {
-  return isSinglelineField(member) && !hasLeadingComment(member, sourceCode);
+  return isSinglelineField(member, sourceCode) && !hasLeadingComment(member, sourceCode);
 };
 
 /**

@@ -146,9 +146,7 @@ const activeWarning = Effect.fnUntraced(function* (folder: string, target: strin
  */
 export const targetIgnoreWarning = (folder: string, target: string, mode: IgnoreMode) => {
   return Match.value(mode).pipe(
-    Match.when('none', () => {
-      return Effect.succeedNone;
-    }),
+    Match.when('none', Function.constant(Effect.succeedNone)),
     Match.whenOr('info-exclude', 'warn', (active) => {
       return activeWarning(folder, target, active);
     }),

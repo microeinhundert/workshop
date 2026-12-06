@@ -1,7 +1,7 @@
 import { Command, Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { BUSY, failedFor, IDLE, isBusy } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
-import { Effect, Number, Option, Predicate } from 'effect';
+import { Effect, Function, Number, Option, Predicate } from 'effect';
 
 import { invalidatesGenerations } from '#src/features/generations/client/generation-commands.ts';
 import { GroupStatus } from '#src/features/generations/client/group-queries.ts';
@@ -64,9 +64,7 @@ export class RefreshGroup extends Command.Service<RefreshGroup>()('@microeinhund
   /**
    * The command, which needs nothing: its invalidation does the work.
    */
-  static readonly layer = this.toLayer(() => {
-    return Effect.void;
-  });
+  static readonly layer = this.toLayer(Function.constant(Effect.void));
 }
 
 /**

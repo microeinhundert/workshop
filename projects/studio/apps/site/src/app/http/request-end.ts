@@ -10,9 +10,7 @@ import type { HttpServerResponse } from 'effect/http';
  * fiber may run it. Requests served without a host that waits (tests, `effect/http` alone) need not provide it.
  */
 export const RequestEnd = Context.Reference<Effect.Effect<void>>('@microeinhundert/studio-site/app/http/request-end/RequestEnd', {
-  defaultValue: () => {
-    return Effect.void;
-  },
+  defaultValue: Function.constant(Effect.void),
 });
 
 /**

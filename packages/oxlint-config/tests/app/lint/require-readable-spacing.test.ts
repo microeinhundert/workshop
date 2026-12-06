@@ -131,6 +131,36 @@ ruleTester.run('house/require-readable-spacing', requireReadableSpacing, {
       name: 'statements of a module block',
       output: 'declare module "a" {\nconst a: string;\n\ninterface B {}\n}',
     },
+    {
+      code: 'function f() {\nconst a = first(xs);\nconst b = xs.map((x) => { return x + 1; });\nconst c = a;\n}',
+      errors: [ERROR, ERROR],
+      name: 'a binding on one line whose function body the formatter breaks over three',
+      output: 'function f() {\nconst a = first(xs);\n\nconst b = xs.map((x) => { return x + 1; });\n\nconst c = a;\n}',
+    },
+    {
+      code: 'function f() {\nconst a = 1;\nconst b = () => { /* Nothing yet. */ };\n}',
+      errors: [ERROR],
+      name: 'a binding on one line whose block holds only a comment, which the formatter breaks',
+      output: 'function f() {\nconst a = 1;\n\nconst b = () => { /* Nothing yet. */ };\n}',
+    },
+    {
+      code: 'function f() {\nconst a = 1;\nconst b = class { static { go(); } };\n}',
+      errors: [ERROR],
+      name: 'a binding on one line whose class body the formatter breaks',
+      output: 'function f() {\nconst a = 1;\n\nconst b = class { static { go(); } };\n}',
+    },
+    {
+      code: 'function f(x) {\nconst a = 1;\nconst b = () => { switch (x) {} };\n}',
+      errors: [ERROR],
+      name: 'a binding on one line holding a switch, whose body the formatter always breaks',
+      output: 'function f(x) {\nconst a = 1;\n\nconst b = () => { switch (x) {} };\n}',
+    },
+    {
+      code: 'class A {\nreadonly a = 1;\nreadonly b = () => { go(); };\nreadonly c = 2;\n}',
+      errors: [ERROR, ERROR],
+      name: 'a field on one line whose function body the formatter breaks',
+      output: 'class A {\nreadonly a = 1;\n\nreadonly b = () => { go(); };\n\nreadonly c = 2;\n}',
+    },
   ],
   valid: [
     'class A {\nreadonly a = 1;\nreadonly b = 2;\n\n/** C docs. */\nreadonly c = 3;\nreadonly d = 4;\n}',
@@ -158,5 +188,8 @@ ruleTester.run('house/require-readable-spacing', requireReadableSpacing, {
     'const a = 1; // trailing\nconst b = 2;',
     '/** Heads a group. */\nconst a = 1;\nconst b = 2;',
     "import { a } from 'a';\n\nconst b = a;\nexport const c = b;",
+    // Bindings and fields whose braces the formatter keeps on one line: an empty block or class body, an object.
+    'function f() {\nconst a = 1;\nconst b = () => {};\nconst c = { d: a };\nconst e = class {};\n}',
+    'class A {\nreadonly a = 1;\nreadonly b = () => {};\nreadonly c = { d: 1 };\n}',
   ],
 });
