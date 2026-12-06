@@ -1,9 +1,8 @@
+import { causeProblem, type ConfigFailure, withFixLine } from '@microeinhundert/kit-foundation';
 import { Array, Duration, Effect, Fiber, type FileSystem, Match, Option, type Path } from 'effect';
 
 import type { RepairCommands } from '#src/features/config/lib/repair-commands.ts';
-import type { ConfigFailure } from '#src/features/config/model/config-failures.ts';
 import type { isConfigCheckCommand, isReadOnlyCommand } from '#src/features/config/model/read-only-command.ts';
-import { causeProblem } from '#src/features/hook/model/cause-problem.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
@@ -121,7 +120,7 @@ const editsConfig = (failure: ConfigFailure, resolvePath: ResolvePath) => {
  * What the agent reads about the broken configuration.
  */
 const notice = (failure: ConfigFailure) => {
-  return `${failure.message}\nFix: ${failure.fix}`;
+  return withFixLine(failure);
 };
 
 /**

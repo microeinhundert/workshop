@@ -1,0 +1,51 @@
+# @microeinhundert/kit-foundation
+
+The configuration and command-line machinery that every configurable kit in the repository shares. Each kit has a `<tool>.config.ts` or `.json` at the repository root, entries that name a constructor by `use`, an `extend` chain that may only tighten, the same four configuration failures with a `Fix:` line, the `--config` and `--root` flags, and a bin that checks its environment before it loads its bundle. This package holds the parts of that which are the same in every kit. A kit describes itself once as a `KitTool`, and the package uses it for names and wording. The decision and the line between this package and a kit are in the ADR that introduced it (#1372).
+
+The package is private and never a runtime dependency. A kit lists it as a devDependency and bundles it into its `dist/`, both its code and its declarations (`deps.alwaysBundle` and `dts.alwaysBundle` of `vp pack`). Its declaration program reaches the sources through `paths`, because the declaration emit leaves out a file it resolves through `node_modules`.
+
+## Using it
+
+```ts
+import { configFlag, configModule, configPathIn, type KitTool } from '@microeinhundert/kit-foundation';
+
+const TOOL: KitTool = {
+  checkCommand: 'demo-kit config check',
+  configName: 'demo.config',
+  configNoun: 'demo configuration',
+  constructorNoun: 'rule constructor',
+  entryNoun: 'rule',
+  missingConfigFix: (candidates) => `Create ${candidates.typescript} or ${candidates.json}.`,
+  name: 'demo-kit',
+  tightenings: 'add rules and narrow their allows',
+};
+
+const ConfigFlag = configFlag(TOOL); // --config
+const readConfig = configModule(TOOL, DemoConfigSchema); // a file's default export or JSON, decoded
+const configFile = configPathIn(TOOL, root, flag); // the flagged file, or <configName>.ts or .json in root
+```
+
+## What it holds
+
+| Module                                       | What                                                                                                                                       |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `features/config/model/kit-tool.ts`          | `KitTool`, the tool's names and wording, and `configFileNames`                                                                             |
+| `features/config/model/config-failures.ts`   | `ConfigNotFound`, `ConfigUnloadable`, `ConfigInvalid`, `ConfigLoosened`, each `{ files, fix, message }`                                    |
+| `features/config/model/config-file.ts`       | `ConfigFile` and the invalid, unloadable and loosened failures of one file, worded from the tool                                           |
+| `features/config/lib/config-discovery.ts`    | `configPathIn`: the `--config` file, or the one of the two names in a folder; both or neither fail                                         |
+| `features/config/api/config-module.ts`       | `configModule`: loads a TypeScript module's default export or a JSON file and decodes it, refusing unknown keys                            |
+| `features/config/lib/config-chain.ts`        | `loadChain`: follows `extend` relative to each file, refuses a loop, and leaves reading, rooting, extending and owning a file to the tool  |
+| `features/config/model/config-entries.ts`    | entries by id: `requireUniqueIds`, `mergeEntries`, `overriddenEntries`, `requireConstructor`                                               |
+| `features/config/model/entry-constructor.ts` | `entryConstructor`: a constructor's `name`, `options`, `defaultId` and `loosenings`, its options decoded with unknown keys refused         |
+| `app/cli/config-flags.ts`                    | `configFlag` and `rootFlag`                                                                                                                |
+| `shared/model/fix-line.ts`                   | `withFixLine`: `<message>\nFix: <fix>`                                                                                                     |
+| `shared/model/cause-problem.ts`              | `causeProblem`: a failure or defect in a problem's words                                                                                   |
+| `app/supported-environment.ts`               | `unsupportedEnvironment` (`./supported-environment`): the platform and Node check and its message; imports nothing, so an old Node runs it |
+| `app/compile-cache.ts`                       | `enableCompileCache` (`./compile-cache`): Node's compile cache in `.compile-cache` beside the bundle; imports nothing                      |
+| `app/effect-platform-node.ts`                | `./effect/platform-node`: the `@effect/platform-node` modules a kit re-exports, without the network ones                                   |
+
+The two modules that import nothing follow `PRE_EFFECT_MODULE_RULES` (`vite.config.ts`). A kit's bin runs them before it loads anything else.
+
+## Checks
+
+The tests (`npm test`) use a stand-in tool, `demo-kit` (`tests/helpers/demo-tool.ts`), and name no kit. The scripts are `fmt`, `lint`, `test`, `test:coverage` and `typecheck`. Coverage must stay at 90 %.

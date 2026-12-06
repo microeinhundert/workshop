@@ -102,6 +102,7 @@
     "@effect/vitest": "4.2.0",
     "@microeinhundert/effect-kit": "*",
     "@microeinhundert/harness-kit-shell-syntax": "*",
+    "@microeinhundert/kit-foundation": "*",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/test-kit": "*",
     "@microeinhundert/typescript-config": "*",

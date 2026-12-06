@@ -11,5 +11,5 @@
 
 - [`AGENTS.md`](AGENTS.md): the agent instructions for harness-kit.
 - [`GLOSSARY.md`](GLOSSARY.md): its terms.
-- [`docs/adr/`](docs/adr/): its decisions, 0008 to 0014, 0016 to 0018.
+- [`docs/adr/`](docs/adr/): its decisions, 0008 to 0014, 0016 to 0019.
 - [`docs/reference-harness/`](docs/reference-harness/): the reference harness the kit is measured against, with its inventory of cases.

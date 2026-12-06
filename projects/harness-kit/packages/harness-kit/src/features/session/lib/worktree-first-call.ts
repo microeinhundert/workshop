@@ -1,6 +1,6 @@
+import { causeProblem } from '@microeinhundert/kit-foundation';
 import { type Duration, Effect, FileSystem, Option, Path } from 'effect';
 
-import { causeProblem } from '#src/features/hook/model/cause-problem.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import type { PolicyId } from '#src/features/hook/model/policy.ts';

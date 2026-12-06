@@ -1,7 +1,8 @@
+import { type ConfigFile, invalidConfig } from '@microeinhundert/kit-foundation';
 import { Array, Context, Duration, Effect, Function, Match, Option, pipe, Predicate, Record, Result, Schema, type SchemaAST, String } from 'effect';
 
-import { type ConfigFile, invalidConfig } from '#src/features/config/model/config-file.ts';
 import { type AdapterEntry, BuiltInAdapterNameSchema, ExternalAdapterEntrySchema } from '#src/features/config/model/harness-config.ts';
+import { HARNESS_KIT_TOOL } from '#src/features/config/model/harness-kit-tool.ts';
 import { GitHubForgeOptionsSchema, GitHubIssuesOptionsSchema } from '#src/features/github/model/github-options.ts';
 import { JiraConfigSchema } from '#src/features/jira/model/jira-config.ts';
 
@@ -185,7 +186,7 @@ export const checkedAdapters = (file: ConfigFile, adapters: readonly ConfiguredA
   });
 
   if (Array.isReadonlyArrayNonEmpty(problems)) {
-    return Effect.fail(invalidConfig(file, Array.join(problems, '; ')));
+    return Effect.fail(invalidConfig(HARNESS_KIT_TOOL, file, Array.join(problems, '; ')));
   }
 
   return Effect.succeed(adapters);
@@ -257,7 +258,7 @@ export const extendAdapters = (file: ConfigFile, adapters: { readonly central: r
   });
 
   if (Array.isReadonlyArrayNonEmpty(changed)) {
-    return Effect.fail(invalidConfig(file, `it changes the adapters ${Array.join(changed, ', ')} of the configuration it extends; name a new adapter instead`));
+    return Effect.fail(invalidConfig(HARNESS_KIT_TOOL, file, `it changes the adapters ${Array.join(changed, ', ')} of the configuration it extends; name a new adapter instead`));
   }
 
   return Effect.succeed(

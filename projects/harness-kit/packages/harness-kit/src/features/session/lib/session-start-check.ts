@@ -1,7 +1,7 @@
 import type { ProcessSignalled } from '@microeinhundert/effect-kit';
+import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Duration, Effect, Function, Option, type PlatformError, Result, String } from 'effect';
 
-import { causeProblem } from '#src/features/hook/model/cause-problem.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { paragraphs } from '#src/features/hook/model/verdict.ts';

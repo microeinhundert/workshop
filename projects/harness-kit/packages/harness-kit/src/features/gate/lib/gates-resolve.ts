@@ -1,3 +1,4 @@
+import { withFixLine } from '@microeinhundert/kit-foundation';
 import { Array, Console, Effect, FileSystem, Option, Path, Schema } from 'effect';
 
 import { configPath } from '#src/features/config/lib/config-discovery.ts';
@@ -94,7 +95,7 @@ const unresolved = (failure: { readonly message: string }) => {
 const brokenConfig = (failure: { readonly fix: string; readonly message: string }) => {
   return CommandExited.make({
     exitCode: BROKEN_CONFIG,
-    message: `${failure.message}\nFix: ${failure.fix}`,
+    message: withFixLine(failure),
   });
 };
 

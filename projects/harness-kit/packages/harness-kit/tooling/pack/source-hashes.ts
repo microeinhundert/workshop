@@ -14,7 +14,7 @@ export const OWN_SOURCES: readonly string[] = ['src', 'tooling/compile-hints', '
 /**
  * The workspace packages the build bundles into the kit (`alwaysBundle` of `vite.config.ts`), by name.
  */
-const BUNDLED_WORKSPACES: readonly string[] = ['@microeinhundert/effect-kit', '@microeinhundert/harness-kit-shell-syntax'];
+const BUNDLED_WORKSPACES: readonly string[] = ['@microeinhundert/effect-kit', '@microeinhundert/harness-kit-shell-syntax', '@microeinhundert/kit-foundation'];
 
 /**
  * Every workspace of the repository, as its folder and its name.

@@ -1,3 +1,4 @@
+import { causeProblem, ConfigUnloadable } from '@microeinhundert/kit-foundation';
 import { Array, Context, Duration, Effect, FileSystem, Layer, Option, Path, pipe } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
@@ -9,11 +10,9 @@ import { allowFilePath, withOverride } from '#src/features/config/lib/policy-ove
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import type { ConfigAdapters } from '#src/features/config/model/config-adapters.ts';
 import { ConfigChain, type ConfigChainFiles } from '#src/features/config/model/config-chain.ts';
-import { ConfigUnloadable } from '#src/features/config/model/config-failures.ts';
 import type { ConstructorServices, PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import type { Forge } from '#src/features/forge/model/forge.ts';
 import type { ExplainedPolicies } from '#src/features/hook/lib/hook-explain.ts';
-import { causeProblem } from '#src/features/hook/model/cause-problem.ts';
 import { HookPolicies } from '#src/features/hook/model/hook-policies.ts';
 import { type Policy, providePolicy } from '#src/features/hook/model/policy.ts';
 import { PackageManagerChoice } from '#src/features/package-manager/model/package-manager-choice.ts';

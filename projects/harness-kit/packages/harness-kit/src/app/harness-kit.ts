@@ -13,8 +13,6 @@ export { configuredPolicies, PolicySource } from '#src/features/config/lib/polic
 
 export { type BuiltInAdapter, ConfigAdapters, type ConfiguredAdapter, DEFAULT_ADAPTER_TIMEOUT, type ExternalAdapter, FORGE_ADAPTER, TRACKER_ADAPTER } from '#src/features/config/model/config-adapters.ts';
 
-export { type ConfigFailure, ConfigInvalid, ConfigLoosened, ConfigNotFound, ConfigUnloadable } from '#src/features/config/model/config-failures.ts';
-
 export { type ConfigEntryInput, type ConfigInput, defineConfig, type PolicyEntryInput } from '#src/features/config/model/define-config.ts';
 
 export {
@@ -220,3 +218,5 @@ export {
   RefusalKindSchema,
   RefusalResponseSchema,
 } from '#src/shared/model/protocol-message.ts';
+
+export { type ConfigFailure, ConfigInvalid, ConfigLoosened, ConfigNotFound, ConfigUnloadable } from '@microeinhundert/kit-foundation';

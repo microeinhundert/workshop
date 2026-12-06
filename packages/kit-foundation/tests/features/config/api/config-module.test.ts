@@ -1,0 +1,155 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { assertTrue } from '@effect/vitest/utils';
+import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { Effect, Path, pipe, Schema, String } from 'effect';
+
+import { configModule } from '#src/features/config/api/config-module.ts';
+import { DEMO_TOOL } from '#tests/helpers/demo-tool.ts';
+
+/**
+ * The demo tool's configuration: a list of rule names.
+ */
+const DemoConfigSchema = Schema.Struct({
+  rules: Schema.Array(Schema.String),
+});
+
+/**
+ * Loads a file as the demo tool's configuration.
+ */
+const demoConfig = configModule(DEMO_TOOL, DemoConfigSchema);
+
+/**
+ * Loads the file of the given name in the given folder, as the only file of its chain.
+ */
+const loadIn = Effect.fn('loadIn')(function* (root: string, name: string) {
+  const path = yield* Path.Path;
+  const file = path.join(root, name);
+
+  return yield* demoConfig({
+    files: [file],
+    path: file,
+  });
+});
+
+layer(NodeServices.layer)('Config module', (it) => {
+  it.effect('decodes the JSON a .json file holds', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory({
+        'demo.config.json': {
+          rules: ['one'],
+        },
+      });
+
+      const config = yield* loadIn(root, 'demo.config.json');
+
+      assert.deepStrictEqual(config, {
+        rules: ['one'],
+      });
+    });
+  });
+
+  it.effect('decodes the default export of a TypeScript module', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory({
+        'demo.config.ts': "const rules: readonly string[] = ['two'];\nexport default { rules };\n",
+      });
+
+      const config = yield* loadIn(root, 'demo.config.ts');
+
+      assert.deepStrictEqual(config, {
+        rules: ['two'],
+      });
+    });
+  });
+
+  it.effect('reports a .json file that is not JSON as unloadable, naming the check to run', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryDirectory({
+        'demo.config.json': '{ not json',
+      });
+
+      const file = path.join(root, 'demo.config.json');
+
+      const failure = yield* loadIn(root, 'demo.config.json').pipe(Effect.flip);
+
+      assert.deepStrictEqual(
+        [failure._tag, failure.files, failure.fix],
+        ['ConfigUnloadable', [file], `Make ${file} load (a JSON file holds one JSON object; a TypeScript file default-exports \`defineConfig({ … })\` and imports only what resolves from its folder), then run \`demo-kit config check\` until it passes.`],
+      );
+      assertTrue(pipe(failure.message, String.startsWith(`The demo configuration ${file} could not be loaded: it is not JSON (`)));
+    });
+  });
+
+  it.effect('reports a module without a default export as unloadable', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryDirectory({
+        'demo.config.ts': 'export const rules = [];\n',
+      });
+
+      const failure = yield* loadIn(root, 'demo.config.ts').pipe(Effect.flip);
+
+      assert.strictEqual(failure.message, `The demo configuration ${path.join(root, 'demo.config.ts')} could not be loaded: it has no default export.`);
+    });
+  });
+
+  it.effect('reports a module that throws as unloadable, naming the error', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory({
+        'demo.config.ts': "throw new RangeError('no rules today');\n",
+      });
+
+      const failure = yield* loadIn(root, 'demo.config.ts').pipe(Effect.flip);
+
+      assert.include(failure.message, 'could not be loaded: RangeError: no rules today.');
+    });
+  });
+
+  it.effect('reports a file that is missing as unloadable', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory();
+
+      const failure = yield* loadIn(root, 'demo.config.json').pipe(Effect.flip);
+
+      assert.strictEqual(failure._tag, 'ConfigUnloadable');
+    });
+  });
+
+  it.effect('reports a value its decoder refuses as an invalid configuration of the tool', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryDirectory({
+        'demo.config.json': {
+          rules: [1],
+        },
+      });
+
+      const file = path.join(root, 'demo.config.json');
+
+      const failure = yield* loadIn(root, 'demo.config.json').pipe(Effect.flip);
+
+      assert.deepStrictEqual([failure._tag, failure.fix], ['ConfigInvalid', `Correct ${file}, then run \`demo-kit config check\` until it passes.`]);
+      assertTrue(pipe(failure.message, String.startsWith(`The demo configuration ${file} is invalid: it does not decode as a demo configuration (`)));
+    });
+  });
+
+  it.effect('refuses a key the configuration does not name', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory({
+        'demo.config.json': {
+          ruels: [],
+          rules: [],
+        },
+      });
+
+      const failure = yield* loadIn(root, 'demo.config.json').pipe(Effect.flip);
+
+      assert.deepStrictEqual([failure._tag, pipe(failure.message, String.includes('ruels'))], ['ConfigInvalid', true]);
+    });
+  });
+});

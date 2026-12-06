@@ -1,8 +1,8 @@
+import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Console, Duration, Effect, Match, Option } from 'effect';
 
 import { withDebugLog } from '#src/features/hook/lib/debug-log.ts';
 import { dispatchHook, dispatchUnreadHook } from '#src/features/hook/lib/hook-dispatch.ts';
-import { causeProblem } from '#src/features/hook/model/cause-problem.ts';
 import { encodeAnswer } from '#src/features/hook/model/claude-code/hook-answer-codec.ts';
 import { decodeHookEnvelope, decodeHookInput, type HookEvent } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { HookPolicies } from '#src/features/hook/model/hook-policies.ts';
