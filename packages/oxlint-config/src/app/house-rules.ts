@@ -57,6 +57,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'house/no-interpolated-json': 'error',
   'house/no-invisible-spaces': 'error',
   'house/no-known-value-widening': 'error',
+  'house/no-line-break-escape-in-unindent': 'error',
   'house/no-live-clock-in-effect-tests': 'error',
   'house/no-long-boolean-expression': 'error',
   'house/no-loops': 'error',
