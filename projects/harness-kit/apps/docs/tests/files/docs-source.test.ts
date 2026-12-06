@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { docsSource } from '@microeinhundert/docs/shared/lib/docs-source.ts';
-import { Array, Function, Match, Option, pipe, Result, String } from 'effect';
+import { Array, Function, Match, Option, pipe, String } from 'effect';
 import type { Folder, Node } from 'fumadocs-core/page-tree';
 
 /**
@@ -16,12 +16,8 @@ const pageUrls = () => {
  * The sidebar's tabs: the root folders at the top of the page tree.
  */
 const tabs = () => {
-  return Array.filterMap(docsSource.pageTree.children, (node: Node) => {
-    if (node.type !== 'folder' || node.root !== true) {
-      return Result.failVoid;
-    }
-
-    return Result.succeed(node);
+  return Array.filter(docsSource.pageTree.children, (node: Node): node is Folder => {
+    return node.type === 'folder' && node.root === true;
   });
 };
 
