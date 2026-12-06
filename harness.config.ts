@@ -15,8 +15,8 @@ const VERIFIER_COMMANDS = 'The verifier only runs: npm run check|lint|typecheck|
 const HARNESS_KIT_PUBLIC_SURFACE = [
   'src/app/harness-kit.ts',
   'src/app/testing.ts',
-  'src/app/github-adapter.ts',
-  'src/app/jira-adapter.ts',
+  'src/app/github.ts',
+  'src/app/jira.ts',
   'src/app/cli/*-command.ts',
   'src/app/cli/*-flag.ts',
   'src/features/config/model/built-in-constructors.ts',
