@@ -4,11 +4,12 @@ import { Array } from 'effect';
 import { expectedNames, locationViolations } from '#src/features/structure/lib/workspace-locations.ts';
 
 /**
- * A workspace in a folder with a name and no dependency.
+ * A workspace in a folder with a name, no dependency and no export.
  */
 const workspace = (folder: string, name: string) => {
   return {
     dependencies: [],
+    exports: [],
     folder,
     name,
   };

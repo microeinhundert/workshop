@@ -7,16 +7,19 @@ describe('workspace dependencies', () => {
     const violations = dependencyViolations([
       {
         dependencies: ['@microeinhundert/atlas-ui', 'effect'],
+        exports: [],
         folder: 'packages/kit',
         name: '@microeinhundert/kit',
       },
       {
         dependencies: ['@microeinhundert/kit'],
+        exports: [],
         folder: 'projects/atlas/packages/ui',
         name: '@microeinhundert/atlas-ui',
       },
       {
         dependencies: ['@microeinhundert/atlas-ui'],
+        exports: [],
         folder: 'projects/beacon/apps/site',
         name: '@microeinhundert/beacon-site',
       },
