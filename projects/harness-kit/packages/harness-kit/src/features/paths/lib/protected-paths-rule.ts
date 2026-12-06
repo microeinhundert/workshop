@@ -276,7 +276,7 @@ const interpreterRefusal = (options: ProtectedPathsOptions, { program, text, whe
   return DecisionSchema.cases.Deny.make({
     ...ownFixWhen(Predicate.isNotUndefined(options.hint)),
     fix: refusalFix(options),
-    reason: `${program} would run ${where}; ${text} ${mentionText(named)}; this configuration protects (${Array.join(options.paths, ', ')}) from shell writes, and harness-kit cannot read what that code writes.`,
+    reason: `${program} would run ${where}; ${text} ${mentionText(named)}; this configuration protects (${Array.join(options.paths, ', ')}) from shell writes. harness-kit cannot read what that code writes, so it is refused for what it names, even in a string or a comment, whether or not the code writes there.`,
   });
 };
 

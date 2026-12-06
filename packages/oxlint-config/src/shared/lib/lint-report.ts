@@ -31,24 +31,25 @@ const positionOf = (labels: Diagnostic['labels']): string => {
 };
 
 /**
- * A diagnostic as one line: `<package>/<file>:<line>:<column> <message>`. The file reads with `/` on every platform,
- * since a report written on Windows separates with `\`.
+ * A diagnostic as one line: `<folder>/<file>:<line>:<column> <message>`, where `folder` is the package's folder from
+ * the repository root, so the path opens in an editor, `git` or a lint run as it stands. The path reads with `/` on
+ * every platform, since a report written on Windows separates with `\`.
  */
-const lineOf = (name: string, diagnostic: Diagnostic): string => {
-  return `${name}/${pipe(diagnostic.filename, String.replaceAll('\\', '/'))}:${positionOf(diagnostic.labels)} ${diagnostic.message}`;
+const lineOf = (folder: string, diagnostic: Diagnostic): string => {
+  return `${pipe(`${folder}/${diagnostic.filename}`, String.replaceAll('\\', '/'))}:${positionOf(diagnostic.labels)} ${diagnostic.message}`;
 };
 
 /**
  * The lines of the diagnostics that a rule reported, one each, where `code` is the rule as the report reads it
  * (`house(no-throw)`).
  */
-export const hitsOf = (name: string, diagnostics: readonly Diagnostic[], code: string): readonly string[] => {
+export const hitsOf = (folder: string, diagnostics: readonly Diagnostic[], code: string): readonly string[] => {
   return Array.filterMap(diagnostics, (diagnostic) => {
     if (diagnostic.code !== code) {
       return Result.failVoid;
     }
 
-    return Result.succeed(lineOf(name, diagnostic));
+    return Result.succeed(lineOf(folder, diagnostic));
   });
 };
 
@@ -66,9 +67,9 @@ export const withoutRule = (diagnostics: readonly Diagnostic[]): readonly Diagno
 /**
  * The lines of the diagnostics with no rule, usually parse errors, which `withoutRule` selects.
  */
-export const parseErrorsOf = (name: string, unruled: readonly Diagnostic[]): readonly string[] => {
+export const parseErrorsOf = (folder: string, unruled: readonly Diagnostic[]): readonly string[] => {
   return Array.map(unruled, (diagnostic) => {
-    return lineOf(name, diagnostic);
+    return lineOf(folder, diagnostic);
   });
 };
 
@@ -80,12 +81,21 @@ export const lintRunMessage = (name: string, detail: string): string => {
 };
 
 /**
+ * The package a lint report comes from: its package name, which a failure names, and its folder from the repository
+ * root, which each report line starts with.
+ */
+export interface ReportedPackage {
+  readonly folder: string;
+  readonly name: string;
+}
+
+/**
  * The lines each rule reported in the report a lint run printed, by the rule's code (`house(no-throw)`). A report that does not decode fails the run with the
  * decoding error as its cause, and so does one with a diagnostic without a rule (usually a parse error), which leaves
  * its file's reports of the rule missing; the failure's message names the file and the message of each, and its
  * `diagnostics` are the diagnostics themselves.
  */
-export const readHits = Effect.fn('readHits')(function* (name: string, output: string, codes: readonly string[]) {
+export const readHits = Effect.fn('readHits')(function* ({ folder, name }: ReportedPackage, output: string, codes: readonly string[]) {
   const report = yield* Effect.mapError(decodeReport(output), (cause) => {
     return LintRunFailed.make({
       cause,
@@ -98,13 +108,13 @@ export const readHits = Effect.fn('readHits')(function* (name: string, output: s
   if (Array.isReadonlyArrayNonEmpty(unruled)) {
     return yield* LintRunFailed.make({
       diagnostics: unruled,
-      message: lintRunMessage(name, `Oxlint reported a diagnostic without a rule (usually a parse error), so the reports of the rule are incomplete:\n${Array.join(parseErrorsOf(name, unruled), '\n')}`),
+      message: lintRunMessage(name, `Oxlint reported a diagnostic without a rule (usually a parse error), so the reports of the rule are incomplete:\n${Array.join(parseErrorsOf(folder, unruled), '\n')}`),
     });
   }
 
   return Record.fromEntries(
     Array.map(codes, (code) => {
-      return Tuple.make(code, hitsOf(name, report.diagnostics, code));
+      return Tuple.make(code, hitsOf(folder, report.diagnostics, code));
     }),
   );
 });
