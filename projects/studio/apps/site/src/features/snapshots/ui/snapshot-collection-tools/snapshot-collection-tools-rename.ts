@@ -11,10 +11,12 @@ import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import styles from '#src/features/snapshots/ui/snapshot-collection-tools/snapshot-collection-tools.module.css';
 
 /**
- * Options of {@link SnapshotCollectionToolsRename}: the name the collection has, which keys the form, and the name
- * typed, as its `props`.
+ * Options of {@link SnapshotCollectionToolsRename}.
  */
 export interface SnapshotCollectionToolsRenameOptions {
+  /**
+   * The name the collection has, which keys the form, and the name typed.
+   */
   readonly props: {
     readonly key: string;
     readonly name: string;

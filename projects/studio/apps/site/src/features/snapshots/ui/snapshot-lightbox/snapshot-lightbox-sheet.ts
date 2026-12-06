@@ -14,16 +14,22 @@ export interface SnapshotLightboxSheetProps extends SnapshotLightboxPanelProps {
 }
 
 /**
- * Options of {@link SnapshotLightboxSheet}: its `props`.
+ * Options of {@link SnapshotLightboxSheet}.
  */
 export interface SnapshotLightboxSheetOptions {
+  /**
+   * The props of {@link SnapshotLightboxSheet}.
+   */
   readonly props: SnapshotLightboxSheetProps;
 }
 
 /**
- * Options of {@link SnapshotLightboxSheetPanel}: what the panel shows, as its `props`.
+ * Options of {@link SnapshotLightboxSheetPanel}.
  */
 interface SnapshotLightboxSheetPanelOptions {
+  /**
+   * What the panel shows.
+   */
   readonly props: SnapshotLightboxPanelProps;
 }
 
@@ -47,10 +53,16 @@ const SnapshotLightboxSheetPanel = (h: Html.H<typeof SnapshotLightboxMessage.Typ
 };
 
 /**
- * Options of {@link SnapshotLightboxSheetContent}: the sheet's parts and what the panel shows, as its `props`.
+ * Options of {@link SnapshotLightboxSheetContent}.
  */
 interface SnapshotLightboxSheetContentOptions {
+  /**
+   * The sheet's parts.
+   */
   readonly parts: SheetParts;
+  /**
+   * What the panel shows.
+   */
   readonly props: SnapshotLightboxPanelProps;
 }
 

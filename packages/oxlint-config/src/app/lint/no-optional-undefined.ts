@@ -31,10 +31,16 @@ interface OptionalSlot {
 }
 
 /**
- * The source offsets a fix removes, from `start` up to `end`.
+ * The source offsets a fix removes.
  */
 interface Span {
+  /**
+   * The offset the removal ends at, excluded.
+   */
   readonly end: number;
+  /**
+   * The offset the removal starts at.
+   */
   readonly start: number;
 }
 

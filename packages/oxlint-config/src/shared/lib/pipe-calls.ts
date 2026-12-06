@@ -5,11 +5,17 @@ import { isMemberNamed } from './member-name.ts';
 import { isReferenceTo, type References } from './references.ts';
 
 /**
- * The value a `pipe` call starts from and the steps it passes that value through: `value` and `[f, g]` of both
- * `value.pipe(f, g)` and `pipe(value, f, g)`.
+ * The value a `pipe` call starts from and the steps it passes that value through, read alike from `value.pipe(f, g)` and
+ * `pipe(value, f, g)`.
  */
 export interface PipeCall {
+  /**
+   * The steps the value passes through, `[f, g]` of `pipe(value, f, g)`.
+   */
   readonly steps: readonly ESTree.Node[];
+  /**
+   * The value the call starts from, `value` of `pipe(value, f, g)`.
+   */
   readonly value: ESTree.Expression;
 }
 

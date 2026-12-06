@@ -12,10 +12,16 @@ export interface PageFailureCauseProps {
 }
 
 /**
- * Options of {@link PageFailureCause}: the message that asks the page to load again, and its `props`.
+ * Options of {@link PageFailureCause}.
  */
 export interface PageFailureCauseOptions<Msg> {
+  /**
+   * The message that asks the page to load again.
+   */
   readonly onRetry: Msg;
+  /**
+   * The props of {@link PageFailureCause}.
+   */
   readonly props: PageFailureCauseProps;
 }
 

@@ -7,23 +7,42 @@ import { textOr } from '#src/shared/lib/present-text.ts';
 import styles from '#src/shared/ui/prompt-card/prompt-card.module.css';
 
 /**
- * Props of {@link PromptCardSection}: the label above the prompt, the note on where the prompt comes from, the prompt
- * text, if one was saved, the id of the label, which names the section (`labelledBy`), and whether the note and the text are
- * stand-ins while the prompt loads.
+ * Props of {@link PromptCardSection}: the label, the note and the text of one section.
  */
 export interface PromptCardSectionProps {
+  /**
+   * Whether the note and the text are stand-ins while the prompt loads.
+   */
   readonly isPlaceholder: boolean;
+  /**
+   * The label above the prompt.
+   */
   readonly label: string;
+  /**
+   * The id of the label, which names the section.
+   */
   readonly labelledBy: string;
+  /**
+   * The note on where the prompt comes from.
+   */
   readonly note: string;
+  /**
+   * The prompt text, if one was saved.
+   */
   readonly text: null | string | undefined;
 }
 
 /**
- * Options of {@link PromptCardSection}: its `content` and its `props`.
+ * Options of {@link PromptCardSection}.
  */
 export interface PromptCardSectionOptions<Msg, Content extends View.Children<Msg> = readonly []> {
+  /**
+   * The content of the section.
+   */
   readonly content?: Content;
+  /**
+   * The props of {@link PromptCardSection}.
+   */
   readonly props: PromptCardSectionProps;
 }
 

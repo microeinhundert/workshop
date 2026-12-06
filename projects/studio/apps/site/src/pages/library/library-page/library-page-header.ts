@@ -15,9 +15,12 @@ export interface LibraryPageHeaderProps {
 }
 
 /**
- * Options of {@link LibraryPageHeader}: its `props`.
+ * Options of {@link LibraryPageHeader}.
  */
 export interface LibraryPageHeaderOptions {
+  /**
+   * The props of {@link LibraryPageHeader}.
+   */
   readonly props: LibraryPageHeaderProps;
 }
 

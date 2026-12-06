@@ -25,9 +25,12 @@ export interface SnapshotLightboxDownloadProps {
 }
 
 /**
- * Options of {@link SnapshotLightboxDownload}: its `props`.
+ * Options of {@link SnapshotLightboxDownload}.
  */
 export interface SnapshotLightboxDownloadOptions {
+  /**
+   * The props of {@link SnapshotLightboxDownload}.
+   */
   readonly props: SnapshotLightboxDownloadProps;
 }
 
@@ -42,16 +45,22 @@ interface SnapshotLightboxDownloadChoiceProps extends SnapshotLightboxDownloadPr
 }
 
 /**
- * Options of the parts that draw one file the person may choose: its `props`.
+ * Options of the parts that draw one file the person may choose.
  */
 interface SnapshotLightboxDownloadChoiceOptions {
+  /**
+   * The props of the file.
+   */
   readonly props: SnapshotLightboxDownloadChoiceProps;
 }
 
 /**
- * Options of {@link SnapshotLightboxNote}: the words of the note, as its `props`.
+ * Options of {@link SnapshotLightboxNote}.
  */
 interface SnapshotLightboxNoteOptions {
+  /**
+   * The words of the note.
+   */
   readonly props: {
     readonly text: string;
   };
@@ -145,9 +154,12 @@ const previewChoice = (options: SnapshotLightboxDownloadOptions): SnapshotLightb
 };
 
 /**
- * Options of {@link SnapshotLightboxDownloadRefusal}: why the file is not offered, as its `props`.
+ * Options of {@link SnapshotLightboxDownloadRefusal}.
  */
 interface SnapshotLightboxDownloadRefusalOptions {
+  /**
+   * Why the file is not offered.
+   */
   readonly props: SnapshotDownloadRefusal;
 }
 

@@ -54,16 +54,22 @@ export const resultPageContentProps = (info: AsyncResult.AsyncResult<typeof Resu
 };
 
 /**
- * Options of {@link ResultPageContent}: its `props`.
+ * Options of {@link ResultPageContent}.
  */
 export interface ResultPageContentOptions {
+  /**
+   * The props of {@link ResultPageContent}.
+   */
   readonly props: ResultPageContentProps;
 }
 
 /**
- * Options of {@link ResultPageContentFailed}: its `props`.
+ * Options of {@link ResultPageContentFailed}.
  */
 interface ResultPageContentFailedOptions {
+  /**
+   * The props of {@link ResultPageContentFailed}.
+   */
   readonly props: PageFailureProps;
 }
 

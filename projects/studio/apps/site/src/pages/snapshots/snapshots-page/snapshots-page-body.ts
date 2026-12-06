@@ -17,9 +17,12 @@ import type { SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 
 /**
- * Options of {@link SnapshotsPageBody}: the filters the search runs with, the page's query results and its route, as its `props`.
+ * Options of {@link SnapshotsPageBody}.
  */
 export interface SnapshotsPageBodyOptions {
+  /**
+   * The filters the search runs with, the page's query results and its route.
+   */
   readonly props: {
     readonly lastCreatedId: Option.Option<SnapshotCollectionId>;
     readonly query: SnapshotQuery;

@@ -23,15 +23,28 @@ const ROW_HEIGHT = 240;
 const ESTIMATED_WIDTH = 1200;
 
 /**
- * Options of {@link SnapshotGrid}: the messages a press on a snapshot (`onOpen`) and its favorite and reject keys
- * (`onFavorite`, `onReject`) send, the message that asks for more (`onRequestMore`), and the snapshots in their order
- * with the ids of those that are favorites, as its `props`.
+ * Options of {@link SnapshotGrid}.
  */
 export interface SnapshotGridOptions<Msg> {
+  /**
+   * The message the favorite key sends.
+   */
   readonly onFavorite: (id: SnapshotId) => Msg;
+  /**
+   * The message a press on a snapshot sends.
+   */
   readonly onOpen: (id: SnapshotId) => Msg;
+  /**
+   * The message the reject key sends.
+   */
   readonly onReject: (id: SnapshotId) => Msg;
+  /**
+   * The message that asks for more.
+   */
   readonly onRequestMore: Msg;
+  /**
+   * The snapshots in their order with the ids of those that are favorites.
+   */
   readonly props: {
     readonly favoriteIds: readonly SnapshotId[];
     readonly items: readonly Snapshot[];
@@ -39,10 +52,12 @@ export interface SnapshotGridOptions<Msg> {
 }
 
 /**
- * Options of {@link SnapshotGridTile}: the grid's messages, and the snapshot of the tile with whether it is a favorite, as
- * its `props`.
+ * Options of {@link SnapshotGridTile}: the grid's messages and the tile's props.
  */
 interface SnapshotGridTileOptions<Msg> extends Omit<SnapshotGridOptions<Msg>, 'props'> {
+  /**
+   * The snapshot of the tile with whether it is a favorite.
+   */
   readonly props: SnapshotTileProps;
 }
 

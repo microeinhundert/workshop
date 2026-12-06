@@ -6,9 +6,12 @@ import { sourceBadgeOf } from '#src/features/snapshots/model/snapshot-source-bad
 import { SNAPSHOT_SOURCE_ICONS } from '#src/features/snapshots/ui/snapshot-source-badge/snapshot-source-icons.ts';
 
 /**
- * Options of {@link SnapshotSourceBadge}: the snapshot whose source it names and the ground it sits on, as its `props`.
+ * Options of {@link SnapshotSourceBadge}.
  */
 export interface SnapshotSourceBadgeOptions {
+  /**
+   * The snapshot whose source it names and the ground it sits on.
+   */
   readonly props: {
     readonly snapshot: Originated;
     readonly tone: ChipTone;

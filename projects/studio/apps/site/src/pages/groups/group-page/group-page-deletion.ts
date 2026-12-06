@@ -27,9 +27,12 @@ interface GroupPageDeletionDialogProps extends GroupPageDeletionProps {
 }
 
 /**
- * Options of {@link GroupPageDeletionDialog}: its `props`.
+ * Options of {@link GroupPageDeletionDialog}.
  */
 interface GroupPageDeletionDialogOptions {
+  /**
+   * The props of {@link GroupPageDeletionDialog}.
+   */
   readonly props: GroupPageDeletionDialogProps;
 }
 
@@ -42,9 +45,12 @@ interface GroupPageDeletionPartProps {
 }
 
 /**
- * Options of {@link GroupPageDeletion}: its `props`.
+ * Options of {@link GroupPageDeletion}.
  */
 export interface GroupPageDeletionOptions {
+  /**
+   * The props of {@link GroupPageDeletion}.
+   */
   readonly props: GroupPageDeletionPartProps;
 }
 

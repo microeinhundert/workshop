@@ -18,10 +18,13 @@ import type { SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
 import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
 
 /**
- * Options of {@link SnapshotsPageHeading}: the filters the search runs with and whether they are the person's saved
- * defaults, the page's route and the collection a collection page lists, as its `props`.
+ * Options of {@link SnapshotsPageHeading}.
  */
 export interface SnapshotsPageHeadingOptions {
+  /**
+   * The filters the search runs with and whether they are the person's saved defaults, the page's route and the
+   * collection a collection page lists.
+   */
   readonly props: {
     readonly collection: SnapshotsPageResults['collectionMembers'];
     readonly isSavedAsDefaults: boolean;

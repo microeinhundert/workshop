@@ -25,24 +25,32 @@ export interface SnapshotLightboxStageProps {
 }
 
 /**
- * Options of {@link SnapshotLightboxStage}: its `props`.
+ * Options of {@link SnapshotLightboxStage}.
  */
 export interface SnapshotLightboxStageOptions {
+  /**
+   * The props of {@link SnapshotLightboxStage}.
+   */
   readonly props: SnapshotLightboxStageProps;
 }
 
 /**
- * Options of {@link SnapshotLightboxStagePicture}: the picture, as its `props`.
+ * Options of {@link SnapshotLightboxStagePicture}.
  */
 interface SnapshotLightboxStagePictureOptions {
+  /**
+   * The picture.
+   */
   readonly props: LightboxPicture;
 }
 
 /**
- * Options of {@link SnapshotLightboxStageShown}: the gallery's record of the snapshot, the picture it shows and its
- * position among the gallery's, as its `props`.
+ * Options of {@link SnapshotLightboxStageShown}.
  */
 interface SnapshotLightboxStageShownOptions {
+  /**
+   * The gallery's record of the snapshot, the picture it shows and its position among the gallery's.
+   */
   readonly props: {
     readonly card: Option.Option<Snapshot>;
     readonly picture: LightboxPicture;

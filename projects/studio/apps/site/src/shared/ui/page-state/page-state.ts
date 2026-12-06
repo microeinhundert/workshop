@@ -36,11 +36,20 @@ export interface PageStateProps {
 }
 
 /**
- * Options of {@link PageState}: its action and icon, and its `props`.
+ * Options of {@link PageState}.
  */
 export interface PageStateOptions<Msg, Icon extends View.Children<Msg>, Action extends View.Children<Msg> = readonly []> {
+  /**
+   * The action of the state.
+   */
   readonly action?: Action;
+  /**
+   * The icon of the state.
+   */
   readonly icon: Icon;
+  /**
+   * The props of {@link PageState}.
+   */
   readonly props: PageStateProps;
 }
 

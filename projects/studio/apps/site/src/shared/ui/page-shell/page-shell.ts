@@ -4,10 +4,16 @@ import type { Html } from '@effect/ui/html';
 import styles from '#src/shared/ui/page-shell/page-shell.module.css';
 
 /**
- * Options of {@link PageShell}: its `content` and its `heading`.
+ * Options of {@link PageShell}.
  */
 export interface PageShellOptions<Msg, Heading extends View.Children<Msg> = readonly [], Content extends View.Children<Msg> = readonly []> {
+  /**
+   * The content of the page.
+   */
   readonly content: Content;
+  /**
+   * The heading of the page.
+   */
   readonly heading?: Heading;
 }
 

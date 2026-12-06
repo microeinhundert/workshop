@@ -20,15 +20,26 @@ const Manifest = Schema.Struct({
 const decodeManifest = Schema.decodeUnknownOption(Schema.fromJsonString(Manifest));
 
 /**
- * The name of a package, the names of its `dependencies`, its subpath imports (`"#src/*": "./src/*"`), by pattern, and
- * whether it ships its `src/`.
+ * What the rules read of a package's manifest, ready to use.
  */
 export interface Manifest {
+  /**
+   * The names of the package's dependencies.
+   */
   readonly dependencies: readonly string[];
+  /**
+   * The package's subpath imports (`"#src/*": "./src/*"`), by pattern.
+   */
   readonly imports: {
     readonly [pattern: string]: string;
   };
+  /**
+   * The name of the package.
+   */
   readonly name: string;
+  /**
+   * Whether the package ships its `src/`.
+   */
   readonly shipsSource: boolean;
 }
 

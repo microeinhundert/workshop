@@ -49,22 +49,27 @@ export interface Classification {
  * of each is told by its first argument (`isEffect(args[0])`, `typeof arguments[0] !== "string"`), and the first argument
  * of its data-last form is a kind of value a `pipe` can build (a string, a number, a function, a `Scope`) or one whose
  * declared type is a type parameter the syntax cannot resolve. A call with a `pipe` first is then reported only when the
- * rest of it proves the data-first form:
- *
- * - `first`: the first argument of the data-last form is an options object or a record written out, never a `pipe`;
- * - `stringAt`: the argument at that index is a string, a template literal or an array of strings (the data-last form has
- *   a function or options there);
- * - `numberAt`: the argument at that index is a number (the data-last form has options there);
- * - `unary`: the helper is also a `pipe` step when called with its data alone.
- *
- * A helper listed with none of these is proven by its argument count only (`Effect.forkIn`, whose data-last form takes a
- * `Scope` a `pipe` can build, is data-first from 3 arguments).
+ * rest of it proves the data-first form. A helper listed with none of the proofs is proven by its argument count only
+ * (`Effect.forkIn`, whose data-last form takes a `Scope` a `pipe` can build, is data-first from 3 arguments).
  */
 interface Review {
+  /**
+   * The first argument of the data-last form is an options object or a record written out, never a `pipe`.
+   */
   readonly first?: true;
+  /**
+   * The argument at this index is a number (the data-last form has options there).
+   */
   readonly numberAt?: number;
   readonly reason: string;
+  /**
+   * The argument at this index is a string, a template literal or an array of strings (the data-last form has a
+   * function or options there).
+   */
   readonly stringAt?: number;
+  /**
+   * The helper is also a `pipe` step when called with its data alone.
+   */
   readonly unary?: true;
 }
 

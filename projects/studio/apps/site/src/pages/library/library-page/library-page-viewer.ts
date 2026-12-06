@@ -15,9 +15,12 @@ interface LibraryPageViewerProps {
 }
 
 /**
- * Options of {@link LibraryPageViewer}: its `props`.
+ * Options of {@link LibraryPageViewer}.
  */
 export interface LibraryPageViewerOptions {
+  /**
+   * The props of {@link LibraryPageViewer}.
+   */
   readonly props: LibraryPageViewerProps;
 }
 

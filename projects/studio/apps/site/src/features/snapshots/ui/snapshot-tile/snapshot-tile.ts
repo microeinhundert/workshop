@@ -23,20 +23,34 @@ export interface SnapshotTileProps {
 }
 
 /**
- * Options of {@link SnapshotTile}: what it shows, as its `props`, the message a press on it sends (`onOpen`), and the
- * messages the keys F (`onFavorite`) and R (`onReject`) send while the tile has focus.
+ * Options of {@link SnapshotTile}.
  */
 export interface SnapshotTileOptions<Msg> {
+  /**
+   * The message the F key sends while the tile has focus.
+   */
   readonly onFavorite: Msg;
+  /**
+   * The message a press on it sends.
+   */
   readonly onOpen: Msg;
+  /**
+   * The message the R key sends while the tile has focus.
+   */
   readonly onReject: Msg;
+  /**
+   * What it shows.
+   */
   readonly props: SnapshotTileProps;
 }
 
 /**
- * Options of {@link SnapshotTileSource}: the snapshot whose source it names, as its `props`.
+ * Options of {@link SnapshotTileSource}.
  */
 interface SnapshotTileSourceOptions {
+  /**
+   * The snapshot whose source it names.
+   */
   readonly props: Snapshot;
 }
 
@@ -93,9 +107,12 @@ const SnapshotTileStar = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<Msg>
 };
 
 /**
- * Options of {@link SnapshotTilePicture}: the snapshot whose thumbnail it draws, as its `props`.
+ * Options of {@link SnapshotTilePicture}.
  */
 interface SnapshotTilePictureOptions {
+  /**
+   * The snapshot whose thumbnail it draws.
+   */
   readonly props: Snapshot;
 }
 

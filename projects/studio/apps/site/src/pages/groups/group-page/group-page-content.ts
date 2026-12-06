@@ -153,15 +153,32 @@ export interface GroupPageContentViewProps {
 }
 
 /**
- * Options of {@link GroupPageContent}: what the content reports (the addition submitted every image it asked for, the
- * hero's "Delete group" and "Refresh status", "Try again" of a failed page, and an image of the grid was pressed), and its `props`.
+ * Options of {@link GroupPageContent}.
  */
 export interface GroupPageContentOptions<Msg> {
+  /**
+   * The message the addition sends once it submitted every image it asked for.
+   */
   readonly onAdded: Msg;
+  /**
+   * The message of the hero's "Delete group".
+   */
   readonly onDelete: Msg;
+  /**
+   * The message a press on an image of the grid sends.
+   */
   readonly onOpen: (index: number) => Msg;
+  /**
+   * The message of the hero's "Refresh status".
+   */
   readonly onRefresh: Msg;
+  /**
+   * The message of "Try again" of a failed page.
+   */
   readonly onRetry: Msg;
+  /**
+   * The props of {@link GroupPageContent}.
+   */
   readonly props: GroupPageContentViewProps;
 }
 
@@ -176,11 +193,16 @@ interface GroupPageShownOptions<Msg> extends Omit<GroupPageContentOptions<Msg>, 
 }
 
 /**
- * Options of {@link GroupPageAddition}: what it reports once the addition submitted every image, and the group shown
- * as `props`.
+ * Options of {@link GroupPageAddition}.
  */
 interface GroupPageAdditionOptions<Msg> {
+  /**
+   * The message sent once the addition submitted every image.
+   */
   readonly onAdded: Msg;
+  /**
+   * The group shown.
+   */
   readonly props: Shown<Group>;
 }
 
@@ -193,10 +215,16 @@ interface GroupPageImagesProps {
 }
 
 /**
- * Options of {@link GroupPageImages}: the press that opens an image at its position, and its `props`.
+ * Options of {@link GroupPageImages}.
  */
 interface GroupPageImagesOptions<Msg> {
+  /**
+   * The message a press that opens an image at its position sends.
+   */
   readonly onOpen: (index: number) => Msg;
+  /**
+   * The props of {@link GroupPageImages}.
+   */
   readonly props: GroupPageImagesProps;
 }
 

@@ -36,11 +36,16 @@ export const isSchemaCurrent = (status: MigrationStatus) => {
 };
 
 /**
- * Port that reads and advances the database schema: `status` compares the applied migrations with the code's, and
- * `migrate` applies every pending one, each atomically with its ledger entry, and answers the resulting status.
+ * Port that reads and advances the database schema.
  */
 export interface SchemaMigrator {
+  /**
+   * Applies every pending migration, each atomically with its ledger entry, and answers the resulting status.
+   */
   readonly migrate: Operation<MigrationStatus>;
+  /**
+   * Compares the applied migrations with the code's.
+   */
   readonly status: Operation<MigrationStatus>;
 }
 

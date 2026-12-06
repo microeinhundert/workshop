@@ -8,29 +8,41 @@ export interface ConfigCandidates {
 }
 
 /**
- * The tool the foundation works for, as its messages name it:
- *
- * - `name`: the command a person runs (`<name> config check`), which a message names as the one that searched or
- *   cannot tell.
- * - `configName`: the configuration's file name without its ending, `<configName>.ts` or `<configName>.json`.
- * - `configNoun`: what a message calls the configuration (`the <configNoun> <path> is invalid`).
- * - `checkCommand`: the command that checks the configuration, which a fix asks to run until it passes.
- * - `entryNoun`: what one entry of the configuration configures, for a loosening's fix (`Loosen a <entryNoun> in the
- *   extended configuration itself`).
- * - `constructorNoun`: what an entry's `use` names (`not a <constructorNoun> of <name>`).
- * - `tightenings`: what a configuration that extends another one may change, for the fix of a loosening (`may only
- *   <tightenings>`).
- * - `missingConfigFix`: the fix when the searched folder holds no configuration, from the two files it may create
- *   there.
+ * The tool the foundation works for, as its messages name it.
  */
 export interface KitTool {
+  /**
+   * The command that checks the configuration, which a fix asks to run until it passes.
+   */
   readonly checkCommand: string;
+  /**
+   * The configuration's file name without its ending, `<configName>.ts` or `<configName>.json`.
+   */
   readonly configName: string;
+  /**
+   * What a message calls the configuration (`the <configNoun> <path> is invalid`).
+   */
   readonly configNoun: string;
+  /**
+   * What an entry's `use` names (`not a <constructorNoun> of <name>`).
+   */
   readonly constructorNoun: string;
+  /**
+   * What one entry of the configuration configures, for a loosening's fix (`Loosen a <entryNoun> in the extended
+   * configuration itself`).
+   */
   readonly entryNoun: string;
+  /**
+   * The fix when the searched folder holds no configuration, from the two files it may create there.
+   */
   readonly missingConfigFix: (candidates: ConfigCandidates) => string;
+  /**
+   * The command a person runs (`<name> config check`), which a message names as the one that searched or cannot tell.
+   */
   readonly name: string;
+  /**
+   * What a configuration that extends another one may change, for the fix of a loosening (`may only <tightenings>`).
+   */
   readonly tightenings: string;
 }
 

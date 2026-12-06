@@ -19,9 +19,12 @@ export interface GroupPageBodyProps {
 }
 
 /**
- * Options of {@link GroupPageBody}: its `props`.
+ * Options of {@link GroupPageBody}.
  */
 export interface GroupPageBodyOptions {
+  /**
+   * The props of {@link GroupPageBody}.
+   */
   readonly props: GroupPageBodyProps;
 }
 
@@ -35,9 +38,12 @@ interface GroupPageBodyContentProps {
 }
 
 /**
- * Options of {@link GroupPageBodyContent}: its `props`.
+ * Options of {@link GroupPageBodyContent}.
  */
 interface GroupPageBodyContentOptions {
+  /**
+   * The props of {@link GroupPageBodyContent}.
+   */
   readonly props: GroupPageBodyContentProps;
 }
 

@@ -9,9 +9,12 @@ import { sourceBadgeOf } from '#src/features/snapshots/model/snapshot-source-bad
 import { SNAPSHOT_SOURCE_ICONS } from '#src/features/snapshots/ui/snapshot-source-badge/snapshot-source-icons.ts';
 
 /**
- * Options of {@link SnapshotLightboxPhoto}: the detail whose facts it states, as its `props`.
+ * Options of {@link SnapshotLightboxPhoto}.
  */
 export interface SnapshotLightboxPhotoOptions {
+  /**
+   * The detail whose facts it states.
+   */
   readonly props: SnapshotDetail;
 }
 

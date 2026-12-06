@@ -84,15 +84,32 @@ export const galleryItems = (result: GalleryResult): readonly Snapshot[] => {
 };
 
 /**
- * Options of {@link SnapshotGallery}: the message a press on a snapshot sends (`onOpen`), its F and R keys (`onFavorite`, `onReject`), the message that asks for the next page (`onRequestMore`), the message of "Try again" after a failed first page (`onRetry`), and the address's
- * query and the search as the page's query holds it, as its `props`.
+ * Options of {@link SnapshotGallery}.
  */
 export interface SnapshotGalleryOptions<Msg> {
+  /**
+   * The message the F key sends.
+   */
   readonly onFavorite: (id: SnapshotId) => Msg;
+  /**
+   * The message a press on a snapshot sends.
+   */
   readonly onOpen: (id: SnapshotId) => Msg;
+  /**
+   * The message the R key sends.
+   */
   readonly onReject: (id: SnapshotId) => Msg;
+  /**
+   * The message that asks for the next page.
+   */
   readonly onRequestMore: Msg;
+  /**
+   * The message of "Try again" after a failed first page.
+   */
   readonly onRetry: Msg;
+  /**
+   * The address's query and the search as the page's query holds it.
+   */
   readonly props: {
     readonly favoriteIds: readonly SnapshotId[];
     readonly query: SnapshotQuery;
@@ -117,10 +134,16 @@ interface SnapshotGalleryPartOptions<Msg> {
 }
 
 /**
- * Options of {@link SnapshotGalleryMoreButton}: the message it sends, and its label as its `props`.
+ * Options of {@link SnapshotGalleryMoreButton}.
  */
 interface SnapshotGalleryMoreButtonOptions<Msg> {
+  /**
+   * The message it sends.
+   */
   readonly onRequestMore: Msg;
+  /**
+   * Its label.
+   */
   readonly props: {
     readonly label: string;
   };

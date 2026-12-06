@@ -16,9 +16,12 @@ export interface PageInsetProps {
 }
 
 /**
- * Options of {@link PageInset}: its `props`.
+ * Options of {@link PageInset}.
  */
 export interface PageInsetOptions {
+  /**
+   * The props of {@link PageInset}.
+   */
   readonly props: PageInsetProps;
 }
 
