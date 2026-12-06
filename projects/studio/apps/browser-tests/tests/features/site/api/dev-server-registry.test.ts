@@ -18,7 +18,7 @@ const GONE_WITHIN = Duration.seconds(5);
 const STARTUP_WITHIN = Duration.seconds(10);
 
 /**
- * The id of a run that is gone: above the largest id Linux hands out, so no process has it.
+ * The id of a run that is gone: above the largest process id Linux (4194304) or macOS (99998) hands out, so no process has it.
  */
 const GONE_RUNNER = '2147483000';
 
@@ -109,9 +109,15 @@ const modulesFolder = Effect.fnUntraced(function* () {
  * the path, so the stand-in's command line starts with that path as workerd's does, starts it on a timer that keeps it
  * alive, prints its id and exits. A copy of `sleep` would not do: where coreutils is one multi-call binary that picks
  * its utility by the name it runs under (the Rust coreutils of Ubuntu 26.04), a copy named `workerd` exits at once.
+ *
+ * The leader links the binary itself and starts the stand-in alone in the background, so the background job is the
+ * stand-in and the group holds nothing else once the leader is gone. Put in the background with the link (`… && ln … &&
+ * workerd … &`), the job is a subshell of its own: dash replaces it with its last command, but the bash behind macOS's
+ * `sh` keeps it waiting for workerd, with the leader's command line (`sh -c … site-overlay.config.ts --port 1`), so the
+ * group still holds what reads as the dev server and is reaped as one, whatever runs workerd.
  */
 const standIn = (binary: string) => {
-  return `mkdir -p "$(dirname ${binary})" && ln -s "$(command -v node)" ${binary} && ${binary} -e "setTimeout(() => {}, 300000)" & echo $!; exit 0`;
+  return `mkdir -p "$(dirname ${binary})" && ln -s "$(command -v node)" ${binary} || exit 1; ${binary} -e "setTimeout(() => {}, 300000)" & echo $!; exit 0`;
 };
 
 /**

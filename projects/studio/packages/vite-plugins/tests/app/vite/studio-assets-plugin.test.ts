@@ -2,8 +2,8 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect, Option, Record, Result } from 'effect';
 
-import { BROWSER_PROJECT } from '#tests/helpers/browser-projects.ts';
-import { editFile, importStudioAssets, resolvedId, studioAssetsServer } from '#tests/helpers/studio-assets-servers.ts';
+import { BROWSER_PROJECT, linkTo, projectOf } from '#tests/helpers/browser-projects.ts';
+import { editFile, importStudioAssets, resolvedId, studioAssetsServer, studioAssetsServerAt } from '#tests/helpers/studio-assets-servers.ts';
 
 layer(NodeServices.layer)('Studio assets plugin', (it) => {
   it.effect('serves a stylesheet and a hydrate entry from the browser build', () => {
@@ -67,6 +67,20 @@ layer(NodeServices.layer)('Studio assets plugin', (it) => {
   it.effect('reloads the module when an edit reaches a module the bundle was built from', () => {
     return Effect.gen(function* () {
       const served = yield* studioAssetsServer(BROWSER_PROJECT);
+
+      yield* importStudioAssets(served);
+      yield* editFile(served, 'greeting.ts', '// edited\n');
+      yield* importStudioAssets(served);
+
+      assert.strictEqual(served.loads(), 2);
+    });
+  });
+
+  it.effect('reloads the module when an edit reaches a module of a project whose root is reached through a link', () => {
+    return Effect.gen(function* () {
+      const root = yield* projectOf(BROWSER_PROJECT);
+      const link = yield* linkTo(root);
+      const served = yield* studioAssetsServerAt(link);
 
       yield* importStudioAssets(served);
       yield* editFile(served, 'greeting.ts', '// edited\n');
