@@ -55,7 +55,7 @@ Each state lists what to show, in order, and then its primary action followed by
   - Then: Nonterminal commentary about every 30 seconds or meaningful change, then next poll; retain initial actions, no repeated waiting/refresh gate.
 - **Inspection active**
   - Show: **Checking the composition against your choices.**
-  - Then: Forward/inspect pixels; retain active-work actions, no quality claim yet.
+  - Then: Inspect pixels; retain active-work actions, no quality claim yet.
 - **Authorized correction**
   - Show: **Refining your composition**. **Adjusting {specific observed discrepancy}.** **Correction {ordinal} of {authorized limit} · additional paid attempt**.
   - Then: Existing [verification authorization](generation-rules.md#verification) → correction/poll/inspect; **Stop waiting**, **Show help**. Do not ask for approval again.

@@ -27,3 +27,11 @@ The clone is throwaway: never put it inside the repository checkout.
 
 - **A site without a source repository** (for example `github.blog`) cannot be read this way. Say so in the findings, and mark each claim that rests on a search snippet as such.
 - **Widening the allowlist** of the environment is a setting a person changes; an agent cannot.
+
+## Reading the OpenAI docs through the `openai-docs` MCP server
+
+`search_openai_docs` answers each hit with its whole page and highlighted copies of it, so one search returns 80,000 to 190,000 characters on a single line, even with `limit` 3, and overflows the tool result limit. Its hits are also dominated by generic API reference pages.
+
+- **Fetch, do not search, when the page is known.** `fetch_openai_doc` with the page's URL and an `anchor` returns one section. The plugin and Apps pages are under `https://developers.openai.com/plugins/` (`reference`, `build/mcp-server`, `build/chatgpt-ui`, `build/skills`, `deploy/troubleshooting`) and `https://learn.chatgpt.com/docs/` (`plugins`, `build-plugins`, `build-skills`, `extend/mcp`).
+- **Search with `limit` 2 or 3** and expect the result to be saved to a file instead of shown. Read the file for its URLs only (`grep -o 'https://[^"]*' <file> | sort -u`), then fetch the pages that fit.
+- **Hand a broad question to a subagent**, so the saved search output stays out of the main session's context, and ask it for the URL and a verbatim quote with each claim.

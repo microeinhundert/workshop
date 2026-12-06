@@ -25,26 +25,38 @@ A message that contains such an ID is a snapshot scene request, whether the ID s
 
 ## Attach
 
+An attach is three tool calls at most, and none of them reads pixels:
+
 1. Recover or create the draft ([run loop](../SKILL.md#run-loop) step 1): a chat without a draft gets compose_create first.
-2. compose_attach_snapshot({draftId, snapshotId}) with the ID as the user wrote it. The tool checks rights and fetches the file; a typed refusal is reported with its reason ([failures](context-and-recovery.md#failures)) and the scene stays needed.
-3. Verify the scene as for an upload: compose_read confirms the stored scene and supplies [its pixels](image-inspection.md#saved-reference-pixels).
+2. compose_attach_snapshot({draftId, snapshotId}) with the ID as the user wrote it, or as snapshot_saved or snapshot_search listed it. The tool checks rights and fetches the file; a typed refusal is reported with its reason ([failures](context-and-recovery.md#failures)) and the scene stays needed.
+3. Verify from the draft the attach returned: its `scene` names this snapshot ID in `provenance`. That draft is the verification; do not call compose_read or snapshot_inspect for it. The scene's pixels come with the one read after the person photo is saved ([attachments](draft-rules.md#attachments)).
 4. Ask for the person photo as usual ([photo cards](rich-chat-ui.md#photo-cards)).
 
 The step ends when the draft's scene is saved and the person photo is asked for.
 
+## A saved snapshot the user names
+
+"Use the beer garden from my favorites", "the second one of my collection Summer" or "that photo I saved yesterday" names one saved snapshot. Read snapshot_saved once and match the user's words against the titles, places, collection names and order it lists:
+
+- Exactly one match: [attach](#attach) it at once. Do not preview, inspect or ask to confirm first; say which snapshot was attached, with its title and snapshot ID, so a wrong match is seen and replaced by another attach.
+- Several matches, or none: show the closest ones as [candidates](#candidates) and ask which one.
+- A snapshot a note of snapshot_saved says was left out (a list limit, or the saved licence mode): say so with the note; do not search for a substitute unasked.
+
 ## Favorites
 
-"Use one of my favorites" (or collections) reads snapshot_saved and offers what it returns, favorites and collections apart, as [candidates](#candidates). The user's pick is attached as above.
+"Use one of my favorites" (or collections), without naming one, reads snapshot_saved and offers what it returns, favorites and collections apart, as [candidates](#candidates). The user's pick is attached as above.
 
 ## No scene photo
 
-When the user has no scene photo, offer a snapshot search instead of an upload. On a yes, or when they already described the place: call snapshot_search with their words and filters, then snapshot_inspect on up to 4 of the candidates that best fit, forwarding the previews ([pixels](image-inspection.md#result-inspection)), and show them as [candidates](#candidates). A further page continues with the returned nextCursor only when the user asks for more. Results that share an originKey are one photograph listed by several providers, possibly on different pages: show it once.
+When the user has no scene photo, offer a snapshot search instead of an upload. On a yes, or when they already described the place: call snapshot_search with their words and filters and show the results that best fit as [candidates](#candidates). A further page continues with the returned nextCursor only when the user asks for more. Results that share an originKey are one photograph listed by several providers, possibly on different pages: show it once.
 
 ## Candidates
 
-Before asking the user to pick, call snapshot_preview with the candidates' snapshot IDs (up to 12, in the order you list them): it shows the user a card of their thumbnails with each title and snapshot ID. Never ask the user to choose from titles alone. A candidate it answers with shown false has no thumbnail; say so with its note. The thumbnails reach the user only; you judge candidates with snapshot_inspect.
+Before asking the user to pick, call snapshot_preview with the candidates' snapshot IDs (up to 12, in the order you list them): it shows the user a card of their thumbnails with each title and snapshot ID. Never ask the user to choose from titles alone. A candidate it answers with shown false has no thumbnail; say so with its note. The thumbnails reach the user only.
 
-Beside the card, show each inspected snapshot as one **Scene photo** [card](rich-chat-ui.md#photo-cards) with status **Needed**, its title, place, licence class and snapshot ID in place of the purpose line, and beside it the forwarded preview. At most 4 cards; the user picks one by typing or speaking it ([choices](choice-ui.md)).
+Beside the card, list each candidate in one line with its title, place, licence class and snapshot ID; the user picks one by typing or speaking it ([choices](choice-ui.md)).
+
+snapshot_inspect is optional and only for a judgement the user asks you for ("which of these has room for a person?", "pick the best one for me"): call it once, on at most 4 of the candidates, and its previews arrive as [images of the tool result](image-inspection.md). Never call it for a snapshot the user already chose, and never before an attach.
 
 ## Licence and claims
 

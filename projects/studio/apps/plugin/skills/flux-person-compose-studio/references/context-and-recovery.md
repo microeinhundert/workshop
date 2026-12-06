@@ -2,9 +2,9 @@
 
 ## State reads
 
-Use returned mutation state when sufficient. Otherwise compose_draft_state({draftId}) supplies answers, prompt/layout, settings, reference metadata/map, nextStage, awaiting, lastJob and lineage without image bytes. Use compose_read only for first/changed/missing visual reference context and its [pixel adapter](image-inspection.md#saved-reference-pixels). Reuse available inspected image IDs with the latest map; metadata is not visual inspection.
+Use returned mutation state when sufficient. Otherwise compose_draft_state({draftId}) supplies answers, prompt/layout, settings, reference metadata/map, nextStage, awaiting, lastJob and lineage without image bytes. Use compose_read only for first/changed/missing visual reference context ([saved reference pixels](image-inspection.md#saved-reference-pixels)): it puts every saved reference into the chat as an image, so one read per change is enough. Reuse available inspected image IDs with the latest map; metadata is not visual inspection.
 
-If the connector lacks compose_draft_state, use its supported compose_read fallback with compact output; do not invent parameters, loop on the missing optimization or block work. The stage catalog is fixed: read it once per chat and reuse it. Read each [reference](../SKILL.md#references) once, section by section, when its step comes up. Keep raw values in code cells and emit only fields needed for the next decision, not whole rules, prompts/layouts or history pages. Retain the current immutable menu and consumed-operation identities needed for safe replay, not obsolete cards/transcripts. Paginate only until the relevant operation/lineage is established. Saved-choice review follows its [action](next-actions-and-results.md#free-actions).
+If the connector lacks compose_draft_state, use its supported compose_read fallback with compact output; do not invent parameters, loop on the missing optimization or block work. The stage catalog is fixed: read it once per chat and reuse it. Read each [reference](../SKILL.md#references) once, section by section, when its step comes up. Repeat in your replies only the fields needed for the next decision, not whole tool results, rules, prompts/layouts or history pages. Retain the current immutable menu and consumed-operation identities needed for safe replay, not obsolete cards/transcripts. Paginate only until the relevant operation/lineage is established. Saved-choice review follows its [action](next-actions-and-results.md#free-actions).
 
 ## Failures
 
@@ -14,7 +14,7 @@ BFL failures arrive with their cause, so relay it rather than guessing. A `Rejec
 
 ## Compact polling
 
-Known active IDs need their poll, not repeated catalog/draft/reference/connection/history preflight. Apply the [poll protocol](generation-rules.md#polling). In an interruptible/yielding code host, keep raw values inside the cell and batch at most two bounded single-job polls before yielding the latest compact status/IDs/error. The batch contains only read-only calls for that same job, no mutation or paid tool. Return control immediately on Ready/error/terminal/unknown outcome; honor user stop at a yield before further calls. An active summary automatically starts the next batch in this turn. Without this facility use ordinary bounded polls; never hold an uninterruptible loop. Use the [active-progress presentation cadence](presentation-contract.md#response-states).
+Known active IDs need their poll, not repeated catalog/draft/reference/connection/history preflight. Apply the [poll protocol](generation-rules.md#polling). Use ordinary bounded polls, one tool call each, with only read-only calls for that same job between them and no mutation or paid tool. Stop polling on Ready/error/terminal/unknown outcome, and honor a user stop before the next call. Use the [active-progress presentation cadence](presentation-contract.md#response-states).
 
 ## Recovery
 

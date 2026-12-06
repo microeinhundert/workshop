@@ -39,7 +39,7 @@ Follow [attachment ordering and verification](draft-rules.md#attachments): scene
 | scene  | **Add your scene photo**  | **Scene photo**  | The setting and framing for your composition. |
 | person | **Add your person photo** | **Person photo** | The person whose appearance you want to use.  |
 
-Snapshot candidates for the scene reuse the Scene photo card ([candidates](snapshot-scenes.md#candidates)).
+Snapshot candidates for the scene are shown by the snapshot_preview card, not as photo cards ([candidates](snapshot-scenes.md#candidates)).
 
 Status vocabulary: **Needed**, **Received — not yet saved**, **Saving**, **Saved**, **Upload failed**, **Saved — replacement failed** when a valid earlier photo remains. Saved cards may show actual format/dimensions/host filename; no invented thumbnail/private URL. Optional references use **Reference: {purpose} — Saved** after verification, not empty required slots; product attribution follows its response state.
 
