@@ -41,6 +41,6 @@ export const localSignInPlugin = (): Plugin => {
       server.config.logger.info(`Sites local sign-in: ${LOCAL_EMAIL}`);
       server.middlewares.use(localSignInMiddleware(signIn));
     },
-    name: 'sites-local-sign-in',
+    name: 'local-sign-in',
   };
 };

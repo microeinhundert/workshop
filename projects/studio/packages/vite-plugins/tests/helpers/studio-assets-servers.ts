@@ -2,12 +2,12 @@ import { Effect, FileSystem, Inspectable, Option, Path } from 'effect';
 import { createServer, type Plugin, type ViteDevServer } from 'vite-plus';
 
 import type { KeptOutModule } from '#src/app/vite/browser-bundle.ts';
-import { studioAssets } from '#src/app/vite/studio-assets.ts';
+import { studioAssetsPlugin } from '#src/app/vite/studio-assets-plugin.ts';
 import { BROWSER_ENTRIES, projectOf, WIDGET_ENTRY } from '#tests/helpers/browser-projects.ts';
 import { DevServerNotListening, StudioAssetsLoadError } from '#tests/helpers/studio-assets-failures.ts';
 
 /**
- * A Vite dev server over a project with the `studioAssets` plugin, and the number of times its virtual module was
+ * A Vite dev server over a project with the `studioAssetsPlugin` plugin, and the number of times its virtual module was
  * loaded; closed when the test's scope closes.
  */
 export interface StudioAssetsServer {
@@ -97,7 +97,7 @@ const startedServer = Effect.fnUntraced(function* (root: string, plugins: readon
 });
 
 /**
- * Starts a dev server over a project of the given files, with the `studioAssets` plugin and a count of the loads of its
+ * Starts a dev server over a project of the given files, with the `studioAssetsPlugin` plugin and a count of the loads of its
  * virtual module; the project config carries the given defines, none by default, and the plugin takes the given settings.
  */
 export const studioAssetsServer = Effect.fn('studioAssetsServer')(function* (
@@ -114,7 +114,7 @@ export const studioAssetsServer = Effect.fn('studioAssetsServer')(function* (
     root,
     [
       counter.plugin,
-      studioAssets({
+      studioAssetsPlugin({
         entries: BROWSER_ENTRIES,
         keptOut,
         widget: WIDGET_ENTRY.widget,

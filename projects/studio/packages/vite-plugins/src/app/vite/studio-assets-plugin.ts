@@ -5,7 +5,7 @@ import type { Plugin, ViteDevServer } from 'vite-plus';
 
 import { type BrowserEntries, bundleBrowserEntries, type BundleFile, bundleWidgetEntry, type KeptOutModule } from '#src/app/vite/browser-bundle.ts';
 import { bundledModules, entryCode, hashFiles, servedFiles, stylesheetName, stylesheetText } from '#src/app/vite/bundle-output.ts';
-import { devToolsDefinesOf } from '#src/app/vite/studio-devtools.ts';
+import { devToolsDefinesOf } from '#src/app/vite/studio-dev-tools-plugin.ts';
 
 /**
  * Virtual module id through which the Worker imports its compiled browser assets.
@@ -28,7 +28,7 @@ const encodeText = Schema.encodeEffect(Schema.fromJsonString(Schema.String));
 const encodeFiles = Schema.encodeEffect(Schema.fromJsonString(Schema.Record(Schema.String, Schema.String)));
 
 /**
- * Options of {@link studioAssets}: the page entries the Worker serves, the modules the pages' bundle and the widget's
+ * Options of {@link studioAssetsPlugin}: the page entries the Worker serves, the modules the pages' bundle and the widget's
  * must not hold, each with its reason, and the source of the widget entry it inlines into the MCP Apps resource.
  */
 interface StudioAssetsOptions {
@@ -219,7 +219,7 @@ const watchBundleSources = (state: StudioAssetsState) => {
  * browser build takes over the project config's Effect UI DevTools defines, and fails when the bundle holds a module
  * kept out of it.
  */
-export const studioAssets = (options: StudioAssetsOptions): Plugin => {
+export const studioAssetsPlugin = (options: StudioAssetsOptions): Plugin => {
   const state: StudioAssetsState = {
     bundled: MutableRef.make(Option.none()),
     define: MutableRef.make(Record.empty()),

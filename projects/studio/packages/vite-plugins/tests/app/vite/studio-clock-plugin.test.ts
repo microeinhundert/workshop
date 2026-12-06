@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { DateTime, Effect, Option, Schema } from 'effect';
 import { resolveConfig } from 'vite-plus';
 
-import { studioClock } from '#src/app/vite/studio-clock.ts';
+import { studioClockPlugin } from '#src/app/vite/studio-clock-plugin.ts';
 
 /**
  * The define the Worker reads the instant its clock starts at from.
@@ -34,7 +34,7 @@ const resolvedDefines = (start: Option.Option<DateTime.Utc>, command: 'build' | 
         configFile: false,
         logLevel: 'silent',
         plugins: [
-          studioClock({
+          studioClockPlugin({
             start,
           }),
         ],

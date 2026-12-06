@@ -3,7 +3,8 @@ import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
 import { HOUSE_PRESET } from '@microeinhundert/oxlint-config/preset';
 import { withRulePlugins } from '@microeinhundert/oxlint-config/rule-plugins';
 import { STUDIO_RULES } from '@microeinhundert/studio-lint-rules/rules';
-import { STUDIO_CSS, studioCssModules } from '@microeinhundert/studio-vite-plugins/css-modules';
+import { STUDIO_CSS } from '@microeinhundert/studio-vite-plugins/studio-css';
+import { studioCssModulesPlugin } from '@microeinhundert/studio-vite-plugins/studio-css-modules-plugin';
 import { executableOptions, installedChromium } from '@microeinhundert/test-kit/features/browsers/lib/installed-chromium.ts';
 import { Effect } from 'effect';
 import { chromium } from 'playwright';
@@ -114,7 +115,7 @@ const CHROMIUM = playwright({
 export default defineConfig({
   css: STUDIO_CSS,
   lint: UI_LINT,
-  plugins: [studioCssModules()],
+  plugins: [studioCssModulesPlugin()],
   test: {
     // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.
     coverage: {

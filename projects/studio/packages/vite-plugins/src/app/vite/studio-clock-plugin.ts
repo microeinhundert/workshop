@@ -15,7 +15,7 @@ const CLOCK_START = 'import.meta.env.STUDIO_CLOCK_START';
 const SERVER_STARTED_AT = 'import.meta.env.STUDIO_SERVER_STARTED_AT';
 
 /**
- * Options of {@link studioClock}: the instant the Worker's clock starts at under `vp dev`, none for the real clock.
+ * Options of {@link studioClockPlugin}: the instant the Worker's clock starts at under `vp dev`, none for the real clock.
  */
 interface StudioClockOptions {
   readonly start: Option.Option<DateTime.Utc>;
@@ -69,7 +69,7 @@ const clockDefines = Effect.fnUntraced(function* (start: Option.Option<DateTime.
  * started under `vp dev`, the real clock under `vp build` whatever the options say, so a deployed Worker never runs on
  * a shifted clock.
  */
-export const studioClock = ({ start }: StudioClockOptions): Plugin => {
+export const studioClockPlugin = ({ start }: StudioClockOptions): Plugin => {
   return {
     config: (_config, { command }) => {
       return clockDefines(start, command === 'serve').pipe(
