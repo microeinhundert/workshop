@@ -1,10 +1,11 @@
 import { NodeFileSystem, NodeStdio } from '@effect/platform-node';
 import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
-import { sites } from '@microeinhundert/studio-sites-vite-plugin';
-import { STUDIO_CSS, studioCssModules } from '@microeinhundert/studio-vite-plugins/css-modules';
-import { studioAssets } from '@microeinhundert/studio-vite-plugins/studio-assets';
-import { studioClock } from '@microeinhundert/studio-vite-plugins/studio-clock';
-import { studioDevTools } from '@microeinhundert/studio-vite-plugins/studio-devtools';
+import { sitesVitePlugin } from '@microeinhundert/studio-sites-vite-plugin';
+import { studioAssetsPlugin } from '@microeinhundert/studio-vite-plugins/studio-assets-plugin';
+import { studioClockPlugin } from '@microeinhundert/studio-vite-plugins/studio-clock-plugin';
+import { STUDIO_CSS } from '@microeinhundert/studio-vite-plugins/studio-css';
+import { studioCssModulesPlugin } from '@microeinhundert/studio-vite-plugins/studio-css-modules-plugin';
+import { studioDevToolsPlugin } from '@microeinhundert/studio-vite-plugins/studio-dev-tools-plugin';
 import { Array, Cause, Config, Effect, FileSystem, Layer, Option, Schema, Stdio, String } from 'effect';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 import { configDefaults } from 'vite-plus/test/config';
@@ -152,7 +153,7 @@ const SITE_PLUGINS = IS_VITEST
         }).pipe(Effect.catch(Effect.failCause));
 
         return [
-          sites(),
+          ...sitesVitePlugin(),
           cloudflare({
             config: WORKER,
             inspectorPort: false,
@@ -185,16 +186,16 @@ export default defineConfig({
   },
   lint: SITE_LINT,
   plugins: [
-    studioCssModules(),
-    studioAssets({
+    studioCssModulesPlugin(),
+    studioAssetsPlugin({
       entries: BROWSER_ENTRIES,
       keptOut: BROWSER_KEPT_OUT,
       widget: WIDGET_ENTRY,
     }),
-    studioClock({
+    studioClockPlugin({
       start: CLOCK_START,
     }),
-    ...studioDevTools({
+    ...studioDevToolsPlugin({
       enabled: DEVTOOLS && !IS_VITEST,
     }),
     SITE_PLUGINS,

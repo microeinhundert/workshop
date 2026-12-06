@@ -33,9 +33,7 @@ const heldBy = Effect.fn('heldBy')(function* (holder: typeof DEAD_HOLDER, group:
   yield* fileSystem.symlink(holder, lock);
 
   yield* Option.match(group, {
-    onNone: () => {
-      return Effect.void;
-    },
+    onNone: Function.constant(Effect.void),
     onSome: (id) => {
       return fileSystem.writeFileString(path.join(opened.runs, `${holder}.group`), `${id}\n`);
     },
@@ -57,12 +55,7 @@ const exclusiveRun = (copy: string, store: string, timeout: Duration.Duration) =
       exclusive: true,
       timeout,
     }),
-  ).pipe(
-    inGateStore(store),
-    Effect.catchTag('CommandExited', () => {
-      return Effect.void;
-    }),
-  );
+  ).pipe(inGateStore(store), Effect.catchTag('CommandExited', Function.constant(Effect.void)));
 };
 
 layer(Layer.merge(GATE_SERVICES, TestConsole.layer), {

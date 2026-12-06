@@ -1,6 +1,7 @@
 import { workspaceFolderList } from '@microeinhundert/oxlint-config/workspace-folders';
 import { Array, Effect, FileSystem, Path, Record, Schema } from 'effect';
 
+import { packageExports } from '#src/shared/model/package-exports.ts';
 import type { Workspace } from '#src/shared/model/workspace.ts';
 
 /**
@@ -9,11 +10,13 @@ import type { Workspace } from '#src/shared/model/workspace.ts';
 const DependencyEntriesSchema = Schema.Record(Schema.String, Schema.String).pipe(Schema.optionalKey);
 
 /**
- * A package manifest, reduced to its name and the packages it depends on.
+ * A package manifest, reduced to its name, the packages it depends on and its `exports`: a tree whose leaves are a
+ * target or `null`, since a list of fallbacks and an object of subpaths or conditions may nest in any order.
  */
 const PackageManifestSchema = Schema.Struct({
   dependencies: DependencyEntriesSchema,
   devDependencies: DependencyEntriesSchema,
+  exports: Schema.String.pipe(Schema.NullOr, Schema.Tree, Schema.optionalKey),
   name: Schema.String,
   optionalDependencies: DependencyEntriesSchema,
   peerDependencies: DependencyEntriesSchema,
@@ -39,6 +42,7 @@ const workspaceIn = Effect.fn('workspaceIn')(function* (root: string, folder: st
 
   const workspace: Workspace = {
     dependencies: Array.dedupe(dependencies),
+    exports: packageExports(manifest.exports),
     folder,
     name: manifest.name,
   };

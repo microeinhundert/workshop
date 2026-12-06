@@ -1,5 +1,5 @@
 import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
-import { HOUSE_LINT } from '@microeinhundert/oxlint-config/preset';
+import { HOUSE_PRESET } from '@microeinhundert/oxlint-config/preset';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
@@ -18,8 +18,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
 
 export default defineConfig({
   lint: {
-    ...HOUSE_LINT,
-    overrides: [...(HOUSE_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
+    ...HOUSE_PRESET,
+    overrides: [...(HOUSE_PRESET.overrides ?? []), ...PACKAGE_EXEMPTIONS],
   },
   test: {
     // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.

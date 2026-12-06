@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
-import { Array, Clock, Deferred, Duration, Effect, Fiber, Layer, MutableRef, Number, Option, Ref, Tuple } from 'effect';
+import { Array, Clock, Deferred, Duration, Effect, Fiber, Function, Layer, MutableRef, Number, Option, Ref, Tuple } from 'effect';
 
 import { ReferencePreviews } from '#src/features/drafts/model/reference-preview.ts';
 import { SnapshotFiles } from '#src/features/snapshots/model/snapshot-files.ts';
@@ -116,16 +116,10 @@ describe('Reads of snapshot previews', () => {
       );
 
       yield* Deferred.await(holding.firstRead);
-      yield* Effect.forEach(
-        Array.range(1, SETTLE_YIELDS),
-        () => {
-          return Effect.yieldNow;
-        },
-        {
-          concurrency: 1,
-          discard: true,
-        },
-      );
+      yield* Effect.forEach(Array.range(1, SETTLE_YIELDS), Function.constant(Effect.yieldNow), {
+        concurrency: 1,
+        discard: true,
+      });
       yield* Deferred.succeed(holding.gate, undefined);
 
       yield* Effect.forEach(inspections, Fiber.join, {
@@ -229,9 +223,7 @@ describe('Reads of snapshot previews', () => {
           download: () => {
             return Effect.die('the preview reads the file whole');
           },
-          read: () => {
-            return Effect.never;
-          },
+          read: Function.constant(Effect.never),
         }),
       );
 

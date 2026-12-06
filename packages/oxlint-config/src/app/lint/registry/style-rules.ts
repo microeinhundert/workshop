@@ -5,6 +5,7 @@ import { noArrayLengthComparison } from '../no-array-length-comparison.ts';
 import { noConditionalEmptyObjectSpread } from '../no-conditional-empty-object-spread.ts';
 import { noInstanceof } from '../no-instanceof.ts';
 import { noInvisibleSpaces } from '../no-invisible-spaces.ts';
+import { noLineBreakEscapeInUnindent } from '../no-line-break-escape-in-unindent.ts';
 import { noLongBooleanExpression } from '../no-long-boolean-expression.ts';
 import { noLoops } from '../no-loops.ts';
 import { noMutation } from '../no-mutation.ts';
@@ -40,6 +41,7 @@ export const styleRules = {
   'no-conditional-empty-object-spread': noConditionalEmptyObjectSpread,
   'no-instanceof': noInstanceof,
   'no-invisible-spaces': noInvisibleSpaces,
+  'no-line-break-escape-in-unindent': noLineBreakEscapeInUnindent,
   'no-long-boolean-expression': noLongBooleanExpression,
   'no-loops': noLoops,
   'no-mutation': noMutation,

@@ -217,9 +217,7 @@ const checkInLine = <Value, Failure, Requirements, Busy>(line: PermitLine, ticke
       Match.when('gave-up', () => {
         return Effect.fail(busy());
       }),
-      Match.when('waiting', () => {
-        return Effect.succeedNone;
-      }),
+      Match.when('waiting', Function.constant(Effect.succeedNone)),
       Match.when('holding', () => {
         return Effect.asSome(work);
       }),

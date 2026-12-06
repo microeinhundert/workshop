@@ -2,13 +2,14 @@ import { Effect, FileSystem, Inspectable, Option, Path } from 'effect';
 import { createServer, type Plugin, type ViteDevServer } from 'vite-plus';
 
 import type { KeptOutModule } from '#src/app/vite/browser-bundle.ts';
-import { studioAssets } from '#src/app/vite/studio-assets.ts';
+import { studioAssetsPlugin } from '#src/app/vite/studio-assets-plugin.ts';
 import { BROWSER_ENTRIES, projectOf, WIDGET_ENTRY } from '#tests/helpers/browser-projects.ts';
 import { DevServerNotListening, StudioAssetsLoadError } from '#tests/helpers/studio-assets-failures.ts';
 
 /**
- * A Vite dev server over a project with the `studioAssets` plugin, and the number of times its virtual module was
- * loaded; closed when the test's scope closes.
+ * A Vite dev server over a project with `studioAssetsPlugin`, the number of times its virtual module was loaded
+ * and the project's root as the server resolved it: its real path, with every link resolved, which its watcher reports
+ * edits below and the bundle names its modules by; closed when the test's scope closes.
  */
 export interface StudioAssetsServer {
   readonly loads: () => number;
@@ -97,24 +98,23 @@ const startedServer = Effect.fnUntraced(function* (root: string, plugins: readon
 });
 
 /**
- * Starts a dev server over a project of the given files, with the `studioAssets` plugin and a count of the loads of its
+ * Starts a dev server over the project at `root`, with `studioAssetsPlugin` and a count of the loads of its
  * virtual module; the project config carries the given defines, none by default, and the plugin takes the given settings.
  */
-export const studioAssetsServer = Effect.fn('studioAssetsServer')(function* (
-  files: { readonly [key: string]: string },
+export const studioAssetsServerAt = Effect.fn('studioAssetsServerAt')(function* (
+  root: string,
   define: {
     readonly [key: string]: string;
   } = {},
   { keptOut = [] }: PluginSettings = {},
 ) {
-  const root = yield* projectOf(files);
   const counter = loadCounter();
 
   const server = yield* startedServer(
     root,
     [
       counter.plugin,
-      studioAssets({
+      studioAssetsPlugin({
         entries: BROWSER_ENTRIES,
         keptOut,
         widget: WIDGET_ENTRY.widget,
@@ -125,7 +125,7 @@ export const studioAssetsServer = Effect.fn('studioAssetsServer')(function* (
 
   const served: StudioAssetsServer = {
     loads: counter.loads,
-    root,
+    root: server.config.root,
     server,
   };
 
@@ -133,7 +133,24 @@ export const studioAssetsServer = Effect.fn('studioAssetsServer')(function* (
 });
 
 /**
- * Writes a file below the project's root and reports the edit to the dev server's watcher.
+ * Starts {@link studioAssetsServerAt} over a project of the given files.
+ */
+export const studioAssetsServer = Effect.fn('studioAssetsServer')(function* (
+  files: { readonly [key: string]: string },
+  define: {
+    readonly [key: string]: string;
+  } = {},
+  settings: PluginSettings = {},
+) {
+  const root = yield* projectOf(files);
+
+  return yield* studioAssetsServerAt(root, define, settings);
+});
+
+/**
+ * Writes a file below the project's root and reports the edit to the dev server's watcher by the path its watcher
+ * reports: below the root the server resolved, not below the path the server was started on, which differs where that
+ * path goes through a link.
  */
 export const editFile = Effect.fn('editFile')(function* (served: StudioAssetsServer, file: string, text: string) {
   const path = yield* Path.Path;

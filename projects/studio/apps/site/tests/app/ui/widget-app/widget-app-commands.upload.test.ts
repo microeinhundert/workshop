@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Duration, Effect, Fiber, MutableRef } from 'effect';
+import { Array, Duration, Effect, Fiber, Function, MutableRef } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { uploadPhoto } from '#src/app/ui/widget-app/widget-app-commands.ts';
@@ -170,9 +170,7 @@ describe('Uploading a photo of the draft card', () => {
   it.effect('fails an upload the host leaves unanswered after 90 seconds', () => {
     return Effect.gen(function* () {
       const { bridge } = recordingBridge({
-        uploadFile: () => {
-          return Effect.never;
-        },
+        uploadFile: Function.constant(Effect.never),
       });
 
       const pending = yield* Effect.forkChild(

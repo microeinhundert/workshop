@@ -1,5 +1,5 @@
-import { runProcess } from '@microeinhundert/effect-kit';
-import { Duration, Effect, Function, Option } from 'effect';
+import { LookupTable, runProcess } from '@microeinhundert/effect-kit';
+import { Duration, Effect, Function, Match, Option, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { HeldLockToken, LOCK_TOKEN_VARIABLE } from './build-lock-owner.ts';
@@ -31,11 +31,42 @@ const lockEnvironment = (token: Option.Option<string>) => {
 };
 
 /**
- * Runs the package's build (`node tooling/pack/build.ts`, its output written as it comes) and fails unless it exits 0. A run that holds the
- * build lock passes its token on (`LOCK_TOKEN_VARIABLE`), so that the build does not wait for the lock its parent holds.
+ * Where the build's output goes: `inherit` writes it as it comes, to the run's own output, as a person running the build
+ * reads it; `capture` collects it, and a failure names what the build wrote to standard error, as a test reads it.
  */
-export const runBuild = Effect.fnUntraced(function* (packageRoot: string) {
+export type BuildOutput = 'capture' | 'inherit';
+
+/**
+ * How the build's standard output and standard error are opened in each output mode.
+ */
+const STREAMS = LookupTable.make<BuildOutput, 'inherit' | 'pipe'>({
+  capture: 'pipe',
+  inherit: 'inherit',
+});
+
+/**
+ * How a build that exited with the given code and wrote the given standard error failed, for its output mode.
+ */
+const exitMessage = (output: BuildOutput, exitCode: number, stderr: string) => {
+  return Match.value(output).pipe(
+    Match.when('inherit', () => {
+      return `the build exited ${exitCode}; its output is above; ${NO_BUILD_ADVICE}`;
+    }),
+    Match.when('capture', () => {
+      return `the build exited ${exitCode} and wrote: ${String.trim(stderr)}; ${NO_BUILD_ADVICE}`;
+    }),
+    Match.exhaustive,
+  );
+};
+
+/**
+ * Runs the package's build (`node tooling/pack/build.ts`, its output written as it comes, or collected with `capture`)
+ * and fails unless it exits 0. A run that holds the build lock passes its token on (`LOCK_TOKEN_VARIABLE`), so that the
+ * build does not wait for the lock its parent holds.
+ */
+export const runBuild = Effect.fnUntraced(function* (packageRoot: string, output: BuildOutput = 'inherit') {
   const heldLockToken = yield* HeldLockToken;
+  const stream = STREAMS.get(output);
 
   const ended = yield* runProcess(
     ChildProcess.make('node', ['tooling/pack/build.ts'], {
@@ -43,9 +74,9 @@ export const runBuild = Effect.fnUntraced(function* (packageRoot: string) {
       env: lockEnvironment(heldLockToken),
       extendEnv: true,
       forceKillAfter: SHUTDOWN_GRACE,
-      stderr: 'inherit',
+      stderr: stream,
       stdin: 'ignore',
-      stdout: 'inherit',
+      stdout: stream,
     }),
   ).pipe(
     Effect.mapError((error) => {
@@ -57,7 +88,7 @@ export const runBuild = Effect.fnUntraced(function* (packageRoot: string) {
 
   if (ended.exitCode !== 0) {
     return yield* PackFailed.make({
-      message: `the build exited ${ended.exitCode}; its output is above; ${NO_BUILD_ADVICE}`,
+      message: exitMessage(output, ended.exitCode, ended.stderr),
     });
   }
 

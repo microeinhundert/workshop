@@ -1,4 +1,4 @@
-import { Effect, Option, pipe, String } from 'effect';
+import { Effect, Function, Option, pipe, String } from 'effect';
 
 import type { PullRequest } from '#src/features/forge/model/forge-records.ts';
 import { Forge } from '#src/features/forge/model/forge.ts';
@@ -15,12 +15,7 @@ export const headPullRequest = Effect.fn('headPullRequest')(function* (branch: s
     .prGet({
       branch,
     })
-    .pipe(
-      Effect.map(Option.some<PullRequest>),
-      Effect.catchTag('ExternalNotFound', () => {
-        return Effect.succeedNone;
-      }),
-    );
+    .pipe(Effect.map(Option.some<PullRequest>), Effect.catchTag('ExternalNotFound', Function.constant(Effect.succeedNone)));
 });
 
 /**

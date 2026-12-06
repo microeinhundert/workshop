@@ -2,11 +2,11 @@ import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isBooleanExpression } from '../../shared/lib/boolean-matches.ts';
-import { declarationPaths } from '../../shared/lib/module-imports.ts';
+import { effectModuleName } from '../../shared/lib/effect-module-imports.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { guardCallOn, returnedExpression, soleParameter } from '../../shared/lib/predicate-lambdas.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
-import { bindingNamedAt, resolveVariable } from '../../shared/lib/scope.ts';
+import { resolveVariable } from '../../shared/lib/scope.ts';
 
 /**
  * Whether an argument is the global `Boolean`, which no binding of the module declares.
@@ -47,36 +47,6 @@ const wrappedGuard = (context: Context, node: ESTree.ArrowFunctionExpression): O
     }),
     Option.map(({ callee }) => {
       return callee;
-    }),
-  );
-};
-
-/**
- * The local name of the `Boolean` module of `effect` that a file imports as a value, checked to resolve to an import
- * where the call is.
- */
-const effectBooleanName = (context: Context, node: ESTree.Node): Option.Option<string> => {
-  return pipe(
-    context.sourceCode.ast.body,
-    Array.flatMap((statement) => {
-      if (statement.type !== 'ImportDeclaration' || statement.importKind === 'type') {
-        return [];
-      }
-
-      return Array.filter(declarationPaths(statement, 'effect'), ([, path]) => {
-        return Predicate.isTupleOf(path, 1) && path[0] === 'Boolean';
-      });
-    }),
-    Array.head,
-    Option.map(([local]) => {
-      return local;
-    }),
-    Option.filter((local) => {
-      return Option.exists(bindingNamedAt(context.sourceCode, node, local), ({ defs }) => {
-        return Array.some(defs, ({ type }) => {
-          return type === 'ImportBinding';
-        });
-      });
     }),
   );
 };
@@ -138,7 +108,7 @@ const reportTruthinessSearch = (context: Context, references: References, node: 
           name,
         },
         fix: (fixer) => {
-          return Option.match(effectBooleanName(context, node), {
+          return Option.match(effectModuleName(context.sourceCode, node, 'Boolean'), {
             onNone: Function.constant(null),
             onSome: (local) => {
               if (!isAllBoolean) {

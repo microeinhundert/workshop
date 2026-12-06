@@ -17,9 +17,7 @@ import { hookStdio } from '#src/shared/lib/hook-stdio.ts';
  */
 const unreadableStdio = Stdio.make({
   args: Effect.succeed([]),
-  stderr: () => {
-    return Sink.drain;
-  },
+  stderr: Function.constant(Sink.drain),
   stdin: Stream.fail(
     PlatformError.badArgument({
       description: 'stdin closed',
@@ -27,9 +25,7 @@ const unreadableStdio = Stdio.make({
       module: 'Stdio',
     }),
   ),
-  stdout: () => {
-    return Sink.drain;
-  },
+  stdout: Function.constant(Sink.drain),
 });
 
 /**
@@ -37,13 +33,9 @@ const unreadableStdio = Stdio.make({
  */
 const openStdio = Stdio.make({
   args: Effect.succeed([]),
-  stderr: () => {
-    return Sink.drain;
-  },
+  stderr: Function.constant(Sink.drain),
   stdin: Stream.never,
-  stdout: () => {
-    return Sink.drain;
-  },
+  stdout: Function.constant(Sink.drain),
 });
 
 /**

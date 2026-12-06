@@ -99,9 +99,7 @@ const outcomeOf = (response: typeof ResponseSchema.Type): Effect.Effect<ToolResu
  */
 export const settleCall = (pending: PendingCalls, response: typeof ResponseSchema.Type) => {
   return Option.match(MutableHashMap.get(pending, response.id), {
-    onNone: () => {
-      return Effect.void;
-    },
+    onNone: Function.constant(Effect.void),
     onSome: (call) => {
       return Deferred.completeWith(call, outcomeOf(response));
     },

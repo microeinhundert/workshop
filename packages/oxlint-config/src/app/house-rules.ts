@@ -1,7 +1,7 @@
 import type { OxlintConfig } from 'vite-plus/lint';
 
 /**
- * The house rules (the `house` plugin, `src/app/house-plugin.ts`), every one enabled as an error.
+ * The house rules (the `house` plugin, `src/app/plugin.ts`), every one enabled as an error.
  */
 export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'house/child-named-messages': 'error',
@@ -57,6 +57,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'house/no-interpolated-json': 'error',
   'house/no-invisible-spaces': 'error',
   'house/no-known-value-widening': 'error',
+  'house/no-line-break-escape-in-unindent': 'error',
   'house/no-live-clock-in-effect-tests': 'error',
   'house/no-long-boolean-expression': 'error',
   'house/no-loops': 'error',
@@ -87,6 +88,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'house/no-reflect-apply': 'error',
   'house/no-reflect-get': 'error',
   'house/no-rename-alias': 'error',
+  'house/no-result-match-after-effect-result': 'error',
   'house/no-return-ternary': 'error',
   'house/no-return-type': 'error',
   'house/no-runtime-typeof': 'error',
@@ -146,6 +148,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'house/prefer-controlled-form-value': 'error',
   'house/prefer-effect-is-success': 'error',
   'house/prefer-effect-match': 'error',
+  'house/prefer-filter-from-predicate': 'error',
   'house/prefer-flat-map-nullish': 'error',
   'house/prefer-function-constant': 'error',
   'house/prefer-kit-form': 'error',
@@ -191,6 +194,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'house/ui-schema-type-name': 'error',
   'house/view-function-case': 'error',
   'house/view-function-options': 'error',
+  'house/vite-plugin-naming': 'error',
   'house/vitest-environment-first': 'error',
 };
 

@@ -7,7 +7,9 @@ import { type AdjacentStatements, collectAdjacentStatements } from '../../featur
 
 /**
  * Requires blank lines between declarations, class members and logical statement groups with whitespace-only fixes,
- * keeping consecutive imports, undocumented single-line bindings and fields, and overload groups together.
+ * keeping consecutive imports, undocumented single-line bindings and fields, and overload groups together. A statement
+ * counts as single-line only where the formatter keeps it on one line, so `vp fmt` never breaks one into a multiline
+ * statement that lacks the blank lines around it (#1358).
  */
 export const requireReadableSpacing = defineRule({
   create: (context) => {

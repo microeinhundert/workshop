@@ -1,4 +1,4 @@
-import { Clock, Duration, Effect, Equal, FileSystem, Option, Path, Schedule, String } from 'effect';
+import { Clock, Duration, Effect, Equal, FileSystem, Function, Option, Path, Schedule, String } from 'effect';
 
 import { GUARD_FOLDER, hostId, isProcessLive, isTaken, newToken, type Owner, readOwner, writeOwner } from './build-lock-owner.ts';
 import { underSocketMutex } from './build-lock-socket.ts';
@@ -66,12 +66,7 @@ export const ageOf = Effect.fn('ageOf')(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const now = yield* Clock.currentTimeMillis;
 
-  const info = yield* fileSystem.stat(folder).pipe(
-    Effect.asSome,
-    Effect.catchReason('PlatformError', 'NotFound', () => {
-      return Effect.succeedNone;
-    }),
-  );
+  const info = yield* fileSystem.stat(folder).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
 
   return Option.flatMap(info, ({ mtime }) => {
     return Option.map(mtime, (time) => {
@@ -170,12 +165,7 @@ const moveGuardAside = Effect.fn('moveGuardAside')(function* (root: string, guar
   const suffix = yield* newToken();
   const aside = path.join(root, String.concat(GUARD_GONE_PREFIX, suffix));
 
-  return yield* fileSystem.rename(guard, aside).pipe(
-    Effect.as(Option.some(aside)),
-    Effect.catchReason('PlatformError', 'NotFound', () => {
-      return Effect.succeedNone;
-    }),
-  );
+  return yield* fileSystem.rename(guard, aside).pipe(Effect.as(Option.some(aside)), Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
 });
 
 /**

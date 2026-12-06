@@ -1,6 +1,6 @@
 import { Command, Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Effect, Number, Option, Predicate, Struct } from 'effect';
+import { Effect, Function, Number, Option, Predicate, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { ListFavorites, ListImages } from '#src/features/generations/client/listing-queries.ts';
@@ -38,9 +38,7 @@ export class RetryLibrary extends Command.Service<RetryLibrary>()('@microeinhund
   /**
    * The command, which needs nothing: its invalidation does the work.
    */
-  static readonly layer = this.toLayer(() => {
-    return Effect.void;
-  });
+  static readonly layer = this.toLayer(Function.constant(Effect.void));
 }
 
 /**

@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { workspaceFolderList } from '@microeinhundert/oxlint-config/workspace-folders';
-import { Array, Effect, FileSystem, Path, Record, Schema } from 'effect';
+import { Array, Effect, FileSystem, Path, pipe, Record, Schema, String } from 'effect';
 
 import { repositoryPath } from '#tests/helpers/repository-files.ts';
 import { PACKAGE_ENTRIES } from '#tooling/pack/package-entries.ts';
@@ -204,6 +204,16 @@ layer(NodeServices.layer)('Package entries', (it) => {
 
       assert.deepStrictEqual(published, expected);
     });
+  });
+
+  it('build every published entry from a source module named after its subpath, with "/" as "-"', () => {
+    const sources = Record.remove(PACKAGE_ENTRIES, 'cli');
+
+    const expected = Record.map(sources, (_, name) => {
+      return `src/app/${pipe(name, String.replaceAll('/', '-'))}.ts`;
+    });
+
+    assert.deepStrictEqual(sources, expected);
   });
 
   it.effect('publish publicly to the npm registry under the scope of the repository’s owner, as a manifest with a version', () => {

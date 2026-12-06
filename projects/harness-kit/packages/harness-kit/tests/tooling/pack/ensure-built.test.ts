@@ -185,11 +185,14 @@ layer(
     return Effect.gen(function* () {
       const { root } = yield* stagedPackage;
 
-      // The package has no `tooling/pack/build.ts`, so the real build step exits non-zero.
-      const failure = yield* Effect.flip(ensureBuilt(root, ['src'], runBuild(root)));
+      // The package has no `tooling/pack/build.ts`, so the real build step exits non-zero; its output is captured into the
+      // failure rather than written into the test run.
+      const failure = yield* Effect.flip(ensureBuilt(root, ['src'], runBuild(root, 'capture')));
 
       assert.strictEqual(failure._tag, 'PackFailed');
       assert.include(failure.message, NO_BUILD_VARIABLE);
+      assert.include(failure.message, 'Cannot find module');
+      assert.include(failure.message, 'tooling/pack/build.ts');
     });
   });
 

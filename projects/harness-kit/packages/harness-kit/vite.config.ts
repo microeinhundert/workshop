@@ -1,6 +1,6 @@
 import { PERFORMANCE_KERNEL_RULES } from '@microeinhundert/oxlint-config/performance-kernel';
 import { PRE_EFFECT_MODULE_RULES } from '@microeinhundert/oxlint-config/pre-effect-module';
-import { HOUSE_LINT } from '@microeinhundert/oxlint-config/preset';
+import { HOUSE_PRESET } from '@microeinhundert/oxlint-config/preset';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
@@ -24,7 +24,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // `@microeinhundert/harness-kit`, `@microeinhundert/harness-kit/testing`, `@microeinhundert/harness-kit/effect`
     // (and its subpaths) or an adapter's subpath such as `@microeinhundert/harness-kit/jira` instead of from deep
     // paths; the same exemption as the entry of `@microeinhundert/effect-kit`.
-    files: ['src/app/effect.ts', 'src/app/effect-cli.ts', 'src/app/effect-platform-node.ts', 'src/app/effect-process.ts', 'src/app/effect-testing.ts', 'src/app/github-adapter.ts', 'src/app/harness-kit.ts', 'src/app/jira-adapter.ts', 'src/app/testing.ts'],
+    files: ['src/app/effect.ts', 'src/app/effect-cli.ts', 'src/app/effect-platform-node.ts', 'src/app/effect-process.ts', 'src/app/effect-testing.ts', 'src/app/github.ts', 'src/app/harness-kit.ts', 'src/app/jira.ts', 'src/app/testing.ts'],
     rules: {
       'house/no-re-export': 'off',
     },
@@ -110,6 +110,14 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
+    // A timing test reads the CPU time of its own thread, which only Node's `process` reports and which, unlike the time
+    // a piece of code takes, does not grow while other processes wait for the machine (#1356).
+    files: ['tests/helpers/thread-cpu-time.ts'],
+    rules: {
+      'eslint/no-restricted-properties': 'off',
+    },
+  },
+  {
     // The `harness-kit` command npm links is a committed stand-in for the bundled bin, since `npm ci` links executables
     // before the `prepare` script builds `dist/`: it may import nothing but a Node builtin, which exists before the
     // install, and runs on whatever Node starts it, so it is held to the same rules as the bin's own check.
@@ -162,9 +170,9 @@ const BUNDLED_WORKSPACES = [/^@microeinhundert\/effect-kit(?:\/|$)/u, /^@microei
  * this package's import alias and exemptions.
  */
 const PACKAGE_LINT: OxlintConfig = {
-  ...HOUSE_LINT,
-  jsPlugins: [...(HOUSE_LINT.jsPlugins ?? []), './tooling/lint/harness-kit-plugin.ts'],
-  overrides: [...(HOUSE_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
+  ...HOUSE_PRESET,
+  jsPlugins: [...(HOUSE_PRESET.jsPlugins ?? []), './tooling/lint/harness-kit-plugin.ts'],
+  overrides: [...(HOUSE_PRESET.overrides ?? []), ...PACKAGE_EXEMPTIONS],
 };
 
 export default defineConfig({

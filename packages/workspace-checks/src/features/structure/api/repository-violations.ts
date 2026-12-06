@@ -1,6 +1,7 @@
 import { packageRoot } from '@microeinhundert/oxlint-config/workspace-root';
 import { Array, Effect, FileSystem, Option, Path, pipe, Record, Schema, String } from 'effect';
 
+import { entryModuleViolations } from '#src/features/structure/lib/entry-modules.ts';
 import { brokenLinkViolations } from '#src/features/structure/lib/markdown-links.ts';
 import { GLOSSARY_MAP, projectFileViolations } from '#src/features/structure/lib/project-files.ts';
 import { mentionViolations } from '#src/features/structure/lib/project-mentions.ts';
@@ -200,7 +201,7 @@ const linksScope = Effect.fn('linksScope')(function* (root: string, files: reado
 });
 
 /**
- * Every violation of the repository below the root: the workspaces' locations, names and dependencies, the projects'
+ * Every violation of the repository below the root: the workspaces' locations, names, dependencies and entry modules, the projects'
  * names outside their folders, the retired names, the repository's name, the projects' own files and the broken relative links of the Markdown files. This package's
  * data files are left out of the text checks.
  */
@@ -216,6 +217,7 @@ export const repositoryViolations = Effect.fn('repositoryViolations')(function* 
   return [
     ...locationViolations(packages, projectNames),
     ...dependencyViolations(packages),
+    ...entryModuleViolations(packages),
     ...mentionViolations({
       consumptionPoints: lists.consumptionPoints,
       files,

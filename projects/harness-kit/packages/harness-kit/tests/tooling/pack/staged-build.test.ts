@@ -1,11 +1,13 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Array, Effect, FileSystem, Path, Ref } from 'effect';
+import { Array, Duration, Effect, FileSystem, Path, Ref, String } from 'effect';
+import { TestClock } from 'effect/testing';
 
+import { RETIRED_CHUNKS_SUFFIX } from '#src/app/bundle-resolution.ts';
 import { HeldLockCheck } from '#tooling/pack/build-lock-owner.ts';
 import { PackFailed } from '#tooling/pack/pack-failures.ts';
-import { buildInStaging } from '#tooling/pack/staged-build.ts';
+import { buildInStaging, RETIREMENT } from '#tooling/pack/staged-build.ts';
 
 /**
  * The text of a file below a folder.
@@ -80,7 +82,7 @@ layer(NodeServices.layer)('A staged build', (it) => {
     });
   });
 
-  it.effect('leaves the previous build whole while it runs, then replaces it with the new one', () => {
+  it.effect('leaves the previous build whole while it runs, then replaces it with the new one and retires the chunks the new one lacks beside it', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -107,10 +109,49 @@ layer(NodeServices.layer)('A staged build', (it) => {
       const bin = yield* textOf(target, 'cli.mjs');
       const siblings = yield* fileSystem.readDirectory(root);
       const files = yield* fileSystem.readDirectory(target);
+      const retired = yield* fileSystem.readDirectory(String.concat(target, RETIRED_CHUNKS_SUFFIX));
+      const chunk = yield* textOf(String.concat(target, RETIRED_CHUNKS_SUFFIX), 'old-chunk.mjs');
 
       assert.strictEqual(bin, 'next');
-      assert.deepStrictEqual(siblings, ['dist']);
+      assert.sameMembers(siblings, ['dist', 'dist.retired']);
       assert.deepStrictEqual(files, ['cli.mjs']);
+      assert.deepStrictEqual(retired, ['old-chunk.mjs']);
+      assert.strictEqual(chunk, 'previous');
+    });
+  });
+
+  it.effect(`keeps a retired chunk for ${Duration.format(RETIREMENT)} after its build was replaced, and removes it at the next build after that`, () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryDirectory({
+        'dist/cli.mjs': 'first',
+        'dist/first-chunk.mjs': 'first',
+      });
+
+      const target = path.join(root, 'dist');
+      const retired = String.concat(target, RETIRED_CHUNKS_SUFFIX);
+
+      yield* buildInStaging(target, (staging) => {
+        return Effect.andThen(writeTo(staging, 'cli.mjs', 'second'), writeTo(staging, 'second-chunk.mjs', 'second'));
+      });
+      yield* TestClock.adjust(Duration.subtract(RETIREMENT, Duration.minutes(1)));
+      yield* buildInStaging(target, (staging) => {
+        return writeTo(staging, 'cli.mjs', 'third');
+      });
+
+      const withinRetirement = yield* fileSystem.readDirectory(retired);
+
+      yield* TestClock.adjust(Duration.minutes(2));
+      yield* buildInStaging(target, (staging) => {
+        return writeTo(staging, 'cli.mjs', 'fourth');
+      });
+
+      const afterRetirement = yield* fileSystem.readDirectory(retired);
+
+      assert.sameMembers(withinRetirement, ['first-chunk.mjs', 'second-chunk.mjs']);
+      assert.deepStrictEqual(afterRetirement, ['second-chunk.mjs']);
     });
   });
 

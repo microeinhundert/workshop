@@ -1,27 +1,8 @@
-import { Array, Clock, Effect, Function, Logger, LogLevel, MutableRef, Option, Random, References, Schema } from 'effect';
+import { Array, Clock, Effect, Function, Logger, LogLevel, MutableRef, Random, References } from 'effect';
 
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
-import { sessionVariable } from '#src/shared/lib/session-variable.ts';
-
-/**
- * The environment variable that turns the debug log on when it is true, such as `1`.
- */
-const DEBUG_VARIABLE = 'HARNESS_KIT_DEBUG';
-
-/**
- * The values that turn the debug log on, those `Config.Boolean` reads as true. A hand copy of effect's
- * `Schema.TrueLiterals`, which effect marks `@internal` in `src/Schema.ts`: its declaration build strips the export
- * from `dist/Schema.d.ts` on purpose, so it cannot be imported with types and no version will declare it. The copy
- * stays.
- */
-const TRUE_VALUES = Schema.Literals(['1', 'on', 'true', 'y', 'yes']);
-
-/**
- * Whether the debug log is on: `HARNESS_KIT_DEBUG` set to a true value (`1`, `true`, `yes`, `on`, `y`) in the hook's
- * environment; off when it is unset or any other value, so a hook never fails over its debug switch.
- */
-const debugEnabled = Effect.map(sessionVariable(DEBUG_VARIABLE), Option.exists(Schema.is(TRUE_VALUES)));
+import { debugEnabled } from '#src/shared/lib/debug-switch.ts';
 
 /**
  * Effect's default logger without debug lines, which only the debug log takes: the command line logs through it, so

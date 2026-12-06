@@ -1,3 +1,4 @@
+import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Cause, Console, Effect, Option, pipe, Predicate, References, Runtime } from 'effect';
 import { CliError } from 'effect/cli';
 
@@ -41,17 +42,34 @@ const causeUserFailure = (cause: Cause.Cause<unknown>): Option.Option<UserFailur
 };
 
 /**
+ * Writes a failure's user message as it is, followed by why its report could not write it (the defect, as
+ * `causeProblem` names it), so that a hook that blocks never does so in silence, also where the report's chunk is
+ * missing from the install.
+ */
+const plainReport = (userFailure: UserFailure, reason: string) => {
+  return Console.error(`${userFailure.message}\n\nharness-kit could not load its failure report, so the message above stands unformatted: ${reason}`);
+};
+
+/**
  * Writes a failure with a user message as `Command.run` writes it, for a program that answered without the command
  * line, such as a hook call (`src/app/cli/harness-kit-program.ts`). The writer is loaded on demand, since a hook call
- * that is let through never needs it.
+ * that is let through never needs it; where it cannot load or write, the message is written as it is
+ * ({@link plainReport}).
  */
-const reportUserFailure = Effect.fnUntraced(function* (userFailure: UserFailure) {
-  const report = yield* loadChunk(() => {
-    return import('#src/shared/lib/user-message-report.ts');
-  });
+const reportUserFailure = Effect.fnUntraced(
+  function* (userFailure: UserFailure) {
+    const report = yield* loadChunk(() => {
+      return import('#src/shared/lib/user-message-report.ts');
+    });
 
-  yield* report.reportUserFailure(userFailure);
-});
+    yield* report.reportUserFailure(userFailure);
+  },
+  (effect, userFailure) => {
+    return Effect.catchDefect(effect, (defect) => {
+      return plainReport(userFailure, causeProblem(defect));
+    });
+  },
+);
 
 /**
  * Writes a cause that ended the program and that nothing has reported yet to standard error: a failure with a user

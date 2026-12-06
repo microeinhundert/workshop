@@ -1,4 +1,4 @@
-import { Cache, Context, Effect, FileSystem, Option, Path, Predicate, type Schema } from 'effect';
+import { Cache, Context, Effect, FileSystem, Function, Option, Path, Predicate, type Schema } from 'effect';
 
 import { projectName } from '#src/features/project/api/project-identity.ts';
 import { catalogFileJson, checkedCatalog, commandProject } from '#src/features/project/api/project-source.ts';
@@ -62,9 +62,7 @@ const resolveProject = Effect.fn('resolveProject')(function* (settings: ProjectS
   const name = yield* projectName(root, settings.identity);
 
   const listed = yield* Option.match(settings.source, {
-    onNone: () => {
-      return Effect.succeedNone;
-    },
+    onNone: Function.constant(Effect.succeedNone),
     onSome: (source) => {
       return sourceProject(settings, source, name);
     },

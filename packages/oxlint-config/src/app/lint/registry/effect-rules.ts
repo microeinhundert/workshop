@@ -35,6 +35,7 @@ import { noPipeFlatMap } from '../no-pipe-flat-map.ts';
 import { noRawChildProcessSpawn } from '../no-raw-child-process-spawn.ts';
 import { noReduceAccumulatorCopy } from '../no-reduce-accumulator-copy.ts';
 import { noRedundantSuspend } from '../no-redundant-suspend.ts';
+import { noResultMatchAfterEffectResult } from '../no-result-match-after-effect-result.ts';
 import { noSchemaOptional } from '../no-schema-optional.ts';
 import { noSensitiveLogAnnotations } from '../no-sensitive-log-annotations.ts';
 import { noServiceConstructorImports } from '../no-service-constructor-imports.ts';
@@ -54,6 +55,7 @@ import { preferArraySortWith } from '../prefer-array-sort-with.ts';
 import { preferContainsWith } from '../prefer-contains-with.ts';
 import { preferEffectIsSuccess } from '../prefer-effect-is-success.ts';
 import { preferEffectMatch } from '../prefer-effect-match.ts';
+import { preferFilterFromPredicate } from '../prefer-filter-from-predicate.ts';
 import { preferFlatMapNullish } from '../prefer-flat-map-nullish.ts';
 import { preferLiftThrowable } from '../prefer-lift-throwable.ts';
 import { preferLookupTable } from '../prefer-lookup-table.ts';
@@ -115,6 +117,7 @@ export const effectRules = {
   'no-raw-child-process-spawn': noRawChildProcessSpawn,
   'no-reduce-accumulator-copy': noReduceAccumulatorCopy,
   'no-redundant-suspend': noRedundantSuspend,
+  'no-result-match-after-effect-result': noResultMatchAfterEffectResult,
   'no-schema-optional': noSchemaOptional,
   'no-sensitive-log-annotations': noSensitiveLogAnnotations,
   'no-service-constructor-imports': noServiceConstructorImports,
@@ -134,6 +137,7 @@ export const effectRules = {
   'prefer-contains-with': preferContainsWith,
   'prefer-effect-is-success': preferEffectIsSuccess,
   'prefer-effect-match': preferEffectMatch,
+  'prefer-filter-from-predicate': preferFilterFromPredicate,
   'prefer-flat-map-nullish': preferFlatMapNullish,
   'prefer-lift-throwable': preferLiftThrowable,
   'prefer-lookup-table': preferLookupTable,

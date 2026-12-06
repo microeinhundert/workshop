@@ -2,6 +2,7 @@ import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { Effect, Layer, Path } from 'effect';
 import { Digest } from 'effect/crypto';
 
+import { withBuildDebug } from './build-debug.ts';
 import { ensureBuilt } from './ensure-built.ts';
 import { runBuild } from './run-build.ts';
 import { bundledSources } from './source-hashes.ts';
@@ -19,4 +20,4 @@ const buildIfStale = Effect.gen(function* () {
   yield* ensureBuilt(packageRoot, sources, runBuild(packageRoot));
 });
 
-buildIfStale.pipe(Effect.provide(Layer.merge(NodeServices.layer, Digest.layerWebCrypto)), NodeRuntime.runMain());
+buildIfStale.pipe(withBuildDebug, Effect.provide(Layer.merge(NodeServices.layer, Digest.layerWebCrypto)), NodeRuntime.runMain());

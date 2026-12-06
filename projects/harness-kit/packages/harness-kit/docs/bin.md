@@ -2,7 +2,7 @@
 
 Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
 
-**In short:** the kit ships as one bundled command line, `dist/cli.mjs`, so a hook starts fast: a warm hook call costs under 200 ms of CPU time. A call loads only the code answering it needs, and an unsupported platform or Node version is refused before anything else loads.
+**In short:** the kit ships as one bundled command line, `dist/cli.mjs`, so a hook starts fast: a warm hook call costs under 200 ms of CPU time. A call loads only the code answering it needs, a rebuild leaves a running hook the chunks it has yet to load, and an unsupported platform or Node version is refused before anything else loads.
 
 ## The bin runs from one bundled build
 
@@ -22,7 +22,7 @@ A try for the guard, a break included, runs under a socket mutex (`tooling/pack/
 
 A mutex another process holds counts as a guard that is not free for now.
 
-Where the system cannot bind such a name (not Linux) the folder protocol runs alone, and what remains is the pair of calls between that second look and the move: a run stopped between them for as long as it takes others to take the guard displaces a live holder (`BuildLockBreakGap.cfg` shows it; `BuildLockNoSocket.cfg` checks the protocol with that pair taken as one step, the accepted assumption of the fallback and of processes in other network namespaces that share a checkout).
+Where the system cannot bind such a name (not Linux; macOS answers `EINVAL`, which only a debug line `build_lock_socket_unsupported` notes, shown under `HARNESS_KIT_DEBUG=1`, while any other refused bind warns `build_lock_socket_unavailable` with its code) the folder protocol runs alone, and what remains is the pair of calls between that second look and the move: a run stopped between them for as long as it takes others to take the guard displaces a live holder (`BuildLockBreakGap.cfg` shows it; `BuildLockNoSocket.cfg` checks the protocol with that pair taken as one step, the accepted assumption of the fallback and of processes in other network namespaces that share a checkout).
 
 A release that never gets the guard in twenty seconds logs the warning `build_lock_not_released` naming the lock and leaves it (named by the ending process, so it goes stale); a build that never gets the guard to take its parent's lock over fails at once with `PackFailed`, a build whose parent's token the lock does not name takes a lock of its own; and a build waiting for the guard is interrupted at once.
 
@@ -42,17 +42,33 @@ Where `dist/` is not built yet it says to run `npm ci` and exits 2. `npx harness
 
 | Entry             | Source                       | Published as                                                                                                                                                                                                                            |
 | ----------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cli`             | `src/app/bin.ts`             | bin `harness-kit`, which checks the platform and Node version, turns on Node's compile cache, registers its resolution of the bundle's chunks and loads `src/app/cli.ts`                                                                |
+| `cli`             | `src/app/bin.ts`             | bin `harness-kit`, which checks the platform and Node version, turns on Node's compile cache, registers its resolution and loading of the bundle's chunks and loads `src/app/cli.ts`                                                    |
 | `harness-kit`     | `src/app/harness-kit.ts`     | `@microeinhundert/harness-kit`                                                                                                                                                                                                          |
 | `effect`          | `src/app/effect.ts`          | `@microeinhundert/harness-kit/effect`, the pinned Effect                                                                                                                                                                                |
 | `effect/<module>` | `src/app/effect-<module>.ts` | `@microeinhundert/harness-kit/effect/<module>` for `cli`, `process`, `testing` and `platform-node` (`@effect/platform-node`'s local-process modules, without the network modules that would bundle `undici`, `ws` and the Redis client) |
-| `github`          | `src/app/github-adapter.ts`  | `@microeinhundert/harness-kit/github`, the GitHub forge and GitHub Issues tracker                                                                                                                                                       |
+| `github`          | `src/app/github.ts`          | `@microeinhundert/harness-kit/github`, the GitHub forge and GitHub Issues tracker                                                                                                                                                       |
 | `testing`         | `src/app/testing.ts`         | `@microeinhundert/harness-kit/testing`                                                                                                                                                                                                  |
-| `jira`            | `src/app/jira-adapter.ts`    | `@microeinhundert/harness-kit/jira`, the Jira Cloud tracker                                                                                                                                                                             |
+| `jira`            | `src/app/jira.ts`            | `@microeinhundert/harness-kit/jira`, the Jira Cloud tracker                                                                                                                                                                             |
 
 Because the entries are built together, Effect sits in chunks they share: a configuration or custom policy that imports `@microeinhundert/harness-kit/effect` or one of its subpaths, instead of `effect` itself, runs on the copy the bin has already loaded, never a second one. A policy that needs another Effect subpath gets it as one more `effect/<module>` entry. The entries re-export, which `house/no-re-export` forbids elsewhere; they are exempt in `vite.config.ts` as the entry of `@microeinhundert/effect-kit` is, and the `effect` entries are exempt from `oxc/no-barrel-file` too, since the bundle, not Node, resolves its modules.
 
 `vp pack` runs only inside a package of the workspace: in any other folder it stops with "Package not found in workspace", and no option makes it bundle a scratch folder. To try a bundling option before it goes into `vite.config.ts`, call the bundler Vite+ wraps, tsdown, from a script in a scratch folder: `build` of `node_modules/vite/dist/tsdown/index.js` (the repository root's) takes the options of `vp pack`'s `pack` block, as in `await build({ config: false, entry: ['entry.ts'], outDir: 'out' })`.
+
+## A rebuild leaves a running hook its chunks
+
+A hook loads most of its chunks on demand (see [A hook call loads only what answering it needs](#a-hook-call-loads-only-what-answering-it-needs)), so a rebuild that swaps `dist/` while a hook runs on the previous build could take a chunk away before the hook loads it: the new build names every chunk whose code changed by another hash. The hook then failed closed with `ENOENT` on a chunk such as `dist/shell-writes-<hash>.mjs` (#1357).
+
+So the swap keeps them: just before it, every chunk of the previous build that the new one lacks is hard-linked into `dist.retired/` beside `dist/` (`retireChunks`), with the moment it retired as its time of writing. Entries keep their names from build to build and never retire.
+
+The bin loads them from there: its load hook (`retiredChunkLoading`, registered with its resolution of the chunks) lets Node load every module, and loads a chunk of the bundle that Node cannot load from `dist/` from `dist.retired/` instead, under its URL in `dist/`. Its imports then resolve as before, and a chunk the hook has loaded already is not loaded again. A chunk missing from both fails with Node's error for `dist/`, as without the hook; a hook that finds its chunks spends no measurable time in it (30 interleaved warm `PreToolUse` runs of a Bash call each, without against with it: 82.9 against 83.4 ms median CPU time, and 86.6 against 86.9 with the order turned round).
+
+A retired chunk is removed at the first swap an hour after it retired (`RETIREMENT`), well past the ten minutes Claude Code gives a hook by default, so the chunks of a day of rebuilds do not pile up. `dist.retired/` lies outside `dist/`, so neither `npm pack` nor turbo's cache of the build nor the import-graph test sees it.
+
+Two ways were weighed and left out. Loading every chunk at the start would undo the cuts of loading on demand, and versioned build folders behind a link named `dist` would break `npm pack` and turbo's cache, which keep the link and not what it points at, while a configuration that imports `@microeinhundert/harness-kit` would still reach the new build through it.
+
+What remains is the entries: a configuration that imports `@microeinhundert/harness-kit` loads `dist/harness-kit.mjs` by its fixed name, the new build's once the swap has run, and that entry's chunks may be of the new build where their code changed. The configuration loads within the first milliseconds of a hook, so only a swap in that window reaches it.
+
+`tests/app/cli.swapped-bundle.test.ts` holds a hook between its start and its first Policy, swaps in a build whose every chunk has a new name and checks that the hook still answers with its Policy's rule; `tests/tooling/pack/staged-build.test.ts` checks the retirement and its end.
 
 ## A warm hook answers within 200 ms of CPU time
 
@@ -205,7 +221,10 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | its tests                                                     | `tests/app/effect.test.ts`                                            |
 | `scriptEvaluation`                                            | `src/features/protection/model/hidden-code.ts`                        |
 | `HOOK_NODE_OPTIONS`                                           | `src/features/settings/model/hook-settings.ts`                        |
-| `module.registerHooks`                                        | `src/app/bundle-resolution.ts`                                        |
+| `module.registerHooks`, `retiredChunkLoading`                 | `src/app/bundle-resolution.ts`                                        |
+| `retireChunks`, `RETIREMENT`                                  | `tooling/pack/staged-build.ts`                                        |
+| its tests                                                     | `tests/app/cli.swapped-bundle.test.ts`                                |
+| its tests                                                     | `tests/tooling/pack/staged-build.test.ts`                             |
 | —                                                             | `tooling/compile-hints/hoisted-declarations.ts`                       |
 | `chunksInImportCycles`                                        | `tooling/compile-hints/import-cycles.ts`                              |
 | `BIN_PLATFORM`                                                | `src/app/cli/bin-platform.ts`                                         |

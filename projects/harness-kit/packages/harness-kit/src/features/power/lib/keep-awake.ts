@@ -126,9 +126,7 @@ const startAndRecord = (call: SessionCall, commands: readonly KeepAwakeCommand[]
   return Effect.uninterruptibleMask((restore) => {
     return Effect.flatMap(startFirst(commands), (started) => {
       return Option.match(started, {
-        onNone: () => {
-          return Effect.void;
-        },
+        onNone: Function.constant(Effect.void),
         onSome: (record) => {
           return restore(recordStarted(call, record)).pipe(Effect.onError(stopUnrecorded(record.pid)));
         },
@@ -179,9 +177,7 @@ export const keepAwakeAfterVerdict = (options: KeepAwakeOptions) => {
       Match.when('release', () => {
         return releaseKeepAwake(input);
       }),
-      Match.when('keep', () => {
-        return Effect.void;
-      }),
+      Match.when('keep', Function.constant(Effect.void)),
       Match.exhaustive,
     );
   };

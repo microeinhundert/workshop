@@ -1,4 +1,4 @@
-import { Array, Console, Effect, Option } from 'effect';
+import { Array, Console, Effect, Function, Option } from 'effect';
 
 import { titleRuleViolation } from '#src/features/tracker/model/title-rule.ts';
 import { trackerCallFailed, trackerUsageRefused } from '#src/features/tracker/model/tracker-command-failures.ts';
@@ -27,9 +27,7 @@ const checkTitle = (settings: TrackerSettings, title: string) => {
       return titleRuleViolation(rule, title);
     }),
     Option.match({
-      onNone: () => {
-        return Effect.void;
-      },
+      onNone: Function.constant(Effect.void),
       onSome: (violation) => {
         return Effect.fail(trackerUsageRefused(violation));
       },

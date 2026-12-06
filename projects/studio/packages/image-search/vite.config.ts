@@ -1,5 +1,5 @@
 import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
-import { HOUSE_LINT } from '@microeinhundert/oxlint-config/preset';
+import { HOUSE_PRESET } from '@microeinhundert/oxlint-config/preset';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
@@ -7,9 +7,9 @@ import type { OxlintConfig } from 'vite-plus/lint';
  * The package's Oxlint configuration: the Studio's shared preset, and the unsafe variants it needs with their reasons.
  */
 const IMAGE_SEARCH_LINT: OxlintConfig = {
-  ...HOUSE_LINT,
+  ...HOUSE_PRESET,
   overrides: [
-    ...(HOUSE_LINT.overrides ?? []),
+    ...(HOUSE_PRESET.overrides ?? []),
     {
       // `MAX_ORIGINAL_BYTES` is loaded by the browser too, so it is a count of bytes rather than `ByteSize.mebibytes(32)`,
       // whose module would add to the browser bundle; its test holds it to 32 MiB.

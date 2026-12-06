@@ -24,12 +24,7 @@ const bundleInfo = Effect.fn('bundleInfo')(function* (root: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  return yield* fileSystem.stat(path.join(root, BUNDLE_ENTRY)).pipe(
-    Effect.asSome,
-    Effect.catchReason('PlatformError', 'NotFound', () => {
-      return Effect.succeedNone;
-    }),
-  );
+  return yield* fileSystem.stat(path.join(root, BUNDLE_ENTRY)).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
 });
 
 /**
@@ -39,12 +34,7 @@ const builtHashes = Effect.fn('builtHashes')(function* (root: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  return yield* fileSystem.readFileString(path.join(root, SOURCE_HASHES_FILE)).pipe(
-    Effect.asSome,
-    Effect.catchReason('PlatformError', 'NotFound', () => {
-      return Effect.succeedNone;
-    }),
-  );
+  return yield* fileSystem.readFileString(path.join(root, SOURCE_HASHES_FILE)).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
 });
 
 /**

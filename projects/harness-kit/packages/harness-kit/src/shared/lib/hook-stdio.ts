@@ -1,4 +1,4 @@
-import { Effect, Sink, Stdio, Stream } from 'effect';
+import { Effect, Function, Sink, Stdio, Stream } from 'effect';
 
 /**
  * The standard I/O of a hook process whose standard input carries the given text, as Claude Code writes a payload, and
@@ -9,12 +9,8 @@ import { Effect, Sink, Stdio, Stream } from 'effect';
 export const hookStdio = (input: string) => {
   return Stdio.make({
     args: Effect.succeed([]),
-    stderr: () => {
-      return Sink.drain;
-    },
+    stderr: Function.constant(Sink.drain),
     stdin: Stream.encodeText(Stream.make(input)),
-    stdout: () => {
-      return Sink.drain;
-    },
+    stdout: Function.constant(Sink.drain),
   });
 };
