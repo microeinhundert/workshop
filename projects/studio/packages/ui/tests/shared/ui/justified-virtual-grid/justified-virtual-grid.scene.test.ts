@@ -9,6 +9,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Function, Option, Schema } from 'effect';
 
 import { JustifiedVirtualGrid } from '#src/shared/ui/justified-virtual-grid/justified-virtual-grid.ts';
+import { SCROLLING_GRID } from '#src/shared/ui/virtual-grid/virtual-grid.ts';
 
 /**
  * A photo of the gallery under test: its name and its aspect ratio.
@@ -148,6 +149,30 @@ const cellKeys = (rows: readonly Locator.Node[]) => {
   });
 };
 
+/**
+ * The Model of the gallery's list while the page scrolls, decoded with the kit's own schema.
+ */
+const scrollingList: Effect.Effect<unknown, Schema.SchemaError> = Schema.decodeEffect(VirtualList.model)({
+  announced: null,
+  atEnd: false,
+  atStart: true,
+  dataset: null,
+  epoch: 0,
+  focused: null,
+  gap: 0,
+  height: 0,
+  lanes: 1,
+  lead: 0,
+  length: 0,
+  offset: 0,
+  overflowing: false,
+  position: null,
+  scroll: null,
+  scrolling: true,
+  sizes: {},
+  width: 0,
+});
+
 describe('Justified virtual grid scene', () => {
   it.effect('draws the first photos in rows that each fill the width, in reading order', () => {
     return Effect.gen(function* () {
@@ -202,6 +227,18 @@ describe('Justified virtual grid scene', () => {
         )
         .expect(Locator.tag('output'))
         .toHaveText('1');
+    });
+  });
+
+  it.effect('takes no pointer while the list is scrolling, so no hover starts on a photo that slides under a still pointer', () => {
+    return Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(PhotosHost, {});
+
+      const scrolling = yield* scrollingList;
+
+      scene.givenChild(VirtualList, 'photos', scrolling);
+
+      assert.strictEqual(scene.get(Locator.attr('role', 'rowgroup')).attrs?.class, SCROLLING_GRID);
     });
   });
 });

@@ -6,7 +6,7 @@ import { Array, Function, Option, pipe, Struct, type Types } from 'effect';
 import type { JustifiedRow } from '#src/shared/model/justified-rows.ts';
 import { rowKey, rowListProps, rowsAt } from '#src/shared/ui/justified-virtual-grid/justified-row-list.ts';
 import { MeasuredWidth } from '#src/shared/ui/measured-width/measured-width.ts';
-import type { VirtualGridCellState } from '#src/shared/ui/virtual-grid/virtual-grid.ts';
+import { SCROLLING_GRID, type VirtualGridCellState } from '#src/shared/ui/virtual-grid/virtual-grid.ts';
 
 import styles from '#src/shared/ui/justified-virtual-grid/justified-virtual-grid.module.css';
 
@@ -137,7 +137,7 @@ interface JustifiedVirtualGridListOptions<Msg, Item, Requirements> {
 
 /**
  * The rows the items take at the grid's width, on the kit's `VirtualList`, which draws only the rows near the visible
- * part of the page inside the measured frame.
+ * part of the page inside the measured frame, and takes no pointer while the page scrolls (`SCROLLING_GRID`).
  */
 const JustifiedVirtualGridList = <Msg, Item, Requirements>(h: Html.H<Msg>, options: JustifiedVirtualGridListOptions<Msg, Item, Requirements>) => {
   const { props } = options;
@@ -166,7 +166,7 @@ const JustifiedVirtualGridList = <Msg, Item, Requirements>(h: Html.H<Msg>, optio
         }),
       );
 
-      return virtualList.table(options.parts.frame(h.div.class(props.class).attr('role', 'table'))).children(virtualList.list(h.div.attr('role', 'rowgroup')).children(drawnRows));
+      return virtualList.table(options.parts.frame(h.div.class(props.class).attr('role', 'table'))).children(virtualList.list(h.div.class(virtualList.scrolling && SCROLLING_GRID).attr('role', 'rowgroup')).children(drawnRows));
     },
   });
 };

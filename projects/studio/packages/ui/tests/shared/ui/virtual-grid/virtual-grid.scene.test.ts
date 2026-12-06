@@ -10,7 +10,7 @@ import { Array, Effect, Option, Schema } from 'effect';
 
 import { Button } from '#src/shared/ui/button/button.ts';
 import { FocusCell } from '#src/shared/ui/virtual-grid/focus-cell.ts';
-import { VirtualGrid } from '#src/shared/ui/virtual-grid/virtual-grid.ts';
+import { SCROLLING_GRID, VirtualGrid } from '#src/shared/ui/virtual-grid/virtual-grid.ts';
 
 /**
  * Ten letters, more than the grid under test draws before it is measured.
@@ -288,6 +288,18 @@ describe('Virtual grid scene', () => {
       scene.givenChild(VirtualList, 'letters', scrolling);
 
       assert.deepStrictEqual(cellAttrs(Locator.all(scene.get(GRID), Locator.tag('span')), 'data-scrolling'), ['true', 'true', 'true', 'true']);
+    });
+  });
+
+  it.effect('takes no pointer while the list is scrolling, so no hover starts on a cell that slides under a still pointer', () => {
+    return Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(Host, {});
+
+      const scrolling = yield* scrollingList;
+
+      scene.givenChild(VirtualList, 'letters', scrolling);
+
+      assert.strictEqual(scene.get(GRID).attrs?.class, `letters ${SCROLLING_GRID}`);
     });
   });
 });
