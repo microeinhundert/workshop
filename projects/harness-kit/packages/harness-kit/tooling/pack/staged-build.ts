@@ -1,5 +1,8 @@
-import { Effect, FileSystem, Path, String } from 'effect';
+import { Array, Clock, Duration, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
 
+import { RETIRED_CHUNKS_SUFFIX } from '#src/app/bundle-resolution.ts';
+
+import { ageOf } from './build-lock-guard.ts';
 import { HeldLockCheck } from './build-lock-owner.ts';
 
 /**
@@ -13,6 +16,114 @@ const STAGING_PREFIX = '.next-';
  * unique name.
  */
 const PREVIOUS_SUFFIX = '.previous';
+
+/**
+ * The ending of the bundle's chunks.
+ */
+const CHUNK_ENDING = '.mjs';
+
+/**
+ * How long a chunk of a replaced build stays retired beside the target: well past the longest a hook runs (Claude Code
+ * gives one ten minutes unless its entry says otherwise), so that a bin that started on that build finds every chunk it
+ * loads late, and short enough that the chunks of a day of rebuilds do not pile up.
+ */
+export const RETIREMENT = Duration.hours(1);
+
+/**
+ * Removes the chunks of the folder of retired chunks that retired longer than {@link RETIREMENT} ago, and succeeds
+ * where there is no such folder.
+ */
+const dropExpiredChunks = Effect.fn('dropExpiredChunks')(function* (retired: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const kept = yield* fileSystem.readDirectory(retired).pipe(
+    Effect.catchReason('PlatformError', 'NotFound', () => {
+      return Effect.succeed([]);
+    }),
+  );
+
+  yield* Effect.forEach(
+    kept,
+    (name) => {
+      const chunk = path.join(retired, name);
+
+      return Effect.flatMap(ageOf(chunk), (age) => {
+        if (Option.isSome(age) && Duration.isGreaterThan(age.value, RETIREMENT)) {
+          return fileSystem.remove(chunk, {
+            force: true,
+          });
+        }
+
+        return Effect.void;
+      });
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
+});
+
+/**
+ * Keeps a chunk of the build in the target in the folder of retired chunks, as a hard link of its file whose time of
+ * writing is set to now, which its age is counted from; one of the same name retired before is replaced, so a chunk that
+ * comes back and goes again is kept anew.
+ */
+const retireChunk = Effect.fn('retireChunk')(function* (target: string, retired: string, name: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const now = yield* Clock.currentTimeMillis;
+  const chunk = path.join(retired, name);
+
+  yield* fileSystem.remove(chunk, {
+    force: true,
+  });
+  yield* fileSystem.link(path.join(target, name), chunk);
+  // In seconds, as Node's `utimes` reads a number.
+  yield* fileSystem.utimes(chunk, now / 1000, now / 1000);
+});
+
+/**
+ * Keeps the chunks of the build in the target that the finished build lacks in the folder of retired chunks beside it
+ * (`<target>.retired/`), after removing those retired longer than {@link RETIREMENT} ago: the bin loads most chunks on
+ * demand, and a bin that started on the previous build and loads one after the swap finds it there
+ * (`retiredChunkLoading`, #1357). The expired chunks go first, so a chunk retired now is never among them. Entries keep
+ * their names from build to build and never retire, and a build that replaces no chunk, or no build, makes no folder.
+ */
+const retireChunks = Effect.fn('retireChunks')(function* (staging: string, target: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const retired = String.concat(target, RETIRED_CHUNKS_SUFFIX);
+  const built = yield* fileSystem.readDirectory(staging);
+
+  const previous = yield* fileSystem.readDirectory(target).pipe(
+    Effect.catchReason('PlatformError', 'NotFound', () => {
+      return Effect.succeed([]);
+    }),
+  );
+
+  const replaced = pipe(previous, Array.difference(built), Array.filter(String.endsWith(CHUNK_ENDING)));
+
+  yield* dropExpiredChunks(retired);
+
+  if (Array.isReadonlyArrayEmpty(replaced)) {
+    return;
+  }
+
+  yield* fileSystem.makeDirectory(retired, {
+    recursive: true,
+  });
+  yield* Effect.forEach(
+    replaced,
+    (name) => {
+      return retireChunk(target, retired, name);
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
+});
 
 /**
  * Removes a folder and everything in it, and succeeds where there is none.
@@ -60,7 +171,8 @@ const swapIn = Effect.fn('swapIn')(function* (staging: string, target: string) {
  * wrote (the staging folder is scoped); only a build killed outright leaves its folder behind (ignored by git). A build
  * that runs under the build lock checks, just before the swap, that the lock is still its own (`HeldLockCheck`) and
  * fails, swapping nothing, where it is not; no other run moves a lock whose owner lives, so the swap itself needs no
- * further check.
+ * further check. Between that check and the swap, the chunks of the previous build that the new one lacks retire beside
+ * the target (`retireChunks`), for a bin that still runs on the previous build.
  */
 export const buildInStaging = Effect.fn('buildInStaging')(function* <Failure, Services>(target: string, build: (staging: string) => Effect.Effect<void, Failure, Services>) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -79,6 +191,8 @@ export const buildInStaging = Effect.fn('buildInStaging')(function* <Failure, Se
       const heldLockCheck = yield* HeldLockCheck;
 
       yield* heldLockCheck;
+      // Before the swap and outside it, while the previous build is still whole: a failure here swaps nothing.
+      yield* retireChunks(staging, target);
       yield* swapIn(staging, target);
     }),
   );

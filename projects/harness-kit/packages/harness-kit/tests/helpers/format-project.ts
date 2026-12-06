@@ -44,7 +44,7 @@ export interface FormatProjectFiles {
 const recordingFormatter = (log: string) => {
   return unindent`
     #!/bin/sh
-    printf '%s\n' "\${0##*/} in \${PWD}: $*" >> '${log}'
+    printf '%s\\n' "\${0##*/} in \${PWD}: $*" >> '${log}'
   `;
 };
 

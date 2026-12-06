@@ -1,4 +1,4 @@
-import { Config, Duration, Effect, Exit, Option } from 'effect';
+import { Config, Duration, Effect, Exit, Function, Option } from 'effect';
 import { HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
 import { OPENVERSE } from '#src/features/openverse/api/openverse-answers.ts';
@@ -95,13 +95,9 @@ export type TokenAnswer = Option.Option<OpenverseTokenResponse>;
  */
 export const tokenLifetime = (exit: Exit.Exit<TokenAnswer, unknown>) => {
   return Exit.match(exit, {
-    onFailure: () => {
-      return Duration.zero;
-    },
+    onFailure: Function.constant(Duration.zero),
     onSuccess: Option.match({
-      onNone: () => {
-        return Duration.zero;
-      },
+      onNone: Function.constant(Duration.zero),
       onSome: (token) => {
         return Duration.max(Duration.zero, Duration.subtract(Duration.seconds(token.expires_in), TOKEN_MARGIN));
       },
@@ -124,9 +120,7 @@ export const requestToken = Effect.fnUntraced(function* (client: ScopedHttpClien
   );
 
   return yield* Option.match(credentials, {
-    onNone: () => {
-      return Effect.succeedNone;
-    },
+    onNone: Function.constant(Effect.succeedNone),
     onSome: ({ id, secret }) => {
       return sendToProvider(OPENVERSE, client, {
         readAnswer: readTokenAnswer,

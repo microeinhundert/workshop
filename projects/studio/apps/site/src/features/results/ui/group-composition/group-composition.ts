@@ -38,9 +38,7 @@ export class RefetchMemberInfo extends Command.Service<RefetchMemberInfo>()('@mi
   /**
    * The command, which needs nothing: its invalidation does the work.
    */
-  static readonly layer = this.toLayer(() => {
-    return Effect.void;
-  });
+  static readonly layer = this.toLayer(Function.constant(Effect.void));
 }
 
 /**

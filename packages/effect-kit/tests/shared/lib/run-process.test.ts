@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { ByteSize, Duration, Effect, PlatformError, Ref, Sink, Stream } from 'effect';
+import { ByteSize, Duration, Effect, Function, PlatformError, Ref, Sink, Stream } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { ProcessSignalled } from '#src/shared/lib/process-failures.ts';
@@ -57,16 +57,10 @@ const failingExitSpawner = (failure: PlatformError.PlatformError) => {
         all: Stream.empty,
         exitCode: Effect.fail(failure),
         exitStatus: Effect.fail(failure),
-        getInputFd: () => {
-          return Sink.drain;
-        },
-        getOutputFd: () => {
-          return Stream.empty;
-        },
+        getInputFd: Function.constant(Sink.drain),
+        getOutputFd: Function.constant(Stream.empty),
         isRunning: Effect.succeed(false),
-        kill: () => {
-          return Effect.void;
-        },
+        kill: Function.constant(Effect.void),
         pid: ChildProcessSpawner.ProcessId(1),
         stderr: Stream.empty,
         stdin: Sink.drain,

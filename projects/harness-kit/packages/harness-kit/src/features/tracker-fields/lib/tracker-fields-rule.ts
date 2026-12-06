@@ -54,13 +54,7 @@ const unreadableOverride = (file: string) => {
 const readOverride = Effect.fnUntraced(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  const text = yield* fileSystem.readFileString(file).pipe(
-    Effect.asSome,
-    Effect.catchReason('PlatformError', 'NotFound', () => {
-      return Effect.succeedNone;
-    }),
-    Effect.mapError(unreadableOverride(file)),
-  );
+  const text = yield* fileSystem.readFileString(file).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)), Effect.mapError(unreadableOverride(file)));
 
   if (Option.isNone(text)) {
     return Option.none<RequiredFields>();

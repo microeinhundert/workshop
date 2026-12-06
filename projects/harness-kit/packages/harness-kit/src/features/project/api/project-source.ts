@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Result, Schema } from 'effect';
+import { Array, Effect, FileSystem, Function, Result, Schema } from 'effect';
 
 import { requireValidCatalog } from '#src/features/project/model/catalog-rules.ts';
 import { ProjectCatalogInvalid, ProjectSourceFailed } from '#src/features/project/model/project-failures.ts';
@@ -67,9 +67,7 @@ export const commandProject = Effect.fn('commandProject')(function* (external: E
     name,
   }).pipe(
     Effect.asSome,
-    Effect.catchTag('ExternalNotFound', () => {
-      return Effect.succeedNone;
-    }),
+    Effect.catchTag('ExternalNotFound', Function.constant(Effect.succeedNone)),
     Effect.mapError((error) => {
       return ProjectSourceFailed.make({
         fix: `Make ${external.executable} answer resolve_project as the executable protocol describes (\`harness-kit protocol schema\`), or fix what it reports.`,

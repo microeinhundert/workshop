@@ -76,7 +76,7 @@ const script = unindent`
 
 - It drops the first line when it is empty and the last line when it holds only spaces and tabs, then removes the indentation the other lines share. Blank lines do not count, nor does a first line with text, which stays as it is. The result has no trailing line break.
 - Interpolated values (`UnindentValue`: strings, numbers, booleans, big integers) keep their own lines as they are; a line that opens with a value counts with the indentation before it.
-- It reads the template's escapes as a template literal does: `\\n` is a backslash and an `n`, `\`` a backtick.
+- It reads the template's escapes as a template literal does: `\\n` is a backslash and an `n`, ``\` `` a backtick. A `\n` is a line break, which in a multi-line template starts a line at column 0 and so cancels the unindent: `house/no-line-break-escape-in-unindent` reports it (and `\r`) there, asking for `\\n`.
 - `unindent(text)` unindents a text in the same way.
 
 `house/require-unindent` reports a multi-line template literal with a line at column 0 that is not tagged `unindent`; `@microeinhundert/oxlint-config`, which this package lints with and so cannot depend on, indents its snippets where the indentation does not matter.

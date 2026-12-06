@@ -1,4 +1,4 @@
-import { Effect, FileSystem, PlatformError } from 'effect';
+import { Effect, FileSystem, Function, PlatformError } from 'effect';
 
 /**
  * The methods of the platform file system a test can make misbehave: those that return an effect, which leaves out its
@@ -45,7 +45,5 @@ export const dyingFileSystem = (method: Method, defect: string) => {
  * A file system whose given method never finishes.
  */
 export const hangingFileSystem = (method: Method) => {
-  return withMethod(method, () => {
-    return Effect.never;
-  });
+  return withMethod(method, Function.constant(Effect.never));
 };

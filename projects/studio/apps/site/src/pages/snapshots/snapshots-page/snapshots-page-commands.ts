@@ -1,5 +1,5 @@
 import { Command } from '@effect/ui';
-import { Effect } from 'effect';
+import { Effect, Function } from 'effect';
 
 import { CHOICE_SAVE, pressedRejection, REJECTION_TIME_READ } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
 import { RETRY_SNAPSHOT_LIST } from '#src/features/snapshots/client/snapshot-retry.ts';
@@ -31,9 +31,7 @@ export class RetrySnapshotList extends Command.Service<RetrySnapshotList>()('@mi
   /**
    * The command, which needs nothing: its invalidation does the work.
    */
-  static readonly layer = this.toLayer(() => {
-    return Effect.void;
-  });
+  static readonly layer = this.toLayer(Function.constant(Effect.void));
 }
 
 /**

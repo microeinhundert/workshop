@@ -54,9 +54,7 @@ export const HeldLockToken = Context.Reference<Option.Option<string>>('@microein
  * it swaps `dist/`, so that a build whose lock was lost swaps nothing. It succeeds where no lock is held.
  */
 export const HeldLockCheck = Context.Reference<Effect.Effect<void, PackFailed | PlatformError.PlatformError>>('@microeinhundert/harness-kit/tooling/pack/build-lock-owner/HeldLockCheck', {
-  defaultValue: () => {
-    return Effect.void;
-  },
+  defaultValue: Function.constant(Effect.void),
 });
 
 /**
@@ -133,12 +131,7 @@ export const readOwner = Effect.fn('readOwner')(function* (lock: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  const text = yield* fileSystem.readFileString(path.join(lock, OWNER_FILE)).pipe(
-    Effect.asSome,
-    Effect.catchReason('PlatformError', 'NotFound', () => {
-      return Effect.succeedNone;
-    }),
-  );
+  const text = yield* fileSystem.readFileString(path.join(lock, OWNER_FILE)).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
 
   if (Option.isNone(text)) {
     return Option.none();

@@ -23,9 +23,7 @@ export class RetryResult extends Command.Service<RetryResult>()('@microeinhunder
   /**
    * The command, which needs nothing: its invalidation does the work.
    */
-  static readonly layer = this.toLayer(() => {
-    return Effect.void;
-  });
+  static readonly layer = this.toLayer(Function.constant(Effect.void));
 }
 
 /**

@@ -143,9 +143,7 @@ const entryProblem = (info: FileSystem.File.Info, type: EntryType) => {
  */
 export const requireUsable = (entry: string, info: FileSystem.File.Info, type: EntryType) => {
   return Option.match(entryProblem(info, type), {
-    onNone: () => {
-      return Effect.void;
-    },
+    onNone: Function.constant(Effect.void),
     onSome: (problem) => {
       return Effect.fail(refused(entry, problem));
     },
@@ -171,12 +169,7 @@ const isOpenFolder = (info: FileSystem.File.Info, type: EntryType) => {
 export const trusted = Effect.fnUntraced(function* (entry: string, type: EntryType) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  const found = yield* fileSystem.lstat(entry).pipe(
-    Effect.asSome,
-    Effect.catchReason('PlatformError', 'NotFound', () => {
-      return Effect.succeedNone;
-    }),
-  );
+  const found = yield* fileSystem.lstat(entry).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
 
   if (Option.isNone(found)) {
     return false;

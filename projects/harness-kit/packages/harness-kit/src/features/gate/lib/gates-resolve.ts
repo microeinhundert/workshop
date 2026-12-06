@@ -1,5 +1,5 @@
 import { withFixLine } from '@microeinhundert/kit-foundation';
-import { Array, Console, Effect, FileSystem, Option, Path, Schema } from 'effect';
+import { Array, Console, Effect, FileSystem, Function, Option, Path, Schema } from 'effect';
 
 import { configPath } from '#src/features/config/lib/config-discovery.ts';
 import { loadConfig } from '#src/features/config/lib/config-loading.ts';
@@ -38,9 +38,7 @@ const applies = Effect.fnUntraced(function* (root: string, derived: DerivedGate)
 
   const text = yield* fileSystem.readFileString(file).pipe(
     Effect.asSome,
-    Effect.catchReason('PlatformError', 'NotFound', () => {
-      return Effect.succeedNone;
-    }),
+    Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)),
     Effect.mapError((error) => {
       return CommandExited.make({
         exitCode: UNRESOLVED,

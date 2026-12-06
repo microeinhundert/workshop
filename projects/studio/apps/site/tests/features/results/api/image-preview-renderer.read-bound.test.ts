@@ -73,18 +73,10 @@ describe('Image preview renderer read bound', () => {
       const renderer = new ImagePreviewRenderer(permit);
 
       const stalledStore: ImageStore = {
-        get: () => {
-          return Effect.never;
-        },
-        getPreview: () => {
-          return Effect.succeedNone;
-        },
-        put: () => {
-          return Effect.void;
-        },
-        putPreview: () => {
-          return Effect.void;
-        },
+        get: Function.constant(Effect.never),
+        getPreview: Function.constant(Effect.succeedNone),
+        put: Function.constant(Effect.void),
+        putPreview: Function.constant(Effect.void),
       };
 
       const rendering = yield* renderer.render(originalBytes(stalledStore, ImageIdSchema.make('stalled')), SPEC, Effect.succeed(true)).pipe(Effect.flip, Effect.forkScoped);

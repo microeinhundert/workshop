@@ -51,12 +51,7 @@ const canonical = Effect.fnUntraced(function* (file: string) {
 const isFile = Effect.fnUntraced(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  const info = yield* fileSystem.stat(file).pipe(
-    Effect.asSome,
-    Effect.catchReason('PlatformError', 'NotFound', () => {
-      return Effect.succeedNone;
-    }),
-  );
+  const info = yield* fileSystem.stat(file).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
 
   return Option.exists(info, (found) => {
     return found.type === 'File';

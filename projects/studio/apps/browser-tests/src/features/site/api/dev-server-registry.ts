@@ -127,9 +127,7 @@ export const forgetDevServerOnClose = Effect.fnUntraced(function* (file: string,
 
   yield* Effect.addFinalizer(() => {
     return removeOwnedEntry(fileSystem, file, owner).pipe(
-      Effect.catchReason('PlatformError', 'NotFound', () => {
-        return Effect.void;
-      }),
+      Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.void)),
       Effect.tapError((error) => {
         return Effect.logWarning('dev_server_entry_not_removed').pipe(
           Effect.annotateLogs({

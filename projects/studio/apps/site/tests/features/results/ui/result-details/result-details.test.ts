@@ -19,17 +19,7 @@ import { IDLE_PROPS } from '#tests/helpers/result-details-fixtures.ts';
  * The details of {@link CITING_ADDRESS} with their query answered by `fetch`, for a server render.
  */
 const detailsAnswering = (fetch: Effect.Effect<typeof ResultInfoSchema.Type, OperationError>) => {
-  return ResultDetailsNoDeps.pipe(
-    Component.provide([
-      ResultInfo.toLayer(fetch.pipe(Function.constant, Effect.succeed)),
-      GenerationProgress.toLayer(
-        Effect.succeed(() => {
-          return Stream.never;
-        }),
-      ),
-      RefetchResultInfo.layer,
-    ]),
-  );
+  return ResultDetailsNoDeps.pipe(Component.provide([ResultInfo.toLayer(fetch.pipe(Function.constant, Effect.succeed)), GenerationProgress.toLayer(Stream.never.pipe(Function.constant, Effect.succeed)), RefetchResultInfo.layer]));
 };
 
 layer(TestHost.layer())('Image details', (it) => {
