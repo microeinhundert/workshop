@@ -1,12 +1,12 @@
-import { Array, Data, Effect, MutableRef, Stream } from 'effect';
+import { Array, Data, Effect, MutableRef, Option, Stream } from 'effect';
 
 import type { McpAppsBridgePort } from '#src/shared/client/mcp-apps/mcp-apps-bridge-port.ts';
 import type { HostRequestFailed } from '#src/shared/client/mcp-apps/mcp-apps-failures.ts';
-import { HostFileSchema, type ToolCallSchema, type ToolResultSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
+import { HostFileSchema, type SharedImagesSchema, type ToolCallSchema, type ToolResultSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
 import { HostFileIdSchema } from '#src/shared/model/host-file-id.ts';
 
 /**
- * What a widget asked of the bridge: the tool call, the link, the message or the file it passed.
+ * What a widget asked of the bridge: the tool call, the link, the message, the file or the images it passed.
  */
 export type BridgeRequest = Data.TaggedEnum<{
   readonly CallTool: {
@@ -17,6 +17,9 @@ export type BridgeRequest = Data.TaggedEnum<{
   };
   readonly SendMessage: {
     readonly text: string;
+  };
+  readonly ShowImages: {
+    readonly images: typeof SharedImagesSchema.Type;
   };
   readonly UploadFile: {
     readonly file: File;
@@ -29,11 +32,12 @@ export type BridgeRequest = Data.TaggedEnum<{
 export const BridgeRequest = Data.taggedEnum<BridgeRequest>();
 
 /**
- * How a recording bridge answers: the result a tool call comes to and the file an upload comes to, each an effect so a
- * test can make it fail or wait.
+ * How a recording bridge answers: the result a tool call comes to, the file an upload comes to, each an effect so a
+ * test can make it fail or wait, and what the host holds as the widget's state.
  */
 export interface BridgeAnswers {
   readonly callTool: (call: typeof ToolCallSchema.Type) => Effect.Effect<typeof ToolResultSchema.Type, HostRequestFailed>;
+  readonly sharedImages: Option.Option<typeof SharedImagesSchema.Type>;
   readonly uploadFile: (file: File) => Effect.Effect<typeof HostFileSchema.Type, HostRequestFailed>;
 }
 
@@ -61,6 +65,7 @@ const DEFAULT_ANSWERS: BridgeAnswers = {
   callTool: () => {
     return Effect.succeed(SAVED_RESULT);
   },
+  sharedImages: Option.none(),
   uploadFile: () => {
     return Effect.succeed(HOSTED_FILE);
   },
@@ -104,11 +109,29 @@ const unanswered = (requests: MutableRef.MutableRef<readonly BridgeRequest[]>) =
 };
 
 /**
+ * The operation of the bridge that shows the model images, which needs no answer either.
+ */
+const shown = (requests: MutableRef.MutableRef<readonly BridgeRequest[]>) => {
+  return {
+    showImages: (images: typeof SharedImagesSchema.Type) => {
+      return answered(
+        requests,
+        BridgeRequest.ShowImages({
+          images,
+        }),
+        Effect.void,
+      );
+    },
+  };
+};
+
+/**
  * The bridge over a log, answering as the given answers say.
  */
 const bridgeOver = (requests: MutableRef.MutableRef<readonly BridgeRequest[]>, answers: BridgeAnswers): McpAppsBridgePort => {
   return {
     ...unanswered(requests),
+    ...shown(requests),
     callTool: (call) => {
       return answered(
         requests,
@@ -118,6 +141,7 @@ const bridgeOver = (requests: MutableRef.MutableRef<readonly BridgeRequest[]>, a
         answers.callTool(call),
       );
     },
+    sharedImages: Effect.succeed(answers.sharedImages),
     toolResults: Stream.empty,
     uploadFile: (file) => {
       return answered(
@@ -133,7 +157,7 @@ const bridgeOver = (requests: MutableRef.MutableRef<readonly BridgeRequest[]>, a
 
 /**
  * A bridge that records every request of the widget in order and answers as the given answers say, by default with
- * {@link HOSTED_FILE} and {@link SAVED_RESULT}; it hears no tool results.
+ * {@link HOSTED_FILE} and {@link SAVED_RESULT} and a host that holds no widget state; it hears no tool results.
  */
 export const recordingBridge = (answers: Partial<BridgeAnswers> = {}) => {
   const requests = MutableRef.make<readonly BridgeRequest[]>([]);
@@ -141,6 +165,7 @@ export const recordingBridge = (answers: Partial<BridgeAnswers> = {}) => {
   return {
     bridge: bridgeOver(requests, {
       callTool: answers.callTool ?? DEFAULT_ANSWERS.callTool,
+      sharedImages: answers.sharedImages ?? DEFAULT_ANSWERS.sharedImages,
       uploadFile: answers.uploadFile ?? DEFAULT_ANSWERS.uploadFile,
     }),
     requests,

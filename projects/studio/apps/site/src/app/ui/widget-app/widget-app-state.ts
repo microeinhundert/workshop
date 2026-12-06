@@ -1,6 +1,6 @@
 import { Array, Option, Schema } from 'effect';
 
-import { type WidgetAppModel, WidgetCard } from '#src/app/ui/widget-app/widget-app-messages.ts';
+import { type ThumbnailShareSchema, type WidgetAppModel, WidgetCard } from '#src/app/ui/widget-app/widget-app-messages.ts';
 import { DraftCardMetaSchema } from '#src/features/drafts/model/draft-card.ts';
 import { UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
 import { withSiteLinks } from '#src/features/results/model/result-card-link.ts';
@@ -98,6 +98,23 @@ export const uploadTarget = (model: typeof WidgetAppModel.Type) => {
           slot,
         };
       });
+    });
+  });
+};
+
+/**
+ * The thumbnails the widget shows the model for a tool result: those of its draft card when the card says they are for
+ * the model and carries some, none otherwise.
+ */
+export const thumbnailShareOf = ({ _meta }: typeof ToolResultSchema.Type): Option.Option<typeof ThumbnailShareSchema.Type> => {
+  return Option.flatMap(decodeDraftCardMeta(_meta), ({ draftCard }) => {
+    if (!draftCard.sharesThumbnails || Array.isReadonlyArrayEmpty(draftCard.thumbnails)) {
+      return Option.none();
+    }
+
+    return Option.some({
+      draftId: draftCard.id,
+      thumbnails: draftCard.thumbnails,
     });
   });
 };

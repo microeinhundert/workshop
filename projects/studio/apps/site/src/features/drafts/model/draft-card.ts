@@ -1,10 +1,9 @@
-import { Array, Function, Option, Predicate, Result, Schema, Struct } from 'effect';
+import { Array, Effect, Function, Option, Predicate, Result, Schema, Struct } from 'effect';
 
 import type { DraftViewSchema } from '#src/features/drafts/model/draft-views.ts';
 import { ResolutionSchema } from '#src/features/drafts/model/resolution.ts';
 import { STAGE_CATALOG, StageDefinitionSchema, UploadStageIdSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { STAGE_TITLES } from '#src/features/drafts/model/stage-title.ts';
-import { AwaitingSchema } from '#src/features/drafts/model/stage-turn.ts';
 import { nextUploadSlot, type UploadSlot, UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
 import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 import type { ImageBytes } from '#src/shared/model/images.ts';
@@ -27,8 +26,8 @@ export type DraftCardRole = typeof UploadStageIdSchema.Type;
 
 /**
  * What the draft card of the chat shows, and the whole of what travels to it in the tool result's `_meta`: the draft's
- * prompt and settings, the options chosen so far, what it still needs, the credit of a snapshot scene, the thumbnails
- * of its scene and person and the photo its upload control asks for, if any.
+ * prompt and settings, the options chosen so far, the credit of a snapshot scene, the thumbnails
+ * of its scene and person, whether the widget shows them to the model, and the photo its upload control asks for, if any.
  */
 export const DraftCardSchema = Schema.Struct({
   attachments: Schema.Struct({
@@ -36,7 +35,6 @@ export const DraftCardSchema = Schema.Struct({
     references: Schema.Int,
     scene: Schema.Boolean,
   }),
-  awaiting: AwaitingSchema,
   choices: Schema.Array(
     Schema.Struct({
       label: Schema.String,
@@ -44,10 +42,10 @@ export const DraftCardSchema = Schema.Struct({
     }),
   ),
   id: DraftIdSchema,
-  next: Schema.String,
   prompt: Schema.String,
   resolution: ResolutionSchema,
   sceneCredit: Schema.optionalKey(SceneCreditSchema),
+  sharesThumbnails: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
   thumbnails: Schema.Array(DraftCardThumbnailSchema),
   upload: Schema.optionalKey(UploadSlotSchema),
 });
@@ -67,7 +65,7 @@ export type DraftCard = typeof DraftCardSchema.Type;
 /**
  * The fields of a draft view the card is made of.
  */
-export type DraftCardSource = Pick<typeof DraftViewSchema.Type, 'answers' | 'awaiting' | 'id' | 'nextStage' | 'person' | 'prompt' | 'references' | 'resolution' | 'scene' | 'sceneCredit'>;
+export type DraftCardSource = Pick<typeof DraftViewSchema.Type, 'answers' | 'id' | 'nextStage' | 'person' | 'prompt' | 'references' | 'resolution' | 'scene' | 'sceneCredit'>;
 
 /**
  * The thumbnails of a draft's scene and person, each present when its image is attached and could be prepared.
@@ -75,6 +73,15 @@ export type DraftCardSource = Pick<typeof DraftViewSchema.Type, 'answers' | 'awa
 export interface DraftThumbnails {
   readonly person: Option.Option<ImageBytes>;
   readonly scene: Option.Option<ImageBytes>;
+}
+
+/**
+ * How a card is made besides what its draft holds: the upload slot the caller asked for, if any, and whether the
+ * widget shows the card's thumbnails to the model.
+ */
+export interface DraftCardOptions {
+  readonly requested: Option.Option<UploadSlot>;
+  readonly sharesThumbnails: boolean;
 }
 
 /**
@@ -133,23 +140,22 @@ const uploadOf = (draft: DraftCardSource, requested: Option.Option<UploadSlot>) 
 };
 
 /**
- * The card of a draft: what it holds, what it still needs, the thumbnails of its scene and person and the photo its
- * upload control asks for, which is the requested slot when there is one.
+ * The card of a draft: what it holds, the thumbnails of its scene and person and the photo its
+ * upload control asks for, which is the requested slot when there is one, and whether its thumbnails are for the model.
  */
-export const draftCardOf = (draft: DraftCardSource, thumbnails: DraftThumbnails, requested: Option.Option<UploadSlot>): DraftCard => {
+export const draftCardOf = (draft: DraftCardSource, thumbnails: DraftThumbnails, { requested, sharesThumbnails }: DraftCardOptions): DraftCard => {
   return {
     attachments: {
       person: Predicate.isNotUndefined(draft.person),
       references: draft.references.length,
       scene: Predicate.isNotUndefined(draft.scene),
     },
-    awaiting: draft.awaiting,
     choices: chosenOptions(draft.answers),
     id: draft.id,
-    next: STAGE_TITLES.get(draft.nextStage),
     prompt: draft.prompt,
     resolution: draft.resolution,
     ...Struct.pick(draft, ['sceneCredit']),
+    sharesThumbnails,
     thumbnails: Array.getSomes([thumbnailOf('scene', thumbnails.scene), thumbnailOf('person', thumbnails.person)]),
     ...uploadOf(draft, requested),
   };

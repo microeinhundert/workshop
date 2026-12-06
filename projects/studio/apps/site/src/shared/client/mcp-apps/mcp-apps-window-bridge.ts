@@ -1,7 +1,8 @@
 import { Array, type Cause, Console, Effect, flow, MutableHashMap, MutableRef, type Predicate, Queue, Result, Schema, Stream, Struct } from 'effect';
 
 import type { McpAppsBridgePort } from '#src/shared/client/mcp-apps/mcp-apps-bridge-port.ts';
-import { type FileHostWindow, uploadToHost } from '#src/shared/client/mcp-apps/mcp-apps-host-files.ts';
+import { type HostFileApi, uploadToHost } from '#src/shared/client/mcp-apps/mcp-apps-host-files.ts';
+import { readSharedImages, showImagesOnHost, type WidgetStateApi } from '#src/shared/client/mcp-apps/mcp-apps-host-widget-state.ts';
 import {
   INITIALIZE_REQUEST,
   INITIALIZE_REQUEST_ID,
@@ -17,9 +18,10 @@ import { awaitCall, type PendingCalls, settleCall } from '#src/shared/client/mcp
 
 /**
  * The window of a widget, as far as the bridge uses it: it hears message events, its parent is the host's frame, which
- * it posts to, and it may hold the host's file extension, through which it uploads files.
+ * it posts to, and it may hold the host's ChatGPT extension, through which it uploads files and sets its widget state.
  */
-export interface BridgeWindow extends Stream.EventListener<MessageEvent>, FileHostWindow {
+export interface BridgeWindow extends Stream.EventListener<MessageEvent> {
+  readonly openai?: HostFileApi & WidgetStateApi;
   readonly parent: {
     readonly postMessage: (message: typeof WidgetMessageSchema.Type, targetOrigin: string) => void;
   };
@@ -383,7 +385,8 @@ const hostToolResults = (viewWindow: BridgeWindow, conversation: Conversation) =
  * The bridge over the `postMessage` channel between the widget's window and the host's frame (MCP Apps JSON-RPC):
  * `toolResults` are the host's tool results; `callTool` sends `tools/call` and waits on its answer, which only the
  * listener of `toolResults` hears; `openLink` (`ui/open-link`) and `sendMessage` (`ui/message`) leave their answers
- * unread; `uploadFile` goes through the host's file extension. The request for `ui/initialize` goes to any origin;
+ * unread; `uploadFile` goes through the host's file extension, and `showImages` and `sharedImages` through its
+ * widget-state extension. The request for `ui/initialize` goes to any origin;
  * every message after the host's answer goes to the origin that answer came from.
  */
 export const windowBridge = (viewWindow: BridgeWindow): McpAppsBridgePort => {
@@ -397,6 +400,10 @@ export const windowBridge = (viewWindow: BridgeWindow): McpAppsBridgePort => {
     callTool: requestToolCall(viewWindow, conversation),
     openLink: requestOpenLink(viewWindow, conversation),
     sendMessage: requestMessage(viewWindow, conversation),
+    sharedImages: Effect.sync(() => {
+      return readSharedImages(viewWindow);
+    }),
+    showImages: showImagesOnHost(viewWindow),
     toolResults: hostToolResults(viewWindow, conversation),
     uploadFile: uploadToHost(viewWindow),
   };

@@ -159,6 +159,17 @@ export const HostFileSchema = Schema.Struct({
 });
 
 /**
+ * What the widget shows the model through ChatGPT's widget state (`window.openai.setWidgetState`): the text the model
+ * sees, the IDs of the uploaded files it receives as images, and the UI-only record of what was shared, which the model
+ * does not see and the host hands back when it mounts the widget again (`window.openai.widgetState`).
+ */
+export const SharedImagesSchema = Schema.Struct({
+  imageIds: Schema.Array(HostFileIdSchema),
+  modelContent: Schema.String,
+  privateContent: Schema.Json,
+});
+
+/**
  * Everything the widget posts to the host.
  */
 export const WidgetMessageSchema = Schema.Union([InitializeRequestSchema, InitializedNotificationSchema, MessageRequestSchema, OpenLinkRequestSchema, ToolCallRequestSchema]);

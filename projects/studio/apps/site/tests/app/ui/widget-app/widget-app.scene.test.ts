@@ -32,24 +32,12 @@ describe('Widget app scenes', () => {
     });
   });
 
-  it.effect('shows a draft without attachments as two stand-ins and what it still needs', () => {
+  it.effect('shows a draft without attachments as two stand-ins under its id', () => {
     return Effect.gen(function* () {
       const result = yield* toolResultOf(EMPTY_DRAFT_CARD);
       const scene = yield* widgetSceneShowing(result);
 
-      scene
-        .expect(WAITING)
-        .toBeAbsent()
-        .expect(PICTURE)
-        .toBeAbsent()
-        .expect(Locator.text('draft-7'))
-        .toExist()
-        .expect(Locator.text('No prompt yet'))
-        .toExist()
-        .expect(Locator.text('Still needed: Scene photo and Person photo'))
-        .toExist()
-        .expect(Locator.text('Waiting for you'))
-        .toExist();
+      scene.expect(WAITING).toBeAbsent().expect(PICTURE).toBeAbsent().expect(Locator.text('draft-7')).toExist().expect(Locator.text('No prompt yet')).toExist();
     });
   });
 
@@ -58,17 +46,7 @@ describe('Widget app scenes', () => {
       const result = yield* toolResultOf(ATTACHED_DRAFT_CARD);
       const scene = yield* widgetSceneShowing(result);
 
-      scene
-        .expect(PICTURE)
-        .toHaveCount(2)
-        .expect(Locator.text('Edit image 1 by replacing the person with the person from image 2.'))
-        .toExist()
-        .expect(Locator.text('Walk through'))
-        .toExist()
-        .expect(Locator.text('Next: Pose'))
-        .toExist()
-        .expect(Locator.text('Share-alike'))
-        .toBeAbsent();
+      scene.expect(PICTURE).toHaveCount(2).expect(Locator.text('Edit image 1 by replacing the person with the person from image 2.')).toExist().expect(Locator.text('Walk through')).toExist().expect(Locator.text('Share-alike')).toBeAbsent();
     });
   });
 

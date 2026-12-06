@@ -14,12 +14,11 @@ export const EMPTY_DRAFT_CARD = DraftCardSchema.make({
     references: 0,
     scene: false,
   },
-  awaiting: 'user',
   choices: [],
   id: DraftIdSchema.make('draft-7'),
-  next: 'Scene photo',
   prompt: '',
   resolution: '2k',
+  sharesThumbnails: false,
   thumbnails: [],
 });
 
@@ -53,7 +52,7 @@ const thumbnailOf = (role: DraftCardRole) => {
 };
 
 /**
- * A draft with a scene and a person, a prompt and two chosen options, waiting for the assistant.
+ * A draft with a scene and a person, a prompt and two chosen options.
  */
 export const ATTACHED_DRAFT_CARD = DraftCardSchema.make({
   ...EMPTY_DRAFT_CARD,
@@ -62,7 +61,6 @@ export const ATTACHED_DRAFT_CARD = DraftCardSchema.make({
     references: 1,
     scene: true,
   },
-  awaiting: 'assistant',
   choices: [
     {
       label: 'Walk through',
@@ -73,9 +71,17 @@ export const ATTACHED_DRAFT_CARD = DraftCardSchema.make({
       stage: 'Placement mode',
     },
   ],
-  next: 'Pose',
   prompt: 'Edit image 1 by replacing the person with the person from image 2.',
+  sharesThumbnails: false,
   thumbnails: [thumbnailOf('scene'), thumbnailOf('person')],
+});
+
+/**
+ * A draft with a scene and a person whose card shows its thumbnails to the model.
+ */
+export const SHARING_DRAFT_CARD = DraftCardSchema.make({
+  ...ATTACHED_DRAFT_CARD,
+  sharesThumbnails: true,
 });
 
 /**

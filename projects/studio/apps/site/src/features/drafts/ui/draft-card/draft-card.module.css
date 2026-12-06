@@ -1,7 +1,7 @@
 @value phone from '#breakpoints';
 
 /**
- * The draft card: a dense glass card that reads top to bottom, from the state of the draft to its pictures, its prompt and
+ * The draft card: a dense glass card that reads top to bottom, from the draft's id to its pictures, its prompt and
  * its credit, and holds from a phone-wide chat (360px) to a wide one (760px); the widget tightens its padding on a phone.
  */
 .card {
@@ -17,19 +17,11 @@
 }
 
 /**
- * The head: the eyebrow and the pill on one line, beneath them the line the card leads with, and the id last, on one
- * line cut short when the card is narrow.
+ * The head: the eyebrow, and beneath it the id on one line cut short when the card is narrow.
  */
 .header {
   display: grid;
   gap: var(--space-2);
-}
-
-.topline {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
 }
 
 .id {
@@ -41,19 +33,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.pill {
-  margin-inline-start: auto;
-}
-
-.summary {
-  margin: 0;
-  font-size: var(--font-size-body-large);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: var(--tracking-tight);
-  line-height: var(--line-height-heading);
-  text-wrap: balance;
 }
 
 /**

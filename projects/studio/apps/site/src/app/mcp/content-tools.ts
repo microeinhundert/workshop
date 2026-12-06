@@ -64,6 +64,14 @@ const groupSubjects = (group: { readonly items: readonly CardSubject[] }) => {
 };
 
 /**
+ * The draft card of a tool that saves or reads the draft's reference images: its thumbnails are for the model, which
+ * ChatGPT hands no image content of a tool result.
+ */
+const SHARING_THUMBNAILS = {
+  sharesThumbnails: true,
+};
+
+/**
  * The name of a content tool.
  */
 type ContentToolName = keyof typeof ContentToolkit.tools;
@@ -78,27 +86,33 @@ const CONTENT_TOOL_LAYERS = LookupTable.make<{ readonly [Name in ContentToolName
     blocks: withoutBlocks,
     failure: attachmentFailureResult,
     tool: ComposeAttachImage,
-    view: withDraftCard({
-      ...PHOTO_VIEWS.attachImage,
-      run: attachImage,
-    }),
+    view: withDraftCard(
+      {
+        ...PHOTO_VIEWS.attachImage,
+        run: attachImage,
+      },
+      SHARING_THUMBNAILS,
+    ),
   }),
   compose_attach_image_url: contentTool({
     ...draftCardOutputs(ComposeAttachImageUrl.successSchema),
     blocks: withoutBlocks,
     failure: attachmentFailureResult,
     tool: ComposeAttachImageUrl,
-    view: withDraftCard({
-      ...PHOTO_VIEWS.attachWebImage,
-      run: attachWebImage,
-    }),
+    view: withDraftCard(
+      {
+        ...PHOTO_VIEWS.attachWebImage,
+        run: attachWebImage,
+      },
+      SHARING_THUMBNAILS,
+    ),
   }),
   compose_attach_snapshot: contentTool({
     ...draftCardOutputs(ComposeAttachSnapshot.successSchema),
     blocks: withoutBlocks,
     failure: failureResult,
     tool: ComposeAttachSnapshot,
-    view: withDraftCard(SNAPSHOT_TOOL_VIEWS.attachSnapshot),
+    view: withDraftCard(SNAPSHOT_TOOL_VIEWS.attachSnapshot, SHARING_THUMBNAILS),
   }),
   compose_create: contentTool({
     ...draftCardOutputs(ComposeCreate.successSchema),
@@ -151,7 +165,7 @@ const CONTENT_TOOL_LAYERS = LookupTable.make<{ readonly [Name in ContentToolName
     blocks: flow(Struct.get('view'), referenceImages),
     failure: failureResult,
     tool: ComposeRead,
-    view: withDraftCard(LINKED_VIEWS.read),
+    view: withDraftCard(LINKED_VIEWS.read, SHARING_THUMBNAILS),
   }),
   compose_remove_reference: contentTool({
     ...draftCardOutputs(ComposeRemoveReference.successSchema),
@@ -165,7 +179,9 @@ const CONTENT_TOOL_LAYERS = LookupTable.make<{ readonly [Name in ContentToolName
     blocks: withoutBlocks,
     failure: failureResult,
     tool: ComposeRequestReference,
-    view: withDraftCard(PHOTO_VIEWS.requestReference, requestedReferenceSlot),
+    view: withDraftCard(PHOTO_VIEWS.requestReference, {
+      requestedUpload: requestedReferenceSlot,
+    }),
   }),
   compose_result: contentTool({
     ...resultCardOutputs(ComposeResult.successSchema),
