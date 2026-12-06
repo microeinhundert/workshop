@@ -42,7 +42,7 @@ export interface ChipGroupOptions<Msg> {
 }
 
 /**
- * `root`, `radio` and `indicator`.
+ * The parts of the kit's `RadioGroup` that draw a chip group: `root`, `radio` and `indicator`.
  */
 export type ChipGroupParts = Component.Headless.Parts<typeof RadioGroup>;
 
