@@ -1,4 +1,5 @@
-import { Array, type Duration, type FileSystem, Function, Option, type Path, Predicate, Result, Schema } from 'effect';
+import { entryConstructor } from '@microeinhundert/kit-foundation';
+import { type Duration, type FileSystem, Function, Option, type Path, Predicate, Result, type Schema } from 'effect';
 import type { ChildProcessSpawner } from 'effect/process';
 
 import type { ConfigAdapters } from '#src/features/config/model/config-adapters.ts';
@@ -105,43 +106,10 @@ export interface PolicyConstructorDefinition<Options> {
 }
 
 /**
- * Tells options written the same way apart from options written differently.
- */
-const sameOptions = Schema.toEquivalence(Schema.Json);
-
-/**
- * What a constructor without its own `loosenings` reports for changed options.
- */
-const CHANGED_OPTIONS = ['changes options its constructor cannot compare; keep them as the extended configuration has them'];
-
-/**
- * The loosenings of options a constructor cannot compare: none when they are written the same way, else one.
- */
-const unchangedOptions = (central: Schema.Json, local: Schema.Json) => {
-  if (sameOptions(central, local)) {
-    return Array.empty<string>();
-  }
-
-  return CHANGED_OPTIONS;
-};
-
-/**
- * Decodes a constructor's written options, refusing a key its schema does not name, so a misspelt option (`denyWrite`)
- * fails the configuration instead of leaving the Policy looser than written.
- */
-const optionsDecoder = <Options>(definition: PolicyConstructorDefinition<Options>) => {
-  return Schema.decodeUnknownResult(definition.options, {
-    onExcessProperty: 'error',
-  });
-};
-
-/**
  * The `requireRule` of a constructor: decodes written options and builds the rule from them and the entry's id (the
  * constructor's name when none is given) and override.
  */
-const ruleBuilder = <Options>(definition: PolicyConstructorDefinition<Options>): PolicyConstructor['requireRule'] => {
-  const decodeOptions = optionsDecoder(definition);
-
+const ruleBuilder = <Options>(definition: PolicyConstructorDefinition<Options>, decodeOptions: (options: Schema.Json) => Result.Result<Options, Schema.SchemaError>): PolicyConstructor['requireRule'] => {
   return (options, entry = {}) => {
     return Result.map(decodeOptions(options), (decoded) => {
       return definition.make(decoded, {
@@ -154,28 +122,23 @@ const ruleBuilder = <Options>(definition: PolicyConstructorDefinition<Options>):
 };
 
 /**
- * Builds a constructor the configuration loader can use from its typed definition.
+ * Builds a constructor the configuration loader can use from its typed definition: the generic part (its name, options,
+ * default id, option decoding and loosenings) from `entryConstructor` of `@microeinhundert/kit-foundation`, and what a
+ * Policy adds (its fail mode, hint facts, timeout and rule).
  */
 export const policyConstructor = <Options>(definition: PolicyConstructorDefinition<Options>): PolicyConstructor => {
-  const decodeOptions = optionsDecoder(definition);
-  const { loosenings, timeoutOf } = definition;
+  const generic = entryConstructor(definition);
+  const { decodeOptions } = generic;
+  const { timeoutOf } = definition;
 
   return {
-    defaultId: Option.fromUndefinedOr(definition.defaultId),
+    defaultId: generic.defaultId,
     failMode: definition.failMode,
     hintFacts: definition.hintFacts ?? [],
     name: definition.name,
     options: definition.options,
-    requireLoosenings: (central, local) => {
-      if (Predicate.isUndefined(loosenings)) {
-        return Result.succeed(unchangedOptions(central, local));
-      }
-
-      return Result.map(Result.all([decodeOptions(central), decodeOptions(local)]), ([centralOptions, localOptions]) => {
-        return loosenings(centralOptions, localOptions);
-      });
-    },
-    requireRule: ruleBuilder(definition),
+    requireLoosenings: generic.requireLoosenings,
+    requireRule: ruleBuilder(definition, decodeOptions),
     timeoutFor: (options) => {
       if (Predicate.isUndefined(timeoutOf)) {
         return definition.timeout;

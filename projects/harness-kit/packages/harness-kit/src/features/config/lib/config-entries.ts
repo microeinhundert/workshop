@@ -1,11 +1,11 @@
-import { Array, Duration, Effect, Function, Option, pipe, Predicate, Record, Result, Struct } from 'effect';
+import { type ConfigFile, invalidConfig, loosenedConfig, mergeEntries, overriddenEntries, requireConstructor, requireUniqueIds, undecodableOptions } from '@microeinhundert/kit-foundation';
+import { Array, Duration, Effect, Function, Option, pipe, Record, Struct } from 'effect';
 
 import { hintPlaceholders, withEntryText } from '#src/features/config/lib/entry-text.ts';
 import { type DeclaringFolders, relativeFileLoosenings } from '#src/features/config/lib/relative-file-loosenings.ts';
-import { mergeEntries, overriddenEntries, overrideLoosenings, type PolicySettings, requireUniqueIds, scopeLoosenings, settingLoosenings } from '#src/features/config/model/config-extension.ts';
-import { ConfigLoosened } from '#src/features/config/model/config-failures.ts';
-import { type ConfigFile, invalidConfig } from '#src/features/config/model/config-file.ts';
+import { overrideLoosenings, type PolicySettings, repeatedPolicyId, scopeLoosenings, settingLoosenings } from '#src/features/config/model/config-extension.ts';
 import { type ConfigEntry, isPolicyEntry, type PolicyEntry } from '#src/features/config/model/harness-config.ts';
+import { HARNESS_KIT_TOOL } from '#src/features/config/model/harness-kit-tool.ts';
 import { unknownPlaceholders } from '#src/features/config/model/hint-placeholders.ts';
 import type { ConstructorServices, PolicyConstructor, RuleEntry } from '#src/features/config/model/policy-constructor.ts';
 import type { ConfiguredPolicy } from '#src/features/project/model/policy-root.ts';
@@ -14,30 +14,12 @@ import type { ProjectSettings } from '#src/features/project/model/project-settin
 import { requireScope, type Stacks } from '#src/features/project/model/stacks.ts';
 
 /**
- * The constructor an entry names, or why there is none.
- */
-const requireConstructor = (constructors: readonly PolicyConstructor[], entry: PolicyEntry): Result.Result<PolicyConstructor, string> => {
-  const names = Array.map(constructors, (constructor) => {
-    return constructor.name;
-  });
-
-  return Result.fromOption(
-    Array.findFirst(constructors, (constructor) => {
-      return constructor.name === entry.use;
-    }),
-    () => {
-      return `the entry ${entry.id} uses ${entry.use}, which is not a Policy constructor of harness-kit (it has ${pipe(names, Array.join(', '), Option.liftPredicate(Predicate.isTruthy), Option.getOrElse(Function.constant('none')))})`;
-    },
-  );
-};
-
-/**
  * The constructor an entry names, or the configuration's failure.
  */
 const entryConstructor = (constructors: readonly PolicyConstructor[], file: ConfigFile, entry: PolicyEntry) => {
-  return Effect.fromResult(requireConstructor(constructors, entry)).pipe(
+  return Effect.fromResult(requireConstructor(HARNESS_KIT_TOOL, constructors, entry)).pipe(
     Effect.mapError((problem) => {
-      return invalidConfig(file, problem);
+      return invalidConfig(HARNESS_KIT_TOOL, file, problem);
     }),
   );
 };
@@ -82,7 +64,7 @@ const entryLoosenings = Effect.fn('entryLoosenings')(function* (constructors: re
 
   const options = yield* Effect.fromResult(constructor.requireLoosenings(central.options ?? {}, local.options ?? {})).pipe(
     Effect.mapError((error) => {
-      return invalidConfig(file, `the options of ${central.id} do not decode (${error.message})`);
+      return invalidConfig(HARNESS_KIT_TOOL, file, undecodableOptions(central.id, error));
     }),
   );
 
@@ -140,11 +122,7 @@ export const extendEntries = Effect.fn('extendEntries')(function* (constructors:
   ).pipe(Effect.map(Array.flatten));
 
   if (Array.isReadonlyArrayNonEmpty(loosenings)) {
-    return yield* ConfigLoosened.make({
-      files: file.files,
-      fix: `Remove those changes from ${file.path}: a configuration that extends another one may only add Policies, narrow their allows, close their fail modes and lengthen their timeouts. Loosen a Policy in the extended configuration itself.`,
-      message: `The harness configuration ${file.path} loosens the configuration it extends: ${Array.join(loosenings, '; ')}.`,
-    });
+    return yield* loosenedConfig(HARNESS_KIT_TOOL, file, loosenings);
   }
 
   return mergeEntries(entries.central, entries.local);
@@ -154,9 +132,9 @@ export const extendEntries = Effect.fn('extendEntries')(function* (constructors:
  * The entries of one configuration file, with each id listed once.
  */
 export const uniqueEntries = (file: ConfigFile, entries: readonly ConfigEntry[]) => {
-  return Effect.fromResult(requireUniqueIds(entries)).pipe(
+  return Effect.fromResult(requireUniqueIds(entries, repeatedPolicyId)).pipe(
     Effect.mapError((problem) => {
-      return invalidConfig(file, problem);
+      return invalidConfig(HARNESS_KIT_TOOL, file, problem);
     }),
   );
 };
@@ -168,7 +146,7 @@ export const uniqueEntries = (file: ConfigFile, entries: readonly ConfigEntry[])
 const entryScope = (file: ConfigFile, stacks: Stacks, entry: ConfigEntry) => {
   return Effect.fromResult(requireScope(stacks, entry)).pipe(
     Effect.mapError((problem) => {
-      return invalidConfig(file, `the entry ${entry.id} cannot run anywhere: ${problem}`);
+      return invalidConfig(HARNESS_KIT_TOOL, file, `the entry ${entry.id} cannot run anywhere: ${problem}`);
     }),
   );
 };
@@ -181,7 +159,7 @@ const entryKinds = (file: ConfigFile, source: ProjectSettings['source'], entry: 
   return Effect.fromResult(requireKinds(source, entry)).pipe(
     Effect.mapBoth({
       onFailure: (problem) => {
-        return invalidConfig(file, `the entry ${entry.id} cannot run anywhere: ${problem}`);
+        return invalidConfig(HARNESS_KIT_TOOL, file, `the entry ${entry.id} cannot run anywhere: ${problem}`);
       },
       onSuccess: Option.match({
         onNone: Function.constant({}),
@@ -280,12 +258,12 @@ const entryRule = Effect.fnUntraced(function* (file: EntriesConfigFile, construc
   const unknown = unknownPlaceholders(entry.hint ?? '', known);
 
   if (Array.isReadonlyArrayNonEmpty(unknown)) {
-    return yield* invalidConfig(file, `the hint of ${entry.id} names ${bracedNames(unknown)}, which ${entry.use} does not fill (it fills ${bracedNames(known)})`);
+    return yield* invalidConfig(HARNESS_KIT_TOOL, file, `the hint of ${entry.id} names ${bracedNames(unknown)}, which ${entry.use} does not fill (it fills ${bracedNames(known)})`);
   }
 
   const written = yield* Effect.fromResult(constructor.requireRule(entry.options ?? {}, ruleEntryOf(file, entry))).pipe(
     Effect.mapError((error) => {
-      return invalidConfig(file, `the options of ${entry.id} do not decode (${error.message})`);
+      return invalidConfig(HARNESS_KIT_TOOL, file, undecodableOptions(entry.id, error));
     }),
   );
 

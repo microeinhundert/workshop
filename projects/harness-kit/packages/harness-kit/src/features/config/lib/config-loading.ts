@@ -1,12 +1,12 @@
-import { Array, Effect, type FileSystem, Function, Option, Path, Predicate, Record, Struct } from 'effect';
+import { type ConfigFailure, type ConfigFile, loadChain } from '@microeinhundert/kit-foundation';
+import { Effect, type FileSystem, Function, Option, Path, Predicate, Record, Struct } from 'effect';
 
 import { configModule } from '#src/features/config/api/config-module.ts';
 import { type EntryFolders, entryPolicies, extendEntries, uniqueEntries } from '#src/features/config/lib/config-entries.ts';
 import { checkedAdapters, type ConfiguredAdapter, extendAdapters, fileAdapters } from '#src/features/config/model/config-adapters.ts';
 import { withDefaultEntries } from '#src/features/config/model/config-extension.ts';
-import type { ConfigFailure } from '#src/features/config/model/config-failures.ts';
-import { type ConfigFile, invalidConfig } from '#src/features/config/model/config-file.ts';
 import type { ConfigEntry, HarnessConfig } from '#src/features/config/model/harness-config.ts';
+import { HARNESS_KIT_TOOL } from '#src/features/config/model/harness-kit-tool.ts';
 import type { ConstructorServices, PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import type { GatesConfig } from '#src/features/gate/model/gate.ts';
 import type { SupportedPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
@@ -154,43 +154,32 @@ const withRootDefaults = (constructors: readonly PolicyConstructor[], config: Ha
 };
 
 /**
- * Loads the configuration file at the given path, reached through the `extend` chain of the given files, and every
- * configuration it extends, checking that each one only tightens the one it extends. The root of the chain, which
- * extends none, holds the Policies that are on by default unless it configures them itself.
+ * Loads the configuration file at the given path and every configuration it extends (`loadChain`), checking that each
+ * one only tightens the one it extends. The root of the chain, which extends none, holds the Policies that are on by
+ * default unless it configures them itself.
  */
-const loadConfigFile = Effect.fnUntraced(function* (constructors: readonly PolicyConstructor[], chain: readonly string[], configFile: string): Effect.fn.Return<LoadedConfig, ConfigFailure, FileSystem.FileSystem | Path.Path> {
-  const path = yield* Path.Path;
-
-  const file: ConfigFile = {
-    files: Array.append(chain, configFile),
-    path: configFile,
-  };
-
-  if (Array.contains(chain, configFile)) {
-    return yield* invalidConfig(file, `its \`extend\` chain comes back to itself (${Array.join(file.files, ' → ')})`);
-  }
-
-  const config = yield* configModule(file);
-
-  const local = yield* fileConfig(path, file, withRootDefaults(constructors, config));
-
-  return yield* Option.match(Option.fromUndefinedOr(config.extend), {
-    onNone: () => {
-      return Effect.succeed({
+const loadConfigFile = (constructors: readonly PolicyConstructor[]) => {
+  return loadChain<HarnessConfig, FileConfig, LoadedConfig, ConfigFailure, FileSystem.FileSystem | Path.Path>(HARNESS_KIT_TOOL, {
+    extend: (file, configs) => {
+      return applyExtension(constructors, file, configs);
+    },
+    extendOf: (config) => {
+      return Option.fromUndefinedOr(config.extend);
+    },
+    own: (file, config) => {
+      return Path.Path.use((path) => {
+        return fileConfig(path, file, withRootDefaults(constructors, config));
+      });
+    },
+    read: configModule,
+    root: (file, local) => {
+      return {
         ...local,
         files: file.files,
-      });
-    },
-    onSome: (extend) => {
-      return Effect.flatMap(loadConfigFile(constructors, file.files, path.resolve(path.dirname(configFile), extend)), (central) => {
-        return applyExtension(constructors, file, {
-          central,
-          local,
-        });
-      });
+      };
     },
   });
-});
+};
 
 /**
  * The gates of a configuration that sets none: no derived gate.
@@ -220,7 +209,7 @@ export interface UsableConfig {
  * it cannot be loaded, is invalid or loosens the configuration it extends.
  */
 export const loadConfig = Effect.fn('loadConfig')(function* (constructors: readonly PolicyConstructor[], configFile: string) {
-  const loaded = yield* loadConfigFile(constructors, [], configFile);
+  const loaded = yield* loadConfigFile(constructors)(configFile);
   const projects = projectSettings(loaded.lookup, loaded.stacks);
 
   const policies = yield* entryPolicies(

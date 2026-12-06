@@ -2,8 +2,8 @@ import { Schema } from 'effect';
 
 /**
  * The fields every configuration failure carries: what is wrong (`message`), the step that clears it (`fix`) and the
- * configuration files involved (`files`, absolute paths), which the agent may still edit while the configuration is
- * broken.
+ * configuration files involved (`files`, absolute paths), which a tool may still let a person or an agent edit while the
+ * configuration is broken.
  */
 const BROKEN_CONFIG_FIELDS = {
   files: Schema.Array(Schema.String),
@@ -12,8 +12,8 @@ const BROKEN_CONFIG_FIELDS = {
 };
 
 /**
- * No configuration was found: the `--config` path does not exist, or the repository root holds neither
- * `harness.config.ts` nor `harness.config.json`.
+ * No configuration was found: the `--config` path does not exist, or the searched folder holds neither of the tool's
+ * configuration files.
  */
 export class ConfigNotFound extends Schema.TaggedError<
   ConfigNotFound,
@@ -34,8 +34,8 @@ export class ConfigUnloadable extends Schema.TaggedError<
 >()('ConfigUnloadable', BROKEN_CONFIG_FIELDS) {}
 
 /**
- * A configuration was loaded but is not a valid one: it does not decode, two files are found at the repository root,
- * a Policy id is listed twice, an entry names an unknown constructor or invalid options, or the `extend` chain loops.
+ * A configuration was loaded but is not a valid one: it does not decode, two files are found in the searched folder, an
+ * id is listed twice, an entry names an unknown constructor or invalid options, or the `extend` chain loops.
  */
 export class ConfigInvalid extends Schema.TaggedError<
   ConfigInvalid,

@@ -331,13 +331,6 @@ export type HarnessConfig = typeof HarnessConfigSchema.Type;
 export type HarnessConfigInput = typeof HarnessConfigSchema.Encoded;
 
 /**
- * Decodes a loaded configuration module's default export or a parsed JSON configuration, refusing unknown keys.
- */
-export const decodeHarnessConfig = Schema.decodeUnknownEffect(HarnessConfigSchema, {
-  onExcessProperty: 'error',
-});
-
-/**
  * Whether a configuration entry names a constructor rather than being a Policy written in code.
  */
 export const isPolicyEntry = Schema.is(PolicyEntrySchema);

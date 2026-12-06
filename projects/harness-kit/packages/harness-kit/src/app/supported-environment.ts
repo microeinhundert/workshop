@@ -1,7 +1,4 @@
-/**
- * The platforms the kit runs on, as Node names them (`process.platform`); the package manifest's `os` lists the same.
- */
-export const SUPPORTED_PLATFORMS: readonly string[] = ['darwin', 'linux'];
+import { type SupportedEnvironment, unsupportedEnvironment } from '@microeinhundert/kit-foundation/supported-environment';
 
 /**
  * The oldest major version of Node the kit runs on; the package manifest's `engines.node` names the same.
@@ -9,9 +6,24 @@ export const SUPPORTED_PLATFORMS: readonly string[] = ['darwin', 'linux'];
 export const MINIMUM_NODE_MAJOR = 26;
 
 /**
- * What the kit needs, as the message names it.
+ * Where the kit runs: macOS and Linux, on Node {@link MINIMUM_NODE_MAJOR} or newer; the package manifest's `os` and
+ * `engines.node` name the same.
  */
-const NEEDED = `macOS or Linux and Node.js ${MINIMUM_NODE_MAJOR} or newer`;
+const ENVIRONMENT: SupportedEnvironment = {
+  minimumNodeMajor: MINIMUM_NODE_MAJOR,
+  platforms: [
+    { name: 'macOS', platform: 'darwin' },
+    { name: 'Linux', platform: 'linux' },
+  ],
+  tool: 'harness-kit',
+};
+
+/**
+ * The platforms the kit runs on, as Node names them (`process.platform`); the package manifest's `os` lists the same.
+ */
+export const SUPPORTED_PLATFORMS: readonly string[] = ENVIRONMENT.platforms.map((supported) => {
+  return supported.platform;
+});
 
 /**
  * How the bin answers in an environment the kit does not run in: the message, the stream it goes to and the exit code.
@@ -21,13 +33,6 @@ export interface EnvironmentRefusal {
   readonly stream: 'stderr' | 'stdout';
   readonly text: string;
 }
-
-/**
- * Whether the platform and Node version are ones the kit runs on.
- */
-const isSupported = (platform: string, node: string) => {
-  return SUPPORTED_PLATFORMS.includes(platform) && Number(node.split('.')[0]) >= MINIMUM_NODE_MAJOR;
-};
 
 /**
  * How a call answers the message: a session start shows it as a notice on standard output, a stop keeps it on standard
@@ -66,14 +71,17 @@ const refusalOf = (args: readonly string[], text: string): EnvironmentRefusal =>
  * does. A hook call blocks, but for a session start and a stop, which never do (`refusalOf`); every command fails
  * before it does any work.
  *
- * The bin runs this before it loads anything else, on whatever Node starts it, so this module imports nothing, not even
+ * The bin runs this before it loads anything else, on whatever Node starts it, so this module imports nothing but the
+ * foundation's check (`@microeinhundert/kit-foundation/supported-environment`), which imports nothing itself, not even
  * Effect, and keeps to syntax and built-ins that old versions of Node have (`vite.config.ts` lints it with the
  * pre-Effect module rules of `@microeinhundert/oxlint-config`, which turn off the rules that ask for Effect).
  */
 export const environmentRefusal = (args: readonly string[], platform: string, node: string): EnvironmentRefusal | undefined => {
-  if (isSupported(platform, node)) {
+  const text = unsupportedEnvironment(ENVIRONMENT, platform, node);
+
+  if (text === undefined) {
     return undefined;
   }
 
-  return refusalOf(args, `harness-kit cannot run here: it needs ${NEEDED}, and found ${platform} with Node.js ${node}.\n`);
+  return refusalOf(args, text);
 };

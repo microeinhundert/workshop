@@ -1,8 +1,8 @@
+import { type ConfigFailure, withFixLine } from '@microeinhundert/kit-foundation';
 import { Array, Console, Data, Effect, FileSystem, Function, Option, Path, pipe } from 'effect';
 
 import { CONFIG_FILE_NAMES, configPathIn } from '#src/features/config/lib/config-discovery.ts';
 import { activeConfig } from '#src/features/config/lib/policy-source.ts';
-import type { ConfigFailure } from '#src/features/config/model/config-failures.ts';
 import { projectPackageManager } from '#src/features/package-manager/lib/project-package-manager.ts';
 import { PackageManagerChoice } from '#src/features/package-manager/model/package-manager-choice.ts';
 import type { PackageManagerFailure } from '#src/features/package-manager/model/package-manager-failures.ts';
@@ -76,7 +76,7 @@ interface SettingsPlace {
  */
 const configBroken = (failure: ConfigFailure | PackageManagerFailure) => {
   return SettingsConfigBroken.make({
-    message: `${failure.message}\nFix: ${failure.fix}`,
+    message: withFixLine(failure),
   });
 };
 

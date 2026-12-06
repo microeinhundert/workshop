@@ -27,11 +27,14 @@ layer(NodeServices.layer)('The declaration emit of the build', (it) => {
 
         const outside = yield* declarationsOutside(path.join(import.meta.dirname, ...PACKAGE_ROOT), DECLARATIONS_TSCONFIG);
 
-        // A regression writes into the repository: take what it wrote back out before the assertion reports it.
+        // A regression may write into the repository: take what it wrote back out before the assertion reports it (an
+        // emit rooted above the package writes a file outside it into its output folder instead, so there is none).
         yield* Effect.forEach(
           outside,
           (file) => {
-            return fileSystem.remove(file);
+            return fileSystem.remove(file, {
+              force: true,
+            });
           },
           {
             concurrency: 1,

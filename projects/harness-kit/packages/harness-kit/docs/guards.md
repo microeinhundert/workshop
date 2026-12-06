@@ -94,5 +94,5 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | —                              | `tests/features/protection/lib/self-protection-rule.ask.test.ts` |
 | `tee`                          | `src/features/protection/model/argv-writes.ts`                   |
 | `arrayEvaluated`               | `src/features/protection/model/evaluated-text.ts`                |
-| `requireUniqueIds`             | `src/features/config/model/config-extension.ts`                  |
+| `requireUniqueIds`             | `src/features/config/lib/config-entries.ts`                      |
 | `associativeNames`             | `src/features/protection/model/associative-arrays.ts`            |

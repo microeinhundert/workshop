@@ -1,3 +1,4 @@
+import { type ConfigFailure, withFixLine } from '@microeinhundert/kit-foundation';
 import { Array, Context, Effect, FileSystem, Function, Layer, Option, Path, type Scope } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
@@ -5,7 +6,6 @@ import { trackerLayer } from '#src/features/config/lib/adapter-layers.ts';
 import { configPath } from '#src/features/config/lib/config-discovery.ts';
 import { activeConfig } from '#src/features/config/lib/policy-source.ts';
 import { type ConfiguredAdapter, TRACKER_ADAPTER } from '#src/features/config/model/config-adapters.ts';
-import type { ConfigFailure } from '#src/features/config/model/config-failures.ts';
 import type { TrackerSettings } from '#src/features/tracker/model/tracker-settings.ts';
 import { Tracker, type TrackerPort } from '#src/features/tracker/model/tracker.ts';
 import { CommandFailed } from '#src/shared/model/command-failures.ts';
@@ -34,7 +34,7 @@ const UNCONFIGURED = CommandFailed.make({
 const unusable = (failure: ConfigFailure) => {
   return CommandFailed.make({
     exitCode: 2,
-    message: `${failure.message}\nFix: ${failure.fix}`,
+    message: withFixLine(failure),
   });
 };
 
