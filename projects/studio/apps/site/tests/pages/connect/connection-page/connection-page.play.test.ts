@@ -5,7 +5,7 @@ import { HtmlLocator, HtmlPlay } from '@effect/ui/html/testing';
 import { Locator, TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { inertHtmlHost } from '@microeinhundert/test-kit/features/views/lib/inert-html-host.ts';
-import { Array, Effect, Layer, pipe, Predicate, String } from 'effect';
+import { Array, Effect, Function, Layer, pipe, Predicate, String } from 'effect';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
 import { SHORT_KEY_MESSAGE } from '#src/features/connections/model/connection-request.ts';
@@ -21,21 +21,7 @@ import { TEST_KEY } from '#tests/helpers/studio-network.ts';
 /**
  * The connection page whose changes never end, so it stays busy once a form is submitted.
  */
-const pageNeverSaving = ConnectionPageNoDeps.pipe(
-  Component.provide([
-    ConnectionStatus.layer,
-    ConnectKey.toLayer(
-      Effect.succeed(() => {
-        return Effect.never;
-      }),
-    ),
-    Disconnect.toLayer(
-      Effect.succeed(() => {
-        return Effect.never;
-      }),
-    ),
-  ]),
-);
+const pageNeverSaving = ConnectionPageNoDeps.pipe(Component.provide([ConnectionStatus.layer, ConnectKey.toLayer(Effect.never.pipe(Function.constant, Effect.succeed)), Disconnect.toLayer(Effect.never.pipe(Function.constant, Effect.succeed))]));
 
 /**
  * The page's latest notice.

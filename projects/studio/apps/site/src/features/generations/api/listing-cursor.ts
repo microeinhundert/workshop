@@ -1,4 +1,4 @@
-import { Option, Result, Schema } from 'effect';
+import { Function, Option, Result, Schema } from 'effect';
 
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { type ListingCursor, ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
@@ -40,9 +40,7 @@ export const listingCursor = Schema.encodeEffect(CursorPositionSchema);
  */
 export const requireListingPosition = (cursor: ListingCursor | undefined): Result.Result<Option.Option<ListingPosition>, ValidationError> => {
   return Option.match(Option.fromUndefinedOr(cursor), {
-    onNone: () => {
-      return Result.succeedNone;
-    },
+    onNone: Function.constant(Result.succeedNone),
     onSome: (text) => {
       return Result.mapBoth(decodeCursor(text), {
         onFailure: () => {

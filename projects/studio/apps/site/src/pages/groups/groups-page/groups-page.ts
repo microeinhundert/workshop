@@ -1,6 +1,6 @@
 import { Command, Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Effect, Schema } from 'effect';
+import { Effect, Function, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { pollGroups } from '#src/features/generations/client/group-polls.ts';
@@ -29,9 +29,7 @@ export class RetryGroups extends Command.Service<RetryGroups>()('@microeinhunder
   /**
    * The command, which needs nothing: its invalidation does the work.
    */
-  static readonly layer = this.toLayer(() => {
-    return Effect.void;
-  });
+  static readonly layer = this.toLayer(Function.constant(Effect.void));
 }
 
 /**

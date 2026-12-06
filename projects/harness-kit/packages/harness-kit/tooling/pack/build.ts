@@ -6,6 +6,7 @@ import { ChildProcess } from 'effect/process';
 import { applyCompileHints } from '../compile-hints/apply-compile-hints.ts';
 import { REFERENCE_LAYER } from '../reference/reference-layer.ts';
 import { writeReference } from '../reference/write-reference.ts';
+import { withBuildDebug } from './build-debug.ts';
 import { underBuildLock } from './build-lock.ts';
 import { PackFailed } from './pack-failures.ts';
 import { buildInStaging } from './staged-build.ts';
@@ -70,4 +71,4 @@ const build = Effect.gen(function* () {
   );
 });
 
-build.pipe(Effect.provide(REFERENCE_LAYER), NodeRuntime.runMain());
+build.pipe(withBuildDebug, Effect.provide(REFERENCE_LAYER), NodeRuntime.runMain());

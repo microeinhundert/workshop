@@ -24,6 +24,26 @@ const SKIPPED_RULES = ['region'];
 const LAUNCH_TIMEOUT = Duration.seconds(30);
 
 /**
+ * How long Chromium may take to exit once a scope closes it, on a loaded machine. `browser.close()` has no timeout of
+ * its own and waits for the process to exit, which took about 10 s under a full `turbo run test` (#1435).
+ */
+const CLOSE_ALLOWANCE = Duration.seconds(20);
+
+/**
+ * How long the waits on a page of a case under `BROWSER_CASE_TIMEOUT` may take together: each has a timeout of its own
+ * of a few seconds at most.
+ */
+const CASE_WAITS_ALLOWANCE = Duration.seconds(10);
+
+/**
+ * How long a case that starts its own browser with `scopedBrowser` and only waits on a page with short timeouts of its
+ * own may take, in milliseconds, as Vitest's case timeout: Chromium's launch and its exit, each at its limit, and the
+ * case's own waits. Vitest's default of 5 s counts the launch and the exit too, which under load take longer than the
+ * whole case does alone (#1435); a case that hangs still fails at this limit.
+ */
+export const BROWSER_CASE_TIMEOUT = Duration.toMillis(Duration.sum(Duration.sum(LAUNCH_TIMEOUT, CLOSE_ALLOWANCE), CASE_WAITS_ALLOWANCE));
+
+/**
  * How long a page of the built site may take to load until its network is idle, on a loaded machine.
  */
 const PAGE_LOAD_TIMEOUT = Duration.seconds(15);

@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
-import { Effect, MutableHashMap, Number, Option, Ref } from 'effect';
+import { Effect, Function, MutableHashMap, Number, Option, Ref } from 'effect';
 
 import { BoundedReferencePreview } from '#src/features/drafts/api/bounded-reference-preview.ts';
 import { previewAsset } from '#src/features/drafts/lib/draft-references.ts';
@@ -25,9 +25,7 @@ const ORIGINAL = png({
  */
 const previewStore = (cached: MutableHashMap.MutableHashMap<string, ImageBytes>): ImageStore => {
   return {
-    get: () => {
-      return Effect.succeedNone;
-    },
+    get: Function.constant(Effect.succeedNone),
     getPreview: (id, key) => {
       return Effect.sync(() => {
         return Option.map(MutableHashMap.get(cached, `${id}/${key}`), ({ data, mime }) => {
@@ -35,9 +33,7 @@ const previewStore = (cached: MutableHashMap.MutableHashMap<string, ImageBytes>)
         });
       });
     },
-    put: () => {
-      return Effect.void;
-    },
+    put: Function.constant(Effect.void),
     putPreview: (id, key, image) => {
       return Effect.sync(() => {
         MutableHashMap.set(cached, `${id}/${key}`, image);

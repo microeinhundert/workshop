@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Duration, Effect, Number, Option, pipe, Predicate, Ref, Schedule, Stream, String } from 'effect';
+import { Array, Duration, Effect, Function, Number, Option, pipe, Predicate, Ref, Schedule, Stream, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { signalProcess } from '#src/shared/lib/signal-process.ts';
@@ -62,9 +62,7 @@ layer(NodeServices.layer, {
 
   it.effect('yields the lines of both outputs', () => {
     return Effect.gen(function* () {
-      const lines = yield* streamProcessLines(node("console.log('out'); console.error('err');"), () => {
-        return Effect.void;
-      }).pipe(Stream.runCollect);
+      const lines = yield* streamProcessLines(node("console.log('out'); console.error('err');"), Function.constant(Effect.void)).pipe(Stream.runCollect);
 
       assert.deepStrictEqual(Array.sort(lines, String.Order), ['err', 'out']);
     });

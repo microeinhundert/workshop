@@ -1,5 +1,5 @@
 import { allPipelines, type AnyRedirection, type CommandLineWalk, type Location, type Script } from '@microeinhundert/harness-kit-shell-syntax';
-import { Array, Function, Option, pipe, Predicate, Record, Result, String, Struct } from 'effect';
+import { Array, Filter, Function, Option, pipe, Predicate, Record, Result, String, Struct } from 'effect';
 
 import { scriptProblems } from '#src/features/protection/model/code-constructs.ts';
 import { evaluationKnown } from '#src/features/protection/model/evaluated-values.ts';
@@ -310,13 +310,12 @@ export const lineResolution = (line: WalkedLine, location: Location): LineResolu
   const targets = [...redirectionTargets(line.redirections, scopes, trustedOnly), ...Array.flatMap(commands, Struct.get('targets'))];
   const [placed, unplaced] = Array.separate(Array.map(targets, requirePlacedWrites(lineFolders(location, invocations), Array.flatMap(commands, Struct.get('folderDoubts')))));
 
-  const [patterns, resolved] = Array.partition(Array.flatten(placed), (write) => {
-    if (!isPattern(write.path)) {
-      return Result.fail(write);
-    }
-
-    return Result.succeed(write);
-  });
+  const [patterns, resolved] = Array.partition(
+    Array.flatten(placed),
+    Filter.fromPredicate((write) => {
+      return isPattern(write.path);
+    }),
+  );
 
   return {
     hidden: Array.findFirst(local, ({ evaluation }) => {

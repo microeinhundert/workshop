@@ -1,7 +1,8 @@
 # The bundled entries `vp pack` builds; the bin and the subpath exports run from here
 dist/
-# A build in progress, and the build it replaces, while it swaps in (tooling/pack/staged-build.ts)
+# A build in progress, and the build it replaces, while it swaps in, and the chunks of replaced builds that a running bin may still load (tooling/pack/staged-build.ts)
 dist.next-*/
+dist.retired/
 # The lock of a run that builds, its take-over guard, and the folders it is created in and removed from (tooling/pack/build-lock.ts)
 dist.lock/
 dist.lock.takeover/

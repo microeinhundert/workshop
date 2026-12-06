@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { enableCompileCache } from '@microeinhundert/kit-foundation/compile-cache';
 
-import { bundleResolution } from '#src/app/bundle-resolution.ts';
+import { bundleResolution, retiredChunkLoading } from '#src/app/bundle-resolution.ts';
 import { environmentRefusal } from '#src/app/supported-environment.ts';
 
 /**
@@ -22,6 +22,10 @@ import { environmentRefusal } from '#src/app/supported-environment.ts';
  * `vp pack`'s chunk optimizations, which then splits every module a rule chunk shares with the hook path into a chunk
  * of its own that every hook call loads (docs/bin.md, "A hook call loads only what answering it needs"). A program that fails to load rejects the import, which ends Node with an error, and the hook command's
  * `|| exit 2` blocks the call.
+ *
+ * Before the program, it registers its resolution of the bundle's chunks (`bundleResolution`) and its loading of a chunk
+ * a rebuild replaced while it ran, from the retired chunks beside the bundle (`retiredChunkLoading`, docs/bin.md, "A
+ * rebuild leaves a running hook its chunks").
  */
 const refusal = environmentRefusal(globalThis.process.argv.slice(2), globalThis.process.platform, globalThis.process.versions.node);
 
@@ -30,6 +34,7 @@ if (refusal === undefined) {
   const bundle = globalThis.process.getBuiltinModule('node:url').pathToFileURL(folder);
 
   globalThis.process.getBuiltinModule('node:module').registerHooks({
+    load: retiredChunkLoading(`${bundle.href}/`),
     resolve: bundleResolution(`${bundle.href}/`),
   });
 

@@ -26,15 +26,17 @@ const SCRIPT_NAME = 'harness-kit-keep-awake';
 
 /**
  * Starts the command of its arguments in the background and prints its PID; exits 3 when the program is not installed.
- * The command is detached from the hook's standard streams and from hang-ups (`nohup`), and, where `setsid` is
- * installed, from the hook's session and process group too, so it outlives the hook and whatever stops the hook's
- * process group.
+ * The command is detached from the hook's standard streams and from hang-ups (`nohup`), and from the hook's process
+ * group too, so it outlives the hook and whatever stops the hook's process group: where `setsid` is installed (Linux),
+ * in a session of its own, elsewhere (macOS has no `setsid`) in a process group of its own, which the job control of
+ * `set -m` gives every background job.
  */
 const START_SCRIPT = unindent`
   command -v "$1" >/dev/null 2>&1 || exit 3
   if command -v setsid >/dev/null 2>&1; then
     setsid nohup "$@" </dev/null >/dev/null 2>&1 &
   else
+    set -m 2>/dev/null
     nohup "$@" </dev/null >/dev/null 2>&1 &
   fi
   echo "$!"

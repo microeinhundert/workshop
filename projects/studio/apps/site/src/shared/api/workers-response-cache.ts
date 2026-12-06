@@ -1,4 +1,4 @@
-import { Effect, Layer, Option, Predicate } from 'effect';
+import { Effect, Function, Layer, Option, Predicate } from 'effect';
 
 import { ResponseCache, type ResponseCachePort } from '#src/shared/api/response-cache.ts';
 import { io } from '#src/shared/lib/studio-io.ts';
@@ -101,12 +101,8 @@ export const workersResponseCache = (storage: CacheStorageLike): ResponseCachePo
  * reaches its provider, and it logs nothing, since nothing there is amiss.
  */
 const EMPTY_CACHE: ResponseCachePort = ResponseCache.of({
-  lookup: () => {
-    return Effect.succeedNone;
-  },
-  store: () => {
-    return Effect.void;
-  },
+  lookup: Function.constant(Effect.succeedNone),
+  store: Function.constant(Effect.void),
 });
 
 /**

@@ -1,4 +1,4 @@
-import { Effect, Match } from 'effect';
+import { Effect, Function, Match } from 'effect';
 
 import { cancelStream } from '#src/shared/lib/cancelled-stream.ts';
 import type { StoredAsset } from '#src/shared/model/stored-asset.ts';
@@ -9,12 +9,7 @@ import type { StoredAsset } from '#src/shared/model/stored-asset.ts';
  * The release never waits for storage to settle the cancel.
  */
 export const releasedAssetBody = ({ body }: StoredAsset) => {
-  return Match.value(body).pipe(
-    Match.when(Match.instanceOf(ReadableStream), cancelStream),
-    Match.orElse(() => {
-      return Effect.void;
-    }),
-  );
+  return Match.value(body).pipe(Match.when(Match.instanceOf(ReadableStream), cancelStream), Match.orElse(Function.constant(Effect.void)));
 };
 
 /**

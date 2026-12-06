@@ -14,16 +14,10 @@ const spawnerOf = (stdout: string, exit: StandInExit) => {
       ChildProcessSpawner.makeHandle({
         all: Stream.empty,
         ...exit,
-        getInputFd: () => {
-          return Sink.drain;
-        },
-        getOutputFd: () => {
-          return Stream.empty;
-        },
+        getInputFd: Function.constant(Sink.drain),
+        getOutputFd: Function.constant(Stream.empty),
         isRunning: Effect.succeed(false),
-        kill: () => {
-          return Effect.void;
-        },
+        kill: Function.constant(Effect.void),
         pid: ChildProcessSpawner.ProcessId(1),
         stderr: Stream.empty,
         stdin: Sink.drain,

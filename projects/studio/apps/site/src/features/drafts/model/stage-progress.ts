@@ -135,9 +135,7 @@ const requireConfirmable = (stage: ChoiceStage, state: QuestionnaireState): Resu
   });
 
   return Option.match(Array.findFirst(earlierStages, isPending(state)), {
-    onNone: () => {
-      return Result.void;
-    },
+    onNone: Function.constant(Result.void),
     onSome: (pending) => {
       return Result.fail(invalid(`Confirm the ${pending.id} stage before ${stage.id}`));
     },

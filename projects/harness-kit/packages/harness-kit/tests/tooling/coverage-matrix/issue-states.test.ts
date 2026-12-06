@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, Fiber, Predicate, Ref, Sink, Stream } from 'effect';
+import { Array, Effect, Fiber, Function, Predicate, Ref, Sink, Stream } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
@@ -55,16 +55,10 @@ const fakeSpawner = (run: FakeRun, commandLines: Ref.Ref<readonly string[]>) => 
       all: Stream.empty,
       exitCode: run.exitCode,
       exitStatus: exitStatusOf(run.exitCode),
-      getInputFd: () => {
-        return Sink.drain;
-      },
-      getOutputFd: () => {
-        return Stream.empty;
-      },
+      getInputFd: Function.constant(Sink.drain),
+      getOutputFd: Function.constant(Stream.empty),
       isRunning: Effect.succeed(false),
-      kill: () => {
-        return Effect.void;
-      },
+      kill: Function.constant(Effect.void),
       pid: ChildProcessSpawner.ProcessId(1),
       stderr: run.stderr,
       stdin: Sink.drain,

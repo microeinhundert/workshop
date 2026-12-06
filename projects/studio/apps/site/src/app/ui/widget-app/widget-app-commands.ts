@@ -1,4 +1,4 @@
-import { Array, Console, Duration, Effect, Option, Schema } from 'effect';
+import { Array, Console, Duration, Effect, Function, Option, Schema } from 'effect';
 
 import { SharedThumbnailsSchema, type ThumbnailShareSchema, WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts';
 import { thumbnailShareOf } from '#src/app/ui/widget-app/widget-app-state.ts';
@@ -88,9 +88,7 @@ export interface PhotoUpload {
  */
 export const openSiteLink = (bridge: McpAppsBridgePort, origin: string, url: string) => {
   return Option.match(siteLink(origin, url), {
-    onNone: () => {
-      return Effect.void;
-    },
+    onNone: Function.constant(Effect.void),
     onSome: bridge.openLink,
   });
 };
@@ -219,9 +217,7 @@ export const shareThumbnails = Effect.fnUntraced(
  */
 const shareSavedThumbnails = (bridge: McpAppsBridgePort, result: typeof ToolResultSchema.Type) => {
   return Option.match(thumbnailShareOf(result), {
-    onNone: () => {
-      return Effect.void;
-    },
+    onNone: Function.constant(Effect.void),
     onSome: (share) => {
       return shareThumbnails(bridge, share);
     },

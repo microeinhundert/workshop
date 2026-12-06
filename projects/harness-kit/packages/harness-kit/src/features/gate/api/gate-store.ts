@@ -1,4 +1,4 @@
-import { Array, Config, DateTime, Duration, Effect, FileSystem, Number, Option, Path, pipe, Schema, String } from 'effect';
+import { Array, Config, DateTime, Duration, Effect, FileSystem, Function, Number, Option, Path, pipe, Schema, String } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { GateFailed } from '#src/features/gate/model/gate-failures.ts';
@@ -140,12 +140,7 @@ export const writeAtomically = Effect.fn('writeAtomically')(function* (file: str
 export const readText = Effect.fn('readText')(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  return yield* fileSystem.readFileString(file).pipe(
-    Effect.asSome,
-    Effect.catchReason('PlatformError', 'NotFound', () => {
-      return Effect.succeedNone;
-    }),
-  );
+  return yield* fileSystem.readFileString(file).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
 });
 
 /**
@@ -179,9 +174,7 @@ export const readLock = Effect.fn('readLock')(function* (lock: string): Effect.f
     Effect.map((target) => {
       return Option.some(decodeRunId(target));
     }),
-    Effect.catchReason('PlatformError', 'NotFound', () => {
-      return Effect.succeedNone;
-    }),
+    Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)),
     Effect.catchTag('PlatformError', () => {
       return Effect.succeedSome(Option.none());
     }),
@@ -208,11 +201,7 @@ export const removeEntry = Effect.fn('removeEntry')(function* (entry: string) {
     .remove(entry, {
       recursive: true,
     })
-    .pipe(
-      Effect.catchReason('PlatformError', 'NotFound', () => {
-        return Effect.void;
-      }),
-    );
+    .pipe(Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.void)));
 });
 
 /**

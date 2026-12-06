@@ -54,7 +54,7 @@ export const TEST_SETTINGS: NonNullable<UserConfig['test']> = {
   // a folder of the run's own (`tests/helpers/compile-cache-isolation.ts`); a bundle that is not built or older than its
   // sources is built first (`tests/helpers/bundle-build.ts`), so a single file runs without `npm run build`; where the
   // build is switched off, a bundled-bin test stops on it (`tests/helpers/bundle-freshness.ts`).
-  globalSetup: ['tests/helpers/git-config-isolation.ts', 'tests/helpers/compile-cache-isolation.ts', 'tests/helpers/bundle-build.ts', 'tests/helpers/bundle-freshness.ts', 'tests/helpers/other-user-probe.ts'],
+  globalSetup: ['tests/helpers/git-config-isolation.ts', 'tests/helpers/compile-cache-isolation.ts', 'tests/helpers/bundle-build.ts', 'tests/helpers/bundle-freshness.ts', 'tests/helpers/other-user-probe.ts', 'tests/helpers/abstract-socket-names-probe.ts'],
   isolate: false,
   projects: [
     {

@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, FileSystem, Layer, Option, Path } from 'effect';
+import { Effect, FileSystem, Function, Layer, Option, Path } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { keepUnchanged, recordText, textDifference, textUnchanged } from '#src/features/capture/api/keep-unchanged.ts';
@@ -15,9 +15,7 @@ const screenshotFiles = Effect.fnUntraced(function* (baseline: Option.Option<str
   const baselineFile = path.join(folder, 'baseline.png');
 
   yield* Option.match(baseline, {
-    onNone: () => {
-      return Effect.void;
-    },
+    onNone: Function.constant(Effect.void),
     onSome: (content) => {
       return fileSystem.writeFileString(baselineFile, content);
     },

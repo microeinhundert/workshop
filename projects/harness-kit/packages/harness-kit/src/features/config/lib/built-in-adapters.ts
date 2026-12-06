@@ -1,4 +1,4 @@
-import { Effect, Layer, Match, Option, Schema } from 'effect';
+import { Effect, Function, Layer, Match, Option, Schema } from 'effect';
 import { FetchHttpClient, HttpClient } from 'effect/http';
 
 import type { BuiltInAdapter } from '#src/features/config/model/config-adapters.ts';
@@ -30,9 +30,7 @@ const httpClientLayer = HttpClient.HttpClient.pipe(
   Effect.serviceOption,
   Effect.map((client) => {
     return Option.match(client, {
-      onNone: () => {
-        return FetchHttpClient.layer;
-      },
+      onNone: Function.constant(FetchHttpClient.layer),
       onSome: (found) => {
         return Layer.succeed(HttpClient.HttpClient, found);
       },

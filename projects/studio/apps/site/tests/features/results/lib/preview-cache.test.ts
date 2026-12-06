@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, MutableRef, Option, Result } from 'effect';
+import { Effect, Function, MutableRef, Option, Result } from 'effect';
 
 import { cachedPreview, type PreviewSlot } from '#src/features/results/lib/preview-cache.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
@@ -75,9 +75,7 @@ describe('Preview cache', () => {
       const failure = yield* Effect.flip(
         cachedPreview({
           ...slot,
-          store: () => {
-            return Effect.void;
-          },
+          store: Function.constant(Effect.void),
         }),
       );
 

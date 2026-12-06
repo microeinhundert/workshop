@@ -24,9 +24,10 @@ const BUILD_SCRIPT = unindent`
 
 /**
  * Starts the script of its first argument, {@link BUILD_SCRIPT}, on the arguments after it in the background and ends at
- * once. The build is detached from the hook's standard streams and from hang-ups (`nohup`), and, where `setsid` is
- * installed, from the hook's session and process group too, so it outlives the hook, which Claude Code waits for no
- * longer than the Policy's deadline, at a session start or a call of `codegraph_explore`.
+ * once. The build is detached from the hook's standard streams and from hang-ups (`nohup`), and from the hook's
+ * process group too: where `setsid` is installed (Linux), in a session of its own, elsewhere (macOS has no `setsid`) in
+ * a process group of its own, which the job control of `set -m` gives every background job. So it outlives the hook,
+ * which Claude Code waits for no longer than the Policy's deadline, at a session start or a call of `codegraph_explore`.
  */
 const START_SCRIPT = unindent`
   build=$1
@@ -34,6 +35,7 @@ const START_SCRIPT = unindent`
   if command -v setsid >/dev/null 2>&1; then
     setsid nohup sh -c "$build" "$0" "$@" </dev/null >/dev/null 2>&1 &
   else
+    set -m 2>/dev/null
     nohup sh -c "$build" "$0" "$@" </dev/null >/dev/null 2>&1 &
   fi
 `;
@@ -65,12 +67,7 @@ export const hasIndex = Effect.fn('hasIndex')(function* (root: string) {
 export const idleSince = Effect.fn('idleSince')(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  const info = yield* fileSystem.stat(file).pipe(
-    Effect.asSome,
-    Effect.catchReason('PlatformError', 'NotFound', () => {
-      return Effect.succeedNone;
-    }),
-  );
+  const info = yield* fileSystem.stat(file).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
 
   if (Option.isNone(info)) {
     return Option.none<Duration.Duration>();
@@ -103,12 +100,7 @@ export const readIndexBuild = Effect.fn('readIndexBuild')(function* (log: string
     return Option.none<IndexBuild>();
   }
 
-  const text = yield* fileSystem.readFileString(log).pipe(
-    Effect.asSome,
-    Effect.catchReason('PlatformError', 'NotFound', () => {
-      return Effect.succeedNone;
-    }),
-  );
+  const text = yield* fileSystem.readFileString(log).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
 
   return Option.map(text, (found) => {
     return indexBuildOf(found, idle.value);

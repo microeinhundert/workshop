@@ -1,34 +1,45 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, ByteSize, Duration, Effect, Function, Number as NumberModule, Option, pipe, String } from 'effect';
+import { Array, Console, Duration, Effect, Function, Option, pipe, String } from 'effect';
 
 import { codeMatch, codeMentions } from '#src/features/paths/model/code-mentions.ts';
+import { SCAN_STEP } from '#src/features/paths/model/code-scan.ts';
+import { threadCpuTime } from '#tests/helpers/thread-cpu-time.ts';
 
 /**
- * The most the guard reads as code.
+ * How much code each reading reads: eight steps of the scan (256 KiB), long enough that the reading of the code, not
+ * the building of the pattern, makes up its time, and short enough that every round together is about a third of a
+ * second of work. A scan that is not linear in the wildcards costs more at each character, so a longer code tells the
+ * two apart no better; it only lets a loaded machine push the test past its timeout (#1356).
  */
-const MOST_CODE = ByteSize.toNumberUnsafe(ByteSize.mebibytes(4));
+const CODE_LENGTH = SCAN_STEP * 8;
 
 /**
- * How much longer than the reading for a glob of one wildcard the reading for twenty may take, as a factor. It is
- * measured against the machine's own pace for the same code, so that a loaded machine does not fail it: a reading that
- * costs the states alive at each character took several times as long.
+ * How much more CPU time than the reading for a glob of one wildcard the reading for twenty may take, as a factor. It
+ * is measured against the same code read on the same thread, so a slower or loaded machine moves both: a scan that
+ * costs the states alive at each character took 7.5 to 8 times as long (99 ms against 13 ms; 126 ms against 16 ms
+ * under a one-minute load of 70 on 12 cores), one that costs a table read for each character 1.2 to 1.3 times, at
+ * most 1.75 times under that load. The factor sits between the two, about twice away from each.
  */
-const MOST_FACTOR = 2;
+const MOST_FACTOR = 3;
 
 /**
- * The margin of that bound in milliseconds, which covers the one-time work of a first reading.
+ * The margin of that bound, which covers the one-time work of a reading (finding the sets of states the code shows and
+ * the classes of its characters) and the noise of a reading of some 15 ms.
  */
-const MARGIN = Duration.millis(300);
+const MARGIN = Duration.millis(5);
 
 /**
- * How many times the three readings are repeated, one round after the other. Load from outside the test slows single
- * readings by unrelated amounts; the fastest of the rounds is the one the load disturbed least, and a reading that is
- * slower by its nature is slower in every round, the fastest too.
+ * How many times the three readings are repeated, one round after the other. Each reading is timed by the CPU time of
+ * the thread that runs it, which, unlike the time it takes, does not grow while other processes wait for the machine;
+ * what load still adds (a cache another process emptied, a preempted step) only adds time, so the fastest of the
+ * rounds is the one it disturbed least, and a reading that is slower by its nature is slower in every round, the
+ * fastest too.
  */
-const ROUNDS = 5;
+const ROUNDS = 7;
 
 /**
- * The longest the test itself may run.
+ * The longest the test itself may run: the rounds are about a third of a second of CPU time, which leaves room for a
+ * machine that gives the test a ninetieth of a core.
  */
 const MOST_TEST = Duration.seconds(30);
 
@@ -43,14 +54,15 @@ const ONE_WILDCARD = 'a*b';
 const TWENTY_WILDCARDS = `${pipe('*a', String.repeat(20))}b`;
 
 /**
- * How a code is read for a glob, and how long that took, in milliseconds.
+ * How a code is read for a glob, and how much CPU time that took.
  */
 const timedMatch = Effect.fnUntraced(function* (glob: string, code: string) {
-  const started = performance.now();
+  const started = yield* threadCpuTime;
   const found = yield* codeMatch(codeMentions([glob]), code);
+  const ended = yield* threadCpuTime;
 
   return {
-    elapsed: performance.now() - started,
+    cpu: Duration.subtract(ended, started),
     found,
   };
 });
@@ -58,17 +70,24 @@ const timedMatch = Effect.fnUntraced(function* (glob: string, code: string) {
 /**
  * The least of a time over the rounds.
  */
-const fastest = <Round>(rounds: readonly Round[], elapsed: (round: Round) => number) => {
-  return NumberModule.ReducerMin.combineAll(Array.map(rounds, elapsed));
+const fastest = <Round>(rounds: readonly [Round, ...Round[]], cpu: (round: Round) => Duration.Duration) => {
+  return Array.min(Array.map(rounds, cpu), Duration.Order);
 };
 
-describe('the reading of the largest code for a glob of many wildcards', () => {
-  it.effect(
-    'takes a time that does not grow with the wildcards, when the match is at the very end or there is none',
+/**
+ * A duration as the test names it: in milliseconds, to one decimal.
+ */
+const inMillis = (duration: Duration.Duration) => {
+  return `${Duration.toMillis(duration).toFixed(1)} ms`;
+};
+
+describe('the reading of a long code for a glob of many wildcards', () => {
+  it.live(
+    'takes a CPU time that does not grow with the wildcards, when the match is at the very end or there is none',
     () => {
       return Effect.gen(function* () {
-        const matchingCode = `${pipe('a', String.repeat(MOST_CODE - 1))}b`;
-        const lackingCode = `${pipe('a', String.repeat(MOST_CODE - 2))}bc`;
+        const matchingCode = `${pipe('a', String.repeat(CODE_LENGTH - 1))}b`;
+        const lackingCode = `${pipe('a', String.repeat(CODE_LENGTH - 2))}bc`;
 
         const rounds = yield* Effect.forEach(
           Array.range(1, ROUNDS),
@@ -92,23 +111,25 @@ describe('the reading of the largest code for a glob of many wildcards', () => {
         const { lacking, matching } = Array.headNonEmpty(rounds);
 
         const one = fastest(rounds, (round) => {
-          return round.one.elapsed;
+          return round.one.cpu;
         });
 
+        const twentyMatching = fastest(rounds, (round) => {
+          return round.matching.cpu;
+        });
+
+        const twentyLacking = fastest(rounds, (round) => {
+          return round.lacking.cpu;
+        });
+
+        const bound = Duration.sum(Duration.times(one, MOST_FACTOR), MARGIN);
+        const measured = `fastest of ${ROUNDS} rounds: one wildcard ${inMillis(one)}, twenty ${inMillis(twentyMatching)} (match at the end) and ${inMillis(twentyLacking)} (no match); bound ${inMillis(bound)}`;
+
+        yield* Console.log(measured);
         assert.isTrue(Option.isSome(matching.found));
         assert.isTrue(Option.isNone(lacking.found));
-        assert.isBelow(
-          fastest(rounds, (round) => {
-            return round.matching.elapsed;
-          }),
-          one * MOST_FACTOR + Duration.toMillis(MARGIN),
-        );
-        assert.isBelow(
-          fastest(rounds, (round) => {
-            return round.lacking.elapsed;
-          }),
-          one * MOST_FACTOR + Duration.toMillis(MARGIN),
-        );
+        assert.isTrue(Duration.isLessThan(twentyMatching, bound), measured);
+        assert.isTrue(Duration.isLessThan(twentyLacking, bound), measured);
       });
     },
     Duration.toMillis(MOST_TEST),

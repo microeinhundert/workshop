@@ -1,5 +1,5 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Array, Effect, flow, Layer, Struct } from 'effect';
+import { Array, Effect, flow, Function, Layer, Struct } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
 import { attachmentFailureResult, logAttachmentFailed, logAttachmentStarted } from '#src/app/mcp/attachment-diagnostics.ts';
@@ -223,9 +223,7 @@ export const contentTools = Array.match(
     return registered.layer;
   }),
   {
-    onEmpty: () => {
-      return Layer.empty;
-    },
+    onEmpty: Function.constant(Layer.empty),
     onNonEmpty: (layers) => {
       return Layer.mergeAll(...layers);
     },
