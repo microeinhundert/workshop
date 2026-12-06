@@ -1,4 +1,4 @@
-import { Effect, Option, Predicate, Schema } from 'effect';
+import { Array, Effect, Option, Predicate, Schema } from 'effect';
 
 /**
  * Statuses BFL reports for a submitted job.
@@ -58,10 +58,12 @@ const ProviderSubmissionSchema = Schema.Union([AcceptedSubmissionSchema, Rejecte
 export type ProviderSubmission = typeof ProviderSubmissionSchema.Type;
 
 /**
- * The details the provider attaches to a failed job, which may carry its error.
+ * The details the provider attaches to a failed job, which may carry its error, and for a moderated job the categories
+ * its moderation flagged.
  */
 export const ProviderFailureDetailsSchema = Schema.Struct({
   error: Schema.optionalKey(Schema.Unknown),
+  'Moderation Reasons': Schema.String.pipe(Schema.Array, Schema.optionalKey),
 });
 
 /**
@@ -88,15 +90,26 @@ export const ProviderObservationSchema = Schema.Struct({
 export type ProviderObservation = typeof ProviderObservationSchema.Type;
 
 /**
- * The provider's error value, preferring the top-level error over the one in the failure details.
+ * The categories the provider's moderation flagged, as one line.
  */
-export const reportedError = (observation: ProviderObservation) => {
+const moderationReasons = (details: typeof ProviderFailureDetailsSchema.Type) => {
+  return Option.map(Option.fromUndefinedOr(details['Moderation Reasons']), (reasons) => {
+    return `BFL moderation flagged: ${Array.join(reasons, ', ')}`;
+  });
+};
+
+/**
+ * The provider's error value: the top-level error, else the one in the failure details, else the moderation reasons.
+ */
+export const reportedError = (observation: ProviderObservation): Option.Option<unknown> => {
   if (Predicate.isTruthy(observation.error)) {
     return Option.some(observation.error);
   }
 
-  return Option.flatMapNullishOr(observation.details, (details) => {
-    return details.error;
+  return Option.flatMap(observation.details, (details) => {
+    return Option.orElse(Option.fromNullishOr(details.error), () => {
+      return moderationReasons(details);
+    });
   });
 };
 

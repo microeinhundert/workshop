@@ -29,14 +29,19 @@ export const SubmissionAnswerSchema = Schema.Struct({
 );
 
 /**
- * BFL's `get_result` answer: the job's status, with the URL its image is delivered from once it is ready and the
- * error once it failed.
+ * BFL's `get_result` answer: the job's status, with the URL its image is delivered from once it is ready, the error
+ * once it failed and the categories its moderation flagged once it was moderated.
  */
 export const StatusAnswerSchema = Schema.Struct({
   details: Schema.optionalKey(
-    Schema.Struct({
-      error: Schema.String,
-    }),
+    Schema.Union([
+      Schema.Struct({
+        error: Schema.String,
+      }),
+      Schema.Struct({
+        'Moderation Reasons': Schema.Array(Schema.String),
+      }),
+    ]),
   ),
   id: FakeJobIdSchema,
   result: Schema.optionalKey(

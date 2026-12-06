@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { assertSome } from '@effect/vitest/utils';
 import { DateTime, Option, Result } from 'effect';
 
 import { Generation } from '#src/features/generations/model/generation.ts';
@@ -35,5 +36,27 @@ describe('Generation observations', () => {
 
     assert.strictEqual(original.status, 'Pending');
     assert.strictEqual(observed.status, 'Ready');
+  });
+
+  it.each<{
+    readonly status: 'Content Moderated' | 'Request Moderated';
+  }>([
+    {
+      status: 'Request Moderated',
+    },
+    {
+      status: 'Content Moderated',
+    },
+  ])('keeps the moderation reasons of a job BFL reports as $status', ({ status }) => {
+    const observed = generation().observe(
+      ProviderObservationSchema.make({
+        details: Option.some({
+          'Moderation Reasons': ['Violence', 'Sexual Content'],
+        }),
+        status,
+      }),
+    );
+
+    assertSome(observed.error, 'BFL moderation flagged: Violence, Sexual Content');
   });
 });

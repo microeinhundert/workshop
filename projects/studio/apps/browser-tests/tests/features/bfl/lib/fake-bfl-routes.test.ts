@@ -37,7 +37,8 @@ const SubmissionSchema = Schema.Struct({
 const StatusSchema = Schema.Struct({
   details: Schema.optionalKey(
     Schema.Struct({
-      error: Schema.String,
+      error: Schema.optionalKey(Schema.String),
+      'Moderation Reasons': Schema.String.pipe(Schema.Array, Schema.optionalKey),
     }),
   ),
   id: Schema.String,
@@ -190,11 +191,14 @@ layer(fakeBflLayer)('Fake BFL routes', (it) => {
     });
   });
 
-  it.effect('reports a moderated job as content moderated', () => {
+  it.effect('reports a moderated job as content moderated, with the categories its moderation flagged', () => {
     return Effect.gen(function* () {
       const status = yield* submitAndPoll('moderated');
 
       assert.deepStrictEqual(status, {
+        details: {
+          'Moderation Reasons': ['Violence'],
+        },
         id: status.id,
         status: 'Content Moderated',
       });

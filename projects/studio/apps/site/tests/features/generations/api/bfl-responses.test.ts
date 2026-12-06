@@ -80,6 +80,12 @@ describe('BFL status answer', () => {
           error: 'Provider task failed',
         },
       },
+      {
+        case: 'moderation reasons',
+        details: {
+          'Moderation Reasons': ['Violence', 'Self Harm'],
+        },
+      },
     ),
   )('reads failure details with $case unchanged', ({ details }) => {
     return Effect.gen(function* () {
