@@ -1,0 +1,8 @@
+/**
+ * A grid while the page scrolls takes no pointer, and its cells inherit that: a cell that slides under a pointer held
+ * still starts no hover effect, and the browser hit-tests none of them, which on a wheel scroll otherwise costs every
+ * frame a style recalculation and a transition. The grid takes the pointer back once the page has stayed still.
+ */
+.scrolling {
+  pointer-events: none;
+}
