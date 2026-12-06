@@ -9,8 +9,8 @@ import { chatImageSourceOver } from '#tests/helpers/chat-image-source.ts';
  * Native chat file the attachment tests download.
  */
 const FILE = {
-  download_url: 'https://files.oaiusercontent.com/photo',
-  file_id: 'file',
+  downloadUrl: 'https://files.oaiusercontent.com/photo',
+  fileId: 'file',
 };
 
 /**

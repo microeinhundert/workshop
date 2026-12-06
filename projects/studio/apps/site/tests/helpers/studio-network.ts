@@ -57,7 +57,7 @@ const attachmentImages = (): AttachmentImages => {
  */
 const attachmentRole = (url: string) => {
   return Array.findFirst(ATTACHMENT_ROLES, (role) => {
-    return imageFile(role).download_url === url;
+    return imageFile(role).downloadUrl === url;
   });
 };
 

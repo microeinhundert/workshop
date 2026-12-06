@@ -2,6 +2,7 @@ import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts
 import { Effect, Schema } from 'effect';
 
 import { type DraftCardRole, DraftCardSchema } from '#src/features/drafts/model/draft-card.ts';
+import { UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
 import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
@@ -20,6 +21,21 @@ export const EMPTY_DRAFT_CARD = DraftCardSchema.make({
   prompt: '',
   resolution: '2k',
   thumbnails: [],
+});
+
+/**
+ * The slot of the scene photo a new draft asks for.
+ */
+export const SCENE_SLOT = UploadSlotSchema.cases.Photo.make({
+  role: 'scene',
+});
+
+/**
+ * A new draft whose card asks for its scene photo.
+ */
+export const ASKING_DRAFT_CARD = DraftCardSchema.make({
+  ...EMPTY_DRAFT_CARD,
+  upload: SCENE_SLOT,
 });
 
 /**

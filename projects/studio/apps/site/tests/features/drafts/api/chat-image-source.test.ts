@@ -43,7 +43,7 @@ const downloadWith = Effect.fnUntraced(function* (fetch: FetchStub, file: Attach
 const downloadFrom = (fetch: FetchStub, url: string) => {
   return downloadWith(fetch, {
     ...imageFile(),
-    download_url: url,
+    downloadUrl: url,
   });
 };
 
@@ -98,10 +98,10 @@ describe('Chat image source', () => {
   it.effect.each(
     Tuple.make(
       {
-        missing: 'file_id',
+        missing: 'fileId',
       },
       {
-        missing: 'download_url',
+        missing: 'downloadUrl',
       },
     ),
   )('requires the native file’s $missing', ({ missing }) => {

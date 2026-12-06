@@ -3,6 +3,8 @@ import { Option } from 'effect';
 
 import { draftCardStatus } from '#src/features/drafts/model/draft-card-status.ts';
 import { draftCardOf, type DraftCardSource } from '#src/features/drafts/model/draft-card.ts';
+import { ReferenceKeySchema } from '#src/features/drafts/model/reference-images.ts';
+import { UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
 import { DraftIdSchema, ImageIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
@@ -34,12 +36,25 @@ const ATTACHED = {
   id: ImageIdSchema.make('image-1'),
 };
 
+/**
+ * The thumbnails of a draft that has none prepared.
+ */
+const NO_THUMBNAILS = {
+  person: Option.none(),
+  scene: Option.none(),
+};
+
+/**
+ * The slot of a reference photo a model asked for.
+ */
+const OUTFIT_SLOT = UploadSlotSchema.cases.Reference.make({
+  purpose: 'Use this outfit',
+  referenceKey: ReferenceKeySchema.make('outfit'),
+});
+
 describe('Draft card', () => {
   it('lists the chosen options in the order the questionnaire asks them, under the title of their stage', () => {
-    const card = draftCardOf(DRAFT, {
-      person: Option.none(),
-      scene: Option.none(),
-    });
+    const card = draftCardOf(DRAFT, NO_THUMBNAILS, Option.none());
 
     assert.deepStrictEqual(card.choices, [
       {
@@ -66,6 +81,7 @@ describe('Draft card', () => {
           mime: 'image/jpeg',
         }),
       },
+      Option.none(),
     );
 
     assert.deepStrictEqual(card.thumbnails, [
@@ -84,10 +100,8 @@ describe('Draft card', () => {
           ...DRAFT,
           scene: ATTACHED,
         },
-        {
-          person: Option.none(),
-          scene: Option.none(),
-        },
+        NO_THUMBNAILS,
+        Option.none(),
       ),
     );
 
@@ -121,10 +135,8 @@ describe('Draft card', () => {
           person: ATTACHED,
           scene: ATTACHED,
         },
-        {
-          person: Option.none(),
-          scene: Option.none(),
-        },
+        NO_THUMBNAILS,
+        Option.none(),
       ),
     );
 
@@ -132,5 +144,55 @@ describe('Draft card', () => {
     assert.isTrue(status.isComplete);
     assert.deepStrictEqual(status.missing, []);
     assert.strictEqual(status.summary, 'Next: Scene photo');
+  });
+
+  it.each<{
+    readonly role: 'person' | 'scene';
+    readonly source: DraftCardSource;
+  }>([
+    {
+      role: 'scene',
+      source: DRAFT,
+    },
+    {
+      role: 'person',
+      source: {
+        ...DRAFT,
+        nextStage: 'person',
+        scene: ATTACHED,
+      },
+    },
+  ])('asks for the $role photo while the next stage is the $role upload', ({ role, source }) => {
+    const card = draftCardOf(source, NO_THUMBNAILS, Option.none());
+
+    assert.deepStrictEqual(card.upload, UploadSlotSchema.cases.Photo.make({ role }));
+  });
+
+  it('asks for no photo once the next stage is no upload', () => {
+    const card = draftCardOf(
+      {
+        ...DRAFT,
+        nextStage: 'pose',
+        person: ATTACHED,
+        scene: ATTACHED,
+      },
+      NO_THUMBNAILS,
+      Option.none(),
+    );
+
+    assert.notProperty(card, 'upload');
+  });
+
+  it.each<DraftCardSource['nextStage']>(['scene', 'pose'])('asks for the requested slot instead when the next stage is %s', (nextStage) => {
+    const card = draftCardOf(
+      {
+        ...DRAFT,
+        nextStage,
+      },
+      NO_THUMBNAILS,
+      Option.some(OUTFIT_SLOT),
+    );
+
+    assert.deepStrictEqual(card.upload, OUTFIT_SLOT);
   });
 });

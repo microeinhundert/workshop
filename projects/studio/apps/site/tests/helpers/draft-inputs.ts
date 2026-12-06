@@ -20,8 +20,8 @@ export const CAPTION = 'Edit image 1 by replacing the person with the person fro
  */
 export const imageFile = (role = 'scene') => {
   return {
-    download_url: `https://files.oaiusercontent.com/${role}.png?signature=test-private`,
-    file_id: `file-${role}`,
+    downloadUrl: `https://files.oaiusercontent.com/${role}.png?signature=test-private`,
+    fileId: `file-${role}`,
   };
 };
 

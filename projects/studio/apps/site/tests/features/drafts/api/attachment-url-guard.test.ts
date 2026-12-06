@@ -11,8 +11,8 @@ const rejectionOf = (downloadUrl: string) => {
   const reason = Option.map(
     Result.getFailure(
       requireAttachmentUrl({
-        download_url: downloadUrl,
-        file_id: 'file-scene',
+        downloadUrl: downloadUrl,
+        fileId: 'file-scene',
       }),
     ),
     (failure) => {
@@ -128,8 +128,8 @@ describe('Attachment download URLs', () => {
     },
   ])('accepts the attachment host URL $url unchanged', ({ url }) => {
     const accepted = requireAttachmentUrl({
-      download_url: url,
-      file_id: 'file-scene',
+      downloadUrl: url,
+      fileId: 'file-scene',
     });
 
     assert.deepStrictEqual(accepted, Result.succeed(url));

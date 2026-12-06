@@ -13,10 +13,12 @@ import { STUDIO_ORIGIN } from '#src/shared/model/studio-origin.ts';
 export const TOOL_RESULTS = Subscription.keyOf(TOOL_RESULTS_SUBSCRIPTION);
 
 /**
- * The widget as a scene that opens links on the origin, before the host has sent any tool result.
+ * The widget as a scene that opens links on the origin and, where the host lets it, uploads files, before the host has
+ * sent any tool result.
  */
-export const waitingWidgetSceneAt = (origin: string) => {
+export const waitingWidgetSceneAt = (origin: string, canUpload = true) => {
   return HtmlScene.make(WidgetApp, {
+    canUpload,
     origin,
   });
 };
@@ -36,10 +38,11 @@ export const receivedToolResult = (result: typeof ToolResultSchema.Type) => {
 };
 
 /**
- * The widget as a scene once the host has sent the given tool result, opening links on the origin.
+ * The widget as a scene once the host has sent the given tool result, opening links on the origin and uploading files
+ * unless the host cannot.
  */
-export const widgetSceneShowing = Effect.fn('widgetSceneShowing')(function* (result: typeof ToolResultSchema.Type, origin: string = STUDIO_ORIGIN) {
-  const scene = yield* waitingWidgetSceneAt(origin);
+export const widgetSceneShowing = Effect.fn('widgetSceneShowing')(function* (result: typeof ToolResultSchema.Type, origin: string = STUDIO_ORIGIN, canUpload = true) {
+  const scene = yield* waitingWidgetSceneAt(origin, canUpload);
 
   return scene.subscription(TOOL_RESULTS, receivedToolResult(result));
 });
