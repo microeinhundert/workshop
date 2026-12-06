@@ -9,8 +9,9 @@ import { draftCardMeta, draftCardOutputs } from '#src/app/mcp/draft-card-outputs
 import { inspectionOutput } from '#src/app/mcp/inspection-output.ts';
 import { referenceOutput } from '#src/app/mcp/reference-output.ts';
 import { resultCardOutputs } from '#src/app/mcp/result-card-outputs.ts';
+import { snapshotCardOutputs } from '#src/app/mcp/snapshot-card-outputs.ts';
 import { snapshotInspectionOutput } from '#src/app/mcp/snapshot-inspection-output.ts';
-import { ComposeAttachSnapshot, SnapshotInspect } from '#src/app/mcp/snapshot-tool-definitions.ts';
+import { ComposeAttachSnapshot, SnapshotInspect, SnapshotPreview } from '#src/app/mcp/snapshot-tool-definitions.ts';
 import {
   ComposeAttachImage,
   ComposeAttachImageUrl,
@@ -216,6 +217,13 @@ const CONTENT_TOOL_LAYERS = LookupTable.make<{ readonly [Name in ContentToolName
     summary: encodeJsonWith(SnapshotPreviewSummariesSchema),
     tool: SnapshotInspect,
     view: SNAPSHOT_TOOL_VIEWS.inspectSnapshots,
+  }),
+  snapshot_preview: contentTool({
+    ...snapshotCardOutputs,
+    blocks: withoutBlocks,
+    failure: failureResult,
+    tool: SnapshotPreview,
+    view: SNAPSHOT_TOOL_VIEWS.previewSnapshots,
   }),
 });
 

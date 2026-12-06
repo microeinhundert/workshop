@@ -9,6 +9,7 @@ import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
  */
 const SCRIPTS = {
   'edit.py': "open('.claude/settings.json', 'w')\n",
+  'reword.py': "path = 'src/areas.ts'\nopen(path, 'w').write('the plugin hooks live in hooks/hooks.json')\n",
 };
 
 layer(SESSION_STATE_LAYER)('self-protection saying which text names the guarded place', (it) => {
@@ -45,6 +46,18 @@ layer(SESSION_STATE_LAYER)('self-protection saying which text names the guarded 
       const text = yield* answerTo(list, bashIn(project.root, command));
 
       assert.match(text, expected, command);
+    });
+  });
+
+  it.effect('says that the name alone is the cause and how to change another file', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG, SCRIPTS);
+      const list = yield* projectPolicies(project);
+      const text = yield* answerTo(list, bashIn(project.root, 'python3 reword.py'));
+
+      assert.match(text, /names `hooks\/hooks\.json`/u);
+      assert.match(text, /refused for naming it, even in a string or a comment, whether or not the code writes there/u);
+      assert.match(text, /If the code only names `hooks\/hooks\.json` and changes another file, make that change with the Edit or Write tool/u);
     });
   });
 });

@@ -17,14 +17,16 @@ import { checkExit, type LintedPackage, lintedPackages, PACKAGE_CONCURRENCY, run
  * Exit code 1 is no failure, since Oxlint exits with it when it reports errors; any code other than 0 and 1, or a signal,
  * fails the run, after the tool's standard error is printed.
  */
-const reportsOf = Effect.fn('reportsOf')(function* ({ directory, name }: LintedPackage, codes: readonly string[]) {
+const reportsOf = Effect.fn('reportsOf')(function* (linted: LintedPackage, codes: readonly string[]) {
+  const { directory, name } = linted;
+
   yield* Console.error(`linting ${name}...`);
 
   const { exitCode, stdout: output } = yield* runLint(directory, name, ['--format', 'json']);
 
   yield* checkExit(name, 'the lint run', exitCode);
 
-  const hits = yield* readHits(name, output, codes);
+  const hits = yield* readHits(linted, output, codes);
 
   yield* Console.error(`linted ${name}: ${Array.flatten(Record.values(hits)).length} report(s)`);
 

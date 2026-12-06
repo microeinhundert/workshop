@@ -52,4 +52,17 @@ layer(SESSION_STATE_LAYER)('protected-paths saying which text names the protecte
       assert.match(text, expected, command);
     });
   });
+
+  it.effect('says that the name alone is the cause', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(PROTECTED_CONFIG, {
+        'reword.py': "open('notes.md', 'w').write('see config/master.key')\n",
+      });
+
+      const list = yield* projectPolicies(project);
+      const text = yield* answerTo(list, bashIn(project.root, 'python3 reword.py'));
+
+      assert.match(text, /refused for what it names, even in a string or a comment, whether or not the code writes there/u);
+    });
+  });
 });

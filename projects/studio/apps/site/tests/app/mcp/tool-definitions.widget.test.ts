@@ -9,7 +9,7 @@ import type { ToolName } from '#tests/helpers/tool-success.ts';
  */
 const WIDGET_LINK = {
   ui: {
-    resourceUri: 'ui://studio/widget-v2.html',
+    resourceUri: 'ui://studio/widget-v3.html',
   },
 };
 
@@ -78,6 +78,14 @@ describe('Widget links of the tool contracts', () => {
   it.effect.each(RESULT_TOOLS)('links $name to the widget resource that shows its result card', ({ name }) => {
     return Effect.gen(function* () {
       const tool = yield* contractOf(name);
+
+      assert.deepStrictEqual(tool._meta, WIDGET_LINK);
+    });
+  });
+
+  it.effect('links snapshot_preview to the widget resource that shows its snapshot card', () => {
+    return Effect.gen(function* () {
+      const tool = yield* contractOf('snapshot_preview');
 
       assert.deepStrictEqual(tool._meta, WIDGET_LINK);
     });

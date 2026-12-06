@@ -1,7 +1,7 @@
 import { Array, Console, Duration, Effect, FileSystem, Option, Path, Stream, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { lintRunMessage } from '../src/shared/lib/lint-report.ts';
+import { lintRunMessage, type ReportedPackage } from '../src/shared/lib/lint-report.ts';
 import { LintRunFailed } from '../src/shared/lib/lint-run-failures.ts';
 import { workspaceFolderList, workspaceName } from '../src/shared/lib/workspace-folders.ts';
 import { workspaceRoot } from '../src/shared/lib/workspace-root.ts';
@@ -18,12 +18,12 @@ const SHUTDOWN_GRACE = Duration.seconds(5);
 export const PACKAGE_CONCURRENCY = 3;
 
 /**
- * A package of the workspace that lints with its own configuration: its directory and its package name, which the
- * scripts select it by and name it with in their output.
+ * A package of the workspace that lints with its own configuration: its directory, its folder from the repository root,
+ * which the paths of its reports start with, and its package name, which the scripts select it by and name it with in
+ * their output.
  */
-export interface LintedPackage {
+export interface LintedPackage extends ReportedPackage {
   readonly directory: string;
-  readonly name: string;
 }
 
 /**
@@ -44,6 +44,7 @@ const lintedPackageIn = Effect.fn('lintedPackageIn')(function* (root: string, fo
 
   return Option.some<LintedPackage>({
     directory,
+    folder,
     name,
   });
 });
