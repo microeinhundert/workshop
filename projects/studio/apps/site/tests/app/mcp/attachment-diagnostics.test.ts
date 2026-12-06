@@ -96,7 +96,7 @@ const forbiddenAttachment = Effect.gen(function* () {
 const rejectedUrl = Effect.fn('rejectedUrl')(function* (downloadUrl: string) {
   const attempt = yield* attachThroughMcp({
     ...imageFile(),
-    downloadUrl: downloadUrl,
+    downloadUrl,
   });
 
   const warning = yield* firstWarning(attempt.fixture);

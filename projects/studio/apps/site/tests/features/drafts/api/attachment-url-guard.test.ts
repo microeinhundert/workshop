@@ -11,7 +11,7 @@ const rejectionOf = (downloadUrl: string) => {
   const reason = Option.map(
     Result.getFailure(
       requireAttachmentUrl({
-        downloadUrl: downloadUrl,
+        downloadUrl,
         fileId: 'file-scene',
       }),
     ),

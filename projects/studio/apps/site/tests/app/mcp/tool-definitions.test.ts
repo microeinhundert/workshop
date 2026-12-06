@@ -68,7 +68,7 @@ describe('Public tool contracts', () => {
     return Effect.gen(function* () {
       const attachment = yield* contractOf('compose_attach_image');
 
-      assert.deepStrictEqual(attachment._meta?.['ui'], {
+      assert.deepStrictEqual(attachment._meta?.ui, {
         resourceUri: 'ui://studio/widget-v2.html',
         visibility: ['app'],
       });

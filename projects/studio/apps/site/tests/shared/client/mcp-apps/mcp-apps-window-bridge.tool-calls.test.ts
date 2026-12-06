@@ -65,7 +65,7 @@ const callingTool = Effect.gen(function* () {
   };
 });
 
-describe('MCP Apps window bridge tool calls', () => {
+describe('MCP Apps window bridge tool calls and messages', () => {
   it.live('posts a tools/call request with the tool and its arguments', () => {
     return Effect.gen(function* () {
       const { id, posted } = yield* callingTool;
@@ -81,6 +81,7 @@ describe('MCP Apps window bridge tool calls', () => {
   it.live('answers with the result the host sends under the id of the call', () => {
     return Effect.gen(function* () {
       const { call, host, id } = yield* callingTool;
+
       const result = {
         structuredContent: {
           status: 'saved',
@@ -89,13 +90,16 @@ describe('MCP Apps window bridge tool calls', () => {
 
       yield* host.sendFromHost(answerTo(id, result));
 
-      assert.deepStrictEqual(yield* Fiber.join(call), Exit.succeed(result));
+      const exit = yield* Fiber.join(call);
+
+      assert.deepStrictEqual(exit, Exit.succeed(result));
     });
   });
 
   it.live('keeps waiting through an answer to another request, then answers with the result under its own id', () => {
     return Effect.gen(function* () {
       const { call, host, id } = yield* callingTool;
+
       const result = {
         structuredContent: {
           status: 'saved',
@@ -111,7 +115,9 @@ describe('MCP Apps window bridge tool calls', () => {
       );
       yield* host.sendFromHost(answerTo(id, result));
 
-      assert.deepStrictEqual(yield* Fiber.join(call), Exit.succeed(result));
+      const exit = yield* Fiber.join(call);
+
+      assert.deepStrictEqual(exit, Exit.succeed(result));
     });
   });
 
@@ -130,7 +136,14 @@ describe('MCP Apps window bridge tool calls', () => {
       const exit = yield* Fiber.join(call);
 
       assert.isTrue(Exit.isFailure(exit));
-      assert.deepStrictEqual(Exit.findErrorOption(exit).pipe(Option.map(({ message }) => message)), Option.some('Tool not allowed'));
+      assert.deepStrictEqual(
+        Exit.findErrorOption(exit).pipe(
+          Option.map(({ message }) => {
+            return message;
+          }),
+        ),
+        Option.some('Tool not allowed'),
+      );
     });
   });
 
@@ -152,7 +165,14 @@ describe('MCP Apps window bridge tool calls', () => {
 
       const exit = yield* Fiber.join(call);
 
-      assert.deepStrictEqual(Exit.findErrorOption(exit).pipe(Option.map(({ message }) => message)), Option.some('The photo is not a PNG.'));
+      assert.deepStrictEqual(
+        Exit.findErrorOption(exit).pipe(
+          Option.map(({ message }) => {
+            return message;
+          }),
+        ),
+        Option.some('The photo is not a PNG.'),
+      );
     });
   });
 
@@ -168,7 +188,14 @@ describe('MCP Apps window bridge tool calls', () => {
 
       const exit = yield* Fiber.join(call);
 
-      assert.deepStrictEqual(Exit.findErrorOption(exit).pipe(Option.map(({ message }) => message)), Option.some('The Studio could not finish this request. Try again.'));
+      assert.deepStrictEqual(
+        Exit.findErrorOption(exit).pipe(
+          Option.map(({ message }) => {
+            return message;
+          }),
+        ),
+        Option.some('The Studio could not finish this request. Try again.'),
+      );
     });
   });
 
@@ -180,12 +207,17 @@ describe('MCP Apps window bridge tool calls', () => {
 
       const exit = yield* Fiber.join(call);
 
-      assert.deepStrictEqual(Exit.findErrorOption(exit).pipe(Option.map(({ message }) => message)), Option.some('The Studio could not read the answer to this request. Try again.'));
+      assert.deepStrictEqual(
+        Exit.findErrorOption(exit).pipe(
+          Option.map(({ message }) => {
+            return message;
+          }),
+        ),
+        Option.some('The Studio could not read the answer to this request. Try again.'),
+      );
     });
   });
-});
 
-describe('MCP Apps window bridge messages', () => {
   it.live('posts a ui/message request that adds the text to the conversation as the user’s', () => {
     return Effect.gen(function* () {
       const { viewWindow } = yield* hostedWindow;

@@ -41,7 +41,7 @@ export const receivedToolResult = (result: typeof ToolResultSchema.Type) => {
  * The widget as a scene once the host has sent the given tool result, opening links on the origin and uploading files
  * unless the host cannot.
  */
-export const widgetSceneShowing = Effect.fn('widgetSceneShowing')(function* (result: typeof ToolResultSchema.Type, origin: string = STUDIO_ORIGIN, canUpload = true) {
+export const widgetSceneShowing = Effect.fn('widgetSceneShowing')(function* (result: typeof ToolResultSchema.Type, origin: string = STUDIO_ORIGIN, canUpload: boolean = true) {
   const scene = yield* waitingWidgetSceneAt(origin, canUpload);
 
   return scene.subscription(TOOL_RESULTS, receivedToolResult(result));

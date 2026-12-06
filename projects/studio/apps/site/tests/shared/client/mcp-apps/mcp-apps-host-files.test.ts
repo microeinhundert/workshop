@@ -44,7 +44,11 @@ const OFFERING: FileHostWindow = {
 const failureMessage = Effect.fnUntraced(function* (window: FileHostWindow) {
   const exit = yield* Effect.exit(uploadToHost(window)(PHOTO));
 
-  return Exit.findErrorOption(exit).pipe(Option.map(({ message }) => message));
+  return Exit.findErrorOption(exit).pipe(
+    Option.map(({ message }) => {
+      return message;
+    }),
+  );
 });
 
 describe('Host file uploads', () => {
@@ -134,22 +138,22 @@ describe('Host file uploads', () => {
   it.effect.each([
     {
       answer: 'is refused',
-      getFileDownloadUrl: () => {
+      linkAnswer: () => {
         return Promise.reject(new Error('expired'));
       },
     },
     {
       answer: 'carries no download link',
-      getFileDownloadUrl: () => {
+      linkAnswer: () => {
         return Promise.resolve({});
       },
     },
-  ])('fails with a reason for the user when the request for the download link $answer', ({ getFileDownloadUrl }) => {
+  ])('fails with a reason for the user when the request for the download link $answer', ({ linkAnswer }) => {
     return Effect.gen(function* () {
       const message = yield* failureMessage({
         openai: {
+          getFileDownloadUrl: linkAnswer,
           uploadFile,
-          getFileDownloadUrl,
         },
       });
 

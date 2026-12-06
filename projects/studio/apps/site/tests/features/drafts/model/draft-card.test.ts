@@ -165,7 +165,12 @@ describe('Draft card', () => {
   ])('asks for the $role photo while the next stage is the $role upload', ({ role, source }) => {
     const card = draftCardOf(source, NO_THUMBNAILS, Option.none());
 
-    assert.deepStrictEqual(card.upload, UploadSlotSchema.cases.Photo.make({ role }));
+    assert.deepStrictEqual(
+      card.upload,
+      UploadSlotSchema.cases.Photo.make({
+        role,
+      }),
+    );
   });
 
   it('asks for no photo once the next stage is no upload', () => {
@@ -183,7 +188,16 @@ describe('Draft card', () => {
     assert.notProperty(card, 'upload');
   });
 
-  it.each<DraftCardSource['nextStage']>(['scene', 'pose'])('asks for the requested slot instead when the next stage is %s', (nextStage) => {
+  it.each<{
+    readonly nextStage: DraftCardSource['nextStage'];
+  }>([
+    {
+      nextStage: 'scene',
+    },
+    {
+      nextStage: 'pose',
+    },
+  ])('asks for the requested slot instead when the next stage is $nextStage', ({ nextStage }) => {
     const card = draftCardOf(
       {
         ...DRAFT,

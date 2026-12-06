@@ -47,28 +47,35 @@ describe('Widget app story, photo upload', () => {
     });
   });
 
-  it.effect('saves the chosen photo in the slot its draft card asks for, and shows it saving', () => {
+  it.effect('shows the chosen photo saving and uploads it to the slot its draft card asks for, then shows the reason when the command answers a failure', () => {
     return Effect.gen(function* () {
       const { story } = yield* storyShowing(ASKING_DRAFT_CARD);
 
-      story
-        .send(
-          WidgetAppMessage.ChoseUploadFiles({
-            files: [PHOTO],
-          }),
-        )
-        .resolve(
-          UploadPhoto.make({
-            draftId: ASKING_DRAFT_CARD.id,
-            file: PHOTO,
-            slot: SCENE_SLOT,
-          }),
-          WidgetAppMessage.FailedUploadPhoto({
-            message: 'No.',
-          }),
-        );
+      const sent = story.send(
+        WidgetAppMessage.ChoseUploadFiles({
+          files: [PHOTO],
+        }),
+      );
 
-      assert.deepStrictEqual(story.model.upload, UploadStatusSchema.cases.Failed.make({ message: 'No.' }));
+      assert.deepStrictEqual(story.model.upload, UploadStatusSchema.cases.Saving.make({}));
+
+      sent.resolve(
+        UploadPhoto.make({
+          draftId: ASKING_DRAFT_CARD.id,
+          file: PHOTO,
+          slot: SCENE_SLOT,
+        }),
+        WidgetAppMessage.FailedUploadPhoto({
+          message: 'Try again.',
+        }),
+      );
+
+      assert.deepStrictEqual(
+        story.model.upload,
+        UploadStatusSchema.cases.Failed.make({
+          message: 'Try again.',
+        }),
+      );
     });
   });
 
@@ -110,7 +117,12 @@ describe('Widget app story, photo upload', () => {
         }),
       );
 
-      assert.deepStrictEqual(story.model.upload, UploadStatusSchema.cases.Failed.make({ message: 'The photo is not a PNG.' }));
+      assert.deepStrictEqual(
+        story.model.upload,
+        UploadStatusSchema.cases.Failed.make({
+          message: 'The photo is not a PNG.',
+        }),
+      );
     });
   });
 
