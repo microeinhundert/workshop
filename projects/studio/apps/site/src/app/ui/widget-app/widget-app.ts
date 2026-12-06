@@ -5,7 +5,7 @@ import { Array, Function, Option, Schema, Stream } from 'effect';
 import { WidgetAppCard } from '#src/app/ui/widget-app/widget-app-card.ts';
 import { chooseMode, openSiteLink, shareThumbnails, trackGeneration, uploadPhoto } from '#src/app/ui/widget-app/widget-app-commands.ts';
 import { ThumbnailShareSchema, WidgetAppMessage, WidgetAppModel, WidgetAppProps } from '#src/app/ui/widget-app/widget-app-messages.ts';
-import { cardOf, modeTarget, thumbnailShareOf, trackedGenerationOf, uploadTarget } from '#src/app/ui/widget-app/widget-app-state.ts';
+import { cardOf, saveTarget, thumbnailShareOf, trackedGenerationOf } from '#src/app/ui/widget-app/widget-app-state.ts';
 import { GenerationModeAnswerSchema } from '#src/features/drafts/model/generation-mode.ts';
 import { UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
 import { UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
@@ -200,14 +200,16 @@ export const WidgetApp = Html.component({
     },
     update: {
       ChoseMode: ($, { mode }) => {
-        const target = modeTarget($.model);
+        const target = saveTarget($.model);
 
         if (Option.isNone(target)) {
           return $.model;
         }
 
         return $.evolve({
-          upload: UploadStatusSchema.cases.Saving.make({}),
+          upload: UploadStatusSchema.cases.Saving.make({
+            what: 'mode',
+          }),
         }).run(
           ChooseMode.make({
             draftId: target.value,
@@ -215,11 +217,12 @@ export const WidgetApp = Html.component({
           }),
         );
       },
-      ChoseUploadFiles: ($, { files }) => {
-        const upload = Option.zipWith(Array.head(files), uploadTarget($.model), (file, target) => {
+      ChoseUploadFiles: ($, { files, slot }) => {
+        const upload = Option.zipWith(Array.head(files), saveTarget($.model), (file, draftId) => {
           return {
-            ...target,
+            draftId,
             file,
+            slot,
           };
         });
 
@@ -228,7 +231,9 @@ export const WidgetApp = Html.component({
         }
 
         return $.evolve({
-          upload: UploadStatusSchema.cases.Saving.make({}),
+          upload: UploadStatusSchema.cases.Saving.make({
+            what: 'photo',
+          }),
         }).run(UploadPhoto.make(upload.value));
       },
       FailedChooseMode: ($, { message }) => {
@@ -284,9 +289,10 @@ export const WidgetApp = Html.component({
     view: (h, model) => {
       return h.main.class(styles.widget).children(
         WidgetAppCard(h, {
-          onChooseFiles: (files) => {
+          onChooseFiles: (slot, files) => {
             return WidgetAppMessage.ChoseUploadFiles({
               files,
+              slot,
             });
           },
           onChooseMode: (mode) => {

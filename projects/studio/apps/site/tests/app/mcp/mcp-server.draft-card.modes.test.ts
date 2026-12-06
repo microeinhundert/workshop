@@ -39,6 +39,21 @@ describe(
       });
     });
 
+    it.effect('lets the scene and person pictures of a draft awaiting its mode replace their photos', () => {
+      return Effect.gen(function* () {
+        const fixture = yield* studio();
+        const draft = yield* fixture.draftWithImages;
+
+        const card = yield* cardOf(
+          fixture.call('compose_draft_state', {
+            draftId: draft.id,
+          }),
+        );
+
+        assert.deepStrictEqual(card.photos, ['scene', 'person']);
+      });
+    });
+
     it.effect('accepts the mode the card offers and offers none on the card of the saved draft', () => {
       return Effect.gen(function* () {
         const fixture = yield* studio();
@@ -62,6 +77,7 @@ describe(
         );
 
         assert.deepStrictEqual(saved.modes, []);
+        assert.deepStrictEqual(saved.photos, []);
       });
     });
 

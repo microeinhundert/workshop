@@ -2,8 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Option } from 'effect';
 
 import { ReferenceKeySchema } from '#src/features/drafts/model/reference-images.ts';
-import type { StageId } from '#src/features/drafts/model/stage-catalog.ts';
-import { nextUploadSlot, photoSavedMessage, requestedReferenceSlot, uploadSlotLabel, UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
+import { photoSavedMessage, photoSlot, requestedReferenceSlot, uploadSlotLabel, UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
 import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
@@ -29,31 +28,13 @@ describe('Upload slot', () => {
     {
       role: 'person',
     },
-  ])('is the $role photo while the next stage is the $role upload', ({ role }) => {
+  ])('is the $role photo for the $role role', ({ role }) => {
     assert.deepStrictEqual(
-      nextUploadSlot(role),
-      Option.some(
-        UploadSlotSchema.cases.Photo.make({
-          role,
-        }),
-      ),
+      photoSlot(role),
+      UploadSlotSchema.cases.Photo.make({
+        role,
+      }),
     );
-  });
-
-  it.each<{
-    readonly stage: StageId;
-  }>([
-    {
-      stage: 'pose',
-    },
-    {
-      stage: 'generationMode',
-    },
-    {
-      stage: 'reviewAndGenerate',
-    },
-  ])('is none while the next stage is $stage', ({ stage }) => {
-    assert.deepStrictEqual(nextUploadSlot(stage), Option.none());
   });
 
   it('is the reference under the requested key and purpose', () => {

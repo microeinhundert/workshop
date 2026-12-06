@@ -49,7 +49,12 @@ describe('Widget app story, generation mode', () => {
       const story = yield* storyShowing(MODE_DRAFT_CARD);
       const sent = story.send(CHOSE_SURPRISE_ME);
 
-      assert.deepStrictEqual(story.model.upload, UploadStatusSchema.cases.Saving.make({}));
+      assert.deepStrictEqual(
+        story.model.upload,
+        UploadStatusSchema.cases.Saving.make({
+          what: 'mode',
+        }),
+      );
 
       sent.resolve(
         ChooseMode.make({

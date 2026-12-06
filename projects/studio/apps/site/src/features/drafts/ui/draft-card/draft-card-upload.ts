@@ -1,11 +1,17 @@
 import type { Html } from '@effect/ui/html';
 import { VISUALLY_HIDDEN } from '@microeinhundert/studio-ui/shared/ui/visually-hidden/visually-hidden.ts';
-import { Function, Option } from 'effect';
+import { Array, Predicate } from 'effect';
 
+import type { DraftCard } from '#src/features/drafts/model/draft-card.ts';
 import { type UploadSlot, uploadSlotLabel } from '#src/features/drafts/model/upload-slot.ts';
 import { type UploadStatus, UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
 
 import styles from '#src/features/drafts/ui/draft-card/draft-card.module.css';
+
+/**
+ * The message that the user chose photos for a slot of the card.
+ */
+export type DraftCardUploadChoice<Msg> = (slot: UploadSlot, files: readonly File[]) => Msg;
 
 /**
  * Options of {@link DraftCardUpload}.
@@ -14,120 +20,93 @@ export interface DraftCardUploadOptions<Msg> {
   /**
    * The message that the user chose photos.
    */
-  readonly onChooseFiles: (files: readonly File[]) => Msg;
+  readonly onChooseFiles: DraftCardUploadChoice<Msg>;
   /**
-   * Whether the host lets the card upload photos, the slot the card asks a photo for, if any, and where its upload
-   * stands.
+   * Whether the host lets the card upload photos, the card, whose reference photo it asks for, if any, and where the
+   * card's save stands.
    */
   readonly props: {
     readonly canUpload: boolean;
-    readonly slot: undefined | UploadSlot;
-    readonly status: UploadStatus;
+    readonly card: DraftCard;
+    readonly upload: UploadStatus;
   };
 }
 
 /**
- * Options of {@link DraftCardUploadControl}.
+ * Options of {@link DraftCardUploadInput}.
  */
-interface DraftCardUploadControlOptions<Msg> extends Pick<DraftCardUploadOptions<Msg>, 'onChooseFiles'> {
+export interface DraftCardUploadInputOptions<Msg> extends Pick<DraftCardUploadOptions<Msg>, 'onChooseFiles'> {
   /**
-   * The slot the control asks a photo for and where its upload stands.
+   * The slot the input takes a photo for, what it is called and where the card's save stands.
    */
   readonly props: {
+    readonly label: string;
     readonly slot: UploadSlot;
-    readonly status: UploadStatus;
+    readonly upload: UploadStatus;
   };
 }
 
 /**
- * Options of {@link DraftCardUploadStatus}.
+ * What the card says while a host offers no file upload: photos cannot be added from the card.
  */
-interface DraftCardUploadStatusOptions {
-  /**
-   * Where the card's upload stands.
-   */
-  readonly props: UploadStatus;
-}
+const UPLOADS_UNAVAILABLE = 'This ChatGPT app cannot upload files, so photos cannot be added from this card.';
 
 /**
- * What the card says while a host offers no file upload: the photo cannot be added from the card.
+ * The hidden file input of a slot, which the browser opens its picker for when the label around it is pressed,
+ * disabled while the card saves. It reports each choice once, with its slot.
  */
-const UPLOADS_UNAVAILABLE = 'This ChatGPT app cannot upload files, so the photo cannot be added from this card.';
+export const DraftCardUploadInput = <Msg>(h: Html.H<Msg>, options: DraftCardUploadInputOptions<Msg>) => {
+  const { label, slot, upload } = options.props;
 
-/**
- * What the card says while the chosen photo is uploaded and saved.
- */
-const SAVING = 'Uploading and saving your photo…';
-
-/**
- * What the card says of its upload: that the photo is being saved, or why it was not; nothing before a photo is
- * chosen.
- */
-const DraftCardUploadStatus = <Msg>(h: Html.H<Msg>, options: DraftCardUploadStatusOptions) => {
-  return UploadStatusSchema.match(options.props, {
-    Failed: ({ message }) => {
-      return [h.p.attr('role', 'alert').class(styles.uploadFailure).children(message)];
-    },
-    Idle: Function.constant([]),
-    Saving: () => {
-      return [h.p.attr('role', 'status').class(styles.uploadNote).children(SAVING)];
-    },
-  });
+  return h.input
+    .attrs({
+      accept: 'image/*',
+      'aria-label': label,
+      type: 'file',
+    })
+    .disabled(UploadStatusSchema.guards.Saving(upload))
+    .class(VISUALLY_HIDDEN)
+    .value('')
+    .on('change', ({ files }) => {
+      return options.onChooseFiles(slot, files);
+    });
 };
 
 /**
- * The control that asks for the slot's photo: a button-like label around a hidden file input, which the browser opens
- * its picker for, disabled while a chosen photo is being saved. The input reports each choice once.
+ * Whether the card takes any photo: one through a picture, or the reference photo it asks for.
  */
-const DraftCardUploadControl = <Msg>(h: Html.H<Msg>, options: DraftCardUploadControlOptions<Msg>) => {
-  const { slot, status } = options.props;
+const takesPhotos = ({ photos, upload }: DraftCard) => {
+  return Array.isReadonlyArrayNonEmpty(photos) || Predicate.isNotUndefined(upload);
+};
+
+/**
+ * The upload of the reference photo the card asks for: a button-like label around its file input. A host without file
+ * upload gets a note instead, on any card that takes photos; a card that asks for no reference photo gets nothing.
+ */
+export const DraftCardUpload = <Msg>(h: Html.H<Msg>, options: DraftCardUploadOptions<Msg>) => {
+  const { canUpload, card, upload } = options.props;
+
+  if (!canUpload && takesPhotos(card)) {
+    return [h.p.class(styles.uploadNote).children(UPLOADS_UNAVAILABLE)];
+  }
+
+  if (!canUpload || Predicate.isUndefined(card.upload)) {
+    return [];
+  }
+
+  const label = uploadSlotLabel(card.upload);
 
   return [
     h.label.class(styles.uploadButton).children(
-      uploadSlotLabel(slot),
-      h.input
-        .attrs({
-          accept: 'image/*',
-          type: 'file',
-        })
-        .disabled(UploadStatusSchema.guards.Saving(status))
-        .class(VISUALLY_HIDDEN)
-        .value('')
-        .on('change', ({ files }) => {
-          return options.onChooseFiles(files);
-        }),
+      label,
+      DraftCardUploadInput(h, {
+        onChooseFiles: options.onChooseFiles,
+        props: {
+          label,
+          slot: card.upload,
+          upload,
+        },
+      }),
     ),
-    ...DraftCardUploadStatus(h, {
-      props: status,
-    }),
   ];
-};
-
-/**
- * The upload of the photo the card asks for: its control, or a note that the host offers no file upload; nothing for a
- * card that asks for no photo.
- */
-export const DraftCardUpload = <Msg>(h: Html.H<Msg>, options: DraftCardUploadOptions<Msg>) => {
-  const { canUpload, slot, status } = options.props;
-
-  return Option.match(Option.fromUndefinedOr(slot), {
-    onNone: Function.constant([]),
-    onSome: (asked) => {
-      if (!canUpload) {
-        return [h.p.class(styles.uploadNote).children(UPLOADS_UNAVAILABLE)];
-      }
-
-      return [
-        h.div.class(styles.upload).children(
-          ...DraftCardUploadControl(h, {
-            onChooseFiles: options.onChooseFiles,
-            props: {
-              slot: asked,
-              status,
-            },
-          }),
-        ),
-      ];
-    },
-  });
 };

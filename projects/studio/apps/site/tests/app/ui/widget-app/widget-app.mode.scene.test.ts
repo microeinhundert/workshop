@@ -30,7 +30,7 @@ describe('Widget app scenes, generation mode', () => {
     });
   });
 
-  it.effect('saves the mode of the button that is pressed and disables the buttons while it saves', () => {
+  it.effect('saves the mode of the button that is pressed and disables the buttons and the photo inputs while it saves', () => {
     return Effect.gen(function* () {
       const result = yield* toolResultOf(MODE_DRAFT_CARD);
       const scene = yield* widgetSceneShowing(result);
@@ -46,7 +46,7 @@ describe('Widget app scenes, generation mode', () => {
         .expect(SAVING)
         .toExist()
         .expect(Locator.attr('disabled'))
-        .toHaveCount(2)
+        .toHaveCount(4)
         .resolve(
           choosing,
           WidgetAppMessage.FailedChooseMode({

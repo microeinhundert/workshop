@@ -5,7 +5,7 @@ import { GENERATION_MODE_OPTIONS, GenerationModeAnswerSchema } from '#src/featur
 import { ResolutionSchema } from '#src/features/drafts/model/resolution.ts';
 import { STAGE_CATALOG, StageDefinitionSchema, UploadStageIdSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { STAGE_TITLES } from '#src/features/drafts/model/stage-title.ts';
-import { nextUploadSlot, type UploadSlot, UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
+import { type UploadSlot, UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
 import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 import type { ImageBytes } from '#src/shared/model/images.ts';
 import { SceneCreditSchema } from '#src/shared/model/scene-credit.ts';
@@ -28,8 +28,9 @@ export type DraftCardRole = typeof UploadStageIdSchema.Type;
 /**
  * What the draft card of the chat shows, and the whole of what travels to it in the tool result's `_meta`: the draft's
  * prompt and settings, the options chosen so far, the credit of a snapshot scene, the thumbnails
- * of its scene and person, which the widget also shows the model, the photo its upload control asks for, if any, and
- * the generation modes it offers as buttons, none unless the draft asks for its mode.
+ * of its scene and person, which the widget also shows the model, the roles whose picture is the upload control of its
+ * own photo (`photos`), the reference photo its upload button asks for, if any, and the generation modes it offers as
+ * buttons, none unless the draft asks for its mode.
  */
 export const DraftCardSchema = Schema.Struct({
   attachments: Schema.Struct({
@@ -45,6 +46,7 @@ export const DraftCardSchema = Schema.Struct({
   ),
   id: DraftIdSchema,
   modes: Schema.Array(GenerationModeAnswerSchema),
+  photos: Schema.Array(UploadStageIdSchema),
   prompt: Schema.String,
   resolution: ResolutionSchema,
   sceneCredit: Schema.optionalKey(SceneCreditSchema),
@@ -120,23 +122,39 @@ const chosenOptions = (answers: DraftCardSource['answers']) => {
 };
 
 /**
- * The upload slot of a card, as the optional key it travels in: the slot the caller asked for, or else the photo the
- * draft asks for next.
+ * The upload slot of a card, as the optional key it travels in: the reference photo the caller asked for, if any.
  */
-const uploadOf = (draft: DraftCardSource, requested: Option.Option<UploadSlot>) => {
-  return Option.match(
-    Option.orElse(requested, () => {
-      return nextUploadSlot(draft.nextStage);
-    }),
-    {
-      onNone: Function.constant({}),
-      onSome: (upload) => {
-        return {
-          upload,
-        };
-      },
+const uploadOf = (requested: Option.Option<UploadSlot>) => {
+  return Option.match(requested, {
+    onNone: Function.constant({}),
+    onSome: (upload) => {
+      return {
+        upload,
+      };
     },
-  );
+  });
+};
+
+/**
+ * The roles a card shows a picture of, in the order it shows them.
+ */
+export const PHOTO_ROLES: readonly DraftCardRole[] = ['scene', 'person'];
+
+/**
+ * The stages at which a draft still takes its photos from the card: while it asks for one of them or for its mode.
+ */
+const PHOTO_STAGES: readonly DraftCardSource['nextStage'][] = ['scene', 'person', 'generationMode'];
+
+/**
+ * The roles whose picture is the upload control of its own photo: the scene and the person while the draft asks for a
+ * photo or its mode and the caller asked for no other upload, none otherwise. The Studio places either in any order.
+ */
+const photosOf = (draft: DraftCardSource, requested: Option.Option<UploadSlot>) => {
+  if (!Array.contains(PHOTO_STAGES, draft.nextStage) || Option.isSome(requested)) {
+    return [];
+  }
+
+  return PHOTO_ROLES;
 };
 
 /**
@@ -157,8 +175,8 @@ const modesOf = (draft: DraftCardSource, requested: Option.Option<UploadSlot>) =
 };
 
 /**
- * The card of a draft: what it holds, the thumbnails of its scene and person, the photo its upload control asks for,
- * which is the requested slot when there is one, and the generation modes it offers.
+ * The card of a draft: what it holds, the thumbnails of its scene and person, the roles whose picture takes its own
+ * photo, the reference photo its upload button asks for, when one is requested, and the generation modes it offers.
  */
 export const draftCardOf = (draft: DraftCardSource, thumbnails: DraftThumbnails, { requested }: DraftCardOptions): DraftCard => {
   return {
@@ -170,10 +188,11 @@ export const draftCardOf = (draft: DraftCardSource, thumbnails: DraftThumbnails,
     choices: chosenOptions(draft.answers),
     id: draft.id,
     modes: modesOf(draft, requested),
+    photos: photosOf(draft, requested),
     prompt: draft.prompt,
     resolution: draft.resolution,
     ...Struct.pick(draft, ['sceneCredit']),
     thumbnails: Array.getSomes([thumbnailOf('scene', thumbnails.scene), thumbnailOf('person', thumbnails.person)]),
-    ...uploadOf(draft, requested),
+    ...uploadOf(requested),
   };
 };

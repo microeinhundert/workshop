@@ -44,7 +44,7 @@ const NO_THUMBNAILS = {
 };
 
 /**
- * The options of a card whose upload control asks for the photo the draft needs next.
+ * The options of a card for which the caller requested no upload slot.
  */
 const PLAIN = {
   requested: Option.none(),
@@ -124,43 +124,56 @@ describe('Draft card', () => {
   });
 
   it.each<{
-    readonly role: 'person' | 'scene';
-    readonly source: DraftCardSource;
+    readonly nextStage: DraftCardSource['nextStage'];
   }>([
     {
-      role: 'scene',
-      source: DRAFT,
+      nextStage: 'scene',
     },
     {
-      role: 'person',
-      source: {
-        ...DRAFT,
-        nextStage: 'person',
-        scene: ATTACHED,
-      },
+      nextStage: 'person',
     },
-  ])('asks for the $role photo while the next stage is the $role upload', ({ role, source }) => {
-    const card = draftCardOf(source, NO_THUMBNAILS, PLAIN);
-
-    assert.deepStrictEqual(
-      card.upload,
-      UploadSlotSchema.cases.Photo.make({
-        role,
-      }),
-    );
-  });
-
-  it('asks for no photo once the next stage is no upload', () => {
+    {
+      nextStage: 'generationMode',
+    },
+  ])('takes the scene and person photos while the next stage is $nextStage', ({ nextStage }) => {
     const card = draftCardOf(
       {
         ...DRAFT,
-        nextStage: 'pose',
+        nextStage,
+      },
+      NO_THUMBNAILS,
+      PLAIN,
+    );
+
+    assert.deepStrictEqual(card.photos, ['scene', 'person']);
+  });
+
+  it.each<{
+    readonly nextStage: DraftCardSource['nextStage'];
+  }>([
+    {
+      nextStage: 'pose',
+    },
+    {
+      nextStage: 'reviewAndGenerate',
+    },
+  ])('takes no photo while the next stage is $nextStage', ({ nextStage }) => {
+    const card = draftCardOf(
+      {
+        ...DRAFT,
+        nextStage,
         person: ATTACHED,
         scene: ATTACHED,
       },
       NO_THUMBNAILS,
       PLAIN,
     );
+
+    assert.deepStrictEqual(card.photos, []);
+  });
+
+  it('has no upload slot when the caller requested none', () => {
+    const card = draftCardOf(DRAFT, NO_THUMBNAILS, PLAIN);
 
     assert.notProperty(card, 'upload');
   });
@@ -174,7 +187,7 @@ describe('Draft card', () => {
     {
       nextStage: 'pose',
     },
-  ])('asks for the requested slot instead when the next stage is $nextStage', ({ nextStage }) => {
+  ])('has the requested slot as its upload and takes no photo when the next stage is $nextStage', ({ nextStage }) => {
     const card = draftCardOf(
       {
         ...DRAFT,
@@ -188,6 +201,7 @@ describe('Draft card', () => {
     );
 
     assert.deepStrictEqual(card.upload, OUTFIT_SLOT);
+    assert.deepStrictEqual(card.photos, []);
   });
 
   it('offers both generation modes while the next stage is the generation mode', () => {

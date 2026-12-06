@@ -187,16 +187,40 @@
 }
 
 /**
- * The upload of the photo the card asks for: its button above what it says of the upload.
+ * A picture that is the upload control of its own photo: the label around the picture and its hidden file input. It
+ * draws the ring of the input's keyboard focus, which the hidden input cannot show, and dims while the input is
+ * disabled.
  */
-.upload {
+.uploadPicture {
   display: grid;
-  justify-items: start;
-  gap: var(--space-2);
+  border-radius: var(--radius-medium);
+  cursor: pointer;
+  transition:
+    filter var(--spring-snappy),
+    opacity var(--spring-snappy);
+}
+
+.uploadPicture:hover {
+  filter: brightness(var(--brightness-hover));
+}
+
+.uploadPicture:has(:focus-visible) {
+  outline: var(--size-focus-ring) solid var(--color-ink);
+  outline-offset: var(--space-hairline);
+}
+
+.uploadPicture:has(:disabled) {
+  opacity: var(--opacity-disabled);
+  cursor: progress;
+}
+
+.uploadPicture .empty {
+  color: var(--color-ink);
+  font-weight: var(--font-weight-semibold);
 }
 
 /**
- * The label of the hidden file input, drawn as a primary button; it draws the ring of the input's keyboard focus, which
+ * The label of the hidden file input of a reference photo, drawn as a primary button; it draws the ring of the input's keyboard focus, which
  * the hidden input cannot show, and dims while the input is disabled.
  */
 .uploadButton {
@@ -204,6 +228,7 @@
   padding: var(--space-3) var(--space-5);
   border-radius: var(--radius-medium);
   display: inline-flex;
+  justify-self: start;
   align-items: center;
   font-size: var(--font-size-small);
   font-weight: var(--font-weight-semibold);
@@ -246,12 +271,10 @@
 }
 
 /**
- * The generation modes the card offers: its buttons side by side, each above what it does, stacked on a narrow card,
- * and beneath them what the card says of the chosen one.
+ * The generation modes the card offers: its buttons side by side, each above what it does, stacked on a narrow card.
  */
 .modes {
   display: grid;
-  gap: var(--space-2);
 }
 
 .modeList {

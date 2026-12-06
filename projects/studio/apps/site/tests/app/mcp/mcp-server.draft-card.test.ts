@@ -74,6 +74,8 @@ describe(
         });
 
         assert.deepStrictEqual([card.thumbnails, card.choices], [[], []]);
+        assert.deepStrictEqual(card.photos, ['scene', 'person']);
+        assert.notProperty(card, 'upload');
         assert.notInclude(text, 'draftCard');
         assert.notProperty(result.structuredContent, 'draftCard');
       });

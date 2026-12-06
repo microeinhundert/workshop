@@ -84,31 +84,10 @@ export const cardOf = (model: typeof WidgetAppModel.Type, origin: string) => {
 };
 
 /**
- * Where a photo the user chose goes: the draft the widget shows and the slot its card asks for, none while a photo is
- * still being saved or the widget shows no draft card that asks for one.
+ * The draft a photo or a mode the user chose is saved to: the one the widget's draft card shows, none while a save is
+ * under way or the widget shows no draft card.
  */
-export const uploadTarget = (model: typeof WidgetAppModel.Type) => {
-  if (UploadStatusSchema.guards.Saving(model.upload)) {
-    return Option.none();
-  }
-
-  return Option.flatMap(model.result, ({ _meta }) => {
-    return Option.flatMap(decodeDraftCardMeta(_meta), ({ draftCard }) => {
-      return Option.map(Option.fromNullishOr(draftCard.upload), (slot) => {
-        return {
-          draftId: draftCard.id,
-          slot,
-        };
-      });
-    });
-  });
-};
-
-/**
- * The draft a mode the user chose is saved to: the one the widget's draft card shows, none while a save is under way
- * or the widget shows no draft card.
- */
-export const modeTarget = (model: typeof WidgetAppModel.Type) => {
+export const saveTarget = (model: typeof WidgetAppModel.Type) => {
   if (UploadStatusSchema.guards.Saving(model.upload)) {
     return Option.none();
   }

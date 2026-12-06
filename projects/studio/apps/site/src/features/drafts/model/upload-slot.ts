@@ -1,13 +1,14 @@
 import { Option, Schema, String } from 'effect';
 
 import { ReferenceKeySchema } from '#src/features/drafts/model/reference-images.ts';
-import { type StageId, UploadStageIdSchema } from '#src/features/drafts/model/stage-catalog.ts';
+import { UploadStageIdSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { STAGE_TITLES } from '#src/features/drafts/model/stage-title.ts';
 import type { DraftId } from '#src/shared/model/identifiers.ts';
 
 /**
- * The photo a draft card asks the user to upload: the scene or the person the draft needs next, or a named reference
- * the model asked for by its key and purpose. The card's upload control attaches the chosen photo in that slot.
+ * A photo a draft card takes from the user: the scene or the person, each uploaded through its own picture, or a named
+ * reference the model asked for by its key and purpose, uploaded through the card's button. The card attaches the
+ * chosen photo in that slot.
  */
 export const UploadSlotSchema = Schema.TaggedUnion({
   Photo: {
@@ -25,24 +26,12 @@ export const UploadSlotSchema = Schema.TaggedUnion({
 export type UploadSlot = typeof UploadSlotSchema.Type;
 
 /**
- * Whether a stage is one whose answer is an uploaded photo.
+ * The slot of the photo of a role: the scene or the person, which its picture on the card takes.
  */
-const isUploadStage = Schema.is(UploadStageIdSchema);
-
-/**
- * The slot of the photo a draft asks for next: the scene or the person while the draft's next stage is its upload,
- * none once both are saved.
- */
-export const nextUploadSlot = (nextStage: StageId): Option.Option<UploadSlot> => {
-  if (!isUploadStage(nextStage)) {
-    return Option.none();
-  }
-
-  return Option.some(
-    UploadSlotSchema.cases.Photo.make({
-      role: nextStage,
-    }),
-  );
+export const photoSlot = (role: typeof UploadStageIdSchema.Type): UploadSlot => {
+  return UploadSlotSchema.cases.Photo.make({
+    role,
+  });
 };
 
 /**
@@ -58,7 +47,7 @@ export const requestedReferenceSlot = ({ purpose, referenceKey }: Omit<typeof Up
 };
 
 /**
- * What the upload control of a slot asks for, in the words of its button.
+ * What the upload control of a slot asks for, in the words of its button or its empty picture.
  */
 export const uploadSlotLabel = (slot: UploadSlot) => {
   return UploadSlotSchema.match(slot, {

@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
 import { Button } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
-import { Array, Function } from 'effect';
+import { Array } from 'effect';
 
 import type { DraftCard } from '#src/features/drafts/model/draft-card.ts';
 import type { ChosenMode } from '#src/features/drafts/model/mode-choice.ts';
@@ -25,36 +25,6 @@ export interface DraftCardModesOptions<Msg> {
     readonly upload: UploadStatus;
   };
 }
-
-/**
- * Options of {@link DraftCardModesStatus}.
- */
-interface DraftCardModesStatusOptions {
-  /**
-   * Where the save of the chosen mode stands.
-   */
-  readonly props: UploadStatus;
-}
-
-/**
- * What the card says while the chosen mode is saved and the image is asked for.
- */
-const STARTING = 'Saving your choice and starting the composition…';
-
-/**
- * What the card says of the chosen mode: that it is being saved, or why it was not; nothing before a mode is chosen.
- */
-const DraftCardModesStatus = <Msg>(h: Html.H<Msg>, options: DraftCardModesStatusOptions) => {
-  return UploadStatusSchema.match(options.props, {
-    Failed: ({ message }) => {
-      return [h.p.attr('role', 'alert').class(styles.uploadFailure).children(message)];
-    },
-    Idle: Function.constant([]),
-    Saving: () => {
-      return [h.p.attr('role', 'status').class(styles.uploadNote).children(STARTING)];
-    },
-  });
-};
 
 /**
  * Options of {@link DraftCardMode}.
@@ -105,8 +75,8 @@ const DraftCardMode = <Msg>(h: Html.H<Msg>, options: DraftCardModeOptions<Msg>) 
 };
 
 /**
- * The generation modes the card offers, each a button with what it does beneath its name, and what the card says of
- * the chosen one; nothing for a card that offers no choice.
+ * The generation modes the card offers, each a button with what it does beneath its name; nothing for a card that
+ * offers no choice.
  */
 export const DraftCardModes = <Msg>(h: Html.H<Msg>, options: DraftCardModesOptions<Msg>) => {
   const { card, upload } = options.props;
@@ -132,9 +102,6 @@ export const DraftCardModes = <Msg>(h: Html.H<Msg>, options: DraftCardModesOptio
             });
           }),
         ),
-        ...DraftCardModesStatus(h, {
-          props: upload,
-        }),
       ),
   ];
 };

@@ -4,6 +4,7 @@ import { Schema } from 'effect';
 import { DraftCardSchema } from '#src/features/drafts/model/draft-card.ts';
 import { GenerationModeAnswerSchema } from '#src/features/drafts/model/generation-mode.ts';
 import { UploadStageIdSchema } from '#src/features/drafts/model/stage-catalog.ts';
+import { UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
 import { UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
 import { ResultCardSchema } from '#src/features/results/model/result-card.ts';
 import { SnapshotCardSchema } from '#src/features/snapshots/model/snapshot-card.ts';
@@ -21,6 +22,7 @@ export const WidgetAppMessage = UiSchema.TaggedEnum({
   },
   ChoseUploadFiles: {
     files: Schema.Array(Schema.instanceOf(File)),
+    slot: UploadSlotSchema,
   },
   FailedChooseMode: {
     message: Schema.String,
