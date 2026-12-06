@@ -2,7 +2,7 @@ import type { LicenceMode } from '@microeinhundert/studio-image-search/shared/mo
 import type { SnapshotDetail } from '@microeinhundert/studio-image-search/shared/model/snapshot-detail.ts';
 import type { SnapshotDownloadTarget } from '@microeinhundert/studio-image-search/shared/model/snapshot-download-target.ts';
 import type { SnapshotId } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
-import { Array, Context, Duration, Effect, Layer, Number, Result, Schema, Struct } from 'effect';
+import { Array, Context, Duration, Effect, Filter, Layer, Number, Schema, Struct } from 'effect';
 import { Base64 } from 'effect/encoding';
 
 import { MAX_ATTACHMENT_BYTES } from '#src/features/drafts/model/image-size-limits.ts';
@@ -16,7 +16,7 @@ import { type SnapshotBytes, SnapshotFiles } from '#src/features/snapshots/model
 import { type SnapshotPreview, type SnapshotPreviewRequest, SnapshotPreviewSchema } from '#src/features/snapshots/model/snapshot-preview.ts';
 import { fairPermitLine, type FairPermitLine } from '#src/shared/lib/fair-permit-line.ts';
 import type { ImageBytes } from '#src/shared/model/images.ts';
-import { PreviewUnavailableError } from '#src/shared/model/studio-failures.ts';
+import { PreviewUnavailableError, type StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
  * The collaborators previewing snapshots needs: the snapshot detail, the file source and the reference preview renderer,
@@ -47,15 +47,16 @@ const unavailable = (id: SnapshotId, cause?: unknown) => {
 /**
  * The line of previews: one at a time across requests, and a request waits 15 s for its turn, a little longer than the
  * codec permit's own 10 s wait, since the holder before it reads its file and then waits for that permit. A ticket that
- * holds the permit goes stale after two minutes: the wait, the minute {@link PREVIEW_READ_DEADLINE} holds the file read to, and the 45 s the codec permit allows
- * its waiter (10 s wait, 5 s of I/O, 30 s of codec work), so a fiber workerd dropped without leaving the line blocks the
- * others no longer than that.
+ * holds the permit goes stale after three minutes: the wait, the minute {@link PREVIEW_READ_DEADLINE} holds the file read
+ * to, and twice the 45 s the codec permit allows its waiter (10 s wait, 5 s of I/O, 30 s of codec work), since a card's
+ * picture renders at up to two sides under one ticket (`cardPreviewPlan`), so a fiber workerd dropped without leaving the
+ * line blocks the others no longer than that.
  */
 const PREVIEW_LINE = {
   checkInterval: Duration.millis(50),
   maxWait: Duration.seconds(15),
   permits: 1,
-  staleAge: Duration.minutes(2),
+  staleAge: Duration.minutes(3),
 };
 
 /**
@@ -221,13 +222,9 @@ interface TilePlan {
  * Takes a rendered picture that fits its share of the card's budget and passes over one that does not.
  */
 const withinShare = (maxBytes: number) => {
-  return (image: ImageBytes) => {
-    if (image.data.length > maxBytes) {
-      return Result.failVoid;
-    }
-
-    return Result.succeed(image);
-  };
+  return Filter.fromPredicate((image: ImageBytes) => {
+    return image.data.length <= maxBytes;
+  });
 };
 
 /**
@@ -264,18 +261,30 @@ const pictureOf = Effect.fnUntraced(function* (services: PreviewServices, plan: 
 
   return {
     data: Base64.encode(image.data),
-    mime: image.mime,
+    mime: yield* Effect.mapError(decodeMime(image.mime), (cause) => {
+      return unavailable(detail.id, cause);
+    }),
   };
 });
+
+/**
+ * Logs why a tile shows no picture, by the kind of its failure; the note reaches the model and the cause stays here.
+ */
+const logMissingPicture = (error: StudioFailure) => {
+  return Effect.logWarning('snapshot_card_picture_unavailable').pipe(
+    Effect.annotateLogs({
+      failure: error._tag,
+    }),
+  );
+};
 
 /**
  * The tile of a snapshot whose detail was read: its title, and its picture or the note that says why it has none.
  */
 const titledTile = Effect.fnUntraced(function* (services: PreviewServices, plan: TilePlan, id: SnapshotId) {
   const detail = yield* services.snapshot.detail(id);
-  const picture = yield* Effect.result(pictureOf(services, plan, detail));
 
-  return Result.match(picture, {
+  return yield* Effect.match(Effect.tapError(pictureOf(services, plan, detail), logMissingPicture), {
     onFailure: (error): SnapshotCardTile => {
       return {
         id,

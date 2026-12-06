@@ -2,6 +2,8 @@ import { LicenceModeSchema } from '@microeinhundert/studio-image-search/shared/m
 import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
 import { Array, Predicate, Schema, Struct } from 'effect';
 
+import { SnapshotPreviewSchema } from '#src/features/snapshots/model/snapshot-preview.ts';
+
 /**
  * The most snapshots one card shows: a full page of `snapshot_search`.
  */
@@ -34,11 +36,11 @@ export const SnapshotCardRequestSchema = Schema.Struct({
 export type SnapshotCardRequest = typeof SnapshotCardRequestSchema.Type;
 
 /**
- * A tile's picture as the card carries it: its encoded bytes as base64, and their image type.
+ * A tile's picture as the card carries it: its encoded bytes as base64, and their image type, one a preview has.
  */
 const SnapshotCardPictureSchema = Schema.Struct({
   data: Schema.String,
-  mime: Schema.String,
+  mime: SnapshotPreviewSchema.fields.mime,
 });
 
 /**
