@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import { HtmlLocator } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
@@ -13,7 +14,26 @@ import { widgetSceneShowing } from '#tests/helpers/widget-scenes.ts';
 /**
  * The button of a mode.
  */
-const SURPRISE_ME = Locator.text('Surprise me');
+const SURPRISE_ME = HtmlLocator.role('button', {
+  name: 'Surprise me',
+});
+
+/**
+ * The button of the mode that asks the questions in chat.
+ */
+const WALK_THROUGH = HtmlLocator.role('button', {
+  name: 'Walk through',
+});
+
+/**
+ * The file input of the scene picture.
+ */
+const SCENE_PHOTO_INPUT = Locator.attr('aria-label', 'Replace your scene photo');
+
+/**
+ * The file input of the person picture.
+ */
+const PERSON_PHOTO_INPUT = Locator.attr('aria-label', 'Replace your person photo');
 
 /**
  * The line the card shows while the chosen mode is saved.
@@ -26,7 +46,7 @@ describe('Widget app scenes, generation mode', () => {
       const result = yield* toolResultOf(MODE_DRAFT_CARD);
       const scene = yield* widgetSceneShowing(result);
 
-      scene.expect(Locator.tag('button')).toHaveCount(2).expect(SURPRISE_ME).toExist().expect(Locator.text('Walk through')).toExist();
+      scene.expect(Locator.tag('button')).toHaveCount(2).expect(SURPRISE_ME).toExist().expect(WALK_THROUGH).toExist();
     });
   });
 
@@ -45,8 +65,14 @@ describe('Widget app scenes, generation mode', () => {
         .keepPending(choosing)
         .expect(SAVING)
         .toExist()
-        .expect(Locator.attr('disabled'))
-        .toHaveCount(4)
+        .expect(SURPRISE_ME)
+        .toBeDisabled()
+        .expect(WALK_THROUGH)
+        .toBeDisabled()
+        .expect(SCENE_PHOTO_INPUT)
+        .toBeDisabled()
+        .expect(PERSON_PHOTO_INPUT)
+        .toBeDisabled()
         .resolve(
           choosing,
           WidgetAppMessage.FailedChooseMode({
