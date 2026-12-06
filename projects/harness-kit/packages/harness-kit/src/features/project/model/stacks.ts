@@ -231,7 +231,7 @@ export interface ScopeFields {
    */
   readonly stack?: string;
   /**
-   * A marker file the entry runs where it is found.
+   * A marker file: the entry runs where it is found.
    */
   readonly whenFile?: string;
 }
