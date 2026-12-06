@@ -1,6 +1,6 @@
 import { PERFORMANCE_KERNEL_RULES } from '@microeinhundert/oxlint-config/performance-kernel';
 import { PRE_EFFECT_MODULE_RULES } from '@microeinhundert/oxlint-config/pre-effect-module';
-import { HOUSE_LINT } from '@microeinhundert/oxlint-config/preset';
+import { HOUSE_PRESET } from '@microeinhundert/oxlint-config/preset';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
@@ -162,9 +162,9 @@ const BUNDLED_WORKSPACES = [/^@microeinhundert\/effect-kit(?:\/|$)/u, /^@microei
  * this package's import alias and exemptions.
  */
 const PACKAGE_LINT: OxlintConfig = {
-  ...HOUSE_LINT,
-  jsPlugins: [...(HOUSE_LINT.jsPlugins ?? []), './tooling/lint/harness-kit-plugin.ts'],
-  overrides: [...(HOUSE_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
+  ...HOUSE_PRESET,
+  jsPlugins: [...(HOUSE_PRESET.jsPlugins ?? []), './tooling/lint/harness-kit-plugin.ts'],
+  overrides: [...(HOUSE_PRESET.overrides ?? []), ...PACKAGE_EXEMPTIONS],
 };
 
 export default defineConfig({

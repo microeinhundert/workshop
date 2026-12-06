@@ -1,6 +1,6 @@
 import { NodeFileSystem, NodeStdio } from '@effect/platform-node';
 import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
-import { sites } from '@microeinhundert/studio-sites-vite-plugin';
+import { sitesVitePlugin } from '@microeinhundert/studio-sites-vite-plugin';
 import { STUDIO_CSS, studioCssModules } from '@microeinhundert/studio-vite-plugins/css-modules';
 import { studioAssets } from '@microeinhundert/studio-vite-plugins/studio-assets';
 import { studioClock } from '@microeinhundert/studio-vite-plugins/studio-clock';
@@ -152,7 +152,7 @@ const SITE_PLUGINS = IS_VITEST
         }).pipe(Effect.catch(Effect.failCause));
 
         return [
-          sites(),
+          sitesVitePlugin(),
           cloudflare({
             config: WORKER,
             inspectorPort: false,

@@ -1,6 +1,6 @@
 # @microeinhundert/oxlint-config
 
-The house Oxlint configuration: the house rules (the `house` Oxlint plugin) and the shared preset (`HOUSE_LINT`) that every TypeScript package of the workspace lints with.
+The house Oxlint configuration: the house rules (the `house` Oxlint plugin) and the shared preset (`HOUSE_PRESET`) that every TypeScript package of the workspace lints with.
 
 `house/package-layout` finds the package from the file's own path (the nearest ancestor directory holding a `package.json`, read with `node:fs`, since a rule runs synchronously and Effect's `FileSystem` does not), never from the working directory, because Oxlint runs from the repository root, a package or an editor and lints files of several packages in one run.
 

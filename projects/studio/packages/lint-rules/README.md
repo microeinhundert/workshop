@@ -12,7 +12,7 @@ The Studio's own lint rules, the `studio` Oxlint plugin (`src/app/plugin.ts`). T
 A Studio package adds `STUDIO_RULES` (`src/app/rules.ts`) to the house preset with `withRulePlugins` of `@microeinhundert/oxlint-config/rule-plugins`, which loads the plugin and enables `studio/prefer-studio-select`:
 
 ```ts
-const PACKAGE_LINT = withRulePlugins(HOUSE_LINT, [STUDIO_RULES]);
+const PACKAGE_LINT = withRulePlugins(HOUSE_PRESET, [STUDIO_RULES]);
 ```
 
 The Site enables `studio/no-bare-ignore-in-client-module`, `studio/require-settle-call` and `studio/require-user-scoped-sql` itself, since only it has `settleCall` and per-user SQL adapters.

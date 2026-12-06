@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
-import { HOUSE_LINT } from '@microeinhundert/oxlint-config/preset';
+import { HOUSE_PRESET } from '@microeinhundert/oxlint-config/preset';
 import { withRulePlugins } from '@microeinhundert/oxlint-config/rule-plugins';
 import { STUDIO_RULES } from '@microeinhundert/studio-lint-rules/rules';
 import { STUDIO_CSS, studioCssModules } from '@microeinhundert/studio-vite-plugins/css-modules';
@@ -15,7 +15,7 @@ import { configDefaults } from 'vite-plus/test/config';
 /**
  * The house preset with the Studio's own rules.
  */
-const PRESET_WITH_STUDIO_RULES = withRulePlugins(HOUSE_LINT, [STUDIO_RULES]);
+const PRESET_WITH_STUDIO_RULES = withRulePlugins(HOUSE_PRESET, [STUDIO_RULES]);
 
 /**
  * The UI kit's Oxlint configuration: the Studio's shared preset and the kit's architecture rule (the `ui` plugin in

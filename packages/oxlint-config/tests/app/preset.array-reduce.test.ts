@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { HOUSE_LINT } from '#src/app/preset.ts';
+import { HOUSE_PRESET } from '#src/app/preset.ts';
 import { lintProbe, type ProbeConfig, type ProbeModule } from '#tests/helpers/oxlint-probe.ts';
 
 /**
@@ -18,7 +18,7 @@ const PIPED_REDUCE: ProbeModule = {
  */
 const unicornConfig = (rules: ProbeConfig['rules']): ProbeConfig => {
   return {
-    categories: HOUSE_LINT.categories,
+    categories: HOUSE_PRESET.categories,
     plugins: ['unicorn'],
     rules,
   };
@@ -34,7 +34,7 @@ layer(NodeServices.layer)('the no-array-reduce entry of the preset, run through 
     return Effect.gen(function* () {
       const { output } = yield* lintProbe(
         unicornConfig({
-          'unicorn/no-array-reduce': HOUSE_LINT.rules?.['unicorn/no-array-reduce'],
+          'unicorn/no-array-reduce': HOUSE_PRESET.rules?.['unicorn/no-array-reduce'],
         }),
         [PIPED_REDUCE],
         [],

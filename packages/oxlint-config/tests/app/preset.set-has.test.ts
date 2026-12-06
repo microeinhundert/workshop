@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { HOUSE_LINT } from '#src/app/preset.ts';
+import { HOUSE_PRESET } from '#src/app/preset.ts';
 import { lintProbe, type ProbeConfig, type ProbeModule } from '#tests/helpers/oxlint-probe.ts';
 
 /**
@@ -19,7 +19,7 @@ const ANNOTATED_ARRAY: ProbeModule = {
  */
 const unicornConfig = (rules: ProbeConfig['rules']): ProbeConfig => {
   return {
-    categories: HOUSE_LINT.categories,
+    categories: HOUSE_PRESET.categories,
     plugins: ['unicorn'],
     rules,
   };
@@ -30,7 +30,7 @@ layer(NodeServices.layer)('the prefer-set-has entry of the preset, run through t
     return Effect.gen(function* () {
       const run = yield* lintProbe(
         unicornConfig({
-          'unicorn/prefer-set-has': HOUSE_LINT.rules?.['unicorn/prefer-set-has'],
+          'unicorn/prefer-set-has': HOUSE_PRESET.rules?.['unicorn/prefer-set-has'],
         }),
         [ANNOTATED_ARRAY],
         ['--fix'],

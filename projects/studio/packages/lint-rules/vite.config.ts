@@ -1,5 +1,5 @@
 import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
-import { HOUSE_LINT } from '@microeinhundert/oxlint-config/preset';
+import { HOUSE_PRESET } from '@microeinhundert/oxlint-config/preset';
 import { withRulePlugins } from '@microeinhundert/oxlint-config/rule-plugins';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
@@ -42,7 +42,7 @@ const RULE_TEST_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
 /**
  * The house preset with the Studio's own rules, which this package lints itself with as every Studio package does.
  */
-const PACKAGE_LINT = withRulePlugins(HOUSE_LINT, [STUDIO_RULES]);
+const PACKAGE_LINT = withRulePlugins(HOUSE_PRESET, [STUDIO_RULES]);
 
 export default defineConfig({
   lint: {

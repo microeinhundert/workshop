@@ -1,4 +1,4 @@
-import { HOUSE_LINT } from '@microeinhundert/oxlint-config/preset';
+import { HOUSE_PRESET } from '@microeinhundert/oxlint-config/preset';
 import { withRulePlugins } from '@microeinhundert/oxlint-config/rule-plugins';
 import { STUDIO_RULES } from '@microeinhundert/studio-lint-rules/rules';
 import type { OxlintConfig } from 'vite-plus/lint';
@@ -9,7 +9,7 @@ import { SITE_EXEMPTIONS } from './site-exemptions.ts';
 /**
  * The house preset with the Studio's own rules.
  */
-const PRESET_WITH_STUDIO_RULES = withRulePlugins(HOUSE_LINT, [STUDIO_RULES]);
+const PRESET_WITH_STUDIO_RULES = withRulePlugins(HOUSE_PRESET, [STUDIO_RULES]);
 
 /**
  * The Site's Oxlint configuration: the house preset with the Studio's own rules, the Site's architecture rule (the `site` plugin in

@@ -1,6 +1,6 @@
 # Code conventions
 
-The conventions below are the ones no automated check enforces in every workspace package; reviewers enforce them. A project's own conventions add to them in its folder (its `CONVENTIONS.md`). Everything a check can see is enforced by lint instead and is not restated here: `vp check` runs Oxfmt, Oxlint with type information (the shared preset `HOUSE_LINT` and the house rules of [`@microeinhundert/oxlint-config`](../packages/oxlint-config/README.md), a package's own rules, Effect's `effecttsgo/*` rules: its strict preset and the further rules `src/app/preset.ts` enables) and the type check under the compiler options of [`@microeinhundert/typescript-config`](../packages/typescript-config/). A lint error names its fix; the configuration (`packages/oxlint-config/src/app/preset.ts`, `src/app/house-rules.ts` and each package's own exemptions) gives the reason for every rule that is off or exempted.
+The conventions below are the ones no automated check enforces in every workspace package; reviewers enforce them. A project's own conventions add to them in its folder (its `CONVENTIONS.md`). Everything a check can see is enforced by lint instead and is not restated here: `vp check` runs Oxfmt, Oxlint with type information (the shared preset `HOUSE_PRESET` and the house rules of [`@microeinhundert/oxlint-config`](../packages/oxlint-config/README.md), a package's own rules, Effect's `effecttsgo/*` rules: its strict preset and the further rules `src/app/preset.ts` enables) and the type check under the compiler options of [`@microeinhundert/typescript-config`](../packages/typescript-config/). A lint error names its fix; the configuration (`packages/oxlint-config/src/app/preset.ts`, `src/app/house-rules.ts` and each package's own exemptions) gives the reason for every rule that is off or exempted.
 
 ## Module structure
 
@@ -12,7 +12,7 @@ The conventions below are the ones no automated check enforces in every workspac
 
 ## Functions and control flow
 
-- Mutually recursive helpers: `eslint/no-use-before-define` is configured with `functions: true`, `classes: true` and `variables: true` (`HOUSE_LINT`), and `eslint/func-style` allows only arrow functions, so there are no hoisted `function` declarations to lean on; a self-recursive arrow is fine, but the first of two arrows that call each other reads the second before it is defined. Extract the non-recursive step into its own arrow declared first, or pass the recursive step in as a parameter, or fold the pair into one function that matches on the node; do not disable the rule or switch its options.
+- Mutually recursive helpers: `eslint/no-use-before-define` is configured with `functions: true`, `classes: true` and `variables: true` (`HOUSE_PRESET`), and `eslint/func-style` allows only arrow functions, so there are no hoisted `function` declarations to lean on; a self-recursive arrow is fine, but the first of two arrows that call each other reads the second before it is defined. Extract the non-recursive step into its own arrow declared first, or pass the recursive step in as a parameter, or fold the pair into one function that matches on the node; do not disable the rule or switch its options.
 - Where order is semantically significant, construct the value from an ordered sequence instead of an object literal, whose keys lint sorts.
 
 ## Type safety

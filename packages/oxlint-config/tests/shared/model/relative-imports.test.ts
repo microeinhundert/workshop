@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, FileSystem, Path, pipe, Schema, String } from 'effect';
 
-import { HOUSE_LINT } from '#src/app/preset.ts';
+import { HOUSE_PRESET } from '#src/app/preset.ts';
 import { oxlintRun } from '#tests/helpers/oxlint-probe.ts';
 
 /**
@@ -47,7 +47,7 @@ const lintProbeImports = Effect.fn('lintProbeImports')(function* () {
 
   const configText = yield* Schema.encodeEffect(OxlintConfig)({
     rules: {
-      'eslint/no-restricted-imports': HOUSE_LINT.rules?.['eslint/no-restricted-imports'],
+      'eslint/no-restricted-imports': HOUSE_PRESET.rules?.['eslint/no-restricted-imports'],
     },
   });
 

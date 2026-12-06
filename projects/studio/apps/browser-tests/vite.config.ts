@@ -1,7 +1,7 @@
 import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
 import { RESTRICTED_GLOBALS } from '@microeinhundert/oxlint-config/effect-replacements';
 import { PRE_EFFECT_MODULE_RULES } from '@microeinhundert/oxlint-config/pre-effect-module';
-import { HOUSE_LINT } from '@microeinhundert/oxlint-config/preset';
+import { HOUSE_PRESET } from '@microeinhundert/oxlint-config/preset';
 import { Array } from 'effect';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
@@ -142,10 +142,10 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
  * with this package's exemptions.
  */
 const PACKAGE_LINT: OxlintConfig = {
-  ...HOUSE_LINT,
+  ...HOUSE_PRESET,
   // The throwaway specs of a run, removed when it ends.
   ignorePatterns: ['generated-specs/**'],
-  overrides: [...(HOUSE_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
+  overrides: [...(HOUSE_PRESET.overrides ?? []), ...PACKAGE_EXEMPTIONS],
 };
 
 export default defineConfig({
