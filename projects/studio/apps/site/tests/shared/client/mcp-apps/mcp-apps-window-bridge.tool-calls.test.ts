@@ -2,10 +2,10 @@
 
 import { assert, describe, it } from '@effect/vitest';
 import { settled } from '@microeinhundert/test-kit/features/views/lib/component-views.ts';
-import { Array, Effect, Exit, Fiber, MutableRef, Option, type Schema, Stream } from 'effect';
+import { Array, Effect, Exit, Fiber, MutableRef, Option, Stream } from 'effect';
 
 import { windowBridge } from '#src/shared/client/mcp-apps/mcp-apps-window-bridge.ts';
-import { hostedWindow } from '#tests/helpers/hosted-window.ts';
+import { hostedWindow, type PostedValue } from '#tests/helpers/hosted-window.ts';
 import { postedRequests } from '#tests/helpers/posted-requests.ts';
 
 /**
@@ -21,7 +21,7 @@ const CALL = {
 /**
  * The answer of the host to the request with the id, whose result is the given one.
  */
-const answerTo = (id: number, result: Schema.Json) => {
+const answerTo = (id: number, result: PostedValue) => {
   return {
     id,
     jsonrpc: '2.0',
