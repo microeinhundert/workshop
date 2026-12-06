@@ -12,6 +12,16 @@ Report the actual typed reason/code/status and supported recovery, without raw s
 
 BFL failures arrive with their cause, so relay it rather than guessing. A `Rejected` generation's error names BFL's HTTP status and its remedy: 400/422 a request to check, 401 a key BFL does not accept, 402 too few BFL credits, 403 a key without access to FLUX 3.1 Image, 429 a rate limit and 503 an outage to wait out, 500 a BFL fault; a resubmission is a new paid request and needs fresh intent. A Request Moderated or Content Moderated generation's error lists the categories BFL's moderation flagged (`BFL moderation flagged: …`); a changed prompt or reference, not a retry, can change that outcome. A poll or key check BFL refused for the key itself (HTTP 401/403) needs another key; any other refused poll resumes the same job later.
 
+## Missing tools
+
+The host decides in every turn which tools you have, so a Studio tool that worked earlier in the chat can be absent from a later turn. The draft, its photos and its answers are saved in Studio and do not depend on it.
+
+1. Look for the tool again by its exact name before you report it: where the host loads tools on demand or offers a tool search, load it, then make the call. Call it once even if you are unsure it is there; an attempt costs nothing.
+2. If the host refuses the call, quote its message word for word. A refusal is not an absent tool; say which of the two happened.
+3. If the tool is still absent, reply in this shape and end the turn: name the tools you could not call, give the draft ID and say that the draft and photos are kept, and ask the user to send their next message with FLUX Person Compose Studio chosen with @ (for example "@FLUX Person Compose Studio continue"). That message continues the same draft from compose_draft_state: nothing is uploaded or answered again.
+
+Never tell the user that the workflow cannot go on, to start a new chat, or to upload again. Do not create another draft, and do not treat the user's next message as a new render request: the mode they already chose still stands.
+
 ## Compact polling
 
 Known active IDs need their poll, not repeated catalog/draft/reference/connection/history preflight. Apply the [poll protocol](generation-rules.md#polling). Use ordinary bounded polls, one tool call each, with only read-only calls for that same job between them and no mutation or paid tool. Stop polling on Ready/error/terminal/unknown outcome, and honor a user stop before the next call. Use the [active-progress presentation cadence](presentation-contract.md#response-states).

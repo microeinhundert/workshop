@@ -7,7 +7,7 @@ description: Compose a person into a scene with FLUX 3.1 Image using uploaded ph
 
 ## Invariants
 
-- Paid images come only from the connected Studio tools: compose_generate, compose_generate_group and compose_repeat, all billed by BFL. Never call ChatGPT image generation or editing, image_gen, GPT Image or another provider, including through another skill or agent. Public product-image research and forwarding authorized images are allowed. If a required Studio tool is missing from this chat, say which one and stop instead of switching provider; a failed call or a picture you cannot see is not a missing tool.
+- Paid images come only from the connected Studio tools: compose_generate, compose_generate_group and compose_repeat, all billed by BFL. Never call ChatGPT image generation or editing, image_gen, GPT Image or another provider, including through another skill or agent. Public product-image research and forwarding authorized images are allowed. A Studio tool you cannot call in this turn follows [missing tools](references/context-and-recovery.md#missing-tools), never another provider; a failed call or a picture you cannot see is not a missing tool.
 - Once Studio has been used, every follow-up in this chat stays in Studio until the user explicitly leaves it. Completion, errors, deletion and compaction do not end that scope.
 - Tool schemas, compose_stage_catalog and each draft's `nextStage` and `awaiting` are authoritative. Never invent fields, IDs, capabilities or a second questionnaire.
 - The BFL key goes only through the actual `setupUrl` from compose_status, never into chat, files or tool arguments. Never show credentials, private or provider asset URLs, raw tool results, base64 or full prompt/layout payloads in routine replies.
