@@ -86,7 +86,9 @@ export class ChooseMode extends Command.Service<ChooseMode>()('@microeinhundert/
 
 /**
  * Shows the model the thumbnails of the draft the card shows, through `shareThumbnails`, which uploads nothing the
- * widget state records as shown already. The widget takes no action on the answer, so the command is silent.
+ * widget state records as shown already. The widget takes no action on the answer, so the command is silent. A save
+ * of a photo or a mode ends it, since the save shares the saved draft's thumbnails itself and must set the widget
+ * state last.
  */
 export class ShareThumbnails extends Command.Service<ShareThumbnails>()('@microeinhundert/studio-site/app/ui/widget-app/widget-app/ShareThumbnails', {
   args: ThumbnailShareSchema.fields,
@@ -211,6 +213,7 @@ export const WidgetApp = Html.component({
             what: 'mode',
           }),
         }).run(
+          Command.interrupt(ShareThumbnails),
           ChooseMode.make({
             draftId: target.value,
             mode,
@@ -234,7 +237,7 @@ export const WidgetApp = Html.component({
           upload: UploadStatusSchema.cases.Saving.make({
             what: 'photo',
           }),
-        }).run(UploadPhoto.make(upload.value));
+        }).run(Command.interrupt(ShareThumbnails), UploadPhoto.make(upload.value));
       },
       FailedChooseMode: ($, { message }) => {
         return $.evolve({
