@@ -134,12 +134,12 @@ const substitutedRefusal = ({ area, mention, write }: SubstitutedArea) => {
 
 /**
  * The refusal of a language interpreter run on code that names a protected area, which harness-kit cannot read for what
- * it writes.
+ * it writes: the name alone is the cause, so the fix says how to change another file with code that names it.
  */
 const interpreterRefusal = ({ area, mention, program, text, where }: InterpreterMention) => {
   return DecisionSchema.cases.Deny.make({
-    fix: refusalFix(area, mention),
-    reason: `${program} would run ${where}; ${text} names \`${mention}\`, part of ${describeArea(area)}, which harness-kit protects from the agent; harness-kit cannot read what that code writes.`,
+    fix: `If the code only names \`${mention}\` and changes another file, make that change with the Edit or Write tool, which harness-kit judges by the file it writes. Otherwise: ${refusalFix(area, mention)}`,
+    reason: `${program} would run ${where}; ${text} names \`${mention}\`, part of ${describeArea(area)}, which harness-kit protects from the agent. harness-kit cannot read what that code writes, so it is refused for naming it, even in a string or a comment, whether or not the code writes there.`,
   });
 };
 

@@ -32,6 +32,15 @@ const REPORT = `{
     "number_of_files": 3
   }`;
 
+/**
+ * The linted package the reports come from: its package name, which a failure names, and its folder from the repository
+ * root, which each report line starts with.
+ */
+const SITE = {
+  folder: 'projects/acme/apps/site',
+  name: '@acme/site',
+};
+
 describe('the report of a lint run', () => {
   it.effect('decodes a report whose parse error carries no rule code', () => {
     return Effect.gen(function* () {
@@ -63,10 +72,10 @@ describe('the report of a lint run', () => {
 
   it.effect('fails with the decoding error when the report does not decode', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(readHits('site', 'not json', ['house(no-throw)']));
+      const failure = yield* Effect.flip(readHits(SITE, 'not json', ['house(no-throw)']));
 
       assert.instanceOf(failure, LintRunFailed);
-      assert.include(failure.message, 'The lint run of site failed: its report did not decode');
+      assert.include(failure.message, 'The lint run of @acme/site failed: its report did not decode');
       assert.include(failure.message, 'not json');
       assert.instanceOf(failure.cause, Schema.SchemaError);
     });
@@ -74,11 +83,11 @@ describe('the report of a lint run', () => {
 
   it.effect('fails with the diagnostics without a rule when the report holds a parse error', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(readHits('site', REPORT, ['house(no-throw)']));
+      const failure = yield* Effect.flip(readHits(SITE, REPORT, ['house(no-throw)']));
 
       assert.instanceOf(failure, LintRunFailed);
       assert.include(failure.message, 'a diagnostic without a rule (usually a parse error)');
-      assert.include(failure.message, 'site/src/bad.ts:1:7 Unexpected token');
+      assert.include(failure.message, 'projects/acme/apps/site/src/bad.ts:1:7 Unexpected token');
       assert.isUndefined(failure.cause);
 
       const diagnostics = failure.diagnostics ?? [];
@@ -112,21 +121,21 @@ describe('the report of a lint run', () => {
 
   it.effect('reads the hits of a report without a parse error', () => {
     return Effect.gen(function* () {
-      const hits = yield* readHits('site', '{"diagnostics":[{"message":"M","code":"house(r)","filename":"a.ts","labels":[]}]}', ['house(r)']);
+      const hits = yield* readHits(SITE, '{"diagnostics":[{"message":"M","code":"house(r)","filename":"a.ts","labels":[]}]}', ['house(r)']);
 
       assert.deepStrictEqual(hits, {
-        'house(r)': ['site/a.ts:1:1 M'],
+        'house(r)': ['projects/acme/apps/site/a.ts:1:1 M'],
       });
     });
   });
 
   it.effect('reads the hits of several rules from one report, by rule, with none for a rule it does not hold', () => {
     return Effect.gen(function* () {
-      const hits = yield* readHits('site', '{"diagnostics":[{"message":"M","code":"house(r)","filename":"a.ts","labels":[]},{"message":"N","code":"house(s)","filename":"b.ts","labels":[]}]}', ['house(s)', 'house(r)', 'house(t)']);
+      const hits = yield* readHits(SITE, '{"diagnostics":[{"message":"M","code":"house(r)","filename":"a.ts","labels":[]},{"message":"N","code":"house(s)","filename":"b.ts","labels":[]}]}', ['house(s)', 'house(r)', 'house(t)']);
 
       assert.deepStrictEqual(hits, {
-        'house(r)': ['site/a.ts:1:1 M'],
-        'house(s)': ['site/b.ts:1:1 N'],
+        'house(r)': ['projects/acme/apps/site/a.ts:1:1 M'],
+        'house(s)': ['projects/acme/apps/site/b.ts:1:1 N'],
         'house(t)': [],
       });
     });
