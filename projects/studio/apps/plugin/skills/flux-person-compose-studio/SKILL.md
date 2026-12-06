@@ -1,6 +1,6 @@
 ---
 name: flux-person-compose-studio
-description: Compose a person into a scene with FLUX 3.1 Image using uploaded photos, selectable creative modes, optional visual corrections, and private results. Use for Studio compositions and saved versions, and every follow-up in a chat after Studio has been used. Never use ChatGPT's image generation or editing tools.
+description: Compose a person into a scene with FLUX 3.1 Image using uploaded photos, selectable creative modes, and private results. Use for Studio compositions and saved versions, and every follow-up in a chat after Studio has been used. Never use ChatGPT's image generation or editing tools.
 ---
 
 # FLUX Person Compose Studio
@@ -16,7 +16,7 @@ description: Compose a person into a scene with FLUX 3.1 Image using uploaded ph
 
 A composition is one operation that runs from the user's last answer to a delivered image **inside the current turn**. Every tool result is a step in that loop, not a reply.
 
-1. Recover: read compose_status. Continue the chat's draft (compose_draft_state), or start a new composition with compose_create. Uploads and choices need no BFL connection; only step 5 does. Read compose_stage_catalog once per chat and reuse it. Read reference pixels with compose_read only when they are not yet inspected in this chat or have changed ([saved reference pixels](references/image-inspection.md#saved-reference-pixels)).
+1. Recover: read compose_status. Continue the chat's draft (compose_draft_state), or start a new composition with compose_create. Uploads and choices need no BFL connection; only step 5 does. Read compose_stage_catalog once per chat and reuse it. Read reference pixels with compose_read only when they are not yet seen in this chat or have changed ([saved reference pixels](references/image-inspection.md#saved-reference-pixels)).
 2. Apply what the user sent. Photos reach Studio only through the upload button of the draft card, scene before person; a photo attached in the chat is not saved, and a `FLUX ui: action=photo_saved` message continues the workflow ([attachments](references/draft-rules.md#attachments)); a snapshot ID anywhere in the message, a saved snapshot the user names, a request for favorites or a user with no scene photo takes the [snapshot scene](references/snapshot-scenes.md) path instead of an upload. A choice callback or a typed or spoken answer that names an option selects it, misspelt or not: "Suprise me" is `surprise_me`. Ask again only when the text fits two options or none. Keep every preference stated alongside it ("dress her for 18 °C travel") for the plan.
 3. Follow `awaiting`: each draft a tool returns says what comes next:
    - `user`: ask exactly that stage ([choices](references/choice-ui.md), [photo cards](references/rich-chat-ui.md#photo-cards)) and end the turn.
@@ -27,8 +27,7 @@ A composition is one operation that runs from the user's last answer to a delive
 5. Verify once: the returned draft is the verification read: `awaiting` is `assistant` at `reviewAndGenerate`, `revisionPending` is false, the caption and boxes are the ones you sent, and the [layout check](references/bounding-box-edits.md#before-submitting) passes. Read again only after a reference changed or a save failed. Then run [preflight](references/generation-rules.md#intent-and-preflight); when BFL is not connected, show the [connect state](references/presentation-contract.md#response-states) and end the turn.
 6. Submit once: pick one request ID, show it in the progress text, and call compose_generate({draftId, requestId}), or for a user-requested count compose_generate_group with that count ([group submission](references/group-generation.md#submit)). That ID belongs to this operation: after a lost or unclear response, read the draft: `awaiting: result` means it was recorded, so poll its `lastJob`; `awaiting: assistant` means nothing was sent, so submit the same ID again.
 7. Poll the same IDs until Ready or a terminal status: compose_poll for one image ([polling](references/generation-rules.md#polling)), compose_poll_group for a group ([group polling](references/group-generation.md#poll)).
-8. Inspect with compose_result, then compose_inspect_image on the same IDs, whose image arrives with the tool result ([result inspection](references/image-inspection.md#result-inspection)); a group inspects each Ready member by its own IDs. Compare them with the references and the brief, and report real mismatches. Under Walk through and verify, an observed mismatch with budget left starts a correction: a compose_edit child that awaits the assistant and runs steps 4–8 again ([verification](references/generation-rules.md#verification)). The other modes never correct automatically.
-9. Deliver the image, one observed-fit sentence and the exact `viewUrl` ([result delivery](references/result-page-handoff.md#single-result), [response states](references/presentation-contract.md#response-states)).
+8. Deliver: at Ready read compose_result on the same IDs (a group reads each Ready member by its own IDs), then give the image and the exact `viewUrl` ([result delivery](references/result-page-handoff.md#single-result), [response states](references/presentation-contract.md#response-states)).
 
 **The turn ends only when** a draft awaits the user, a clarification only the user can settle is due (ambiguous product, count or target), the user asked to hold, save only or stop, the result is delivered, a typed error or missing capability blocks the next call, or the host interrupts. A save, a verification read, a submission, an active poll, a progress message or a described plan never ends it. Never invent a Continue, Generate or waiting gate, and never promise background work.
 
@@ -38,7 +37,7 @@ A composition is one operation that runs from the user's last answer to a delive
 
 | Request                                       | Procedure                                                                                                                                                   |
 | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Change a finished image                       | [Revision execution](references/saved-work.md#revision-execution): compose_edit creates a child that awaits the assistant, then steps 4–9 run on the child. |
+| Change a finished image                       | [Revision execution](references/saved-work.md#revision-execution): compose_edit creates a child that awaits the assistant, then steps 4–8 run on the child. |
 | Same image again, unchanged                   | [Repeat](references/group-generation.md#repeat).                                                                                                            |
 | Several images                                | [Groups](references/group-generation.md).                                                                                                                   |
 | A named real product in the picture           | [Product references](references/product-references.md), before step 4.                                                                                      |
@@ -57,7 +56,7 @@ Read a reference when its step comes up, one at a time, and reuse it for the res
 | [rich-chat-ui.md](references/rich-chat-ui.md)                           | The segmented stepper, the chat cards and the photo cards.           |
 | [context-and-recovery.md](references/context-and-recovery.md)           | Minimal reads, failures, compact polling and recovery.               |
 | [draft-rules.md](references/draft-rules.md)                             | Answer persistence, reference roles and attachments.                 |
-| [generation-rules.md](references/generation-rules.md)                   | Modes, preflight, submission, polling and verification corrections.  |
+| [generation-rules.md](references/generation-rules.md)                   | Modes, preflight, submission and polling.                            |
 | [group-generation.md](references/group-generation.md)                   | Counts, group submission and polling, repeats and group management.  |
 | [snapshot-scenes.md](references/snapshot-scenes.md)                     | Snapshot IDs, favorites and search as the scene, licence and claims. |
 | [saved-work.md](references/saved-work.md)                               | Library, deletion and revisions.                                     |
@@ -68,5 +67,5 @@ Read a reference when its step comes up, one at a time, and reuse it for the res
 | [pose-recommendations.md](references/pose-recommendations.md)           | Scene-supported poses.                                               |
 | [hair-fall-recommendations.md](references/hair-fall-recommendations.md) | Feasible hair routes.                                                |
 | [product-references.md](references/product-references.md)               | Exact-product research and attachment.                               |
-| [image-inspection.md](references/image-inspection.md)                   | Reading pixels and judging results.                                  |
+| [image-inspection.md](references/image-inspection.md)                   | Reading saved reference pixels and snapshot previews.                |
 | [result-page-handoff.md](references/result-page-handoff.md)             | Result media, private result pages and group delivery.               |

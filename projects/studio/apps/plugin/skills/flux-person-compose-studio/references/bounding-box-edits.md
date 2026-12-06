@@ -44,7 +44,7 @@ For hair fall use [selected route](hair-fall-recommendations.md#persist-and-carr
 
 Verify specific target identity, the replacement row's tight face-only `faceBbox` inside its `tgtBbox`, normalized source-image dimensions, ordering of references, measured output region, correct hair endpoint landmarks, uniqueness of IDs, and complete agreement between caption and boxes.
 
-Then compare the person and hair boxes with the scene objects the brief keeps visible: anything the user asked to preserve and anything the caption's preservation sentence names (a sign, a bag, a shelf display). Where a box covers one, move or narrow the placement within the chosen option; if no feasible placement keeps it visible, tell the user which object will be partly hidden instead of claiming it is preserved. Region targets guide synthesis; they do not guarantee a hard mask or exact contour, so result inspection still checks for actual occlusion.
+Then compare the person and hair boxes with the scene objects the brief keeps visible: anything the user asked to preserve and anything the caption's preservation sentence names (a sign, a bag, a shelf display). Where a box covers one, move or narrow the placement within the chosen option; if no feasible placement keeps it visible, tell the user which object will be partly hidden instead of claiming it is preserved. Region targets guide synthesis; they do not guarantee a hard mask or exact contour, so never claim an object stays visible in the result.
 
 ## Small or unmeasurable replacement faces
 

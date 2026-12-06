@@ -9,9 +9,8 @@ One actual missing question, one `<box gap={3}>`, heading, optional context, one
 - Use 2–7 mutually exclusive descriptive options; [pose](pose-recommendations.md) permits 8 and [hair drape](hair-fall-recommendations.md) 9. IDs: lowercase snake_case, starting with a letter, letters/digits/underscores, ≤64 characters. Labels ≤120 characters, **Title** — description. Catalog default wins; otherwise first recommended option is preselected unless an explicit prior answer applies. A visible default is never confirmation.
 - Creative choices may include Choose for me and `other_optional`. Show the latter's conditional optional `textarea` with `value`/`onChange`, placeholder **Optional details**; never require it or disable Continue when blank. Label the blank behavior: disclosed preset or Choose for me for catalog choices. [Revision Custom](next-actions-and-results.md#revision-choice) is a non-paying navigation exception.
 - Mode controls follow the [mode guard](generation-rules.md#mode-guard) and render exactly these radios, in this order, with the catalog default preselected (substitute only the catalog's own wording if it differs):
-  - `surprise_me`: **Surprise me** — I choose the creative answers for you from your photos and preferences, then generate one image. No automatic paid retries.
-  - `walk_through`: **Walk through** — Choose the creative details step by step, then generate one image. No automatic paid retries.
-  - `walk_through_and_verify`: **Walk through and verify** — Choose the creative details step by step. I inspect the result and automatically correct it until it looks good and fits the prompt, with up to 5 additional paid attempts. Each attempt can incur a BFL charge.
+  - `surprise_me`: **Surprise me** — I choose the creative answers for you from your photos and preferences, then generate one image.
+  - `walk_through`: **Walk through** — Choose the creative details step by step, then generate one image.
 - Group quantity follows [count](group-generation.md#count), with no delegated billable number.
 
 Canonical body (substitute actual catalog stage/options/default, scene content and real IDs):
@@ -54,7 +53,7 @@ On receipt:
 2. Otherwise resolve the selection against the pending question: its recorded mapping, or for a fixed catalog stage such as `generationMode` the catalog's own options. A different draft requires a target clarification unless still the actual conversation target. Only a mapping that cannot be recovered at all, or that contradicts saved state, needs a fresh clarification without mutation/spending.
 3. Resolve original meaning, not a newer menu's matching label. Save through [persistence](draft-rules.md#persistence); mark consumed with returned IDs. An identical already-saved answer advances saved nextStage/job. A stale/inapplicable stage cannot rewrite prior answers without an explicit change request.
 
-Typed or spoken text answers the pending question like a callback: it selects the option it names, misspelt or abbreviated, and any extra preference in it is kept for the plan. A bare yes answers a yes-or-no question only; it never selects a preselected option. Ask again when the text fits several options or none. A choice retains its original active render intent; it never releases a hold, increases count/budget or requests a second output. New paid callback intent is limited to the [three guarded actions](next-actions-and-results.md#paid-callbacks).
+Typed or spoken text answers the pending question like a callback: it selects the option it names, misspelt or abbreviated, and any extra preference in it is kept for the plan. A bare yes answers a yes-or-no question only; it never selects a preselected option. Ask again when the text fits several options or none. A choice retains its original active render intent; it never releases a hold, increases count or requests a second output. New paid callback intent is limited to the [three guarded actions](next-actions-and-results.md#paid-callbacks).
 
 ## Clarification kinds
 
