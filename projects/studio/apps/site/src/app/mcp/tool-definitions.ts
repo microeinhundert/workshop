@@ -10,7 +10,6 @@ import { StudioFocusSchema, StudioOverviewSchema } from '#src/features/drafts/mo
 import { EditRequestSchema, GenerationDeletionSchema, PollOutcomeSchema, PollRequestSchema, RepeatRequestSchema, StoredResultSchema, SubmittedGenerationSummarySchema } from '#src/features/generations/model/generation-views.ts';
 import { GroupDeletionSchema, GroupPollRequestSchema, GroupProgressSchema, GroupStartRequestSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
 import { HistoryPageSchema, HistoryStartSchema, ListingPageSchema } from '#src/features/generations/model/listing-views.ts';
-import { InspectionRequestSchema, InspectionSummarySchema } from '#src/features/results/model/inspection-image.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { ListingStartSchema } from '#src/shared/model/listing-start.ts';
 
@@ -180,7 +179,7 @@ export const ComposeHistory = Tool.make('compose_history', {
  */
 export const ComposeEdit = Tool.make('compose_edit', {
   description:
-    'Prepare a fresh-version draft from a completed version’s saved prompt and original uploaded scene/person references. Never uses the generated output as an input. The child awaits the assistant: save its complete prompt and boxes with compose_update, then submit it once with compose_generate, poll and inspect it, unless the user asked to hold. The parent Ready result is not the requested child. For a Walk through and verify version, purpose is required: correction for an automatic verification correction (shares that output’s budget of five paid corrections) or user_edit for a change the user asked for. Does not generate or charge.',
+    'Prepare a fresh-version draft from a completed version’s saved prompt and original uploaded scene/person references. Never uses the generated output as an input. The child awaits the assistant: save its complete prompt and boxes with compose_update, then submit it once with compose_generate, poll it and deliver its result, unless the user asked to hold. The parent Ready result is not the requested child. Does not generate or charge.',
   failure: ToolFailureSchema,
   parameters: EditRequestSchema,
   success: DraftViewSchema,
@@ -201,7 +200,7 @@ export const ComposeGenerate = Tool.make('compose_generate', {
  * Links the private preview page of a finished generation.
  */
 export const ComposeResult = Tool.make('compose_result', {
-  description: 'Get the private Studio image preview page (result.viewUrl) and download link for a completed image; return the viewUrl to the user. Then call compose_inspect_image to inspect actual pixels. No new generation',
+  description: 'Get the private Studio image preview page (result.viewUrl) and download link for a completed image; return the viewUrl to the user. No new generation',
   failure: ToolFailureSchema,
   parameters: GenerationRefSchema,
   success: StoredResultSchema,
@@ -210,22 +209,11 @@ export const ComposeResult = Tool.make('compose_result', {
   .annotate(Tool.Meta, TOOL_WIDGET_META);
 
 /**
- * Gives the model actual pixels of a ready image for visual inspection.
- */
-export const ComposeInspectImage = Tool.make('compose_inspect_image', {
-  description:
-    'Visually inspect a completed generation: the pixels arrive as image content of the result, and the structured result is metadata only (mime, size and previewWidth). Uses a private uncropped preview, default width 960; request 1600 or 2048 for finer detail. Call after compose_result, for each Ready group member, and before judging hair, face, clothing, placement or pose. Does not generate or authorize another paid job. Never ask the user to re-upload a generated result.',
-  failure: ToolFailureSchema,
-  parameters: InspectionRequestSchema,
-  success: InspectionSummarySchema,
-}).annotateMerge(READING_TOOL);
-
-/**
  * Polls one submitted generation, optionally waiting for it to settle.
  */
 export const ComposePoll = Tool.make('compose_poll', {
   description:
-    'Poll an existing generation without submitting a new one. Set waitSeconds:20 to check periodically for up to 20 seconds. When polling.continuePolling is true, automatically call compose_poll again with the SAME IDs until Ready or a terminal failure; do not ask the user to refresh. At Ready, call compose_result, then compose_inspect_image and deliver the viewUrl.',
+    'Poll an existing generation without submitting a new one. Set waitSeconds:20 to check periodically for up to 20 seconds. When polling.continuePolling is true, automatically call compose_poll again with the SAME IDs until Ready or a terminal failure; do not ask the user to refresh. At Ready, call compose_result and deliver the viewUrl.',
   failure: ToolFailureSchema,
   parameters: PollRequestSchema,
   success: PollOutcomeSchema,

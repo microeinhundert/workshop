@@ -53,7 +53,6 @@ const SUCCESS_DECODERS = LookupTable.make<SuccessDecoders>({
   compose_generations: structuredContentOf(StudioToolkit.tools.compose_generations),
   compose_group_status: structuredContentOf(StudioToolkit.tools.compose_group_status),
   compose_history: structuredContentOf(StudioToolkit.tools.compose_history),
-  compose_inspect_image: structuredContentOf(StudioToolkit.tools.compose_inspect_image),
   compose_open: structuredContentOf(StudioToolkit.tools.compose_open),
   compose_poll: structuredContentOf(StudioToolkit.tools.compose_poll),
   compose_poll_group: structuredContentOf(StudioToolkit.tools.compose_poll_group),

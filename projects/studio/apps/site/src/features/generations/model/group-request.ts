@@ -1,6 +1,5 @@
-import { Array, Option, pipe, Result, Schema, String } from 'effect';
+import { Array, pipe, Result, Schema, String } from 'effect';
 
-import type { Composition } from '#src/features/drafts/model/composition.ts';
 import { GroupRequestCountSchema, MAX_GROUP_REQUEST_COUNT } from '#src/features/drafts/model/group-request-count.ts';
 import { type DraftId, type GenerationRef, type RequestId, requireGenerationRef } from '#src/shared/model/identifiers.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
@@ -53,21 +52,6 @@ export const requireUnreservedRequestId = (ref: GenerationRef): Result.Result<vo
     return Result.fail(
       ValidationError.make({
         message: 'Group member IDs are reserved; resume submission through the original group request',
-      }),
-    );
-  }
-
-  return Result.void;
-};
-
-/**
- * Fails when a group would start from an automatic correction draft, which corrects one image at a time.
- */
-export const requireUncorrectedGroupDraft = (composition: Pick<Composition, 'correction'>): Result.Result<void, ValidationError> => {
-  if (Option.isSome(composition.correction)) {
-    return Result.fail(
-      ValidationError.make({
-        message: 'A correction generates one image; submit it with compose_generate',
       }),
     );
   }

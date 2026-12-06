@@ -55,12 +55,12 @@ const contractOf = (name: ToolName) => {
 };
 
 describe('Public tool contracts', () => {
-  it.effect('exposes correction and user-edit purposes on the connected edit contract', () => {
+  it.effect('takes a completed version, its instruction and nothing else on the connected edit contract', () => {
     return Effect.gen(function* () {
       const edit = yield* contractOf('compose_edit');
-      const purpose = yield* decodeEnumProperty(edit.inputSchema.properties?.purpose);
+      const { properties } = yield* decodeOptionalProperties(edit.inputSchema);
 
-      assert.deepStrictEqual(purpose.enum, ['correction', 'user_edit']);
+      assert.deepStrictEqual(Array.sort(Record.keys(properties), String.Order), ['draftId', 'instruction', 'requestId']);
     });
   });
 

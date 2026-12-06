@@ -16,7 +16,6 @@ import { UprightJpegNormalizer } from '#src/features/drafts/api/upright-jpeg-nor
 import { Attachments } from '#src/features/drafts/model/chat-images.ts';
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import { Images } from '#src/features/drafts/model/image-store.ts';
-import { CorrectionBudgets } from '#src/features/generations/model/correction-budget-repository.ts';
 import { Favorites } from '#src/features/generations/model/favorite-repository.ts';
 import { GenerationEvents, GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
@@ -40,7 +39,6 @@ import { migratedDatabase } from '#tests/helpers/memory-database.ts';
  */
 const userContext = (ports: Ports) => {
   return Context.make(Compositions, ports.compositions).pipe(
-    Context.add(CorrectionBudgets, ports.correctionBudgets),
     Context.add(Favorites, ports.favorites),
     Context.add(Generations, ports.generations),
     Context.add(GroupMemberships, ports.groupMemberships),

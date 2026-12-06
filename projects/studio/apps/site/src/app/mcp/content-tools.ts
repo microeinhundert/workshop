@@ -3,7 +3,7 @@ import { Array, Effect, flow, Layer, Struct } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
 import { attachmentFailureResult, logAttachmentFailed, logAttachmentStarted } from '#src/app/mcp/attachment-diagnostics.ts';
-import { groupLink, inspectionImage, referenceImages, resultLink, snapshotImages } from '#src/app/mcp/content-blocks.ts';
+import { groupLink, referenceImages, resultLink, snapshotImages } from '#src/app/mcp/content-blocks.ts';
 import { contentTool, failureResult, outputs, type RegisteredContentTool, withoutBlocks } from '#src/app/mcp/content-tool.ts';
 import { draftCardOutputs } from '#src/app/mcp/draft-card-outputs.ts';
 import { resultCardOutputs } from '#src/app/mcp/result-card-outputs.ts';
@@ -16,7 +16,6 @@ import {
   ComposeDraftState,
   ComposeGenerateGroup,
   ComposeGroupStatus,
-  ComposeInspectImage,
   ComposePoll,
   ComposePollGroup,
   ComposeRead,
@@ -130,13 +129,6 @@ const CONTENT_TOOL_LAYERS = LookupTable.make<{ readonly [Name in ContentToolName
     failure: failureResult,
     tool: ComposeGroupStatus,
     view: withResultCard(LINKED_VIEWS.groupStatus, groupSubjects),
-  }),
-  compose_inspect_image: contentTool({
-    ...outputs(ComposeInspectImage.successSchema),
-    blocks: inspectionImage,
-    failure: failureResult,
-    tool: ComposeInspectImage,
-    view: LINKED_VIEWS.inspectImage,
   }),
   compose_poll: contentTool({
     ...resultCardOutputs(ComposePoll.successSchema),

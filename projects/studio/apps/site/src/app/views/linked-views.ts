@@ -12,7 +12,6 @@ import {
   ComposeGenerations,
   ComposeGroupStatus,
   ComposeHistory,
-  ComposeInspectImage,
   ComposeOpen,
   ComposePoll,
   ComposePollGroup,
@@ -115,12 +114,6 @@ export const LINKED_VIEWS = {
     link: linkHistory,
     run: (studio, input) => {
       return studio.history(input);
-    },
-  }),
-  inspectImage: plainView({
-    input: ComposeInspectImage.parametersSchema,
-    run: (studio, input) => {
-      return studio.inspectImage(input);
     },
   }),
   listFavorites: linkedView({

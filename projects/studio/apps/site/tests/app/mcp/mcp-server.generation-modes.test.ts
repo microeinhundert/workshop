@@ -1,16 +1,15 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, MutableRef } from 'effect';
+import { Array, Effect } from 'effect';
 
-import { GENERATION_MODE_OPTIONS, MAX_VERIFICATION_RETRIES } from '#src/features/drafts/model/generation-mode.ts';
+import { GENERATION_MODE_OPTIONS } from '#src/features/drafts/model/generation-mode.ts';
 import { StageDefinitionSchema } from '#src/features/drafts/model/stage-catalog.ts';
-import { editArguments } from '#tests/helpers/follow-up-edits.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
 /**
  * The saved choice made by one generation-mode option, and who its first creative stage waits for: the assistant under
- * Surprise me, the user in both walk-through modes.
+ * Surprise me, the user under Walk through.
  */
-const MODE_CASES = Array.zipWith(GENERATION_MODE_OPTIONS, ['assistant', 'user', 'user'], (mode, awaiting) => {
+const MODE_CASES = Array.zipWith(GENERATION_MODE_OPTIONS, ['assistant', 'user'], (mode, awaiting) => {
   return {
     awaiting,
     mode,
@@ -30,7 +29,7 @@ describe('Generation modes', () => {
     });
   });
 
-  it.effect('publishes exactly three fixed choices with walk-through as the default', () => {
+  it.effect('publishes exactly two fixed choices with walk-through as the default', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
 
@@ -48,8 +47,6 @@ describe('Generation modes', () => {
         assert.deepStrictEqual(mode.options, GENERATION_MODE_OPTIONS);
         assert.strictEqual(mode.defaultOptionId, 'walk_through');
       }
-
-      assert.strictEqual(MAX_VERIFICATION_RETRIES, 5);
     });
   });
 
@@ -116,7 +113,7 @@ describe('Generation modes', () => {
     });
   });
 
-  it.effect('refuses a fourth or custom generation mode', () => {
+  it.effect('refuses a custom generation mode', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const draft = yield* fixture.draftWithImages;
@@ -126,6 +123,25 @@ describe('Generation modes', () => {
           generationMode: {
             id: 'unlimited',
             label: 'Unlimited retries',
+          },
+        },
+        draftId: draft.id,
+      });
+
+      assert.match(failure.message, /^Invalid parameters for tool 'compose_update'/u);
+    });
+  });
+
+  it.effect('refuses a generation mode id outside the two choices', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const draft = yield* fixture.draftWithImages;
+
+      const failure = yield* fixture.toolError('compose_update', {
+        answers: {
+          generationMode: {
+            id: 'walk_through_and_verify',
+            label: 'Walk through and verify',
           },
         },
         draftId: draft.id,
@@ -172,41 +188,6 @@ describe('Generation modes', () => {
 
       assert.strictEqual(updated.nextStage, 'reviewAndGenerate');
       assert.strictEqual(updated.answers.generationMode?.id, 'surprise_me');
-    });
-  });
-
-  it.effect('retains the submitted verification mode in correction children after the source draft changes', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const { ref } = yield* fixture.prepared;
-      yield* fixture.tool('compose_update', {
-        answers: {
-          generationMode: {
-            id: 'walk_through_and_verify',
-            label: 'Walk through and verify',
-          },
-        },
-        draftId: ref.draftId,
-      });
-      yield* fixture.tool('compose_generate', ref);
-      MutableRef.set(fixture.state.ready, true);
-      yield* fixture.tool('compose_poll', ref);
-      yield* fixture.tool('compose_update', {
-        answers: {
-          generationMode: {
-            id: 'surprise_me',
-            label: 'Surprise me',
-          },
-        },
-        draftId: ref.draftId,
-      });
-
-      const child = yield* fixture.tool('compose_edit', {
-        ...editArguments(ref),
-        purpose: 'correction',
-      });
-
-      assert.strictEqual(child.answers.generationMode?.id, 'walk_through_and_verify');
     });
   });
 });

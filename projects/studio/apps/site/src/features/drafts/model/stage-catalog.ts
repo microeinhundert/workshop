@@ -81,8 +81,7 @@ export const STAGE_CATALOG: readonly StageDefinition[] = [
   }),
   StageDefinitionSchema.cases.Choice.make({
     defaultOptionId: 'walk_through',
-    guidance:
-      'Use exactly these three options and their descriptions, without Choose for me or Custom. A typed answer that names an option, misspelt or not, selects it. Selecting a mode requests the image; selecting verification also authorizes up to five additional paid correction attempts for this composition request.',
+    guidance: 'Use exactly these two options and their descriptions, without Choose for me or Custom. A typed answer that names an option, misspelt or not, selects it. Selecting a mode requests the image.',
     id: 'generationMode',
     isOptional: false,
     options: GENERATION_MODE_OPTIONS,

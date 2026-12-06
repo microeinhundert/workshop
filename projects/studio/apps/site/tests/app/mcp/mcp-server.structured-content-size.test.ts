@@ -49,20 +49,6 @@ describe(
       });
     });
 
-    it.effect('inspect a generated photograph as image content beside a small structured result', () => {
-      return Effect.gen(function* () {
-        const fixture = yield* studio({
-          result: NOISY_PHOTO,
-        });
-
-        const { ref } = yield* fixture.completed;
-
-        const result = yield* fixture.call('compose_inspect_image', ref);
-
-        yield* assertPixelsOnlyInContent(result, 1);
-      });
-    });
-
     it.live('inspect snapshot previews as image content beside a small structured result', () => {
       return Effect.gen(function* () {
         const fixture = yield* snapshotToolStudio({

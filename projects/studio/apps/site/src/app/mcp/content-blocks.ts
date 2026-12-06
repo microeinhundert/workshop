@@ -2,7 +2,6 @@ import { Array, Record } from 'effect';
 import { McpSchema } from 'effect/ai';
 
 import type { DraftReadSchema } from '#src/features/drafts/model/draft-views.ts';
-import type { InspectionImageSchema } from '#src/features/results/model/inspection-image.ts';
 import type { SnapshotPreview } from '#src/features/snapshots/model/snapshot-preview.ts';
 
 /**
@@ -60,16 +59,4 @@ export const snapshotImages = (inspected: { readonly previews: readonly Snapshot
       mimeType: preview.mime,
     });
   });
-};
-
-/**
- * Actual pixels of a generated image, delivered to the model without embedding bytes in text.
- */
-export const inspectionImage = (image: typeof InspectionImageSchema.Type) => {
-  return [
-    McpSchema.ImageContent.make({
-      data: image.data,
-      mimeType: image.mime,
-    }),
-  ];
 };

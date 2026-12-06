@@ -38,9 +38,9 @@ Standing requirements from the repository owner. They apply to every change. Lin
 
 ## Composition workflow
 
-- A clear completed-image change request runs one revision operation through child creation, full-plan save, same-child submission, polling, pixel inspection and child-result delivery. Prepared/saved revision status or a Ready parent never fulfills the requested child. Preserve holds, explicit preparation-only work, original references, mode, stable IDs and correction budgets; source groupCount does not request multiple new revisions.
+- A clear completed-image change request runs one revision operation through child creation, full-plan save, same-child submission, polling and child-result delivery. Prepared/saved revision status or a Ready parent never fulfills the requested child. Preserve holds, explicit preparation-only work, original references, mode and stable IDs; source groupCount does not request multiple new revisions.
 
-- Reduce chat context by using image-free owned-draft state for routine checks, retaining pixel reads for first/changed/missing visual context, and emitting compact bounded polling output. Actual new-chat recovery is read-only for existing jobs; never infer fresh paid intent, absence of submission or a reset correction budget from a handoff or lost context. A plugin cannot raise host chat limits.
+- Reduce chat context by using image-free owned-draft state for routine checks, retaining pixel reads for first/changed/missing visual context, and emitting compact bounded polling output. Actual new-chat recovery is read-only for existing jobs; never infer fresh paid intent or absence of submission from a handoff or lost context. A plugin cannot raise host chat limits.
 
 - Chat progress uses ChatGPT’s actual native segmented stepper with six segments and visible labels disabled, using the host’s supplied component schema. Never imitate it with characters, HTML/CSS or boxes; omit it when unavailable and continue the task. Ordinary task headings/status remain. Active Pending/Reasoning/Generating polls continue on the same IDs without a Continue waiting/Resume waiting gate; only an actual interruption or user stop permits recovery UI.
 
@@ -49,9 +49,9 @@ Standing requirements from the repository owner. They apply to every change. Lin
 - Retain a saved generation mode across reads/resumes and reference changes; ask it only while genuinely unanswered. Surprise me uses catalog-valid batched creative answers and a complete saved plan, followed by the already-authorized submission; actual tool/decision blockers are reported precisely.
 
 - Ask for the scene photo and person photo on separate screens, one current-photo card each; verify the scene save before asking for the person. Reuse already supplied files without redundant uploads.
-- Saved reference pixels, generated inspection pixels and snapshot previews reach the model only as native MCP image content of the tool result; no tool result carries image bytes in `structuredContent` or in text. Verification edits require an exposed purpose-capable tool; never bypass a missing capability with an omitted or fabricated argument.
+- Saved reference pixels and snapshot previews reach the model only as native MCP image content of the tool result; no tool result carries image bytes in `structuredContent` or in text. The model is given no pixels of a generated image.
 
-- After saving scene and person images, ask the generation mode using exactly Surprise me, Walk through, and Walk through and verify. Surprise me delegates creative answers; Walk through keeps the staged questionnaire. Verification mode automatically inspects and corrects the output with at most five additional paid attempts per requested composition, stopping earlier when it meets the prompt. Show the paid retry limit before selection, preserve versions, and reuse existing job IDs on uncertain responses.
+- After saving scene and person images, ask the generation mode using exactly Surprise me and Walk through. Surprise me delegates creative answers; Walk through keeps the staged questionnaire. No mode inspects or corrects a result automatically, and a further image is paid work only the user requests. Preserve versions, and reuse existing job IDs on uncertain responses.
 
 ## Frontend requirements
 

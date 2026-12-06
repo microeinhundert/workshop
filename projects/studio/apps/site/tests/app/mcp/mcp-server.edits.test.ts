@@ -163,6 +163,19 @@ describe('Follow-up editing', () => {
     });
   });
 
+  it.effect('refuses an edit request that states a purpose', () => {
+    return Effect.gen(function* () {
+      const { fixture, ref } = yield* completedGeneration;
+
+      const failure = yield* fixture.toolError('compose_edit', {
+        ...editArguments(ref),
+        purpose: 'user_edit',
+      });
+
+      assert.match(failure.message, /^Invalid parameters for tool 'compose_edit'/u);
+    });
+  });
+
   it.effect('creates independent branches from the same generation', () => {
     return Effect.gen(function* () {
       const { child, fixture, ref } = yield* editedCompletion;

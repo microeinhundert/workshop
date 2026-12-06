@@ -4,7 +4,6 @@ import { ConnectionService } from '#src/features/connections/lib/connection-serv
 import { DraftService } from '#src/features/drafts/lib/draft-service.ts';
 import { FollowUpService } from '#src/features/generations/lib/follow-up-service.ts';
 import { GenerationService } from '#src/features/generations/lib/generation-service.ts';
-import { InspectionService } from '#src/features/results/lib/inspection-service.ts';
 import { PreviewService } from '#src/features/results/lib/preview-service.ts';
 import { ReferenceService } from '#src/features/results/lib/reference-service.ts';
 import { ResultCardService } from '#src/features/results/lib/result-card-service.ts';
@@ -85,7 +84,6 @@ const makeGenerationOperations = Effect.gen(function* () {
  * Result, preview and reference image use cases of the facade.
  */
 const makeResultOperations = Effect.gen(function* () {
-  const inspection = yield* InspectionService;
   const preview = yield* PreviewService;
   const reference = yield* ReferenceService;
   const resultCard = yield* ResultCardService;
@@ -94,7 +92,6 @@ const makeResultOperations = Effect.gen(function* () {
   return {
     download: result.download,
     image: preview.image,
-    inspectImage: inspection.inspectImage,
     referenceDownload: reference.download,
     referenceImage: reference.image,
     result: result.result,

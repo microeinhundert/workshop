@@ -14,7 +14,6 @@ import {
   ComposeGenerations,
   ComposeGroupStatus,
   ComposeHistory,
-  ComposeInspectImage,
   ComposeOpen,
   ComposePoll,
   ComposePollGroup,
@@ -42,7 +41,6 @@ export const JsonTools = Toolkit.make(ComposeOpen, ComposeStatus, ComposeGenerat
 export const ContentToolkit = Toolkit.make(
   SnapshotInspect,
   SnapshotPreview,
-  ComposeInspectImage,
   ComposeCreate,
   ComposeDraftState,
   ComposeAttachImage,
