@@ -1,4 +1,4 @@
-import { Array, Function, Option, Predicate } from 'effect';
+import { Array, Function, Match, Option, Predicate } from 'effect';
 import type { Comment, ESTree, Fix, Fixer, Location, SourceCode, Token } from 'vite-plus/lint/plugins';
 
 /**
@@ -46,6 +46,48 @@ const isOnSameLine = (left: Located, right: Located): boolean => {
  */
 export const isSingleLine = (node: ESTree.Node): boolean => {
   return node.loc.start.line === node.loc.end.line;
+};
+
+/**
+ * Whether anything, a comment too, stands between an opening brace and its closing one.
+ */
+const isFilled = (brace: Token, sourceCode: SourceCode): boolean => {
+  const inside = sourceCode.getTokenAfter(brace, {
+    includeComments: true,
+  });
+
+  return Predicate.isNotNull(inside) && !isClosingBrace(inside);
+};
+
+/**
+ * Whether an opening brace starts a body the formatter always breaks over several lines: a switch body, or a block,
+ * class body or interface body with anything inside (`() => { go(); }` is printed over three lines, `() => {}` stays on
+ * one). An object or a type literal is kept on one line where it fits.
+ */
+const opensBrokenBody = (brace: Token, sourceCode: SourceCode): boolean => {
+  return Option.exists(Option.fromNullishOr(sourceCode.getNodeByRangeIndex(brace.range[0])), (owner) => {
+    return Match.value(owner).pipe(
+      Match.discriminator('type')('SwitchStatement', Function.constTrue),
+      Match.discriminator('type')('BlockStatement', 'ClassBody', 'StaticBlock', 'TSInterfaceBody', () => {
+        return isFilled(brace, sourceCode);
+      }),
+      Match.orElse(Function.constFalse),
+    );
+  });
+};
+
+/**
+ * Whether a node is written on one line and stays there when formatted: none of its braces opens a body that the
+ * formatter breaks over several lines. The spacing policy judges a statement by this, so formatting a file that passes
+ * the rule never turns one of its statements into a multiline one that needs a blank line around it.
+ */
+export const staysOnOneLine = (node: ESTree.Node, sourceCode: SourceCode): boolean => {
+  return (
+    isSingleLine(node) &&
+    !Array.some(sourceCode.getTokens(node), (token) => {
+      return isPunctuator(token, '{') && opensBrokenBody(token, sourceCode);
+    })
+  );
 };
 
 /**

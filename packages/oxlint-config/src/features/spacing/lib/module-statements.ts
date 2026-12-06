@@ -1,7 +1,7 @@
 import { Array, HashSet, Match, Predicate } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
-import { isSingleLine } from './blank-lines.ts';
+import { staysOnOneLine } from './blank-lines.ts';
 
 /**
  * Node types of a function overload signature and of the overloads or implementation that may follow it.
@@ -46,10 +46,10 @@ export const isOverloadOrImplementation = (statement: ESTree.Node): boolean => {
 };
 
 /**
- * `const`, `let`, `var` or `using` declarations, optionally exported, written on one line.
+ * `const`, `let`, `var` or `using` declarations, optionally exported, written on one line where the formatter keeps them.
  */
-export const isSinglelineBinding = (statement: ESTree.Node): boolean => {
-  return declarationOf(statement)?.type === 'VariableDeclaration' && isSingleLine(statement);
+export const isSinglelineBinding = (statement: ESTree.Node, sourceCode: SourceCode): boolean => {
+  return declarationOf(statement)?.type === 'VariableDeclaration' && staysOnOneLine(statement, sourceCode);
 };
 
 /**
@@ -67,5 +67,5 @@ export const hasLeadingComment = (statement: ESTree.Node, sourceCode: SourceCode
  * Single-line bindings without a leading comment of their own; a documented binding starts a new group.
  */
 export const isUndocumentedSinglelineBinding = (statement: ESTree.Node, sourceCode: SourceCode): boolean => {
-  return isSinglelineBinding(statement) && !hasLeadingComment(statement, sourceCode);
+  return isSinglelineBinding(statement, sourceCode) && !hasLeadingComment(statement, sourceCode);
 };
