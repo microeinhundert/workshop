@@ -9,16 +9,22 @@ import type { SnapshotCardSchema, SnapshotCardTile } from '#src/features/snapsho
 import styles from '#src/features/snapshots/ui/snapshot-card/snapshot-card.module.css';
 
 /**
- * Options of {@link SnapshotCard}: the card as `props`.
+ * Options of {@link SnapshotCard}.
  */
 interface SnapshotCardOptions {
+  /**
+   * The card.
+   */
   readonly props: typeof SnapshotCardSchema.Type;
 }
 
 /**
- * Options of {@link SnapshotCardTileView} and {@link SnapshotCardPicture}: the tile as `props`.
+ * Options of {@link SnapshotCardTileView} and {@link SnapshotCardPicture}.
  */
 interface SnapshotCardTileOptions {
+  /**
+   * The tile.
+   */
   readonly props: SnapshotCardTile;
 }
 
