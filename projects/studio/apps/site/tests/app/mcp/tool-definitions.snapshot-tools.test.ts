@@ -6,7 +6,7 @@ import { toolContract } from '#tests/helpers/tool-contracts.ts';
 /**
  * The tools the Snapshot Finder adds to the Studio's.
  */
-const SNAPSHOT_TOOLS = ['snapshot_search', 'snapshot_saved', 'snapshot_inspect', 'compose_attach_snapshot'];
+const SNAPSHOT_TOOLS = ['snapshot_search', 'snapshot_saved', 'snapshot_inspect', 'snapshot_preview', 'compose_attach_snapshot'];
 
 /**
  * The published contracts of the snapshot tools, in the order of {@link SNAPSHOT_TOOLS}; a tool the Studio does not
@@ -50,6 +50,7 @@ describe('Published contracts of the snapshot tools', () => {
           ['snapshot_search', true, false, true],
           ['snapshot_saved', true, false, false],
           ['snapshot_inspect', true, false, true],
+          ['snapshot_preview', true, false, true],
           ['compose_attach_snapshot', false, false, true],
         ],
       );
@@ -67,6 +68,23 @@ describe('Published contracts of the snapshot tools', () => {
         Array.map(tools, () => {
           return [true, true];
         }),
+      );
+    });
+  });
+
+  it.effect('tells the model to show candidates with snapshot_preview wherever it lists or judges snapshots', () => {
+    return Effect.gen(function* () {
+      const tools = yield* publishedSnapshotTools;
+
+      const pointing = Array.filter(tools, (tool) => {
+        return pipe(tool.description ?? '', String.includes('with snapshot_preview'));
+      });
+
+      assert.deepStrictEqual(
+        Array.map(pointing, (tool) => {
+          return tool.name;
+        }),
+        ['snapshot_search', 'snapshot_saved', 'snapshot_inspect'],
       );
     });
   });

@@ -4,6 +4,7 @@ import { type WidgetAppModel, WidgetCard } from '#src/app/ui/widget-app/widget-a
 import { DraftCardMetaSchema } from '#src/features/drafts/model/draft-card.ts';
 import { withSiteLinks } from '#src/features/results/model/result-card-link.ts';
 import { ResultCardMetaSchema } from '#src/features/results/model/result-card.ts';
+import { SnapshotCardMetaSchema } from '#src/features/snapshots/model/snapshot-card.ts';
 import type { ToolResultSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
 
 /**
@@ -15,6 +16,11 @@ const decodeDraftCardMeta = Schema.decodeUnknownOption(DraftCardMetaSchema);
  * Decodes a tool result's `_meta` as the result card's.
  */
 const decodeResultCardMeta = Schema.decodeUnknownOption(ResultCardMetaSchema);
+
+/**
+ * Decodes a tool result's `_meta` as the snapshot card's.
+ */
+const decodeSnapshotCardMeta = Schema.decodeUnknownOption(SnapshotCardMetaSchema);
 
 /**
  * The draft card of a tool result, none unless its `_meta` carries one.
@@ -46,14 +52,30 @@ const resultCardOf = (origin: string, { _meta }: typeof ToolResultSchema.Type) =
 };
 
 /**
+ * The snapshot card of a tool result, none unless its `_meta` carries one.
+ */
+const snapshotCardOf = ({ _meta }: typeof ToolResultSchema.Type) => {
+  return Option.map(decodeSnapshotCardMeta(_meta), (meta) => {
+    return WidgetCard.SnapshotCard({
+      card: meta['studio/snapshotCard'],
+    });
+  });
+};
+
+/**
  * The card the tool result the widget holds is shown as, none while the widget holds no result or one that no card
  * shows. The origin is the one the widget opens links on. A result is tried against each kind of card in turn; the
  * first that decodes it is the card.
  */
 export const cardOf = (model: typeof WidgetAppModel.Type, origin: string) => {
   return Option.flatMap(model.result, (result) => {
-    return Option.orElse(draftCardOf(result), () => {
-      return resultCardOf(origin, result);
-    });
+    return draftCardOf(result).pipe(
+      Option.orElse(() => {
+        return resultCardOf(origin, result);
+      }),
+      Option.orElse(() => {
+        return snapshotCardOf(result);
+      }),
+    );
   });
 };

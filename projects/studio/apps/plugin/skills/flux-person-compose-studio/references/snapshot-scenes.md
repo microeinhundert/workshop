@@ -34,7 +34,7 @@ The step ends when the draft's scene is saved and the person photo is asked for.
 
 ## Favorites
 
-"Use one of my favorites" (or collections) reads snapshot_saved and lists what it returns, favorites and collections apart, as [candidates](#candidates). The user's pick is attached as above.
+"Use one of my favorites" (or collections) reads snapshot_saved and offers what it returns, favorites and collections apart, as [candidates](#candidates). The user's pick is attached as above.
 
 ## No scene photo
 
@@ -42,7 +42,9 @@ When the user has no scene photo, offer a snapshot search instead of an upload. 
 
 ## Candidates
 
-Show each inspected snapshot as one **Scene photo** [card](rich-chat-ui.md#photo-cards) with status **Needed**, its title, place, licence class and snapshot ID in place of the purpose line, and beside it the forwarded preview. At most 4 cards; the user picks one by typing or speaking it ([choices](choice-ui.md)).
+Before asking the user to pick, call snapshot_preview with the candidates' snapshot IDs (up to 12, in the order you list them): it shows the user a card of their thumbnails with each title and snapshot ID. Never ask the user to choose from titles alone. A candidate it answers with shown false has no thumbnail; say so with its note. The thumbnails reach the user only; you judge candidates with snapshot_inspect.
+
+Beside the card, show each inspected snapshot as one **Scene photo** [card](rich-chat-ui.md#photo-cards) with status **Needed**, its title, place, licence class and snapshot ID in place of the purpose line, and beside it the forwarded preview. At most 4 cards; the user picks one by typing or speaking it ([choices](choice-ui.md)).
 
 ## Licence and claims
 

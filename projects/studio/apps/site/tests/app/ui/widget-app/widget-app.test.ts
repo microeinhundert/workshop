@@ -2,6 +2,7 @@
 
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
+import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
 import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
 import { renderedSendingView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
 import { Effect, Option } from 'effect';
@@ -9,6 +10,7 @@ import { Effect, Option } from 'effect';
 import { WidgetAppCard } from '#src/app/ui/widget-app/widget-app-card.ts';
 import { WidgetCard } from '#src/app/ui/widget-app/widget-app-messages.ts';
 import { ResultCardSchema } from '#src/features/results/model/result-card.ts';
+import { SnapshotCardSchema } from '#src/features/snapshots/model/snapshot-card.ts';
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { STUDIO_ORIGIN } from '#src/shared/model/studio-origin.ts';
 import { EMPTY_DRAFT_CARD, SHARE_ALIKE_DRAFT_CARD } from '#tests/helpers/draft-cards.ts';
@@ -27,6 +29,26 @@ const GROUP_CARD = ResultCardSchema.make({
     {
       requestId: RequestIdSchema.make('request-2'),
       status: 'Pending',
+    },
+  ],
+});
+
+/**
+ * A snapshot card of a snapshot with its thumbnail and one without.
+ */
+const SNAPSHOT_CARD = SnapshotCardSchema.make({
+  snapshots: [
+    {
+      id: SnapshotIdSchema.make('commons:1'),
+      picture: {
+        data: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+        mime: 'image/png',
+      },
+      title: 'Photo 1',
+    },
+    {
+      id: SnapshotIdSchema.make('commons:2'),
+      note: 'The preview of snapshot commons:2 could not be prepared.',
     },
   ],
 });
@@ -62,6 +84,22 @@ layer(TestHost.layer())('Widget app card', (it) => {
         Option.some(
           WidgetCard.ResultCard({
             card: GROUP_CARD,
+          }),
+        ),
+      );
+
+      const violations = yield* accessibilityViolations(container);
+
+      assert.deepStrictEqual(violations, []);
+    });
+  });
+
+  it.effect('draws snapshots with and without a thumbnail without accessibility violations', () => {
+    return Effect.gen(function* () {
+      const container = yield* renderedCard(
+        Option.some(
+          WidgetCard.SnapshotCard({
+            card: SNAPSHOT_CARD,
           }),
         ),
       );

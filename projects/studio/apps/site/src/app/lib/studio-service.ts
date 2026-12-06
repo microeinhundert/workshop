@@ -142,6 +142,7 @@ const makeSnapshotOperations = Effect.gen(function* () {
     saveSnapshotPreferences: committed(snapshotChoiceOperations.saveSnapshotPreferences),
     searchSnapshots: snapshot.search,
     setSnapshotRejection: committed(snapshotChoiceOperations.setSnapshotRejection),
+    showSnapshots: snapshotPreview.card,
     snapshotAttribution: snapshotDownload.attribution,
     snapshotDetail: snapshot.detail,
     snapshotFile: snapshotDownload.file,

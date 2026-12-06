@@ -1,6 +1,6 @@
 import { Toolkit } from 'effect/ai';
 
-import { ComposeAttachSnapshot, SnapshotInspect, SnapshotSaved, SnapshotSearch } from '#src/app/mcp/snapshot-tool-definitions.ts';
+import { ComposeAttachSnapshot, SnapshotInspect, SnapshotPreview, SnapshotSaved, SnapshotSearch } from '#src/app/mcp/snapshot-tool-definitions.ts';
 import {
   ComposeAttachImage,
   ComposeAttachImageUrl,
@@ -41,6 +41,7 @@ export const JsonTools = Toolkit.make(ComposeOpen, ComposeStatus, ComposeGenerat
  */
 export const ContentToolkit = Toolkit.make(
   SnapshotInspect,
+  SnapshotPreview,
   ComposeInspectImage,
   ComposeCreate,
   ComposeDraftState,
