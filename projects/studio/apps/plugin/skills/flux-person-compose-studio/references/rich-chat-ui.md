@@ -24,7 +24,7 @@ A failed replacement/hold/stop retains justified verified fill; paused/error cop
 
 ## Chat cards
 
-Some hosts draw the Studio's own cards beside a tool result. The eight draft tools (compose_create, compose_draft_state, compose_read, compose_attach_image, compose_attach_image_url, compose_attach_snapshot, compose_update, compose_remove_reference) link the draft card: scene and person thumbnails, prompt and options, attachment status and, for a snapshot scene, the credit and the share-alike note. The four result tools (compose_result, compose_poll, compose_group_status, compose_poll_group) link the result card: the images, their size, model and date, and the Download and Details buttons. A card only shows; every change still goes through the chat.
+Some hosts draw the Studio's own cards beside a tool result. The eight draft tools (compose_create, compose_draft_state, compose_read, compose_attach_image_url, compose_attach_snapshot, compose_update, compose_remove_reference, compose_request_reference) link the draft card: scene and person thumbnails, prompt and options, attachment status, the **Upload photo** control for the photo the draft asks for next and, for a snapshot scene, the credit and the share-alike note. The four result tools (compose_result, compose_poll, compose_group_status, compose_poll_group) link the result card: the images, their size, model and date, and the Download and Details buttons. Apart from the photo upload, a card only shows; every change still goes through the chat.
 
 - When the host shows the card, do not repeat in text what it shows: no thumbnail captions, prompt or option lists, status lines, credit or share-alike note, image list, size, model, date or Download/Details links. Say only what the card does not: the next question, an error, the paid-action disclosure, what changed and why.
 - When the host shows no card (no widget support, or the tool result carries none), describe the draft or the result in text as the [presentation contract](presentation-contract.md#rendering) says, with its links.
@@ -32,7 +32,7 @@ Some hosts draw the Studio's own cards beside a tool result. The eight draft too
 
 ## Photo cards
 
-Follow [attachment ordering and verification](draft-rules.md#attachments): scene then person, one current-role card only. No second empty slot, combined checklist or request for both. Use this fixed role substitution:
+Follow [attachment ordering and verification](draft-rules.md#attachments): scene then person, one photo per screen, one current-role card only. No second empty slot, combined checklist or request for both. Use this fixed role substitution:
 
 | Role   | Heading                   | Card label       | Purpose                                       |
 | ------ | ------------------------- | ---------------- | --------------------------------------------- |
@@ -43,7 +43,7 @@ Snapshot candidates for the scene reuse the Scene photo card ([candidates](snaps
 
 Status vocabulary: **Needed**, **Received — not yet saved**, **Saving**, **Saved**, **Upload failed**, **Saved — replacement failed** when a valid earlier photo remains. Saved cards may show actual format/dimensions/host filename; no invented thumbnail/private URL. Optional references use **Reference: {purpose} — Saved** after verification, not empty required slots; product attribution follows its response state.
 
-Canonical missing-photo body (substitute role-table values and actual helper menu; prepend the supported stepper):
+Canonical missing-photo body (substitute role-table values and actual helper menu; prepend the supported stepper). Show the draft card with compose_create or compose_draft_state first:
 
 ```jsx
 {@body const menuId = "<actual immutable role-bound upload-help menu ID>"}
@@ -57,10 +57,10 @@ Canonical missing-photo body (substitute role-table values and actual helper men
     <text>**{label}**</text>
     <text>Needed · {purpose}</text>
   </box>
-  <text>Use ChatGPT’s attachment button to choose your {role} photo.</text>
+  <text>Use the **Upload photo** control on the draft card above to choose your {role} photo.</text>
   <text>At least 256 × 256 pixels · up to 16 MP · up to 9 MiB per photo.</text>
   <button block onClick={() => GenUI.issueNewTurn("FLUX ui: action=upload_help; menu="+menuId)}>Photo upload help</button>
 </box>
 ```
 
-Use camera/library only if actually offered; format support is in [attachments](draft-rules.md#attachments). On failure retain the current card/valid saved photo, actual actionable reason and [permitted recovery](presentation-contract.md#response-states). Missing picker has no Continue, dummy dropzone or disabled Browse/Upload button. `GenUI.issueNewTurn` cannot select files. `window.openai.uploadFile/selectFiles` belong to embedded MCP App views, not automatically DIL callbacks; this shell creates neither such a view nor an upload endpoint. Unsupported GenUI uses the [text fallback](presentation-contract.md#rendering) without claiming cards exist.
+Format support is in [attachments](draft-rules.md#attachments). A failed upload shows its reason and a way to choose another photo in the card itself. Without an upload control the card says so; follow [attachments](draft-rules.md#attachments). The body has no Continue, dummy dropzone or disabled Browse/Upload button, and `GenUI.issueNewTurn` cannot select files. Unsupported GenUI uses the [text fallback](presentation-contract.md#rendering) without claiming cards exist.

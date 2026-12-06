@@ -8,31 +8,31 @@ import { AttachmentError, AttachmentFileInputMissing } from '#src/shared/model/a
 const MAX_DOWNLOAD_URL_LENGTH = 16_384;
 
 /**
- * Native file input ChatGPT passes to a tool call: a non-blank file id and a download URL
- * within the length limit.
+ * The uploaded file the draft card passes to `compose_attach_image`: the non-blank id the host gave it and its
+ * download URL within the length limit.
  */
 const FileBindingSchema = Schema.Struct({
-  download_url: Schema.String.check(Schema.isMaxLength(MAX_DOWNLOAD_URL_LENGTH)),
-  file_id: Schema.String.check(Schema.isPattern(/\S/u)),
+  downloadUrl: Schema.String.check(Schema.isMaxLength(MAX_DOWNLOAD_URL_LENGTH)),
+  fileId: Schema.String.check(Schema.isPattern(/\S/u)),
 });
 
 /**
- * A decoded native file input.
+ * A decoded uploaded file.
  */
 export type FileBinding = typeof FileBindingSchema.Type;
 
 /**
- * Failure for a tool call that did not receive a usable native file input.
+ * Failure for a tool call that did not receive a usable uploaded file.
  */
 const fileInputRequired = () => {
   return AttachmentError.make({
-    message: 'ChatGPT did not supply a usable native file input. Refresh the plugin tools and select the existing attachment; a path or file ID alone cannot attach it.',
+    message: 'The draft card did not send a usable uploaded file. Upload the photo again from the draft card; a path or file ID alone cannot attach it.',
     reason: AttachmentFileInputMissing.make(),
   });
 };
 
 /**
- * Decodes the native file input at the tool boundary, failing with a file-input diagnostic
+ * Decodes the uploaded file at the tool boundary, failing with a file-input diagnostic
  * when it is missing, malformed, has a blank file id or an oversized download URL.
  */
 export const decodeFileBinding = flow(Schema.decodeUnknownResult(FileBindingSchema), Result.mapError(fileInputRequired));

@@ -1,10 +1,11 @@
-import { Array, Option, Predicate, Result, Schema, Struct } from 'effect';
+import { Array, Function, Option, Predicate, Result, Schema, Struct } from 'effect';
 
 import type { DraftViewSchema } from '#src/features/drafts/model/draft-views.ts';
 import { ResolutionSchema } from '#src/features/drafts/model/resolution.ts';
 import { STAGE_CATALOG, StageDefinitionSchema, UploadStageIdSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { STAGE_TITLES } from '#src/features/drafts/model/stage-title.ts';
 import { AwaitingSchema } from '#src/features/drafts/model/stage-turn.ts';
+import { nextUploadSlot, type UploadSlot, UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
 import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 import type { ImageBytes } from '#src/shared/model/images.ts';
 import { SceneCreditSchema } from '#src/shared/model/scene-credit.ts';
@@ -26,8 +27,8 @@ export type DraftCardRole = typeof UploadStageIdSchema.Type;
 
 /**
  * What the draft card of the chat shows, and the whole of what travels to it in the tool result's `_meta`: the draft's
- * prompt and settings, the options chosen so far, what it still needs, the credit of a snapshot scene and the
- * thumbnails of its scene and person.
+ * prompt and settings, the options chosen so far, what it still needs, the credit of a snapshot scene, the thumbnails
+ * of its scene and person and the photo its upload control asks for, if any.
  */
 export const DraftCardSchema = Schema.Struct({
   attachments: Schema.Struct({
@@ -48,6 +49,7 @@ export const DraftCardSchema = Schema.Struct({
   resolution: ResolutionSchema,
   sceneCredit: Schema.optionalKey(SceneCreditSchema),
   thumbnails: Schema.Array(DraftCardThumbnailSchema),
+  upload: Schema.optionalKey(UploadSlotSchema),
 });
 
 /**
@@ -111,9 +113,30 @@ const chosenOptions = (answers: DraftCardSource['answers']) => {
 };
 
 /**
- * The card of a draft: what it holds, what it still needs and the thumbnails of its scene and person.
+ * The upload slot of a card, as the optional key it travels in: the slot the caller asked for, or else the photo the
+ * draft asks for next.
  */
-export const draftCardOf = (draft: DraftCardSource, thumbnails: DraftThumbnails): DraftCard => {
+const uploadOf = (draft: DraftCardSource, requested: Option.Option<UploadSlot>) => {
+  return Option.match(
+    Option.orElse(requested, () => {
+      return nextUploadSlot(draft.nextStage);
+    }),
+    {
+      onNone: Function.constant({}),
+      onSome: (upload) => {
+        return {
+          upload,
+        };
+      },
+    },
+  );
+};
+
+/**
+ * The card of a draft: what it holds, what it still needs, the thumbnails of its scene and person and the photo its
+ * upload control asks for, which is the requested slot when there is one.
+ */
+export const draftCardOf = (draft: DraftCardSource, thumbnails: DraftThumbnails, requested: Option.Option<UploadSlot>): DraftCard => {
   return {
     attachments: {
       person: Predicate.isNotUndefined(draft.person),
@@ -128,5 +151,6 @@ export const draftCardOf = (draft: DraftCardSource, thumbnails: DraftThumbnails)
     resolution: draft.resolution,
     ...Struct.pick(draft, ['sceneCredit']),
     thumbnails: Array.getSomes([thumbnailOf('scene', thumbnails.scene), thumbnailOf('person', thumbnails.person)]),
+    ...uploadOf(draft, requested),
   };
 };

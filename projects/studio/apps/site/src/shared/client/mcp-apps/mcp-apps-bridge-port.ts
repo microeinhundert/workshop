@@ -1,13 +1,22 @@
 import type { Effect, Stream } from 'effect';
 
-import type { ToolResultSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
+import type { HostRequestFailed } from '#src/shared/client/mcp-apps/mcp-apps-failures.ts';
+import type { HostFileSchema, ToolCallSchema, ToolResultSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
 
 /**
- * What a widget asks of the MCP Apps host that shows it: to hear the tool results the host sends and to open a link in
- * the user's browser. The widget never calls tools itself. A widget that must tell the host something more adds its
- * operation here and to the adapter (`windowBridge`), which owns the `postMessage` channel.
+ * What a widget asks of the MCP Apps host that shows it: to hear the tool results the host sends, to call a tool of the
+ * Studio's server, to add a message to the conversation and to open a link in the user's browser. A widget that must
+ * tell the host something more adds its operation here and to the adapter (`windowBridge`), which owns the
+ * `postMessage` channel.
  */
 export interface McpAppsBridgePort {
+  /**
+   * Calls a tool of the Studio's server through the host (`tools/call`) and answers its result; it fails when the host
+   * refuses or fails the call or the tool's result is an error, with the reason the user is shown. The host's answer
+   * is heard only while the widget reads `toolResults`.
+   */
+  readonly callTool: (call: typeof ToolCallSchema.Type) => Effect.Effect<typeof ToolResultSchema.Type, HostRequestFailed>;
+
   /**
    * Asks the host to open an absolute URL in the user's browser (`ui/open-link`, the MCP Apps specification's
    * "open external" request); the host may refuse, and the widget does not wait for its answer.
@@ -15,8 +24,20 @@ export interface McpAppsBridgePort {
   readonly openLink: (url: string) => Effect.Effect<void>;
 
   /**
+   * Adds a text to the conversation as the user's message (`ui/message`), which the model then answers; the host may
+   * refuse, and the widget does not wait for its answer.
+   */
+  readonly sendMessage: (text: string) => Effect.Effect<void>;
+
+  /**
    * The results of the tool call the widget shows, in the order the host sends them: reading the stream opens the
    * conversation with the host (`ui/initialize`, then `ui/notifications/initialized`) and ends it when the stream does.
    */
   readonly toolResults: Stream.Stream<typeof ToolResultSchema.Type>;
+
+  /**
+   * Uploads a file the user chose to the host and answers its ID and temporary download link, through ChatGPT's file
+   * extension of MCP Apps; it fails with the reason the user is shown when the host offers no file upload or refuses.
+   */
+  readonly uploadFile: (file: File) => Effect.Effect<typeof HostFileSchema.Type, HostRequestFailed>;
 }

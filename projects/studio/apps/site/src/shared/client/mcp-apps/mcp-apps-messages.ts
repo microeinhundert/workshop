@@ -1,5 +1,7 @@
 import { Schema } from 'effect';
 
+import { HostFileIdSchema } from '#src/shared/model/host-file-id.ts';
+
 /**
  * The JSON-RPC id of the one request the widget sends the host, `ui/initialize`, which the host's response names.
  */
@@ -80,9 +82,86 @@ export const OpenLinkRequestSchema = Schema.Struct({
 });
 
 /**
+ * A call of a tool of the Studio's server, by its name and with its arguments, as JSON.
+ */
+export const ToolCallSchema = Schema.Struct({
+  arguments: Schema.Record(Schema.String, Schema.Json),
+  name: Schema.String,
+});
+
+/**
+ * The widget's `tools/call` request: the call of a tool of the Studio's server, which the host forwards to it and
+ * answers with the tool's result.
+ */
+export const ToolCallRequestSchema = Schema.Struct({
+  id: Schema.Int,
+  jsonrpc: Schema.Literal('2.0'),
+  method: Schema.Literal('tools/call'),
+  params: ToolCallSchema,
+});
+
+/**
+ * The widget's `ui/message` request: a message the host adds to the conversation as the user's, after which the model
+ * answers it. The widget takes no action on the host's answer.
+ */
+export const MessageRequestSchema = Schema.Struct({
+  id: Schema.Int,
+  jsonrpc: Schema.Literal('2.0'),
+  method: Schema.Literal('ui/message'),
+  params: Schema.Struct({
+    content: Schema.Struct({
+      text: Schema.String,
+      type: Schema.Literal('text'),
+    }),
+    role: Schema.Literal('user'),
+  }),
+});
+
+/**
+ * The host's answer to a request of the widget that failed, by the request's id, with the error it failed with.
+ */
+export const ErrorResponseSchema = Schema.Struct({
+  error: Schema.Struct({
+    message: Schema.String,
+  }),
+  id: Schema.Int,
+  jsonrpc: Schema.Literal('2.0'),
+});
+
+/**
+ * The host's answer to a request of the widget, by the request's id: its result, or the error it failed with.
+ */
+export const ResponseSchema = Schema.Union([
+  Schema.Struct({
+    id: Schema.Int,
+    jsonrpc: Schema.Literal('2.0'),
+    result: Schema.Json,
+  }),
+  ErrorResponseSchema,
+]);
+
+/**
+ * The result of a tool the widget called, as the host's answer to `tools/call` carries it: the tool's result, which
+ * `isError` marks as a failure, whose text content says why.
+ */
+export const CallToolResultSchema = Schema.Struct({
+  ...ToolResultSchema.fields,
+  isError: Schema.Boolean.pipe(Schema.optionalKey),
+});
+
+/**
+ * A file the widget uploaded to the host (ChatGPT's file extension, `window.openai.uploadFile`): its ID and the
+ * temporary link the host serves it at.
+ */
+export const HostFileSchema = Schema.Struct({
+  downloadUrl: Schema.NonEmptyString,
+  fileId: HostFileIdSchema,
+});
+
+/**
  * Everything the widget posts to the host.
  */
-export const WidgetMessageSchema = Schema.Union([InitializeRequestSchema, InitializedNotificationSchema, OpenLinkRequestSchema]);
+export const WidgetMessageSchema = Schema.Union([InitializeRequestSchema, InitializedNotificationSchema, MessageRequestSchema, OpenLinkRequestSchema, ToolCallRequestSchema]);
 
 /**
  * The request the widget opens the conversation with.

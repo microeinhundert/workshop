@@ -17,7 +17,6 @@ import {
   ComposePoll,
   ComposePollGroup,
   ComposeRead,
-  ComposeRemoveReference,
   ComposeRepeat,
   ComposeResult,
   ComposeResultChunk,
@@ -28,7 +27,6 @@ import { loadDraftImages } from '#src/app/views/draft-image-loading.ts';
 import { linkedView, plainView, presentedView } from '#src/app/views/linked-view.ts';
 import { linkGroup, linkGroupDeletion, linkGroupSubmission, linkHistory, linkListing, linkOverview, linkPoll, linkResultInfo, linkStoredResult } from '#src/app/views/view-links.ts';
 import { ConnectionRequestSchema } from '#src/features/connections/model/connection-request.ts';
-import { AttachmentRequestSchema, WebAttachmentRequestSchema } from '#src/features/drafts/model/attachment-request.ts';
 import { STAGE_CATALOG } from '#src/features/drafts/model/stage-catalog.ts';
 import { AddToGroup, ConnectionStatus, Disconnect, Favorite, ListFavorites, ListGroups, ListImages, ResultInfo, Unfavorite } from '#src/shared/model/rpc/studio-rpcs.ts';
 
@@ -43,18 +41,6 @@ export const LINKED_VIEWS = {
     link: linkGroupSubmission,
     run: (studio, input) => {
       return studio.addToGroup(input);
-    },
-  }),
-  attachImage: plainView({
-    input: AttachmentRequestSchema,
-    run: (studio, request) => {
-      return studio.attachImage(request);
-    },
-  }),
-  attachWebImage: plainView({
-    input: WebAttachmentRequestSchema,
-    run: (studio, request) => {
-      return studio.attachImage(request);
     },
   }),
   connect: plainView({
@@ -178,12 +164,6 @@ export const LINKED_VIEWS = {
     present: loadDraftImages,
     run: (studio: Studio, input: typeof ComposeRead.parametersSchema.Type) => {
       return studio.read(input);
-    },
-  }),
-  removeReference: plainView({
-    input: ComposeRemoveReference.parametersSchema,
-    run: (studio, input) => {
-      return studio.removeReference(input);
     },
   }),
   repeat: plainView({

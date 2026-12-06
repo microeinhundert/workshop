@@ -61,7 +61,7 @@ export class ChatImageSource implements ChatImages {
   readonly client: HttpClient.HttpClient.With<AttachmentError, Scope.Scope>;
 
   /**
-   * Requests a native file input from a trusted host. The file input arrives unparsed from the tool call, so it is
+   * Requests a file the draft card uploaded from a trusted host. The file arrives unparsed from the tool call, so it is
    * decoded here, where its precise diagnostics belong.
    */
   readonly requestChatFile = Effect.fnUntraced(
@@ -80,7 +80,7 @@ export class ChatImageSource implements ChatImages {
   readonly webClient: HttpClient.HttpClient.With<AttachmentError, Scope.Scope>;
 
   /**
-   * Requests an image from where it comes from: a public web image URL or a native file input.
+   * Requests an image from where it comes from: a public web image URL or a file the draft card uploaded.
    */
   readonly requestImage = Effect.fnUntraced(
     {
@@ -96,7 +96,7 @@ export class ChatImageSource implements ChatImages {
   );
 
   /**
-   * Downloads an image from a native file input or a public web image URL within the size limit and timeout.
+   * Downloads an image from a file the draft card uploaded or a public web image URL within the size limit and timeout.
    */
   readonly fetchImage = Effect.fn('ChatImageSource.fetchImage')(
     {

@@ -1,12 +1,15 @@
 import { Command, Component, Subscription } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Function, Option, Schema, Stream } from 'effect';
+import { Array, Function, Option, Schema, Stream } from 'effect';
 
 import { WidgetAppCard } from '#src/app/ui/widget-app/widget-app-card.ts';
-import { openSiteLink } from '#src/app/ui/widget-app/widget-app-commands.ts';
+import { openSiteLink, uploadPhoto } from '#src/app/ui/widget-app/widget-app-commands.ts';
 import { WidgetAppMessage, WidgetAppModel, WidgetAppProps } from '#src/app/ui/widget-app/widget-app-messages.ts';
-import { cardOf } from '#src/app/ui/widget-app/widget-app-state.ts';
+import { cardOf, uploadTarget } from '#src/app/ui/widget-app/widget-app-state.ts';
+import { UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
+import { UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
 import { McpAppsBridge } from '#src/shared/client/mcp-apps/mcp-apps-bridge.ts';
+import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 
 import styles from '#src/app/ui/widget-app/widget-app.module.css';
 
@@ -57,9 +60,34 @@ export class OpenLink extends Command.Service<OpenLink>()('@microeinhundert/stud
 }
 
 /**
+ * Uploads the photo the user chose in the draft card and has the Studio save it in the card's slot, through
+ * `uploadPhoto`; it answers the saved draft's tool result or the reason the photo was not saved.
+ */
+export class UploadPhoto extends Command.Service<UploadPhoto>()('@microeinhundert/studio-site/app/ui/widget-app/widget-app/UploadPhoto', {
+  args: {
+    draftId: DraftIdSchema,
+    file: Schema.instanceOf(File),
+    slot: UploadSlotSchema,
+  },
+  success: WidgetAppMessage,
+}) {
+  /**
+   * The command answered by the MCP Apps bridge.
+   */
+  static readonly layer = this.toLayer(
+    McpAppsBridge.useSync((mcpAppsBridge) => {
+      return (upload) => {
+        return uploadPhoto(mcpAppsBridge, upload);
+      };
+    }),
+  );
+}
+
+/**
  * The widget a ChatGPT conversation shows for a Studio tool result, mounted client-only in the host's sandboxed frame:
  * it hears the tool result over the MCP Apps bridge and draws it as a card (`WidgetAppCard`). It only shows; every
- * change goes through the conversation, and the one thing it asks of the host is to open a link.
+ * change goes through the conversation but one: the draft card's upload control, whose photo the widget uploads to the
+ * host and has the Studio save, telling the model once it is saved. It also asks the host to open links.
  */
 export const WidgetApp = Html.component({
   message: WidgetAppMessage,
@@ -70,11 +98,35 @@ export const WidgetApp = Html.component({
   .make({
     init: Function.constant({
       result: Option.none(),
+      upload: UploadStatusSchema.cases.Idle.make({}),
     }),
     subscriptions: () => {
       return [TOOL_RESULTS];
     },
     update: {
+      ChoseUploadFiles: ($, { files }) => {
+        const upload = Option.zipWith(Array.head(files), uploadTarget($.model), (file, target) => {
+          return {
+            ...target,
+            file,
+          };
+        });
+
+        if (Option.isNone(upload)) {
+          return $.model;
+        }
+
+        return $.evolve({
+          upload: UploadStatusSchema.cases.Saving.make({}),
+        }).run(UploadPhoto.make(upload.value));
+      },
+      FailedUploadPhoto: ($, { message }) => {
+        return $.evolve({
+          upload: UploadStatusSchema.cases.Failed.make({
+            message,
+          }),
+        });
+      },
       ReceivedToolResult: ($, { result }) => {
         return $.evolve({
           result: Option.some(result),
@@ -88,18 +140,33 @@ export const WidgetApp = Html.component({
           }),
         );
       },
+      SucceededUploadPhoto: ($, { result }) => {
+        return $.evolve({
+          result: Option.some(result),
+          upload: UploadStatusSchema.cases.Idle.make({}),
+        });
+      },
     },
     view: (h, model) => {
       return h.main.class(styles.widget).children(
         WidgetAppCard(h, {
+          onChooseFiles: (files) => {
+            return WidgetAppMessage.ChoseUploadFiles({
+              files,
+            });
+          },
           onOpenLink: (url) => {
             return WidgetAppMessage.RequestedOpenLink({
               url,
             });
           },
-          props: cardOf(model, h.props.origin),
+          props: {
+            canUpload: h.props.canUpload,
+            card: cardOf(model, h.props.origin),
+            upload: model.upload,
+          },
         }),
       );
     },
   })
-  .pipe(Component.provide([OpenLink.layer]));
+  .pipe(Component.provide([OpenLink.layer, UploadPhoto.layer]));

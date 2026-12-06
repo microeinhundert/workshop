@@ -2,7 +2,9 @@ import { Effect, Predicate, Schema } from 'effect';
 
 import { ImageRoleSchema } from '#src/features/drafts/model/image-role.ts';
 import { ReferenceKeySchema } from '#src/features/drafts/model/reference-images.ts';
-import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
+import { type UploadSlot, UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
+import { HostFileIdSchema } from '#src/shared/model/host-file-id.ts';
+import { type DraftId, DraftIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * Longest public image URL an attach request may name.
@@ -37,6 +39,14 @@ const REFERENCE_FIELDS = {
 };
 
 /**
+ * The file the draft card uploaded to the ChatGPT host, as the host's file API names it: its ID and a download link.
+ */
+export const UploadedFileSchema = Schema.Struct({
+  downloadUrl: Schema.String,
+  fileId: HostFileIdSchema,
+});
+
+/**
  * An attach request with the given schema of its chat file: the draft, the role the image fills and, for an optional
  * reference, its key and purpose.
  */
@@ -49,8 +59,60 @@ export const attachmentRequest = <File extends Schema.Constraint>(file: File) =>
 };
 
 /**
+ * An attach request of the draft card's upload control, as the tool it calls declares its input.
+ */
+export const UploadAttachmentSchema = attachmentRequest(UploadedFileSchema);
+
+/**
+ * Encodes the attach request of an uploaded photo as the tool reads it.
+ */
+const encodeUploadAttachment = Schema.encodeEffect(UploadAttachmentSchema);
+
+/**
+ * The file the draft card uploaded.
+ */
+type UploadedFile = typeof UploadedFileSchema.Type;
+
+/**
+ * The fields of an attach request that say where a photo goes.
+ */
+type SlotTarget = Pick<typeof UploadAttachmentSchema.Type, 'purpose' | 'referenceKey' | 'role'>;
+
+/**
+ * Where a slot's photo goes: the scene or the person, or a reference under its key and for its purpose.
+ */
+const slotTarget = (slot: UploadSlot) => {
+  return UploadSlotSchema.match(slot, {
+    Photo: ({ role }): SlotTarget => {
+      return {
+        purpose: '',
+        role,
+      };
+    },
+    Reference: ({ purpose, referenceKey }): SlotTarget => {
+      return {
+        purpose,
+        referenceKey,
+        role: 'reference',
+      };
+    },
+  });
+};
+
+/**
+ * The attach request, as the tool reads it, of a photo the draft card uploaded into one of its draft's slots.
+ */
+export const encodeSlotAttachment = (draftId: DraftId, slot: UploadSlot, file: UploadedFile) => {
+  return encodeUploadAttachment({
+    draftId,
+    file,
+    ...slotTarget(slot),
+  });
+};
+
+/**
  * An attach request as decoded: `file` stays loose and optional so the adapter can report a precise diagnostic for a
- * missing or malformed native file.
+ * missing or malformed uploaded file.
  */
 export const AttachmentRequestSchema = Schema.Json.pipe(Schema.optionalKey, attachmentRequest);
 

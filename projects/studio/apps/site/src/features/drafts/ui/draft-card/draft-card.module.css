@@ -206,3 +206,59 @@
     padding: var(--space-4);
   }
 }
+
+/**
+ * The upload of the photo the card asks for: its button above what it says of the upload.
+ */
+.upload {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+/**
+ * The label of the hidden file input, drawn as a primary button; it draws the ring of the input's keyboard focus, which
+ * the hidden input cannot show, and dims while the input is disabled.
+ */
+.uploadButton {
+  min-height: var(--size-touch);
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-medium);
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-control);
+  background: var(--light-background);
+  box-shadow: var(--light-shadow);
+  color: var(--color-on-light);
+  cursor: pointer;
+}
+
+.uploadButton:hover {
+  filter: brightness(var(--brightness-hover));
+}
+
+.uploadButton:has(:focus-visible) {
+  outline: var(--size-focus-ring) solid var(--color-ink);
+  outline-offset: var(--space-hairline);
+}
+
+.uploadButton:has(:disabled) {
+  opacity: var(--opacity-disabled);
+  cursor: progress;
+}
+
+.uploadNote,
+.uploadFailure {
+  margin: 0;
+  font-size: var(--font-size-small);
+}
+
+.uploadNote {
+  color: var(--color-faint);
+}
+
+.uploadFailure {
+  color: var(--color-danger);
+}
