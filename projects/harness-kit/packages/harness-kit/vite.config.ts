@@ -24,7 +24,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // `@microeinhundert/harness-kit`, `@microeinhundert/harness-kit/testing`, `@microeinhundert/harness-kit/effect`
     // (and its subpaths) or an adapter's subpath such as `@microeinhundert/harness-kit/jira` instead of from deep
     // paths; the same exemption as the entry of `@microeinhundert/effect-kit`.
-    files: ['src/app/effect.ts', 'src/app/effect-cli.ts', 'src/app/effect-platform-node.ts', 'src/app/effect-process.ts', 'src/app/effect-testing.ts', 'src/app/github-adapter.ts', 'src/app/harness-kit.ts', 'src/app/jira-adapter.ts', 'src/app/testing.ts'],
+    files: ['src/app/effect.ts', 'src/app/effect-cli.ts', 'src/app/effect-platform-node.ts', 'src/app/effect-process.ts', 'src/app/effect-testing.ts', 'src/app/github.ts', 'src/app/harness-kit.ts', 'src/app/jira.ts', 'src/app/testing.ts'],
     rules: {
       'house/no-re-export': 'off',
     },

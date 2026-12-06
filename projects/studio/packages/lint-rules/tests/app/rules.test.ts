@@ -4,7 +4,7 @@ import { withRulePlugins } from '@microeinhundert/oxlint-config/rule-plugins';
 import { Array, Option, pipe } from 'effect';
 import type { OxlintConfig } from 'vite-plus/lint';
 
-import { STUDIO_RULES } from '#src/app/studio-rules.ts';
+import { STUDIO_RULES } from '#src/app/rules.ts';
 
 /**
  * Whether a configuration's plugin list loads the Studio's plugin.

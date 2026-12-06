@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, FileSystem, Path, pipe, Schema, String } from 'effect';
 
-import { HOUSE_LINT } from '#src/app/house-lint.ts';
+import { HOUSE_LINT } from '#src/app/preset.ts';
 import { oxlintRun } from '#tests/helpers/oxlint-probe.ts';
 
 /**

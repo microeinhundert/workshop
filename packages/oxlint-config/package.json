@@ -12,12 +12,12 @@
     "#tests/*": "./tests/*"
   },
   "exports": {
-    "./plugin": "./src/app/house-plugin.ts",
+    "./plugin": "./src/app/plugin.ts",
     "./check-wrapper": "./src/app/check-wrapper.ts",
     "./coverage-run": "./src/app/coverage-run.ts",
     "./performance-kernel": "./src/app/performance-kernel.ts",
     "./pre-effect-module": "./src/app/pre-effect-module.ts",
-    "./preset": "./src/app/house-lint.ts",
+    "./preset": "./src/app/preset.ts",
     "./effect-replacements": "./src/shared/model/effect-replacements.ts",
     "./mirrored-sources": "./src/shared/lib/mirrored-sources.ts",
     "./rule-tester": "./src/shared/lib/rule-tester.ts",

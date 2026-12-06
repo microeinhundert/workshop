@@ -1,7 +1,7 @@
 import type { OxlintConfig } from 'vite-plus/lint';
 
 /**
- * The house rules (the `house` plugin, `src/app/house-plugin.ts`), every one enabled as an error.
+ * The house rules (the `house` plugin, `src/app/plugin.ts`), every one enabled as an error.
  */
 export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'house/child-named-messages': 'error',

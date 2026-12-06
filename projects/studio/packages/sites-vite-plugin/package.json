@@ -8,7 +8,7 @@
     "#tests/*": "./tests/*"
   },
   "exports": {
-    ".": "./src/app/sites.ts"
+    ".": "./src/app/sites-vite-plugin.ts"
   },
   "scripts": {
     "fmt": "vp fmt",

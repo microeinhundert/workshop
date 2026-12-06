@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, describe, it, layer } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { HOUSE_LINT } from '#src/app/house-lint.ts';
+import { HOUSE_LINT } from '#src/app/preset.ts';
 import { wrapperLint } from '#tests/helpers/wrapper-lint.ts';
 
 /**

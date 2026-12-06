@@ -8,8 +8,8 @@
     "#tests/*": "./tests/*"
   },
   "exports": {
-    "./plugin": "./src/app/studio-plugin.ts",
-    "./rules": "./src/app/studio-rules.ts"
+    "./plugin": "./src/app/plugin.ts",
+    "./rules": "./src/app/rules.ts"
   },
   "scripts": {
     "fmt": "vp fmt",

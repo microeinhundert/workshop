@@ -4,7 +4,7 @@ import { withRulePlugins } from '@microeinhundert/oxlint-config/rule-plugins';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
-import { STUDIO_RULES } from './src/app/studio-rules.ts';
+import { STUDIO_RULES } from './src/app/rules.ts';
 
 /**
  * Where the preset's application rules do not fit this package: every module is lint tooling, which Oxlint loads

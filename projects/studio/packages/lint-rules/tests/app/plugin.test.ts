@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Record } from 'effect';
 
-import studioPlugin from '#src/app/studio-plugin.ts';
+import studioPlugin from '#src/app/plugin.ts';
 
 describe('studioPlugin', () => {
   it('names the plugin `studio` and holds the Studio rules', () => {

@@ -2,7 +2,7 @@ import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
 import { COVERAGE } from './src/app/coverage-run.ts';
-import { HOUSE_LINT } from './src/app/house-lint.ts';
+import { HOUSE_LINT } from './src/app/preset.ts';
 
 /**
  * Where the preset's application rules do not fit this package: every module is lint tooling, which Oxlint loads

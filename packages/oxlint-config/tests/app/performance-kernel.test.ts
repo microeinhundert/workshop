@@ -2,8 +2,8 @@ import { effectNative } from '@effect/tsgo/oxlint-presets';
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Struct } from 'effect';
 
-import { HOUSE_LINT } from '#src/app/house-lint.ts';
 import { PERFORMANCE_KERNEL_RULES } from '#src/app/performance-kernel.ts';
+import { HOUSE_LINT } from '#src/app/preset.ts';
 
 /**
  * The rules a lint run can enable: the preset's own entries and those of Effect's `effect-native` preset, which the

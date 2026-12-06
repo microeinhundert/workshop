@@ -1,7 +1,7 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { Array, Console, Effect, Option, Record, Stdio } from 'effect';
 
-import housePlugin from '../src/app/house-plugin.ts';
+import housePlugin from '../src/app/plugin.ts';
 import { lintRunMessage, readHits } from '../src/shared/lib/lint-report.ts';
 import { enabledCodes, type LintRuleRequest, lintRuleRequest, unknownCodes } from '../src/shared/lib/lint-rule-request.ts';
 import { LintRunFailed } from '../src/shared/lib/lint-run-failures.ts';
