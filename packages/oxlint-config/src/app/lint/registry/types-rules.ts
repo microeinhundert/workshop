@@ -1,4 +1,5 @@
 import { dictionaryTypeAlias } from '../dictionary-type-alias.ts';
+import { memberDocOnMember } from '../member-doc-on-member.ts';
 import { noAsConst } from '../no-as-const.ts';
 import { noChainedTypeAssertions } from '../no-chained-type-assertions.ts';
 import { noInlineParameterTypes } from '../no-inline-parameter-types.ts';
@@ -24,6 +25,7 @@ import { requireSafetyCommentForTypeAssertion } from '../require-safety-comment-
  */
 export const typesRules = {
   'dictionary-type-alias': dictionaryTypeAlias,
+  'member-doc-on-member': memberDocOnMember,
   'no-as-const': noAsConst,
   'no-chained-type-assertions': noChainedTypeAssertions,
   'no-inline-parameter-types': noInlineParameterTypes,
