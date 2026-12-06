@@ -14,15 +14,16 @@ import type { DraftId } from '#src/shared/model/identifiers.ts';
 export const ATTACH_TOOL = 'compose_attach_image';
 
 /**
- * Longest an upload may take, from the host's upload through the Studio's download and save, before it counts as
- * failed.
+ * Longest the host's upload of a photo may take before it counts as failed. Only the upload is bounded: once the
+ * attach request is sent, the Studio saves the photo whether the widget waits or not, so the widget waits for its
+ * answer as long as the card lives.
  */
 const UPLOAD_TIMEOUT = Duration.seconds(90);
 
 /**
  * What the user is told when an upload took longer than it may.
  */
-const UPLOAD_TIMED_OUT = 'Saving this photo took too long. Try again.';
+const UPLOAD_TIMED_OUT = 'Uploading this photo took too long. Try again.';
 
 /**
  * What the user is told when the Studio could not write the request that attaches the photo.
@@ -77,7 +78,12 @@ const requestUnwritable = (cause: Schema.SchemaError) => {
  * conversation; it answers the tool result of the saved draft.
  */
 const savePhoto = Effect.fnUntraced(function* (bridge: McpAppsBridgePort, { draftId, file, slot }: PhotoUpload) {
-  const hosted = yield* bridge.uploadFile(file);
+  const hosted = yield* bridge.uploadFile(file).pipe(
+    Effect.timeoutOrElse({
+      duration: UPLOAD_TIMEOUT,
+      orElse: uploadTimedOut,
+    }),
+  );
 
   const request = encodeSlotAttachment(draftId, slot, hosted);
 
@@ -103,10 +109,6 @@ export const uploadPhoto = Effect.fnUntraced(
       result,
     });
   },
-  Effect.timeoutOrElse({
-    duration: UPLOAD_TIMEOUT,
-    orElse: uploadTimedOut,
-  }),
   Effect.catchTag('HostRequestFailed', ({ message }) => {
     return Effect.succeed(
       WidgetAppMessage.FailedUploadPhoto({
