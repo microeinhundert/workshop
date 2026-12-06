@@ -87,6 +87,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'house/no-reflect-apply': 'error',
   'house/no-reflect-get': 'error',
   'house/no-rename-alias': 'error',
+  'house/no-result-match-after-effect-result': 'error',
   'house/no-return-ternary': 'error',
   'house/no-return-type': 'error',
   'house/no-runtime-typeof': 'error',
