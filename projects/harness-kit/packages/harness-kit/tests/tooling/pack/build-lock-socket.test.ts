@@ -4,14 +4,14 @@ import { runProcess } from '@microeinhundert/effect-kit';
 import { printedBy } from '@microeinhundert/test-kit/features/logs/lib/console-output.ts';
 import { structuredLogs } from '@microeinhundert/test-kit/features/logs/lib/structured-logs.ts';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Clock, Duration, Effect, Exit, Fiber, FileSystem, Inspectable, Layer, Option, Path, Ref, Schedule } from 'effect';
+import { Clock, Duration, Effect, Exit, Fiber, FileSystem, Inspectable, Layer, Option, Path, Ref, References, Schedule } from 'effect';
 import { Digest } from 'effect/crypto';
 import { ChildProcess } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
 import { canBindAbstractSocketNames } from '#tests/helpers/abstract-socket-names.ts';
 import { guarded } from '#tooling/pack/build-lock-guard.ts';
-import { bindName, socketName, underSocketMutex } from '#tooling/pack/build-lock-socket.ts';
+import { bindName, bindRefusal, socketName, underSocketMutex } from '#tooling/pack/build-lock-socket.ts';
 
 /**
  * How long a holder that was ended may take to let go of the mutex: the system does it when the process ends, so a few
@@ -126,6 +126,39 @@ layer(Layer.mergeAll(NodeServices.layer, Digest.layerWebCrypto, structuredLogs, 
       assert.isTrue(printed.value);
       assert.include(text, 'build_lock_socket_unavailable');
       assert.match(text, /"cause": "E[A-Z]+"/u);
+    });
+  });
+
+  it.effect('goes on without the mutex and without a warning where the system binds no abstract name (EINVAL, as on macOS)', () => {
+    return Effect.gen(function* () {
+      // The debug line shows only where the log level lets it through, which no build lowers it to.
+      const printed = yield* printedBy(
+        bindRefusal({
+          code: 'EINVAL',
+        }).pipe(Effect.provideService(References.MinimumLogLevel, 'Debug')),
+      );
+
+      const text = Inspectable.toStringUnknown(printed.logLines);
+
+      assert.isTrue(printed.value);
+      assert.notInclude(text, 'build_lock_socket_unavailable');
+      assert.include(text, 'build_lock_socket_unsupported');
+    });
+  });
+
+  it.effect('warns of a bind refused for another reason than a name in use or no abstract names, with its code', () => {
+    return Effect.gen(function* () {
+      const printed = yield* printedBy(
+        bindRefusal({
+          code: 'EACCES',
+        }),
+      );
+
+      const text = Inspectable.toStringUnknown(printed.logLines);
+
+      assert.isTrue(printed.value);
+      assert.include(text, 'build_lock_socket_unavailable');
+      assert.include(text, '"cause": "EACCES"');
     });
   });
 

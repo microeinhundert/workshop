@@ -22,7 +22,7 @@ A try for the guard, a break included, runs under a socket mutex (`tooling/pack/
 
 A mutex another process holds counts as a guard that is not free for now.
 
-Where the system cannot bind such a name (not Linux) the folder protocol runs alone, and what remains is the pair of calls between that second look and the move: a run stopped between them for as long as it takes others to take the guard displaces a live holder (`BuildLockBreakGap.cfg` shows it; `BuildLockNoSocket.cfg` checks the protocol with that pair taken as one step, the accepted assumption of the fallback and of processes in other network namespaces that share a checkout).
+Where the system cannot bind such a name (not Linux; macOS answers `EINVAL`, which only a debug line `build_lock_socket_unsupported` notes, while any other refused bind warns `build_lock_socket_unavailable` with its code) the folder protocol runs alone, and what remains is the pair of calls between that second look and the move: a run stopped between them for as long as it takes others to take the guard displaces a live holder (`BuildLockBreakGap.cfg` shows it; `BuildLockNoSocket.cfg` checks the protocol with that pair taken as one step, the accepted assumption of the fallback and of processes in other network namespaces that share a checkout).
 
 A release that never gets the guard in twenty seconds logs the warning `build_lock_not_released` naming the lock and leaves it (named by the ending process, so it goes stale); a build that never gets the guard to take its parent's lock over fails at once with `PackFailed`, a build whose parent's token the lock does not name takes a lock of its own; and a build waiting for the guard is interrupted at once.
 
