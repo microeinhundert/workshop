@@ -4,9 +4,12 @@ import { Function, Option } from 'effect';
 import styles from '#src/app/ui/studio-app/studio-app.module.css';
 
 /**
- * Options of {@link StudioAppUndoFailure}: why the last undo of a rejection failed, if it did, as its `props`.
+ * Options of {@link StudioAppUndoFailure}.
  */
 interface StudioAppUndoFailureOptions {
+  /**
+   * Why the last undo of a rejection failed, if it did.
+   */
   readonly props: Option.Option<string>;
 }
 

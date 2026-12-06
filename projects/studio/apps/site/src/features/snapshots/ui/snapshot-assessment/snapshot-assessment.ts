@@ -34,16 +34,22 @@ const assessmentOf = (model: typeof SnapshotAssessmentModel.Type) => {
 };
 
 /**
- * Options of the parts of the assessment's view: the assessment's Model and the status of its last save, as their `props`.
+ * Options of the parts of the assessment's view.
  */
 interface SnapshotAssessmentPartOptions {
+  /**
+   * The assessment's Model and the status of its last save.
+   */
   readonly props: typeof SnapshotAssessmentModel.Type & typeof SnapshotAssessmentProps.Type.status;
 }
 
 /**
- * Options of {@link SnapshotAssessmentRating}: the rating it picks and whether it is the one held, as its `props`.
+ * Options of {@link SnapshotAssessmentRating}.
  */
 interface SnapshotAssessmentRatingOptions {
+  /**
+   * The rating it picks and whether it is the one held.
+   */
   readonly props: {
     readonly isPressed: boolean;
     readonly rating: number;

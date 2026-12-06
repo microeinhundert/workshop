@@ -165,12 +165,16 @@ const askedOnlyForReaders = (walked: number, input: InterpreterInput): Interpret
 };
 
 /**
- * What reaches the interpreters a command line runs that read their code from their input: what reaches each of them
- * (`readers`, one per interpreter in the order of the walk, as `lineInterpreters` finds them), and all of it together
- * (`all`), whose `unresolved` the line is asked about.
+ * What reaches the interpreters a command line runs that read their code from their input.
  */
 export interface LineInput {
+  /**
+   * What reaches all of them together, whose `unresolved` the line is asked about.
+   */
   readonly all: InterpreterInput;
+  /**
+   * What reaches each of them, one per interpreter in the order of the walk, as `lineInterpreters` finds them.
+   */
   readonly readers: readonly InterpreterInput[];
 }
 

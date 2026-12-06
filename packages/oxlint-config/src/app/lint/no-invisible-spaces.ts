@@ -41,13 +41,20 @@ const invisibleSpaces = (source: string, range: readonly [number, number]): read
 };
 
 /**
- * A stretch of source the rule reads: its `range`; where a report points, the node whose text it is or, for a
- * comment, its location; and whether an escape means the same character there (`escapable`), as in a string, template
- * or regular expression.
+ * A stretch of source the rule reads.
  */
 interface Stretch {
+  /**
+   * Whether an escape means the same character there, as in a string, template or regular expression.
+   */
   readonly escapable: boolean;
+  /**
+   * The stretch's range in the source.
+   */
   readonly range: readonly [number, number];
+  /**
+   * Where a report points: the node whose text it is or, for a comment, its location.
+   */
   readonly target:
     | {
         readonly loc: ESTree.Comment['loc'];

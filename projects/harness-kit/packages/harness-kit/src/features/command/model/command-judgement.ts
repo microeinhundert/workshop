@@ -10,15 +10,32 @@ import type { ShellWrites } from '#src/features/protection/model/shell-writes.ts
 import { checkedRegExp, type RegExpText, wrapped } from '#src/shared/model/regexp-text.ts';
 
 /**
- * A command table with its lists read: the items of `local`, `deny`, `allow` and `production` (written or from their
- * files), the allow items the user's override file adds, and that file's path, if the Policy has one.
+ * A command table with its lists read.
  */
 export interface ScreeningTable {
+  /**
+   * The items of the allow list (written or from its file).
+   */
   readonly allow: readonly string[];
+  /**
+   * The path of the user's override file, if the Policy has one.
+   */
   readonly allowFile: Option.Option<string>;
+  /**
+   * The items of the deny list (written or from its file).
+   */
   readonly deny: readonly string[];
+  /**
+   * The items of the local list (written or from its file).
+   */
   readonly local: readonly string[];
+  /**
+   * The allow items the user's override file adds.
+   */
   readonly overrides: readonly string[];
+  /**
+   * The items of the production list (written or from its file).
+   */
   readonly production: readonly RegExpText[];
   readonly table: CommandTable;
 }

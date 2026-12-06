@@ -195,13 +195,15 @@ const PLUGIN_RESTORE_ONLY_PROGRAM = Array.join(
 );
 
 /**
- * What the step for a missing bin needs beside the event: the project's install command, the folder it installs, when
- * not the one the session works in (`installFolder`, a plugin's), the kit's folder and the tools only fail-open
- * Policies run for.
+ * What the step for a missing bin needs beside the event: the project's install command, the folder it installs, the
+ * kit's folder and the tools only fail-open Policies run for.
  */
 export interface MissingBinGuard {
   readonly folder: string;
   readonly install: string;
+  /**
+   * The folder the install command installs, when not the one the session works in (a plugin's).
+   */
   readonly installFolder: Option.Option<string>;
   readonly runtime: string;
   readonly unguarded: readonly string[];

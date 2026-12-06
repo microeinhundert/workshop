@@ -82,9 +82,12 @@ const GroupHeroBar = <Msg, Addition extends View.Children<Msg>>(h: Html.H<Msg>, 
 };
 
 /**
- * Options of {@link GroupHeroHeading}: its `props`.
+ * Options of {@link GroupHeroHeading}.
  */
 interface GroupHeroHeadingOptions {
+  /**
+   * The props of the hero.
+   */
   readonly props: GroupHeroProps;
 }
 

@@ -11,23 +11,37 @@ import type { StopWhen } from '#src/features/session/model/stop-when.ts';
 import type { Touch } from '#src/features/session/model/touch.ts';
 
 /**
- * What a stop check objects to: the `reason` and the `fix` the agent reads, and the `state` it objects to, as text that
- * changes whenever the state does (a branch's head, its changed files, a lint report). The check blocks once per state.
+ * What a stop check objects to. The check blocks once per state.
  */
 export interface Objection {
   readonly facts?: Facts;
+  /**
+   * The fix the agent reads.
+   */
   readonly fix: string;
   readonly ownFix?: boolean;
+  /**
+   * The reason the agent reads.
+   */
   readonly reason: string;
+  /**
+   * The state it objects to, as text that changes whenever the state does (a branch's head, its changed files, a lint
+   * report).
+   */
   readonly state: string;
 }
 
 /**
- * A stop check: the Policy it is the `run` of, by `id`, and `judge`, which looks at the session's Touches (never empty)
- * and the stop, and answers what it objects to, if anything.
+ * A stop check: the Policy it is the run of and what it objects to, if anything.
  */
 export interface StopCheck<Failure, Requirements> {
+  /**
+   * The Policy it is the `run` of.
+   */
   readonly id: PolicyId;
+  /**
+   * Looks at the session's Touches (never empty) and the stop, and answers what it objects to, if anything.
+   */
   readonly judge: (touches: readonly [Touch, ...Touch[]], input: StopInput) => Effect.Effect<Option.Option<Objection>, Failure, Requirements>;
 }
 
@@ -112,24 +126,41 @@ const answerJudgement = Effect.fnUntraced(function* (id: PolicyId, input: StopIn
 });
 
 /**
- * A stop check that may also run in a session with no Touch: like a {@link StopCheck}, but its `judge` takes the
- * session's Touches, which may be none, and `when` says when it runs: `touched`, only with a Touch; `changed`, also when
- * `changed` answers that the working copy has a change the check cares about; `always`, at every stop.
+ * A stop check that may also run in a session with no Touch: like a {@link StopCheck}, but it judges the session's
+ * Touches, which may be none.
  */
 export interface ScopedStopCheck<Failure, Requirements, ChangedFailure = Failure, ChangedRequirements = Requirements> {
+  /**
+   * Answers whether the working copy has a change the check cares about.
+   */
   readonly changed: (input: StopInput) => Effect.Effect<boolean, ChangedFailure, ChangedRequirements>;
   readonly id: PolicyId;
+  /**
+   * Judges the session's Touches, which may be none, and the stop.
+   */
   readonly judge: (touches: readonly Touch[], input: StopInput) => Effect.Effect<Option.Option<Objection>, Failure, Requirements>;
+  /**
+   * When the check runs: `touched`, only with a Touch; `changed`, also when its `changed` answers that the working copy
+   * has a change the check cares about; `always`, at every stop.
+   */
   readonly when: StopWhen;
 }
 
 /**
- * What judging one stop takes: the check's `id`, whether it runs for the session's Touches (`admits`) and what it
- * objects to (`judge`).
+ * What judging one stop takes.
  */
 interface Judged<Failure, Requirements, AdmitFailure, AdmitRequirements> {
+  /**
+   * Whether the check runs for the session's Touches.
+   */
   readonly admits: (touches: readonly Touch[], input: StopInput) => Effect.Effect<boolean, AdmitFailure, AdmitRequirements>;
+  /**
+   * The check's id.
+   */
   readonly id: PolicyId;
+  /**
+   * What the check objects to.
+   */
   readonly judge: (touches: readonly Touch[], input: StopInput) => Effect.Effect<Option.Option<Objection>, Failure, Requirements>;
 }
 

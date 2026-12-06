@@ -9,9 +9,12 @@ import type { SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
 import styles from '#src/features/snapshots/ui/snapshot-coverage/snapshot-coverage.module.css';
 
 /**
- * Options of {@link SnapshotCoverage}: what the search scanned and the query it ran, as its `props`.
+ * Options of {@link SnapshotCoverage}.
  */
 export interface SnapshotCoverageOptions {
+  /**
+   * What the search scanned and the query it ran.
+   */
   readonly props: {
     readonly coverage: Coverage;
     readonly query: SnapshotQuery;

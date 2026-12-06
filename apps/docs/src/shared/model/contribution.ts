@@ -102,17 +102,31 @@ export interface DocsSocialCard {
 }
 
 /**
- * What a project contributes to the docs: the pages it compiles (`docs`, as `defineDocs` of fumadocs-mdx compiles them with their
- * content loaded lazily, which its own module declares with a literal
- * `dir: 'content/docs'`, since fumadocs-mdx reads the folder from the source text), the components its pages use
- * without importing them, its logo, its landing page and its social card, on top of its profile. Its folder holds the rest of
- * its docs (the examples, the generators that write generated pages before the build, the checks that compare pages
- * with the project's code), which the shell never reads.
+ * What a project contributes to the docs, on top of its profile. Its folder holds the rest of its docs (the examples,
+ * the generators that write generated pages before the build, the checks that compare pages with the project's code),
+ * which the shell never reads.
  */
 export interface DocsContribution extends DocsProfile {
+  /**
+   * The project's logo.
+   */
   readonly brand: DocsBrand;
+  /**
+   * The pages the project compiles, as `defineDocs` of fumadocs-mdx compiles them with their content loaded lazily,
+   * which its own module declares with a literal `dir: 'content/docs'`, since fumadocs-mdx reads the folder from the
+   * source text.
+   */
   readonly docs: MacroAsyncDocsCollection;
+  /**
+   * The project's landing page.
+   */
   readonly landing: DocsLanding;
+  /**
+   * The components the project's pages use without importing them.
+   */
   readonly mdxComponents: MDXComponents;
+  /**
+   * The project's social card.
+   */
   readonly socialCard: DocsSocialCard;
 }

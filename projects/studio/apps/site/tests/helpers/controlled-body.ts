@@ -1,13 +1,21 @@
 import { Effect, Option, Queue, Stream } from 'effect';
 
 /**
- * A response body whose chunks the test hands out one by one: each read of it tells the test (`pulled`), and the body
- * stays still until the test sends the next chunk (`send`) or ends it (`end`).
+ * A response body whose chunks the test hands out one by one.
  */
 export interface ControlledBody {
   readonly body: ReadableStream<Uint8Array>;
+  /**
+   * Ends the body.
+   */
   readonly end: Effect.Effect<void>;
+  /**
+   * Tells the test about each read of the body.
+   */
   readonly pulled: Queue.Queue<void>;
+  /**
+   * Hands out the next chunk; until then, and until the test ends the body, the body stays still.
+   */
   readonly send: (chunk: Uint8Array) => Effect.Effect<void>;
 }
 

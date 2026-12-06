@@ -22,9 +22,12 @@ interface LibraryFilterSwitchChoiceProps {
 }
 
 /**
- * Options of {@link LibraryFilterSwitchChoice}: its `props`.
+ * Options of {@link LibraryFilterSwitchChoice}.
  */
 interface LibraryFilterSwitchChoiceOptions {
+  /**
+   * The props of the choice.
+   */
   readonly props: LibraryFilterSwitchChoiceProps;
 }
 
@@ -43,9 +46,12 @@ const LibraryFilterSwitchChoice = <Msg>(h: Html.H<Msg>, options: LibraryFilterSw
 };
 
 /**
- * Options of {@link LibraryFilterSwitch}: its `props`.
+ * Options of {@link LibraryFilterSwitch}.
  */
 export interface LibraryFilterSwitchOptions {
+  /**
+   * The props of the switch.
+   */
   readonly props: LibraryFilterSwitchProps;
 }
 

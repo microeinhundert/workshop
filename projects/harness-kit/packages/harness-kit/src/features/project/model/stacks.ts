@@ -223,10 +223,16 @@ export const stackNames = (stacks: Stacks) => {
 };
 
 /**
- * Where an entry says it runs: its `stack` or `whenFile`, at most one of them.
+ * Where an entry says it runs: in a stack or where a marker file is found, at most one of them.
  */
 export interface ScopeFields {
+  /**
+   * The name of a stack of the configuration the entry runs in.
+   */
   readonly stack?: string;
+  /**
+   * A marker file: the entry runs where it is found.
+   */
   readonly whenFile?: string;
 }
 

@@ -23,9 +23,12 @@ export interface ResultPromptProps {
 }
 
 /**
- * Options of {@link ResultPrompt}: its `props`.
+ * Options of {@link ResultPrompt}.
  */
 export interface ResultPromptOptions {
+  /**
+   * The props of the prompt.
+   */
   readonly props: ResultPromptProps;
 }
 

@@ -18,11 +18,16 @@ export const MAX_SINGLE_CARD_PREVIEW_BYTES = ByteSize.toNumberUnsafe(ByteSize.ki
 export const MAX_CARD_PREVIEW_TOTAL_BYTES = ByteSize.toNumberUnsafe(ByteSize.kibibytes(384));
 
 /**
- * How a card reads the preview of each of its images: the tile widths to try, largest first, each one taken only when
- * its preview is no larger than `maxBytes`.
+ * How a card reads the preview of each of its images.
  */
 export interface CardPreviewPlan {
+  /**
+   * The largest size in bytes a preview may have for its width to be taken.
+   */
   readonly maxBytes: number;
+  /**
+   * The tile widths to try, largest first, each one taken only when its preview is no larger than the byte limit.
+   */
   readonly widths: readonly number[];
 }
 

@@ -5,16 +5,22 @@ import { SheetActions } from '@microeinhundert/studio-ui/shared/ui/sheet-actions
 import styles from '#src/features/results/ui/result-details/result-details.module.css';
 
 /**
- * Options of {@link ResultDetailsPendingActions}: the image's format name, as `props`.
+ * Options of {@link ResultDetailsPendingActions}.
  */
 export interface ResultDetailsPendingActionsOptions {
+  /**
+   * The image's format name.
+   */
   readonly props: string;
 }
 
 /**
- * Options of {@link ResultDetailsPendingAction}: the label of the action it stands in for, as `props`.
+ * Options of {@link ResultDetailsPendingAction}.
  */
 interface ResultDetailsPendingActionOptions {
+  /**
+   * The label of the action it stands in for.
+   */
   readonly props: string;
 }
 

@@ -9,20 +9,28 @@ import { FAVORITE_LABEL } from '#src/features/generations/model/favorite-display
 import { SnapshotLightboxMessage } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';
 
 /**
- * Options of {@link SnapshotLightboxBar}: the parts of the details sheet, whose trigger the bar holds, and whether the
- * snapshot is a favorite, as its `props`.
+ * Options of {@link SnapshotLightboxBar}.
  */
 export interface SnapshotLightboxBarOptions {
+  /**
+   * The parts of the details sheet, whose trigger the bar holds.
+   */
   readonly parts: SheetParts;
+  /**
+   * Whether the snapshot is a favorite.
+   */
   readonly props: {
     readonly isFavorite: boolean;
   };
 }
 
 /**
- * Options of {@link SnapshotLightboxBarFavorite}: whether the snapshot is a favorite, as its `props`.
+ * Options of {@link SnapshotLightboxBarFavorite}.
  */
 interface SnapshotLightboxBarFavoriteOptions {
+  /**
+   * Whether the snapshot is a favorite.
+   */
   readonly props: SnapshotLightboxBarOptions['props'];
 }
 

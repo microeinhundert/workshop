@@ -44,9 +44,12 @@ export interface AlertModalOptions<Msg> {
 }
 
 /**
- * Options of {@link AlertModalChoices} and {@link AlertModalContent}: the alert's options and the kit's `parts`.
+ * Options of {@link AlertModalChoices} and {@link AlertModalContent}: the alert's options and the kit's parts.
  */
 interface AlertModalPartOptions<Msg> extends AlertModalOptions<Msg> {
+  /**
+   * The parts of the kit's dialog.
+   */
   readonly parts: AlertDialogParts;
 }
 

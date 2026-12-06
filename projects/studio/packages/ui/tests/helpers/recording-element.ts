@@ -11,11 +11,16 @@ export interface Played {
 }
 
 /**
- * How a recording element behaves: whether its viewer asks to reduce motion (`isReduced`) and whether each motion it
- * plays runs until it is cancelled (`isEndless`) instead of playing out at once.
+ * How a recording element behaves.
  */
 export interface RecordingOptions {
+  /**
+   * Whether each motion the element plays runs until it is cancelled instead of playing out at once.
+   */
   readonly isEndless?: boolean;
+  /**
+   * Whether the viewer of the element asks to reduce motion.
+   */
   readonly isReduced: boolean;
 }
 

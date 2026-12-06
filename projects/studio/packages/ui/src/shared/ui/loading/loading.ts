@@ -14,10 +14,14 @@ export const IMAGE_SHEEN = styles.sheen;
 /**
  * Props of {@link LoadingRegion}: whether its content is still loading, drawn from stand-in values, what loads, which the
  * region announces once while it loads, such as `Loading images`, and, optionally, whether content already loaded is
- * being fetched again (`isWaiting`), as on every refetch after an invalidation or a change of page.
+ * being fetched again.
  */
 export interface RegionProps {
   readonly isLoading: boolean;
+  /**
+   * Whether content already loaded is being fetched again, as on every refetch after an invalidation or a change of
+   * page.
+   */
   readonly isWaiting?: boolean;
   readonly label: string;
 }
@@ -38,10 +42,16 @@ export interface ImageProps extends LeafProps {
 }
 
 /**
- * Options of {@link LoadingRegion}: its `props` and its `view`.
+ * Options of {@link LoadingRegion}.
  */
 interface RegionOptions<Msg, Content extends View.Children<Msg>> {
+  /**
+   * The props of the region.
+   */
   readonly props: RegionProps;
+  /**
+   * The content of the region.
+   */
   readonly view: Content;
 }
 
@@ -77,9 +87,12 @@ const placeholderAttributes = (props: LeafProps) => {
 };
 
 /**
- * Options of {@link LoadingText}: its `props`.
+ * Options of {@link LoadingText}.
  */
 interface TextOptions {
+  /**
+   * The props of the text.
+   */
   readonly props: LeafProps;
 }
 
@@ -92,9 +105,12 @@ export const LoadingText = <Msg>(h: Html.H<Msg>, options: TextOptions) => {
 };
 
 /**
- * Options of {@link LoadingImage}: its `props`.
+ * Options of {@link LoadingImage}.
  */
 interface ImageOptions {
+  /**
+   * The props of the image.
+   */
   readonly props: ImageProps;
 }
 
@@ -119,9 +135,12 @@ export const LoadingImage = <Msg>(h: Html.H<Msg>, options: ImageOptions) => {
 };
 
 /**
- * Options of {@link LoadingAvatar}: its `props`.
+ * Options of {@link LoadingAvatar}.
  */
 interface AvatarOptions {
+  /**
+   * The props of the avatar.
+   */
   readonly props: LeafProps;
 }
 
@@ -134,9 +153,12 @@ export const LoadingAvatar = <Msg>(h: Html.H<Msg>, options: AvatarOptions) => {
 };
 
 /**
- * Options of {@link LoadingIcon}: its `props`.
+ * Options of {@link LoadingIcon}.
  */
 interface IconOptions {
+  /**
+   * The props of the icon.
+   */
   readonly props: LeafProps;
 }
 

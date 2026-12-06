@@ -8,18 +8,24 @@ import type { DraftCard } from '#src/features/drafts/model/draft-card.ts';
 import styles from '#src/features/drafts/ui/draft-card/draft-card.module.css';
 
 /**
- * Options of {@link DraftCardCredit}: the card whose scene credit it shows, as its `props`.
+ * Options of {@link DraftCardCredit}.
  */
 export interface DraftCardCreditOptions {
+  /**
+   * The card whose scene credit it shows.
+   */
   readonly props: {
     readonly card: DraftCard;
   };
 }
 
 /**
- * Options of {@link DraftCardShareAlike}: the warning of the scene's licence, if it has one, as its `props`.
+ * Options of {@link DraftCardShareAlike}.
  */
 interface DraftCardShareAlikeOptions {
+  /**
+   * The warning of the scene's licence, if it has one.
+   */
   readonly props: {
     readonly warning: string | undefined;
   };

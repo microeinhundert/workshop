@@ -4,11 +4,16 @@ import { Button } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
 import { SheetActions } from '@microeinhundert/studio-ui/shared/ui/sheet-actions/sheet-actions.ts';
 
 /**
- * Options of {@link SnapshotLightboxActions}: the message that asks to copy the snapshot's ID (`onCopy`) and the
- * download button, if the rights allow one, as its `view`.
+ * Options of {@link SnapshotLightboxActions}.
  */
 export interface SnapshotLightboxActionsOptions<Msg, Download extends View.Children<Msg>> {
+  /**
+   * The message that asks to copy the snapshot's ID.
+   */
   readonly onCopy: Msg;
+  /**
+   * The download button, if the rights allow one.
+   */
   readonly view: Download;
 }
 

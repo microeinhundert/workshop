@@ -3,13 +3,16 @@ import { Option, Predicate } from 'effect';
 import { type AgentIdSchema, type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 
 /**
- * A Bash tool call as the command guards read it: the command line, the folder it starts in (the payload's `cwd`) and
- * the agent that makes it.
+ * A Bash tool call as the command guards read it: the command line, the folder it starts in and the agent that makes
+ * it.
  */
 export interface BashCall {
   readonly agentId: Option.Option<typeof AgentIdSchema.Type>;
   readonly agentType: Option.Option<string>;
   readonly command: string;
+  /**
+   * The folder the command line starts in (the payload's `cwd`).
+   */
   readonly cwd: string;
 }
 

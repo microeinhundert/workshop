@@ -10,9 +10,12 @@ import { isSavedAsDefaults, shownQuery, type SnapshotsPageResults } from '#src/p
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 
 /**
- * Options of {@link SnapshotsPageShell}: the page's `props`, its `model` and the results of its `queries`, as its `props`.
+ * Options of {@link SnapshotsPageShell}.
  */
 export interface SnapshotsPageShellOptions {
+  /**
+   * The page's props, its model and the results of its queries.
+   */
   readonly props: {
     readonly model: typeof SnapshotsPageModel.Type;
     readonly props: typeof SnapshotsPageProps.Type;

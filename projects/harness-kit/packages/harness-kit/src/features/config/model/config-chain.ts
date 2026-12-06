@@ -1,13 +1,16 @@
 import { Context } from 'effect';
 
 /**
- * The files a loaded configuration consists of, as absolute paths:
- *
- * - `files`: every configuration file of its `extend` chain, the same files a broken configuration lets the agent edit.
- * - `allowFiles`: the user-level allow files its Policies' overrides name.
+ * The files a loaded configuration consists of, as absolute paths.
  */
 export interface ConfigChainFiles {
+  /**
+   * The user-level allow files its Policies' overrides name.
+   */
   readonly allowFiles: readonly string[];
+  /**
+   * Every configuration file of its `extend` chain, the same files a broken configuration lets the agent edit.
+   */
   readonly files: readonly string[];
 }
 

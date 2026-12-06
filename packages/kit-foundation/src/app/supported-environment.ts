@@ -1,9 +1,14 @@
 /**
- * A platform a tool runs on: its name as a message names it (`name`) and as Node gives it (`platform`, as
- * `process.platform` reads).
+ * A platform a tool runs on, by the names a message and Node give it.
  */
 export interface SupportedPlatform {
+  /**
+   * The platform's name as a message names it.
+   */
   readonly name: string;
+  /**
+   * The platform's name as Node gives it, as `process.platform` reads.
+   */
   readonly platform: string;
 }
 

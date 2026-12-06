@@ -32,9 +32,12 @@ interface ResultFactsValueProps extends ResultFact {
 }
 
 /**
- * Options of {@link ResultFactsValue}: its `props`.
+ * Options of {@link ResultFactsValue}.
  */
 interface ResultFactsValueOptions {
+  /**
+   * The props of the value.
+   */
   readonly props: ResultFactsValueProps;
 }
 
@@ -77,9 +80,12 @@ const ResultFactsValue = <Msg>(h: Html.H<Msg>, options: ResultFactsValueOptions)
 };
 
 /**
- * Options of {@link ResultFacts}: its `props`.
+ * Options of {@link ResultFacts}.
  */
 export interface ResultFactsOptions {
+  /**
+   * The props of the facts.
+   */
   readonly props: ResultFactsProps;
 }
 

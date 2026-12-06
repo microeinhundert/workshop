@@ -76,14 +76,17 @@ export interface WorkspacePackage {
 }
 
 /**
- * Which workspace packages the check reads:
- *
- * - `manifests`: the glob, relative to the checkout, of their manifests; when absent, the manifests of the folders the
- *   root manifest's `workspaces` globs name. A folder that does not exist matches nothing.
- * - `scope`: the prefix their names start with, such as `@acme/`; every workspace package when absent.
+ * Which workspace packages the check reads.
  */
 export interface WorkspaceSelection {
+  /**
+   * The glob, relative to the checkout, of their manifests; when absent, the manifests of the folders the root
+   * manifest's `workspaces` globs name. A folder that does not exist matches nothing.
+   */
   readonly manifests: Option.Option<string>;
+  /**
+   * The prefix their names start with, such as `@acme/`; every workspace package when absent.
+   */
   readonly scope: Option.Option<string>;
 }
 

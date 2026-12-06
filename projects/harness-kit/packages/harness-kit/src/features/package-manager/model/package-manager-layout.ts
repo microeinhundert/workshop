@@ -14,25 +14,36 @@ export const SupportedPackageManagerSchema = Schema.Literals(['bun', 'npm', 'pnp
 export type SupportedPackageManager = typeof SupportedPackageManagerSchema.Type;
 
 /**
- * The project's package manager and what follows from it:
- *
- * - `name`: the manager.
- * - `install`: the command that installs the lockfile as it is (`npm ci`, `pnpm install --frozen-lockfile`, `bun install
- *   --frozen-lockfile`).
- * - `exec`: the command that runs an installed package's program (`npx`, `pnpm exec`, `bunx`).
- * - `moduleFolders`: the folders, relative to a checkout, a package is installed into, nearest first: `node_modules`,
- *   and for pnpm also `node_modules/.pnpm/node_modules`, where it links every package it hoists out of sight.
- * - `linksEveryWorkspace`: whether an install links every workspace package into the checkout's `node_modules` (npm);
- *   pnpm and bun's isolated installs link one only into the packages that depend on it.
- * - `storePrune`: for a manager that hard-links packages from a store of its own (pnpm, bun), the command that frees
- *   what no install uses any more, since removing a `node_modules` alone frees little.
+ * The project's package manager and what follows from it.
  */
 export interface ProjectPackageManager {
+  /**
+   * The command that runs an installed package's program (`npx`, `pnpm exec`, `bunx`).
+   */
   readonly exec: string;
+  /**
+   * The command that installs the lockfile as it is (`npm ci`, `pnpm install --frozen-lockfile`, `bun install
+   * --frozen-lockfile`).
+   */
   readonly install: string;
+  /**
+   * Whether an install links every workspace package into the checkout's `node_modules` (npm); pnpm and bun's isolated
+   * installs link one only into the packages that depend on it.
+   */
   readonly linksEveryWorkspace: boolean;
+  /**
+   * The folders, relative to a checkout, a package is installed into, nearest first: `node_modules`, and for pnpm also
+   * `node_modules/.pnpm/node_modules`, where it links every package it hoists out of sight.
+   */
   readonly moduleFolders: readonly [string, ...string[]];
+  /**
+   * The manager.
+   */
   readonly name: SupportedPackageManager;
+  /**
+   * For a manager that hard-links packages from a store of its own (pnpm, bun), the command that frees what no install
+   * uses any more, since removing a `node_modules` alone frees little.
+   */
   readonly storePrune: Option.Option<string>;
 }
 

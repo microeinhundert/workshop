@@ -9,10 +9,13 @@ declare const process: {
 };
 
 /**
- * What to signal: the process with the given id, or the process group it leads (`group`), with a signal or with the
- * `'probe'`, which sends none and only finds out whether the target exists.
+ * What to signal: the process with the given id, or the process group it leads, with a signal or with the `'probe'`,
+ * which sends none and only finds out whether the target exists.
  */
 export interface ProcessSignalTarget {
+  /**
+   * Whether to signal the process group the process leads instead of the process alone.
+   */
   readonly group: boolean;
   readonly id: number;
   readonly signal: 'probe' | 'SIGKILL' | 'SIGTERM';

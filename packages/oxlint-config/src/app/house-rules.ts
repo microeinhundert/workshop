@@ -19,6 +19,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'house/effect-ui-test-file-kind': 'error',
   'house/failure-module-name': 'error',
   'house/log-event-name': 'error',
+  'house/member-doc-on-member': 'error',
   'house/no-array-destructuring': 'error',
   'house/no-array-filter-map': 'error',
   'house/no-array-index-read': 'error',

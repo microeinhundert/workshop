@@ -65,21 +65,38 @@ export const ARRAY_BY_RESULT_TYPE: ArrayStrictness = {
 };
 
 /**
- * The expression asked about: the bindings visited on the way to it end the search, which breaks cycles between aliases,
- * and whether an array literal counts as the array it is (`literal`).
+ * The expression asked about, with how the search reached it.
  */
 interface Subject {
+  /**
+   * Whether an array literal counts as the array it is.
+   */
   readonly literal: boolean;
+  /**
+   * The expression asked about.
+   */
   readonly node: ESTree.Argument;
+  /**
+   * The bindings visited on the way to the expression, which end the search and so break cycles between aliases.
+   */
   readonly visited: readonly Variable[];
 }
 
 /**
- * What the search reads from: the references of `effect` and of the globals, and the strictness asked for.
+ * What the search reads from.
  */
 interface Search {
+  /**
+   * The references of `effect`.
+   */
   readonly effect: References;
+  /**
+   * The references of the globals.
+   */
   readonly globals: References;
+  /**
+   * The strictness asked for.
+   */
   readonly strictness: ArrayStrictness;
 }
 

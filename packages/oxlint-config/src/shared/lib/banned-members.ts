@@ -4,16 +4,32 @@ import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 import { isDestructuredReferenceTo, isReferenceTo, packageAndGlobalReferences } from './references.ts';
 
 /**
- * What a rule that bans members of imported modules reports: the qualified members (`Effect.runPromise`), the
- * diagnostic and its id, the rule's description and, when some modules may read the members, which (`allowsFile`, by
- * file name). The members are those of `effect` and its entry points unless `packages` names others (`@effect/ui`).
+ * What a rule that bans members of imported modules reports.
  */
 export interface BannedMembers {
+  /**
+   * Which modules may read the members, by file name, when some may.
+   */
   readonly allowsFile?: Predicate.Predicate<string>;
+  /**
+   * The rule's description.
+   */
   readonly description: string;
+  /**
+   * The qualified members the rule bans (`Effect.runPromise`).
+   */
   readonly members: readonly string[];
+  /**
+   * The diagnostic the rule reports.
+   */
   readonly message: string;
+  /**
+   * The id of the diagnostic.
+   */
   readonly messageId: string;
+  /**
+   * The packages the members are exported from (`@effect/ui`); without it, `effect` and its entry points.
+   */
   readonly packages?: readonly string[];
 }
 

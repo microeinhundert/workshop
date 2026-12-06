@@ -134,11 +134,16 @@ export const syncedContext = (root: string, exec: string) => {
 };
 
 /**
- * How a context for an unsynced index reads: with `ask`, it also says how to ask CodeGraph; `exec` runs the project's
- * programs, where the check got as far as naming it.
+ * How a context for an unsynced index reads.
  */
 export interface UnsyncedWording {
+  /**
+   * Whether the context also says how to ask CodeGraph.
+   */
   readonly ask: boolean;
+  /**
+   * Runs the project's programs, where the check got as far as naming it.
+   */
   readonly exec: Option.Option<string>;
 }
 
@@ -155,12 +160,20 @@ export const unsyncedContext = (root: string, reason: string, { ask, exec }: Uns
 };
 
 /**
- * How the context for an index being built reads: `started` when this hook call began the build, rather than an
- * earlier one; `exec` runs the project's programs; with `ask`, it also says how to ask CodeGraph once the build ends.
+ * How the context for an index being built reads.
  */
 export interface BuildingWording {
+  /**
+   * Whether the context also says how to ask CodeGraph once the build ends.
+   */
   readonly ask: boolean;
+  /**
+   * Runs the project's programs.
+   */
   readonly exec: string;
+  /**
+   * Whether this hook call began the build, rather than an earlier one.
+   */
   readonly started: boolean;
 }
 
@@ -212,11 +225,16 @@ export const otherCheckoutRefusal = (served: string, root: string): ExploreRefus
 };
 
 /**
- * The build of the index of a checkout without one, as the codegraph Policy found it: `context` says that it is being
- * built, or that the last build `failed` and how to build it by hand.
+ * The build of the index of a checkout without one, as the codegraph Policy found it.
  */
 export interface PendingBuild {
+  /**
+   * Says that the index is being built, or that the last build failed and how to build it by hand.
+   */
   readonly context: string;
+  /**
+   * Whether the last build failed.
+   */
   readonly failed: boolean;
 }
 

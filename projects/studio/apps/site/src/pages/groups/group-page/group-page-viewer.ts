@@ -14,9 +14,12 @@ interface GroupPageViewerProps {
 }
 
 /**
- * Options of {@link GroupPageViewer}: its `props`.
+ * Options of {@link GroupPageViewer}.
  */
 export interface GroupPageViewerOptions {
+  /**
+   * The props of {@link GroupPageViewer}.
+   */
   readonly props: GroupPageViewerProps;
 }
 

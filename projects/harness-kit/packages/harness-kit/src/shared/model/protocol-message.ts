@@ -72,15 +72,18 @@ type MessageCodec<Value, Encoded> = Schema.Codec<Value, Encoded>;
 
 /**
  * One operation of the protocol: its name and the messages it exchanges.
- *
- * - `request`: what goes on the executable's standard input, `{"protocol": 1, "input": …}`.
- * - `response`: what an executable that exits with 0 prints on its standard output, `{"protocol": 1, "output": …}`.
  */
 export interface Operation<Input, InputEncoded, Output, OutputEncoded> {
   readonly decodeResponse: (text: string) => Effect.Effect<OperationResponse<Output>, Schema.SchemaError>;
   readonly encodeRequest: (request: OperationRequest<Input>) => Effect.Effect<string, Schema.SchemaError>;
   readonly name: OperationName;
+  /**
+   * What goes on the executable's standard input, `{"protocol": 1, "input": …}`.
+   */
   readonly request: MessageCodec<OperationRequest<Input>, OperationEnvelope<'input', InputEncoded>>;
+  /**
+   * What an executable that exits with 0 prints on its standard output, `{"protocol": 1, "output": …}`.
+   */
   readonly response: MessageCodec<OperationResponse<Output>, OperationEnvelope<'output', OutputEncoded>>;
 }
 

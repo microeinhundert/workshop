@@ -25,9 +25,12 @@ export interface PageHeaderBackProps {
 }
 
 /**
- * Options of {@link PageHeaderBack}: its `props`.
+ * Options of {@link PageHeaderBack}.
  */
 export interface PageHeaderBackOptions {
+  /**
+   * The props of {@link PageHeaderBack}.
+   */
   readonly props: PageHeaderBackProps;
 }
 

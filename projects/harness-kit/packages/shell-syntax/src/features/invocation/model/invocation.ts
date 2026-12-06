@@ -24,13 +24,15 @@ export class Wrapper extends Schema.TaggedClass<
  * A command a shell command line would run: a `ChildProcess.StandardCommand`, or a `ChildProcess.PipedCommand` for a
  * pipe of commands, with the wrappers it was found behind, outermost first, and the span of the segment of the text it
  * comes from. Its folder is the command's `cwd`, left out when the line moves it somewhere the parser cannot follow
- * (`cd "$(…)"`, a remote host); its environment is the command's `env`, from `NAME=value` prefixes and `env`. Its
- * `words` are those the line wrote for it, every command of a pipe in order, wrappers' included, each with whether it
- * expands: the command's `args` hold their text with the quotes removed, which cannot tell `'$X'` from `$X`.
+ * (`cd "$(…)"`, a remote host); its environment is the command's `env`, from `NAME=value` prefixes and `env`.
  */
 export interface Invocation {
   readonly command: ChildProcess.Command;
   readonly segment: Span;
+  /**
+   * The words the line wrote for the command, every command of a pipe in order, wrappers' included, each with whether
+   * it expands: the command's `args` hold their text with the quotes removed, which cannot tell `'$X'` from `$X`.
+   */
   readonly words: readonly WalkedWord[];
   readonly wrappers: readonly Wrapper[];
 }
@@ -81,11 +83,14 @@ export interface DerivedScript {
 }
 
 /**
- * Everything one walk through a command line finds: the commands it would run (`invocations`), the files it redirects
- * (`fileRedirections`) and the scripts its wrappers run, parsed again, in the order the walk meets them.
+ * Everything one walk through a command line finds: the commands it would run, the files it redirects and the scripts
+ * its wrappers run, parsed again, in the order the walk meets them.
  */
 export interface CommandLineWalk {
   readonly derived: readonly DerivedScript[];
+  /**
+   * The commands it would run.
+   */
   readonly invocations: readonly Invocation[];
   readonly redirections: readonly FileRedirection[];
 }

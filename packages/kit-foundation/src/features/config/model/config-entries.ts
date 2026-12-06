@@ -10,9 +10,12 @@ export interface IdentifiedEntry<Id extends string = string> {
 }
 
 /**
- * An entry that names the constructor that builds it by `use`.
+ * An entry that names the constructor that builds it.
  */
 export interface ConstructedEntry<Id extends string = string> extends IdentifiedEntry<Id> {
+  /**
+   * The name of the constructor that builds the entry.
+   */
   readonly use: string;
 }
 

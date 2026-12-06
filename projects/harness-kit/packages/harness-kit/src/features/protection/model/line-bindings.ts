@@ -5,14 +5,21 @@ import { partsText } from '#src/features/protection/model/line-variables.ts';
 import { arithmeticBindings, bound, type FoundBinding, partsBindings, simpleBindings } from '#src/features/protection/model/program-bindings.ts';
 
 /**
- * One place a command line binds a variable (`FoundBinding`: its name, kind, words and whether it only sets it), with
- * the span of the command that binds it, the span of a loop whose header binds it (`scope`), and whether it runs
- * unconditionally in the line's own shell before every command after it (`straight`: a top-level statement of its own,
- * not sent to the background, not after `&&` or `||`, not in a pipe).
+ * One place a command line binds a variable (`FoundBinding`: its name, kind, words and whether it only sets it).
  */
 export interface Binding extends FoundBinding {
+  /**
+   * The span of a loop whose header binds it.
+   */
   readonly scope: Option.Option<Span>;
+  /**
+   * The span of the command that binds it.
+   */
   readonly span: Span;
+  /**
+   * Whether it runs unconditionally in the line's own shell before every command after it: a top-level statement of its
+   * own, not sent to the background, not after `&&` or `||`, not in a pipe.
+   */
   readonly straight: boolean;
 }
 

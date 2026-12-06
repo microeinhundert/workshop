@@ -8,9 +8,12 @@ import type { GroupStateSchema } from '#src/features/generations/model/group-vie
 import styles from '#src/features/generations/ui/group-status/group-status.module.css';
 
 /**
- * Options of {@link GroupStatus} and its bar: the group, as their `props`.
+ * Options of {@link GroupStatus} and its bar.
  */
 export interface GroupStatusOptions {
+  /**
+   * The group.
+   */
   readonly props: typeof GroupStateSchema.Type;
 }
 

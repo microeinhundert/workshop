@@ -19,10 +19,16 @@ export interface SnapshotLightboxDialogProps extends SnapshotLightboxSheetProps 
 }
 
 /**
- * Options of {@link SnapshotLightboxDialog}: the dialog's parts and its `props`.
+ * Options of {@link SnapshotLightboxDialog}.
  */
 export interface SnapshotLightboxDialogOptions {
+  /**
+   * The dialog's parts.
+   */
   readonly parts: AlertDialogParts;
+  /**
+   * The props of {@link SnapshotLightboxDialog}.
+   */
   readonly props: SnapshotLightboxDialogProps;
 }
 

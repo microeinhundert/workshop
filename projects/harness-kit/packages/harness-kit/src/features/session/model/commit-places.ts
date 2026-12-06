@@ -6,11 +6,16 @@ import { commandArgv, standardCommands } from '#src/shared/model/command-words.t
 import { gitInvocation } from '#src/shared/model/git-invocation.ts';
 
 /**
- * Where a `git commit` runs: the folder its command starts in (`cwd`), then each folder a `-C` moves git to, in order,
- * relative to the one before or absolute (`moves`), as `Path.resolve` reads them.
+ * Where a `git commit` runs: the folder its command starts in, then each folder a `-C` moves git to.
  */
 export interface CommitPlace {
+  /**
+   * The folder its command starts in.
+   */
   readonly cwd: string;
+  /**
+   * Each folder a `-C` moves git to, in order, relative to the one before or absolute, as `Path.resolve` reads them.
+   */
   readonly moves: readonly string[];
 }
 

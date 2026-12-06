@@ -30,10 +30,16 @@ export interface ObjectBody extends ObjectMetadata, ObjectVersion {
 }
 
 /**
- * Byte range of a partial read: `length` bytes starting at `offset`.
+ * Byte range of a partial read.
  */
 export interface ObjectRange {
+  /**
+   * How many bytes the read takes.
+   */
   readonly length: number;
+  /**
+   * The byte the read starts at.
+   */
   readonly offset: number;
 }
 
@@ -96,11 +102,13 @@ export type ObjectListing =
 export type ObjectValue = string | Uint8Array;
 
 /**
- * The R2 bucket binding as Studio uses it: only the operations Studio calls, typed with Web-standard types.
- * `delete` takes one key or a batch of up to 1000 keys, as R2 does.
- * The Workers R2 binding provides them at runtime; tests provide an in-memory implementation.
+ * The R2 bucket binding as Studio uses it: only the operations Studio calls, typed with Web-standard types. The Workers
+ * R2 binding provides them at runtime; tests provide an in-memory implementation.
  */
 export interface ObjectBucket {
+  /**
+   * Takes one key or a batch of up to 1000 keys, as R2 does.
+   */
   readonly delete: (keys: readonly string[] | string) => Promise<void>;
   readonly get: (key: string, options?: ObjectReadOptions) => Promise<null | ObjectBody>;
   readonly head: (key: string) => Promise<null | ObjectMetadata>;

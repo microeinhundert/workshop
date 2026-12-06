@@ -141,9 +141,12 @@ const resultPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
 };
 
 /**
- * Options of {@link StudioAppRouteContent}: the route and the server's rejection, as its `props`.
+ * Options of {@link StudioAppRouteContent}.
  */
 interface StudioAppRouteContentOptions {
+  /**
+   * The route and the server's rejection.
+   */
   readonly props: typeof StudioAppProps.Type;
 }
 

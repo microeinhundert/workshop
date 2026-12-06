@@ -5,9 +5,12 @@ import { Function, Option } from 'effect';
 import styles from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox.module.css';
 
 /**
- * Options of {@link SnapshotLightboxId}: the ID as its `props`.
+ * Options of {@link SnapshotLightboxId}.
  */
 export interface SnapshotLightboxIdOptions {
+  /**
+   * The ID.
+   */
   readonly props: Option.Option<SnapshotId>;
 }
 

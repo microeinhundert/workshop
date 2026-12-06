@@ -85,17 +85,26 @@ export const groupFoldersProps = (result: AsyncResult.AsyncResult<ListingPage, S
 };
 
 /**
- * Options of {@link GroupFoldersCount}: its `props`.
+ * Options of {@link GroupFoldersCount}.
  */
 export interface GroupFoldersCountOptions {
+  /**
+   * The props of the count.
+   */
   readonly props: GroupFoldersProps;
 }
 
 /**
- * Options of {@link GroupFolders}: the press on "Try again" of a failed listing, and its `props`.
+ * Options of {@link GroupFolders}.
  */
 export interface GroupFoldersOptions<Msg> {
+  /**
+   * The press on "Try again" of a failed listing.
+   */
   readonly onRetry: Msg;
+  /**
+   * The props of the folders.
+   */
   readonly props: GroupFoldersProps;
 }
 
@@ -143,23 +152,32 @@ interface GroupFoldersTilesProps {
 }
 
 /**
- * Options of {@link GroupFoldersTiles}: its `props`.
+ * Options of {@link GroupFoldersTiles}.
  */
 interface GroupFoldersTilesOptions {
+  /**
+   * The props of the tiles.
+   */
   readonly props: GroupFoldersTilesProps;
 }
 
 /**
- * Options of {@link GroupFoldersGrid}: its `props`.
+ * Options of {@link GroupFoldersGrid}.
  */
 interface GroupFoldersGridOptions {
+  /**
+   * The props of the grid.
+   */
   readonly props: GroupFoldersGridProps;
 }
 
 /**
- * Options of {@link GroupFoldersEmptyState}: the copy it shows, as its `props`.
+ * Options of {@link GroupFoldersEmptyState}.
  */
 interface GroupFoldersEmptyStateOptions {
+  /**
+   * The copy it shows.
+   */
   readonly props: EmptyListingCopy;
 }
 
@@ -262,9 +280,12 @@ interface GroupFoldersEmptyProps {
 }
 
 /**
- * Options of {@link GroupFoldersEmpty}: its `props`.
+ * Options of {@link GroupFoldersEmpty}.
  */
 interface GroupFoldersEmptyOptions {
+  /**
+   * The props of the empty state.
+   */
   readonly props: GroupFoldersEmptyProps;
 }
 

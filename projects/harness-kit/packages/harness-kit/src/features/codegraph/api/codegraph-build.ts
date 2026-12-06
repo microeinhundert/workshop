@@ -310,10 +310,13 @@ const spawnBuild = (bin: string, root: string, log: string) => {
 };
 
 /**
- * The build a hook call starts: the base path of the checkout's build logs (`log`) and the generation it claims.
+ * The build a hook call starts: the generation it claims and the base path of the checkout's build logs.
  */
 export interface NextBuild {
   readonly generation: number;
+  /**
+   * The base path of the checkout's build logs.
+   */
   readonly log: string;
 }
 

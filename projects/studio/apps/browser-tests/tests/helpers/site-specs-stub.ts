@@ -53,10 +53,12 @@ const homeVisit = (state: string, build = 'AbCd1234') => {
 };
 
 /**
- * What a stubbed capture records beyond its defaults: the build a state's page loads (`build`, one build for every
- * state by default).
+ * What a stubbed capture records beyond its defaults.
  */
 interface CapturedHomeOptions {
+  /**
+   * The build a state's page loads, one build for every state by default.
+   */
   readonly build?: (state: string) => string;
 }
 

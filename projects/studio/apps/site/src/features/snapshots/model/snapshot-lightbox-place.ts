@@ -18,13 +18,16 @@ export interface LightboxMemory {
 
 /**
  * Where the lightbox is: whether it is open (the address names a snapshot), the snapshot it shows, the gallery's own
- * record of it and of its neighbours, and whether the snapshot after the last one the gallery holds is yet to load
- * (`loadsNext`: the lightbox shows the last snapshot and the gallery has a next page), and its position among the
- * gallery's snapshots as its counter reads it, none for a snapshot the gallery does not hold.
+ * record of it and of its neighbours, and its position among the gallery's snapshots as its counter reads it, none
+ * for a snapshot the gallery does not hold.
  */
 export interface LightboxPlace extends SnapshotNeighbours {
   readonly id: Option.Option<SnapshotId>;
   readonly isOpen: boolean;
+  /**
+   * Whether the snapshot after the last one the gallery holds is yet to load: the lightbox shows the last snapshot
+   * and the gallery has a next page.
+   */
   readonly loadsNext: boolean;
   readonly position: Option.Option<string>;
 }

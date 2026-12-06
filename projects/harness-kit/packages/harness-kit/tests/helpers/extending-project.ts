@@ -22,12 +22,18 @@ export interface ExtendingConfigs {
 }
 
 /**
- * A repository (`root`, a git working copy) whose configuration extends a central one in a folder of its own
- * (`central`), and the home folder of the user who runs the session.
+ * A repository whose configuration extends a central one in a folder of its own, and the home folder of the user who
+ * runs the session.
  */
 export interface ExtendingProject {
+  /**
+   * The folder of the central configuration.
+   */
   readonly central: string;
   readonly home: string;
+  /**
+   * The repository, a git working copy.
+   */
   readonly root: string;
 }
 

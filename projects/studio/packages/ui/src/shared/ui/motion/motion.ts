@@ -36,10 +36,12 @@ export interface AnimateArgs {
 }
 
 /**
- * A motion playing on an element, which settles once it has played out or been cut short, and which `cancel` cuts
- * short at once.
+ * A motion playing on an element, which settles once it has played out or been cut short.
  */
 export interface Playing {
+  /**
+   * Cuts the motion short at once.
+   */
   readonly cancel: () => void;
   readonly finished: Promise<unknown>;
 }

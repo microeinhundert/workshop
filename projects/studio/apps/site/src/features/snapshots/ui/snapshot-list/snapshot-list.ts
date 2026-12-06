@@ -27,18 +27,34 @@ const SNAPSHOT_SAVED_EMPTY_ICONS = LookupTable.make<SnapshotSavedListKind, typeo
 });
 
 /**
- * Options of {@link SnapshotList}: the messages a press on a snapshot (`onOpen`) and its
- * favorite and reject keys (`onFavorite`, `onReject`) send, the message the grid sends when it reaches its end
- * (`onRequestMore`), the message a press on "Try again" sends when the list failed to load (`onRetry`), and, as its `props`, the snapshots to show, the saved list's result as its query holds it (a
- * saved snapshot's list is favorites or one collection's), which list it is, so that it says how to fill it while it is empty, the label of its loading
- * region and the ids of the snapshots that are favorites.
+ * Options of {@link SnapshotList}.
  */
 export interface SnapshotListOptions<Msg> {
+  /**
+   * The message the favorite key sends.
+   */
   readonly onFavorite: (id: SnapshotId) => Msg;
+  /**
+   * The message a press on a snapshot sends.
+   */
   readonly onOpen: (id: SnapshotId) => Msg;
+  /**
+   * The message the reject key sends.
+   */
   readonly onReject: (id: SnapshotId) => Msg;
+  /**
+   * The message the grid sends when it reaches its end.
+   */
   readonly onRequestMore: Msg;
+  /**
+   * The message a press on "Try again" sends when the list failed to load.
+   */
   readonly onRetry: Msg;
+  /**
+   * The snapshots to show, the saved list's result as its query holds it (a saved snapshot's list is favorites or one
+   * collection's), which list it is, so that it says how to fill it while it is empty, the label of its loading region
+   * and the ids of the snapshots that are favorites.
+   */
   readonly props: {
     readonly empty: SnapshotSavedListKind;
     readonly favoriteIds: readonly SnapshotId[];
@@ -49,9 +65,12 @@ export interface SnapshotListOptions<Msg> {
 }
 
 /**
- * Options of {@link SnapshotListEmpty}: which list is empty, as its `props`.
+ * Options of {@link SnapshotListEmpty}.
  */
 interface SnapshotListEmptyOptions {
+  /**
+   * Which list is empty.
+   */
   readonly props: SnapshotSavedListKind;
 }
 

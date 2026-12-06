@@ -74,15 +74,19 @@ interface PreviewImagePictureProps {
 }
 
 /**
- * Options of {@link PreviewImagePicture}: its `props`.
+ * Options of {@link PreviewImagePicture}.
  */
 interface PreviewImagePictureOptions {
+  /**
+   * The props of the picture.
+   */
   readonly props: PreviewImagePictureProps;
 }
 
 /**
  * The image of a preview on its `retries`th try, a new element each time, so the browser fetches it again; one tried
- * again fades in, and a first one that holds its picture as it mounts is marked loaded, since the browser sent no event for it. Once it has loaded it is marked `data-loaded`, which ends the loading sweep of the frame it lies in
+ * again fades in, and a first one that holds its picture as it mounts is marked loaded, since the browser sent no event
+ * for it. Once it has loaded it is marked `data-loaded`, which ends the loading sweep of the frame it lies in
  * (`IMAGE_SHEEN`).
  */
 const PreviewImagePicture = (h: Html.H<typeof PreviewImageMessage.Type>, options: PreviewImagePictureOptions) => {
@@ -110,9 +114,12 @@ const PreviewImagePicture = (h: Html.H<typeof PreviewImageMessage.Type>, options
 };
 
 /**
- * Options of {@link PreviewImageSpent}: its `props`, the preview's.
+ * Options of {@link PreviewImageSpent}.
  */
 interface PreviewImageSpentOptions {
+  /**
+   * The props of the preview.
+   */
   readonly props: typeof PreviewImageProps.Type;
 }
 

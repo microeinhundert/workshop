@@ -20,10 +20,16 @@ export interface ConnectionKeyFieldProps {
 }
 
 /**
- * Options of {@link ConnectionKeyField}: the message it sends for the key as typed, redacted, and its `props`.
+ * Options of {@link ConnectionKeyField}.
  */
 export interface ConnectionKeyFieldOptions<Msg> {
+  /**
+   * The message it sends for the key as typed, redacted.
+   */
   readonly onEnter: (key: Redacted.Redacted) => Msg;
+  /**
+   * The props of the field.
+   */
   readonly props: ConnectionKeyFieldProps;
 }
 

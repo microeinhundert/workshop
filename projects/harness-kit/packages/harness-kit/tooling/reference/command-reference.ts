@@ -4,10 +4,13 @@ import { CliOutput, Command, type HelpDoc } from 'effect/cli';
 import { harnessKitCommand } from '#src/app/cli/harness-kit-command.ts';
 
 /**
- * A flag of a command, as its help shows it; `description` is empty when the flag has none.
+ * A flag of a command, as its help shows it.
  */
 export interface FlagReference {
   readonly aliases: readonly string[];
+  /**
+   * What its help says of it; empty when the flag has none.
+   */
   readonly description: string;
   readonly name: string;
   readonly required: boolean;

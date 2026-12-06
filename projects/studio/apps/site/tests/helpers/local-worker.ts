@@ -3,9 +3,12 @@ import { Effect, Path } from 'effect';
 import { createTestHarness } from 'wrangler';
 
 /**
- * A Worker entry of Wrangler's test harness that takes `vars` bindings.
+ * A Worker entry of Wrangler's test harness that takes variable bindings.
  */
 interface WorkerWithVars {
+  /**
+   * The variable bindings of the Worker.
+   */
   readonly vars?: unknown;
 }
 

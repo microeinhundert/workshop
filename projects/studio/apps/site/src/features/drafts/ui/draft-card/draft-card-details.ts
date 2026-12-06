@@ -8,9 +8,12 @@ import type { DraftCard } from '#src/features/drafts/model/draft-card.ts';
 import styles from '#src/features/drafts/ui/draft-card/draft-card.module.css';
 
 /**
- * Options of {@link DraftCardDetails}: the card whose prompt and options it shows, as its `props`.
+ * Options of {@link DraftCardDetails}.
  */
 export interface DraftCardDetailsOptions {
+  /**
+   * The card whose prompt and options it shows.
+   */
   readonly props: {
     readonly card: DraftCard;
   };

@@ -1,22 +1,36 @@
 import { Array, Function, Match, Option, pipe, String } from 'effect';
 
 /**
- * A `git push` as its arguments read:
- *
- * - `remote`: the remote named: the first positional word, which git takes over `--repo`, else `--repo`; none for a bare
- *   push.
- * - `refspecs`: the refspecs after the remote, as written.
- * - `dryRun`: `--dry-run` or `-n`; `deleting`: `--delete` or `-d`; `wholeRemote`: `--tags`, `--all`, `--branches` or
- *   `--mirror`, which push without refspecs; `everyBranch`: `--all` or `--branches`, which write every local branch;
- *   `mirror`: `--mirror`, which writes (or deletes) every ref of the remote.
+ * A `git push` as its arguments read.
  */
 export interface PushArguments {
+  /**
+   * Whether the push deletes: `--delete` or `-d`.
+   */
   readonly deleting: boolean;
+  /**
+   * Whether the push is a dry run: `--dry-run` or `-n`.
+   */
   readonly dryRun: boolean;
+  /**
+   * Whether the push writes every local branch: `--all` or `--branches`.
+   */
   readonly everyBranch: boolean;
+  /**
+   * Whether the push writes (or deletes) every ref of the remote: `--mirror`.
+   */
   readonly mirror: boolean;
+  /**
+   * The refspecs after the remote, as written.
+   */
   readonly refspecs: readonly string[];
+  /**
+   * The remote named: the first positional word, which git takes over `--repo`, else `--repo`; none for a bare push.
+   */
   readonly remote: Option.Option<string>;
+  /**
+   * Whether the push goes without refspecs: `--tags`, `--all`, `--branches` or `--mirror`.
+   */
   readonly wholeRemote: boolean;
 }
 

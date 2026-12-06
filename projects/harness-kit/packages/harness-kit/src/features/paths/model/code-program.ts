@@ -38,15 +38,20 @@ export interface State {
 
 /**
  * A pattern compiled to a nondeterministic automaton that reads the code once, a character at a time, however many
- * wildcards the pattern has: the states a search is in are at most as many as the pattern has parts. `literals` are the
- * texts the pattern holds as written, in order, which code that lacks any of them, or holds them in another order, cannot
- * match; `wholeName` is whether the match must end a name (no name character or member after it).
+ * wildcards the pattern has: the states a search is in are at most as many as the pattern has parts.
  */
 export interface Program {
   readonly accepts: boolean;
+  /**
+   * The texts the pattern holds as written, in order, which code that lacks any of them, or holds them in another order,
+   * cannot match.
+   */
   readonly literals: readonly string[];
   readonly start: readonly number[];
   readonly states: readonly State[];
+  /**
+   * Whether the match must end a name (no name character or member after it).
+   */
   readonly wholeName: boolean;
 }
 

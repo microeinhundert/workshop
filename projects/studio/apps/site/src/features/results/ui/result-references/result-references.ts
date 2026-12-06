@@ -32,9 +32,12 @@ interface ResultReferencesTileProps {
 }
 
 /**
- * Options of {@link ResultReferencesTile} and of its parts: their `props`.
+ * Options of {@link ResultReferencesTile} and of its parts.
  */
 interface ResultReferencesTileOptions {
+  /**
+   * The props of the tile and of its parts.
+   */
   readonly props: ResultReferencesTileProps;
 }
 
@@ -119,9 +122,12 @@ const ResultReferencesTile = <Msg>(h: Html.H<Msg>, options: ResultReferencesTile
 };
 
 /**
- * Options of {@link ResultReferences}: its `props`.
+ * Options of {@link ResultReferences}.
  */
 export interface ResultReferencesOptions {
+  /**
+   * The props of the references.
+   */
   readonly props: ResultReferencesProps;
 }
 

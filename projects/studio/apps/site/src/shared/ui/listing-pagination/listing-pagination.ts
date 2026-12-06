@@ -21,9 +21,12 @@ export interface ListingPaginationProps {
 }
 
 /**
- * Options of {@link ListingPaginationLink}: where it leads, as its `props`.
+ * Options of {@link ListingPaginationLink}.
  */
 interface ListingPaginationLinkOptions {
+  /**
+   * Where it leads.
+   */
   readonly props: {
     readonly href: string;
   };
@@ -42,9 +45,12 @@ const ListingPaginationLink = <Msg>(h: Html.H<Msg>, options: ListingPaginationLi
 };
 
 /**
- * Options of {@link ListingPagination} and of its links: its `props`.
+ * Options of {@link ListingPagination} and of its links.
  */
 export interface ListingPaginationOptions {
+  /**
+   * The props of {@link ListingPagination}.
+   */
   readonly props: ListingPaginationProps;
 }
 

@@ -20,11 +20,16 @@ import styles from '#src/features/snapshots/ui/snapshot-filter-dialog/snapshot-f
 const DIALOG_ID = ModalIdSchema.make('snapshot-filters-dialog');
 
 /**
- * Options of {@link SnapshotFilterDialogPanel}: the parts of the kit's `Dialog` it draws with, and the dialog's props
- * with which select has its popup open, as its `props`.
+ * Options of {@link SnapshotFilterDialogPanel}.
  */
 interface SnapshotFilterDialogPanelOptions {
+  /**
+   * The parts of the kit's Dialog it draws with.
+   */
   readonly parts: AlertDialogParts;
+  /**
+   * The dialog's props with which select has its popup open.
+   */
   readonly props: typeof SnapshotFilterDialogProps.Type & {
     readonly openChoice: Option.Option<SnapshotFilterName>;
   };

@@ -18,10 +18,16 @@ interface ResultCardFooterProps extends ResultCardPlace {
 }
 
 /**
- * Options of {@link ResultCardFooter}: the message that asks the host to open a URL, and the image as `props`.
+ * Options of {@link ResultCardFooter}.
  */
 interface ResultCardFooterOptions<Msg> {
+  /**
+   * The message that asks the host to open a URL.
+   */
   readonly onOpenLink: (url: string) => Msg;
+  /**
+   * The image.
+   */
   readonly props: ResultCardFooterProps;
 }
 
@@ -37,10 +43,16 @@ interface ResultCardFooterButtonProps<Msg> {
 }
 
 /**
- * Options of {@link ResultCardFooterButton}: the message that asks the host to open a URL, and its `props`.
+ * Options of {@link ResultCardFooterButton}.
  */
 interface ResultCardFooterButtonOptions<Msg> {
+  /**
+   * The message that asks the host to open a URL.
+   */
   readonly onOpenLink: (url: string) => Msg;
+  /**
+   * The props of the button.
+   */
   readonly props: ResultCardFooterButtonProps<Msg>;
 }
 

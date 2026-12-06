@@ -19,25 +19,37 @@ export type ChipSize = 'compact' | 'control' | 'inline';
 
 /**
  * Props of {@link Chip}: its words, its look, whether a press takes the chip off, which a trailing cross tells, and
- * the name it states the words of, if it is a name and its value (`term`). A `term` renders a `dt` and a `dd`, so the
- * chip's `element` is then an `h.div` inside an `h.dl`.
+ * the name it states the words of, if it is a name and its value.
  */
 export interface ChipProps {
   readonly label: string;
   readonly removable?: boolean;
   readonly size: ChipSize;
+  /**
+   * The name the chip states the words of, if it is a name and its value. A term renders a `dt` and a `dd`, so the
+   * chip's `element` is then an `h.div` inside an `h.dl`.
+   */
   readonly term?: string;
   readonly tone: ChipTone;
 }
 
 /**
- * Options of {@link Chip}: the builder it is drawn on (`element`, a `h.span` for a plain chip, a button or a link for
- * one that takes a press, or the element a kit part gets), the mark in front of its words, if it has one (`leading`,
- * such as the kit radio's indicator, which is none while the chip is not chosen), and its `props`.
+ * Options of {@link Chip}.
  */
 export interface ChipOptions<Msg, Events, Node, Tag extends string, Leading extends View.Children<Msg> = readonly []> {
+  /**
+   * The builder the chip is drawn on: a `h.span` for a plain chip, a button or a link for one that takes a press, or the
+   * element a kit part gets.
+   */
   readonly element: Html.Element<Msg, never, Events, Node, Tag>;
+  /**
+   * The mark in front of the chip's words, if it has one, such as the kit radio's indicator, which is none while the
+   * chip is not chosen.
+   */
   readonly leading?: Leading;
+  /**
+   * The props of the chip.
+   */
   readonly props: ChipProps;
 }
 
@@ -92,9 +104,12 @@ export const Chip = <Msg, Events, Node, Tag extends string, const Leading extend
 export type ChipDotTone = 'success' | 'warning';
 
 /**
- * Options of {@link ChipDot}: its tone, as its `props`.
+ * Options of {@link ChipDot}.
  */
 export interface ChipDotOptions {
+  /**
+   * The tone of the dot.
+   */
   readonly props: {
     readonly tone: ChipDotTone;
   };

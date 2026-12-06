@@ -37,11 +37,13 @@ export const FORM_FIELD_LABEL = styles.label;
 export const FORM_FIELD_STACK = styles.field;
 
 /**
- * Options of {@link FormFieldWell}: the icon in front of the control, none while the field has none, and the control,
- * its `view`.
+ * Options of {@link FormFieldWell}: the icon in front of the control, none while the field has none, and the control.
  */
 export interface FormFieldWellOptions<Msg, Icon extends View.Children<Msg>, Content extends View.Children<Msg>> {
   readonly icon: Icon;
+  /**
+   * The control the well holds.
+   */
   readonly view: Content;
 }
 
@@ -59,8 +61,8 @@ export const FormFieldWell = <Msg, const Icon extends View.Children<Msg>, const 
 };
 
 /**
- * Props of {@link FormField}: its label; what the field asks for, if it says; the error it shows while `invalid`;
- * whether it is locked, valid (`false`), invalid (`true`) or not yet judged (left out), and whether it holds a value;
+ * Props of {@link FormField}: its label; what the field asks for, if it says; the error it shows while it is invalid;
+ * whether it is locked, whether it is valid, invalid or not yet judged, and whether it holds a value;
  * the control's id, when a page's selectors name it; and the field's `Validation` result, from which a verdict, a
  * filled state and an error the props leave out are derived.
  */
@@ -70,6 +72,9 @@ export interface FormFieldProps {
   readonly error?: string;
   readonly filled?: boolean;
   readonly id?: FormFieldId;
+  /**
+   * Whether the field is valid (`false`), invalid (`true`) or not yet judged (left out).
+   */
   readonly invalid?: boolean;
   readonly label: string;
   readonly validation?: Validation.Field<unknown>;
@@ -134,9 +139,12 @@ export interface FormFieldOptions<Msg, Requirements> {
 }
 
 /**
- * Options of {@link FormFieldDescription}: the kit field's `parts` and the field's props.
+ * Options of {@link FormFieldDescription}: the kit field's parts and the field's props.
  */
 interface FormFieldDescriptionOptions {
+  /**
+   * The parts of the kit's field.
+   */
   readonly parts: FieldParts;
   readonly props: FormFieldProps;
 }

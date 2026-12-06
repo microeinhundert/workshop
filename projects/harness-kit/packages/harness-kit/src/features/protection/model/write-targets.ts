@@ -27,13 +27,24 @@ export interface NamedTarget {
 }
 
 /**
- * A script of the line as the write targets in it are resolved: whether a wrapper runs it in a shell of its own
- * (`derived`), whether that is on a remote host, the values its targets read, and its redirections.
+ * A script of the line as the write targets in it are resolved.
  */
 export interface TargetScope {
+  /**
+   * Whether a wrapper runs it in a shell of its own.
+   */
   readonly derived: boolean;
+  /**
+   * The values its targets read.
+   */
   readonly lookup: ScopedLookup;
+  /**
+   * Its redirections.
+   */
   readonly redirections: readonly AnyRedirection[];
+  /**
+   * Whether it runs on a remote host.
+   */
   readonly remote: boolean;
 }
 

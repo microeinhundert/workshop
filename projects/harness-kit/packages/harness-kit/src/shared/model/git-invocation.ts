@@ -20,18 +20,25 @@ export interface GitGlobalOption {
 }
 
 /**
- * A git command line read past its global options:
- *
- * - `configs`: the settings its `-c <name>=<value>`, `-c<name>=<value>` and `--config-env[=]<name>=<variable>` give it,
- *   each as written after the option (`core.hooksPath=.husky`).
- * - `options`: every global option, in the order written, with its value.
- * - `subcommand`: the first word after the global options; none for `git` alone.
- * - `args`: the words after the subcommand.
+ * A git command line read past its global options.
  */
 export interface GitInvocation {
+  /**
+   * The words after the subcommand.
+   */
   readonly args: readonly string[];
+  /**
+   * The settings its `-c <name>=<value>`, `-c<name>=<value>` and `--config-env[=]<name>=<variable>` give it, each as
+   * written after the option (`core.hooksPath=.husky`).
+   */
   readonly configs: readonly string[];
+  /**
+   * Every global option, in the order written, with its value.
+   */
   readonly options: readonly GitGlobalOption[];
+  /**
+   * The first word after the global options; none for `git` alone.
+   */
   readonly subcommand: Option.Option<string>;
 }
 

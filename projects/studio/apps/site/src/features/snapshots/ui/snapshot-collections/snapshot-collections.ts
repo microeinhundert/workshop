@@ -24,13 +24,20 @@ import styles from '#src/features/snapshots/ui/snapshot-collections/snapshot-col
 type CollectionsResult = AsyncResult.AsyncResult<typeof ListSnapshotCollections.success.Type, CallFailure>;
 
 /**
- * Options of {@link SnapshotCollections}: the message a request to make a collection sends (`onRequest`), the message a
- * press on "Try again" sends when the collections failed to load (`onRetry`), and
- * the collections as their query holds them, as its `props`.
+ * Options of {@link SnapshotCollections}.
  */
 export interface SnapshotCollectionsOptions<Msg> {
+  /**
+   * The message a request to make a collection sends.
+   */
   readonly onRequest: (change: SnapshotCollectionChoice) => Msg;
+  /**
+   * The message a press on "Try again" sends when the collections failed to load.
+   */
   readonly onRetry: Msg;
+  /**
+   * The collections as their query holds them.
+   */
   readonly props: {
     readonly lastCreatedId: Option.Option<SnapshotCollectionId>;
     readonly result: CollectionsResult;
@@ -38,11 +45,16 @@ export interface SnapshotCollectionsOptions<Msg> {
 }
 
 /**
- * Options of {@link SnapshotCollectionsRows}: the message a request to make a collection sends (`onRequest`), and the collections that are
- * listed, as its `props`.
+ * Options of {@link SnapshotCollectionsRows}.
  */
 interface SnapshotCollectionsRowsOptions<Msg> {
+  /**
+   * The message a request to make a collection sends.
+   */
   readonly onRequest: (change: SnapshotCollectionChoice) => Msg;
+  /**
+   * The collections that are listed.
+   */
   readonly props: {
     readonly collections: readonly SnapshotCollection[];
     readonly lastCreatedId: Option.Option<SnapshotCollectionId>;
@@ -50,9 +62,12 @@ interface SnapshotCollectionsRowsOptions<Msg> {
 }
 
 /**
- * Options of {@link SnapshotCollectionsItem}: the collection, as its `props`.
+ * Options of {@link SnapshotCollectionsItem}.
  */
 interface SnapshotCollectionsItemOptions {
+  /**
+   * The collection.
+   */
   readonly props: SnapshotCollection;
 }
 

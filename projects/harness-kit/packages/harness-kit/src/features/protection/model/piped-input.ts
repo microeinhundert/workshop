@@ -7,12 +7,14 @@ import { resolvePath, type Unresolved } from '#src/features/protection/model/wri
 
 /**
  * What reaches the interpreters of a line that read their code from their input: the text of heredocs, here-strings
- * and echoed arguments, and the files, as absolute paths, and the files the guards cannot name as absolute paths
- * (`unresolved`), which they ask the user about.
+ * and echoed arguments, and the files, as absolute paths.
  */
 export interface InterpreterInput {
   readonly files: readonly string[];
   readonly text: readonly string[];
+  /**
+   * The files the guards cannot name as absolute paths, which they ask the user about.
+   */
   readonly unresolved: readonly Unresolved[];
 }
 

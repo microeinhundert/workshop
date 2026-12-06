@@ -9,18 +9,29 @@ import { staticKeyName } from './static-name.ts';
 import { isSyntaxWrapper, unwrapSyntax } from './typed-wrappers.ts';
 
 /**
- * What a rule resolves references against: the scopes of the file it lints, the packages whose imports count
- * (`effect`, or `@effect/vitest`, `vitest` and `vite-plus/test` together), and whether a name no binding of the file
- * declares counts as the global of that name. Whether imports that bring only types (`import type`) count too is a
- * further setting (`types`). A package may be a subpath, so that its modules read without it: with `effect/process`,
- * `import { ChildProcess } from 'effect/process'` reads as `ChildProcess`, where with `effect` alone it reads as
- * `process.ChildProcess`. Built once per file with `packageReferences`, `globalReferences`,
+ * What a rule resolves references against: the scopes of the file it lints, the packages whose imports count, whether
+ * globals count and whether type-only imports count. Built once per file with `packageReferences`, `globalReferences`,
  * `packageAndGlobalReferences` or `typeReferences`.
  */
 export interface References {
+  /**
+   * Whether a name no binding of the file declares counts as the global of that name.
+   */
   readonly globals: boolean;
+  /**
+   * The packages whose imports count (`effect`, or `@effect/vitest`, `vitest` and `vite-plus/test` together). A package
+   * may be a subpath, so that its modules read without it: with `effect/process`,
+   * `import { ChildProcess } from 'effect/process'` reads as `ChildProcess`, where with `effect` alone it reads as
+   * `process.ChildProcess`.
+   */
   readonly packages: readonly string[];
+  /**
+   * The source of the file the rule lints, whose scopes resolve the references.
+   */
   readonly sourceCode: SourceCode;
+  /**
+   * Whether imports that bring only types (`import type`) count too.
+   */
   readonly types: boolean;
 }
 

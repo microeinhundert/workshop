@@ -12,12 +12,17 @@ import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import styles from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox.module.css';
 
 /**
- * Options of {@link SnapshotLightboxCollections}: the message a press on a collection sends (`onToggle`), and the
- * collections marked with whether the snapshot is in them, and whether the gallery holds the snapshot's record, which
- * adding it needs, as its `props`.
+ * Options of {@link SnapshotLightboxCollections}.
  */
 export interface SnapshotLightboxCollectionsOptions<Msg> {
+  /**
+   * The message a press on a collection sends.
+   */
   readonly onToggle: (collectionId: SnapshotCollectionId) => Msg;
+  /**
+   * The collections marked with whether the snapshot is in them, and whether the gallery holds the snapshot's record,
+   * which adding it needs.
+   */
   readonly props: {
     readonly canAdd: boolean;
     readonly collections: readonly CollectionMark[];
@@ -25,11 +30,16 @@ export interface SnapshotLightboxCollectionsOptions<Msg> {
 }
 
 /**
- * Options of {@link SnapshotLightboxCollectionsToggle}: the message a press sends (`onToggle`), the collection marked for
- * the snapshot and whether the snapshot can be added, as its `props`.
+ * Options of {@link SnapshotLightboxCollectionsToggle}.
  */
 interface SnapshotLightboxCollectionsToggleOptions<Msg> {
+  /**
+   * The message a press sends.
+   */
   readonly onToggle: (collectionId: SnapshotCollectionId) => Msg;
+  /**
+   * The collection marked for the snapshot and whether the snapshot can be added.
+   */
   readonly props: {
     readonly canAdd: boolean;
     readonly mark: CollectionMark;

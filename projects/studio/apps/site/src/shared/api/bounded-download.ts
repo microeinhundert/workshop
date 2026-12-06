@@ -6,12 +6,20 @@ import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
- * How much one kind of download may hold, and how it fails: `tooLarge` once the declared or streamed size exceeds
- * `maxBytes`, `failed` when the response is unreadable, has no body or breaks off.
+ * How much one kind of download may hold, and how it fails.
  */
 export interface DownloadLimit<Failure extends StudioFailure> {
+  /**
+   * How the download fails when the response is unreadable, has no body or breaks off.
+   */
   readonly failed: (cause?: unknown) => Failure;
+  /**
+   * The most bytes the download may hold.
+   */
   readonly maxBytes: number;
+  /**
+   * How the download fails once the declared or streamed size exceeds the maximum.
+   */
   readonly tooLarge: () => Failure;
 }
 

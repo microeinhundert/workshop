@@ -7,10 +7,16 @@ import type { SnapshotNoticeSchema } from '#src/features/snapshots/model/snapsho
 import styles from '#src/features/snapshots/ui/snapshot-notices-dialog/snapshot-notices-dialog.module.css';
 
 /**
- * Options of {@link SnapshotNoticesDialogNotice}: what the notice stands for (`key`) and its words, as its `props`.
+ * Options of {@link SnapshotNoticesDialogNotice}.
  */
 interface SnapshotNoticesDialogNoticeOptions {
+  /**
+   * What the notice stands for.
+   */
   readonly key: typeof SnapshotNoticeSchema.Type.key;
+  /**
+   * The notice's words.
+   */
   readonly props: {
     readonly text: string;
   };
@@ -24,9 +30,12 @@ const SnapshotNoticesDialogNotice = <Msg>(h: Html.H<Msg>, options: SnapshotNotic
 };
 
 /**
- * Options of {@link SnapshotNoticesDialogNotices}: the name of the group and its notices, as its `props`.
+ * Options of {@link SnapshotNoticesDialogNotices}.
  */
 export interface SnapshotNoticesDialogNoticesOptions {
+  /**
+   * The name of the group and its notices.
+   */
   readonly props: {
     readonly label: string;
     readonly notices: readonly (typeof SnapshotNoticeSchema.Type)[];

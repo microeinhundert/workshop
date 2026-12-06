@@ -66,20 +66,34 @@ const runOnce = Effect.fnUntraced(function* (root: string, script: string) {
 });
 
 /**
- * A stop command to run: the `command`, the `envSetup` run before it in the same shell, and the exit codes after which
- * it runs once more (`retryOn`).
+ * A stop command to run.
  */
 export interface CheckCommand {
+  /**
+   * The command to run.
+   */
   readonly command: string;
+  /**
+   * What runs before the command in the same shell.
+   */
   readonly envSetup: Option.Option<string>;
+  /**
+   * The exit codes after which the command runs once more.
+   */
   readonly retryOn: readonly number[];
 }
 
 /**
- * How a stop command ended: its last run's `outcome`, and whether it ran twice (`retried`).
+ * How a stop command ended.
  */
 export interface CheckResult {
+  /**
+   * How its last run ended.
+   */
   readonly outcome: CommandOutcome;
+  /**
+   * Whether it ran twice.
+   */
   readonly retried: boolean;
 }
 

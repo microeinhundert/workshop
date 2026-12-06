@@ -26,12 +26,15 @@ export interface ProviderSearch {
 
 /**
  * One page of a provider's results: every photograph it returned, normalized to snapshots before any filter, and
- * where its results continue, or none once they end. Files it reported that could not become snapshots (no usable
- * size, not an image, no allowed preview) are counted in `unreadable` (a provider with none may leave it out).
+ * where its results continue, or none once they end.
  */
 export interface ProviderPage {
   readonly candidates: readonly Snapshot[];
   readonly continuation: Option.Option<ProviderContinuation>;
+  /**
+   * How many files the provider reported that could not become snapshots (no usable size, not an image, no allowed
+   * preview); a provider with none may leave it out.
+   */
   readonly unreadable?: number;
 }
 

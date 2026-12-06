@@ -25,9 +25,12 @@ export interface SnapshotsPageLightboxProps extends LightboxPlace {
 }
 
 /**
- * Options of {@link SnapshotsPageLightbox}: where the lightbox is, as its `props`.
+ * Options of {@link SnapshotsPageLightbox}.
  */
 export interface SnapshotsPageLightboxOptions {
+  /**
+   * Where the lightbox is.
+   */
   readonly props: SnapshotsPageLightboxProps;
 }
 

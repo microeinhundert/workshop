@@ -24,13 +24,24 @@ const skippedContexts = (root: string, settings: CodeGraphSettings, manager: Pro
 };
 
 /**
- * A checkout the codegraph Policy checks: its `root`, the `codegraph` command it has (`bin`), the Policy's settings and
- * the project's package manager, whose program runner and install command the contexts name.
+ * A checkout the codegraph Policy checks.
  */
 export interface CodeGraphCheckout {
+  /**
+   * The `codegraph` command the checkout has.
+   */
   readonly bin: string;
+  /**
+   * The project's package manager, whose program runner and install command the contexts name.
+   */
   readonly manager: ProjectPackageManager;
+  /**
+   * The root of the checkout.
+   */
   readonly root: string;
+  /**
+   * The Policy's settings.
+   */
   readonly settings: CodeGraphSettings;
 }
 
@@ -102,12 +113,15 @@ const newBuild = Effect.fnUntraced(function* (checkout: CodeGraphCheckout, next:
 });
 
 /**
- * The logs of a checkout's index builds as a hook call found them: their base path (`log`), the latest generation, if
- * any, and how its build stands, if its log is still there.
+ * The logs of a checkout's index builds as a hook call found them: the latest generation, if any, and how its build
+ * stands, if its log is still there.
  */
 interface FoundLogs {
   readonly build: Option.Option<IndexBuild>;
   readonly latest: Option.Option<BuildGeneration>;
+  /**
+   * The base path of the logs.
+   */
   readonly log: string;
 }
 

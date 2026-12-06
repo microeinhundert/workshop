@@ -141,7 +141,7 @@ export const componentPropsDoc = defineRule({
       description: 'Require a component props or options interface to be documented as `Props of {@link X}` or `Options of {@link X}`.',
     },
     messages: {
-      componentDoc: 'Open this JSDoc with `{{kind}} of {@link {{component}}}:`, then what its fields carry, so the interface links the component it serves and every component documents its inputs alike.',
+      componentDoc: 'Open this JSDoc with `{{kind}} of {@link {{component}}}`, so the interface links the component it serves and every component documents its inputs alike; each field is documented on the field itself (`house/member-doc-on-member`).',
     },
     type: 'suggestion',
   },

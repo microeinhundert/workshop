@@ -32,10 +32,13 @@ type AdfMark = typeof AdfMarkSchema.Type;
 
 /**
  * A node of Atlassian Document Format (ADF), Jira's rich text: a document, a block, an inline node or text, with its
- * children in `content`.
+ * children.
  */
 export interface AdfNode {
   readonly attrs?: typeof AdfAttrsSchema.Type;
+  /**
+   * The children of the node.
+   */
   readonly content?: readonly AdfNode[];
   readonly marks?: readonly AdfMark[];
   readonly text?: string;

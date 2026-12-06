@@ -1,20 +1,34 @@
 import { Array, Function, Match, Option, pipe, Record, String } from 'effect';
 
 /**
- * How a check's output is shortened for the agent: at most `maxLines` lines of at most `maxLineChars` characters each,
- * and with `dedupe: 'tsc'` a TypeScript diagnostic (`file(line,col): message`) listed once per message.
+ * How a check's output is shortened for the agent.
  */
 export interface OutputBounds {
+  /**
+   * With `'tsc'`, a TypeScript diagnostic (`file(line,col): message`) is listed once per message.
+   */
   readonly dedupe: 'none' | 'tsc';
+  /**
+   * The most characters of each line.
+   */
   readonly maxLineChars: number;
+  /**
+   * The most lines.
+   */
   readonly maxLines: number;
 }
 
 /**
- * A check's output as the agent reads it: its kept `lines`, and whether anything was dropped or cut.
+ * A check's output as the agent reads it.
  */
 export interface BoundedOutput {
+  /**
+   * The kept lines.
+   */
   readonly lines: readonly string[];
+  /**
+   * Whether anything was dropped or cut.
+   */
   readonly shortened: boolean;
 }
 
@@ -55,14 +69,19 @@ const tscMessage = (line: string) => {
 type Counts = { readonly [Key in string]: number };
 
 /**
- * Lines being deduplicated: how many lines are kept so far, the index of the first line of each message in `first`, how
- * many more locations each such line stands for in `repeats`, and whether the lines now read continue a dropped
+ * Lines being deduplicated: how many lines are kept so far, and whether the lines now read continue a dropped
  * diagnostic.
  */
 interface Deduplication {
   readonly dropping: boolean;
+  /**
+   * The index of the first line of each message.
+   */
   readonly first: Counts;
   readonly kept: number;
+  /**
+   * How many more locations each such line stands for.
+   */
   readonly repeats: Counts;
 }
 

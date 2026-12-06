@@ -52,9 +52,12 @@ const AWAITING_NOTICE: PageNotice = {
 };
 
 /**
- * Options of {@link GroupCompositionNotice} and its retry: the notice, as their `props`.
+ * Options of {@link GroupCompositionNotice} and its retry.
  */
 interface GroupCompositionNoticeOptions {
+  /**
+   * The notice.
+   */
   readonly props: Option.Option<PageNotice>;
 }
 
@@ -66,9 +69,12 @@ interface GroupCompositionSourcesProps extends SharedComposition {
 }
 
 /**
- * Options of {@link GroupCompositionSources}: its `props`.
+ * Options of {@link GroupCompositionSources}.
  */
 interface GroupCompositionSourcesOptions {
+  /**
+   * The props of the sources.
+   */
   readonly props: GroupCompositionSourcesProps;
 }
 
@@ -82,9 +88,12 @@ interface GroupCompositionPromptProps extends Pick<SharedComposition, 'details'>
 }
 
 /**
- * Options of {@link GroupCompositionPrompt}: its `props`.
+ * Options of {@link GroupCompositionPrompt}.
  */
 interface GroupCompositionPromptOptions {
+  /**
+   * The props of the prompt.
+   */
   readonly props: GroupCompositionPromptProps;
 }
 

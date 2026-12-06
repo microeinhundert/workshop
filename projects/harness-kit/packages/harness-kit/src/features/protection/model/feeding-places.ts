@@ -47,16 +47,26 @@ const holds = (outer: Span, inners: readonly Span[]) => {
 };
 
 /**
- * Where commands may feed an interpreter that reads its code from its input: the `regions` of the text they lie in, the
- * spans of the `pipelines` that hold one, and the substitutions of a `for` loop's items (`listed`), whose output the loop
- * body takes apart and which reach an interpreter only through the files they name, and the `substituted` substitutions
- * whose output becomes the text or the file of an input redirection, or a variable such text reads.
+ * Where commands may feed an interpreter that reads its code from its input.
  */
 export interface FeedingPlaces {
+  /**
+   * The substitutions of a `for` loop's items, whose output the loop body takes apart and which reach an interpreter
+   * only through the files they name.
+   */
   readonly listed: readonly Span[];
   readonly piped: readonly Span[];
+  /**
+   * The spans of the pipelines that hold one.
+   */
   readonly pipelines: readonly Span[];
+  /**
+   * The regions of the text they lie in.
+   */
   readonly regions: readonly Span[];
+  /**
+   * The substitutions whose output becomes the text or the file of an input redirection, or a variable such text reads.
+   */
   readonly substituted: readonly Span[];
 }
 

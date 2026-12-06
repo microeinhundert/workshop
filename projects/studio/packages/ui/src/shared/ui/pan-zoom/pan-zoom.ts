@@ -20,10 +20,16 @@ export interface PanZoomProps {
 const ZOOM_KEYS = '+ - 0';
 
 /**
- * Options of {@link PanZoom}: its `props` and its `view`.
+ * Options of {@link PanZoom}.
  */
 export interface PanZoomOptions<Msg, Requirements> {
+  /**
+   * The props of the frame.
+   */
   readonly props: PanZoomProps;
+  /**
+   * The content the frame zooms and pans.
+   */
   readonly view: View.Content<Msg, Requirements>;
 }
 

@@ -4,20 +4,26 @@ import { Motion } from '#src/shared/ui/motion/motion.ts';
 
 /**
  * Props of {@link PageTransition}: the path of the page it holds, which keys it, so a new path draws a fresh page and a
- * change to the search alone keeps it, and whether that page is entering. The page root decides `isEntering` and keeps
- * it in its own model: false for the page the document was loaded with, and true from the first change of route its
- * `Router.subscription` reports that leads to another path, so every page shown after that rises in; a page that
- * starts entering only on a later render would rise in where it stands.
+ * change to the search alone keeps it, and whether that page is entering.
  */
 export interface PageTransitionProps {
+  /**
+   * Whether the page is entering. The page root decides it and keeps it in its own model: false for the page the
+   * document was loaded with, and true from the first change of route its `Router.subscription` reports that leads to
+   * another path, so every page shown after that rises in; a page that starts entering only on a later render would
+   * rise in where it stands.
+   */
   readonly isEntering: boolean;
   readonly path: string;
 }
 
 /**
- * Options of {@link PageTransition}: its `props`.
+ * Options of {@link PageTransition}.
  */
 export interface PageTransitionOptions {
+  /**
+   * The props of the transition.
+   */
   readonly props: PageTransitionProps;
 }
 

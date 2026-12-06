@@ -46,13 +46,16 @@ const signalledReason = (cause: ProcessSignalled) => {
 };
 
 /**
- * A session-start check, as {@link sessionStartRule} runs it:
- *
- * - `check`: the contexts for the checkout at `root`, one per problem, none for a healthy one.
- * - `unchecked`: the context when the check could not finish, with the reason.
+ * A session-start check, as {@link sessionStartRule} runs it.
  */
 export interface SessionStartCheck<Requirements> {
+  /**
+   * The contexts for the checkout at `root`, one per problem, none for a healthy one.
+   */
   readonly check: (root: string) => Effect.Effect<readonly string[], SessionCheckFailure, Requirements>;
+  /**
+   * The context when the check could not finish, with the reason.
+   */
   readonly unchecked: (root: string, reason: string) => string;
 }
 

@@ -8,9 +8,12 @@ import type { DraftId } from '#src/shared/model/identifiers.ts';
 import styles from '#src/features/drafts/ui/draft-card/draft-card.module.css';
 
 /**
- * Options of {@link DraftCardHeader}: the draft's id and status, as its `props`.
+ * Options of {@link DraftCardHeader}.
  */
 export interface DraftCardHeaderOptions {
+  /**
+   * The draft's id and status.
+   */
   readonly props: {
     readonly id: DraftId;
     readonly status: DraftCardStatus;

@@ -42,10 +42,16 @@ interface SheetCloseProps {
 }
 
 /**
- * Options of {@link SheetClose}: the kit's `parts` and its `props`.
+ * Options of {@link SheetClose}.
  */
 interface SheetCloseOptions {
+  /**
+   * The kit's parts of the sheet.
+   */
   readonly parts: SheetParts;
+  /**
+   * The props of the close button.
+   */
   readonly props: SheetCloseProps;
 }
 
@@ -88,11 +94,20 @@ export interface SheetPanelProps {
 }
 
 /**
- * Options of {@link SheetPanel}: the kit's `parts`, its `props` and its content, the `view`.
+ * Options of {@link SheetPanel}.
  */
 export interface SheetPanelOptions<Msg, Content extends View.Children<Msg>> {
+  /**
+   * The kit's parts of the sheet.
+   */
   readonly parts: SheetParts;
+  /**
+   * The props of the panel.
+   */
   readonly props: SheetPanelProps;
+  /**
+   * The content of the panel.
+   */
   readonly view: Content;
 }
 
@@ -134,11 +149,14 @@ export const SheetPanel = <Msg, const Content extends View.Children<Msg>>(h: Htm
 /**
  * Options of {@link Sheet}: the key that tells it apart from the other drawers of its parent, if it has any (a scene
  * addresses it by that key); the messages it sends, which include the one Escape sends when the sheet answers it
- * differently from its other ways to close (`onEscape`), its props and its view.
+ * differently from its other ways to close, its props and its view.
  */
 export interface SheetOptions<Msg, Requirements> {
   readonly key?: string;
   readonly onClose: Msg;
+  /**
+   * The message Escape sends when the sheet answers it differently from its other ways to close.
+   */
   readonly onEscape?: Msg;
   readonly onOpen?: Msg;
   readonly props: SheetProps;

@@ -3,9 +3,12 @@ import { Array, Function, Option, pipe, Predicate, Record, Result, Schema } from
 import { ProjectSource } from '#src/features/project/model/project-settings.ts';
 
 /**
- * Where an entry says the project kinds it runs for: its `projectKind`, a kind name or a list of them.
+ * Where an entry says the project kinds it runs for.
  */
 export interface KindFields {
+  /**
+   * A kind name or a list of them.
+   */
   readonly projectKind?: readonly string[] | string;
 }
 

@@ -27,39 +27,57 @@ export interface CopiedFile {
 }
 
 /**
- * What the hook reads of a Bash command:
- *
- * - `writes`: the files it would write, as the walk names them, a target it cannot resolve as written.
- * - `resolved`: every path a write whose target resolves (`write-resolution.ts`) may land on, from its own folder and
- *   from each folder the line visits; `patterns`: those that are patterns the shell expands (`rm dist/*`).
- * - `interpreters`: the language interpreters it runs (`python3`, `node`, `perl`, …), also behind the prefix programs the
- *   walk unwraps (`stdbuf`, `uv run`, `npx`, …), with the code they run as the line holds or names it (`interpreterRun`),
- *   which no guard can read for what it writes, and, for each that reads its code from its input, or that `xargs` or a
- *   `coproc` supplies, what reaches it (`InterpreterRun.input`, from `interpreterInputs` in `input-files.ts`): the text
- *   of the bodies of the heredocs and here-strings on it, on a command that encloses it or on a command before it in its
- *   pipeline, and the literal arguments of the `echo` and `printf` commands before it, also inside the scripts of `sh -c`
- *   and `eval`, and the files: a `<` redirection onto it or onto a command that encloses it and the file operands of the
- *   `cat` commands before it in its pipeline, each resolved from the folder its own command runs in, told apart from
- *   what reaches another interpreter of the line; nothing another command of the line holds, unless the tree does not say
- *   which command feeds it (a function body, `exec <<EOF`), when it is all the line holds.
- * - `copies`: the files its `cp`, `mv`, `ln`, `install` and `rsync` commands put where, as the file read and the place it may land.
- * - `unresolved`: what it writes or runs that the guards cannot resolve, which they ask the user about, and the files
- *   that feed an interpreter reading its code from its input that a variable, a pattern or a brace group names.
- * - `substituted`: the writes whose target an expansion builds, with the text a guard matches instead.
- * - `hidden`: text a script of it evaluates that hides a command substitution (`hiddenCode`).
- * - `unparsed`: when the parser could not read all of it, the raw text a guard then matches and says so: the text it
- *   runs as code (`liveText`), without the bodies of heredocs that feed no interpreter, an unquoted body's
- *   substitutions kept.
+ * What the hook reads of a Bash command.
  */
 export interface ShellWrites {
+  /**
+   * The files its `cp`, `mv`, `ln`, `install` and `rsync` commands put where, as the file read and the place it may
+   * land.
+   */
   readonly copies: readonly CopiedFile[];
+  /**
+   * Text a script of it evaluates that hides a command substitution (`hiddenCode`).
+   */
   readonly hidden: Option.Option<string>;
+  /**
+   * The language interpreters it runs (`python3`, `node`, `perl`, …), also behind the prefix programs the walk unwraps
+   * (`stdbuf`, `uv run`, `npx`, …), with the code they run as the line holds or names it (`interpreterRun`), which no
+   * guard can read for what it writes, and, for each that reads its code from its input, or that `xargs` or a `coproc`
+   * supplies, what reaches it (`InterpreterRun.input`, from `interpreterInputs` in `input-files.ts`): the text of the
+   * bodies of the heredocs and here-strings on it, on a command that encloses it or on a command before it in its
+   * pipeline, and the literal arguments of the `echo` and `printf` commands before it, also inside the scripts of `sh -c`
+   * and `eval`, and the files: a `<` redirection onto it or onto a command that encloses it and the file operands of the
+   * `cat` commands before it in its pipeline, each resolved from the folder its own command runs in, told apart from what
+   * reaches another interpreter of the line; nothing another command of the line holds, unless the tree does not say
+   * which command feeds it (a function body, `exec <<EOF`), when it is all the line holds.
+   */
   readonly interpreters: readonly InterpreterRun[];
+  /**
+   * Those of the resolved paths that are patterns the shell expands (`rm dist/*`).
+   */
   readonly patterns: readonly FileWrite[];
+  /**
+   * Every path a write whose target resolves (`write-resolution.ts`) may land on, from its own folder and from each
+   * folder the line visits.
+   */
   readonly resolved: readonly FileWrite[];
+  /**
+   * The writes whose target an expansion builds, with the text a guard matches instead.
+   */
   readonly substituted: readonly SubstitutedWrite[];
+  /**
+   * When the parser could not read all of it, the raw text a guard then matches and says so: the text it runs as code
+   * (`liveText`), without the bodies of heredocs that feed no interpreter, an unquoted body's substitutions kept.
+   */
   readonly unparsed: Option.Option<string>;
+  /**
+   * What it writes or runs that the guards cannot resolve, which they ask the user about, and the files that feed an
+   * interpreter reading its code from its input that a variable, a pattern or a brace group names.
+   */
   readonly unresolved: readonly Unresolved[];
+  /**
+   * The files it would write, as the walk names them, a target it cannot resolve as written.
+   */
   readonly writes: readonly FileWrite[];
 }
 

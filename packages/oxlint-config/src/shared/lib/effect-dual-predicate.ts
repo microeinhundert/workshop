@@ -5,17 +5,21 @@ import { identifierName } from './effect-source-scope.ts';
 import { isIdentifierNamed } from './identifier-named.ts';
 
 /**
- * What the body of a `dual` predicate proves about a data-first call, read from its syntax tree:
- *
- * - `count`: `args.length >= N` (or the number `N` given to `dual`), so a call of at least N arguments is data-first;
- * - `functionAt`: `typeof args[N] === "function"`, so a call whose argument N is a function expression is data-first;
- * - `firstArgument`: `isX(args[0])`, so a call whose first argument is a value of the helper's data is data-first.
- *
- * A predicate of another shape (`isX(args[1])`, a call of another function) proves nothing here, and the signatures speak.
+ * What the body of a `dual` predicate proves about a data-first call, read from its syntax tree. A predicate of another
+ * shape (`isX(args[1])`, a call of another function) proves nothing here, and the signatures speak.
  */
 export interface DualProof {
+  /**
+   * `args.length >= N` (or the number `N` given to `dual`), so a call of at least N arguments is data-first.
+   */
   readonly count: Option.Option<number>;
+  /**
+   * `isX(args[0])`, so a call whose first argument is a value of the helper's data is data-first.
+   */
   readonly firstArgument: boolean;
+  /**
+   * `typeof args[N] === "function"`, so a call whose argument N is a function expression is data-first.
+   */
   readonly functionAt: Option.Option<number>;
 }
 

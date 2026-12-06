@@ -27,11 +27,14 @@ export type EntryType = 'Directory' | 'File';
 
 /**
  * A state entry and the folders above it, from the kit's folder down to the one that holds it, which the kit checks
- * (and creates, to write) in that order; `session` is the session's own folder.
+ * (and creates, to write) in that order.
  */
 export interface EntryPlace {
   readonly entry: string;
   readonly folders: readonly string[];
+  /**
+   * The session's own folder.
+   */
   readonly session: string;
 }
 

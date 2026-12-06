@@ -4,9 +4,12 @@ import { SheetHead } from '@microeinhundert/studio-ui/shared/ui/sheet-head/sheet
 import { type PhotoSubject, photoSubtitle } from '#src/features/snapshots/model/snapshot-photo-facts.ts';
 
 /**
- * Options of {@link SnapshotLightboxHead}: the snapshot it names, as its `props`.
+ * Options of {@link SnapshotLightboxHead}.
  */
 export interface SnapshotLightboxHeadOptions {
+  /**
+   * The snapshot it names.
+   */
   readonly props: PhotoSubject;
 }
 

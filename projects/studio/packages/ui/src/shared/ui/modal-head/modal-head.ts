@@ -15,10 +15,16 @@ export interface ModalHeadProps {
 }
 
 /**
- * Options of {@link ModalHead}: the kit's `parts` and its `props`.
+ * Options of {@link ModalHead}.
  */
 export interface ModalHeadOptions {
+  /**
+   * The parts of the kit's dialog.
+   */
   readonly parts: AlertDialogParts;
+  /**
+   * The props of the head.
+   */
   readonly props: ModalHeadProps;
 }
 

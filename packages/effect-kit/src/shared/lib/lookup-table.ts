@@ -46,7 +46,7 @@ type EntriesOf<Key extends string, Value> = {
  * that need the keys in order. A failed decoding reports the keys (`Expected "error" | "weight"`), but it has no JSON
  * Schema: Effect exports an opaque declaration without a structural codec as an unconstrained schema (`{}`), and the
  * `toCodecJson` annotation that would give it one needs `Schema.Literals` of the run-time keys, a widened array, which
- * Effect documents as unsupported. Do not use `keys` in a schema that is exported as JSON Schema.
+ * Effect documents as unsupported.
  */
 export interface LookupTable<Table> extends Pipeable.Pipeable {
   readonly entries: Table;
@@ -59,6 +59,9 @@ export interface LookupTable<Table> extends Pipeable.Pipeable {
    * callback (`Array.filter(names, TABLE.isKey)`).
    */
   readonly isKey: Predicate.Refinement<unknown, KeyOf<Table>>;
+  /**
+   * The schema of the table's keys, for boundaries. Do not use it in a schema that is exported as JSON Schema.
+   */
   readonly keys: Schema.Codec<KeyOf<Table>>;
   /**
    * The value of an input that may be a key of the table: `Option.some` of it for a key, `Option.none` for any other

@@ -23,11 +23,14 @@ export interface VirtualGridCellState {
 
 /**
  * The cell a grid keeps in range: its key, the id of the request, which the grid scrolls to again whenever it
- * changes, since the kit drops a request equal to the last, and whether the cell takes focus as it is drawn (`refocus`).
+ * changes, since the kit drops a request equal to the last, and whether the cell takes focus as it is drawn.
  */
 export interface VirtualGridKeep {
   readonly id: number;
   readonly key: string;
+  /**
+   * Whether the cell takes focus as it is drawn.
+   */
   readonly refocus: boolean;
 }
 
@@ -130,12 +133,20 @@ const listProps = <Item>({ initialCount, items, keep, keyOf }: VirtualGridProps<
 };
 
 /**
- * Options of {@link VirtualGrid}: its `key` among the grids of one view, the content of the cell of an item (`cell`),
- * which is also told what the grid is doing, and its `props`.
+ * Options of {@link VirtualGrid}.
  */
 export interface VirtualGridOptions<Msg, Item, Requirements> {
+  /**
+   * The content of the cell of an item, which is also told what the grid is doing.
+   */
   readonly cell: (item: Item, state: VirtualGridCellState) => View.Content<Msg, Requirements>;
+  /**
+   * The key of the grid among the grids of one view.
+   */
   readonly key: string;
+  /**
+   * The props of the grid.
+   */
   readonly props: VirtualGridProps<Item>;
 }
 

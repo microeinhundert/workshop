@@ -38,33 +38,50 @@ export interface SnapshotLightboxPanelProps {
 }
 
 /**
- * Options of {@link SnapshotLightboxPanel}: the message that asks to copy the snapshot's ID (`onCopy`), the message a
- * press on a collection sends (`onToggleCollection`), the message that asks to save the rating and notes
- * (`onSaveAssessment`), and its `props`.
+ * Options of {@link SnapshotLightboxPanel}.
  */
 export interface SnapshotLightboxPanelOptions<Msg> {
+  /**
+   * The message that asks to copy the snapshot's ID.
+   */
   readonly onCopy: Msg;
+  /**
+   * The message that asks to save the rating and notes.
+   */
   readonly onSaveAssessment: (draft: SnapshotAssessmentDraft) => Msg;
+  /**
+   * The message a press on a collection sends.
+   */
   readonly onToggleCollection: (collectionId: SnapshotCollectionId) => Msg;
+  /**
+   * What the panel shows.
+   */
   readonly props: SnapshotLightboxPanelProps;
 }
 
 /**
- * Options of {@link SnapshotLightboxPanelDetail}: the message that asks to copy the ID (`onCopy`), and the detail
- * with the ID and the licence mode, as its `props`.
+ * Options of {@link SnapshotLightboxPanelDetail}.
  */
 interface SnapshotLightboxPanelDetailOptions<Msg> {
+  /**
+   * The message that asks to copy the ID.
+   */
   readonly onCopy: Msg;
+  /**
+   * The detail with the ID and the licence mode.
+   */
   readonly props: SnapshotLightboxDownloadProps & {
     readonly id: Option.Option<SnapshotId>;
   };
 }
 
 /**
- * Options of {@link SnapshotLightboxPanelRights}: the detail and the licence mode its rights are checked against, as
- * its `props`.
+ * Options of {@link SnapshotLightboxPanelRights}.
  */
 interface SnapshotLightboxPanelRightsOptions {
+  /**
+   * The detail and the licence mode its rights are checked against.
+   */
   readonly props: SnapshotLightboxDownloadProps;
 }
 

@@ -89,9 +89,12 @@ export const libraryImagesProps = (result: AsyncResult.AsyncResult<ListingPage, 
 };
 
 /**
- * Options of {@link LibraryImagesCount}: its `props`.
+ * Options of {@link LibraryImagesCount}.
  */
 export interface LibraryImagesCountOptions {
+  /**
+   * The props of the count.
+   */
   readonly props: LibraryImagesProps;
 }
 
@@ -105,11 +108,20 @@ export interface LibraryImagesViewProps {
 }
 
 /**
- * Options of {@link LibraryImages}: the press that opens an image at its position, the press on "Try again" of a failed listing, and its `props`.
+ * Options of {@link LibraryImages}.
  */
 export interface LibraryImagesOptions<Msg> {
+  /**
+   * The press that opens an image at its position.
+   */
   readonly onOpen: (index: number) => Msg;
+  /**
+   * The press on "Try again" of a failed listing.
+   */
   readonly onRetry: Msg;
+  /**
+   * The props of the images.
+   */
   readonly props: LibraryImagesViewProps;
 }
 
@@ -165,17 +177,26 @@ interface LibraryImagesGridProps {
 }
 
 /**
- * Options of {@link LibraryImagesGrid}: the press that opens an image at its position, and its `props`.
+ * Options of {@link LibraryImagesGrid}.
  */
 interface LibraryImagesGridOptions<Msg> {
+  /**
+   * The press that opens an image at its position.
+   */
   readonly onOpen: (index: number) => Msg;
+  /**
+   * The props of the grid.
+   */
   readonly props: LibraryImagesGridProps;
 }
 
 /**
- * Options of {@link LibraryImagesEmptyState}: the filter whose empty state it draws as `props`.
+ * Options of {@link LibraryImagesEmptyState}.
  */
 interface LibraryImagesEmptyStateOptions {
+  /**
+   * The filter whose empty state it draws.
+   */
   readonly props: LibraryFilter;
 }
 
@@ -270,10 +291,16 @@ interface LibraryImagesEmptyProps {
 }
 
 /**
- * Options of {@link LibraryImagesEmpty}: the press that opens an image at its position, and its `props`.
+ * Options of {@link LibraryImagesEmpty}.
  */
 interface LibraryImagesEmptyOptions<Msg> {
+  /**
+   * The press that opens an image at its position.
+   */
   readonly onOpen: (index: number) => Msg;
+  /**
+   * The props of the empty state.
+   */
   readonly props: LibraryImagesEmptyProps;
 }
 

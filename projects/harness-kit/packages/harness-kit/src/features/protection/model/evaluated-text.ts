@@ -19,15 +19,28 @@ const ARITHMETIC_NAME = /(?<![\w#.$-])[A-Za-z_]\w*/gu;
 const SUBSCRIPT = /\[([^\]]*)\]/gu;
 
 /**
- * What a command line evaluates: `texts` and the values of the variables `names` as arithmetic or subscripted names,
- * `code` and the values of `codeNames` as commands, and the variables whose values bash evaluates in any of these ways
- * (`reads`), which a guard must know to tell what the line runs.
+ * What a command line evaluates, which a guard must know to tell what the line runs.
  */
 export interface Evaluated {
+  /**
+   * The texts bash evaluates as commands.
+   */
   readonly code: readonly string[];
+  /**
+   * The variables whose values bash evaluates as commands.
+   */
   readonly codeNames: readonly string[];
+  /**
+   * The variables whose values bash evaluates as arithmetic or subscripted names.
+   */
   readonly names: readonly string[];
+  /**
+   * The variables whose values bash evaluates in any of these ways.
+   */
   readonly reads: readonly string[];
+  /**
+   * The texts bash evaluates as arithmetic or subscripted names.
+   */
   readonly texts: readonly string[];
 }
 

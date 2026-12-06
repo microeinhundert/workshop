@@ -27,18 +27,33 @@ export interface SnapshotFilterChange {
 }
 
 /**
- * Options of {@link SnapshotFilters}: the message a changed filter sends (`onChange`), the messages that ask for the
- * popup of a filter's select to close (`onCloseChoice`) and to open (`onOpenChoice`), the message that saves the
- * filters as the person's defaults (`onSaveDefaults`), the message that asks to show the results (`onSubmit`), and the
- * query the filters show, whether it is what the person saved as their defaults already and which select's popup is
- * open, as its `props`.
+ * Options of {@link SnapshotFilters}.
  */
 export interface SnapshotFiltersOptions<Msg> {
+  /**
+   * The message a changed filter sends.
+   */
   readonly onChange: (change: SnapshotFilterChange) => Msg;
+  /**
+   * The message that asks for the popup of a filter's select to close.
+   */
   readonly onCloseChoice: (name: SnapshotFilterName) => Msg;
+  /**
+   * The message that asks for the popup of a filter's select to open.
+   */
   readonly onOpenChoice: (name: SnapshotFilterName) => Msg;
+  /**
+   * The message that saves the filters as the person's defaults.
+   */
   readonly onSaveDefaults: Msg;
+  /**
+   * The message that asks to show the results.
+   */
   readonly onSubmit: Msg;
+  /**
+   * The query the filters show, whether it is what the person saved as their defaults already and which select's popup
+   * is open.
+   */
   readonly props: {
     readonly isSavedAsDefaults: boolean;
     readonly openChoice: Option.Option<SnapshotFilterName>;
@@ -47,10 +62,12 @@ export interface SnapshotFiltersOptions<Msg> {
 }
 
 /**
- * Options of {@link SnapshotFiltersChoice}: the filters' options, and the choice it draws with the filters' props, as its
- * `props`.
+ * Options of {@link SnapshotFiltersChoice}: the filters' options, with the choice it draws added to the filters' props.
  */
 interface SnapshotFiltersChoiceOptions<Msg> extends Omit<SnapshotFiltersOptions<Msg>, 'props'> {
+  /**
+   * The filters' props and the choice it draws.
+   */
   readonly props: SnapshotFiltersOptions<Msg>['props'] & {
     readonly choice: SnapshotFilterChoice;
   };

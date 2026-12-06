@@ -9,11 +9,16 @@ import { SnapshotLightboxMessage } from '#src/features/snapshots/ui/snapshot-lig
 import styles from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox.module.css';
 
 /**
- * Options of {@link SnapshotLightboxControls}: the dialog's parts, and whether the gallery has a snapshot before and
- * after the one shown, as its `props`.
+ * Options of {@link SnapshotLightboxControls}.
  */
 export interface SnapshotLightboxControlsOptions {
+  /**
+   * The dialog's parts.
+   */
   readonly parts: AlertDialogParts;
+  /**
+   * Whether the gallery has a snapshot before and after the one shown.
+   */
   readonly props: {
     readonly hasNext: boolean;
     readonly hasPrevious: boolean;

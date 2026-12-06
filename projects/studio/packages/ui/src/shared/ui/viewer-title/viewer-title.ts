@@ -4,9 +4,12 @@ import type { Html } from '@effect/ui/html';
 import styles from '#src/shared/ui/viewer-title/viewer-title.module.css';
 
 /**
- * Options of {@link ViewerTitle}: its words, its `view`, which the caller sets in a `<strong>`.
+ * Options of {@link ViewerTitle}.
  */
 export interface ViewerTitleOptions<Msg, Words extends View.Children<Msg>> {
+  /**
+   * The words of the title, which the caller sets in a `<strong>`.
+   */
   readonly view: Words;
 }
 

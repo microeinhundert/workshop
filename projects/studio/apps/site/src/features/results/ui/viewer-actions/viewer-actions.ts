@@ -40,16 +40,30 @@ export interface ViewerActionsOptions<Msg, Details extends View.Children<Msg>> {
 }
 
 /**
- * Options of {@link ViewerActionsDetailsSheet}: the messages that open it, close it and answer Escape, whether it is open, as its
- * `props`, and the details it holds, its `view`.
+ * Options of {@link ViewerActionsDetailsSheet}.
  */
 interface ViewerActionsDetailsSheetOptions<Msg, Content extends View.Children<Msg>> {
+  /**
+   * The message that closes it.
+   */
   readonly onClose: Msg;
+  /**
+   * The message that answers Escape.
+   */
   readonly onEscape: Msg;
+  /**
+   * The message that opens it.
+   */
   readonly onOpen: Msg;
+  /**
+   * Whether it is open.
+   */
   readonly props: {
     readonly isOpen: boolean;
   };
+  /**
+   * The details it holds.
+   */
   readonly view: Content;
 }
 

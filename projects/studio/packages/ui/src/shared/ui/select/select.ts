@@ -47,15 +47,26 @@ export interface SelectProps {
 
 /**
  * Options of {@link Select}: the key that tells it apart from the other selects of its parent, the icon in front of its
- * trigger, if it has one, the messages it sends to ask for its popup to close (`onClose`) and to open (`onOpen`), the
- * message a picked choice sends, with the choice's value (`onPick`), and its `props`.
+ * trigger, if it has one, and the messages it sends.
  */
 export interface SelectOptions<Msg, Requirements> {
   readonly icon?: View.Content<Msg, Requirements>;
   readonly key?: string;
+  /**
+   * The message the select sends to ask for its popup to close.
+   */
   readonly onClose: Msg;
+  /**
+   * The message the select sends to ask for its popup to open.
+   */
   readonly onOpen: Msg;
+  /**
+   * The message a picked choice sends, with the choice's value.
+   */
   readonly onPick: (value: string) => Msg;
+  /**
+   * The props of the select.
+   */
   readonly props: SelectProps;
 }
 
@@ -67,24 +78,36 @@ interface SelectPartOptions<Msg, Requirements> extends SelectOptions<Msg, Requir
 }
 
 /**
- * Options of {@link SelectChoice}: the kit's `parts`, and the choice it draws as its `props`.
+ * Options of {@link SelectChoice}.
  */
 interface SelectChoiceOptions {
+  /**
+   * The kit's parts of the select.
+   */
   readonly parts: SelectParts;
+  /**
+   * The choice it draws.
+   */
   readonly props: SelectItem;
 }
 
 /**
- * Options of {@link SelectChoiceDetail}: the choice whose detail it draws, as its `props`.
+ * Options of {@link SelectChoiceDetail}.
  */
 interface SelectChoiceDetailOptions {
+  /**
+   * The choice whose detail it draws.
+   */
   readonly props: SelectItem;
 }
 
 /**
- * Options of {@link SelectTrigger}: the kit's `parts`.
+ * Options of {@link SelectTrigger}.
  */
 interface SelectTriggerOptions {
+  /**
+   * The kit's parts of the select.
+   */
   readonly parts: SelectParts;
 }
 

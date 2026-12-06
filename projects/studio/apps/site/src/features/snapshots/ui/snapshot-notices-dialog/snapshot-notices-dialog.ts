@@ -18,11 +18,16 @@ import styles from '#src/features/snapshots/ui/snapshot-notices-dialog/snapshot-
 const DIALOG_ID = ModalIdSchema.make('snapshot-notices-dialog');
 
 /**
- * Options of {@link SnapshotNoticesDialogPanel}: the parts of the kit's `Dialog` it draws with, and the dialog's props
- * as its `props`.
+ * Options of {@link SnapshotNoticesDialogPanel}.
  */
 interface SnapshotNoticesDialogPanelOptions {
+  /**
+   * The parts of the kit's Dialog it draws with.
+   */
   readonly parts: AlertDialogParts;
+  /**
+   * The dialog's props.
+   */
   readonly props: typeof SnapshotSearchNoticesSchema.Type;
 }
 
@@ -59,11 +64,16 @@ const SnapshotNoticesDialogPanel = (h: Html.H<typeof SnapshotNoticesDialogMessag
 };
 
 /**
- * Options of {@link SnapshotNoticesDialogOpen}: the parts of the kit's `Dialog` it draws with, and the dialog's props
- * as its `props`.
+ * Options of {@link SnapshotNoticesDialogOpen}.
  */
 interface SnapshotNoticesDialogOpenOptions {
+  /**
+   * The parts of the kit's Dialog it draws with.
+   */
   readonly parts: AlertDialogParts;
+  /**
+   * The dialog's props.
+   */
   readonly props: typeof SnapshotSearchNoticesSchema.Type;
 }
 

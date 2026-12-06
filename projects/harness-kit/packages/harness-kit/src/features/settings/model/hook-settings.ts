@@ -71,18 +71,31 @@ export interface HookBin {
 }
 
 /**
- * Where the hook entries of a settings file find the kit: the variable that names the folder the settings belong to,
- * the kit's bundled bin (`bin`: as the project's package manager lays out the installed package, or as the
- * configuration's `hookBin` names it), the configuration to pass with `--config`, relative to that folder, when the hook
- * cannot find it on its own, and the project's install command, which a hook names when the kit is not built
- * (`install`), with the folder it installs when that is not the folder the session works in (`installFolder`: a
- * plugin's, where a plugin's kit is installed).
+ * Where the hook entries of a settings file find the kit.
  */
 export interface HookTarget {
+  /**
+   * The kit's bundled bin: as the project's package manager lays out the installed package, or as the configuration's
+   * `hookBin` names it.
+   */
   readonly bin: HookBin;
+  /**
+   * The configuration to pass with `--config`, relative to the folder the settings belong to, when the hook cannot find
+   * it on its own.
+   */
   readonly config: Option.Option<string>;
+  /**
+   * The project's install command, which a hook names when the kit is not built.
+   */
   readonly install: string;
+  /**
+   * The folder the install command installs when that is not the folder the session works in (a plugin's, where a
+   * plugin's kit is installed).
+   */
   readonly installFolder: Option.Option<string>;
+  /**
+   * The variable that names the folder the settings belong to.
+   */
   readonly root: string;
   readonly runtime: string;
 }

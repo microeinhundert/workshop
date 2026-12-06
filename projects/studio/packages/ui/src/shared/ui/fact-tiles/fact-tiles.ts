@@ -18,10 +18,16 @@ export interface FactTilesProps {
 }
 
 /**
- * Options of {@link FactTiles}: its `props` and the tiles it holds, its `view`.
+ * Options of {@link FactTiles}.
  */
 export interface FactTilesOptions<Msg, Tiles extends View.Children<Msg>> {
+  /**
+   * The props of the section.
+   */
   readonly props: FactTilesProps;
+  /**
+   * The tiles the section holds.
+   */
   readonly view: Tiles;
 }
 

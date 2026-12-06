@@ -22,19 +22,26 @@ export const ProtectedAreaSchema = Schema.Literals(['config', 'settings', 'plugi
 export type ProtectedArea = typeof ProtectedAreaSchema.Type;
 
 /**
- * The places of the areas, as absolute paths:
- *
- * - `config`: the configuration's files.
- * - `settings`: the settings files of the project and of the user, which a removal of a folder holding them reaches; a
- *   settings file is matched by its name in any `.claude` folder too.
- * - `pluginHooks`: the `hooks/hooks.json` of the plugin that runs the hook; any `hooks/hooks.json` is matched too.
- * - `state`: the state folders of the session's working copy and of the temporary folder; a `harness-kit` folder in any
- *   git dir is matched too.
+ * The places of the areas, as absolute paths.
  */
 export interface ProtectedPlaces {
+  /**
+   * The configuration's files.
+   */
   readonly config: readonly string[];
+  /**
+   * The `hooks/hooks.json` of the plugin that runs the hook; any `hooks/hooks.json` is matched too.
+   */
   readonly pluginHooks: readonly string[];
+  /**
+   * The settings files of the project and of the user, which a removal of a folder holding them reaches; a settings file
+   * is matched by its name in any `.claude` folder too.
+   */
   readonly settings: readonly string[];
+  /**
+   * The state folders of the session's working copy and of the temporary folder; a `harness-kit` folder in any git dir
+   * is matched too.
+   */
   readonly state: readonly string[];
 }
 
@@ -62,11 +69,17 @@ export interface ProtectedWrite {
 const ANY_DEPTH = PathSegment.AnyDepth();
 
 /**
- * A path an area holds, as segments that may hold wildcards: `path`, which a write reaches by naming it (a removal of
- * a folder holding it too, when `held`), or a folder only a removal reaches (`removal`).
+ * A path an area holds, as segments that may hold wildcards: one a write reaches by naming it, or a folder only a
+ * removal reaches.
  */
 interface AreaPath {
+  /**
+   * Whether a removal of a folder holding the path reaches it too, as a write that names it does.
+   */
   readonly held: boolean;
+  /**
+   * Whether the path is a folder only a removal reaches.
+   */
   readonly removal: boolean;
   readonly segments: readonly PathSegment[];
 }

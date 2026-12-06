@@ -9,17 +9,22 @@ import { sourceLinksOf } from '#src/features/snapshots/model/snapshot-facts.ts';
 import styles from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox.module.css';
 
 /**
- * Options of {@link SnapshotLightboxFacts}: the detail they state, as its `props`; the description and the links of the
- * detail take the same.
+ * Options of {@link SnapshotLightboxFacts}, which the description and the links of the detail take too.
  */
 export interface SnapshotLightboxFactsOptions {
+  /**
+   * The detail they state.
+   */
   readonly props: SnapshotDetail;
 }
 
 /**
- * Options of {@link SnapshotLightboxFactsSection}: the section, as its `props`.
+ * Options of {@link SnapshotLightboxFactsSection}.
  */
 interface SnapshotLightboxFactsSectionOptions {
+  /**
+   * The section.
+   */
   readonly props: DetailSection;
 }
 

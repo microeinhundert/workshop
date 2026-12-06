@@ -14,19 +14,28 @@ import { launchedAs } from '#src/shared/model/package-launchers.ts';
 const INTERPRETER_PROGRAM = /^(?:python[0-9.]*|pypy[0-9.]*|node(?:js)?|bun|tsx|ts-node|ruby|perl|php|lua)$/u;
 
 /**
- * What an interpreter a command runs would execute that the line holds or names: the program, the inline code its
- * arguments hold (all of them, when any argument is an option that gives code), the files it may run as absolute paths (the
- * operand; every argument that is no option when an option the table does not know comes first, or after `bun run` and
- * `tsx watch`), and whether it
- * reads its code from its input (no script, or `-`), which a heredoc or a pipe feeds, or which a program supplies
- * (`xargs`, a `coproc`; `fedRun`), and what reaches that input (`input`: filled by the line's walk, empty for a run that
- * reads none). A module run (`python3 -m`) has none of them: its code cannot be read.
+ * What an interpreter a command runs would execute that the line holds or names: the program, the inline code, the
+ * files and the input. A module run (`python3 -m`) has none of them: its code cannot be read.
  */
 export interface InterpreterRun {
+  /**
+   * The inline code its arguments hold (all of them, when any argument is an option that gives code).
+   */
   readonly inline: Option.Option<string>;
+  /**
+   * What reaches the input it reads its code from: filled by the line's walk, empty for a run that reads none.
+   */
   readonly input: RunInput;
   readonly program: string;
+  /**
+   * The files it may run as absolute paths (the operand; every argument that is no option when an option the table does
+   * not know comes first, or after `bun run` and `tsx watch`).
+   */
   readonly scripts: readonly string[];
+  /**
+   * Whether it reads its code from its input (no script, or `-`), which a heredoc or a pipe feeds, or which a program
+   * supplies (`xargs`, a `coproc`; `fedRun`).
+   */
   readonly stdin: boolean;
 }
 

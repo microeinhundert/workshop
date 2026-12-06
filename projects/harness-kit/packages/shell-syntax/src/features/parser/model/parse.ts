@@ -46,10 +46,12 @@ const closedScript = (parser: Parser, { close, closers, opened, start }: NestedC
 };
 
 /**
- * How a nested substitution closes: the tokens that end its script, `close`, which takes the closing one and tells
- * whether it found it, and how and where it opened.
+ * How a nested substitution closes: the tokens that end its script, and how and where it opened.
  */
 interface NestedClosing {
+  /**
+   * Takes the closing token and tells whether it found it.
+   */
   readonly close: () => boolean;
   readonly closers: Closers;
   readonly opened: string;

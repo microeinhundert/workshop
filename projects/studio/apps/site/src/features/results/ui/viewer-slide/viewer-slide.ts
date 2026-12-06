@@ -30,9 +30,12 @@ export interface ViewerSlideProps {
 }
 
 /**
- * Options of {@link ViewerSlide} and of the parts that draw from its props: their `props`.
+ * Options of {@link ViewerSlide} and of the parts that draw from its props.
  */
 export interface ViewerSlideOptions {
+  /**
+   * The props of the slide.
+   */
   readonly props: ViewerSlideProps;
 }
 
@@ -44,16 +47,22 @@ interface ViewerSlideZoomProps extends ViewerSlideProps {
 }
 
 /**
- * Options of {@link ViewerSlideZoom}: its `props`.
+ * Options of {@link ViewerSlideZoom}.
  */
 interface ViewerSlideZoomOptions {
+  /**
+   * The props of the zoom.
+   */
   readonly props: ViewerSlideZoomProps;
 }
 
 /**
- * Options of {@link ViewerSlideBackdrop}: the image, as its `props`.
+ * Options of {@link ViewerSlideBackdrop}.
  */
 interface ViewerSlideBackdropOptions {
+  /**
+   * The image.
+   */
   readonly props: ViewerImage;
 }
 

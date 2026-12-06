@@ -44,30 +44,32 @@ type ToolError = (
 >;
 
 /**
- * The ways a test calls Studio tools over MCP: raw messages, any tool call, the images a read delivers, a tool that
- * must succeed and a tool that must fail.
- *
- * Use `tool` to test behaviour: it dies when the call fails and succeeds with the structured content decoded through
- * the tool's success schema, so optional fields such as a poll's `progress` are `Option`s.
- *
- * ```ts
- * const poll = yield* fixture.tool('compose_poll', { draftId });
- * expect(Option.isSome(poll.progress)).toBe(true);
- * ```
- *
- * Use `call` to test the wire shape or size: it succeeds with the raw `CallToolResult` (content blocks, `_meta`,
- * `isError`, the structured content as sent), whatever the outcome, and nothing is decoded. A size test written with
- * `tool` measures the decoded value, not what crosses the wire.
- *
- * ```ts
- * const result = yield* fixture.call('compose_poll', { draftId });
- * expect(JSON.stringify(result.structuredContent).length).toBeLessThan(2_000);
- * ```
+ * The ways a test calls Studio tools over MCP: raw messages, any tool call, the images a read delivers, a tool that must
+ * succeed and a tool that must fail.
  */
 export interface ToolCalls {
+  /**
+   * Use it to test the wire shape or size: it succeeds with the raw `CallToolResult` (content blocks, `_meta`,
+   * `isError`, the structured content as sent), whatever the outcome, and nothing is decoded. A size test written with
+   * `tool` measures the decoded value, not what crosses the wire.
+   *
+   * ```ts
+   * const result = yield* fixture.call('compose_poll', { draftId });
+   * expect(JSON.stringify(result.structuredContent).length).toBeLessThan(2_000);
+   * ```
+   */
   readonly call: Call;
   readonly mcp: Mcp;
   readonly readImages: (draftId: string) => Effect.Effect<readonly Uint8Array[], Schema.SchemaError>;
+  /**
+   * Use it to test behaviour: it dies when the call fails and succeeds with the structured content decoded through the
+   * tool's success schema, so optional fields such as a poll's `progress` are `Option`s.
+   *
+   * ```ts
+   * const poll = yield* fixture.tool('compose_poll', { draftId });
+   * expect(Option.isSome(poll.progress)).toBe(true);
+   * ```
+   */
   readonly tool: Tool;
   readonly toolError: ToolError;
 }

@@ -232,10 +232,16 @@ interface HelperImports {
 }
 
 /**
- * What a program imports of Effect: the `pipe` function of `effect`, and the helpers of each package the tables list.
+ * What a program imports of Effect.
  */
 interface ProgramImports {
+  /**
+   * The helpers of each package the tables list.
+   */
   readonly helpers: readonly HelperImports[];
+  /**
+   * The `pipe` function of `effect`.
+   */
   readonly pipe: References;
 }
 

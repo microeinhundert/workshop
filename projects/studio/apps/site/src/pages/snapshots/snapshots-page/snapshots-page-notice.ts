@@ -5,9 +5,12 @@ import { SNAPSHOT_ADDRESS, snapshotAddress } from '#src/features/snapshots/model
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 
 /**
- * Options of {@link SnapshotsPageNotice}: what the address's `?snapshot=` holds, as its `props`.
+ * Options of {@link SnapshotsPageNotice}.
  */
 export interface SnapshotsPageNoticeOptions {
+  /**
+   * What the address's `?snapshot=` holds.
+   */
   readonly props: string | undefined;
 }
 

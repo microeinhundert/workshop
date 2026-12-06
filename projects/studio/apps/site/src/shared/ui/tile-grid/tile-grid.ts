@@ -16,9 +16,12 @@ export interface TileGridProps {
 }
 
 /**
- * Options of {@link TileGrid}: its `props`.
+ * Options of {@link TileGrid}.
  */
 export interface TileGridOptions {
+  /**
+   * The props of {@link TileGrid}.
+   */
   readonly props: TileGridProps;
 }
 

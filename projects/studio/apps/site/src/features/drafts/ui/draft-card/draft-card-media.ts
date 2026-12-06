@@ -9,18 +9,24 @@ import { STAGE_TITLES } from '#src/features/drafts/model/stage-title.ts';
 import styles from '#src/features/drafts/ui/draft-card/draft-card.module.css';
 
 /**
- * Options of {@link DraftCardMedia}: the card whose pictures it shows, as its `props`.
+ * Options of {@link DraftCardMedia}.
  */
 export interface DraftCardMediaOptions {
+  /**
+   * The card whose pictures it shows.
+   */
   readonly props: {
     readonly card: DraftCard;
   };
 }
 
 /**
- * Options of {@link DraftCardFigure}: the card and the role of the attachment it shows, as its `props`.
+ * Options of {@link DraftCardFigure}.
  */
 interface DraftCardFigureOptions {
+  /**
+   * The card and the role of the attachment it shows.
+   */
   readonly props: {
     readonly card: DraftCard;
     readonly role: DraftCardRole;
