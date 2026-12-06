@@ -2,6 +2,7 @@ import { Array, type Cause, Console, Effect, flow, MutableHashMap, MutableRef, t
 
 import type { McpAppsBridgePort } from '#src/shared/client/mcp-apps/mcp-apps-bridge-port.ts';
 import { type HostFileApi, uploadToHost } from '#src/shared/client/mcp-apps/mcp-apps-host-files.ts';
+import { hostThemes } from '#src/shared/client/mcp-apps/mcp-apps-host-theme.ts';
 import { readSharedImages, showImagesOnHost, type WidgetStateApi } from '#src/shared/client/mcp-apps/mcp-apps-host-widget-state.ts';
 import { messageBlocks } from '#src/shared/client/mcp-apps/mcp-apps-message-blocks.ts';
 import {
@@ -391,11 +392,12 @@ const hostToolResults = (viewWindow: BridgeWindow, conversation: Conversation) =
 
 /**
  * The bridge over the `postMessage` channel between the widget's window and the host's frame (MCP Apps JSON-RPC):
- * `toolResults` are the host's tool results; `callTool` sends `tools/call` and waits on its answer, which only the
- * listener of `toolResults` hears; `openLink` (`ui/open-link`) and `sendMessage` (`ui/message`, with its images for a host whose answer to
- * `ui/initialize` says it takes them) leave their answers unread; `uploadFile` goes through the host's file extension, and `showImages` and `sharedImages` through its
- * widget-state extension. The request for `ui/initialize` goes to any origin;
- * every message after the host's answer goes to the origin that answer came from.
+ * `toolResults` are the host's tool results, and `hostThemes` the themes it names; `callTool` sends `tools/call` and
+ * waits on its answer, which only the listener of `toolResults` hears; `openLink` (`ui/open-link`) and `sendMessage`
+ * (`ui/message`, with its images for a host whose answer to `ui/initialize` says it takes them) leave their answers
+ * unread; `uploadFile` goes through the host's file extension, and `showImages` and `sharedImages` through its
+ * widget-state extension. The request for `ui/initialize` goes to any origin; every message after the host's answer
+ * goes to the origin that answer came from.
  */
 export const windowBridge = (viewWindow: BridgeWindow): McpAppsBridgePort => {
   const conversation: Conversation = {
@@ -407,6 +409,7 @@ export const windowBridge = (viewWindow: BridgeWindow): McpAppsBridgePort => {
 
   return {
     callTool: requestToolCall(viewWindow, conversation),
+    hostThemes: hostThemes(viewWindow),
     openLink: requestOpenLink(viewWindow, conversation),
     sendMessage: requestMessage(viewWindow, conversation),
     sharedImages: Effect.sync(() => {

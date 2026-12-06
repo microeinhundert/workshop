@@ -1,13 +1,11 @@
-@value phone from '#breakpoints';
-
 /**
- * The draft card: a dense glass card that reads top to bottom, from the draft's id to its pictures, its prompt and
- * its credit, and holds from a phone-wide chat (360px) to a wide one (760px); the widget tightens its padding on a phone.
+ * The draft card: a flat card on the chat's own surface that reads top to bottom, from its title to its pictures, its
+ * modes, its prompt and its credit, and holds from a phone-wide chat (360px) to a wide one (760px).
  */
 .card {
   display: grid;
   gap: var(--space-4);
-  padding: var(--space-5);
+  padding: var(--space-4);
   border-radius: var(--radius-large);
   background: var(--glass-background-dense);
   border: var(--glass-border);
@@ -17,11 +15,22 @@
 }
 
 /**
- * The head: the eyebrow, and beneath it the id on one line cut short when the card is narrow.
+ * The head: the title, and on the same line the id, cut short when the card is narrow.
  */
 .header {
-  display: grid;
-  gap: var(--space-2);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.title {
+  flex: none;
+  margin: 0;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-control);
 }
 
 .id {
@@ -41,7 +50,7 @@
 .media {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 
 .figure {
@@ -54,38 +63,61 @@
 .empty {
   box-sizing: border-box;
   width: 100%;
+  aspect-ratio: 4 / 3;
   border-radius: var(--radius-medium);
-  border: var(--glass-border);
 }
 
 .picture {
   display: block;
-  aspect-ratio: 3 / 2;
   object-fit: cover;
   background: var(--color-tile);
   box-shadow: var(--shadow-image);
 }
 
 /**
- * An image not attached yet: a short dashed slot, as tall as the picture beside it when there is one.
+ * An image not attached yet: a dashed slot as large as a picture, with what it asks for beneath a camera where a press
+ * uploads the photo.
  */
 .empty {
   display: grid;
-  place-items: center;
-  min-height: calc(var(--size-control) * 3);
-  padding: var(--space-6) var(--space-3) var(--space-8);
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) var(--space-8);
+  border: var(--size-border) dashed var(--color-line-strong);
   background: var(--color-field);
-  border-style: dashed;
-  border-color: var(--color-line-strong);
   color: var(--color-muted);
   font-size: var(--font-size-small);
+  line-height: var(--line-height-control);
   text-align: center;
+}
+
+.empty > svg {
+  width: var(--size-icon);
+  height: var(--size-icon);
 }
 
 .caption {
   position: absolute;
   inset-inline-start: var(--space-2);
   inset-block-end: var(--space-2);
+}
+
+/**
+ * Over a picture whose photo uploads: a veil with a spinner and the word that says so, the photo showing through.
+ */
+.uploading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-2);
+  border-radius: var(--radius-medium);
+  background: var(--color-scrim-soft);
+  color: var(--color-ink);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
 }
 
 /**
@@ -99,14 +131,26 @@
 .promptBlock {
   display: grid;
   gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-3);
   border-radius: var(--radius-medium);
   background: var(--color-field);
 }
 
+/**
+ * The small title of a part of the card, quiet and in sentence case like the chat's own labels.
+ */
+.card .label {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
 .prompt {
   margin: 0;
-  font-size: var(--font-size-body);
+  font-size: var(--font-size-small);
   line-height: var(--line-height-body);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -132,7 +176,7 @@
 .section {
   display: grid;
   gap: var(--space-2);
-  padding-top: var(--space-4);
+  padding-top: var(--space-3);
   border-top: var(--size-border) solid var(--color-divider);
 }
 
@@ -153,7 +197,7 @@
 }
 
 /**
- * The share-alike warning: a warm, bordered note with its icon, set apart from the credit so it is not missed.
+ * The share-alike warning: a bordered note with its icon, set apart from the credit so it is not missed.
  */
 .warning {
   display: flex;
@@ -178,20 +222,12 @@
 }
 
 /**
- * On a phone the card sits inside the chat's own bubble, so its padding tightens to leave the content room.
- */
-@media phone {
-  .card {
-    padding: var(--space-4);
-  }
-}
-
-/**
  * A picture that is the upload control of its own photo: the label around the picture and its hidden file input. It
- * draws the ring of the input's keyboard focus, which the hidden input cannot show, and dims while the input is
- * disabled.
+ * draws the ring of the input's keyboard focus, which the hidden input cannot show; while the card saves, the other
+ * pictures dim and the one that uploads shows its veil instead.
  */
 .uploadPicture {
+  position: relative;
   display: grid;
   border-radius: var(--radius-medium);
   cursor: pointer;
@@ -204,32 +240,36 @@
   filter: brightness(var(--brightness-hover));
 }
 
+.uploadPicture:hover .empty {
+  border-color: var(--color-muted);
+  color: var(--color-ink);
+}
+
 .uploadPicture:has(:focus-visible) {
   outline: var(--size-focus-ring) solid var(--color-ink);
   outline-offset: var(--space-hairline);
 }
 
 .uploadPicture:has(:disabled) {
-  opacity: var(--opacity-disabled);
   cursor: progress;
 }
 
-.uploadPicture .empty {
-  color: var(--color-ink);
-  font-weight: var(--font-weight-semibold);
+.uploadPicture:has(:disabled):not(:has(.uploading)) {
+  opacity: var(--opacity-disabled);
 }
 
 /**
- * The label of the hidden file input of a reference photo, drawn as a primary button; it draws the ring of the input's keyboard focus, which
- * the hidden input cannot show, and dims while the input is disabled.
+ * The label of the hidden file input of a reference photo, drawn as a primary button; it draws the ring of the input's
+ * keyboard focus, which the hidden input cannot show, and dims while the input is disabled.
  */
 .uploadButton {
   min-height: var(--size-touch);
-  padding: var(--space-3) var(--space-5);
-  border-radius: var(--radius-medium);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-button);
   display: inline-flex;
   justify-self: start;
   align-items: center;
+  gap: var(--space-2);
   font-size: var(--font-size-small);
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-control);
@@ -260,10 +300,11 @@
 .uploadFailure {
   margin: 0;
   font-size: var(--font-size-small);
+  line-height: var(--line-height-control);
 }
 
 .uploadNote {
-  color: var(--color-faint);
+  color: var(--color-muted);
 }
 
 .uploadFailure {
@@ -289,6 +330,9 @@
 .mode {
   display: grid;
   align-content: start;
-  justify-items: start;
   gap: var(--space-2);
+}
+
+.mode > button {
+  width: 100%;
 }

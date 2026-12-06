@@ -6,6 +6,7 @@ import { WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts'
 import { UploadPhoto, WidgetApp } from '#src/app/ui/widget-app/widget-app.ts';
 import { photoSlot } from '#src/features/drafts/model/upload-slot.ts';
 import { UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
+import { savingPhoto } from '#tests/helpers/card-saves.ts';
 import { ASKING_DRAFT_CARD, EMPTY_DRAFT_CARD, OUTFIT_SLOT, REFERENCE_DRAFT_CARD, toolResultOf } from '#tests/helpers/draft-cards.ts';
 import { receivedToolResult, TOOL_RESULTS } from '#tests/helpers/widget-scenes.ts';
 
@@ -15,6 +16,11 @@ import { receivedToolResult, TOOL_RESULTS } from '#tests/helpers/widget-scenes.t
 const PHOTO = new File(['photo'], 'photo.png', {
   type: 'image/png',
 });
+
+/**
+ * The preview the widget reads from the chosen photo.
+ */
+const PREVIEW = 'data:image/png;base64,cGhvdG8=';
 
 /**
  * The widget as a story, before any tool result arrives.
@@ -59,23 +65,22 @@ describe('Widget app story, photo upload', () => {
         }),
       );
 
-      assert.deepStrictEqual(
-        story.model.upload,
-        UploadStatusSchema.cases.Saving.make({
-          what: 'photo',
-        }),
-      );
+      assert.deepStrictEqual(story.model.upload, savingPhoto(photoSlot('person')));
 
-      sent.resolve(
-        UploadPhoto.make({
-          draftId: ASKING_DRAFT_CARD.id,
-          file: PHOTO,
-          slot: photoSlot('person'),
-        }),
-        WidgetAppMessage.FailedUploadPhoto({
-          message: 'Try again.',
-        }),
-      );
+      const uploading = UploadPhoto.make({
+        draftId: ASKING_DRAFT_CARD.id,
+        file: PHOTO,
+        slot: photoSlot('person'),
+      });
+
+      sent
+        .next(
+          uploading,
+          WidgetAppMessage.FailedUploadPhoto({
+            message: 'Try again.',
+          }),
+        )
+        .end(uploading);
 
       assert.deepStrictEqual(
         story.model.upload,
@@ -97,16 +102,20 @@ describe('Widget app story, photo upload', () => {
         }),
       );
 
-      sent.resolve(
-        UploadPhoto.make({
-          draftId: REFERENCE_DRAFT_CARD.id,
-          file: PHOTO,
-          slot: OUTFIT_SLOT,
-        }),
-        WidgetAppMessage.FailedUploadPhoto({
-          message: 'Try again.',
-        }),
-      );
+      const uploading = UploadPhoto.make({
+        draftId: REFERENCE_DRAFT_CARD.id,
+        file: PHOTO,
+        slot: OUTFIT_SLOT,
+      });
+
+      sent
+        .next(
+          uploading,
+          WidgetAppMessage.FailedUploadPhoto({
+            message: 'Try again.',
+          }),
+        )
+        .end(uploading);
 
       assert.deepStrictEqual(
         story.model.upload,
@@ -183,6 +192,70 @@ describe('Widget app story, photo upload', () => {
       );
 
       assert.deepStrictEqual(story.model.result, Option.some(saved));
+      assert.deepStrictEqual(story.model.upload, UploadStatusSchema.cases.Idle.make({}));
+    });
+  });
+
+  it.effect('shows the preview read from the chosen photo while the photo uploads, until the upload answers', () => {
+    return Effect.gen(function* () {
+      const { story } = yield* storyShowing(ASKING_DRAFT_CARD);
+
+      const uploading = UploadPhoto.make({
+        draftId: ASKING_DRAFT_CARD.id,
+        file: PHOTO,
+        slot: photoSlot('scene'),
+      });
+
+      const sent = story
+        .send(
+          WidgetAppMessage.ChoseUploadFiles({
+            files: [PHOTO],
+            slot: photoSlot('scene'),
+          }),
+        )
+        .next(
+          uploading,
+          WidgetAppMessage.LoadedPhotoPreview({
+            preview: PREVIEW,
+          }),
+        );
+
+      assert.deepStrictEqual(story.model.upload, savingPhoto(photoSlot('scene'), Option.some(PREVIEW)));
+
+      sent
+        .next(
+          uploading,
+          WidgetAppMessage.FailedUploadPhoto({
+            message: 'Try again.',
+          }),
+        )
+        .end(uploading);
+
+      assert.deepStrictEqual(
+        story.model.upload,
+        UploadStatusSchema.cases.Failed.make({
+          message: 'Try again.',
+        }),
+      );
+    });
+  });
+
+  it.effect('leaves the card as it is when a preview arrives after the upload answered', () => {
+    return Effect.gen(function* () {
+      const { story } = yield* storyShowing(ASKING_DRAFT_CARD);
+      const saved = yield* toolResultOf(EMPTY_DRAFT_CARD);
+
+      story.send(
+        WidgetAppMessage.SucceededUploadPhoto({
+          result: saved,
+        }),
+      );
+      story.send(
+        WidgetAppMessage.LoadedPhotoPreview({
+          preview: PREVIEW,
+        }),
+      );
+
       assert.deepStrictEqual(story.model.upload, UploadStatusSchema.cases.Idle.make({}));
     });
   });

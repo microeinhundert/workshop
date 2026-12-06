@@ -88,7 +88,8 @@ describe('Widget app scenes, photo upload', () => {
           files: [PHOTO],
         })
         .keepPending(uploading)
-        .resolve(uploading, NOT_SAVED);
+        .next(uploading, NOT_SAVED)
+        .end(uploading);
     });
   });
 
@@ -108,7 +109,8 @@ describe('Widget app scenes, photo upload', () => {
           files: [PHOTO],
         })
         .keepPending(uploading)
-        .resolve(uploading, NOT_SAVED);
+        .next(uploading, NOT_SAVED)
+        .end(uploading);
     });
   });
 
@@ -128,7 +130,8 @@ describe('Widget app scenes, photo upload', () => {
           files: [PHOTO],
         })
         .keepPending(uploading)
-        .resolve(uploading, NOT_SAVED);
+        .next(uploading, NOT_SAVED)
+        .end(uploading);
     });
   });
 });

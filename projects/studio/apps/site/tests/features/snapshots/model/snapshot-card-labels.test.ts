@@ -1,15 +1,15 @@
 import { assert, describe, it } from '@effect/vitest';
 import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
 
-import { snapshotCardEyebrow, tileName } from '#src/features/snapshots/model/snapshot-card-labels.ts';
+import { snapshotCardTitle, tileName } from '#src/features/snapshots/model/snapshot-card-labels.ts';
 
 describe('Snapshot card labels', () => {
   it('names a card of one snapshot in the singular', () => {
-    assert.strictEqual(snapshotCardEyebrow(1), 'Snapshot');
+    assert.strictEqual(snapshotCardTitle(1), 'Snapshot');
   });
 
   it('counts the snapshots of a card of several', () => {
-    assert.strictEqual(snapshotCardEyebrow(12), '12 snapshots');
+    assert.strictEqual(snapshotCardTitle(12), '12 snapshots');
   });
 
   it('names a tile by its title once known', () => {

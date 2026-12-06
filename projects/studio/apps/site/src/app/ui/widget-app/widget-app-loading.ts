@@ -32,10 +32,10 @@ const WidgetAppLoadingBar = <Msg>(h: Html.H<Msg>, options: WidgetAppLoadingBarOp
 };
 
 /**
- * The stand-in of the card's head: the eyebrow and the id beneath it.
+ * The stand-in of the card's head: the title and the id beside it.
  */
 const WidgetAppLoadingHead = <Msg>(h: Html.H<Msg>) => {
-  return [
+  return h.div.class(styles.loadingHead).children(
     WidgetAppLoadingBar(h, {
       props: {
         text: 'Draft',
@@ -46,7 +46,7 @@ const WidgetAppLoadingHead = <Msg>(h: Html.H<Msg>) => {
         text: 'draft-0000-0000-0000',
       },
     }),
-  ];
+  );
 };
 
 /**
@@ -63,7 +63,7 @@ const WidgetAppLoadingPicture = <Msg>(h: Html.H<Msg>) => {
 };
 
 /**
- * The card the widget shows until the host sends the tool result: the shape of a Studio card, an eyebrow and an id,
+ * The card the widget shows until the host sends the tool result: the shape of a Studio card, a title and an id,
  * a picture and a line, drawn as one shimmering stand-in in a busy region that announces what loads.
  */
 export const WidgetAppLoading = <Msg>(h: Html.H<Msg>) => {
@@ -73,7 +73,7 @@ export const WidgetAppLoading = <Msg>(h: Html.H<Msg>) => {
       label: 'Loading the Studio card',
     },
     view: [
-      ...WidgetAppLoadingHead(h),
+      WidgetAppLoadingHead(h),
       WidgetAppLoadingPicture(h),
       WidgetAppLoadingBar(h, {
         props: {

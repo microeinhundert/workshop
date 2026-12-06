@@ -5,8 +5,11 @@ import { assert, layer } from '@effect/vitest';
 import { renderedSendingView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
 import { Effect } from 'effect';
 
+import { photoSlot } from '#src/features/drafts/model/upload-slot.ts';
 import { UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
 import { DraftCardStatus } from '#src/features/drafts/ui/draft-card/draft-card-status.ts';
+import { savingMode, savingPhoto } from '#tests/helpers/card-saves.ts';
+import { SURPRISE_ME_MODE } from '#tests/helpers/generation-modes.ts';
 
 /**
  * The status of a card, as a page draws it, with the given save status.
@@ -26,11 +29,7 @@ const renderedStatus = (upload: typeof UploadStatusSchema.Type) => {
 layer(TestHost.layer())('Draft card status', (it) => {
   it.effect('says the photo is uploading and saving while a photo saves', () => {
     return Effect.gen(function* () {
-      const container = yield* renderedStatus(
-        UploadStatusSchema.cases.Saving.make({
-          what: 'photo',
-        }),
-      );
+      const container = yield* renderedStatus(savingPhoto(photoSlot('scene')));
 
       assert.strictEqual(container.querySelector('[role="status"]')?.textContent, 'Uploading and saving your photo…');
     });
@@ -38,11 +37,7 @@ layer(TestHost.layer())('Draft card status', (it) => {
 
   it.effect('says the composition starts while a mode saves', () => {
     return Effect.gen(function* () {
-      const container = yield* renderedStatus(
-        UploadStatusSchema.cases.Saving.make({
-          what: 'mode',
-        }),
-      );
+      const container = yield* renderedStatus(savingMode(SURPRISE_ME_MODE));
 
       assert.strictEqual(container.querySelector('[role="status"]')?.textContent, 'Saving your choice and starting the composition…');
     });

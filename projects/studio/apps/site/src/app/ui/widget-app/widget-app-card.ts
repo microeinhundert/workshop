@@ -2,7 +2,7 @@ import type { Html } from '@effect/ui/html';
 import { Option } from 'effect';
 
 import { WidgetAppLoading } from '#src/app/ui/widget-app/widget-app-loading.ts';
-import { WidgetCard } from '#src/app/ui/widget-app/widget-app-messages.ts';
+import { WidgetAppMessage, WidgetCard } from '#src/app/ui/widget-app/widget-app-messages.ts';
 import type { ChosenMode } from '#src/features/drafts/model/mode-choice.ts';
 import type { UploadStatus } from '#src/features/drafts/model/upload-status.ts';
 import type { DraftCardUploadChoice } from '#src/features/drafts/ui/draft-card/draft-card-upload.ts';
@@ -104,5 +104,42 @@ export const WidgetAppCard = <Msg>(h: Html.H<Msg>, options: WidgetAppCardOptions
         },
       });
     },
+  });
+};
+
+/**
+ * Options of {@link WidgetAppCardSending}.
+ */
+interface WidgetAppCardSendingOptions {
+  /**
+   * The card to draw, if the widget holds a result a card shows, whether the host lets the widget upload files and
+   * where the draft card's upload stands.
+   */
+  readonly props: WidgetAppCardOptions<typeof WidgetAppMessage.Type>['props'];
+}
+
+/**
+ * The card of the widget (`WidgetAppCard`) sending the widget's own messages: the photos and the mode the user chose on
+ * the draft card, and the links the result card asks the host to open.
+ */
+export const WidgetAppCardSending = (h: Html.H<typeof WidgetAppMessage.Type>, options: WidgetAppCardSendingOptions) => {
+  return WidgetAppCard(h, {
+    onChooseFiles: (slot, files) => {
+      return WidgetAppMessage.ChoseUploadFiles({
+        files,
+        slot,
+      });
+    },
+    onChooseMode: (mode) => {
+      return WidgetAppMessage.ChoseMode({
+        mode,
+      });
+    },
+    onOpenLink: (url) => {
+      return WidgetAppMessage.RequestedOpenLink({
+        url,
+      });
+    },
+    props: options.props,
   });
 };

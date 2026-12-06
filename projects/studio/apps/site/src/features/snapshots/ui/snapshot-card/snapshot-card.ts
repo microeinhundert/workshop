@@ -1,10 +1,10 @@
 import type { Html } from '@effect/ui/html';
 import { AmbientBackdropStill } from '@microeinhundert/studio-ui/shared/ui/ambient-backdrop/ambient-backdrop-still.ts';
-import { Eyebrow } from '@microeinhundert/studio-ui/shared/ui/eyebrow/eyebrow.ts';
 import { Array, Option } from 'effect';
 
-import { MISSING_PICTURE_NOTE, snapshotCardEyebrow, tileName } from '#src/features/snapshots/model/snapshot-card-labels.ts';
+import { MISSING_PICTURE_NOTE, snapshotCardTitle, tileName } from '#src/features/snapshots/model/snapshot-card-labels.ts';
 import type { SnapshotCardSchema, SnapshotCardTile } from '#src/features/snapshots/model/snapshot-card.ts';
+import { dataUrl } from '#src/shared/lib/data-url.ts';
 
 import styles from '#src/features/snapshots/ui/snapshot-card/snapshot-card.module.css';
 
@@ -40,7 +40,7 @@ const SnapshotCardPicture = <Msg>(h: Html.H<Msg>, options: SnapshotCardTileOptio
       return h.div.class(styles.note).children(h.span.children(MISSING_PICTURE_NOTE));
     },
     onSome: (picture) => {
-      const src = `data:${picture.mime};base64,${picture.data}`;
+      const src = dataUrl(picture);
 
       return h.div.class(styles.still).children(
         AmbientBackdropStill(h, {
@@ -80,7 +80,7 @@ export const SnapshotCard = <Msg>(h: Html.H<Msg>, options: SnapshotCardOptions) 
     .attr('aria-label', 'Snapshots')
     .class(styles.card)
     .children(
-      h.header.class(styles.header).children(Eyebrow(h).children(snapshotCardEyebrow(snapshots.length))),
+      h.header.class(styles.header).children(h.h2.class(styles.title).children(snapshotCardTitle(snapshots.length))),
       h.div.class(styles.tiles).children(
         ...Array.map(snapshots, (tile) => {
           return SnapshotCardTileView(h, {

@@ -58,7 +58,7 @@ export const DraftCardCredit = <Msg>(h: Html.H<Msg>, options: DraftCardCreditOpt
     onSome: ({ attribution, sourceUrl, warning }) => {
       return [
         h.div.class(styles.section).children(
-          SectionTitle(h).children('Scene credit'),
+          SectionTitle(h).class(styles.label).children('Scene credit'),
           h.p.class(styles.credit).children(h.span.children(attribution), h.span.class(styles.source).children(sourceUrl)),
           ...DraftCardShareAlike(h, {
             props: {

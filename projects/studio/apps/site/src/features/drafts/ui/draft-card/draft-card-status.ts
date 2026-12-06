@@ -22,8 +22,8 @@ export interface DraftCardStatusOptions {
  * What the card says while it saves, by what it saves: a photo, or the chosen mode, which also asks for the image.
  */
 const SAVING = LookupTable.make({
-  mode: 'Saving your choice and starting the composition…',
-  photo: 'Uploading and saving your photo…',
+  Mode: 'Saving your choice and starting the composition…',
+  Photo: 'Uploading and saving your photo…',
 });
 
 /**
@@ -37,7 +37,7 @@ export const DraftCardStatus = <Msg>(h: Html.H<Msg>, options: DraftCardStatusOpt
     },
     Idle: Function.constant([]),
     Saving: ({ what }) => {
-      return [h.p.attr('role', 'status').class(styles.uploadNote).children(SAVING.get(what))];
+      return [h.p.attr('role', 'status').class(styles.uploadNote).children(SAVING.get(what._tag))];
     },
   });
 };

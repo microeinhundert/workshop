@@ -3,9 +3,9 @@ import { Option } from 'effect';
 import type { SnapshotCardTile } from '#src/features/snapshots/model/snapshot-card.ts';
 
 /**
- * The eyebrow of the snapshot card's header: what the card holds.
+ * The title of the snapshot card's header: what the card holds.
  */
-export const snapshotCardEyebrow = (count: number) => {
+export const snapshotCardTitle = (count: number) => {
   if (count === 1) {
     return 'Snapshot';
   }

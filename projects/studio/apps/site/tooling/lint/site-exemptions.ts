@@ -181,6 +181,14 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
+    // `widget-theme.ts` is no boot module: it draws the theme's classes on the document root its caller, the widget
+    // entry, passes in, and touches no global, event or frame.
+    files: ['src/app/ui/widget-theme.ts'],
+    rules: {
+      'house/no-dom-outside-primitives': 'off',
+    },
+  },
+  {
     // `widget-origin.ts` is no boot module: a pure reader that queries the `Document` its caller passes in for the
     // studio-origin meta, and touches no global, event or frame.
     files: ['src/app/ui/widget-origin.ts'],

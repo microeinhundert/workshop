@@ -1,5 +1,4 @@
 import type { Html } from '@effect/ui/html';
-import { Eyebrow } from '@microeinhundert/studio-ui/shared/ui/eyebrow/eyebrow.ts';
 
 import type { DraftId } from '#src/shared/model/identifiers.ts';
 
@@ -18,8 +17,9 @@ export interface DraftCardHeaderOptions {
 }
 
 /**
- * The head of the card, read first: the eyebrow and the draft's id on one quiet line beneath it.
+ * The head of the card, read first: its title and, on the same line, the draft's id, quiet and cut short when the card
+ * is narrow.
  */
 export const DraftCardHeader = <Msg>(h: Html.H<Msg>, options: DraftCardHeaderOptions) => {
-  return h.header.class(styles.header).children(Eyebrow(h).children('Draft'), h.p.class(styles.id).children(options.props.id));
+  return h.header.class(styles.header).children(h.h2.class(styles.title).children('Draft'), h.p.class(styles.id).children(options.props.id));
 };

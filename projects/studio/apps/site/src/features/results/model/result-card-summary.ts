@@ -34,9 +34,9 @@ export const imageSummary = (image: typeof ResultCardImageSchema.Type) => {
 };
 
 /**
- * The eyebrow of the card's header: what the card holds and the model that rendered it, told apart by a middle dot.
+ * The title of the card's header: what the card holds and the model that rendered it, told apart by a middle dot.
  */
-export const cardEyebrow = (count: number) => {
+export const cardTitle = (count: number) => {
   if (count === 1) {
     return `Result · ${RESULT_CARD_MODEL}`;
   }

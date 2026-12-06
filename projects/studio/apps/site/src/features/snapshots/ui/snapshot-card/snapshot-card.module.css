@@ -1,13 +1,11 @@
-@value phone from '#breakpoints';
-
 /**
- * The snapshot card: a dense glass card like the result card, with a header and a grid of thumbnails that holds two
+ * The snapshot card: a flat card on the chat's own surface like the result card, with a header and a grid of thumbnails that holds two
  * columns at the narrowest chat width and widens with the frame.
  */
 .card {
   display: grid;
   gap: var(--space-3);
-  padding: var(--space-5);
+  padding: var(--space-4);
   border-radius: var(--radius-large);
   background: var(--glass-background-dense);
   border: var(--glass-border);
@@ -19,6 +17,13 @@
 .header {
   display: grid;
   min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-control);
 }
 
 .tiles {
@@ -97,13 +102,4 @@
   color: var(--color-muted);
   font-family: var(--font-family-mono);
   font-size: var(--font-size-caption);
-}
-
-/**
- * On a phone the card sits inside the chat's own bubble, so its padding tightens to leave the content room.
- */
-@media phone {
-  .card {
-    padding: var(--space-4);
-  }
 }

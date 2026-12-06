@@ -2,13 +2,14 @@ import { Command, Component, Subscription } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Array, Function, Option, Schema, Stream } from 'effect';
 
-import { WidgetAppCard } from '#src/app/ui/widget-app/widget-app-card.ts';
-import { chooseMode, openSiteLink, shareThumbnails, trackGeneration, uploadPhoto } from '#src/app/ui/widget-app/widget-app-commands.ts';
+import { WidgetAppCardSending } from '#src/app/ui/widget-app/widget-app-card.ts';
+import { chooseMode, openSiteLink, shareThumbnails, uploadingPhoto } from '#src/app/ui/widget-app/widget-app-commands.ts';
 import { ThumbnailShareSchema, WidgetAppMessage, WidgetAppModel, WidgetAppProps } from '#src/app/ui/widget-app/widget-app-messages.ts';
 import { cardOf, saveTarget, thumbnailShareOf, trackedGenerationOf } from '#src/app/ui/widget-app/widget-app-state.ts';
+import { trackGeneration } from '#src/app/ui/widget-generation-tracking.ts';
 import { GenerationModeAnswerSchema } from '#src/features/drafts/model/generation-mode.ts';
 import { UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
-import { UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
+import { CardSaveSchema, UploadStatusSchema, withPhotoPreview } from '#src/features/drafts/model/upload-status.ts';
 import { McpAppsBridge } from '#src/shared/client/mcp-apps/mcp-apps-bridge.ts';
 import type { ToolResultSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
 import { DraftIdSchema, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
@@ -131,7 +132,8 @@ export class TrackGeneration extends Command.Service<TrackGeneration>()('@microe
 
 /**
  * Uploads the photo the user chose in the draft card and has the Studio save it in the card's slot, through
- * `uploadPhoto`; it answers the saved draft's tool result or the reason the photo was not saved.
+ * `uploadingPhoto`, a stream Command: it answers the photo's preview once read from the file, which the card shows while
+ * the photo uploads, and the saved draft's tool result or the reason the photo was not saved.
  */
 export class UploadPhoto extends Command.Service<UploadPhoto>()('@microeinhundert/studio-site/app/ui/widget-app/widget-app/UploadPhoto', {
   args: {
@@ -139,15 +141,16 @@ export class UploadPhoto extends Command.Service<UploadPhoto>()('@microeinhunder
     file: Schema.instanceOf(File),
     slot: UploadSlotSchema,
   },
+  stream: true,
   success: WidgetAppMessage,
 }) {
   /**
-   * The command answered by the MCP Apps bridge.
+   * The command answered by the MCP Apps bridge and the browser's reading of the file.
    */
   static readonly layer = this.toLayer(
     McpAppsBridge.useSync((mcpAppsBridge) => {
       return (upload) => {
-        return uploadPhoto(mcpAppsBridge, upload);
+        return uploadingPhoto(mcpAppsBridge, upload);
       };
     }),
   );
@@ -189,10 +192,11 @@ const tracking = (result: typeof ToolResultSchema.Type) => {
 
 /**
  * The widget a ChatGPT conversation shows for a Studio tool result, mounted client-only in the host's sandboxed frame:
- * it hears the tool result over the MCP Apps bridge and draws it as a card (`WidgetAppCard`). Every change goes
+ * it hears the tool result over the MCP Apps bridge and draws it as a card (`WidgetAppCardSending`). Every change goes
  * through the conversation but two of the draft card: its upload control, whose photo the widget uploads to the host
  * and has the Studio save, and its mode buttons, whose mode the widget has the Studio save before it asks for the image
- * in the conversation. It also asks the host to open links, shows the model the thumbnails of a draft card
+ * in the conversation; while it uploads a photo, the card shows the photo read from the chosen file (`UploadPhoto`).
+ * It also asks the host to open links, shows the model the thumbnails of a draft card
  * (`ShareThumbnails`) and polls the generation of a result card until it is finished or ended (`TrackGeneration`).
  */
 export const WidgetApp = Html.component({
@@ -219,7 +223,9 @@ export const WidgetApp = Html.component({
 
         return $.evolve({
           upload: UploadStatusSchema.cases.Saving.make({
-            what: 'mode',
+            what: CardSaveSchema.cases.Mode.make({
+              mode,
+            }),
           }),
         }).run(
           Command.interrupt(ShareThumbnails),
@@ -244,7 +250,10 @@ export const WidgetApp = Html.component({
 
         return $.evolve({
           upload: UploadStatusSchema.cases.Saving.make({
-            what: 'photo',
+            what: CardSaveSchema.cases.Photo.make({
+              preview: Option.none(),
+              slot,
+            }),
           }),
         }).run(Command.interrupt(ShareThumbnails), UploadPhoto.make(upload.value));
       },
@@ -264,6 +273,11 @@ export const WidgetApp = Html.component({
             message,
           }),
         }).run(...sharingShown($.model));
+      },
+      LoadedPhotoPreview: ($, { preview }) => {
+        return $.evolve({
+          upload: withPhotoPreview($.model.upload, preview),
+        });
       },
       ReceivedToolResult: ($, { result }) => {
         const received = $.evolve({
@@ -304,23 +318,7 @@ export const WidgetApp = Html.component({
     },
     view: (h, model) => {
       return h.main.class(styles.widget).children(
-        WidgetAppCard(h, {
-          onChooseFiles: (slot, files) => {
-            return WidgetAppMessage.ChoseUploadFiles({
-              files,
-              slot,
-            });
-          },
-          onChooseMode: (mode) => {
-            return WidgetAppMessage.ChoseMode({
-              mode,
-            });
-          },
-          onOpenLink: (url) => {
-            return WidgetAppMessage.RequestedOpenLink({
-              url,
-            });
-          },
+        WidgetAppCardSending(h, {
           props: {
             canUpload: h.props.canUpload,
             card: cardOf(model, h.props.origin),
