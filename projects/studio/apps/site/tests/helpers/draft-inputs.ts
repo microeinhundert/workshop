@@ -16,12 +16,12 @@ interface LayoutWireRow extends LayoutRow, WireArguments {}
 export const CAPTION = 'Edit image 1 by replacing the person with the person from image 2.';
 
 /**
- * Native chat attachment pointing at the fixture image for one role.
+ * The uploaded file of the draft card pointing at the fixture image for one role.
  */
 export const imageFile = (role = 'scene') => {
   return {
-    download_url: `https://files.oaiusercontent.com/${role}.png?signature=test-private`,
-    file_id: `file-${role}`,
+    downloadUrl: `https://files.oaiusercontent.com/${role}.png?signature=test-private`,
+    fileId: `file-${role}`,
   };
 };
 

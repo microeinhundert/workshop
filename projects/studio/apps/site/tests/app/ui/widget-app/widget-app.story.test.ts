@@ -30,6 +30,7 @@ const LINK = 'https://studio.example/a';
  * The widget as a story, before any tool result arrives: a story runs no Subscription, so each result is delivered by key.
  */
 const widgetStory = Story.make(WidgetApp, {
+  canUpload: true,
   origin: SERVED_ORIGIN,
 });
 

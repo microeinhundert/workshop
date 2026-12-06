@@ -2,34 +2,49 @@ import { UiSchema } from '@effect/ui';
 import { Schema } from 'effect';
 
 import { DraftCardSchema } from '#src/features/drafts/model/draft-card.ts';
+import { UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
 import { ResultCardSchema } from '#src/features/results/model/result-card.ts';
 import { SnapshotCardSchema } from '#src/features/snapshots/model/snapshot-card.ts';
 import { ToolResultSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
 
 /**
- * What the widget is told: the host sent the result of the tool call it shows.
+ * What the widget is told: the host sent the result of the tool call it shows, the user asked to open a link or chose
+ * a photo to upload, and the upload saved the photo or failed.
  */
 export const WidgetAppMessage = UiSchema.TaggedEnum({
+  ChoseUploadFiles: {
+    files: Schema.Array(Schema.instanceOf(File)),
+  },
+  FailedUploadPhoto: {
+    message: Schema.String,
+  },
   ReceivedToolResult: {
     result: ToolResultSchema,
   },
   RequestedOpenLink: {
     url: Schema.String,
   },
+  SucceededUploadPhoto: {
+    result: ToolResultSchema,
+  },
 });
 
 /**
- * What the widget is mounted with: the origin it opens links on, which the server wrote into the HTML it was served.
+ * What the widget is mounted with: the origin it opens links on, which the server wrote into the HTML it was served,
+ * and whether the host lets it upload files.
  */
 export const WidgetAppProps = Schema.Struct({
+  canUpload: Schema.Boolean,
   origin: Schema.String,
 });
 
 /**
- * What the widget holds: the latest tool result the host sent, none until the first arrives.
+ * What the widget holds: the latest tool result, none until the host sends the first, and where its photo upload
+ * stands.
  */
 export const WidgetAppModel = Schema.Struct({
   result: Schema.Option(ToolResultSchema),
+  upload: UploadStatusSchema,
 });
 
 /**

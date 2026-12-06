@@ -224,7 +224,7 @@ layer(NodeServices.layer)('Saved reference image delivery', (it) => {
     });
   });
 
-  it.effect('retains the native upload stage for a draft without saved references', () => {
+  it.effect('retains the photo upload stage for a draft without saved references', () => {
     return Effect.gen(function* () {
       const emitted = yield* forwardImages(
         {

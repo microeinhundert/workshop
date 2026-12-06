@@ -24,6 +24,7 @@ import {
   ComposePollGroup,
   ComposeRead,
   ComposeRemoveReference,
+  ComposeRequestReference,
   ComposeResult,
   ComposeResultChunk,
   ComposeUpdate,
@@ -31,28 +32,30 @@ import {
 import type { ContentToolkit } from '#src/app/mcp/tool-registry.ts';
 import { withDraftCard } from '#src/app/views/draft-card-view.ts';
 import { LINKED_VIEWS } from '#src/app/views/linked-views.ts';
+import { PHOTO_VIEWS } from '#src/app/views/photo-views.ts';
 import { type CardSubject, withResultCard } from '#src/app/views/result-card-view.ts';
 import { SNAPSHOT_TOOL_VIEWS } from '#src/app/views/snapshot-tool-views.ts';
 import type { AttachmentRequest, WebAttachmentRequest } from '#src/features/drafts/model/attachment-request.ts';
 import { DraftReadSummarySchema } from '#src/features/drafts/model/draft-views.ts';
+import { requestedReferenceSlot } from '#src/features/drafts/model/upload-slot.ts';
 import { InspectionSummarySchema } from '#src/features/results/model/inspection-image.ts';
 import { ResultChunkPositionSchema } from '#src/features/results/model/result-views.ts';
 import { SnapshotPreviewSummariesSchema } from '#src/features/snapshots/model/snapshot-preview.ts';
 
 /**
- * Attaches a chat photo, logging the shape of its file input and, on failure, the attachment diagnostics.
+ * Attaches a photo the draft card uploaded, logging the shape of its file input and, on failure, the attachment diagnostics.
  */
 const attachImage = Effect.fnUntraced(function* (studio: Studio, request: AttachmentRequest) {
   yield* logAttachmentStarted(request.file);
 
-  return yield* LINKED_VIEWS.attachImage.run(studio, request).pipe(Effect.tapError(logAttachmentFailed));
+  return yield* PHOTO_VIEWS.attachImage.run(studio, request).pipe(Effect.tapError(logAttachmentFailed));
 });
 
 /**
  * Attaches a public web image, logging the attachment diagnostics on failure.
  */
 const attachWebImage = (studio: Studio, request: WebAttachmentRequest) => {
-  return LINKED_VIEWS.attachWebImage.run(studio, request).pipe(Effect.tapError(logAttachmentFailed));
+  return PHOTO_VIEWS.attachWebImage.run(studio, request).pipe(Effect.tapError(logAttachmentFailed));
 };
 
 /**
@@ -85,7 +88,7 @@ const CONTENT_TOOL_LAYERS = LookupTable.make<{ readonly [Name in ContentToolName
     failure: attachmentFailureResult,
     tool: ComposeAttachImage,
     view: withDraftCard({
-      ...LINKED_VIEWS.attachImage,
+      ...PHOTO_VIEWS.attachImage,
       run: attachImage,
     }),
   }),
@@ -95,7 +98,7 @@ const CONTENT_TOOL_LAYERS = LookupTable.make<{ readonly [Name in ContentToolName
     failure: attachmentFailureResult,
     tool: ComposeAttachImageUrl,
     view: withDraftCard({
-      ...LINKED_VIEWS.attachWebImage,
+      ...PHOTO_VIEWS.attachWebImage,
       run: attachWebImage,
     }),
   }),
@@ -174,7 +177,14 @@ const CONTENT_TOOL_LAYERS = LookupTable.make<{ readonly [Name in ContentToolName
     blocks: withoutBlocks,
     failure: failureResult,
     tool: ComposeRemoveReference,
-    view: withDraftCard(LINKED_VIEWS.removeReference),
+    view: withDraftCard(PHOTO_VIEWS.removeReference),
+  }),
+  compose_request_reference: contentTool({
+    ...draftCardOutputs(ComposeRequestReference.successSchema),
+    blocks: withoutBlocks,
+    failure: failureResult,
+    tool: ComposeRequestReference,
+    view: withDraftCard(PHOTO_VIEWS.requestReference, requestedReferenceSlot),
   }),
   compose_result: contentTool({
     ...resultCardOutputs(ComposeResult.successSchema),

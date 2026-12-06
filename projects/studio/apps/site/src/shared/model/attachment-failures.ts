@@ -13,7 +13,7 @@ export class AttachmentDownloadFailed extends Schema.TaggedError<
 >()('AttachmentDownloadFailed', {}) {}
 
 /**
- * The tool call carried no usable native file input.
+ * The tool call carried no usable uploaded file.
  */
 export class AttachmentFileInputMissing extends Schema.TaggedError<
   AttachmentFileInputMissing,

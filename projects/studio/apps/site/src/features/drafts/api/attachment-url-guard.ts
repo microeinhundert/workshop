@@ -23,11 +23,11 @@ const isTrustedHost = (hostname: string) => {
 };
 
 /**
- * Download URLs of ChatGPT chat attachments, in the order their rules are checked. Only plain HTTPS URLs on trusted
+ * Download URLs of photos the draft card uploaded to ChatGPT, in the order their rules are checked. Only plain HTTPS URLs on trusted
  * hosts are fetched, so a tool call cannot make the worker request arbitrary URLs.
  */
 const CHAT_FILE_POLICY: UrlPolicy = {
-  advice: 'Use the native ChatGPT file input for the existing attachment. Report this diagnostic; uploading the same photo again will not fix the URL binding.',
+  advice: 'Report this diagnostic; uploading the same photo again from the draft card will not fix the URL binding.',
   rejections: [
     NON_HTTPS,
     [
@@ -109,9 +109,9 @@ export const requireUrl = (policy: UrlPolicy, downloadUrl: string, base?: string
 };
 
 /**
- * Extracts the download URL from a decoded native file input and checks that Studio may
+ * Extracts the download URL from a decoded uploaded file and checks that Studio may
  * fetch it.
  */
 export const requireAttachmentUrl = (binding: FileBinding) => {
-  return requireUrl(CHAT_FILE_POLICY, binding.download_url);
+  return requireUrl(CHAT_FILE_POLICY, binding.downloadUrl);
 };

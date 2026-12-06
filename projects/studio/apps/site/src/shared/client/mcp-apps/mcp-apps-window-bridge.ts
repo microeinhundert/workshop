@@ -1,13 +1,25 @@
-import { Array, type Cause, Console, Effect, flow, MutableRef, type Predicate, Queue, Result, Schema, Stream, Struct } from 'effect';
+import { Array, type Cause, Console, Effect, flow, MutableHashMap, MutableRef, type Predicate, Queue, Result, Schema, Stream, Struct } from 'effect';
 
 import type { McpAppsBridgePort } from '#src/shared/client/mcp-apps/mcp-apps-bridge-port.ts';
-import { INITIALIZE_REQUEST, INITIALIZE_REQUEST_ID, INITIALIZED_NOTIFICATION, InitializeResponseSchema, ToolResultNotificationSchema, type ToolResultSchema, type WidgetMessageSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
+import { type FileHostWindow, uploadToHost } from '#src/shared/client/mcp-apps/mcp-apps-host-files.ts';
+import {
+  INITIALIZE_REQUEST,
+  INITIALIZE_REQUEST_ID,
+  INITIALIZED_NOTIFICATION,
+  InitializeResponseSchema,
+  ResponseSchema,
+  type ToolCallSchema,
+  ToolResultNotificationSchema,
+  type ToolResultSchema,
+  type WidgetMessageSchema,
+} from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
+import { awaitCall, type PendingCalls, settleCall } from '#src/shared/client/mcp-apps/mcp-apps-tool-calls.ts';
 
 /**
- * The window of a widget, as far as the bridge uses it: it hears message events, and its parent is the host's frame,
- * which it posts to.
+ * The window of a widget, as far as the bridge uses it: it hears message events, its parent is the host's frame, which
+ * it posts to, and it may hold the host's file extension, through which it uploads files.
  */
-export interface BridgeWindow extends Stream.EventListener<MessageEvent> {
+export interface BridgeWindow extends Stream.EventListener<MessageEvent>, FileHostWindow {
   readonly parent: {
     readonly postMessage: (message: typeof WidgetMessageSchema.Type, targetOrigin: string) => void;
   };
@@ -28,6 +40,16 @@ const OPAQUE_ORIGINS = ['', 'null'];
  * The origin the bridge posts to: the host's, as its answer to `ui/initialize` came from it, until then any.
  */
 type HostOrigin = MutableRef.MutableRef<string>;
+
+/**
+ * What the bridge keeps of its conversation with the host: the origin it posts to, the id of the last request it sent
+ * and the tool calls it waits on.
+ */
+interface Conversation {
+  readonly hostOrigin: HostOrigin;
+  readonly lastRequestId: MutableRef.MutableRef<number>;
+  readonly pending: PendingCalls;
+}
 
 /**
  * Learns the host's origin from the event of its answer; an event that names none (an empty or opaque origin) leaves
@@ -66,11 +88,25 @@ const decodeInitializeResponse = decodeHostMessage(InitializeResponseSchema);
 const decodeToolResult = decodeHostMessage(ToolResultNotificationSchema);
 
 /**
+ * Decodes a message as the host's answer to a request of the widget.
+ */
+const decodeResponse = decodeHostMessage(ResponseSchema);
+
+/**
  * Whether a message carries the id of `ui/initialize`, as the host's answer to it does.
  */
 const carriesInitializeId = Schema.is(
   Schema.Struct({
     id: Schema.Literal(INITIALIZE_REQUEST_ID),
+  }),
+);
+
+/**
+ * Whether a message carries a request id, as the host's answer to a request does.
+ */
+const carriesRequestId = Schema.is(
+  Schema.Struct({
+    id: Schema.Int,
   }),
 );
 
@@ -97,6 +133,18 @@ const namesToolResult = Schema.is(
  */
 const meansInitializeAnswer = ({ data }: MessageEvent) => {
   return carriesInitializeId(data) && !namesMethod(data);
+};
+
+/**
+ * Whether an event's message means to answer a request of the widget other than `ui/initialize`, read or not: one
+ * with a request id that is not the id of `ui/initialize`, and no method.
+ */
+const meansAnswer = ({ data }: MessageEvent) => {
+  if (carriesInitializeId(data)) {
+    return false;
+  }
+
+  return carriesRequestId(data) && !namesMethod(data);
 };
 
 /**
@@ -138,24 +186,24 @@ interface MessageKind<Message> {
 }
 
 /**
- * Where the messages the widget reads go: the tool results to the stream, and a warning of a message meant for the
- * widget that it cannot read to the console.
+ * Where the messages the widget reads go: the tool results to the stream, and every effect of a message (a warning of
+ * one meant for the widget that it cannot read, the settling of a tool call) to the runtime of the listener.
  */
 interface Hearing {
   readonly queue: Queue.Queue<typeof ToolResultSchema.Type, Cause.Done>;
-  readonly warn: (text: string) => void;
+  readonly run: (effect: Effect.Effect<void>) => void;
 }
 
 /**
  * Reads one kind of the host's messages: a message that decodes is handed on, and one that fails but means to be of
  * that kind is warned of under its name; any other message is not of that kind and passes in silence.
  */
-const readMessage = <Message>(kind: MessageKind<Message>, warn: Hearing['warn']) => {
+const readMessage = <Message>(kind: MessageKind<Message>, { run }: Hearing) => {
   return (event: MessageEvent) => {
     Result.match(kind.decode(event), {
       onFailure: (error) => {
         if (kind.means(event)) {
-          warn(`${kind.name}: ${error.message}`);
+          run(Console.warn(UNREADABLE_MESSAGE_WARNING, `${kind.name}: ${error.message}`));
         }
       },
       onSuccess: kind.onRead,
@@ -172,100 +220,184 @@ const hasParentFrame = (viewWindow: BridgeWindow) => {
 };
 
 /**
- * Reads the messages the host sends: the answer to `ui/initialize` is met with `ui/notifications/initialized`, and a
- * tool result is offered to the stream; either one that cannot be read is warned of. Anything else, from the
- * host or from another frame, is not for the widget, and a widget with no parent frame has no host to hear.
+ * The host's answer to `ui/initialize`, which the widget meets with `ui/notifications/initialized`, posted to the
+ * origin the answer came from.
  */
-const hearHost = (viewWindow: BridgeWindow, hostOrigin: HostOrigin, { queue, warn }: Hearing) => {
+const initializeAnswer = (viewWindow: BridgeWindow, { hostOrigin }: Conversation, event: MessageEvent): MessageKind<unknown> => {
+  return {
+    decode: decodeInitializeResponse,
+    means: meansInitializeAnswer,
+    name: 'the answer to ui/initialize',
+    onRead: () => {
+      learnHostOrigin(hostOrigin, event);
+      viewWindow.parent.postMessage(INITIALIZED_NOTIFICATION, MutableRef.get(hostOrigin));
+    },
+  };
+};
+
+/**
+ * The host's `ui/notifications/tool-result`, whose result the widget offers to the stream.
+ */
+const toolResult = ({ queue }: Hearing): MessageKind<typeof ToolResultNotificationSchema.Type> => {
+  return {
+    decode: decodeToolResult,
+    means: meansToolResult,
+    name: 'ui/notifications/tool-result',
+    onRead: ({ params }) => {
+      Queue.offerUnsafe(queue, params);
+    },
+  };
+};
+
+/**
+ * The host's answer to a request of the widget, which settles the tool call it names.
+ */
+const answer = ({ pending }: Conversation, { run }: Hearing): MessageKind<typeof ResponseSchema.Type> => {
+  return {
+    decode: decodeResponse,
+    means: meansAnswer,
+    name: 'an answer of the host',
+    onRead: (response) => {
+      run(settleCall(pending, response));
+    },
+  };
+};
+
+/**
+ * Reads the messages the host sends: the answer to `ui/initialize`, a tool result and an answer to a request of the
+ * widget; any of them that cannot be read is warned of. Anything else, from the host or from another frame, is not for
+ * the widget, and a widget with no parent frame has no host to hear.
+ */
+const hearHost = (viewWindow: BridgeWindow, conversation: Conversation, hearing: Hearing) => {
   return (event: MessageEvent) => {
     if (!hasParentFrame(viewWindow) || event.source !== viewWindow.parent) {
       return;
     }
 
-    readMessage(
-      {
-        decode: decodeInitializeResponse,
-        means: meansInitializeAnswer,
-        name: 'the answer to ui/initialize',
-        onRead: () => {
-          learnHostOrigin(hostOrigin, event);
-          viewWindow.parent.postMessage(INITIALIZED_NOTIFICATION, MutableRef.get(hostOrigin));
-        },
-      },
-      warn,
-    )(event);
-
-    readMessage(
-      {
-        decode: decodeToolResult,
-        means: meansToolResult,
-        name: 'ui/notifications/tool-result',
-        onRead: ({ params }) => {
-          Queue.offerUnsafe(queue, params);
-        },
-      },
-      warn,
-    )(event);
+    readMessage(initializeAnswer(viewWindow, conversation, event), hearing)(event);
+    readMessage(toolResult(hearing), hearing)(event);
+    readMessage(answer(conversation, hearing), hearing)(event);
   };
+};
+
+/**
+ * Posts a message to the host, at the origin the conversation knows it by.
+ */
+const postToHost = (viewWindow: BridgeWindow, { hostOrigin }: Conversation, message: typeof WidgetMessageSchema.Type) => {
+  viewWindow.parent.postMessage(message, MutableRef.get(hostOrigin));
 };
 
 /**
  * Posts a `ui/open-link` request for a URL, under the next request id after the last one the widget used.
  */
-const requestOpenLink = (viewWindow: BridgeWindow, lastRequestId: MutableRef.MutableRef<number>, hostOrigin: HostOrigin) => {
+const requestOpenLink = (viewWindow: BridgeWindow, conversation: Conversation) => {
   return (url: string) => {
     return Effect.sync(() => {
-      viewWindow.parent.postMessage(
-        {
-          id: MutableRef.incrementAndGet(lastRequestId),
-          jsonrpc: '2.0',
-          method: 'ui/open-link',
-          params: {
-            url,
-          },
+      postToHost(viewWindow, conversation, {
+        id: MutableRef.incrementAndGet(conversation.lastRequestId),
+        jsonrpc: '2.0',
+        method: 'ui/open-link',
+        params: {
+          url,
         },
-        MutableRef.get(hostOrigin),
-      );
+      });
     });
   };
 };
 
 /**
- * The bridge over the `postMessage` channel between the widget's window and the host's frame (MCP Apps, "ui/*"
- * JSON-RPC): reading `toolResults` listens for the host first, warning on the console of a message meant for it that
- * it cannot read, then sends `ui/initialize`, so no answer is missed; an
- * `openLink` asks the host to open a URL (`ui/open-link`) and leaves its answer unread. The request for `ui/initialize`
- * goes to any origin; every message after the host's answer goes to the origin that answer came from.
+ * Posts a `ui/message` request that adds a text to the conversation as the user's, under the next request id.
+ */
+const requestMessage = (viewWindow: BridgeWindow, conversation: Conversation) => {
+  return (text: string) => {
+    return Effect.sync(() => {
+      postToHost(viewWindow, conversation, {
+        id: MutableRef.incrementAndGet(conversation.lastRequestId),
+        jsonrpc: '2.0',
+        method: 'ui/message',
+        params: {
+          content: {
+            text,
+            type: 'text',
+          },
+          role: 'user',
+        },
+      });
+    });
+  };
+};
+
+/**
+ * Posts a `tools/call` request under the next request id and waits on the host's answer to it.
+ */
+const requestToolCall = (viewWindow: BridgeWindow, conversation: Conversation) => {
+  return (call: typeof ToolCallSchema.Type) => {
+    return Effect.suspend(() => {
+      const id = MutableRef.incrementAndGet(conversation.lastRequestId);
+
+      return awaitCall(conversation.pending, id, () => {
+        postToHost(viewWindow, conversation, {
+          id,
+          jsonrpc: '2.0',
+          method: 'tools/call',
+          params: call,
+        });
+      });
+    });
+  };
+};
+
+/**
+ * The tool results the host sends: reading them listens for the host first, then sends `ui/initialize`, so no answer
+ * is missed; the same listener settles the widget's tool calls and warns on the console of a message meant for the
+ * widget that it cannot read.
+ */
+const hostToolResults = (viewWindow: BridgeWindow, conversation: Conversation) => {
+  return Stream.callback<typeof ToolResultSchema.Type>(
+    Effect.fnUntraced(function* (queue) {
+      const context = yield* Effect.context();
+
+      const listener = hearHost(viewWindow, conversation, {
+        queue,
+        run: (effect) => {
+          Effect.runSyncWith(context)(effect);
+        },
+      });
+
+      return yield* Effect.acquireRelease(
+        Effect.sync(() => {
+          viewWindow.addEventListener('message', listener);
+          viewWindow.parent.postMessage(INITIALIZE_REQUEST, ANY_ORIGIN);
+        }),
+        () => {
+          return Effect.sync(() => {
+            viewWindow.removeEventListener('message', listener);
+          });
+        },
+      );
+    }),
+  );
+};
+
+/**
+ * The bridge over the `postMessage` channel between the widget's window and the host's frame (MCP Apps JSON-RPC):
+ * `toolResults` are the host's tool results; `callTool` sends `tools/call` and waits on its answer, which only the
+ * listener of `toolResults` hears; `openLink` (`ui/open-link`) and `sendMessage` (`ui/message`) leave their answers
+ * unread; `uploadFile` goes through the host's file extension. The request for `ui/initialize` goes to any origin;
+ * every message after the host's answer goes to the origin that answer came from.
  */
 export const windowBridge = (viewWindow: BridgeWindow): McpAppsBridgePort => {
-  const lastRequestId = MutableRef.make(INITIALIZE_REQUEST_ID);
-  const hostOrigin = MutableRef.make(ANY_ORIGIN);
+  const conversation: Conversation = {
+    hostOrigin: MutableRef.make(ANY_ORIGIN),
+    lastRequestId: MutableRef.make(INITIALIZE_REQUEST_ID),
+    pending: MutableHashMap.empty(),
+  };
 
   return {
-    openLink: requestOpenLink(viewWindow, lastRequestId, hostOrigin),
-    toolResults: Stream.callback<typeof ToolResultSchema.Type>(
-      Effect.fnUntraced(function* (queue) {
-        const context = yield* Effect.context();
-
-        const listener = hearHost(viewWindow, hostOrigin, {
-          queue,
-          warn: (text) => {
-            Effect.runSyncWith(context)(Console.warn(UNREADABLE_MESSAGE_WARNING, text));
-          },
-        });
-
-        return yield* Effect.acquireRelease(
-          Effect.sync(() => {
-            viewWindow.addEventListener('message', listener);
-            viewWindow.parent.postMessage(INITIALIZE_REQUEST, ANY_ORIGIN);
-          }),
-          () => {
-            return Effect.sync(() => {
-              viewWindow.removeEventListener('message', listener);
-            });
-          },
-        );
-      }),
-    ),
+    callTool: requestToolCall(viewWindow, conversation),
+    openLink: requestOpenLink(viewWindow, conversation),
+    sendMessage: requestMessage(viewWindow, conversation),
+    toolResults: hostToolResults(viewWindow, conversation),
+    uploadFile: uploadToHost(viewWindow),
   };
 };

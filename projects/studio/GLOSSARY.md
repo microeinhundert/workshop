@@ -32,6 +32,10 @@ _Avoid_: Input image, source photo, attachment
 A new paid generation of a finished generation's saved input under its own request ID; it joins the original's group, or forms a new group with a standalone original.
 _Avoid_: Retry, rerun, regenerate, duplicate
 
+**Upload slot**:
+The photo a draft card asks the user to upload from the card itself: the scene or the person while the draft's next stage is its upload, or a reference the model asked for under its key and purpose. The card's upload control is the one way a photo file reaches the Studio.
+_Avoid_: Attachment button, file input, file picker
+
 **Snapshot**:
 A photograph a provider (Wikimedia Commons) holds that the Snapshot Finder found as a candidate scene for a composition, known by its snapshot ID `<provider>:<providerId>` (`commons:128734512`); it is not a Studio image, and the finder stores none of its bytes. Its capture date counts only as its evidence states it, never its upload time, and its location only as its evidence states it: the camera's coordinates (GPS-supported), capture-location metadata (metadata-supported), categories and tags (inferred) or none (unknown), never the uploader's location or the depicted place.
 _Avoid_: Stock photo, scene image, search result, picture

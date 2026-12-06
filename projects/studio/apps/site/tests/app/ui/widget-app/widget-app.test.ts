@@ -9,6 +9,7 @@ import { Effect, Option } from 'effect';
 
 import { WidgetAppCard } from '#src/app/ui/widget-app/widget-app-card.ts';
 import { WidgetCard } from '#src/app/ui/widget-app/widget-app-messages.ts';
+import { UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
 import { ResultCardSchema } from '#src/features/results/model/result-card.ts';
 import { SnapshotCardSchema } from '#src/features/snapshots/model/snapshot-card.ts';
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
@@ -59,10 +60,17 @@ const SNAPSHOT_CARD = SnapshotCardSchema.make({
 const renderedCard = (card: Option.Option<typeof WidgetCard.Type>) => {
   return renderedSendingView((h, sent) => {
     return WidgetAppCard(h, {
+      onChooseFiles: () => {
+        return sent('choose-files');
+      },
       onOpenLink: () => {
         return sent('open-link');
       },
-      props: card,
+      props: {
+        canUpload: true,
+        card,
+        upload: UploadStatusSchema.cases.Idle.make({}),
+      },
     });
   });
 };

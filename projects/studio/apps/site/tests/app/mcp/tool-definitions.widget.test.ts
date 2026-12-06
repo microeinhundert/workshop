@@ -14,7 +14,7 @@ const WIDGET_LINK = {
 };
 
 /**
- * The tools whose answer is a draft that the widget shows as a card, beside the native-file attachment tool.
+ * The tools whose answer is a draft that the widget shows as a card, beside the app-only attachment tool.
  */
 const DRAFT_TOOLS: readonly {
   readonly name: ToolName;
@@ -33,6 +33,9 @@ const DRAFT_TOOLS: readonly {
   },
   {
     name: 'compose_attach_snapshot',
+  },
+  {
+    name: 'compose_request_reference',
   },
 ];
 
@@ -88,13 +91,15 @@ describe('Widget links of the tool contracts', () => {
     });
   });
 
-  it.effect('links the native-file attachment tool to the widget beside its file parameter', () => {
+  it.effect('links the attachment tool to the widget and limits its caller to the widget', () => {
     return Effect.gen(function* () {
       const attachment = yield* contractOf('compose_attach_image');
 
       assert.deepStrictEqual(attachment._meta, {
-        ...WIDGET_LINK,
-        'openai/fileParams': ['file'],
+        ui: {
+          ...WIDGET_LINK.ui,
+          visibility: ['app'],
+        },
       });
     });
   });

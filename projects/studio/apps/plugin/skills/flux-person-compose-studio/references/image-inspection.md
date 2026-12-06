@@ -38,7 +38,7 @@ if (!payload.id || !payload.images || Object.keys(blocks).length !== slots.lengt
 }
 ```
 
-Do not print imageContents, the full read response, or base64. Empty saved images means the draft still needs its native upload step; never claim those references were inspected. For a read with saved images, missing/incomplete typed blocks is a connection/version failure, not a reason to ask for unchanged uploads. Compare the generated image with the actual reference pixels and the confirmed brief before judging identity or geometry.
+Do not print imageContents, the full read response, or base64. Empty saved images means the draft still needs its photo upload; never claim those references were inspected. For a read with saved images, missing/incomplete typed blocks is a connection/version failure, not a reason to ask for unchanged uploads. Compare the generated image with the actual reference pixels and the confirmed brief before judging identity or geometry.
 
 ## Delivery failures
 

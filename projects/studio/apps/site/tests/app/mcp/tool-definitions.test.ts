@@ -64,11 +64,22 @@ describe('Public tool contracts', () => {
     });
   });
 
-  it.effect('declares the attachment parameter as a native ChatGPT file', () => {
+  it.effect('keeps the attachment tool out of the model’s tool list so only the widget calls it', () => {
     return Effect.gen(function* () {
       const attachment = yield* contractOf('compose_attach_image');
 
-      assert.deepStrictEqual(attachment._meta?.['openai/fileParams'], ['file']);
+      assert.deepStrictEqual(attachment._meta?.ui, {
+        resourceUri: 'ui://studio/widget-v3.html',
+        visibility: ['app'],
+      });
+    });
+  });
+
+  it.effect('declares no ChatGPT file parameter on the attachment tool', () => {
+    return Effect.gen(function* () {
+      const attachment = yield* contractOf('compose_attach_image');
+
+      assert.isUndefined(attachment._meta?.['openai/fileParams']);
     });
   });
 
@@ -80,27 +91,22 @@ describe('Public tool contracts', () => {
     });
   });
 
-  it.effect('declares the complete host file schema with optional name and MIME', () => {
+  it.effect('declares the uploaded file as its download URL and file ID', () => {
     return Effect.gen(function* () {
       const attachment = yield* contractOf('compose_attach_image');
 
       assert.deepStrictEqual(attachment.inputSchema.properties?.file, {
         additionalProperties: false,
         properties: {
-          download_url: {
+          downloadUrl: {
             type: 'string',
           },
-          file_id: {
-            type: 'string',
-          },
-          file_name: {
-            type: 'string',
-          },
-          mime_type: {
+          fileId: {
+            minLength: 1,
             type: 'string',
           },
         },
-        required: ['download_url', 'file_id'],
+        required: ['downloadUrl', 'fileId'],
         type: 'object',
       });
     });
@@ -206,6 +212,14 @@ describe('Public tool contracts', () => {
       const removal = yield* contractOf('compose_remove_reference');
 
       assert.deepStrictEqual(removal.inputSchema.required, ['draftId', 'referenceKey']);
+    });
+  });
+
+  it.effect('requires a draft, key and purpose to request a reference photo', () => {
+    return Effect.gen(function* () {
+      const request = yield* contractOf('compose_request_reference');
+
+      assert.deepStrictEqual(request.inputSchema.required, ['draftId', 'referenceKey', 'purpose']);
     });
   });
 

@@ -5,7 +5,7 @@ import type { BridgeWindow } from '#src/shared/client/mcp-apps/mcp-apps-window-b
 /**
  * A value a host posts: JSON, or a value the structured clone of `postMessage` carries and JSON does not, `undefined`.
  */
-type PostedValue = boolean | null | number | readonly PostedValue[] | string | undefined | { readonly [Key in string]: PostedValue };
+export type PostedValue = boolean | null | number | readonly PostedValue[] | string | undefined | { readonly [Key in string]: PostedValue };
 
 /**
  * A widget window in a host's frame, and the host that sends it messages.

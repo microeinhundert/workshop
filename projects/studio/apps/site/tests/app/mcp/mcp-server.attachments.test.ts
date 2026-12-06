@@ -148,7 +148,7 @@ describe('Draft image attachments', () => {
       const stored = yield* storedDraftEncoded(fixture, draft.id);
       const json = yield* encodeJson(stored);
 
-      assert.notInclude(json, imageFile().file_id);
+      assert.notInclude(json, imageFile().fileId);
     });
   });
 

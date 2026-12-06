@@ -43,6 +43,16 @@ export const ReferenceRemovalSchema = /* @__PURE__ */ DraftAddressSchema.mapFiel
 );
 
 /**
+ * A request for the upload of an optional named reference: the draft, the key the reference is saved under and what
+ * it is for.
+ */
+export const ReferenceRequestSchema = /* @__PURE__ */ ReferenceRemovalSchema.mapFields(
+  /* @__PURE__ */ Struct.assign({
+    purpose: Schema.String,
+  }),
+);
+
+/**
  * A request to revise a draft: the changes to its answers, layout, outfits, prompt and resolution, and the draft they
  * apply to.
  */

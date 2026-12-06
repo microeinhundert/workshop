@@ -110,7 +110,7 @@ export const AttachmentFailureContentSchema = Schema.Struct({
 /**
  * Whether the attachment input is an object carrying a non-empty text field of the given name.
  */
-const hasFileField = (file: AttachmentFileInput, field: 'download_url' | 'file_id') => {
+const hasFileField = (file: AttachmentFileInput, field: 'downloadUrl' | 'fileId') => {
   return Predicate.hasProperty(file, field) && isPresentText(file[field]);
 };
 
@@ -184,8 +184,8 @@ const downloadStatus = (error: AttachmentFailure) => {
  */
 export const logAttachmentStarted = (file: AttachmentFileInput) => {
   const annotations = AttachmentStartedLogSchema.make({
-    hasDownloadUrl: hasFileField(file, 'download_url'),
-    hasFileId: hasFileField(file, 'file_id'),
+    hasDownloadUrl: hasFileField(file, 'downloadUrl'),
+    hasFileId: hasFileField(file, 'fileId'),
     hasFileInput: Predicate.isObjectOrArray(file),
   });
 

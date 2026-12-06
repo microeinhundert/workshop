@@ -11,7 +11,7 @@ import { loadSubmissionReferences } from '#src/features/drafts/lib/submission-re
 import { Attachments } from '#src/features/drafts/model/chat-images.ts';
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import { Composition } from '#src/features/drafts/model/composition.ts';
-import { type DraftAddressSchema, type DraftRevisionSchema, draftView, type ReferenceRemovalSchema } from '#src/features/drafts/model/draft-views.ts';
+import { type DraftAddressSchema, type DraftRevisionSchema, draftView, type ReferenceRemovalSchema, type ReferenceRequestSchema } from '#src/features/drafts/model/draft-views.ts';
 import { ImageNormalizer } from '#src/features/drafts/model/image-normalizer.ts';
 import { Images } from '#src/features/drafts/model/image-store.ts';
 import { ReferencePreviews } from '#src/features/drafts/model/reference-preview.ts';
@@ -94,6 +94,21 @@ const readDraftState = (dependencies: DraftDependencies) => {
 };
 
 /**
+ * Builds the operation that checks a named reference may be uploaded to an owned draft (its key, its purpose and room
+ * for one more reference) and answers the draft as it is, so its card can ask for the photo. It stores nothing.
+ */
+const requestDraftReference = (dependencies: DraftDependencies) => {
+  return Effect.fn('Drafts.requestReference')(function* (request: typeof ReferenceRequestSchema.Type) {
+    const composition = yield* dependencies.access.composition(request.draftId);
+    yield* domain(() => {
+      return composition.requireValidAttachment('reference', request.referenceKey, request.purpose);
+    });
+
+    return draftView(composition);
+  });
+};
+
+/**
  * Builds the operation that reads the addressed draft together with a bounded preview of each reference image.
  */
 const readDraft = (dependencies: DraftDependencies) => {
@@ -162,6 +177,7 @@ const make = Effect.gen(function* () {
     loadSubmissionReferences: perCall(dependencies, loadSubmissionReferences),
     read: perCall(dependencies, readDraft),
     removeReference: perCall(dependencies, removeDraftReference),
+    requestReference: perCall(dependencies, requestDraftReference),
     state: perCall(dependencies, readDraftState),
     status: perCall(dependencies, draftStatus),
     thumbnails: perCall(dependencies, draftThumbnails),

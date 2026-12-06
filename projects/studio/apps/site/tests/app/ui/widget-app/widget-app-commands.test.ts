@@ -1,24 +1,15 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, MutableRef, pipe, Stream, String } from 'effect';
+import { Array, Effect, MutableRef, pipe, Result, String } from 'effect';
 
 import { openSiteLink } from '#src/app/ui/widget-app/widget-app-commands.ts';
-import type { McpAppsBridgePort } from '#src/shared/client/mcp-apps/mcp-apps-bridge-port.ts';
 import { STUDIO_ORIGIN } from '#src/shared/model/studio-origin.ts';
+import { BridgeRequest, recordingBridge } from '#tests/helpers/recording-bridge.ts';
 
 /**
  * Asks to open each URL in order against a bridge that records the links it is asked to open, and answers them.
  */
 const openedFor = Effect.fnUntraced(function* (origin: string, urls: readonly string[]) {
-  const opened = MutableRef.make<readonly string[]>([]);
-
-  const bridge: McpAppsBridgePort = {
-    openLink: (url) => {
-      return Effect.sync(() => {
-        MutableRef.update(opened, Array.append(url));
-      });
-    },
-    toolResults: Stream.empty,
-  };
+  const { bridge, requests } = recordingBridge();
 
   yield* Effect.forEach(
     urls,
@@ -31,7 +22,13 @@ const openedFor = Effect.fnUntraced(function* (origin: string, urls: readonly st
     },
   );
 
-  return MutableRef.get(opened);
+  return Array.filterMap(MutableRef.get(requests), (request) => {
+    if (!BridgeRequest.$is('OpenLink')(request)) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed(request.url);
+  });
 });
 
 describe('Opening a widget link', () => {

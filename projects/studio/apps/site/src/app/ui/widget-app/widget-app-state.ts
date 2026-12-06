@@ -2,6 +2,7 @@ import { Array, Option, Schema } from 'effect';
 
 import { type WidgetAppModel, WidgetCard } from '#src/app/ui/widget-app/widget-app-messages.ts';
 import { DraftCardMetaSchema } from '#src/features/drafts/model/draft-card.ts';
+import { UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
 import { withSiteLinks } from '#src/features/results/model/result-card-link.ts';
 import { ResultCardMetaSchema } from '#src/features/results/model/result-card.ts';
 import { SnapshotCardMetaSchema } from '#src/features/snapshots/model/snapshot-card.ts';
@@ -77,5 +78,26 @@ export const cardOf = (model: typeof WidgetAppModel.Type, origin: string) => {
         return snapshotCardOf(result);
       }),
     );
+  });
+};
+
+/**
+ * Where a photo the user chose goes: the draft the widget shows and the slot its card asks for, none while a photo is
+ * still being saved or the widget shows no draft card that asks for one.
+ */
+export const uploadTarget = (model: typeof WidgetAppModel.Type) => {
+  if (UploadStatusSchema.guards.Saving(model.upload)) {
+    return Option.none();
+  }
+
+  return Option.flatMap(model.result, ({ _meta }) => {
+    return Option.flatMap(decodeDraftCardMeta(_meta), ({ draftCard }) => {
+      return Option.map(Option.fromNullishOr(draftCard.upload), (slot) => {
+        return {
+          draftId: draftCard.id,
+          slot,
+        };
+      });
+    });
   });
 };

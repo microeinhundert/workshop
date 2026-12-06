@@ -16,11 +16,19 @@ export const WIDGET_RESOURCE_URI = 'ui://studio/widget-v3.html';
 export const WIDGET_MIME_TYPE = 'text/html;profile=mcp-app';
 
 /**
- * What a tool declares to link to the widget: the resource that shows its result.
+ * Who may call a tool (MCP Apps, `_meta.ui.visibility`): the model, the widget (`app`), or both when a tool names
+ * neither.
+ */
+const ToolCallerSchema = Schema.Literals(['app', 'model']);
+
+/**
+ * What a tool declares to link to the widget: the resource that shows its result, and for a tool only the widget
+ * calls, that the model may not.
  */
 export const ToolWidgetMetaSchema = Schema.Struct({
   ui: Schema.Struct({
     resourceUri: Schema.String,
+    visibility: ToolCallerSchema.pipe(Schema.Array, Schema.optionalKey),
   }),
 });
 
@@ -46,6 +54,17 @@ export const WidgetResourceMetaSchema = Schema.Struct({
 export const TOOL_WIDGET_META = ToolWidgetMetaSchema.make({
   ui: {
     resourceUri: WIDGET_RESOURCE_URI,
+  },
+});
+
+/**
+ * The metadata of a tool whose result the widget shows and that only the widget calls: the host keeps it out of the
+ * model's tool list and refuses a call to it from anywhere but the widget.
+ */
+export const APP_TOOL_WIDGET_META = ToolWidgetMetaSchema.make({
+  ui: {
+    ...TOOL_WIDGET_META.ui,
+    visibility: ['app'],
   },
 });
 

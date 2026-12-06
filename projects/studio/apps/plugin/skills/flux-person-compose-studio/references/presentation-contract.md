@@ -8,7 +8,7 @@ Apply this contract to every user-facing Studio response. The [run loop](../SKIL
 - Decisions use the single [canonical choice body](choice-ui.md#choice-body). Non-decisions use one `<box gap={3}>`, one `<text>` per line of its state, and its permitted actions. A compact nested `<box gap={1}>` feedback region contains a bold status heading and factual message; actions follow it, compact support code/IDs last. No invented Alert/Toast/Success components or color props, badges, emojis, accordions, decorative panels or additional sections. The native stepper/current-photo card are the exceptions defined in [rich-chat-ui.md](rich-chat-ui.md).
 - A shown [chat card](rich-chat-ui.md#chat-cards) already carries what it shows; do not restate it in text.
 - Single-sentence progress is plain commentary, not another card. Use **Working** for the initial active-operation card, **Saved** only for a confirmed save merged above the next real question, and **Needs attention** for uncertain/missing requirements. Never celebrate file selection/submission as a finished image. Always offer the state's truthful supported next step; outages need not be recoverable in chat. When an action is unavailable, omit it and offer help, library or a new draft; never show a disabled or inert button as the only way forward.
-- Destinations use `<Link url={actualReturnedUrl} title={fixedActionLabel}/>` inside `<text>`, not navigation callbacks. If a primary URL is missing, report it and use that state's help action. Never fabricate upload/download controls, a mandatory Generate confirmation or manual Refresh. Only use `GenUI.copy(actualReturnedUrl)` when available and permitted below. Public product thumbnails require verified sources and host support; the source text/link must work without them.
+- Destinations use `<Link url={actualReturnedUrl} title={fixedActionLabel}/>` inside `<text>`, not navigation callbacks. If a primary URL is missing, report it and use that state's help action. Never fabricate upload/download controls (the upload control is the draft card's), a mandatory Generate confirmation or manual Refresh. Only use `GenUI.copy(actualReturnedUrl)` when available and permitted below. Public product thumbnails require verified sources and host support; the source text/link must work without them.
 - If GenUI is unavailable, emit once: **Interactive choices are unavailable in this chat.** Add **Your draft is saved.** only after confirmed persistence. Use the current question, a compact named-choice list and real Markdown links/actions; accept voluntary text/voice. Never present inert JSX as controls or switch needlessly between layouts in a working host. Backend unavailability is an error, not a rendering fallback.
 
 ## Response states
@@ -22,8 +22,8 @@ Each state lists what to show, in order, and then its primary action followed by
   - Then: **Connect account** → exact `setupUrl`; **Show help**. Stop. Never ask for a key in chat. With no connection tool, explain how to enable the plugin rather than inventing a link.
 - **Missing required photo**
   - Show: Current role's [photo-card copy](rich-chat-ui.md#photo-cards).
-  - Then: Native attachment picker; **Photo upload help** (`upload_help`), optional **Show saved choices** (`review_saved`) when a saved draft exists. Stop.
-- **Required photo saved**
+  - Then: The draft card's upload button (**Upload your scene photo** / **Upload your person photo**); **Photo upload help** (`upload_help`), optional **Show saved choices** (`review_saved`) when a saved draft exists. Stop.
+- **Required photo saved** (a `FLUX ui: action=photo_saved` message from the draft card, [`photo_saved`](next-actions-and-results.md))
   - Show: Optional **Scene photo saved.** / **Person photo saved.** above the next actual screen; no standalone success card.
   - Then: Continue [attachment ordering](draft-rules.md#attachments), then [mode guard](generation-rules.md#mode-guard).
 - **Mode genuinely unanswered**
@@ -89,9 +89,9 @@ Each state lists what to show, in order, and then its primary action followed by
 - **Unknown paid outcome / externally interrupted request with no current resume instruction**
   - Show: **Needs attention**. Last confirmed state and factual uncertainty/interruption.
   - Then: **Resume waiting** using original IDs; library if available, **Show help**. Terminal failed/deleted uses help/library/new draft instead.
-- **Retryable attachment/read/inspection error**
+- **Retryable read/inspection error**
   - Show: **{operation} could not be completed**. Actual reason; supported next step; useful support code/IDs last.
-  - Then: Eligible **Retry photo save** / **Try reading again**; **Show help**. Retry policy: [failures](context-and-recovery.md#failures).
+  - Then: Eligible **Try reading again**; **Show help**. Retry policy: [failures](context-and-recovery.md#failures).
 - **Missing binding / unsupported capability / nonretryable error**
   - Show: Same error fields, specific supported recovery.
   - Then: **Show help**; library if available, **Start new draft** only when useful. No unchanged re-upload for configuration faults.

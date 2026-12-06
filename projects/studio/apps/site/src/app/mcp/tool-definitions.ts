@@ -1,13 +1,12 @@
-import { Schema } from 'effect';
 import { Tool } from 'effect/ai';
 
 import { InspectionOutputSchema } from '#src/app/mcp/inspection-output.ts';
 import { ReferenceOutputSchema } from '#src/app/mcp/reference-output.ts';
 import { ToolFailureSchema } from '#src/app/mcp/tool-failure-schema.ts';
 import { DELETING_TOOL, OPEN_WORLD_TOOL, READING_TOOL, STUDIO_TOOL } from '#src/app/mcp/tool-hints.ts';
-import { TOOL_WIDGET_META } from '#src/app/mcp/widget-meta.ts';
-import { attachmentRequest, WebAttachmentRequestSchema } from '#src/features/drafts/model/attachment-request.ts';
-import { DraftAddressSchema, DraftRevisionSchema, DraftViewSchema, ReferenceRemovalSchema } from '#src/features/drafts/model/draft-views.ts';
+import { APP_TOOL_WIDGET_META, TOOL_WIDGET_META } from '#src/app/mcp/widget-meta.ts';
+import { UploadAttachmentSchema, WebAttachmentRequestSchema } from '#src/features/drafts/model/attachment-request.ts';
+import { DraftAddressSchema, DraftRevisionSchema, DraftViewSchema, ReferenceRemovalSchema, ReferenceRequestSchema } from '#src/features/drafts/model/draft-views.ts';
 import { StageCatalogSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { StudioFocusSchema, StudioOverviewSchema } from '#src/features/drafts/model/studio-overview.ts';
 import { EditRequestSchema, GenerationDeletionSchema, PollOutcomeSchema, PollRequestSchema, RepeatRequestSchema, StoredResultSchema, SubmittedGenerationSummarySchema } from '#src/features/generations/model/generation-views.ts';
@@ -17,16 +16,6 @@ import { InspectionRequestSchema } from '#src/features/results/model/inspection-
 import { ResultChunkRequestSchema, ResultChunkSchema } from '#src/features/results/model/result-views.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { ListingStartSchema } from '#src/shared/model/listing-start.ts';
-
-/**
- * The native file reference the ChatGPT host passes for an uploaded image.
- */
-const NativeFileSchema = Schema.Struct({
-  download_url: Schema.String,
-  file_id: Schema.String,
-  file_name: Schema.optionalKey(Schema.String),
-  mime_type: Schema.optionalKey(Schema.String),
-});
 
 /**
  * Reads connection and composition status, optionally focused on one draft.
@@ -106,20 +95,30 @@ export const ComposeRead = Tool.make('compose_read', {
   .annotate(Tool.Meta, TOOL_WIDGET_META);
 
 /**
- * Attaches a chat photo through the host's native file input.
+ * Attaches the photo the user uploaded in the draft card; only the widget calls it.
  */
 export const ComposeAttachImage = Tool.make('compose_attach_image', {
   description:
-    'Attach a user-uploaded chat photo to an existing draft as scene, person or an optional named reference (role reference, referenceKey and purpose) using the native file input. Downloads an image in any common format (JPEG, PNG, HEIC, WebP, AVIF, GIF, TIFF and more; first frame of an animated or multi-page file) and stores it as an upright JPEG (EXIF orientation applied, metadata other than the color profile removed), returns saved image ID and dimensions. Never generates or charges.',
+    'Called by the draft card’s upload control only. Attach the photo the user uploaded in the card to its draft as scene, person or a requested named reference (role reference, referenceKey and purpose). Downloads an image in any common format (JPEG, PNG, HEIC, WebP, AVIF, GIF, TIFF and more; first frame of an animated or multi-page file) and stores it as an upright JPEG (EXIF orientation applied, metadata other than the color profile removed), returns saved image ID and dimensions. Never generates or charges.',
   failure: ToolFailureSchema,
-  parameters: attachmentRequest(NativeFileSchema),
+  parameters: UploadAttachmentSchema,
   success: DraftViewSchema,
 })
   .annotateMerge(STUDIO_TOOL)
-  .annotate(Tool.Meta, {
-    ...TOOL_WIDGET_META,
-    'openai/fileParams': ['file'],
-  });
+  .annotate(Tool.Meta, APP_TOOL_WIDGET_META);
+
+/**
+ * Asks for the upload of an optional named reference: the draft card it answers offers its upload control.
+ */
+export const ComposeRequestReference = Tool.make('compose_request_reference', {
+  description:
+    'Ask the user to upload an optional named reference photo (role reference) for an existing draft: checks the referenceKey, the purpose and that the draft has room for another reference, and returns the draft card with an upload control for that reference. The user uploads the photo in the card; it is saved under the key with the purpose. Stores nothing itself; never generates or charges.',
+  failure: ToolFailureSchema,
+  parameters: ReferenceRequestSchema,
+  success: DraftViewSchema,
+})
+  .annotateMerge(READING_TOOL)
+  .annotate(Tool.Meta, TOOL_WIDGET_META);
 
 /**
  * Attaches an image on the public web by its URL, for an image ChatGPT can link but the user did not upload.
