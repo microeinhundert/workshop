@@ -16,6 +16,11 @@ const BFL_DELIVERY_ORIGIN = 'https://delivery.bfl.ai';
 const FAILURE = 'The fake BFL failed this generation.';
 
 /**
+ * The categories BFL's moderation flags on a moderated job.
+ */
+const MODERATION_REASONS = ['Violence'];
+
+/**
  * The status of a finished job, with its image at BFL's delivery host.
  */
 const readyStatus = (id: FakeJobId): StatusAnswer => {
@@ -50,6 +55,9 @@ const STATUS_BY_BEHAVIOUR = LookupTable.make<BflBehaviour, (id: FakeJobId) => St
   },
   moderated: (id) => {
     return {
+      details: {
+        'Moderation Reasons': MODERATION_REASONS,
+      },
       id,
       status: 'Content Moderated',
     };

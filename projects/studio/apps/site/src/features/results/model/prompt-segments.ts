@@ -1,6 +1,6 @@
 import { Array, Data, Filter, Option, pipe, Result, String } from 'effect';
 
-import type { PromptLayoutRow } from '#src/features/drafts/model/flux-prompt-layout.ts';
+import type { SubmittedLayoutRow } from '#src/features/drafts/model/submitted-layout-row.ts';
 import { type NumberedLayoutRow, numberedRow } from '#src/features/results/model/layout-marks.ts';
 import { citedReference, type ResultReference } from '#src/features/results/model/result-references.ts';
 
@@ -19,7 +19,7 @@ const TAG_BRACKETS_PATTERN = /^<|>$/gu;
  * What a prompt may cite by tag: the reference images by their tags and the rows of its layout by their ids.
  */
 export interface PromptCitations {
-  readonly layout: readonly PromptLayoutRow[];
+  readonly layout: readonly SubmittedLayoutRow[];
   readonly references: readonly ResultReference[];
 }
 

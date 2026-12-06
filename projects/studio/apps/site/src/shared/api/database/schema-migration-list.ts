@@ -13,6 +13,8 @@ import { imageAndGroupListingsMigration } from '#src/shared/api/migrations/0008-
 import { snapshotChoicesMigration } from '#src/shared/api/migrations/0009-snapshot-choices.ts';
 import { snapshotCollectionsMigration } from '#src/shared/api/migrations/0010-snapshot-collections.ts';
 import { projectionSubmissionTimesMigration } from '#src/shared/api/migrations/0011-projection-submission-times.ts';
+import { flux31ResolutionsMigration } from '#src/shared/api/migrations/0012-flux-3-1-resolutions.ts';
+import { promptsWithoutLayoutLineMigration } from '#src/shared/api/migrations/0013-prompts-without-layout-line.ts';
 import type { Migration } from '#src/shared/model/schema-migrations.ts';
 
 /**
@@ -81,5 +83,15 @@ export const SCHEMA_MIGRATIONS: readonly MigrationModule[] = [
     id: 11,
     name: 'projection-submission-times',
     statements: projectionSubmissionTimesMigration,
+  },
+  {
+    id: 12,
+    name: 'flux-3-1-resolutions',
+    statements: flux31ResolutionsMigration,
+  },
+  {
+    id: 13,
+    name: 'prompts-without-layout-line',
+    statements: promptsWithoutLayoutLineMigration,
   },
 ];

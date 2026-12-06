@@ -1,7 +1,6 @@
 import { Effect, Exit, Option, type Result, Scope } from 'effect';
-import { Headers, type HttpClient, type HttpClientResponse } from 'effect/http';
+import { Headers, type HttpClient, HttpClientResponse } from 'effect/http';
 
-import { isRedirectStatus } from '#src/shared/api/http-status.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 
 /**
@@ -55,16 +54,17 @@ const requestFollowing = Effect.fnUntraced(function* <Failure, Refusal>(client: 
   const hopScope = yield* Scope.fork(scope);
   const response = yield* client.get(hop.url).pipe(Scope.provide(hopScope));
 
-  if (!isRedirectStatus(response.status)) {
-    return response;
-  }
+  return yield* HttpClientResponse.matchStatus(response, {
+    '3xx': Effect.fnUntraced(function* (redirect) {
+      const target = yield* redirectTarget(policy, redirect, hop);
+      yield* Scope.close(hopScope, Exit.void);
 
-  const target = yield* redirectTarget(policy, response, hop);
-  yield* Scope.close(hopScope, Exit.void);
-
-  return yield* requestFollowing(client, policy, {
-    redirectsLeft: hop.redirectsLeft - 1,
-    url: target,
+      return yield* requestFollowing(client, policy, {
+        redirectsLeft: hop.redirectsLeft - 1,
+        url: target,
+      });
+    }),
+    orElse: Effect.succeed<HttpClientResponse.HttpClientResponse>,
   });
 });
 

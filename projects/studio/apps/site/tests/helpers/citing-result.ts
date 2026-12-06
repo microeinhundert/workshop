@@ -1,5 +1,5 @@
-import type { PromptLayoutRow } from '#src/features/drafts/model/flux-prompt-layout.ts';
 import { LayoutElementIdSchema } from '#src/features/drafts/model/layout-element-id.ts';
+import type { SubmittedLayoutRow } from '#src/features/drafts/model/submitted-layout-row.ts';
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { finishedResult } from '#tests/helpers/page-views.ts';
@@ -13,7 +13,7 @@ export const CITING_ADDRESS = generationRef('draft', 'result');
 /**
  * The layout row that places the jacket of the outfit reference on the person.
  */
-export const OUTFIT_ROW: PromptLayoutRow = {
+export const OUTFIT_ROW: SubmittedLayoutRow = {
   desc: 'The jacket from <ref_image_2> on the person',
   from: 'ref_image_2',
   id: LayoutElementIdSchema.make('jacket_1'),

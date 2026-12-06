@@ -123,7 +123,7 @@ export const ConnectionCard = <Msg>(h: Html.H<Msg>, options: ConnectionCardOptio
         props: view,
       }),
       h.h2.id('connection-title').children('Black Forest Labs'),
-      h.p.class(styles.description).children('Your API key connects Studio to FLUX 3 Image.'),
+      h.p.class(styles.description).children('Your API key connects Studio to FLUX 3.1 Image.'),
       ConnectionKeyForm(h, {
         onEmit: {
           Submitted: ({ key }) => {

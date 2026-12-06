@@ -100,7 +100,7 @@ export const ResultFacts = <Msg>(h: Html.H<Msg>, options: ResultFactsOptions) =>
         props: 'Model',
         view: [
           FactTileMarked(h, {
-            props: 'BFL FLUX 3 Image',
+            props: 'BFL FLUX 3.1 Image',
             view: [PrivacyDot(h)],
           }),
         ],

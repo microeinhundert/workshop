@@ -1,16 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Option, pipe, Result, Schema, String } from 'effect';
+import { Result, String } from 'effect';
 
-import { FluxPromptLayoutSchema } from '#src/features/drafts/model/flux-prompt-layout.ts';
 import { LayoutElementIdSchema } from '#src/features/drafts/model/layout-element-id.ts';
 import type { LayoutRow } from '#src/features/drafts/model/layout-rows.ts';
 import { requireReplacementLayout, type SceneFace } from '#src/features/drafts/model/replacement-layout.ts';
 import { CAPTION, layout, PERSON_ROW, PRIMARY_IMAGES, REPLACEMENT_ROW } from '#tests/helpers/draft-inputs.ts';
-
-/**
- * Decodes the layout rows the last line of a provider prompt carries, in the FLUX layout format.
- */
-const decodeLayoutLine = Schema.decodeUnknownOption(FluxPromptLayoutSchema);
 
 /**
  * The provider prompt of the default caption over the given layout rows, for a scene sent with or without a blurred
@@ -30,13 +24,6 @@ const requireReplacementPrompt = (boxes: readonly LayoutRow[], sceneFace: SceneF
 };
 
 /**
- * The layout rows on the last line of the default layout's provider prompt.
- */
-const promptedRows = (prompt: string) => {
-  return pipe(prompt, String.split('\n'), Array.lastNonEmpty, decodeLayoutLine);
-};
-
-/**
  * Whether a provider prompt asks to preserve or keep parts of the scene.
  */
 const mentionsPreservation = (prompt: string) => {
@@ -44,10 +31,13 @@ const mentionsPreservation = (prompt: string) => {
 };
 
 describe('Replacement layout', () => {
-  it('ends the provider prompt with the structured layout rows', () => {
+  it('ends the provider prompt with the edit instruction of every layout row, citing its box by id', () => {
     const prompt = requireReplacementPrompt(layout());
 
-    assert.deepStrictEqual(Result.map(prompt, promptedRows), Result.succeed(Option.some(layout())));
+    assert.deepStrictEqual(
+      Result.map(prompt, String.endsWith('Place <person_1> from <ref_image_1> in its target box: The reference person wearing a blue jacket. Create <hair_1> in its target box: Hair hanging to the knees behind the shoulders.')),
+      Result.succeed(true),
+    );
   });
 
   it('labels the scene as image 1', () => {

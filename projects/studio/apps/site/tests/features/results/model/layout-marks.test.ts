@@ -1,14 +1,14 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Option } from 'effect';
 
-import type { PromptLayoutRow } from '#src/features/drafts/model/flux-prompt-layout.ts';
 import { LayoutElementIdSchema } from '#src/features/drafts/model/layout-element-id.ts';
+import type { SubmittedLayoutRow } from '#src/features/drafts/model/submitted-layout-row.ts';
 import { layoutMarks, layoutTone, numberedRow, numberedRows } from '#src/features/results/model/layout-marks.ts';
 
 /**
  * A layout row with the given id that places its element in the given box, or removes it without one.
  */
-const layoutRow = (id: string, tgtBbox: PromptLayoutRow['tgtBbox']): PromptLayoutRow => {
+const layoutRow = (id: string, tgtBbox: SubmittedLayoutRow['tgtBbox']): SubmittedLayoutRow => {
   return {
     desc: `The ${id}`,
     from: null,
@@ -21,7 +21,7 @@ const layoutRow = (id: string, tgtBbox: PromptLayoutRow['tgtBbox']): PromptLayou
 /**
  * The box the rows that place an element share.
  */
-const TARGET: PromptLayoutRow['tgtBbox'] = [250, 100, 750, 600];
+const TARGET: SubmittedLayoutRow['tgtBbox'] = [250, 100, 750, 600];
 
 /**
  * Seven rows; the third removes its element.

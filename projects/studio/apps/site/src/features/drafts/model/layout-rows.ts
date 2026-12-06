@@ -18,7 +18,7 @@ const MAX_DESCRIPTION_LENGTH = 4000;
 
 /**
  * One row of a composition's layout: what to place, from which image and where. The replacement row may also say
- * where the face of the scene person it replaces is (`faceBbox`), which never reaches the provider's layout line.
+ * where the face of the scene person it replaces is (`faceBbox`), which never reaches the provider's bounding boxes.
  */
 export const LayoutRowSchema = Schema.Struct({
   desc: Schema.String,

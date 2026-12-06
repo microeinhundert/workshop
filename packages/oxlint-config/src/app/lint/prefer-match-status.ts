@@ -1,4 +1,4 @@
-import { Array, Function, HashSet, Match, Option, pipe, Predicate } from 'effect';
+import { Array, Function, HashSet, Match, Option, pipe, Predicate, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
@@ -99,8 +99,38 @@ const isBranchTest = (node: ESTree.Node): boolean => {
 };
 
 /**
+ * Whether a node names a response, such as `response` or `redirectResponse`: the status of a job or a generation is no
+ * HTTP status, so a predicate called on it stays.
+ */
+const namesResponse = (node: ESTree.Node): boolean => {
+  return Match.value(unwrapSyntax(node)).pipe(
+    Match.discriminator('type')('Identifier', ({ name }) => {
+      return pipe(name, String.toLowerCase, String.includes('response'));
+    }),
+    Match.orElse(Function.constFalse),
+  );
+};
+
+/**
+ * Whether a node reads the `status` of a response, such as `response.status`.
+ */
+const isResponseStatusRead = (node: ESTree.Node): boolean => {
+  return Option.exists(Option.liftPredicate(unwrapSyntax(node), isNodeOfType('MemberExpression')), (member) => {
+    return isMemberNamed(member, 'status') && namesResponse(member.object);
+  });
+};
+
+/**
+ * Whether a call passes a response's `status` as one of its arguments, such as `isKeyRefusal(response.status)`.
+ */
+const passesStatus = ({ arguments: callArguments }: ESTree.CallExpression): boolean => {
+  return Array.some(callArguments, isResponseStatusRead);
+};
+
+/**
  * Rejects branching on a response's numeric `status` by hand: a `===`, `!==`, `<`, `<=`, `>` or `>=` comparison of a
- * `.status` read with a number literal in the test of an `if` or a conditional expression. `HttpClientResponse.matchStatus`
+ * `.status` read with a number literal, or a call given the `.status` of a value named as a response (a predicate such as `isKeyRefusal(response.status)`), in
+ * the test of an `if` or a conditional expression. `HttpClientResponse.matchStatus`
  * names the cases (`'2xx'`, `404`, `orElse`) in one place. Only modules that import `HttpClientResponse` or `HttpClient`
  * from `effect/http` are checked: a server response (`HttpServerResponse`) has no `matchStatus`.
  */
@@ -117,14 +147,22 @@ export const preferMatchStatus = defineRule({
           });
         }
       },
+      CallExpression: (node) => {
+        if (clientModule && passesStatus(node) && isBranchTest(node)) {
+          context.report({
+            messageId: 'manualStatus',
+            node,
+          });
+        }
+      },
     };
   },
   meta: {
     docs: {
-      description: 'Require HttpClientResponse.matchStatus instead of comparing a `.status` with a number in an if or a conditional.',
+      description: 'Require HttpClientResponse.matchStatus instead of comparing a `.status` with a number, or passing it to a predicate, in an if or a conditional.',
     },
     messages: {
-      manualStatus: "Branch on the status with `HttpClientResponse.matchStatus({ '2xx': …, 404: …, orElse: … })` instead of comparing `.status` with a number.",
+      manualStatus: "Branch on the status with `HttpClientResponse.matchStatus({ '2xx': …, 404: …, orElse: … })` instead of comparing `.status` with a number or passing it to a predicate.",
     },
     type: 'suggestion',
   },

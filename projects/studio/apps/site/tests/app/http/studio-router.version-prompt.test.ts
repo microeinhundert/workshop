@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import { forgetCalls, recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
-import { Effect, Predicate, Result, Struct } from 'effect';
+import { Effect, Predicate, Struct } from 'effect';
 
-import { encodeFluxPromptLayout } from '#src/features/drafts/model/flux-prompt-layout.ts';
+import { fluxBoundingBoxes } from '#src/features/drafts/model/flux-bounding-boxes.ts';
 import { decodeRef, generationPath, type WireRef } from '#tests/helpers/addresses.ts';
 import { submission } from '#tests/helpers/bfl-submissions.ts';
 import { responseText } from '#tests/helpers/response-bodies.ts';
@@ -35,17 +35,14 @@ const resultPrompt = Effect.fn('resultPrompt')(function* (fixture: Studio, ref: 
 });
 
 /**
- * The prompt the result details of a generation answer with, put back together with the layout rows they answer
- * apart, as the line it ends with.
+ * The layout rows the result details of a generation answer with, as the bounding boxes a request sends them.
  */
-const reassembledPrompt = Effect.fn('reassembledPrompt')(function* (fixture: Studio, ref: WireRef) {
+const resultBoxes = Effect.fn('resultBoxes')(function* (fixture: Studio, ref: WireRef) {
   const address = yield* decodeRef(ref);
   const client = yield* fixture.rpc();
   const info = yield* client.ResultInfo(address);
 
-  return Result.map(encodeFluxPromptLayout(info.layout), (layoutLine) => {
-    return `${info.prompt.text}\n${layoutLine}`;
-  });
+  return fluxBoundingBoxes(info.layout);
 });
 
 /**
@@ -81,15 +78,27 @@ describe('Version generation prompts', () => {
     });
   });
 
-  it.effect('answers the submitted prompt in the result details, with its layout line as rows of their own', () => {
+  it.effect('answers the submitted prompt in the result details', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
 
-      const prompt = yield* reassembledPrompt(fixture, ref);
+      const prompt = yield* resultPrompt(fixture, ref);
 
       const sent = yield* submission(fixture, 'first');
-      assert.deepStrictEqual(prompt, Result.succeed(sent.prompt));
+      assert.strictEqual(prompt.text, sent.prompt);
+    });
+  });
+
+  it.effect('answers the layout the request sent as bounding boxes in the result details', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.completed;
+
+      const boxes = yield* resultBoxes(fixture, ref);
+
+      const sent = yield* submission(fixture, 'first');
+      assert.deepStrictEqual(boxes, sent.bounding_boxes);
     });
   });
 
@@ -113,10 +122,11 @@ describe('Version generation prompts', () => {
         prompt: 'An entirely different caption for a future generation in this same draft.',
       });
 
-      const prompt = yield* reassembledPrompt(fixture, ref);
+      const prompt = yield* resultPrompt(fixture, ref);
+      const boxes = yield* resultBoxes(fixture, ref);
 
       const sent = yield* submission(fixture, 'first');
-      assert.deepStrictEqual(prompt, Result.succeed(sent.prompt));
+      assert.deepStrictEqual([prompt.text, boxes], [sent.prompt, sent.bounding_boxes]);
     });
   });
 

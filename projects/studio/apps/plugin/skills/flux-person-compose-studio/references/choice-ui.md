@@ -71,4 +71,4 @@ Use the choice body and opaque mappings, not invented catalog stages:
 | `small_face`                       | Only supported alternatives in [face geometry](bounding-box-edits.md): another visible replacement target, feasible insertion, another scene, or hold. No independent paid intent.                                                           |
 | `revision_change`                  | Exact source and concrete change or optional Custom branch under [revision choice](next-actions-and-results.md#revision-choice).                                                                                                             |
 
-After resolving a choice continue the graph. Generation behavior, legacy Generate callbacks and mode execution are owned solely by [generation rules](generation-rules.md); no additional confirmation stage is defined here.
+After resolving a choice continue the graph. Generation behavior, an explicit Generate or Yes message and mode execution are owned solely by [generation rules](generation-rules.md); no additional confirmation stage is defined here.

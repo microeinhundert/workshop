@@ -68,7 +68,7 @@ describe('Outbound redirects', () => {
       const { fetch, received } = recordingFetch();
 
       yield* Effect.promise(() => {
-        return fetch('https://api.bfl.ai/v1/flux-3-image', {
+        return fetch('https://api.bfl.ai/v1/flux-3.1-image', {
           body: 'prompt',
           headers: {
             'x-key': 'secret',

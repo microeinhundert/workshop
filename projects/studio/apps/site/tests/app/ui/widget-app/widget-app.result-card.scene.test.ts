@@ -91,7 +91,7 @@ describe('Widget result card scenes', () => {
         .expect(Locator.text('2.3\u00A0MiB · Nov\u00A030,\u00A02026'))
         .toExist()
         .expect(Locator.tag('header'))
-        .toHaveText('Result · FLUX 3 Imagerequest-1')
+        .toHaveText('Result · FLUX 3.1 Imagerequest-1')
         .expect(BUTTONS)
         .toHaveCount(2);
     });
@@ -101,7 +101,7 @@ describe('Widget result card scenes', () => {
     return Effect.gen(function* () {
       const scene = yield* widgetSceneShowing(toolResultOf([finishedImage('request-1'), finishedImage('request-2'), pendingImage('request-3')]));
 
-      scene.expect(Locator.text('Group · 3 images · FLUX 3 Image')).toExist().expect(Locator.tag('article')).toHaveCount(3).expect(PICTURES).toHaveCount(2).expect(BUTTONS).toHaveCount(4);
+      scene.expect(Locator.text('Group · 3 images · FLUX 3.1 Image')).toExist().expect(Locator.tag('article')).toHaveCount(3).expect(PICTURES).toHaveCount(2).expect(BUTTONS).toHaveCount(4);
     });
   });
 

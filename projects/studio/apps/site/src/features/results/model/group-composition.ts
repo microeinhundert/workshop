@@ -5,7 +5,6 @@ import { isGenerationReady } from '#src/features/generations/model/generation-st
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import type { PromptDetails } from '#src/features/generations/model/prompt-details.ts';
 import type { PromptCitations } from '#src/features/results/model/prompt-segments.ts';
-import { resultPrompt } from '#src/features/results/model/result-prompt.ts';
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
 import { queryNotice, type StreamFailure } from '#src/shared/model/call-failure.ts';
 import { GENERATION_REF_KEYS, type GenerationRef } from '#src/shared/model/identifiers.ts';
@@ -23,8 +22,7 @@ type GroupState = typeof GroupStateSchema.Type;
 type ResultInfo = typeof ResultInfoSchema.Type;
 
 /**
- * The composition every image of a group shares, as the group's page shows it: the prompt without its layout line,
- * the reference images and layout rows the prompt cites with the dimensions the rows place elements in, and the
+ * The composition every image of a group shares, as the group's page shows it: the prompt, the reference images and layout rows the prompt cites with the dimensions the rows place elements in, and the
  * image the layout is drawn on, once one is known.
  */
 export interface SharedComposition {
@@ -60,15 +58,14 @@ export const compositionMember = (group: GroupState): Option.Option<GenerationRe
 };
 
 /**
- * The composition as the group itself saved it: its prompt without the layout line, with no reference image or
- * layout row to cite yet, so the tags of the prompt stay text.
+ * The composition as the group itself saved it: its prompt, with no reference image or layout row to cite yet, so the tags of the prompt stay text.
  */
 const savedComposition = (group: GroupState): SharedComposition => {
   return {
     details: {
       height: 0,
       layout: [],
-      prompt: resultPrompt(group.promptDetails).prompt,
+      prompt: group.promptDetails,
       references: [],
       width: 0,
     },

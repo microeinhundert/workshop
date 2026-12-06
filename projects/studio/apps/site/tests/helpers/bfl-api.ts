@@ -16,9 +16,9 @@ export const BFL_POLL_URL = 'https://api.bfl.ai/v1/get_result?id=bfl-test';
 export const BFL_RESULT_URL = 'https://delivery.bfl.ai/test.png';
 
 /**
- * BFL endpoint that accepts paid FLUX 3 Image submissions.
+ * BFL endpoint that accepts paid FLUX 3.1 Image submissions.
  */
-export const BFL_SUBMIT_URL = 'https://api.bfl.ai/v1/flux-3-image';
+export const BFL_SUBMIT_URL = 'https://api.bfl.ai/v1/flux-3.1-image';
 
 /**
  * Provider redirect that a paid or credential request must never follow.

@@ -2,9 +2,9 @@ import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
 import { firstOf } from '@microeinhundert/test-kit/shared/lib/first-of.ts';
-import { Array, Effect, Schema, String } from 'effect';
+import { Array, Effect } from 'effect';
 
-import { FluxPromptLayoutSchema } from '#src/features/drafts/model/flux-prompt-layout.ts';
+import { LayoutElementIdSchema } from '#src/features/drafts/model/layout-element-id.ts';
 import { generationPath } from '#tests/helpers/addresses.ts';
 import { submission } from '#tests/helpers/bfl-submissions.ts';
 import { removeStored } from '#tests/helpers/bucket.ts';
@@ -15,11 +15,6 @@ import { responseText } from '#tests/helpers/response-bodies.ts';
 import { imageKey } from '#tests/helpers/storage-keys.ts';
 import { hasStoredGeneration } from '#tests/helpers/stored-records.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
-
-/**
- * Decodes the layout rows sent as the last line of a BFL prompt.
- */
-const decodeSentLayout = Schema.decodeEffect(FluxPromptLayoutSchema);
 
 describe('Optional references in generation and versioning', () => {
   it.effect('sends scene, identity, then optional references in saved order', () => {
@@ -77,8 +72,15 @@ describe('Optional references in generation and versioning', () => {
       yield* fixture.tool('compose_generate', ref);
 
       const sent = yield* submission(fixture, 'last');
-      const sentLayout = yield* decodeSentLayout(Array.lastNonEmpty(String.split(sent.prompt, '\n')));
-      assert.deepStrictEqual(sentLayout, rows);
+      assert.deepStrictEqual(sent.bounding_boxes, [
+        {
+          desc: 'The reference person wearing a blue jacket',
+          from: 'ref_image_2',
+          id: LayoutElementIdSchema.make('person_1'),
+          sourceBox: [0.05, 0.1, 0.95, 0.9],
+          targetBox: [0.1, 0.3, 0.9, 0.7],
+        },
+      ]);
     });
   });
 

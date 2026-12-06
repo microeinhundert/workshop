@@ -1,3 +1,4 @@
+sha256:0a96fb188ad67b46c26ab88b0572375d9d53dc9f6e9f84afe3e0e4b8abc97c1d
 Skip to content
 1 of 1
 Details
@@ -8,7 +9,7 @@ Download PNG
 Repeat
 ABOUT THE FILE
 Model
-BFL FLUX 3 Image
+BFL FLUX 3.1 Image
 Format
 PNG
 Dimensions

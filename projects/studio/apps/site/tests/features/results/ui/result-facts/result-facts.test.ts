@@ -40,7 +40,7 @@ layer(TestHost.layer())('Result facts', (it) => {
       assert.strictEqual(view.querySelector('#result-facts-title')?.textContent, 'About the file');
       assert.deepStrictEqual(terms, ['Model', 'Format', 'Dimensions', 'File size']);
       assert.deepStrictEqual(Array.drop(values, 1), ['PNG', '1024 × 1024', '2 MB']);
-      assert.deepStrictEqual(Array.head(values), Option.some('BFL FLUX 3 Image'));
+      assert.deepStrictEqual(Array.head(values), Option.some('BFL FLUX 3.1 Image'));
     });
   });
 

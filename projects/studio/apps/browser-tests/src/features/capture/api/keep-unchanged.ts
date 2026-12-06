@@ -1,4 +1,7 @@
-import { Effect, FileSystem } from 'effect';
+import { Bytes, Effect, FileSystem, Function, Option } from 'effect';
+import { Digest } from 'effect/crypto';
+
+import { readRecord, writeRecord } from '#src/features/capture/model/screenshot-record.ts';
 
 /**
  * What {@link keepUnchanged} needs: the screenshot of the baseline and the file the capture writes, whether the page
@@ -29,31 +32,101 @@ export const keepUnchanged = Effect.fnUntraced(function* <Failure, Requirements>
 });
 
 /**
- * Whether the text a page shows is the text recorded beside its baseline screenshot at `file`; true when nothing was
- * recorded, as by a capture before the text was. The screenshot's tolerance hides a changed heading on a page that is
- * mostly one image, so a kept screenshot must also show the text the page shows now.
+ * A baseline screenshot and the record of its text beside it, `<page>.<width>.png` and `<page>.<width>.txt`.
  */
-export const textUnchanged = Effect.fnUntraced(function* (file: string, current: string) {
+interface RecordedScreenshot {
+  readonly record: string;
+  readonly screenshot: string;
+}
+
+/**
+ * The problem `verify` reports for a page whose text is not the one recorded with its baseline screenshot.
+ */
+const OTHER_TEXT = 'text: the page shows other text than the one recorded beside the baseline screenshot';
+
+/**
+ * The problem `verify` reports for a baseline screenshot without a text recorded with it as it is.
+ */
+const UNSEALED = 'text: no text was recorded with the baseline screenshot as it is; capture it again';
+
+/**
+ * The seal of a text recorded with a screenshot: the hexadecimal SHA-256 of the screenshot's bytes followed by the
+ * text's UTF-8 bytes, so an edit of either breaks it.
+ */
+const sealOf = Effect.fnUntraced(function* (screenshot: string, text: string) {
   const fileSystem = yield* FileSystem.FileSystem;
+  const digest = yield* Digest.Digest;
+  const bytes = yield* fileSystem.readFile(screenshot);
 
-  if (!(yield* fileSystem.exists(file))) {
-    return true;
-  }
-
-  return (yield* fileSystem.readFileString(file)) === current;
+  return yield* digest.digestHex(Digest.sha256, Bytes.concat([bytes, new TextEncoder().encode(text)]));
 });
 
 /**
- * How the text a page shows differs from the one recorded beside its baseline screenshot at `file`, as `verify` reports
- * it: none when it is the same or nothing was recorded. The screenshot's tolerance hides a changed heading on a page that
- * is mostly one image, so the text is checked on its own.
+ * The text recorded with the screenshot as it is: none when the screenshot or the record beside it is missing, the
+ * record holds no seal, or its seal is not the one of the screenshot and the recorded text, as after either was edited
+ * by hand.
  */
-export const textDifference = Effect.fnUntraced(function* (file: string, current: string) {
-  const isUnchanged = yield* textUnchanged(file, current);
+export const recordedText = Effect.fnUntraced(function* ({ record, screenshot }: RecordedScreenshot) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const hasBoth = (yield* fileSystem.exists(screenshot)) && (yield* fileSystem.exists(record));
 
-  if (isUnchanged) {
-    return [];
+  if (!hasBoth) {
+    return Option.none<string>();
   }
 
-  return ['text: the page shows other text than the one recorded beside the baseline screenshot'];
+  const content = yield* fileSystem.readFileString(record);
+  const found = readRecord(content);
+
+  if (Option.isNone(found)) {
+    return Option.none<string>();
+  }
+
+  const seal = yield* sealOf(screenshot, found.value.text);
+
+  return Option.some(found.value.text).pipe(Option.filter(Function.constant(seal === found.value.seal)));
+});
+
+/**
+ * Records the text a page shows beside its screenshot, sealed to the screenshot's bytes.
+ */
+export const recordText = Effect.fnUntraced(function* ({ record, screenshot }: RecordedScreenshot, text: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const seal = yield* sealOf(screenshot, text);
+
+  return yield* fileSystem.writeFileString(
+    record,
+    writeRecord({
+      seal,
+      text,
+    }),
+  );
+});
+
+/**
+ * Whether the page shows the text recorded with its baseline screenshot as it is. The screenshot's tolerance hides a
+ * changed heading on a page that is mostly one image, so a kept screenshot must also show the text the page shows now;
+ * and a text edited by hand beside an old screenshot says nothing of that screenshot, so it keeps none.
+ */
+export const textUnchanged = Effect.fnUntraced(function* (screenshot: RecordedScreenshot, current: string) {
+  const recorded = yield* recordedText(screenshot);
+
+  return Option.contains(recorded, current);
+});
+
+/**
+ * How the text a page shows differs from the one recorded with its baseline screenshot, as `verify` reports it: none
+ * when it is the same, a problem when no text was recorded with the screenshot as it is or the page shows another.
+ */
+export const textDifference = Effect.fnUntraced(function* (screenshot: RecordedScreenshot, current: string) {
+  const recorded = yield* recordedText(screenshot);
+
+  if (Option.isNone(recorded)) {
+    return [UNSEALED];
+  }
+
+  if (recorded.value !== current) {
+    return [OTHER_TEXT];
+  }
+
+  return [];
 });

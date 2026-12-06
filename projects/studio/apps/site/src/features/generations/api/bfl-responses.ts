@@ -1,6 +1,7 @@
 import { Effect, Function, Schema, Struct } from 'effect';
 import { HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
+import { refusalMessage } from '#src/features/generations/api/bfl-refusals.ts';
 import { downloadFailed, requireResultMime, RESULT_LIMIT } from '#src/features/generations/api/bfl-result-download-limit.ts';
 import { requirePollingUrl } from '#src/features/generations/api/bfl-url-guard.ts';
 import { AcceptedSubmissionSchema, ProviderFailureDetailsSchema, ProviderObservationSchema, ProviderResultSchema, RejectedSubmissionSchema } from '#src/features/generations/model/provider-outcome.ts';
@@ -70,12 +71,13 @@ const acceptedSubmission = Effect.fnUntraced(function* (response: HttpClientResp
 });
 
 /**
- * A refused submission: BFL accepted no paid work, so it is a `Rejected` status rather than a failure.
+ * A refused submission: BFL accepted no paid work, so it is a `Rejected` status rather than a failure, with the cause
+ * BFL's status names.
  */
 const rejectedSubmission = (response: HttpClientResponse.HttpClientResponse) => {
   return Effect.succeed(
     RejectedSubmissionSchema.make({
-      message: `BFL returned HTTP ${response.status}. Check the connection, credits or request.`,
+      message: refusalMessage(response.status),
       status: 'Rejected',
     }),
   );
@@ -102,12 +104,24 @@ const observation = (response: HttpClientResponse.HttpClientResponse) => {
 };
 
 /**
- * The failure for a status poll BFL refused.
+ * The failure for a request BFL refused because of the key itself.
  */
-const pollFailed = () => {
+const keyRejected = (response: HttpClientResponse.HttpClientResponse) => {
   return Effect.fail(
     BflError.make({
-      message: 'Polling failed; resume the same job later',
+      message: `BFL did not accept the key (HTTP ${response.status}).`,
+      reason: BflKeyRejected.make(),
+    }),
+  );
+};
+
+/**
+ * The failure for a status poll BFL refused for another reason than the key, which can be resumed.
+ */
+const pollFailed = (response: HttpClientResponse.HttpClientResponse) => {
+  return Effect.fail(
+    BflError.make({
+      message: `Polling failed (HTTP ${response.status}); resume the same job later`,
       reason: BflRequestFailed.make(),
     }),
   );
@@ -119,13 +133,14 @@ const pollFailed = () => {
 const acceptedKey = Function.constant(Effect.void);
 
 /**
- * The failure for a key BFL did not accept.
+ * The failure for a key verification BFL refused for another reason than the key (credits, rate limit, outage), which
+ * says what BFL answered without calling the key rejected.
  */
-const keyRejected = (response: HttpClientResponse.HttpClientResponse) => {
+const verificationFailed = (response: HttpClientResponse.HttpClientResponse) => {
   return Effect.fail(
     BflError.make({
-      message: `BFL did not accept the key (HTTP ${response.status}).`,
-      reason: BflKeyRejected.make(),
+      message: refusalMessage(response.status),
+      reason: BflRequestFailed.make(),
     }),
   );
 };
@@ -164,19 +179,23 @@ export const submissionOutcome = HttpClientResponse.matchStatus({
 });
 
 /**
- * The job status a poll reported, failing when BFL refused the poll.
+ * The job status a poll reported, failing when BFL refused the poll: as a rejected key for 401 and 403.
  */
 export const pollOutcome = HttpClientResponse.matchStatus({
   '2xx': observation,
+  401: keyRejected,
+  403: keyRejected,
   orElse: pollFailed,
 });
 
 /**
- * Succeeds when BFL accepted the key, failing with the refusal otherwise.
+ * Succeeds when BFL accepted the key, failing with the refusal otherwise: as a rejected key for 401 and 403.
  */
 export const verificationOutcome = HttpClientResponse.matchStatus({
   '2xx': acceptedKey,
-  orElse: keyRejected,
+  401: keyRejected,
+  403: keyRejected,
+  orElse: verificationFailed,
 });
 
 /**

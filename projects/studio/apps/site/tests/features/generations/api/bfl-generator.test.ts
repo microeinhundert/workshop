@@ -29,6 +29,30 @@ const PERSON = new Uint8Array([4, 5, 6]);
 const decodeSubmission = Schema.decodeUnknownEffect(Schema.fromJsonString(BflSubmissionBodySchema));
 
 /**
+ * A box of FLUX 3.1 Image's `bounding_boxes` as BFL documents it: `[y_min, x_min, y_max, x_max]` in fractions.
+ */
+const WireBoxSchema = Schema.Tuple([Schema.Finite, Schema.Finite, Schema.Finite, Schema.Finite]);
+
+/**
+ * Decodes the `bounding_boxes` of a submission body under the key names BFL documents.
+ */
+const decodeWireBoxes = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(
+    Schema.Struct({
+      bounding_boxes: Schema.Array(
+        Schema.Struct({
+          desc: Schema.String,
+          from: Schema.String,
+          id: Schema.String,
+          src_bbox: Schema.optionalKey(WireBoxSchema),
+          tgt_bbox: Schema.NullOr(WireBoxSchema),
+        }),
+      ),
+    }),
+  ),
+);
+
+/**
  * Stored PNG reference image whose bytes the provider reads.
  */
 const storedReference = (id: string, bytes: Uint8Array) => {
@@ -49,22 +73,26 @@ const storedReference = (id: string, bytes: Uint8Array) => {
 const submissionAt = Effect.fn('submissionAt')(function* (resolution: Resolution) {
   const fetch = respondWith(acceptedSubmission);
   const generator = yield* generatorWith(fetch);
+
+  const replacement = Result.getOrThrow(
+    requireReplacementLayout({
+      boxes: layout(),
+      prompt: CAPTION,
+      referenceImages: referenceImagesOf({
+        references: [],
+      }),
+    }),
+  );
+
   yield* generator.submit(
     {
+      boundingBoxes: replacement.boundingBoxes,
       // The provider encodes images in insertion order, so the scene must be inserted first.
       images: Record.fromEntries([
         ['scene', storedReference('scene', SCENE)],
         ['person', storedReference('person', PERSON)],
       ]),
-      prompt: Result.getOrThrow(
-        requireReplacementLayout({
-          boxes: layout(),
-          prompt: CAPTION,
-          referenceImages: referenceImagesOf({
-            references: [],
-          }),
-        }),
-      ).toPrompt('visible'),
+      prompt: replacement.toPrompt('visible'),
       resolution,
     },
     TEST_KEY,
@@ -92,6 +120,7 @@ const submitPrompt = Effect.fnUntraced(function* (fetch: FetchStub) {
 
   return yield* generator.submit(
     {
+      boundingBoxes: [],
       images: {},
       prompt: CAPTION,
       resolution: '2k',
@@ -101,7 +130,7 @@ const submitPrompt = Effect.fnUntraced(function* (fetch: FetchStub) {
 });
 
 describe('BFL image generator', () => {
-  it.effect('submits images to the FLUX 3 Image endpoint', () => {
+  it.effect('submits images to the FLUX 3.1 Image endpoint', () => {
     return Effect.gen(function* () {
       const { url } = yield* submission;
 
@@ -128,6 +157,37 @@ describe('BFL image generator', () => {
       const { payload } = yield* submission;
 
       assert.strictEqual(payload.aspect_ratio, 'auto');
+    });
+  });
+
+  it.effect('sends the layout rows as bounding boxes on fractions of the image', () => {
+    return Effect.gen(function* () {
+      const { init } = yield* submission;
+      const wire = yield* decodeWireBoxes(bodyText(init?.body));
+
+      assert.deepStrictEqual(wire.bounding_boxes, [
+        {
+          desc: 'The reference person wearing a blue jacket',
+          from: 'ref_image_1',
+          id: 'person_1',
+          src_bbox: [0.05, 0.1, 0.95, 0.9],
+          tgt_bbox: [0.1, 0.3, 0.9, 0.7],
+        },
+        {
+          desc: 'Hair hanging to the knees behind the shoulders',
+          from: 'target',
+          id: 'hair_1',
+          tgt_bbox: [0.15, 0.33, 0.85, 0.68],
+        },
+      ]);
+    });
+  });
+
+  it.effect('turns web grounding off', () => {
+    return Effect.gen(function* () {
+      const { payload } = yield* submission;
+
+      assert.strictEqual(payload.grounding, 'off');
     });
   });
 

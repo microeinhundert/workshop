@@ -4,10 +4,9 @@ import { Array, Function, type Option, Predicate, Result, Schema } from 'effect'
 import type { BoundingBox } from '#src/features/drafts/model/bounding-box.ts';
 import { requirePrompt } from '#src/features/drafts/model/composition-prompt.ts';
 import { replacementFaceBox } from '#src/features/drafts/model/face-box.ts';
-import { encodeFluxPromptLayout } from '#src/features/drafts/model/flux-prompt-layout.ts';
+import { fluxBoundingBoxes } from '#src/features/drafts/model/flux-bounding-boxes.ts';
 import { type LayoutRow, LayoutRowSchema, requireLayoutRows } from '#src/features/drafts/model/layout-rows.ts';
 import { type ImageSlot, ReferenceImages } from '#src/features/drafts/model/reference-images.ts';
-import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * How the prompt cites a numbered image, by tag and by number.
@@ -92,17 +91,6 @@ const referenceSection = (images: ReferenceImages) => {
 };
 
 /**
- * Serializes layout rows for the prompt in the FLUX layout format, failing when they cannot be represented as JSON.
- */
-const requireLayoutJson = (rows: readonly LayoutRow[]) => {
-  return Result.mapError(encodeFluxPromptLayout(rows), () => {
-    return ValidationError.make({
-      message: 'Save 1–64 measured bounding-box rows before generating',
-    });
-  });
-};
-
-/**
  * Edit instruction for one layout row: remove, create or place the element in its target box.
  */
 const regionInstruction = ({ desc, from, id, tgtBbox: targetBox }: LayoutRow) => {
@@ -130,9 +118,15 @@ export class ReplacementLayout extends Schema.Class<
 >('ReplacementLayout')({
   caption: Schema.String,
   images: ReferenceImages,
-  layoutJson: Schema.String,
   rows: Schema.Array(LayoutRowSchema),
 }) {
+  /**
+   * The layout rows as the `bounding_boxes` the provider is sent beside the prompt, which cites each by its id.
+   */
+  get boundingBoxes() {
+    return fluxBoundingBoxes(this.rows);
+  }
+
   /**
    * The face box of the scene person the layout replaces, when its replacement row records one.
    */
@@ -142,12 +136,12 @@ export class ReplacementLayout extends Schema.Class<
 
   /**
    * Renders the provider prompt: preamble, the blurred-face line when the scene face was blurred, reference uses,
-   * caption, edit instructions and the layout rows as JSON.
+   * caption and the edit instruction of every layout row, which cites the row's box by its id.
    */
   toPrompt(sceneFace: SceneFace) {
     const actions = Array.map(this.rows, regionInstruction);
 
-    return `${PREAMBLE}${SCENE_FACE_SECTIONS.get(sceneFace)}${referenceSection(this.images)}${this.caption}\n\n${Array.join(actions, ' ')}\n${this.layoutJson}`;
+    return `${PREAMBLE}${SCENE_FACE_SECTIONS.get(sceneFace)}${referenceSection(this.images)}${this.caption}\n\n${Array.join(actions, ' ')}`;
   }
 }
 
@@ -174,12 +168,10 @@ export const requireReplacementLayout = ({ boxes, prompt, referenceImages: image
     );
 
     const rows = yield* requireLayoutRows(boxes, images);
-    const layoutJson = yield* requireLayoutJson(rows);
 
     return ReplacementLayout.make({
       caption,
       images,
-      layoutJson,
       rows,
     });
   });

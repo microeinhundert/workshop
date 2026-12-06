@@ -80,6 +80,12 @@ describe('BFL status answer', () => {
           error: 'Provider task failed',
         },
       },
+      {
+        case: 'moderation reasons',
+        details: {
+          'Moderation Reasons': ['Violence', 'Self Harm'],
+        },
+      },
     ),
   )('reads failure details with $case unchanged', ({ details }) => {
     return Effect.gen(function* () {
@@ -89,6 +95,19 @@ describe('BFL status answer', () => {
       });
 
       assertSome(observation.details, details);
+    });
+  });
+
+  it.effect('reads a moderated job whose moderation reasons are not a list of text', () => {
+    return Effect.gen(function* () {
+      const observation = yield* decodeObservation({
+        details: {
+          'Moderation Reasons': null,
+        },
+        status: 'Content Moderated',
+      });
+
+      assert.strictEqual(observation.status, 'Content Moderated');
     });
   });
 });

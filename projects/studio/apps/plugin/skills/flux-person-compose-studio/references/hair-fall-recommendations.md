@@ -51,4 +51,4 @@ Persist selected `hairDrape.details` through [answer persistence](draft-rules.md
 
 A request for more ideas stays at `hairDrape` and produces a fresh distinct shortlist within the same constraints. A changed pose, hairstyle, length or outfit may invalidate the drape: reassess only affected choices rather than restarting the full questionnaire.
 
-Carry the route into the [caption](flux3-image-prompting.md#caption-construction) and [hair-region geometry](bounding-box-edits.md); both must agree on silhouette, occlusion and endpoints. Follow-ups use [revision execution](saved-work.md#revision-execution), not a separate paid operation authorized by a recommendation.
+Carry the route into the [caption](flux31-image-prompting.md#caption-construction) and [hair-region geometry](bounding-box-edits.md); both must agree on silhouette, occlusion and endpoints. Follow-ups use [revision execution](saved-work.md#revision-execution), not a separate paid operation authorized by a recommendation.

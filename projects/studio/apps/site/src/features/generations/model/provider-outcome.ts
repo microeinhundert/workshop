@@ -1,4 +1,6 @@
-import { Effect, Option, Predicate, Schema } from 'effect';
+import { Array, Effect, Option, Schema } from 'effect';
+
+import { isPresentText } from '#src/shared/lib/present-text.ts';
 
 /**
  * Statuses BFL reports for a submitted job.
@@ -58,11 +60,18 @@ const ProviderSubmissionSchema = Schema.Union([AcceptedSubmissionSchema, Rejecte
 export type ProviderSubmission = typeof ProviderSubmissionSchema.Type;
 
 /**
- * The details the provider attaches to a failed job, which may carry its error.
+ * The details the provider attaches to a failed job, which may carry its error, and for a moderated job the categories
+ * its moderation flagged. Both are read as reported, so a value of another shape never fails the job's status.
  */
 export const ProviderFailureDetailsSchema = Schema.Struct({
   error: Schema.optionalKey(Schema.Unknown),
+  'Moderation Reasons': Schema.optionalKey(Schema.Unknown),
 });
+
+/**
+ * Whether reported moderation reasons name at least one category, each as text.
+ */
+const isReasonList = Schema.is(Schema.NonEmptyArray(Schema.String));
 
 /**
  * The provider's result of a finished job: the signed URL its image is delivered from.
@@ -88,15 +97,27 @@ export const ProviderObservationSchema = Schema.Struct({
 export type ProviderObservation = typeof ProviderObservationSchema.Type;
 
 /**
- * The provider's error value, preferring the top-level error over the one in the failure details.
+ * The categories the provider's moderation flagged, as one line; none when it named none.
  */
-export const reportedError = (observation: ProviderObservation) => {
-  if (Predicate.isTruthy(observation.error)) {
-    return Option.some(observation.error);
-  }
+const moderationReasons = (details: typeof ProviderFailureDetailsSchema.Type) => {
+  return Option.map(Option.liftPredicate(details['Moderation Reasons'], isReasonList), (reasons) => {
+    return `BFL moderation flagged: ${Array.join(reasons, ', ')}`;
+  });
+};
 
-  return Option.flatMapNullishOr(observation.details, (details) => {
-    return details.error;
+/**
+ * The provider's error text: the top-level error, else the one in the failure details, else the moderation reasons.
+ * An error that is not text, or empty, says nothing a person can read, so the next source stands in for it.
+ */
+export const reportedError = (observation: ProviderObservation): Option.Option<string> => {
+  const topLevel = Option.liftPredicate(observation.error, isPresentText);
+
+  return Option.orElse(topLevel, () => {
+    return Option.flatMap(observation.details, (details) => {
+      return Option.orElse(Option.liftPredicate(details.error, isPresentText), () => {
+        return moderationReasons(details);
+      });
+    });
   });
 };
 

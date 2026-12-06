@@ -99,6 +99,7 @@ const prepare = Effect.fn('Generations.prepare')(function* (services: Submission
     input: input.snapshot,
     key,
     submission: {
+      boundingBoxes: input.layout.boundingBoxes,
       images: sent.images,
       prompt: sent.prompt,
       resolution: input.snapshot.resolution,

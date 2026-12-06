@@ -1,3 +1,4 @@
+sha256:9f34bb08a366b66af75a31e084dff3898d7b22c49f6e32520879b2945ec7f553
 Skip to content
 Connection
 
@@ -7,7 +8,7 @@ BFL
 Not connected
 Black Forest Labs
 
-Your API key connects Studio to FLUX 3 Image.
+Your API key connects Studio to FLUX 3.1 Image.
 
 API key
 

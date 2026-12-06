@@ -1,13 +1,16 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, Path, pipe, String } from 'effect';
+import { Array, Effect, FileSystem, Layer, Option, Path, pipe, String } from 'effect';
+import { Digest } from 'effect/crypto';
+
+import { recordedText } from '#src/features/capture/api/keep-unchanged.ts';
 
 /**
  * The Site's committed browser references, which `capture` writes and `verify` reads, relative to this package.
  */
 const SCREENSHOTS = '../site/tests/browser/screenshots';
 
-layer(NodeServices.layer)('The committed browser baseline', (it) => {
+layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('The committed browser baseline', (it) => {
   it.effect('holds the text the page showed beside every committed screenshot', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
@@ -25,6 +28,30 @@ layer(NodeServices.layer)('The committed browser baseline', (it) => {
 
       assert.isAbove(screenshots.length, 0);
       assert.deepStrictEqual(withoutText, []);
+    });
+  });
+
+  it.effect('holds every text as it was recorded with its screenshot', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const folder = path.resolve(SCREENSHOTS);
+
+      const files = yield* fileSystem.readDirectory(folder, {
+        recursive: true,
+      });
+
+      const unsealed = yield* Effect.filter(Array.filter(files, String.endsWith('.png')), (file) => {
+        return Effect.map(
+          recordedText({
+            record: path.join(folder, pipe(file, String.slice(0, -'.png'.length), String.concat('.txt'))),
+            screenshot: path.join(folder, file),
+          }),
+          Option.isNone,
+        );
+      });
+
+      assert.deepStrictEqual(unsealed, []);
     });
   });
 });

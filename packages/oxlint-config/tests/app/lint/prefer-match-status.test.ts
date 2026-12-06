@@ -24,6 +24,10 @@ const INVALID_CODE = [
   'if (response["status"] === 404) handleMissing();',
   'if (ready && response.status >= 400) handleFailure();',
   'if (!(response.status === 404)) handleFound();',
+  'if (isKeyRefusal(response.status)) rejectKey();',
+  'if (!Array.contains(KEY_REFUSALS, response.status)) handleOther();',
+  'const label = isMissing(response.status) ? "missing" : "found";',
+  'if (isRedirect(redirectResponse.status)) follow();',
 ];
 
 /**
@@ -38,6 +42,10 @@ const VALID_CODE = [
   'const isMissing = response.status === 404;',
   'if (response.status == 404) handleMissing();',
   'return response.status === 404;',
+  'logStatus(response.status);',
+  'const isRefused = isKeyRefusal(response.status);',
+  'if (isReady(response.statusText)) handleReady();',
+  'if (isGenerationReady(generation.status)) deliver();',
 ];
 
 ruleTester.run('prefer-match-status', preferMatchStatus, {

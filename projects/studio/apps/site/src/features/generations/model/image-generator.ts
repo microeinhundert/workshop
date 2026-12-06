@@ -1,5 +1,6 @@
 import { Context, type Duration, type Redacted } from 'effect';
 
+import type { FluxBoundingBox } from '#src/features/drafts/model/flux-bounding-boxes.ts';
 import type { Resolution } from '#src/features/drafts/model/resolution.ts';
 import type { BflPollingUrl, ProviderObservation, ProviderSubmission } from '#src/features/generations/model/provider-outcome.ts';
 import type { ImageBytes, ImageReference } from '#src/shared/model/images.ts';
@@ -16,10 +17,11 @@ export type GenerationImages = {
 };
 
 /**
- * The prompt, reference images and resolution of one BFL submission. The images are live asset handles, so this
- * shape has no Schema.
+ * The prompt, the layout boxes it cites, reference images and resolution of one BFL submission. The images are live
+ * asset handles, so this shape has no Schema.
  */
 export interface SubmissionInput {
+  readonly boundingBoxes: readonly FluxBoundingBox[];
   readonly images: GenerationImages;
   readonly prompt: string;
   readonly resolution: Resolution;

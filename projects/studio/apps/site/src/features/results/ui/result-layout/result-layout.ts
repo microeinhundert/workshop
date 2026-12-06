@@ -2,7 +2,7 @@ import type { Html } from '@effect/ui/html';
 import { PreviewImage } from '@microeinhundert/studio-ui/shared/ui/preview-image/preview-image.ts';
 import { Array, Option, Predicate, Struct } from 'effect';
 
-import type { PromptLayoutRow } from '#src/features/drafts/model/flux-prompt-layout.ts';
+import type { SubmittedLayoutRow } from '#src/features/drafts/model/submitted-layout-row.ts';
 import { scopedId } from '#src/features/results/model/details-scope.ts';
 import { boxPlacement, layoutRowAnchor } from '#src/features/results/model/layout-boxes.ts';
 import { type LayoutMark, layoutMarks, layoutTone, type NumberedLayoutRow, numberedRows } from '#src/features/results/model/layout-marks.ts';
@@ -47,7 +47,7 @@ interface ResultLayoutMarkOptions {
  */
 interface ResultLayoutSourceProps {
   readonly references: readonly ResultReference[];
-  readonly row: PromptLayoutRow;
+  readonly row: SubmittedLayoutRow;
 }
 
 /**

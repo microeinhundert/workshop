@@ -40,6 +40,7 @@ const CALLS = LookupTable.make({
   submit: Effect.asVoid(
     measuredGenerator(REJECTING_PROVIDER).submit(
       {
+        boundingBoxes: [],
         images: {},
         prompt: 'A portrait',
         resolution: DEFAULT_RESOLUTION,
