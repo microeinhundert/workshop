@@ -8,7 +8,6 @@ import { SqlCompositions } from '#src/features/drafts/api/sql-compositions.ts';
 import type { ChatImages } from '#src/features/drafts/model/chat-images.ts';
 import type { CompositionRepository } from '#src/features/drafts/model/composition-repository.ts';
 import type { ImageStore } from '#src/features/drafts/model/image-store.ts';
-import { SqlCorrectionBudgets } from '#src/features/generations/api/sql-correction-budgets.ts';
 import { SqlGenerationFavorites } from '#src/features/generations/api/sql-generation-favorites.ts';
 import { SqlGenerationGroups } from '#src/features/generations/api/sql-generation-groups.ts';
 import type { ImageGenerator } from '#src/features/generations/model/image-generator.ts';
@@ -118,7 +117,6 @@ export interface Ports {
   readonly bucket: ScriptedBucket;
   readonly chatImages: ChatImages;
   readonly compositions: CompositionRepository;
-  readonly correctionBudgets: SqlCorrectionBudgets;
   readonly credentials: CredentialVault;
   readonly faceMask: ScriptedFaceMask;
   readonly favorites: SqlGenerationFavorites;
@@ -279,7 +277,6 @@ export const createPorts = (bytes: Uint8Array, database: RecordDatabase): Ports 
     bucket,
     chatImages: createChatImages(bytes),
     compositions: new SqlCompositions(records),
-    correctionBudgets: new SqlCorrectionBudgets(records),
     credentials: createCredentials(),
     faceMask: createFaceMask(),
     favorites: new SqlGenerationFavorites(records),

@@ -100,7 +100,7 @@ describe('Surprise me execution', () => {
     });
   });
 
-  it.effect('submits the verified plan once and inspects its completed result under the same request', () => {
+  it.effect('submits the verified plan once and delivers its completed result under the same request', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* preparedSurprise;
 
@@ -113,12 +113,11 @@ describe('Surprise me execution', () => {
       yield* fixture.tool('compose_generate', ref);
       MutableRef.set(fixture.state.ready, true);
       const ready = yield* fixture.tool('compose_poll', ref);
-      const preview = yield* fixture.tool('compose_inspect_image', ref);
+      const result = yield* fixture.tool('compose_result', ref);
       const submissions = yield* fixture.submissions;
 
       assert.strictEqual(ready.status, 'Ready');
-      assert.strictEqual(preview.requestId, ref.requestId);
-      assert.isAbove(preview.image.data.length, 0);
+      assert.strictEqual(result.requestId, ref.requestId);
       assert.lengthOf(submissions, 1);
     });
   });

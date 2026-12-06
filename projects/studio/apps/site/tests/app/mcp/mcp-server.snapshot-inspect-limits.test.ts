@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Layer } from 'effect';
 
 import { ReferencePreviews } from '#src/features/drafts/model/reference-preview.ts';
-import { MAX_INSPECTION_BYTES } from '#src/features/results/model/inspection-image.ts';
+import { MAX_SNAPSHOT_PREVIEW_BYTES } from '#src/features/snapshots/model/snapshot-preview-bytes.ts';
 import type { ImageBytes } from '#src/shared/model/images.ts';
 import { type StudioFailure, ValidationError } from '#src/shared/model/studio-failures.ts';
 import { IMAGE_WORK_TIMEOUT } from '#tests/helpers/image-work-timeout.ts';
@@ -61,7 +61,7 @@ describe(
     it.live('refuses a preview larger than its share of one tool answer, without delivering it', () => {
       return Effect.gen(function* () {
         const fixture = yield* rendering({
-          data: new Uint8Array(MAX_INSPECTION_BYTES + 1),
+          data: new Uint8Array(MAX_SNAPSHOT_PREVIEW_BYTES + 1),
           mime: 'image/jpeg',
         });
 
@@ -75,7 +75,7 @@ describe(
 
     it.live('holds each preview to its share of one answer, so the previews together stay within the limit', () => {
       return Effect.gen(function* () {
-        const share = MAX_INSPECTION_BYTES / 2;
+        const share = MAX_SNAPSHOT_PREVIEW_BYTES / 2;
 
         const fixture = yield* rendering({
           data: new Uint8Array(share + 1),

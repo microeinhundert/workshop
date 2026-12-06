@@ -1,7 +1,6 @@
 import { Struct } from 'effect';
 import { Tool } from 'effect/ai';
 
-import { SnapshotInspectionOutputSchema } from '#src/app/mcp/snapshot-inspection-output.ts';
 import { ToolFailureSchema } from '#src/app/mcp/tool-failure-schema.ts';
 import { OPEN_WORLD_TOOL, READING_OPEN_WORLD_TOOL, READING_TOOL } from '#src/app/mcp/tool-hints.ts';
 import { TOOL_WIDGET_META } from '#src/app/mcp/widget-meta.ts';
@@ -9,7 +8,7 @@ import { DraftViewSchema } from '#src/features/drafts/model/draft-views.ts';
 import { SnapshotCardIdsSchema, SnapshotCardSummarySchema } from '#src/features/snapshots/model/snapshot-card.ts';
 import { SnapshotFindRequestSchema } from '#src/features/snapshots/model/snapshot-find-request.ts';
 import { SnapshotFoundSchema } from '#src/features/snapshots/model/snapshot-found-page.ts';
-import { SnapshotPreviewIdsSchema } from '#src/features/snapshots/model/snapshot-preview.ts';
+import { SnapshotPreviewIdsSchema, SnapshotPreviewSummariesSchema } from '#src/features/snapshots/model/snapshot-preview.ts';
 import { SavedSnapshotsSchema } from '#src/features/snapshots/model/snapshot-saved.ts';
 import { SnapshotSceneRequestSchema } from '#src/features/snapshots/model/snapshot-scene-request.ts';
 
@@ -55,10 +54,10 @@ export const SnapshotPreview = Tool.make('snapshot_preview', {
  * Gives the model previews of snapshots to judge them.
  */
 export const SnapshotInspect = Tool.make('snapshot_inspect', {
-  description: `Look at previews of one to 4 snapshot IDs, each an image of at most 1280 pixels on its longer side, also emitted as native MCP image content, to judge free space for a person, crowding and lighting before choosing a scene; the person does not see them, so show candidates to the person with snapshot_preview. Fetched from the provider’s allowed hosts; an ID whose preview cannot be fetched or whose rights the saved licence mode refuses fails the call. Forward each image(...) of result.previews; never print image data. ${SNAPSHOT_NOTICE}`,
+  description: `Look at previews of one to 4 snapshot IDs, each an image of at most 1280 pixels on its longer side, to judge free space for a person, crowding and lighting before choosing a scene. The pixels arrive as image content of the result, one image per ID in the order asked for; the structured result is metadata only (each preview’s id, title, original size, mime and size). The person does not see them, so show candidates to the person with snapshot_preview. Fetched from the provider’s allowed hosts; an ID whose preview cannot be fetched or whose rights the saved licence mode refuses fails the call. ${SNAPSHOT_NOTICE}`,
   failure: ToolFailureSchema,
   parameters: SnapshotPreviewIdsSchema,
-  success: SnapshotInspectionOutputSchema,
+  success: SnapshotPreviewSummariesSchema,
 }).annotateMerge(READING_OPEN_WORLD_TOOL);
 
 /**

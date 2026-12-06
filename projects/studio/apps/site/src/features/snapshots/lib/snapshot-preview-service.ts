@@ -7,12 +7,12 @@ import { Base64 } from 'effect/encoding';
 
 import { MAX_ATTACHMENT_BYTES } from '#src/features/drafts/model/image-size-limits.ts';
 import { MAX_PREVIEW_SIDE, ReferencePreviews } from '#src/features/drafts/model/reference-preview.ts';
-import { MAX_INSPECTION_BYTES } from '#src/features/results/model/inspection-image.ts';
 import { cardPreviewPlan, MAX_CARD_PREVIEW_TOTAL_BYTES } from '#src/features/results/model/result-card-budget.ts';
 import { downloadTarget } from '#src/features/snapshots/lib/snapshot-download-plan.ts';
 import { SnapshotService } from '#src/features/snapshots/lib/snapshot-service.ts';
 import type { SnapshotCardRequest, SnapshotCardTile } from '#src/features/snapshots/model/snapshot-card.ts';
 import { type SnapshotBytes, SnapshotFiles } from '#src/features/snapshots/model/snapshot-files.ts';
+import { MAX_SNAPSHOT_PREVIEW_BYTES } from '#src/features/snapshots/model/snapshot-preview-bytes.ts';
 import { type SnapshotPreview, type SnapshotPreviewRequest, SnapshotPreviewSchema } from '#src/features/snapshots/model/snapshot-preview.ts';
 import { fairPermitLine, type FairPermitLine } from '#src/shared/lib/fair-permit-line.ts';
 import type { ImageBytes } from '#src/shared/model/images.ts';
@@ -183,14 +183,14 @@ const previewOf = Effect.fnUntraced(function* (services: PreviewServices, plan: 
 
 /**
  * Previews the snapshots the request names, each once, one after the other to bound memory use; the previews together stay
- * within `MAX_INSPECTION_BYTES`, each with an equal share.
+ * within `MAX_SNAPSHOT_PREVIEW_BYTES`, each with an equal share.
  */
 const preview = Effect.fn('Snapshots.preview')(function* (services: PreviewServices, request: SnapshotPreviewRequest) {
   const ids = Array.dedupe(request.ids);
 
   const plan: PreviewPlan = {
     licenceMode: request.licenceMode,
-    maxBytes: Math.floor(MAX_INSPECTION_BYTES / ids.length),
+    maxBytes: Math.floor(MAX_SNAPSHOT_PREVIEW_BYTES / ids.length),
   };
 
   const previews = yield* Effect.forEach(
@@ -243,7 +243,7 @@ const fittingPicture = Effect.fnUntraced(function* (services: PreviewServices, p
 
 /**
  * The picture of a snapshot's tile: its rights are checked under the licence mode before anything is fetched, then its
- * preview file is read and scaled in the line of previews, as an inspection's is.
+ * preview file is read and scaled in the line of previews, as a `snapshot_inspect` preview is.
  */
 const pictureOf = Effect.fnUntraced(function* (services: PreviewServices, plan: TilePlan, detail: SnapshotDetail) {
   const target = yield* downloadTarget(detail, plan.licenceMode, 'preview');

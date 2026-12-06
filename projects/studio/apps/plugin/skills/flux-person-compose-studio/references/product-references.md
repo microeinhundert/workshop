@@ -17,8 +17,6 @@ Read when the user names a real product in the composition or revision. Mentioni
 
 Apply [URL validation/failure policy](draft-rules.md#attachments); never bypass authentication, anti-hotlinking or private controls. After verified direct-URL failure try one other verified source for the SAME product/view, then product clarification. Failure permits no look-alike, generated reference, unchanged re-upload loop or paid replacement. Research/attachment alone is not render intent.
 
-## User-visible output and quality check
+## User-visible output
 
-Use only [presentation-contract.md](presentation-contract.md)'s product progress, saved-reference and clarification templates. Show actual source attribution and the selected/intended view; describe “roughly matching” rather than exact geometric reconstruction. Do not show prices, shopping recommendations or purchase actions unless requested. Do not label a look-alike image as the named product.
-
-During actual result inspection, check the product's visible shape, material/color, distinguishing panels/details, placement and viewing angle against the attached pixels. State uncertainty where resolution/occlusion prevents verification; an exact reference does not guarantee FLUX reproduces every detail or logo. Correction follows [verification eligibility](generation-rules.md#verification), not research success.
+Use only [presentation-contract.md](presentation-contract.md)'s product progress, saved-reference and clarification templates. Show actual source attribution and the selected/intended view; describe “roughly matching” rather than exact geometric reconstruction. Do not show prices, shopping recommendations or purchase actions unless requested. Do not label a look-alike image as the named product. An exact reference does not guarantee FLUX reproduces every detail or logo; make no such claim for the result.

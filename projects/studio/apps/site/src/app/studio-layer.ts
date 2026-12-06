@@ -8,7 +8,6 @@ import { FollowUpService } from '#src/features/generations/lib/follow-up-service
 import { GenerationAccess } from '#src/features/generations/lib/generation-access.ts';
 import { GenerationService } from '#src/features/generations/lib/generation-service.ts';
 import { StoredResult } from '#src/features/generations/lib/stored-result.ts';
-import { InspectionService } from '#src/features/results/lib/inspection-service.ts';
 import { PreviewService } from '#src/features/results/lib/preview-service.ts';
 import { ReferenceService } from '#src/features/results/lib/reference-service.ts';
 import { ResultCardService } from '#src/features/results/lib/result-card-service.ts';
@@ -32,7 +31,7 @@ const generationLayer = () => {
   const results = ResultService.layerNoDeps.pipe(Layer.provide(storedResult));
   const references = ReferenceService.layerNoDeps.pipe(Layer.provide(generationAccess));
 
-  const readings = Layer.mergeAll(InspectionService.layerNoDeps, ResultCardService.layerNoDeps).pipe(Layer.provide(Layer.mergeAll(storedResult, previews)));
+  const readings = ResultCardService.layerNoDeps.pipe(Layer.provide(Layer.mergeAll(storedResult, previews)));
 
   return Layer.mergeAll(generations, results, previews, references, readings);
 };

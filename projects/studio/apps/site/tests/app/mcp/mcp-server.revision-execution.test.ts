@@ -60,7 +60,6 @@ const preparedRevision = Effect.fnUntraced(function* (mode: typeof GenerationMod
   const child = yield* fixture.tool('compose_edit', {
     ...ref,
     instruction: 'Extend her straight hair to her knees behind her shoulders',
-    purpose: 'user_edit',
   });
 
   const saved = yield* fixture.tool('compose_update', {
@@ -88,7 +87,7 @@ const MODE_CASES = Array.map(GENERATION_MODE_OPTIONS, (mode) => {
 });
 
 describe('Requested revision execution', () => {
-  it.effect.each(MODE_CASES)('generates and inspects one child while preserving the $mode.label source', ({ mode }) => {
+  it.effect.each(MODE_CASES)('generates and delivers one child while preserving the $mode.label source', ({ mode }) => {
     return Effect.gen(function* () {
       const { fixture, original, ref, saved } = yield* preparedRevision(mode);
 
@@ -105,7 +104,6 @@ describe('Requested revision execution', () => {
       yield* fixture.tool('compose_generate', childRef);
       const ready = yield* fixture.tool('compose_poll', childRef);
       const result = yield* fixture.tool('compose_result', childRef);
-      const pixels = yield* fixture.tool('compose_inspect_image', childRef);
 
       const parent = yield* fixture.tool('compose_draft_state', {
         draftId: ref.draftId,
@@ -115,8 +113,6 @@ describe('Requested revision execution', () => {
 
       assert.strictEqual(ready.status, 'Ready');
       assert.include(result.result.viewUrl, saved.id);
-      assert.strictEqual(pixels.draftId, saved.id);
-      assert.isAbove(pixels.image.data.length, 0);
       assert.deepStrictEqual(parent, original);
       assert.lengthOf(submissions, 2);
     });

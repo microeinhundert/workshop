@@ -26,7 +26,7 @@ describe('Image-free draft state', () => {
 
       const submissions = yield* fixture.submissions;
 
-      assert.deepStrictEqual(state, Struct.omit(read, ['imageContents', 'images']));
+      assert.deepStrictEqual(state, Struct.omit(read, ['images']));
       const reads = recordedCalls(fixture.bucket.gets);
 
       assert.lengthOf(reads, 2);
@@ -52,9 +52,7 @@ describe('Image-free draft state', () => {
       const text = yield* summaryText(response);
 
       assert.isEmpty(blocksOf(response, McpSchema.ImageContent));
-      assert.notInclude(text, '"imageContents"');
       assert.notInclude(text, '"data"');
-      assert.notProperty(response.structuredContent, 'imageContents');
       assert.notProperty(response.structuredContent, 'images');
     });
   });

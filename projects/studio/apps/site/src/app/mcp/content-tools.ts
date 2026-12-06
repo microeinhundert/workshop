@@ -3,14 +3,11 @@ import { Array, Effect, flow, Layer, Struct } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
 import { attachmentFailureResult, logAttachmentFailed, logAttachmentStarted } from '#src/app/mcp/attachment-diagnostics.ts';
-import { groupLink, inspectionImage, referenceImages, resultLink, snapshotImages } from '#src/app/mcp/content-blocks.ts';
-import { contentTool, encodeJsonWith, encodeWith, failureResult, outputs, type RegisteredContentTool, withoutBlocks } from '#src/app/mcp/content-tool.ts';
-import { draftCardMeta, draftCardOutputs } from '#src/app/mcp/draft-card-outputs.ts';
-import { inspectionOutput } from '#src/app/mcp/inspection-output.ts';
-import { referenceOutput } from '#src/app/mcp/reference-output.ts';
+import { groupLink, referenceImages, resultLink, snapshotImages } from '#src/app/mcp/content-blocks.ts';
+import { contentTool, failureResult, outputs, type RegisteredContentTool, withoutBlocks } from '#src/app/mcp/content-tool.ts';
+import { draftCardOutputs } from '#src/app/mcp/draft-card-outputs.ts';
 import { resultCardOutputs } from '#src/app/mcp/result-card-outputs.ts';
 import { snapshotCardOutputs } from '#src/app/mcp/snapshot-card-outputs.ts';
-import { snapshotInspectionOutput } from '#src/app/mcp/snapshot-inspection-output.ts';
 import { ComposeAttachSnapshot, SnapshotInspect, SnapshotPreview } from '#src/app/mcp/snapshot-tool-definitions.ts';
 import {
   ComposeAttachImage,
@@ -19,14 +16,12 @@ import {
   ComposeDraftState,
   ComposeGenerateGroup,
   ComposeGroupStatus,
-  ComposeInspectImage,
   ComposePoll,
   ComposePollGroup,
   ComposeRead,
   ComposeRemoveReference,
   ComposeRequestReference,
   ComposeResult,
-  ComposeResultChunk,
   ComposeUpdate,
 } from '#src/app/mcp/tool-definitions.ts';
 import type { ContentToolkit } from '#src/app/mcp/tool-registry.ts';
@@ -36,11 +31,7 @@ import { PHOTO_VIEWS } from '#src/app/views/photo-views.ts';
 import { type CardSubject, withResultCard } from '#src/app/views/result-card-view.ts';
 import { SNAPSHOT_TOOL_VIEWS } from '#src/app/views/snapshot-tool-views.ts';
 import type { AttachmentRequest, WebAttachmentRequest } from '#src/features/drafts/model/attachment-request.ts';
-import { DraftReadSummarySchema } from '#src/features/drafts/model/draft-views.ts';
 import { requestedReferenceSlot } from '#src/features/drafts/model/upload-slot.ts';
-import { InspectionSummarySchema } from '#src/features/results/model/inspection-image.ts';
-import { ResultChunkPositionSchema } from '#src/features/results/model/result-views.ts';
-import { SnapshotPreviewSummariesSchema } from '#src/features/snapshots/model/snapshot-preview.ts';
 
 /**
  * Attaches a photo the draft card uploaded, logging the shape of its file input and, on failure, the attachment diagnostics.
@@ -139,14 +130,6 @@ const CONTENT_TOOL_LAYERS = LookupTable.make<{ readonly [Name in ContentToolName
     tool: ComposeGroupStatus,
     view: withResultCard(LINKED_VIEWS.groupStatus, groupSubjects),
   }),
-  compose_inspect_image: contentTool({
-    blocks: inspectionImage,
-    failure: failureResult,
-    structured: flow(inspectionOutput, encodeWith(ComposeInspectImage.successSchema)),
-    summary: encodeJsonWith(InspectionSummarySchema),
-    tool: ComposeInspectImage,
-    view: LINKED_VIEWS.inspectImage,
-  }),
   compose_poll: contentTool({
     ...resultCardOutputs(ComposePoll.successSchema),
     blocks: withoutBlocks,
@@ -164,11 +147,9 @@ const CONTENT_TOOL_LAYERS = LookupTable.make<{ readonly [Name in ContentToolName
     view: withResultCard(LINKED_VIEWS.pollGroup, groupSubjects),
   }),
   compose_read: contentTool({
+    ...draftCardOutputs(ComposeRead.successSchema),
     blocks: flow(Struct.get('view'), referenceImages),
     failure: failureResult,
-    meta: draftCardMeta,
-    structured: flow(Struct.get('view'), referenceOutput, encodeWith(ComposeRead.successSchema)),
-    summary: flow(Struct.get('view'), encodeJsonWith(DraftReadSummarySchema)),
     tool: ComposeRead,
     view: withDraftCard(LINKED_VIEWS.read),
   }),
@@ -195,14 +176,6 @@ const CONTENT_TOOL_LAYERS = LookupTable.make<{ readonly [Name in ContentToolName
     tool: ComposeResult,
     view: withResultCard(LINKED_VIEWS.result, singleSubjects),
   }),
-  compose_result_chunk: contentTool({
-    blocks: withoutBlocks,
-    failure: failureResult,
-    structured: encodeWith(ComposeResultChunk.successSchema),
-    summary: encodeJsonWith(ResultChunkPositionSchema),
-    tool: ComposeResultChunk,
-    view: LINKED_VIEWS.resultChunk,
-  }),
   compose_update: contentTool({
     ...draftCardOutputs(ComposeUpdate.successSchema),
     blocks: withoutBlocks,
@@ -211,10 +184,9 @@ const CONTENT_TOOL_LAYERS = LookupTable.make<{ readonly [Name in ContentToolName
     view: withDraftCard(LINKED_VIEWS.update),
   }),
   snapshot_inspect: contentTool({
+    ...outputs(SnapshotInspect.successSchema),
     blocks: snapshotImages,
     failure: failureResult,
-    structured: flow(snapshotInspectionOutput, encodeWith(SnapshotInspect.successSchema)),
-    summary: encodeJsonWith(SnapshotPreviewSummariesSchema),
     tool: SnapshotInspect,
     view: SNAPSHOT_TOOL_VIEWS.inspectSnapshots,
   }),

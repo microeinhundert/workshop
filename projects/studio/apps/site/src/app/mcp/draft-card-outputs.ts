@@ -7,7 +7,7 @@ import { DraftCardMetaSchema } from '#src/features/drafts/model/draft-card.ts';
 /**
  * What a draft card shows, as the `_meta` of the tool result: it reaches the widget alone, never the model.
  */
-export const draftCardMeta = flow((carded: CardedView<unknown>) => {
+const draftCardMeta = flow((carded: CardedView<unknown>) => {
   return {
     draftCard: carded.card,
   };

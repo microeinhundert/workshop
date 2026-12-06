@@ -4,7 +4,7 @@ import { firstOf } from '@microeinhundert/test-kit/shared/lib/first-of.ts';
 import { Array, Effect } from 'effect';
 import { McpSchema } from 'effect/ai';
 
-import { MAX_INSPECTION_BYTES } from '#src/features/results/model/inspection-image.ts';
+import { MAX_SNAPSHOT_PREVIEW_BYTES } from '#src/features/snapshots/model/snapshot-preview-bytes.ts';
 import { metadataOf } from '#tests/helpers/image-inspection.ts';
 import { IMAGE_WORK_TIMEOUT } from '#tests/helpers/image-work-timeout.ts';
 import { detailUnder, LARGE_PREVIEW, lastPage, snapshotToolStudio } from '#tests/helpers/snapshot-tools.ts';
@@ -72,11 +72,11 @@ describe(
         const metadata = yield* metadataOf(image.data);
 
         assert.strictEqual(metadata.height, Math.round((1280 * LARGE_PREVIEW.height) / LARGE_PREVIEW.width));
-        assert.isAtMost(image.data.length, MAX_INSPECTION_BYTES);
+        assert.isAtMost(image.data.length, MAX_SNAPSHOT_PREVIEW_BYTES);
       });
     });
 
-    it.live('describes each preview in structured content with the same image, and keeps pixels out of the text summary', () => {
+    it.live('describes each preview in structured content without pixels, and keeps pixels out of the text summary', () => {
       return Effect.gen(function* () {
         const fixture = yield* holdingPhotographs;
 
@@ -98,8 +98,8 @@ describe(
           height: 3000,
           width: 4000,
         });
-        assert.deepStrictEqual(preview.image.data, block.data);
-        assert.strictEqual(preview.size, preview.image.data.length);
+        assert.strictEqual(preview.size, block.data.length);
+        assert.strictEqual(preview.mime, block.mimeType);
         assert.notInclude(summary, '"data"');
       });
     });

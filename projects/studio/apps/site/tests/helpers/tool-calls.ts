@@ -55,7 +55,8 @@ export interface ToolCalls {
    *
    * ```ts
    * const result = yield* fixture.call('compose_poll', { draftId });
-   * expect(JSON.stringify(result.structuredContent).length).toBeLessThan(2_000);
+   * const text = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(result.structuredContent);
+   * expect(text.length).toBeLessThan(2_000);
    * ```
    */
   readonly call: Call;

@@ -15,7 +15,6 @@
     },
     "test": {
       "description": "Runs every suite, including the ones that load the built Worker from dist/.",
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/projects/studio/apps/plugin/skills/flux-person-compose-studio/references/image-inspection.md"],
       "dependsOn": ["$TURBO_EXTENDS$", "build"]
     },
     "test:artifact": {

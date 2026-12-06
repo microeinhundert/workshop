@@ -53,13 +53,6 @@ export const SnapshotPreviewSchema = Schema.Struct({
 export type SnapshotPreview = typeof SnapshotPreviewSchema.Type;
 
 /**
- * The previews of the snapshots asked for, in the order asked.
- */
-export const SnapshotPreviewsSchema = Schema.Struct({
-  previews: Schema.Array(SnapshotPreviewSchema),
-});
-
-/**
  * The metadata of a preview without its pixels.
  */
 export const SnapshotPreviewSummarySchema = SnapshotPreviewSchema.mapFields(Struct.omit(['data']));

@@ -4,7 +4,7 @@ Apply this contract to every user-facing Studio response. The [run loop](../SKIL
 
 ## Rendering
 
-- Use the user's language consistently; translate fixed copy without changing meaning. Preserve catalog labels, descriptions, order/defaults and full paid/error disclosures. Model-written dynamic descriptions are one sentence; dynamic content otherwise comes only from actual preferences, scene-grounded options, products/sources, server metadata, observed findings or actionable errors. Omit unknown fields. Internal IDs appear only in support text or on request; the [privacy invariants](../SKILL.md#invariants) apply.
+- Use the user's language consistently; translate fixed copy without changing meaning. Preserve catalog labels, descriptions, order/defaults and full paid/error disclosures. Model-written dynamic descriptions are one sentence; dynamic content otherwise comes only from actual preferences, scene-grounded options, products/sources, server metadata or actionable errors. Omit unknown fields. Internal IDs appear only in support text or on request; the [privacy invariants](../SKILL.md#invariants) apply.
 - Decisions use the single [canonical choice body](choice-ui.md#choice-body). Non-decisions use one `<box gap={3}>`, one `<text>` per line of its state, and its permitted actions. A compact nested `<box gap={1}>` feedback region contains a bold status heading and factual message; actions follow it, compact support code/IDs last. No invented Alert/Toast/Success components or color props, badges, emojis, accordions, decorative panels or additional sections. The native stepper/current-photo card are the exceptions defined in [rich-chat-ui.md](rich-chat-ui.md).
 - A shown [chat card](rich-chat-ui.md#chat-cards) already carries what it shows; do not restate it in text.
 - Single-sentence progress is plain commentary, not another card. Use **Working** for the initial active-operation card, **Saved** only for a confirmed save merged above the next real question, and **Needs attention** for uncertain/missing requirements. Never celebrate file selection/submission as a finished image. Always offer the state's truthful supported next step; outages need not be recoverable in chat. When an action is unavailable, omit it and offer help, library or a new draft; never show a disabled or inert button as the only way forward.
@@ -27,7 +27,7 @@ Each state lists what to show, in order, and then its primary action followed by
   - Show: Optional **Scene photo saved.** / **Person photo saved.** above the next actual screen; no standalone success card.
   - Then: Continue [attachment ordering](draft-rules.md#attachments), then [mode guard](generation-rules.md#mode-guard).
 - **Mode genuinely unanswered**
-  - Show: **How would you like to generate your composition?** Exactly **Surprise me**, **Walk through**, **Walk through and verify** in catalog order with its default selected, and the full [verification disclosure](generation-rules.md#mode-guard): model-judged, at most five additional paid attempts, each potentially charged by BFL.
+  - Show: **How would you like to generate your composition?** Exactly **Surprise me** and **Walk through** in catalog order with its default selected ([mode guard](generation-rules.md#mode-guard)).
   - Then: **Continue** → save and [mode execution](generation-rules.md#mode-execution); optional **Show help**.
 - **Creative choice / clarification**
   - Show: Catalog question, otherwise **Choose {plain-language stage name}**; clarification **Choose {missing item}**. Optional one-sentence context, canonical choice body.
@@ -48,31 +48,19 @@ Each state lists what to show, in order, and then its primary action followed by
   - Show: **Draft saved**. **No generation has been submitted.** If a job exists use **Your existing generation is unchanged.**
   - Then: **Continue editing** if choices missing, otherwise **Review saved choices**; library if available. Complete eligible held drafts may additionally offer [paid held submission](next-actions-and-results.md#held-submission). No auto-release.
 - **Submission confirmed**
-  - Show: **Generating your composition** / **Generating {count} compositions**. **{resolution} · {mode label}**. Corrections alone add **Correction {ordinal} of {authorized limit}**.
+  - Show: **Generating your composition** / **Generating {count} compositions**. **{resolution} · {mode label}**.
   - Then: **Stop waiting**, **Show help** on initial card; automatically [poll](generation-rules.md#polling).
 - **Pending / Reasoning / Generating**
   - Show: **Your composition is still generating.** Group: **{ready} ready · {active} generating · {failed} failed · {uncertain} uncertain.**
   - Then: Nonterminal commentary about every 30 seconds or meaningful change, then next poll; retain initial actions, no repeated waiting/refresh gate.
-- **Inspection active**
-  - Show: **Checking the composition against your choices.**
-  - Then: Forward/inspect pixels; retain active-work actions, no quality claim yet.
-- **Authorized correction**
-  - Show: **Refining your composition**. **Adjusting {specific observed discrepancy}.** **Correction {ordinal} of {authorized limit} · additional paid attempt**.
-  - Then: Existing [verification authorization](generation-rules.md#verification) → correction/poll/inspect; **Stop waiting**, **Show help**. Do not ask for approval again.
-- **Single Ready, inspected**
-  - Show: **Composition ready**. Result media, one observed fit/mismatch sentence, actual metadata.
+- **Single Ready**
+  - Show: **Composition ready**. Result media, actual metadata.
   - Then: **View full image**; **Make changes** (`choose_revision`), **Copy page link** if supported, otherwise **Start new draft**.
-- **Single Ready, model pixels unavailable**
-  - Show: **Composition ready — visually unverified**. **The image is saved, but I could not inspect its pixels in this chat.** Actual delivery error if known.
-  - Then: **View full image**; eligible **Try reading again**, otherwise **Show help**; **Start new draft**. No automatic corrections/re-upload.
-- **Inspected result, user inline display unavailable**
-  - Show: Keep **Composition ready** and inspected findings. **Inline preview is unavailable here**.
-  - Then: **View full image**; **Make changes**, **Show help**. No inspection retry merely for display.
-- **Verification budget exhausted/unknown**
-  - Show: **Verification stopped**. **Budget exhausted** / **Remaining paid-attempt budget could not be established**. Observed mismatch or inspection unavailable.
-  - Then: **View best version**; **Show help**, **Start new draft**. No more correction purchases/reset.
+- **Result, inline display unavailable**
+  - Show: Keep **Composition ready**. **Inline preview is unavailable here**.
+  - Then: **View full image**; **Make changes**, **Show help**.
 - **Settled group**
-  - Show: Returned `Ready` → **Generation group ready**; `Partial` → **Generation group partially ready**; `Failed` → **Generation group failed**; `Needs attention` → **Generation group needs attention**; `Empty` → **Generation group is empty**; `Deleted` → **Generation group deleted** (state only). **{ready} ready · {failed} failed · {uncertain} uncertain**. Inspected findings and [corrected-member rows](result-page-handoff.md#groups) when applicable.
+  - Show: Returned `Ready` → **Generation group ready**; `Partial` → **Generation group partially ready**; `Failed` → **Generation group failed**; `Needs attention` → **Generation group needs attention**; `Empty` → **Generation group is empty**; `Deleted` → **Generation group deleted** (state only). **{ready} ready · {failed} failed · {uncertain} uncertain**.
   - Then: **View generation group** if returned; **Show more previews** when saved Ready members remain, **Make changes** to select member. Zero Ready uses help/library. Never label zero Ready a success; inconsistent/missing status uses actual counts without success heading. No invented inaccessible/deleted URL.
 - **Library / empty library**
   - Show: **Your library**. Summarize retrieved page only; **More results are available.** if `nextCursor`.
@@ -89,7 +77,7 @@ Each state lists what to show, in order, and then its primary action followed by
 - **Unknown paid outcome / externally interrupted request with no current resume instruction**
   - Show: **Needs attention**. Last confirmed state and factual uncertainty/interruption.
   - Then: **Resume waiting** using original IDs; library if available, **Show help**. Terminal failed/deleted uses help/library/new draft instead.
-- **Retryable read/inspection error**
+- **Retryable read error**
   - Show: **{operation} could not be completed**. Actual reason; supported next step; useful support code/IDs last.
   - Then: Eligible **Try reading again**; **Show help**. Retry policy: [failures](context-and-recovery.md#failures).
 - **Missing binding / unsupported capability / nonretryable error**
@@ -99,4 +87,4 @@ Each state lists what to show, in order, and then its primary action followed by
   - Show: **Waiting stopped**. **Your existing generation may still finish.** only if a paid job exists; otherwise state work stopped and saved state only if confirmed.
   - Then: **Resume waiting** if trackable existing job; library or **Show help**. No cancellation/refund/deletion/background monitoring claim.
 
-Before emitting check actual state, one outstanding decision, real controls/URLs, catalog/default/disclosure intact, no invented facts and no duplicate paid action. Change findings to match pixels, not layout to vary runs.
+Before emitting check actual state, one outstanding decision, real controls/URLs, catalog/default/disclosure intact, no invented facts and no duplicate paid action.

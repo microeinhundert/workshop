@@ -5,12 +5,10 @@ import type { DraftService } from '#src/features/drafts/lib/draft-service.ts';
 import type { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import type { Composition } from '#src/features/drafts/model/composition.ts';
 import type { GenerationInput } from '#src/features/drafts/model/generation-input.ts';
-import { MAX_VERIFICATION_RETRIES } from '#src/features/drafts/model/generation-mode.ts';
 import { claimDraft, loadClaimableDraft } from '#src/features/generations/lib/draft-claim.ts';
 import { claimIn, type MemberClaim, type MemberRecord } from '#src/features/generations/lib/member-claim.ts';
 import { maskedSubmission } from '#src/features/generations/lib/scene-face-masking.ts';
 import { prepareSubmission } from '#src/features/generations/lib/submission-preparation.ts';
-import { CorrectionBudgets } from '#src/features/generations/model/correction-budget-repository.ts';
 import { type GenerationEvents, GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
 import { requireGeneration, requireVisibleGeneration } from '#src/features/generations/model/generation-guards.ts';
 import { isSingleGeneration, requireSingleGeneration } from '#src/features/generations/model/generation-record.ts';
@@ -24,7 +22,7 @@ import type { SceneFaceMask } from '#src/features/generations/model/scene-face-m
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { ignoreLogged } from '#src/shared/lib/logged-failures.ts';
 import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
-import { CorrectionBudgetSpentError, type StudioFailure } from '#src/shared/model/studio-failures.ts';
+import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
  * The collaborators a submission uses: draft access and references for its input, the provider it pays, and domain
@@ -46,11 +44,6 @@ export interface MemberSubmission {
   readonly composition: Composition;
   readonly join: Effect.Effect<MemberClaim, StudioFailure, Compositions | Generations | GroupMemberships>;
 }
-
-/**
- * Shown when an automatic correction would exceed the verification budget of the output it corrects.
- */
-const BUDGET_SPENT = `This composition already used its ${MAX_VERIFICATION_RETRIES} paid verification corrections; deliver the best inspected version`;
 
 /**
  * A generation to submit: its reference, the composition it renders and, for a group member, its group context.
@@ -108,70 +101,13 @@ const prepare = Effect.fn('Generations.prepare')(function* (services: Submission
 });
 
 /**
- * Fails when an automatic correction found no free slot in the verification budget of the output it corrects.
- */
-const requireReserved = (isReserved: boolean): Result.Result<void, CorrectionBudgetSpentError> => {
-  if (!isReserved) {
-    return Result.fail(
-      CorrectionBudgetSpentError.make({
-        message: BUDGET_SPENT,
-      }),
-    );
-  }
-
-  return Result.void;
-};
-
-/**
- * Takes a slot of an automatic correction's verification budget before it is paid for, failing once the budget is
- * spent. Group members and drafts that are not corrections spend none.
- */
-const reserveCorrection = Effect.fn('Generations.reserveCorrection')(function* ({ composition, member, ref }: SubmissionRequest) {
-  if (Predicate.isNotUndefined(member) || Option.isNone(composition.correction)) {
-    return;
-  }
-
-  const correctionBudgets = yield* CorrectionBudgets;
-
-  const isReserved = yield* correctionBudgets.reserve({
-    ref,
-    root: composition.correction.value.root,
-  });
-
-  yield* domain(() => {
-    return requireReserved(isReserved);
-  });
-});
-
-/**
- * Gives back the verification budget slot of a request whose draft refused it, so a correction that was never
- * submitted spends none; a request that holds no slot gives none back. A slot that cannot be given back is logged.
- */
-const releaseCorrection = Effect.fn('Generations.releaseCorrection')(function* (ref: GenerationRef) {
-  const correctionBudgets = yield* CorrectionBudgets;
-
-  yield* correctionBudgets.release(ref).pipe(ignoreLogged(Effect.logWarning('correction_slot_unreleased')));
-});
-
-/**
- * Takes the draft of an individual submission, giving back its verification slot when the draft refuses it.
- */
-const takeDraft = Effect.fn('Generations.takeDraft')(function* ({ member, ref }: SubmissionRequest) {
-  if (Predicate.isNotUndefined(member)) {
-    return;
-  }
-
-  yield* claimDraft(ref, true).pipe(Effect.tapError(Function.constant(releaseCorrection(ref))));
-});
-
-/**
  * Takes what the submission needs before its record: the draft for an individual generation, its way into its group
  * for a member. Returns how its record is claimed.
  */
 const claimFor = Effect.fn('Generations.claimFor')(function* (request: SubmissionRequest) {
-  yield* takeDraft(request);
-
   if (Predicate.isUndefined(request.member)) {
+    yield* claimDraft(request.ref, true);
+
     return claimIn(undefined);
   }
 
@@ -321,7 +257,6 @@ const submitOnce = Effect.fn('Generations.submitOnce')(function* (services: Subm
   }
 
   const prepared = yield* prepare(services, request);
-  yield* reserveCorrection(request);
 
   return yield* submitPrepared(services, request, prepared);
 });

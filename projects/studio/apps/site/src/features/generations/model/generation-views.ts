@@ -1,6 +1,5 @@
 import { Effect, Schema, Struct } from 'effect';
 
-import { EditPurposeSchema } from '#src/features/drafts/model/correction.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
 import { PollWaitSecondsSchema } from '#src/features/generations/model/poll-wait.ts';
 import { addressedInput, GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
@@ -35,12 +34,11 @@ export const RepeatRequestSchema = addressedInput({
 });
 
 /**
- * A request to branch a fresh draft from a completed generation: the generation, the instruction the new draft
- * applies to it, and who asked for the edit, which a Walk through and verify version requires.
+ * A request to branch a fresh draft from a completed generation: the generation and the instruction the new draft
+ * applies to it.
  */
 export const EditRequestSchema = addressedInput({
   instruction: Schema.String,
-  purpose: Schema.optionalKey(EditPurposeSchema),
 });
 
 /**

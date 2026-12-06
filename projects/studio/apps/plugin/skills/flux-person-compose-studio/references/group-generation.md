@@ -1,8 +1,8 @@
 # Generation groups and repeats
 
-Use common [intent/preflight](generation-rules.md#intent-and-preflight), [mode execution](generation-rules.md#mode-execution), [verification](generation-rules.md#verification) and [recovery](context-and-recovery.md#recovery). This file owns counted submission/repeat identity and group management.
+Use common [intent/preflight](generation-rules.md#intent-and-preflight), [mode execution](generation-rules.md#mode-execution) and [recovery](context-and-recovery.md#recovery). This file owns counted submission/repeat identity and group management.
 
-Every image uses the existing Studio/BFL connection and may incur one BFL image charge; never use another provider. In Walk through and verify a counted group shares at most **five additional paid correction attempts across the whole group** and all correction descendants, not five per member. Each correction child submits one image through compose_generate, never compose_generate_group or group addition.
+Every image uses the existing Studio/BFL connection and may incur one BFL image charge; never use another provider.
 
 ## Count
 
@@ -18,11 +18,11 @@ Choose one stable group request ID for the current authorized operation, then `c
 
 Keep `resume_waiting` read-only. `continue_group` is eligible only with recoverable original operation, draft/group IDs, explicitly requested total count, submitted ORIGINAL member IDs and genuinely unsubmitted remainder. Bind those facts, hold state and permitted charge to the [immutable menu](choice-ui.md#immutable-menus). Never derive remaining from all members/group.count alone: repeats/additions may belong to other requests; Failed/Unknown/Rejected/Deleted originals already occupy slots. Uncertain membership/outcome means read-only recovery/help.
 
-Label **Continue {remaining} remaining images — paid**. Adjacent sentence: **This continues your original {count}-image request and may incur up to {remaining} additional BFL image charges.** A hold/stop remains binding; this does not release a separate hold. On selection re-read `compose_group_status`: changed original count/membership/remaining retires the menu without spending; completed work is delivered. Otherwise resume the same draftId/requestId/TOTAL count through the submit protocol. Consumed duplicate selection only reconciles recorded work, never restarts/enlarges it. Another actual interruption may show a fresh eligible menu with current remainder. No repeat/addition/replacement IDs or budget reset. The assistant must remain in an active turn to submit batches; no background-submission promise.
+Label **Continue {remaining} remaining images — paid**. Adjacent sentence: **This continues your original {count}-image request and may incur up to {remaining} additional BFL image charges.** A hold/stop remains binding; this does not release a separate hold. On selection re-read `compose_group_status`: changed original count/membership/remaining retires the menu without spending; completed work is delivered. Otherwise resume the same draftId/requestId/TOTAL count through the submit protocol. Consumed duplicate selection only reconciles recorded work, never restarts/enlarges it. Another actual interruption may show a fresh eligible menu with current remainder. No repeat/addition/replacement IDs. The assistant must remain in an active turn to submit batches; no background-submission promise.
 
 ## Poll
 
-Start `compose_poll_group({draftId,requestId,pollCursor:0})`; carry `nextPollCursor`, continue while `polling.continuePolling` using returned short retry interval. Each call checks at most three generating members. Follow common [polling exits](generation-rules.md#polling) and [read-failure policy](context-and-recovery.md#failures), retaining IDs/cursor and other members through errors. Viewing/status/polling never submits. Resolve and [inspect](image-inspection.md#result-inspection) every Ready member by its own IDs; [display pagination](result-page-handoff.md#groups) does not limit inspection. Terminal headings/counts/actions are in the [response states](presentation-contract.md#response-states).
+Start `compose_poll_group({draftId,requestId,pollCursor:0})`; carry `nextPollCursor`, continue while `polling.continuePolling` using returned short retry interval. Each call checks at most three generating members. Follow common [polling exits](generation-rules.md#polling) and [read-failure policy](context-and-recovery.md#failures), retaining IDs/cursor and other members through errors. Viewing/status/polling never submits. Resolve every Ready member with compose_result by its own IDs; [display pagination](result-page-handoff.md#groups) does not limit delivery. Terminal headings/counts/actions are in the [response states](presentation-contract.md#response-states).
 
 ## Repeat
 
