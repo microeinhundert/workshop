@@ -105,11 +105,13 @@ const modulesFolder = Effect.fnUntraced(function* () {
 });
 
 /**
- * What the leader of a group runs to leave a stand-in for workerd behind: the script copies `sleep` to `binary`,
- * so the stand-in's command line starts with that path as workerd's does, starts it, prints its id and exits.
+ * What the leader of a group runs to leave a stand-in for workerd behind: the script links `binary` to the `node` on
+ * the path, so the stand-in's command line starts with that path as workerd's does, starts it on a timer that keeps it
+ * alive, prints its id and exits. A copy of `sleep` would not do: where coreutils is one multi-call binary that picks
+ * its utility by the name it runs under (the Rust coreutils of Ubuntu 26.04), a copy named `workerd` exits at once.
  */
 const standIn = (binary: string) => {
-  return `mkdir -p "$(dirname ${binary})" && cp "$(command -v sleep)" ${binary} && ${binary} 300 & echo $!; exit 0`;
+  return `mkdir -p "$(dirname ${binary})" && ln -s "$(command -v node)" ${binary} && ${binary} -e "setTimeout(() => {}, 300000)" & echo $!; exit 0`;
 };
 
 /**
