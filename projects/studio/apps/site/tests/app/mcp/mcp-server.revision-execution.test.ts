@@ -116,7 +116,7 @@ describe('Requested revision execution', () => {
       assert.strictEqual(ready.status, 'Ready');
       assert.include(result.result.viewUrl, saved.id);
       assert.strictEqual(pixels.draftId, saved.id);
-      assert.isAbove(pixels.image.data.length, 0);
+      assert.isAbove(pixels.size, 0);
       assert.deepStrictEqual(parent, original);
       assert.lengthOf(submissions, 2);
     });

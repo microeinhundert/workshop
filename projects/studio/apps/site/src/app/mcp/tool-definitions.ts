@@ -1,19 +1,16 @@
 import { Tool } from 'effect/ai';
 
-import { InspectionOutputSchema } from '#src/app/mcp/inspection-output.ts';
-import { ReferenceOutputSchema } from '#src/app/mcp/reference-output.ts';
 import { ToolFailureSchema } from '#src/app/mcp/tool-failure-schema.ts';
 import { DELETING_TOOL, OPEN_WORLD_TOOL, READING_TOOL, STUDIO_TOOL } from '#src/app/mcp/tool-hints.ts';
 import { APP_TOOL_WIDGET_META, TOOL_WIDGET_META } from '#src/app/mcp/widget-meta.ts';
 import { UploadAttachmentSchema, WebAttachmentRequestSchema } from '#src/features/drafts/model/attachment-request.ts';
-import { DraftAddressSchema, DraftRevisionSchema, DraftViewSchema, ReferenceRemovalSchema, ReferenceRequestSchema } from '#src/features/drafts/model/draft-views.ts';
+import { DraftAddressSchema, DraftReadSummarySchema, DraftRevisionSchema, DraftViewSchema, ReferenceRemovalSchema, ReferenceRequestSchema } from '#src/features/drafts/model/draft-views.ts';
 import { StageCatalogSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { StudioFocusSchema, StudioOverviewSchema } from '#src/features/drafts/model/studio-overview.ts';
 import { EditRequestSchema, GenerationDeletionSchema, PollOutcomeSchema, PollRequestSchema, RepeatRequestSchema, StoredResultSchema, SubmittedGenerationSummarySchema } from '#src/features/generations/model/generation-views.ts';
 import { GroupDeletionSchema, GroupPollRequestSchema, GroupProgressSchema, GroupStartRequestSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
 import { HistoryPageSchema, HistoryStartSchema, ListingPageSchema } from '#src/features/generations/model/listing-views.ts';
-import { InspectionRequestSchema } from '#src/features/results/model/inspection-image.ts';
-import { ResultChunkRequestSchema, ResultChunkSchema } from '#src/features/results/model/result-views.ts';
+import { InspectionRequestSchema, InspectionSummarySchema } from '#src/features/results/model/inspection-image.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { ListingStartSchema } from '#src/shared/model/listing-start.ts';
 
@@ -86,10 +83,10 @@ export const ComposeDraftState = Tool.make('compose_draft_state', {
  */
 export const ComposeRead = Tool.make('compose_read', {
   description:
-    'Read a composition with saved reference metadata, referenceMap and typed image blocks in imageContents keyed by the same slots as images. Each block is a preview of at most 1280 pixels on its longer side; images reports the stored dimensions. Forward each block through image(...), including on structured-only hosts; do not print imageContents or the whole result. Native MCP image content is also returned. Does not generate or charge.',
+    'Read a composition with saved reference metadata and referenceMap. The pixels of the saved references arrive as image content of the result, one image per saved reference in the order of the keys of images (scene, person, then optional references), each a preview of at most 1280 pixels on its longer side; images reports the stored dimensions, and the structured result carries no image data. Does not generate or charge.',
   failure: ToolFailureSchema,
   parameters: DraftAddressSchema,
-  success: ReferenceOutputSchema,
+  success: DraftReadSummarySchema,
 })
   .annotateMerge(READING_TOOL)
   .annotate(Tool.Meta, TOOL_WIDGET_META);
@@ -217,20 +214,10 @@ export const ComposeResult = Tool.make('compose_result', {
  */
 export const ComposeInspectImage = Tool.make('compose_inspect_image', {
   description:
-    'Visually inspect a completed generation: returns metadata and a typed image block in result.image, also emitted as native MCP image content. In code, forward image(result.image), or image(result.structuredContent.image) for a full MCP envelope; text(metadata) alone is not visual inspection. Never print the whole result or image data. Uses a private uncropped preview, default width 960; request 1600 or 2048 for finer detail. Call after compose_result, for each Ready group member, and before judging hair, face, clothing, placement or pose. Does not generate or authorize another paid job. Never ask the user to re-upload a generated result.',
+    'Visually inspect a completed generation: the pixels arrive as image content of the result, and the structured result is metadata only (mime, size and previewWidth). Uses a private uncropped preview, default width 960; request 1600 or 2048 for finer detail. Call after compose_result, for each Ready group member, and before judging hair, face, clothing, placement or pose. Does not generate or authorize another paid job. Never ask the user to re-upload a generated result.',
   failure: ToolFailureSchema,
   parameters: InspectionRequestSchema,
-  success: InspectionOutputSchema,
-}).annotateMerge(READING_TOOL);
-
-/**
- * Recovers a stored image in bounded chunks.
- */
-export const ComposeResultChunk = Tool.make('compose_result_chunk', {
-  description: 'Recover a stored image in bounded 48 KiB chunks when direct download is unavailable. Reassemble locally; do not print the data.',
-  failure: ToolFailureSchema,
-  parameters: ResultChunkRequestSchema,
-  success: ResultChunkSchema,
+  success: InspectionSummarySchema,
 }).annotateMerge(READING_TOOL);
 
 /**

@@ -43,14 +43,14 @@ describe(
       });
     });
 
-    it.effect('preserves structured metadata and keeps pixels out of text summaries', () => {
+    it.effect('describes the image in structured content and keeps pixels out of text summaries', () => {
       return Effect.gen(function* () {
         const { fixture, ref } = yield* completedGeneration;
 
         const response = yield* fixture.call('compose_inspect_image', ref);
 
         const inspected = yield* fixture.tool('compose_inspect_image', ref);
-        assert.deepStrictEqual(Struct.omit(inspected, ['image']), {
+        assert.deepStrictEqual(inspected, {
           ...ref,
           mime: 'image/png',
           previewWidth: 960,

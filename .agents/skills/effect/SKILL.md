@@ -207,7 +207,7 @@ Outbound wire shapes: return domain values from use cases and encode them at the
 - Struct encoding drops keys the schema does not declare and emits keys in field order, so one presented value
   can be encoded through a full schema and a narrower one (`S.mapFields(Struct.omit([...]))`) for a summary.
   Overriding a spread field keeps its original position, which keeps hydrated prop order stable.
-- `Schema.Uint8ArrayFromBase64` encodes bytes as base64 (`data` of a result chunk or a read image).
+- `Schema.Uint8ArrayFromBase64` encodes bytes as base64 (`data` of a draft card thumbnail, `DraftCardThumbnailSchema`).
 - Domain fields and every wire or storage shape a project owns share one camelCase name (`docs/conventions.md`, naming), so own
   boundaries map no keys. `Schema.encodeKeys` renames keys only at a foreign seam: in an adapter of a third-party API (`id →
   providerId`, `polling_url → pollingUrl`) and where a schema writes a foreign tool's own line format. `encodeKeys` also wraps a `Schema.Class` (it only needs `.fields`); its output

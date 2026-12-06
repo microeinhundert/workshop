@@ -62,7 +62,6 @@ const SUCCESS_DECODERS = LookupTable.make<SuccessDecoders>({
   compose_repeat: structuredContentOf(StudioToolkit.tools.compose_repeat),
   compose_request_reference: structuredContentOf(StudioToolkit.tools.compose_request_reference),
   compose_result: structuredContentOf(StudioToolkit.tools.compose_result),
-  compose_result_chunk: structuredContentOf(StudioToolkit.tools.compose_result_chunk),
   compose_stage_catalog: structuredContentOf(StudioToolkit.tools.compose_stage_catalog),
   compose_status: structuredContentOf(StudioToolkit.tools.compose_status),
   compose_update: structuredContentOf(StudioToolkit.tools.compose_update),

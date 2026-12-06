@@ -76,7 +76,7 @@ describe(
       });
     });
 
-    it.live('describes each preview in structured content with the same image, and keeps pixels out of the text summary', () => {
+    it.live('describes each preview in structured content without pixels, and keeps pixels out of the text summary', () => {
       return Effect.gen(function* () {
         const fixture = yield* holdingPhotographs;
 
@@ -98,8 +98,8 @@ describe(
           height: 3000,
           width: 4000,
         });
-        assert.deepStrictEqual(preview.image.data, block.data);
-        assert.strictEqual(preview.size, preview.image.data.length);
+        assert.strictEqual(preview.size, block.data.length);
+        assert.strictEqual(preview.mime, block.mimeType);
         assert.notInclude(summary, '"data"');
       });
     });

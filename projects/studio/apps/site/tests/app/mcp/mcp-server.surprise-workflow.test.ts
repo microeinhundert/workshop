@@ -118,7 +118,7 @@ describe('Surprise me execution', () => {
 
       assert.strictEqual(ready.status, 'Ready');
       assert.strictEqual(preview.requestId, ref.requestId);
-      assert.isAbove(preview.image.data.length, 0);
+      assert.isAbove(preview.size, 0);
       assert.lengthOf(submissions, 1);
     });
   });

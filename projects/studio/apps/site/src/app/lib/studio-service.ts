@@ -99,7 +99,6 @@ const makeResultOperations = Effect.gen(function* () {
     referenceImage: reference.image,
     result: result.result,
     resultCardFacts: resultCard.facts,
-    resultChunk: result.resultChunk,
     resultInfo: preview.resultInfo,
   };
 });

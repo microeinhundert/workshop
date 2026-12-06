@@ -19,7 +19,6 @@ import {
   ComposeRead,
   ComposeRepeat,
   ComposeResult,
-  ComposeResultChunk,
   ComposeStageCatalog,
   ComposeUpdate,
 } from '#src/app/mcp/tool-definitions.ts';
@@ -177,12 +176,6 @@ export const LINKED_VIEWS = {
     link: linkStoredResult,
     run: (studio, ref) => {
       return studio.result(ref);
-    },
-  }),
-  resultChunk: plainView({
-    input: ComposeResultChunk.parametersSchema,
-    run: (studio, input) => {
-      return studio.resultChunk(input);
     },
   }),
   resultInfo: linkedView({

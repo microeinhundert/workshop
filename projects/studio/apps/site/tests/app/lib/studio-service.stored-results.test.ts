@@ -70,42 +70,6 @@ const forgetRenders = ApplicationFixture.useSync((applicationFixture) => {
 layer(applicationLayer, {
   buildPerTest: true,
 })('Stored results', (it) => {
-  it.effect('reassembles the original from successive chunks', () => {
-    return Effect.gen(function* () {
-      const applicationFixture = yield* ApplicationFixture;
-      const { app, ref } = yield* completed;
-
-      const first = yield* app.resultChunk({
-        ...ref,
-        offset: 0,
-      });
-
-      const last = yield* app.resultChunk({
-        ...ref,
-        offset: first.nextOffset,
-      });
-
-      assert.deepStrictEqual(first.data, applicationFixture.bytes);
-      assert.lengthOf(last.data, 0);
-      assert.isTrue(last.eof);
-    });
-  });
-
-  it.effect('rejects a negative chunk offset', () => {
-    return Effect.gen(function* () {
-      const { app, ref } = yield* completed;
-
-      const failure = yield* Effect.flip(
-        app.resultChunk({
-          ...ref,
-          offset: -1,
-        }),
-      );
-
-      assert.strictEqual(failure._tag, 'ValidationError');
-    });
-  });
-
   it.effect('downloads the original byte for byte', () => {
     return Effect.gen(function* () {
       const applicationFixture = yield* ApplicationFixture;

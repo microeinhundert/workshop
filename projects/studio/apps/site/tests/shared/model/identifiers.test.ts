@@ -5,7 +5,7 @@ import { addressedInput, GenerationRefSchema, requireGenerationRef } from '#src/
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
- * A generation address that adds a byte offset, as the result chunk tool takes it.
+ * A generation address that adds a byte offset of its own, as an addressed input does.
  */
 const OffsetInput = addressedInput({
   offset: Schema.Natural,

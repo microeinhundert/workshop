@@ -189,19 +189,6 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // The forwarding contract test executes the shipped plugin snippet in an isolated Node context.
-    // Effect has no JavaScript VM primitive; production Worker code never imports this test helper.
-    files: ['tests/helpers/image-forwarding.ts'],
-    rules: {
-      'import/no-nodejs-modules': [
-        'error',
-        {
-          allow: ['node:vm'],
-        },
-      ],
-    },
-  },
-  {
     // Server rendering runs in Node here, where `EventTarget` accepts look-alike abort signals that workerd rejects.
     // The test makes Node as strict as workerd by patching the platform prototype; no seam of the code under test
     // reaches it, and the Workers pool of Vitest does not support this Vitest version.
