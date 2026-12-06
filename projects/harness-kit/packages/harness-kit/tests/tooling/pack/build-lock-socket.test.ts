@@ -9,6 +9,7 @@ import { Digest } from 'effect/crypto';
 import { ChildProcess } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
+import { canBindAbstractSocketNames } from '#tests/helpers/abstract-socket-names.ts';
 import { guarded } from '#tooling/pack/build-lock-guard.ts';
 import { bindName, socketName, underSocketMutex } from '#tooling/pack/build-lock-socket.ts';
 
@@ -104,7 +105,8 @@ const untilTaken = Effect.fn('untilTaken')(function* <Failure, Services>(attempt
   return Option.as(taken, ended - started);
 });
 
-// A live clock, since the tests wait for a process on it.
+// A live clock, since the tests wait for a process on it. A test that holds the mutex skips where the system binds no
+// abstract socket name (macOS), since there the mutex steps aside for the folder protocol and nothing holds it.
 layer(Layer.mergeAll(NodeServices.layer, Digest.layerWebCrypto, structuredLogs, TestConsole.layer), {
   excludeTestServices: true,
 })('The socket mutex of the build lock', (it) => {
@@ -138,7 +140,7 @@ layer(Layer.mergeAll(NodeServices.layer, Digest.layerWebCrypto, structuredLogs, 
     });
   });
 
-  it.effect('does not run an attempt while the same checkout’s mutex is held, and answers that it was not taken', () => {
+  it.effect.skipIf(!canBindAbstractSocketNames())('does not run an attempt while the same checkout’s mutex is held, and answers that it was not taken', () => {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory();
 
@@ -184,7 +186,7 @@ layer(Layer.mergeAll(NodeServices.layer, Digest.layerWebCrypto, structuredLogs, 
     });
   });
 
-  it.effect(
+  it.effect.skipIf(!canBindAbstractSocketNames())(
     'is held against others while a process holds it, and released the moment that process is ended',
     () => {
       return Effect.gen(function* () {
@@ -211,7 +213,7 @@ layer(Layer.mergeAll(NodeServices.layer, Digest.layerWebCrypto, structuredLogs, 
     PROCESS_TEST,
   );
 
-  it.effect(
+  it.effect.skipIf(!canBindAbstractSocketNames())(
     'keeps the take-over guard from a run while another process holds the mutex, and gives it once that one is ended',
     () => {
       return Effect.gen(function* () {

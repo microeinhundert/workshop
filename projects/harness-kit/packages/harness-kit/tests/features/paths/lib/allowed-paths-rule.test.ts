@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect } from 'effect';
+import { Array, Effect, FileSystem, Path } from 'effect';
 
 import { editRefusals, MANIFEST_TREES, manifestEntry, OPS_FILES, opsPolicies } from '#tests/helpers/ops-project.ts';
 import { answerTo, bashIn, editIn, projectPolicies, protectedProject } from '#tests/helpers/protected-project.ts';
@@ -87,9 +87,15 @@ layer(SESSION_STATE_LAYER)('allowed-paths', (it) => {
         outsideRoot: 'deny',
       });
 
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      // The refusal names the file it judges, the physical one: `/etc` is a link to `/private/etc` on macOS.
+      const etc = yield* fileSystem.realPath('/etc');
+      const hosts = path.join(etc, 'hosts');
+
       const answer = yield* answerTo(list, editIn(root, 'Edit', '/etc/hosts'));
 
-      assert.include(answer, `the Edit tool would write /etc/hosts, outside ${root}, where this configuration allows no change.`);
+      assert.include(answer, `the Edit tool would write ${hosts}, outside ${root}, where this configuration allows no change.`);
     });
   });
 

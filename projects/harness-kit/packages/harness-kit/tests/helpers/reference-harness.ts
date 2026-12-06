@@ -37,7 +37,7 @@ const ADAPTER_SCRIPT = unindent`
     cat "$answer"
     exit 0
   fi
-  printf '%s\n' '{"protocol": 1, "error": {"kind": "not_found", "message": "the stand-in has no answer"}}'
+  printf '%s\\n' '{"protocol": 1, "error": {"kind": "not_found", "message": "the stand-in has no answer"}}'
   exit 1
 `;
 
