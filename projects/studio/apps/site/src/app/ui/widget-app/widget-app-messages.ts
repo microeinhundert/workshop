@@ -3,6 +3,7 @@ import { Schema } from 'effect';
 
 import { DraftCardSchema } from '#src/features/drafts/model/draft-card.ts';
 import { ResultCardSchema } from '#src/features/results/model/result-card.ts';
+import { SnapshotCardSchema } from '#src/features/snapshots/model/snapshot-card.ts';
 import { ToolResultSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
 
 /**
@@ -33,7 +34,8 @@ export const WidgetAppModel = Schema.Struct({
 
 /**
  * The cards the widget can draw, one per kind of tool result it shows, each decoded from the result's `_meta`: the draft
- * card shows the draft its tool result carries, the result card the generated images. Each further kind of card is a
+ * card shows the draft its tool result carries, the result card the generated images, the snapshot card the snapshots
+ * shown for the person to choose among. Each further kind of card is a
  * member here, with its own case in `WidgetAppCard` and its own decoder in `cardOf`.
  */
 export const WidgetCard = UiSchema.TaggedEnum({
@@ -42,5 +44,8 @@ export const WidgetCard = UiSchema.TaggedEnum({
   },
   ResultCard: {
     card: ResultCardSchema,
+  },
+  SnapshotCard: {
+    card: SnapshotCardSchema,
   },
 });

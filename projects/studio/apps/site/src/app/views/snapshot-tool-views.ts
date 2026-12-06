@@ -1,7 +1,7 @@
 import { Effect } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
-import { ComposeAttachSnapshot, SnapshotInspect, SnapshotSaved, SnapshotSearch } from '#src/app/mcp/snapshot-tool-definitions.ts';
+import { ComposeAttachSnapshot, SnapshotInspect, SnapshotPreview, SnapshotSaved, SnapshotSearch } from '#src/app/mcp/snapshot-tool-definitions.ts';
 import { plainView } from '#src/app/views/linked-view.ts';
 import { searchStartOf } from '#src/features/snapshots/model/snapshot-find-request.ts';
 import { foundPage } from '#src/features/snapshots/model/snapshot-found-page.ts';
@@ -40,6 +40,18 @@ const inspectSnapshots = Effect.fnUntraced(function* (studio: Studio, input: typ
 });
 
 /**
+ * Shows the snapshots the call names as a card under the person's saved licence mode.
+ */
+const showSnapshots = Effect.fnUntraced(function* (studio: Studio, input: typeof SnapshotPreview.parametersSchema.Type) {
+  const { licenceMode } = yield* studio.readSnapshotPreferences();
+
+  return yield* studio.showSnapshots({
+    ...input,
+    licenceMode,
+  });
+});
+
+/**
  * Attaches the snapshot as the draft's scene under the person's saved licence mode.
  */
 const attachSnapshot = Effect.fnUntraced(function* (studio: Studio, input: typeof ComposeAttachSnapshot.parametersSchema.Type) {
@@ -67,6 +79,10 @@ export const SNAPSHOT_TOOL_VIEWS = {
   inspectSnapshots: plainView({
     input: SnapshotInspect.parametersSchema,
     run: inspectSnapshots,
+  }),
+  previewSnapshots: plainView({
+    input: SnapshotPreview.parametersSchema,
+    run: showSnapshots,
   }),
   savedSnapshots: plainView({
     input: SnapshotSaved.parametersSchema,

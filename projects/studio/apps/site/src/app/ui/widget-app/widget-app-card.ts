@@ -5,6 +5,7 @@ import { WidgetAppLoading } from '#src/app/ui/widget-app/widget-app-loading.ts';
 import { WidgetCard } from '#src/app/ui/widget-app/widget-app-messages.ts';
 import { DraftCard } from '#src/features/drafts/ui/draft-card/draft-card.ts';
 import { ResultCard } from '#src/features/results/ui/result-card/result-card.ts';
+import { SnapshotCard } from '#src/features/snapshots/ui/snapshot-card/snapshot-card.ts';
 
 /**
  * Options of {@link WidgetAppCard}.
@@ -42,6 +43,11 @@ export const WidgetAppCard = <Msg>(h: Html.H<Msg>, options: WidgetAppCardOptions
           return ResultCard(h, {
             onOpenLink: options.onOpenLink,
             props: resultCard,
+          });
+        },
+        SnapshotCard: ({ card: snapshotCard }) => {
+          return SnapshotCard(h, {
+            props: snapshotCard,
           });
         },
       });
