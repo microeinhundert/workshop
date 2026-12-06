@@ -14,43 +14,65 @@ const error = (helper: string) => {
 };
 
 /**
- * A rejected case and the helper its diagnostic names.
+ * A rejected case, the helper its diagnostic names and the code its fix writes, or `null` where it writes none.
  */
-const rejected = (code: string, helper: string) => {
+const rejected = (code: string, helper: string, output: null | string) => {
   return {
     code,
     errors: [error(helper)],
+    output,
   };
 };
 
+/**
+ * The import of `Function` the fix adds to a module that imports nothing from `effect`.
+ */
+const FUNCTION_IMPORT = "import { Function } from 'effect';\n";
+
 ruleTester.run('house/prefer-function-constant', preferFunctionConstant, {
   invalid: [
-    rejected('const f = () => true;', 'Function.constTrue'),
-    rejected('const f = () => { return false; };', 'Function.constFalse'),
-    rejected('const f = () => null;', 'Function.constNull'),
-    rejected('const f = () => undefined;', 'Function.constUndefined'),
-    rejected('const f = () => void 0;', 'Function.constUndefined'),
-    rejected('const f = () => {};', 'Function.constVoid'),
-    rejected('const f = () => { return; };', 'Function.constVoid'),
-    rejected("const f = () => 'text';", 'Function.constant(value)'),
-    rejected('const f = () => 42;', 'Function.constant(value)'),
-    rejected('const f = () => `text`;', 'Function.constant(value)'),
-    rejected('const f = () => [];', 'Function.constant([])'),
-    rejected('const f = () => ({});', 'Function.constant({})'),
-    rejected('const f = () => { return []; };', 'Function.constant([])'),
-    rejected('const limit = 3;\nconst f = () => limit;', 'Function.constant(value)'),
-    rejected('const g = (limit) => () => { return limit; };', 'Function.constant(value)'),
-    rejected('const f = () => ([] as string[]);', 'Function.constant([])'),
-    rejected('cache.sync(() => []);', 'Function.constant([])'),
-    rejected('xs.pipe(Option.getOrElse(() => []));', 'Function.constant([])'),
-    rejected('const f = () => -1;', 'Function.constant(value)'),
-    rejected('const f = () => +2n;', 'Function.constant(value)'),
-    rejected('const f = function () { return true; };', 'Function.constTrue'),
-    rejected('xs.pipe(Option.getOrElse(function () { return -1; }));', 'Function.constant(value)'),
-    rejected('const f = function () {};', 'Function.constVoid'),
-    rejected("import { Result } from 'effect';\nconst f = () => { return Result.failVoid; };", 'Function.constant(value)'),
-    rejected("import { Effect } from 'effect';\nconst f = () => Effect.void;", 'Function.constant(value)'),
-    rejected("import * as Fx from 'effect/Effect';\nconst f = () => Fx.never;", 'Function.constant(value)'),
+    rejected('const f = () => true;', 'Function.constTrue', `${FUNCTION_IMPORT}const f = Function.constTrue;`),
+    rejected('const f = () => { return false; };', 'Function.constFalse', `${FUNCTION_IMPORT}const f = Function.constFalse;`),
+    rejected('const f = () => null;', 'Function.constNull', `${FUNCTION_IMPORT}const f = Function.constNull;`),
+    rejected('const f = () => undefined;', 'Function.constUndefined', `${FUNCTION_IMPORT}const f = Function.constUndefined;`),
+    rejected('const f = () => void 0;', 'Function.constUndefined', `${FUNCTION_IMPORT}const f = Function.constUndefined;`),
+    rejected('const f = () => {};', 'Function.constVoid', `${FUNCTION_IMPORT}const f = Function.constVoid;`),
+    rejected('const f = () => { return; };', 'Function.constVoid', `${FUNCTION_IMPORT}const f = Function.constVoid;`),
+    rejected("const f = () => 'text';", 'Function.constant(value)', `${FUNCTION_IMPORT}const f = Function.constant('text');`),
+    rejected('const f = () => 42;', 'Function.constant(value)', `${FUNCTION_IMPORT}const f = Function.constant(42);`),
+    rejected('const f = () => `text`;', 'Function.constant(value)', `${FUNCTION_IMPORT}const f = Function.constant(\`text\`);`),
+    rejected('const f = () => [];', 'Function.constant([])', null),
+    rejected('const f = () => ({});', 'Function.constant({})', null),
+    rejected('const f = () => { return []; };', 'Function.constant([])', null),
+    rejected('const limit = 3;\nconst f = () => limit;', 'Function.constant(value)', `${FUNCTION_IMPORT}const limit = 3;\nconst f = Function.constant(limit);`),
+    rejected('const g = (limit) => () => { return limit; };', 'Function.constant(value)', `${FUNCTION_IMPORT}const g = (limit) => Function.constant(limit);`),
+    rejected('const f = () => ([] as string[]);', 'Function.constant([])', null),
+    rejected('cache.sync(() => []);', 'Function.constant([])', null),
+    rejected('xs.pipe(Option.getOrElse(() => []));', 'Function.constant([])', null),
+    rejected('const f = () => -1;', 'Function.constant(value)', `${FUNCTION_IMPORT}const f = Function.constant(-1);`),
+    rejected('const f = () => +2n;', 'Function.constant(value)', `${FUNCTION_IMPORT}const f = Function.constant(+2n);`),
+    rejected('const f = function () { return true; };', 'Function.constTrue', `${FUNCTION_IMPORT}const f = Function.constTrue;`),
+    rejected('xs.pipe(Option.getOrElse(function () { return -1; }));', 'Function.constant(value)', `${FUNCTION_IMPORT}xs.pipe(Option.getOrElse(Function.constant(-1)));`),
+    rejected('const f = function () {};', 'Function.constVoid', `${FUNCTION_IMPORT}const f = Function.constVoid;`),
+    rejected("import { Result } from 'effect';\nconst f = () => { return Result.failVoid; };", 'Function.constant(value)', "import { Function, Result } from 'effect';\nconst f = Function.constant(Result.failVoid);"),
+    rejected("import { Effect } from 'effect';\nconst f = () => Effect.void;", 'Function.constant(value)', "import { Effect, Function } from 'effect';\nconst f = Function.constant(Effect.void);"),
+    rejected("import * as Fx from 'effect/Effect';\nconst f = () => Fx.never;", 'Function.constant(value)', "import * as Fx from 'effect/Effect';\nimport { Function } from 'effect';\nconst f = Function.constant(Fx.never);"),
+    rejected("import { Array, Effect, pipe } from 'effect';\nconst f = () => Effect.never;", 'Function.constant(value)', "import { Array, Effect, Function, pipe } from 'effect';\nconst f = Function.constant(Effect.never);"),
+    rejected("import { Function as F } from 'effect';\nconst f = () => 42;", 'Function.constant(value)', "import { Function as F } from 'effect';\nconst f = F.constant(42);"),
+    {
+      code: "import { Effect, Function } from 'effect';\nconst f = () => Effect.void;\nconst g = () => true;",
+      errors: [error('Function.constant(value)'), error('Function.constTrue')],
+      output: "import { Effect, Function } from 'effect';\nconst f = Function.constant(Effect.void);\nconst g = Function.constTrue;",
+    },
+    rejected("import { value } from './value.ts';\nconst f = () => null;", 'Function.constNull', "import { value } from './value.ts';\nimport { Function } from 'effect';\nconst f = Function.constNull;"),
+    rejected('#!/usr/bin/env node\nconst f = () => true;', 'Function.constTrue', `#!/usr/bin/env node\n${FUNCTION_IMPORT}const f = Function.constTrue;`),
+    // No fix where it would drop a comment, or where the name `Function` means something else where the function is,
+    // or where an import of it is a type.
+    rejected('const f = () => {\n// Always on.\nreturn true;\n};', 'Function.constTrue', null),
+    rejected('const Function = 1;\nconst f = () => true;', 'Function.constTrue', null),
+    rejected("import { Function } from 'effect';\nconst g = (Function) => () => true;", 'Function.constTrue', null),
+    rejected("import type { Function } from 'effect';\nconst f = () => true;", 'Function.constTrue', null),
+    rejected("import { type Function, Effect } from 'effect';\nconst f = () => Effect.void;", 'Function.constant(value)', null),
   ],
   valid: [
     // A member of no `effect` import, which may change, a computed member and a member of a member.
