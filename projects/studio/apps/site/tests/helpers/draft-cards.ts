@@ -1,8 +1,9 @@
 import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
 import { Effect, Schema } from 'effect';
 
-import { type DraftCardRole, DraftCardSchema, PHOTO_ROLES } from '#src/features/drafts/model/draft-card.ts';
+import { type DraftCardRole, DraftCardSchema } from '#src/features/drafts/model/draft-card.ts';
 import { ReferenceKeySchema } from '#src/features/drafts/model/reference-images.ts';
+import { UploadStageIdSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
 import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 import { SURPRISE_ME_MODE, WALK_THROUGH_MODE } from '#tests/helpers/generation-modes.ts';
@@ -30,7 +31,7 @@ export const EMPTY_DRAFT_CARD = DraftCardSchema.make({
  */
 export const ASKING_DRAFT_CARD = DraftCardSchema.make({
   ...EMPTY_DRAFT_CARD,
-  photos: PHOTO_ROLES,
+  photos: UploadStageIdSchema.literals,
 });
 
 /**
@@ -93,7 +94,7 @@ export const ATTACHED_DRAFT_CARD = DraftCardSchema.make({
 export const MODE_DRAFT_CARD = DraftCardSchema.make({
   ...ATTACHED_DRAFT_CARD,
   modes: [SURPRISE_ME_MODE, WALK_THROUGH_MODE],
-  photos: PHOTO_ROLES,
+  photos: UploadStageIdSchema.literals,
 });
 
 /**

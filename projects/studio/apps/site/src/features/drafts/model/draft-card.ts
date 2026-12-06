@@ -136,14 +136,9 @@ const uploadOf = (requested: Option.Option<UploadSlot>) => {
 };
 
 /**
- * The roles a card shows a picture of, in the order it shows them.
- */
-export const PHOTO_ROLES: readonly DraftCardRole[] = ['scene', 'person'];
-
-/**
  * The stages at which a draft still takes its photos from the card: while it asks for one of them or for its mode.
  */
-const PHOTO_STAGES: readonly DraftCardSource['nextStage'][] = ['scene', 'person', 'generationMode'];
+const PHOTO_STAGES: readonly DraftCardSource['nextStage'][] = [...UploadStageIdSchema.literals, 'generationMode'];
 
 /**
  * The roles whose picture is the upload control of its own photo: the scene and the person while the draft asks for a
@@ -154,7 +149,7 @@ const photosOf = (draft: DraftCardSource, requested: Option.Option<UploadSlot>) 
     return [];
   }
 
-  return PHOTO_ROLES;
+  return UploadStageIdSchema.literals;
 };
 
 /**

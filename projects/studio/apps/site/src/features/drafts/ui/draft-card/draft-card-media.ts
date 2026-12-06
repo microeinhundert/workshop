@@ -3,7 +3,8 @@ import { Chip } from '@microeinhundert/studio-ui/shared/ui/chip/chip.ts';
 import { Array, Option, String } from 'effect';
 import { Base64 } from 'effect/encoding';
 
-import { type DraftCard, type DraftCardRole, PHOTO_ROLES } from '#src/features/drafts/model/draft-card.ts';
+import type { DraftCard, DraftCardRole } from '#src/features/drafts/model/draft-card.ts';
+import { UploadStageIdSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { STAGE_TITLES } from '#src/features/drafts/model/stage-title.ts';
 import { photoSlot, uploadSlotLabel } from '#src/features/drafts/model/upload-slot.ts';
 import type { UploadStatus } from '#src/features/drafts/model/upload-status.ts';
@@ -154,7 +155,7 @@ const DraftCardMediaFigure = <Msg>(h: Html.H<Msg>, options: DraftCardMediaFigure
  */
 export const DraftCardMedia = <Msg>(h: Html.H<Msg>, options: DraftCardMediaOptions<Msg>) => {
   return h.div.class(styles.media).children(
-    ...Array.map(PHOTO_ROLES, (role) => {
+    ...Array.map(UploadStageIdSchema.literals, (role) => {
       return DraftCardMediaFigure(h, {
         onChooseFiles: options.onChooseFiles,
         props: {

@@ -5,8 +5,8 @@ import { WidgetAppLoading } from '#src/app/ui/widget-app/widget-app-loading.ts';
 import { WidgetCard } from '#src/app/ui/widget-app/widget-app-messages.ts';
 import type { ChosenMode } from '#src/features/drafts/model/mode-choice.ts';
 import type { UploadStatus } from '#src/features/drafts/model/upload-status.ts';
-import { DraftCard } from '#src/features/drafts/ui/draft-card/draft-card.ts';
 import type { DraftCardUploadChoice } from '#src/features/drafts/ui/draft-card/draft-card-upload.ts';
+import { DraftCard } from '#src/features/drafts/ui/draft-card/draft-card.ts';
 import { ResultCard } from '#src/features/results/ui/result-card/result-card.ts';
 import { SnapshotCard } from '#src/features/snapshots/ui/snapshot-card/snapshot-card.ts';
 
