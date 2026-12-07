@@ -6,7 +6,9 @@ Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths 
 
 ## The bin runs from one bundled build
 
-`npm run build` (`tooling/pack/build.ts`) runs `vp pack`, which bundles every entry of `tooling/pack/package-entries.ts` in one run, dependencies included, then adds compile hints to the chunks (see [A warm hook answers within 200 ms of CPU time](#a-warm-hook-answers-within-200-ms-of-cpu-time)), writes the SHA-256 of every source it bundled to `dist/sources.sha256` and writes `dist/reference.json`, what the docs site's reference pages are generated from: the command line's help, the configuration's JSON Schema, the protocol's JSON Schemas, the built-in Policies and the presets (which runs the source and is never bundled, so the hook path does not change), and turbo builds it before the package's tests.
+`npm run build` (`tooling/pack/build.ts`) runs `vp pack`, which bundles every entry of `tooling/pack/package-entries.ts` in one run, dependencies included, then adds compile hints to the chunks (see [A warm hook answers within 200 ms of CPU time](#a-warm-hook-answers-within-200-ms-of-cpu-time)), writes the SHA-256 of every source it bundled to `dist/sources.sha256`, writes `dist/reference.json`, what the docs site's reference pages are generated from: the command line's help, the configuration's JSON Schema, the protocol's JSON Schemas, the built-in Policies and the presets (which runs the source and is never bundled, so the hook path does not change), and lists every file it wrote in `dist/files.txt`, and turbo builds it before the package's tests.
+
+Turbo restores a cached `dist/` into the folder that is there, without removing what it holds, which bypasses the swap below; so a `dist/` holding a file `dist/files.txt` does not list (a chunk of an older build) or lacking one it lists is not current (`bundleProblem`), and `ensureBuilt`, which the package's `pretest` step and the Vitest global setup run, rebuilds it, the swap replacing the folder whole (#1456).
 
 Every step writes into a folder of its own beside `dist/` (`dist.next-<unique>/`), which replaces `dist/` only once all of them have passed (`tooling/pack/staged-build.ts`), so the hooks and the docs keep the previous build, whole, while a rebuild runs, and a failed build leaves it as it was.
 
@@ -213,6 +215,7 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | `vp pack`                                                     | `vite.config.ts`                                                      |
 | —                                                             | `tooling/compile-hints/`                                              |
 | `dist/sources.sha256`                                         | `tooling/pack/write-source-hashes.ts`                                 |
+| `dist/files.txt`                                              | `tooling/pack/build-files.ts`                                         |
 | `npm run build`, `buildInStaging`                             | `tooling/pack/build.ts`, `tooling/pack/staged-build.ts`               |
 | —                                                             | `tooling/reference/`                                                  |
 | its tests                                                     | `tests/tooling/reference/reference-model.test.ts`                     |
