@@ -1,7 +1,7 @@
 import { Array, Effect, Option, Path } from 'effect';
 
 import { buildLogOf, hasIndex, latestGeneration, type NextBuild, readIndexBuild, startIndexBuild } from '#src/features/codegraph/api/codegraph-build.ts';
-import { installedCodeGraph, syncIndex } from '#src/features/codegraph/api/codegraph-sync.ts';
+import { clearStaleLock, installedCodeGraph, syncIndex } from '#src/features/codegraph/api/codegraph-sync.ts';
 import { generationName, IndexBuild, unbuiltReason } from '#src/features/codegraph/model/codegraph-build.ts';
 import { buildingContext, type CodeGraphSettings, type PendingBuild, skippedContext, syncedContext, unsyncedContext } from '#src/features/codegraph/model/codegraph-context.ts';
 import { projectPackageManager } from '#src/features/package-manager/lib/project-package-manager.ts';
@@ -57,12 +57,22 @@ const unbuiltContext = ({ manager, root, settings }: CodeGraphCheckout, reason: 
 
 /**
  * Syncs the index of the checkout: the "ask CodeGraph first" context unless the settings turn it off, or, for a sync
- * that exits with an error, the context that says how to sync by hand.
+ * that exits with an error, the context that says how to sync by hand. A sync turned away by the lock of a process that
+ * is gone runs again once the lock is cleared (`clearStaleLock`).
  */
 const syncedContexts = (checkout: CodeGraphCheckout) => {
   const { bin, manager, root, settings } = checkout;
 
   return syncIndex(bin, root).pipe(
+    Effect.catchTag('CodeGraphSyncFailed', (failure) => {
+      return Effect.flatMap(clearStaleLock(bin, root), (cleared) => {
+        if (cleared) {
+          return syncIndex(bin, root);
+        }
+
+        return Effect.fail(failure);
+      });
+    }),
     Effect.as(settings.context ? [syncedContext(root, manager.exec)] : Array.empty<string>()),
     Effect.catchTag('CodeGraphSyncFailed', (failure) => {
       return Effect.succeed([unbuiltContext(checkout, failure.message)]);

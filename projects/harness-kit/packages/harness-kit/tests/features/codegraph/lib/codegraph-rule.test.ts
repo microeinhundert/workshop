@@ -2,13 +2,13 @@ import { assert, layer } from '@effect/vitest';
 import { dyingFileSystem } from '@microeinhundert/test-kit/shared/lib/failing-file-system.ts';
 import { forkUntilSleeping } from '@microeinhundert/test-kit/shared/lib/sleeping-fiber.ts';
 import { writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Array, Duration, Effect, Fiber, FileSystem, Option, Path } from 'effect';
+import { Array, Duration, Effect, Fiber, FileSystem, Option, Path, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { CODEGRAPH_CONSTRUCTOR } from '#src/features/codegraph/lib/codegraph-constructor.ts';
 import type { CodeGraphOptions } from '#src/features/codegraph/model/codegraph-context.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
-import { bareRoot, fakeCodeGraphRoot, hangingCodeGraphRoot, recordedArguments, signalledCodeGraphRoot } from '#tests/helpers/fake-codegraph.ts';
+import { bareRoot, fakeCodeGraphRoot, hangingCodeGraphRoot, LOCK_FILE, lockedCodeGraphRoot, RECORDED_UNLOCK, recordedArguments, signalledCodeGraphRoot } from '#tests/helpers/fake-codegraph.ts';
 import { installScript, managerCheckout } from '#tests/helpers/package-manager-checkouts.ts';
 import { sessionStartContext } from '#tests/helpers/session-start.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
@@ -145,6 +145,56 @@ layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR', (it) => {
       assert.include(context, 'codegraph sync exited with code 1: CodeGraph not initialized');
       assert.include(context, '`npx codegraph init --yes`');
       assert.include(context, 'codegraph_explore');
+    });
+  });
+
+  it.effect('clears a lock whose process is gone with codegraph unlock and syncs', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* lockedCodeGraphRoot('2147483646|');
+
+      const context = yield* startIn(root);
+
+      const recorded = yield* recordedArguments(root);
+      const unlocked = yield* fileSystem.readFileString(path.join(root, RECORDED_UNLOCK));
+      const locked = yield* fileSystem.exists(path.join(root, LOCK_FILE));
+      assert.include(context, 'its index was synced at session start');
+      assert.strictEqual(recorded, `sync ${root}`);
+      assert.strictEqual(String.trim(unlocked), `unlock ${root}`);
+      assert.isFalse(locked);
+    });
+  });
+
+  it.effect('leaves a lock whose process lives, as the MCP server holds it, and tells the agent how to sync', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      // Process 1 always lives.
+      const root = yield* lockedCodeGraphRoot('1|');
+
+      const context = yield* startIn(root);
+
+      const locked = yield* fileSystem.exists(path.join(root, LOCK_FILE));
+      const unlocked = yield* fileSystem.exists(path.join(root, RECORDED_UNLOCK));
+      assert.include(context, 'locked by another process (PID 1)');
+      assert.include(context, 'could not sync its index');
+      assert.isTrue(locked);
+      assert.isFalse(unlocked);
+    });
+  });
+
+  it.effect('leaves a lock file that names no process id', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* lockedCodeGraphRoot('garbage');
+
+      const context = yield* startIn(root);
+
+      const unlocked = yield* fileSystem.exists(path.join(root, RECORDED_UNLOCK));
+      assert.include(context, 'could not sync its index');
+      assert.isFalse(unlocked);
     });
   });
 
