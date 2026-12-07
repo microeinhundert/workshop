@@ -50,7 +50,9 @@ const swallowsFileSystemError = (references: References, call: ESTree.CallExpres
  * `Effect.catchTag('PlatformError', …)`, `Effect.ignore`, `Effect.ignoreCause`, `Effect.match` or `Effect.matchEffect`
  * whose `onFailure` takes no error (a function without a parameter, `Function.constFalse`, `Function.constant(…)`) or
  * `Effect.catchTags({ PlatformError: … })`, also after steps that keep the failure (`Effect.map`, `Effect.tap`,
- * `Effect.as`), and data-first. `Effect.exit` and `Effect.result` hand the failure over as a value, so they are
+ * `Effect.as`) and after `Effect.mapError` (the mapped failure is still dropped) or an `Effect.tapError` that does not log,
+ * and data-first. A `tapError` exempts the swallow after it only where its handler logs: an `Effect.log*` call in an expression
+ * it returns, also in a function of the same module it calls (an import is not read). `Effect.exit` and `Effect.result` hand the failure over as a value, so they are
  * reported only where the syntax tree shows the value is not inspected: the last step of a `yield*` statement whose
  * result nothing reads, the value a finalizer returns (the release of `Effect.acquireRelease`, `Effect.addFinalizer`,
  * `Effect.onExit`) or is (`Effect.ensuring`), or followed by `Effect.asVoid`, `Effect.as(…)` or `Effect.map(() => …)`; one whose value is bound

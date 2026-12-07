@@ -5,6 +5,7 @@ import type { VisitorKeys } from './child-nodes.ts';
 import { isDiscarded } from './discarded-values.ts';
 import { handlerFails, refailsInHandler } from './failing-handlers.ts';
 import { isFileSystemCall } from './file-system-calls.ts';
+import { handlerLogs } from './logging-handlers.ts';
 import { isRuntimeFunction } from './node-types.ts';
 import { pipeCall } from './pipe-calls.ts';
 import { handlerNamed, isPlatformErrorTag, PLATFORM_ERROR_TAG, recovers, recoversUnknownReason } from './platform-error-reasons.ts';
@@ -45,6 +46,12 @@ const CONSTANT_FUNCTIONS = ['Function.constFalse', 'Function.constNull', 'Functi
  * system's `PlatformError`.
  */
 const FAILURE_KEEPING_STEPS = ['Effect.andThen', 'Effect.as', 'Effect.asVoid', 'Effect.flatMap', 'Effect.map', 'Effect.tap'];
+
+/**
+ * The steps that change or observe the failure without handling it: a swallowing step after them still drops it
+ * (`Effect.mapError(toTyped), Effect.option` drops the typed failure), unless a `tapError` logs it first.
+ */
+const FAILURE_PASSING_STEPS = ['Effect.mapError', 'Effect.tapError'];
 
 /**
  * Whether a node is the effect a step is judged on: a file system call, or the parameter of a function step.
@@ -207,12 +214,35 @@ const isSwallowingStep = (references: References, node: ESTree.Node): boolean =>
 };
 
 /**
- * Whether a step keeps the failure of the effect it is applied to (`Effect.map(…)`, `Effect.tap(…)`).
+ * Whether a step is `Effect.tapError(handler)` whose handler logs the failure: what a swallowing step after it then
+ * drops is a failure that was reported, the best-effort shape the rule's messages recommend.
+ */
+const isLoggingTapError = (references: References, step: ESTree.CallExpression): boolean => {
+  return (
+    isReferenceTo(references, step.callee, ['Effect.tapError']) &&
+    Option.exists(Array.head(step.arguments), (handler) => {
+      return handlerLogs(references, handler);
+    })
+  );
+};
+
+/**
+ * Whether a step leaves the failure of the effect it is applied to to the steps after it (`Effect.map(…)`,
+ * `Effect.tap(…)`, `Effect.mapError(…)`, a `tapError` that does not log): a swallow after it is judged as if it were
+ * not there. A `tapError` that logs ends the judgement.
  */
 const isFailureKeepingStep = (references: References, node: ESTree.Node): boolean => {
   const step = unwrapSyntax(node);
 
-  return step.type === 'CallExpression' && isReferenceTo(references, step.callee, FAILURE_KEEPING_STEPS);
+  if (step.type !== 'CallExpression') {
+    return false;
+  }
+
+  if (isReferenceTo(references, step.callee, FAILURE_KEEPING_STEPS)) {
+    return true;
+  }
+
+  return isReferenceTo(references, step.callee, FAILURE_PASSING_STEPS) && !isLoggingTapError(references, step);
 };
 
 /**

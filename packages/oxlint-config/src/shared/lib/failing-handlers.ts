@@ -104,7 +104,7 @@ const isFailure = (references: References, node: ESTree.Node): boolean => {
 /**
  * The function a module-local binding holds: a function declaration, or a `const` initialised with a function.
  */
-const localFunction = (references: References, callee: ESTree.Node): Option.Option<ESTree.Node> => {
+export const localFunction = (references: References, callee: ESTree.Node): Option.Option<ESTree.Node> => {
   return pipe(
     Option.liftPredicate(unwrapSyntax(callee), isNodeOfType('Identifier')),
     Option.flatMap((identifier) => {
