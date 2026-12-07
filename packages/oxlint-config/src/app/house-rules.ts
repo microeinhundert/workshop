@@ -108,6 +108,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'house/no-sql-transaction': 'off',
   'house/no-swallowed-config-error': 'error',
   'house/no-swallowed-file-system-error': 'error',
+  'house/no-thin-wrapper': 'error',
   // Enabled for source below; a test or a tool may throw where a foreign API asks for it.
   'house/no-throw': 'off',
   // Enabled for tests below; source code catches through Effect's typed errors under its own rules.

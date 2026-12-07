@@ -15,13 +15,6 @@ const UNEXPLAINED_FAILURE = 'The spec failed without a message.';
 const NO_TESTS = 'The spec ran no test.';
 
 /**
- * A message Playwright colored for a terminal, as plain text.
- */
-export const withoutTerminalColors = (message: string) => {
-  return stripVTControlCharacters(message);
-};
-
-/**
  * The first file Playwright kept on disk under an attachment name.
  */
 const attachedFile = (results: readonly TestResult[], name: string) => {
@@ -62,7 +55,7 @@ const failureMessage = (result: TestResult) => {
   const steps = failedSteps(result.steps ?? []);
   const inStep = Array.isReadonlyArrayNonEmpty(steps) ? `, in the step "${Array.join(steps, ' > ')}"` : '';
 
-  return `${result.title}${inStep}: ${withoutTerminalColors(result.error?.message ?? UNEXPLAINED_FAILURE)}`;
+  return `${result.title}${inStep}: ${stripVTControlCharacters(result.error?.message ?? UNEXPLAINED_FAILURE)}`;
 };
 
 /**
@@ -71,7 +64,7 @@ const failureMessage = (result: TestResult) => {
  */
 const noTestsRun = (errors: readonly string[], skipped: number) => {
   if (Array.isReadonlyArrayNonEmpty(errors)) {
-    return `The spec could not load: ${withoutTerminalColors(Array.join(errors, '\n'))}`;
+    return `The spec could not load: ${stripVTControlCharacters(Array.join(errors, '\n'))}`;
   }
 
   if (skipped > 0) {

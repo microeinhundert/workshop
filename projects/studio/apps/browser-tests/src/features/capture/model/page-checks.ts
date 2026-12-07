@@ -1,7 +1,7 @@
+import { stripVTControlCharacters } from 'node:util';
+
 import type { Result } from 'axe-core';
 import { Array, pipe, Predicate, String } from 'effect';
-
-import { withoutTerminalColors } from '#src/features/browser/model/spec-outcome.ts';
 
 /**
  * The axe rule tags of WCAG 2.2 at level AA: every success criterion of levels A and AA from WCAG 2.0, 2.1 and 2.2.
@@ -49,7 +49,7 @@ export const axeProblems = (violations: readonly Result[]) => {
 export const screenshotProblem = (thrown: Error | string) => {
   const message = Predicate.isString(thrown) ? thrown : thrown.message;
 
-  const firstLine = pipe(withoutTerminalColors(message), String.split('\n'), Array.headNonEmpty);
+  const firstLine = pipe(stripVTControlCharacters(message), String.split('\n'), Array.headNonEmpty);
 
   return `screenshot: ${String.trim(firstLine)}`;
 };
