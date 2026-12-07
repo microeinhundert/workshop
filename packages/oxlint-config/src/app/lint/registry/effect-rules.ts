@@ -6,13 +6,10 @@ import { logEventName } from '../log-event-name.ts';
 import { noAwaitedStreamCancel } from '../no-awaited-stream-cancel.ts';
 import { noBareLayerProvide } from '../no-bare-layer-provide.ts';
 import { noByteArithmetic } from '../no-byte-arithmetic.ts';
-import { noCatchCause } from '../no-catch-cause.ts';
-import { noDetachedEffectRun } from '../no-detached-effect-run.ts';
 import { noDiscardedFailureCause } from '../no-discarded-failure-cause.ts';
 import { noDiscardedOptionMap } from '../no-discarded-option-map.ts';
 import { noDurationString } from '../no-duration-string.ts';
 import { noEffectFnPipe } from '../no-effect-fn-pipe.ts';
-import { noEffectFromResult } from '../no-effect-from-result.ts';
 import { noEffectGenWrapper } from '../no-effect-gen-wrapper.ts';
 import { noEffectNumberGlobals } from '../no-effect-number-globals.ts';
 import { noEffectPromise } from '../no-effect-promise.ts';
@@ -24,7 +21,6 @@ import { noImmediateDataLastCall } from '../no-immediate-data-last-call.ts';
 import { noInlineCodec } from '../no-inline-codec.ts';
 import { noInterpolatedJson } from '../no-interpolated-json.ts';
 import { noManualEffectErrorTag } from '../no-manual-effect-error-tag.ts';
-import { noManualScopeTransfer } from '../no-manual-scope-transfer.ts';
 import { noManualSemaphorePermits } from '../no-manual-semaphore-permits.ts';
 import { noManualTagComparison } from '../no-manual-tag-comparison.ts';
 import { noManualTaggedConstruction } from '../no-manual-tagged-construction.ts';
@@ -36,7 +32,6 @@ import { noRawChildProcessSpawn } from '../no-raw-child-process-spawn.ts';
 import { noReduceAccumulatorCopy } from '../no-reduce-accumulator-copy.ts';
 import { noRedundantSuspend } from '../no-redundant-suspend.ts';
 import { noResultMatchAfterEffectResult } from '../no-result-match-after-effect-result.ts';
-import { noSchemaOptional } from '../no-schema-optional.ts';
 import { noSensitiveLogAnnotations } from '../no-sensitive-log-annotations.ts';
 import { noServiceConstructorImports } from '../no-service-constructor-imports.ts';
 import { noSilentCommandFailure } from '../no-silent-command-failure.ts';
@@ -44,7 +39,6 @@ import { noSqlTransaction } from '../no-sql-transaction.ts';
 import { noSwallowedConfigError } from '../no-swallowed-config-error.ts';
 import { noSwallowedFileSystemError } from '../no-swallowed-file-system-error.ts';
 import { noUnboundFailureMake } from '../no-unbound-failure-make.ts';
-import { noUnboundedByteBuffer } from '../no-unbounded-byte-buffer.ts';
 import { noUncheckedDynamicRegexp } from '../no-unchecked-dynamic-regexp.ts';
 import { noUnitNamedSpanConstant } from '../no-unit-named-span-constant.ts';
 import { noUnsafeEffectApis } from '../no-unsafe-effect-apis.ts';
@@ -90,13 +84,10 @@ export const effectRules = {
   'no-awaited-stream-cancel': noAwaitedStreamCancel,
   'no-bare-layer-provide': noBareLayerProvide,
   'no-byte-arithmetic': noByteArithmetic,
-  'no-catch-cause': noCatchCause,
-  'no-detached-effect-run': noDetachedEffectRun,
   'no-discarded-failure-cause': noDiscardedFailureCause,
   'no-discarded-option-map': noDiscardedOptionMap,
   'no-duration-string': noDurationString,
   'no-effect-fn-pipe': noEffectFnPipe,
-  'no-effect-from-result': noEffectFromResult,
   'no-effect-gen-wrapper': noEffectGenWrapper,
   'no-effect-number-globals': noEffectNumberGlobals,
   'no-effect-promise': noEffectPromise,
@@ -108,7 +99,6 @@ export const effectRules = {
   'no-inline-codec': noInlineCodec,
   'no-interpolated-json': noInterpolatedJson,
   'no-manual-effect-error-tag': noManualEffectErrorTag,
-  'no-manual-scope-transfer': noManualScopeTransfer,
   'no-manual-semaphore-permits': noManualSemaphorePermits,
   'no-manual-tag-comparison': noManualTagComparison,
   'no-manual-tagged-construction': noManualTaggedConstruction,
@@ -120,7 +110,6 @@ export const effectRules = {
   'no-reduce-accumulator-copy': noReduceAccumulatorCopy,
   'no-redundant-suspend': noRedundantSuspend,
   'no-result-match-after-effect-result': noResultMatchAfterEffectResult,
-  'no-schema-optional': noSchemaOptional,
   'no-sensitive-log-annotations': noSensitiveLogAnnotations,
   'no-service-constructor-imports': noServiceConstructorImports,
   'no-silent-command-failure': noSilentCommandFailure,
@@ -128,7 +117,6 @@ export const effectRules = {
   'no-swallowed-config-error': noSwallowedConfigError,
   'no-swallowed-file-system-error': noSwallowedFileSystemError,
   'no-unbound-failure-make': noUnboundFailureMake,
-  'no-unbounded-byte-buffer': noUnboundedByteBuffer,
   'no-unchecked-dynamic-regexp': noUncheckedDynamicRegexp,
   'no-unit-named-span-constant': noUnitNamedSpanConstant,
   'no-unsafe-effect-apis': noUnsafeEffectApis,

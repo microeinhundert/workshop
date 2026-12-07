@@ -11,21 +11,6 @@ const ERROR = {
 ruleTester.run('house/no-url-constructor', noUrlConstructor, {
   invalid: [
     {
-      code: "const { URL: Address } = globalThis; const url = new Address('https://example.com/path');",
-      errors: [ERROR],
-      name: 'a class destructured from a global owner',
-    },
-    {
-      code: "const Address = URL; const url = new Address('https://example.com/path');",
-      errors: [ERROR],
-      name: 'a const alias of the class',
-    },
-    {
-      code: "const Address = globalThis.URL; const valid = Address.canParse('https://example.com');",
-      errors: [ERROR],
-      name: 'a static method of a const alias',
-    },
-    {
       code: "const url = new URL('https://example.com/path');",
       errors: [ERROR],
       name: 'absolute URL',

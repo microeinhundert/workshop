@@ -45,16 +45,6 @@ ruleTester.run('house/no-classnames-in-class', noClassnamesInClass, {
       errors: [ERROR],
       name: 'classNames imported from the Html module',
     },
-    {
-      code: "import { Html } from '@effect/ui/html';\nconst { classNames } = Html;\nconst chip = element.class(classNames(styles.chip));",
-      errors: [ERROR],
-      name: 'classNames destructured from Html',
-    },
-    {
-      code: "import { Html } from '@effect/ui/html';\nconst cn = Html.classNames;\nconst chip = element.class(cn(styles.chip));",
-      errors: [ERROR],
-      name: 'classNames aliased by a const',
-    },
   ],
   valid: [
     "import { Html } from '@effect/ui/html';\nconst chip = element.class(styles.chip, styles[tone]);",

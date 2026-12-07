@@ -1,9 +1,7 @@
-import { Array, HashSet, Match, Option, Predicate } from 'effect';
+import { Array, HashSet, Option, Predicate } from 'effect';
 import type { Definition, ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
 import { parameterBindingName, parameterTypeAnnotation } from './function-parameters.ts';
-import { resolveVariable } from './scope.ts';
-import { unwrapTypedExpression } from './typed-wrappers.ts';
 import { isReassigned } from './variable-bindings.ts';
 
 /**
@@ -58,43 +56,6 @@ export const stableConstInitializer = (variable: Variable): Option.Option<ESTree
 
     return Option.some(declarator.init);
   });
-};
-
-/**
- * Function a binding is defined as: a function declaration, or a declarator initialized with a function expression.
- */
-const definedFunction = (definition: Definition): Option.Option<FunctionLike> => {
-  const { node } = definition;
-
-  if (definition.type === 'FunctionName' && isFunctionLike(node)) {
-    return Option.some(node);
-  }
-
-  if (definition.type !== 'Variable' || node.type !== 'VariableDeclarator' || Predicate.isNull(node.init)) {
-    return Option.none();
-  }
-
-  return Option.liftPredicate(unwrapTypedExpression(node.init), isFunctionLike);
-};
-
-/**
- * Local function a callee refers to, written inline or bound once by name.
- */
-export const localFunctionForCall = (sourceCode: SourceCode, callee: ESTree.Expression): Option.Option<FunctionLike> => {
-  const unwrapped = unwrapTypedExpression(callee);
-
-  if (isFunctionLike(unwrapped)) {
-    return Option.some(unwrapped);
-  }
-
-  return Match.value(unwrapped).pipe(
-    Match.discriminator('type')('Identifier', (identifier) => {
-      return Option.flatMap(Option.flatMap(resolveVariable(sourceCode, identifier), singleDefinition), definedFunction);
-    }),
-    Match.orElse(() => {
-      return Option.none();
-    }),
-  );
 };
 
 /**

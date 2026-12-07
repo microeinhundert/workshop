@@ -35,11 +35,6 @@ ruleTester.run('house/no-dom-outside-primitives', noDomOutsidePrimitives, {
       name: 'a const that holds no abort signal',
     },
     {
-      code: 'const { document } = globalThis;',
-      errors: [globalError('document')],
-      name: 'a global destructured from a global owner',
-    },
-    {
       code: 'const title = globalThis.document.title;',
       errors: [globalError('document')],
       name: 'a global read from a global owner',

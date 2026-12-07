@@ -32,55 +32,7 @@ describe('house/no-mutation calls', () => {
           ],
         },
         {
-          code: "Object['assign'](target, { key: 1 });",
-          errors: [
-            {
-              messageId: 'mutatingFunction',
-            },
-          ],
-        },
-        {
           code: 'globalThis.Object.assign(target, { key: 1 });',
-          errors: [
-            {
-              messageId: 'mutatingFunction',
-            },
-          ],
-        },
-        {
-          code: 'const { assign } = Object; assign(target, { key: 1 });',
-          errors: [
-            {
-              messageId: 'mutatingFunction',
-            },
-          ],
-        },
-        {
-          code: 'const write = Reflect.set; write(target, "key", 1);',
-          errors: [
-            {
-              messageId: 'mutatingFunction',
-            },
-          ],
-        },
-        {
-          code: 'Object.assign.call(null, target, { key: 1 });',
-          errors: [
-            {
-              messageId: 'mutatingFunction',
-            },
-          ],
-        },
-        {
-          code: 'Object.assign.apply(null, [target, { key: 1 }]);',
-          errors: [
-            {
-              messageId: 'mutatingFunction',
-            },
-          ],
-        },
-        {
-          code: 'Object.assign.apply(null, args);',
           errors: [
             {
               messageId: 'mutatingFunction',
@@ -171,28 +123,6 @@ describe('house/no-mutation calls', () => {
             {
               data: {
                 method: 'reverse',
-              },
-              messageId: 'mutatingMethod',
-            },
-          ],
-        },
-        {
-          code: 'Array.prototype.push.call(items, 1);',
-          errors: [
-            {
-              data: {
-                method: 'push',
-              },
-              messageId: 'mutatingMethod',
-            },
-          ],
-        },
-        {
-          code: '[].sort.apply(items, [order]);',
-          errors: [
-            {
-              data: {
-                method: 'sort',
               },
               messageId: 'mutatingMethod',
             },

@@ -87,31 +87,6 @@ ruleTester.run('references referencePath', reportsPaths, {
       name: 'a namespace import of another of the packages',
     },
     {
-      code: "import { Effect } from 'effect'; const { promise } = Effect; probe(promise);",
-      errors: [resolved('Effect.promise', 'Effect.promise', 'none')],
-      name: 'a destructured member of a resolved owner',
-    },
-    {
-      code: "import { vi } from 'vitest'; const { mock: replace = undefined } = vi; probe(replace);",
-      errors: [resolved('vi.mock', 'vi.mock', 'none')],
-      name: 'a renamed destructured member with a default',
-    },
-    {
-      code: "import * as effect from 'effect'; const { Effect: { runSync } } = effect; probe(runSync);",
-      errors: [resolved('Effect.runSync', 'Effect.runSync', 'none')],
-      name: 'a nested destructuring',
-    },
-    {
-      code: "import { Effect } from 'effect'; const { ['promise']: run } = Effect; probe(run);",
-      errors: [resolved('Effect.promise', 'Effect.promise', 'none')],
-      name: 'a destructuring with a string key',
-    },
-    {
-      code: "import { Effect } from 'effect'; const Fx = Effect; probe(Fx.promise);",
-      errors: [resolved('Effect.promise', 'Effect.promise', 'none')],
-      name: 'a const alias of a resolved owner',
-    },
-    {
       code: "import { Effect } from 'effect'; probe((Effect as typeof Effect).runSync);",
       errors: [resolved('Effect.runSync', 'Effect.runSync', 'none')],
       name: 'an owner wrapped in `as`',
@@ -142,16 +117,6 @@ ruleTester.run('references referencePath', reportsPaths, {
       name: 'an optional member',
     },
     {
-      code: "import { Effect } from 'effect'; probe(Effect['promise']);",
-      errors: [resolved('Effect.promise', 'Effect.promise', 'none')],
-      name: 'a string literal member',
-    },
-    {
-      code: "import { Effect } from 'effect'; probe(Effect[`promise`]);",
-      errors: [resolved('Effect.promise', 'Effect.promise', 'none')],
-      name: 'a template literal member without expressions',
-    },
-    {
       code: 'probe(globalThis.Reflect.get);',
       errors: [resolved('none', 'Reflect.get', 'Reflect.get')],
       name: 'a global read from `globalThis`',
@@ -165,11 +130,6 @@ ruleTester.run('references referencePath', reportsPaths, {
       code: 'probe(self.location);',
       errors: [resolved('none', 'location', 'location')],
       name: 'a global read from `self`',
-    },
-    {
-      code: 'const { Reflect: reflect } = globalThis; probe(reflect.get);',
-      errors: [resolved('none', 'Reflect.get', 'Reflect.get')],
-      name: 'a global destructured from a global owner',
     },
     {
       code: 'probe(Reflect.get, window);',

@@ -25,7 +25,7 @@ export interface KnownValueEvidence {
 /**
  * Where evidence is searched: the file, the function flow it must stay in, and the variables already followed.
  */
-export interface EvidenceSearch {
+interface EvidenceSearch {
   readonly boundary: ESTree.Node;
   readonly sourceCode: SourceCode;
   readonly visited: readonly Variable[];

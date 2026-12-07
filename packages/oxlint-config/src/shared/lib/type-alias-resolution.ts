@@ -20,7 +20,7 @@ export const UNDEFINED_KEEPING_WRAPPERS = HashSet.remove(TRANSPARENT_WRAPPERS, '
 /**
  * What a match resolves types against: the declarations of the program, and the built-in wrappers it looks through.
  */
-export interface MatchContext {
+interface MatchContext {
   readonly environment: TypeAliasEnvironment;
   readonly wrappers: HashSet.HashSet<string>;
 }

@@ -1,5 +1,5 @@
 import { assert, describe, expectTypeOf, it } from '@effect/vitest';
-import { Effect, Option, Schema } from 'effect';
+import { Effect, Option, Record, Schema } from 'effect';
 
 import { LookupTable } from '#src/shared/lib/lookup-table.ts';
 
@@ -32,14 +32,6 @@ interface OptionalKeyed {
   readonly label: string;
   readonly maybe?: number;
 }
-
-/**
- * A table made of a record with a string index signature, which a `get` by key could not total.
- */
-const makeWide = (wide: { readonly [name: string]: number }) => {
-  // @ts-expect-error The key set is open, so `get` would not be total.
-  return LookupTable.make(wide);
-};
 
 describe('LookupTable', () => {
   describe('make', () => {
@@ -184,7 +176,12 @@ describe('LookupTable', () => {
     });
 
     it('rejects a table with a string index signature', () => {
-      assert.isFunction(makeWide);
+      const wide = Record.fromEntries([['first', 1]]);
+
+      // @ts-expect-error The key set is open, so `get` would not be total.
+      const table = LookupTable.make(wide);
+
+      assert.isTrue(table.isKey('first'));
     });
 
     it('rejects a number key, which `Object.keys` reads back as a string', () => {

@@ -19,7 +19,8 @@ const isRead = (node: ESTree.Node): boolean => {
 /**
  * Requires a command to settle its call with `settleCall` (`#src/shared/model/call-failure.ts`): any `Effect.match` variant
  * (`match`, `matchEager`, `matchEffect`, `matchCause`, `matchCauseEager`, `matchCauseEffect`, `matchCauseEffectEager`) in a `Command.Service` class or a `Command.make` call, or in a variable either one reads, is
- * reported, under any import or destructured name, since
+ * reported, under any import name (a name destructured from `Effect` is not followed, as the `house` rules' `referencePath`
+ * does not), since
  * `settleCall` maps the failure to the component's failure message with the text a page shows for it
  * (`callFailureMessage`) and a hand-written match skips that text. `settleCall` lives in the Site, so only the Site
  * enables the rule (`projects/studio/apps/site/tooling/lint/oxlint.ts`).

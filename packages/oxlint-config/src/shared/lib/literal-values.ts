@@ -4,7 +4,7 @@ import type { ESTree } from 'vite-plus/lint/plugins';
 /**
  * Whether a node is a plain literal value: a literal, or a template literal without substitutions.
  */
-export const isLiteralValue = (node: ESTree.Node): boolean => {
+const isLiteralValue = (node: ESTree.Node): boolean => {
   return Match.value(node).pipe(
     Match.discriminator('type')('TemplateLiteral', ({ expressions }) => {
       return Array.isReadonlyArrayEmpty(expressions);

@@ -7,11 +7,11 @@ The house Oxlint configuration: the house rules (the `house` Oxlint plugin) and 
 ## Adding a rule
 
 1. Write the rule in `src/app/lint/<rule-name>.ts`.
-2. Register it in the module of its area in `src/app/lint/registry/` (`effect-rules.ts`, `project-rules.ts`, `style-rules.ts`, `tests-rules.ts`, `types-rules.ts` or `ui-rules.ts`), which `src/app/plugin.ts` merges; a new area is a new module there and one spread in the plugin. `tests/app/plugin.test.ts` fails for a rule module that no area module lists, or that two list.
+2. Register it in the module of its area in `src/app/lint/registry/` (`effect-rules.ts`, `project-rules.ts`, `style-rules.ts`, `tests-rules.ts`, `types-rules.ts` or `ui-rules.ts`), which `src/app/plugin.ts` merges; a new area is a new module there and one spread in the plugin. `tests/app/plugin.test.ts` fails for a rule module that no area module lists, or that two list. A rule that only bans a few members of a module (`Effect.runPromise`, `Reflect.get`) is no module of its own: it is a row of `BANNED_MEMBERS` in `src/app/lint/registry/banned-member-rules.ts` (its name, description, members, message and, for a package other than `effect`, its packages), tested by the table of `tests/app/lint/registry/banned-member-rules.test.ts`. Each row stays a rule of its own, so a package's configuration turns it off file by file; one rule with the members in its options could not be, since Oxlint replaces a rule's options between overlapping overrides instead of merging them.
 3. Enable it as an error in `HOUSE_RULES` of `src/app/house-rules.ts`, or, for a rule that checks only source or only tests, in the override of `HOUSE_RULE_EXEMPTIONS` that covers those files (`src/**` or `tests/**`), where it does not run on the others; exempt files where it legitimately does not apply, with the reason, in `HOUSE_RULE_EXEMPTIONS` or in the configuration of the package the files belong to. The same test fails for a registered rule that `HOUSE_RULES` does not name (a rule enabled only by one package's own configuration joins `ENABLED_BY_A_PACKAGE` there), so a rule written and never enabled fails the run.
 4. Test it in `tests/app/lint/<rule-name>.test.ts` with `ruleTester` (or `scriptRuleTester` for cases parsed as JavaScript) from `#src/shared/lib/rule-tester.ts`; an expected error whose `data` its message has no placeholder for fails the file (the RuleTester alone would ignore it). The rule's examples and fixtures (code, file names, JSDoc) use project-neutral names (`site`, `atlas`, `kit`), never a project's name or a name built on it: this package is shared, and the `mention` check of `@microeinhundert/workspace-checks` fails on a project's name in it. A test of a file that is no module (a JSON manifest, a stylesheet, a document) has no module to mirror and goes in `tests/files/<name>.test.ts` (`tests/files/rule-kit-exports.test.ts` tests this package's `package.json`); `house/package-layout` reports such a test under `tests/app/` or `tests/shared/`.
 5. Fix what it reports across the workspace in the same change; `npm run lint:rule -- <rule...> [package...]` lists what it reports, naming packages by package name such as `@microeinhundert/atlas-site` (below).
-6. Document it where the convention it enforces is written: `git grep -n "house/<a neighbouring rule>" -- '*.md'` finds the lines that name sibling rules (`docs/conventions.md`, the playbooks in `.agents/skills/`, a package's README); name the new rule there, and in `src/app/pre-effect-module.ts` when it asks for an Effect module that modules running before Effect loads cannot import.
+6. Document it where the convention it enforces is written: `git grep -n "house/<a neighbouring rule>" -- '*.md'` finds the lines that name sibling rules (`docs/conventions.md`, the playbooks in `.agents/skills/`, a package's README); name the new rule there, and in `src/app/pre-effect-module.ts` when it asks for an Effect module that modules running before Effect loads cannot import. When no document names a sibling rule (most style rules), the rule's `meta.docs.description` and its messages are its documentation, and a line here is needed only for a choice it makes on purpose that a reader would not guess, under "What the rules leave out on purpose".
 
 ### The template to copy
 
@@ -55,6 +55,66 @@ Rule code is mostly AST predicates and reports, so it meets the package's own li
 | `eslint/max-nested-callbacks` (3)                                                        | a fourth callback inside callbacks                                                    | A named helper at module level that the callback calls: `guardCalls` and `joinKind` in `src/app/lint/prefer-predicate-combinators.ts` hold what `kindOf` would otherwise nest in `Option.flatMap(…, (calls) => …)`.                                                            |
 | `house/no-long-boolean-expression` (rejects three or more `&&`, `\|\|` and `!` operands) | `a && b && c`, also through a local `const`                                           | `Boolean.some([a, b, c])` (`Boolean.every` for `&&`) of `effect` where each operand is a `boolean`: `isKeyedUse` in `src/shared/lib/keyed-reads.ts`; `Predicate.or`/`Predicate.and` for predicates; or an early-return `if` per check.                                         |
 | `house/prefer-effect-match`                                                              | an `if` that returns when a value equals a literal, and a ternary chain over literals | `Match.value(node).pipe(Match.discriminator('type')('Identifier', …), …, Match.orElse(…))` for the node union (`kindOf` in `src/app/lint/prefer-predicate-combinators.ts`). A two-way choice is no `Match`: return the exceptional case early from an `if` and the other last. |
+
+## What the rules leave out on purpose
+
+The rules match the spellings this workspace writes, not every spelling the language allows. Each spelling a rule follows costs code and a test suite, and is paid for again in every rule that resolves names, while the house rules already push code to one spelling (`house/no-rename-alias` bans a module-scope rename, `house/no-array-destructuring` and the lint's limits keep code direct). So a rule may miss code written in an unusual form, and the gaps below are accepted. A reviewer sees the unusual form; when one turns up in real code that should have been reported, write the code in the usual form, or, when the form is needed, add it to the rule with its test.
+
+### Names (`referencePath` of `src/shared/lib/references.ts`)
+
+A reference resolves when it is an import of the package under any local name (`import { Effect as Fx } from 'effect'`, `import * as Fx from 'effect/Effect'`), a member written with a dot, a qualified type name, behind the TypeScript wrappers, or a global, read directly or from `globalThis`, `window` or `self` (the workspace writes `globalThis.String.raw` and `globalThis.RegExp` to reach the globals Effect's modules shadow, so that owner is no edge case). These do not resolve:
+
+| Spelling                                | Example                                                       | Why it is accepted                                                                                                                       |
+| --------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| A `const` alias of a module or a member | `const run = Effect.runPromise; run(program)`                 | `house/no-rename-alias` bans a module-scope rename; a local one is rare, and following alias chains cost every rule that resolves names. |
+| A destructuring of a module or a global | `const { runPromise } = Effect`, `const { URL } = globalThis` | The workspace reads members with a dot; destructuring a module only hides what is called.                                                |
+| A computed member                       | `Effect['runPromise']`, ``Object[`assign`]``                  | Written only to dodge a rule.                                                                                                            |
+
+The miss works both ways: a rule that reports a call misses it under such a spelling, and a rule that allows a call (an `Effect.catch` handler for `house/no-manual-tag-comparison`, a `Match.when` pattern for `house/no-manual-tagged-construction`) does not recognise it under one either, and reports what it would otherwise allow. Write the plain spelling.
+
+### Calls
+
+- `house/no-mutation` does not look through `Function.prototype.call` and `apply`: `Object.assign.call(null, target, source)` and `Array.prototype.push.call(items, 1)` are not reported. Nobody writes them to mutate; they would be written to get past the rule.
+
+### Rules that match their common form
+
+Four rules once followed every form of what they look for, and each form came with its own code and tests. They now match the forms the workspace writes, which `npm run lint:rule` showed by reporting the same before and after the cut. A reviewer catches the rest; a form that turns up in real code goes back into the rule with its test.
+
+- `house/no-swallowed-file-system-error` reports a recovery applied directly to a call on `fileSystem` (or `<owner>.fileSystem`): the first step of its `pipe`, or a data-first call on it. Recoveries are `orElseSucceed`, `option`, `ignore`, a recovering inline handler of `catch`/`catchEager`, `catchTag`/`catchTags` of `PlatformError`, `catchReason`/`catchReasons` of its `Unknown` reason, a recovering `orElse` of those four that is handed a `PlatformError` or some of its reasons, or a blind `match`/`matchEffect`/`matchEager`. An inline handler none of whose returned branches fails again (`Effect.fail`, `failSync`, `failCause`, `failCauseSync`, `die`, also inside a ternary, `&&`/`||` or an `if` of its body) is allowed. It misses:
+  - a recovery behind another step: `fileSystem.readFile(f).pipe(Effect.map(parse), Effect.orElseSucceed(() => ''))`;
+  - a call behind a local helper or an `Effect.fn` body: `read(f).pipe(Effect.ignore)`;
+  - a discarded `Effect.exit`/`Effect.result` and the finalizer forms (`ensuring`, `onExit`);
+  - a handler that is not an inline function: `Effect.catchTag('PlatformError', handler)`, `Effect.catch(function* () { … })`;
+  - a tag array, a tag held in a name or spread handlers in `catchTag`/`catchTags` (neither handler nor `orElse` is judged then), a `return` inside a loop, `switch` or `try` of a handler, and `match` with a named `onFailure`;
+  - the service bound under another name or destructured, which `house/service-binding-name` rules out anyway.
+
+  So the `failingHandlerFactories` and `loggingHandlers` options are gone.
+
+- `house/no-raw-child-process-spawn` reports a `spawn` read on the `ChildProcessSpawner` service or on a value yielded from it (through `const` names), `string`/`lines` in tests, and a `yield*` of a `ChildProcess.make` command (a call or a tagged template, in place or through a `const`). It misses a command run by another `Effect` function (`Effect.scoped(command)`, a piped command), a destructured `spawn`, a spawner known only by its type or passed to `use`, and accessors called on the service key.
+- `house/no-reduce-accumulator-copy` reports, in a reducer written in place for `reduce`/`reduceRight` or `Array.reduce`/`Array.reduceRight`:
+  - a spread of the accumulator or of one of its properties;
+  - a data-first `Array.append`, `appendAll`, `prepend`, `prependAll`, `Record.set` or `Struct.assign` on the accumulator.
+
+  It misses other copiers (`Object.assign({}, acc)`, `acc.concat(x)`, `acc.slice()`, `Array.from(acc)`), data-last or piped copiers, a reducer passed by name, a destructured or aliased accumulator, and a copy in a callback nested in the reducer.
+
+- `house/no-known-value-widening` reports a known value (a literal, object, array, function, class, `new` or unary expression, or a `const` holding one, one step away) given to a broad type: `unknown`, `object`, an open dictionary, an anonymous object type, or `Record<string | number | symbol | PropertyKey, V>`. The type has to be written out where the value goes: on a `const`, a class property, a `return`, an arrow body or an `as`. The rule also reports `Record.get`/`Record.has` with `<string, V>` on a known table, and `Schema.Literals` of a non-array. It misses:
+  - type aliases, `Readonly<…>` wrappers and aliased or union keys;
+  - a value passed through two `const`s;
+  - destructuring, parameter defaults, assignment to an annotated `let` and `<T>x` assertions;
+  - data-last `Record.get`;
+  - the other keyed `Record` functions.
+- `house/prefer-pipe` reports a nest of more than two data-first calls, and a call whose subject is a `pipe` when the generated tables (`DUAL_THRESHOLDS`, `FIRST_ARGUMENTS`, `UNARY_STEPS`) prove it data-first. It no longer looks through parentheses. A `pipe` subject of a helper whose data-first form is told only by the kind of a later argument (`Effect.catchTag`, `Effect.withSpan`, `Effect.forEach`, `Effect.replicateEffect`) is reported only when the call passes more arguments than the data-last form takes (`Effect.catchTag(pipe(…), 'Tag', f, orElse)`), and stays otherwise (`Effect.catchTag(pipe(…), 'Tag', f)`).
+
+### Thin wrappers
+
+`house/no-thin-wrapper` reports a named function whose body only calls another function with its own parameters, unchanged and in order (`const save = (row) => store(row)`): the name adds a hop, not meaning, and anti-slop rule sets single it out in generated code. It leaves out, on purpose, the wrappers that do carry something:
+
+- a declared return type or type parameters, or a call with type arguments (the wrapper fixes a type);
+- a callee read from a table or a constant (`TABLE.get`, `PATTERN.test`);
+- a function read anywhere but as a callee, since a callback is handed more arguments than it forwards (`Array.map(rows, save)` passes the index);
+- an inline callback, a method, a destructured or defaulted parameter.
+
+An exported wrapper that another module passes around is still reported, since the rule reads one file.
 
 ## Comparing nodes and bindings
 

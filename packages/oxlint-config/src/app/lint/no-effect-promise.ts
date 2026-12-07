@@ -14,7 +14,6 @@ const EFFECT_PROMISE: BannedMembers = {
   members: ['Effect.promise'],
   message:
     'A rejection of this Promise becomes a defect. Use `Effect.tryPromise({ try, catch })` with a tagged failure (or `io(() => …)`), or, where the boundary reports the rejection as a defect, `Effect.tryPromise({ catch: Cause.die, try }).pipe(Effect.catch(Effect.failCause))`.',
-  messageId: 'effectPromise',
 };
 
 /**
@@ -101,7 +100,7 @@ export const noEffectPromise = defineRule({
     const references = packageAndGlobalReferences(context.sourceCode, 'effect');
 
     return {
-      ...bannedReads(context, EFFECT_PROMISE),
+      ...bannedReads(context, EFFECT_PROMISE, 'effectPromise'),
       CallExpression: (node) => {
         if (!leavesCauseInErrorChannel(references, node)) {
           return;

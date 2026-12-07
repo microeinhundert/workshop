@@ -1032,47 +1032,6 @@ export const DUAL_THRESHOLDS: { readonly [key: string]: { readonly [key: string]
 };
 
 /**
- * The helpers whose `dual` is `typeof args[N] === "function"`, by module and by N: a call whose argument N is a function
- * expression is data-first.
- */
-export const FUNCTION_ARGUMENTS: { readonly [key: string]: { readonly [key: string]: string } } = {
-  Effect: {
-    1: `
-      forEach
-  `,
-  },
-};
-
-/**
- * The helpers whose data-last form takes a function or options at index N where the data-first form has a string, a template
- * literal or an array, by module and by N: a call whose argument N is one is data-first.
- */
-export const STRING_ARGUMENTS: { readonly [key: string]: { readonly [key: string]: string } } = {
-  Effect: {
-    1: `
-      catchTag withSpan
-  `,
-  },
-  Layer: {
-    1: `
-      withSpan
-  `,
-  },
-};
-
-/**
- * The helpers whose data-last form takes options at index N where the data-first form has a number, by module and by N: a call
- * whose argument N is a numeric literal is data-first.
- */
-export const NUMBER_ARGUMENTS: { readonly [key: string]: { readonly [key: string]: string } } = {
-  Effect: {
-    1: `
-      replicateEffect
-  `,
-  },
-};
-
-/**
  * The helpers that take their configuration first and return a `dual`, by module: `Option.containsWith(equivalence)` returns a
  * function that takes its data first or last.
  */

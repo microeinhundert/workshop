@@ -21,19 +21,6 @@ export interface Classification {
    */
   readonly firstArgument: boolean;
   /**
-   * The index of the argument that is a function when the call is data-first (`typeof args[1] === "function"`).
-   */
-  readonly functionAt: Option.Option<number>;
-  /**
-   * The index of the argument that is a number when the call is data-first, where the data-last form takes options.
-   */
-  readonly numberAt: Option.Option<number>;
-  /**
-   * The index of the argument that is a string, a template literal or an array when the call is data-first, where the
-   * data-last form takes a function or options.
-   */
-  readonly stringAt: Option.Option<number>;
-  /**
    * The fewest arguments that prove a call data-first: more than the widest data-last overload takes, or as many as the
    * `dual` asks for.
    */
@@ -49,24 +36,16 @@ export interface Classification {
  * of each is told by its first argument (`isEffect(args[0])`, `typeof arguments[0] !== "string"`), and the first argument
  * of its data-last form is a kind of value a `pipe` can build (a string, a number, a function, a `Scope`) or one whose
  * declared type is a type parameter the syntax cannot resolve. A call with a `pipe` first is then reported only when the
- * rest of it proves the data-first form. A helper listed with none of the proofs is proven by its argument count only
- * (`Effect.forkIn`, whose data-last form takes a `Scope` a `pipe` can build, is data-first from 3 arguments).
+ * rest of it proves the data-first form; a helper whose data-first form is told only by the kind of a later argument
+ * (`Effect.catchTag`, `Effect.withSpan`) is left out, so a call of it with a `pipe` first is reported only when its
+ * argument count proves the data-first form (`DUAL_THRESHOLDS`).
  */
 interface Review {
   /**
    * The first argument of the data-last form is an options object or a record written out, never a `pipe`.
    */
   readonly first?: true;
-  /**
-   * The argument at this index is a number (the data-last form has options there).
-   */
-  readonly numberAt?: number;
   readonly reason: string;
-  /**
-   * The argument at this index is a string, a template literal or an array of strings (the data-last form has a
-   * function or options there).
-   */
-  readonly stringAt?: number;
   /**
    * The helper is also a `pipe` step when called with its data alone.
    */
@@ -79,10 +58,6 @@ interface Review {
 const REVIEWED_HELPERS: {
   readonly [key: string]: Review;
 } = {
-  'Effect.catchTag': {
-    reason: 'its data-last form takes the tag first, a string a pipe can build, and then a function; the data-first form has the tag (a string or an array) second',
-    stringAt: 1,
-  },
   'Effect.catchTags': {
     first: true,
     reason: 'its dual only checks isEffect(args[0]), so no argument count tells the forms apart; its data-last form takes the record of handlers first, which a pipe never builds',
@@ -102,18 +77,6 @@ const REVIEWED_HELPERS: {
   'Effect.fromOption': {
     reason: 'one conditional signature whose first argument is an Option or the lazy onNone of the data-last form, a function a pipe can build, so only the argument count proves the data-first call',
     unary: true,
-  },
-  'Effect.replicateEffect': {
-    numberAt: 1,
-    reason: 'its data-last form takes the count first, a number a pipe can build, and then options; the data-first form has the count second',
-  },
-  'Effect.withSpan': {
-    reason: 'its dual is told by `typeof arguments[0] !== "string"`, so the data-last form takes the span name, a string a pipe can build, and then options; the data-first form has the name second',
-    stringAt: 1,
-  },
-  'Layer.withSpan': {
-    reason: 'its dual is told by `typeof arguments[0] !== "string"`, so the data-last form takes the span name, a string a pipe can build, and then options; the data-first form has the name second',
-    stringAt: 1,
   },
 };
 
@@ -172,13 +135,6 @@ const classify = (overloads: readonly Overload[], proof: DualProof, name: string
   return {
     configured: Array.some(overloads, returnsDual),
     firstArgument,
-    functionAt: proof.functionAt,
-    numberAt: Option.flatMapNullishOr(review, ({ numberAt }) => {
-      return numberAt;
-    }),
-    stringAt: Option.flatMapNullishOr(review, ({ stringAt }) => {
-      return stringAt;
-    }),
     threshold: pipe([signatureThreshold(overloads), proof.count], Array.getSomes, Number.ReducerMin.combineAll, Option.liftPredicate(Number.isLessThan(Infinity))),
     unary: isUnary(overloads) || isUnaryStep(firstArgument, overloads, review),
   };

@@ -17,10 +17,6 @@ export interface DualProof {
    * `isX(args[0])`, so a call whose first argument is a value of the helper's data is data-first.
    */
   readonly firstArgument: boolean;
-  /**
-   * `typeof args[N] === "function"`, so a call whose argument N is a function expression is data-first.
-   */
-  readonly functionAt: Option.Option<number>;
 }
 
 /**
@@ -29,7 +25,6 @@ export interface DualProof {
 export const NO_PROOF: DualProof = {
   count: Option.none(),
   firstArgument: false,
-  functionAt: Option.none(),
 };
 
 /**
@@ -123,50 +118,6 @@ const countOf = (leaf: Argument, parameter: string): Option.Option<number> => {
 };
 
 /**
- * Whether the operands compare `typeof` of a value strictly against the literal `"function"`.
- */
-const isTypeofFunction = (unary: string, operator: string, right: Argument): boolean => {
-  return Match.value({
-    operator,
-    unary,
-  }).pipe(
-    Match.when(
-      {
-        operator: '===',
-        unary: 'typeof',
-      },
-      () => {
-        return Option.contains(literalValue(right), 'function');
-      },
-    ),
-    Match.orElse(Function.constFalse),
-  );
-};
-
-/**
- * The index of the argument a leaf of a predicate tells a function by: `typeof args[N] === "function"`.
- */
-const functionIndexOf = (leaf: Argument, parameter: string): Option.Option<number> => {
-  return Match.value(leaf).pipe(
-    Match.discriminator('type')('BinaryExpression', ({ left, operator, right }) => {
-      return Match.value(left).pipe(
-        Match.discriminator('type')('UnaryExpression', ({ argument, operator: unary }) => {
-          return Option.filter(argumentIndex(argument, parameter), () => {
-            return isTypeofFunction(unary, operator, right);
-          });
-        }),
-        Match.orElse(() => {
-          return Option.none();
-        }),
-      );
-    }),
-    Match.orElse(() => {
-      return Option.none();
-    }),
-  );
-};
-
-/**
  * Whether a leaf of a predicate tests the first argument: `isX(args[0])`.
  */
 const testsFirstArgument = (leaf: Argument, parameter: string): boolean => {
@@ -227,8 +178,8 @@ export const returnedExpression = (predicate: ArrowFunctionExpression | Function
 };
 
 /**
- * What the alternatives of a predicate prove: the fewest arguments of any `args.length >= N`, the first `typeof args[N] ===
- * "function"` and whether `isX(args[0])` is one of them.
+ * What the alternatives of a predicate prove: the fewest arguments of any `args.length >= N` and whether `isX(args[0])`
+ * is one of them.
  */
 const proofOfLeaves = (leaves: readonly Argument[], parameter: string): DualProof => {
   return {
@@ -242,13 +193,6 @@ const proofOfLeaves = (leaves: readonly Argument[], parameter: string): DualProo
     firstArgument: Array.some(leaves, (leaf) => {
       return testsFirstArgument(leaf, parameter);
     }),
-    functionAt: pipe(
-      leaves,
-      Array.flatMap((leaf) => {
-        return Option.toArray(functionIndexOf(leaf, parameter));
-      }),
-      Array.head,
-    ),
   };
 };
 

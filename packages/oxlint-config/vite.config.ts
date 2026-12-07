@@ -115,7 +115,7 @@ const WIDENED_LOOKUP_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] 
     'src/app/lint/prefer-mutable-ref-step.ts',
     'src/app/lint/prefer-nullish-predicate.ts',
     'src/app/lint/prefer-number-step.ts',
-    'src/shared/lib/effect-array-passes.ts',
+    'src/app/lint/no-array-filter-map.ts',
     'src/shared/lib/effect-signatures.ts',
     'tests/shared/lib/effect-signatures.test.ts',
   ],

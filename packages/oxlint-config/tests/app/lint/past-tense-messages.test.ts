@@ -27,15 +27,6 @@ ruleTester.run('house/past-tense-messages', pastTenseMessages, {
       name: 'an enum inside a type assertion',
     },
     {
-      code: `${UI_SCHEMA}const { TaggedEnum } = UiSchema;\nexport const NoteMessage = TaggedEnum({ SaveNote: {} });`,
-      errors: [
-        {
-          messageId: 'instructionTag',
-        },
-      ],
-      name: 'a destructured TaggedEnum',
-    },
-    {
       code: `${UI_SCHEMA}export const NoteMessage = UiSchema.TaggedEnum({ [\`SaveNote\`]: {} });`,
       errors: [
         {

@@ -43,11 +43,6 @@ ruleTester.run('house/no-manual-semaphore-permits', noManualSemaphorePermits, {
       name: 'a namespace import of the module',
     },
     {
-      code: "import { Semaphore } from 'effect'; const { take } = Semaphore; const held = take(permit, 1);",
-      errors: [ERROR],
-      name: 'a destructured module function',
-    },
-    {
       code: "import { Semaphore } from 'effect'; const permit = Semaphore.makeUnsafe(1); const guarded = permit.withPermits(1)(work);",
       errors: [CONSTRUCTION],
       name: 'a constructed semaphore is reported where it is built, whatever is done with it',

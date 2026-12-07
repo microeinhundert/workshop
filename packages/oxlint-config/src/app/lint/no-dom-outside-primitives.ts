@@ -3,7 +3,7 @@ import { type Context, defineRule, type ESTree, type Reference, type SourceCode 
 
 import { isAbortSignal } from '../../shared/lib/abort-signal.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
-import { destructuredPath, globalReferences, isReferenceTo, packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { globalReferences, isReferenceTo, packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
  * The browser globals that reach the document, the window or their observers.
@@ -176,7 +176,7 @@ const reportDomProperty = (context: Context, member: ESTree.MemberExpression) =>
 };
 
 /**
- * Reports a DOM global a node reads or destructures, when it reads one.
+ * Reports a DOM global a node reads, when it reads one.
  */
 const reportDomGlobal = (context: Context, node: ESTree.Node, name: Option.Option<string>) => {
   Option.match(name, {
@@ -210,8 +210,7 @@ const reportDomMethod = (context: Context, call: ESTree.CallExpression) => {
 
 /**
  * Keeps the DOM behind the UI kit's primitives: a read of a browser global that reaches the document or the window
- * (`document`, `window`, `location`, `matchMedia`, the observers, …), directly, from a global owner (`globalThis.document`)
- * or destructured from one (`const { document } = globalThis`), a call of a method only DOM nodes and event targets have
+ * (`document`, `window`, `location`, `matchMedia`, the observers, …), a call of a method only DOM nodes and event targets have
  * (`querySelector`, `addEventListener`, `focus`, …) and a property only DOM nodes have (`innerHTML`, `classList`). What a
  * Worker has too stays allowed: the `navigator` members `userAgent` and its kind, and an abort signal's listeners. A component draws with its view helper and reaches the element
  * through a mount or a primitive; the primitives, the kit's DOM helpers and the page's boot modules, which hand the
@@ -237,9 +236,6 @@ export const noDomOutsidePrimitives = defineRule({
       MemberExpression: (node) => {
         reportDomGlobal(context, node, memberDomGlobal(references, node));
         reportDomProperty(context, node);
-      },
-      Property: (node) => {
-        reportDomGlobal(context, node, Option.filter(destructuredPath(references, node), isDomGlobal));
       },
     };
   },

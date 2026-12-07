@@ -10,9 +10,8 @@ import { staticKeyName, staticString } from './static-name.ts';
 /**
  * The functions that read a value by a key: Effect's `Record` lookups, `Struct.get`, `Predicate.hasProperty` and the
  * native own-property test. Each takes the key as an argument, data-first (`Record.get(table, key)`) or data-last
- * (`Record.get(key)(table)`, `pipe(table, Record.get(key))`). It lists reads only: `KEYED_RECORD_FUNCTIONS` of
- * `record-key-widening.ts` also lists `Record.modify`, `Record.pop`, `Record.remove` and `Record.replace`, which widen a
- * table by their type arguments but build a new record from it instead of reading a value out of it.
+ * (`Record.get(key)(table)`, `pipe(table, Record.get(key))`). It lists reads only, not `Record.modify`, `Record.pop`,
+ * `Record.remove` or `Record.replace`, which build a new record instead of reading a value out of one.
  */
 const KEYED_READERS = ['Object.hasOwn', 'Predicate.hasProperty', 'Record.get', 'Record.has', 'Struct.get'];
 

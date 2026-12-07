@@ -4,6 +4,7 @@ import { Array, Effect, FileSystem, type HashSet, Path, pipe, Predicate, Record,
 import type { Rule } from 'vite-plus/lint/plugins';
 
 import { HOUSE_RULES } from '#src/app/house-rules.ts';
+import { bannedMemberRules } from '#src/app/lint/registry/banned-member-rules.ts';
 import { effectRules } from '#src/app/lint/registry/effect-rules.ts';
 import { projectRules } from '#src/app/lint/registry/project-rules.ts';
 import { styleRules } from '#src/app/lint/registry/style-rules.ts';
@@ -26,6 +27,7 @@ type RuleModule = { readonly [Key in string]: Exported };
  * The area modules of the registry, each with the rules it registers.
  */
 const AREAS: readonly (readonly [string, readonly Rule[]])[] = [
+  ['bannedMemberRules', Record.values(bannedMemberRules)],
   ['effectRules', Record.values(effectRules)],
   ['projectRules', Record.values(projectRules)],
   ['styleRules', Record.values(styleRules)],

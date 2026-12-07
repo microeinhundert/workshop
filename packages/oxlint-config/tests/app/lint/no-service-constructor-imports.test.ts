@@ -44,9 +44,6 @@ scriptRuleTester.run('no-service-constructor-imports', noServiceConstructorImpor
     importsIssueService('import { makeIssueService } from "#src/shared/lib/issue-service.ts";', 'src/shared/lib/app/runtime.ts'),
     importsIssueService('import { makeIssueService } from "#issues";', 'src/shared/lib/runtime.ts'),
     importsIssueService('import * as Issues from "#src/shared/lib/issue-service.ts";\nIssues.makeIssueService;', 'src/shared/lib/runtime.ts'),
-    importsIssueService('import * as Issues from "./issue-service.ts";\nIssues["makeIssueService"];', 'src/shared/lib/runtime.ts'),
-    importsIssueService('import * as Issues from "./issue-service.ts";\nconst { makeIssueService } = Issues;', 'src/shared/lib/runtime.ts'),
-    importsIssueService('import * as Issues from "./issue-service.ts";\nconst { makeIssueService: build } = Issues;', 'src/shared/lib/runtime.ts'),
     {
       code: 'import { makeIssueService } from "#src/shared/lib/issue-service.ts";',
       errors: [

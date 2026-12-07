@@ -2,6 +2,7 @@ import { Record } from 'effect';
 import { definePlugin } from 'vite-plus/lint/plugins';
 
 import { guardedRule } from '../shared/lib/guarded-rule.ts';
+import { bannedMemberRules } from './lint/registry/banned-member-rules.ts';
 import { effectRules } from './lint/registry/effect-rules.ts';
 import { projectRules } from './lint/registry/project-rules.ts';
 import { styleRules } from './lint/registry/style-rules.ts';
@@ -20,6 +21,7 @@ export default definePlugin({
   },
   rules: Record.map(
     {
+      ...bannedMemberRules,
       ...effectRules,
       ...projectRules,
       ...styleRules,
