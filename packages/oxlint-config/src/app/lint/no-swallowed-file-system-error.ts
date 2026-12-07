@@ -1,6 +1,7 @@
 import { Array, Boolean, Function, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { stepsAfterFileSystemBody } from '../../shared/lib/effect-fn-file-system-steps.ts';
 import { handlerFails, refailsInHandler } from '../../shared/lib/failing-handlers.ts';
 import { isFileSystemCall } from '../../shared/lib/file-system-calls.ts';
 import { pipeCall } from '../../shared/lib/pipe-calls.ts';
@@ -369,6 +370,8 @@ const swallowsFileSystemError = (references: References, call: ESTree.CallExpres
  * `Effect.catchReason('PlatformError', 'NotFound', …)` (`Effect.catchReasons` for several), or map the failure to a typed one (`Effect.mapError`).
  * A finalizer may not fail (except that of `Effect.onExit`), so there the message names logging the rest with
  * `Effect.tapError` and dropping it with `Effect.ignore` instead of `Effect.mapError`.
+ * A swallowing step passed after the generator body of `Effect.fn` or `Effect.fnUntraced` is reported too where the body
+ * calls the file system, since it recovers the failure of each such call.
  */
 export const noSwallowedFileSystemError = defineRule({
   create: (context) => {
@@ -376,6 +379,15 @@ export const noSwallowedFileSystemError = defineRule({
 
     return {
       CallExpression: (node) => {
+        Array.forEach(stepsAfterFileSystemBody(references, context.sourceCode.visitorKeys, node), (step) => {
+          if (isSwallowingStep(references, step)) {
+            context.report({
+              messageId: 'swallowedByEffectFn',
+              node: step,
+            });
+          }
+        });
+
         if (!swallowsFileSystemError(references, node)) {
           return;
         }
@@ -392,6 +404,8 @@ export const noSwallowedFileSystemError = defineRule({
       description: 'Disallow swallowing the PlatformError of a FileSystem call into a default.',
     },
     messages: {
+      swallowedByEffectFn:
+        "This step recovers every `PlatformError` of the file system calls in the body of this `Effect.fn` (a permission failure, a broken link) where usually only a missing file was meant. Recover the reason that is meant inside the body with `Effect.catchReason('PlatformError', 'NotFound', …)`, or map the failure to a typed one with `Effect.mapError`.",
       swallowedFileSystemError:
         "This recovers every `PlatformError` of the file system call (a permission failure, a broken link) where usually only a missing file was meant. Recover the reason that is meant with `Effect.catchReason('PlatformError', 'NotFound', …)`, or map the failure to a typed one with `Effect.mapError`.",
       swallowedInFinalizer:
