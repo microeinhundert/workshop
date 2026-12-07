@@ -184,6 +184,7 @@ layer(Layer.merge(SESSION_STATE_LAYER, structuredLogs), {
       const lines = yield* Effect.flatMap(TestConsole.logLines, decodeWarningLogs);
       assert.include(context, 'could not sync its index');
       assert.notInclude(context, 'locked by a running process');
+      assert.notInclude(context, 'lock of a process that is gone remains');
       assert.isFalse(unlocked);
       assert.strictEqual(lines[0]?.message, 'codegraph_lock_read_failed');
       assert.strictEqual(lines[0]?.annotations.root, root);

@@ -127,7 +127,7 @@ const lockingScript = (unlockExitCode: number, relock: Option.Option<string>, un
     ${takeAgain}
     exit ${unlockExitCode}
   fi
-  if [ -f "$root/${LOCK_FILE}" ]; then
+  if [ -e "$root/${LOCK_FILE}" ]; then
     echo "Sync could not acquire the file lock: CodeGraph database is locked by another process (PID $(cut -d'|' -f1 "$root/${LOCK_FILE}")). If this is stale, run 'codegraph unlock'"
     ${lineFor(unlockEnd, 'unspawnable', 'chmod a-x "$0"')}
     exit 1
@@ -138,6 +138,17 @@ const lockingScript = (unlockExitCode: number, relock: Option.Option<string>, un
 };
 
 /**
+ * A temporary repository root with a CodeGraph index whose stand-in `codegraph` is `stand` and whose lock file holds
+ * `lock`.
+ */
+const lockedRootWith = (stand: string, lock: string) => {
+  return rootWithCodeGraph(stand, {
+    ...INDEXED,
+    [LOCK_FILE]: lock,
+  });
+};
+
+/**
  * A temporary repository root with a CodeGraph index, removed with the scope, whose lock file holds the given text and
  * whose stand-in `codegraph` turns a sync away while the lock file exists ({@link lockingScript}), its `unlock` ending
  * with the given exit code (0 when absent) after it removed the lock file and appended its arguments to
@@ -145,30 +156,22 @@ const lockingScript = (unlockExitCode: number, relock: Option.Option<string>, un
  * may, so the retried sync is turned away once more.
  */
 export const lockedCodeGraphRoot = (lock: string, unlockExitCode = 0, relock = Option.none<string>()) => {
-  return rootWithCodeGraph(lockingScript(unlockExitCode, relock), {
-    ...INDEXED,
-    [LOCK_FILE]: lock,
-  });
+  return lockedRootWith(lockingScript(unlockExitCode, relock), lock);
 };
 
 /**
  * A {@link lockedCodeGraphRoot} whose `unlock` ends as `unlockEnd` says, other than with an exit code.
  */
 export const lockedCodeGraphRootUnlockEnding = (lock: string, unlockEnd: Exclude<UnlockEnd, 'exits'>) => {
-  return rootWithCodeGraph(lockingScript(0, Option.none(), unlockEnd), {
-    ...INDEXED,
-    [LOCK_FILE]: lock,
-  });
+  return lockedRootWith(lockingScript(0, Option.none(), unlockEnd), lock);
 };
 
 /**
- * A root whose sync is turned away by a lock whose path is a directory, which cannot be read as a file (EISDIR).
+ * A root whose sync is turned away by a lock whose path is a directory, which cannot be read as a file (EISDIR); its
+ * stand-in is the {@link lockingScript}, so an `unlock` would be recorded in {@link RECORDED_UNLOCK}.
  */
 export const unreadableLockCodeGraphRoot = Effect.fnUntraced(function* () {
-  const root = yield* fakeCodeGraphRoot({
-    exitCode: 1,
-    output: 'Sync could not acquire the file lock: CodeGraph database is locked by another process (PID 2147483646).',
-  });
+  const root = yield* rootWithCodeGraph(lockingScript(0, Option.none()), INDEXED);
 
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;

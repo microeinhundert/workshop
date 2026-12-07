@@ -93,7 +93,7 @@ const claimSync = Effect.fnUntraced(function* (input: HookInput, entry: Construc
 
 /**
  * Syncs the checkout's index under the deadline of the settings ({@link syncCheckout}) and logs what keeps it from
- * finishing (`codegraph_stop_sync_failed`, with the reason).
+ * finishing (`codegraph_stop_sync_failed`, with the reason as `problem`).
  */
 const syncAndLog = Effect.fnUntraced(function* (root: string, settings: CodeGraphSettings) {
   const synced = yield* checkWithin(syncCheckout(root, settings), settings.deadline);
