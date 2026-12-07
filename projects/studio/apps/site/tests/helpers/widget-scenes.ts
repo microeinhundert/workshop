@@ -41,7 +41,9 @@ export const receivedToolResult = (result: typeof ToolResultSchema.Type) => {
 
 /**
  * The widget as a scene once the host has sent the given tool result, opening links on the origin and uploading files
- * unless the host cannot. The thumbnails of a draft card, which the widget shows the model, are settled as shown.
+ * unless the host cannot. The thumbnails of a draft card, which the widget shows the model, are settled as shown: this
+ * is the only Command it settles, so a fixture card of `draft-cards.ts` that starts another one makes every scene
+ * showing it fail with "work not settled", naming that Command; settle it here.
  */
 export const widgetSceneShowing = Effect.fn('widgetSceneShowing')(function* (result: typeof ToolResultSchema.Type, origin: string = STUDIO_ORIGIN, canUpload: boolean = true) {
   const scene = yield* waitingWidgetSceneAt(origin, canUpload);

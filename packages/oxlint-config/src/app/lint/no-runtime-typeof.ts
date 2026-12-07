@@ -1,8 +1,9 @@
-import { HashSet, Option, pipe, Predicate, String } from 'effect';
-import { defineRule, type ESTree, type Options } from 'vite-plus/lint/plugins';
+import { Effect, HashSet, Option, pipe, Predicate, Schema, String } from 'effect';
+import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isRuntimeFunction } from '../../shared/lib/node-types.ts';
 import { globalReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { ruleOptions } from '../../shared/lib/rule-options.ts';
 import { staticString } from '../../shared/lib/static-name.ts';
 
 /**
@@ -67,18 +68,20 @@ const isExistenceProbe = (references: References, node: ESTree.UnaryExpression):
 };
 
 /**
- * Whether the rule options permit `typeof` inside type guards.
+ * The rule options: whether `typeof` is permitted inside type guards.
  */
-const allowsTypeGuards = (option: Options[number] | undefined): boolean => {
-  return Predicate.hasProperty(option, 'allowInTypeGuards') && option.allowInTypeGuards === true;
-};
+const readOptions = ruleOptions(
+  Schema.Struct({
+    allowInTypeGuards: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
+  }),
+);
 
 /**
  * Disallows runtime typeof checks that narrow unparsed values instead of decoding them.
  */
 export const noRuntimeTypeof = defineRule({
   create: (context) => {
-    const allowInTypeGuards = allowsTypeGuards(context.options[0]);
+    const allowInTypeGuards = readOptions(context.options[0]).allowInTypeGuards;
     const references = globalReferences(context.sourceCode);
 
     return {

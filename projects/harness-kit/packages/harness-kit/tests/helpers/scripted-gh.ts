@@ -1,5 +1,5 @@
-import { Array, Effect, Function, Layer, MutableRef, Option, PlatformError, Predicate, Schema, Sink, Stream } from 'effect';
-import { type ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { Array, Effect, Function, Layer, MutableRef, Option, PlatformError, Schema, Sink, Stream } from 'effect';
+import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { exitStatusOf } from '#tests/helpers/exit-status.ts';
 
@@ -96,7 +96,7 @@ export const scriptedGh = (answer: (call: GhCall) => Effect.Effect<GhReply, Sche
 
   const spawner = ChildProcessSpawner.make(
     Effect.fnUntraced(function* (command) {
-      if (!Predicate.isTagged(command, 'StandardCommand') || command.command !== 'gh') {
+      if (!ChildProcess.isStandardCommand(command) || command.command !== 'gh') {
         return yield* Effect.die(`The scripted gh runs only gh, not ${command._tag}`);
       }
 

@@ -1,4 +1,4 @@
-import { Array, Option, pipe } from 'effect';
+import { Array, Option, pipe, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { handlerFails } from './failing-handlers.ts';
@@ -19,10 +19,59 @@ export const PLATFORM_ERROR_TAG = 'PlatformError';
 const UNKNOWN_REASON = 'Unknown';
 
 /**
- * Whether an argument is the string literal `'PlatformError'`.
+ * The tags a `catchTag` argument names: a string literal, or an array of them; none for anything else (a name or a
+ * call, whose value the rule cannot read).
+ */
+export const staticTags = (node: ESTree.Node): Option.Option<readonly string[]> => {
+  const tag = unwrapSyntax(node);
+
+  if (isStringLiteral(tag)) {
+    return Option.some([tag.value]);
+  }
+
+  if (tag.type !== 'ArrayExpression') {
+    return Option.none();
+  }
+
+  return Option.all(
+    Array.map(tag.elements, (element) => {
+      return Option.flatMap(Option.fromNullishOr(element), (item) => {
+        return Option.liftPredicate(unwrapSyntax(item), isStringLiteral);
+      });
+    }),
+  ).pipe(
+    Option.map((literals) => {
+      return Array.map(literals, (literal) => {
+        return literal.value;
+      });
+    }),
+  );
+};
+
+/**
+ * Whether an argument names `'PlatformError'`: the string literal, or an array of tags holding it
+ * (`Effect.catchTag(['ParseError', 'PlatformError'], …)`).
  */
 export const isPlatformErrorTag = (node: ESTree.Node): boolean => {
-  return isStringLiteral(node) && node.value === PLATFORM_ERROR_TAG;
+  return Option.exists(staticTags(node), Array.contains(PLATFORM_ERROR_TAG));
+};
+
+/**
+ * Whether the fallback a catch handler takes last (the handler of every error it does not name) recovers: it is given
+ * and does not fail on every path. A missing fallback, and an `undefined` passed for it, recover nothing.
+ */
+export const fallbackRecovers = (references: References, fallback: ESTree.Node | undefined): boolean => {
+  if (Predicate.isUndefined(fallback)) {
+    return false;
+  }
+
+  const unwrapped = unwrapSyntax(fallback);
+
+  if (unwrapped.type === 'Identifier' && unwrapped.name === 'undefined') {
+    return false;
+  }
+
+  return !handlerFails(references, fallback);
 };
 
 /**
@@ -57,31 +106,39 @@ export const recovers = (references: References, options: ESTree.Node | undefine
 };
 
 /**
- * Whether a call is `Effect.catchReason('PlatformError', 'Unknown', …)` or `Effect.catchReasons('PlatformError', { Unknown: … })`
- * whose handler for the `Unknown` reason recovers, its arguments starting at the given position (1 when the effect comes
- * first).
+ * Whether a call is `Effect.catchReason('PlatformError', reason, handler, fallback?)` whose handler of the `Unknown`
+ * reason recovers, or whose fallback does, its arguments starting at the given position.
  */
-export const recoversUnknownReason = (references: References, call: ESTree.CallExpression, start: number): boolean => {
+const catchReasonRecovers = (references: References, call: ESTree.CallExpression, start: number): boolean => {
+  const isUnknown = Option.exists(Array.get(call.arguments, start + 1), (reason) => {
+    return isStringLiteral(reason) && reason.value === UNKNOWN_REASON;
+  });
+
+  const unknownHandlerRecovers = Option.exists(Array.get(call.arguments, start + 2), (handler) => {
+    return !handlerFails(references, handler);
+  });
+
+  if (isUnknown && unknownHandlerRecovers) {
+    return true;
+  }
+
+  return fallbackRecovers(references, call.arguments[start + 3]);
+};
+
+/**
+ * Whether a call is `Effect.catchReason('PlatformError', …)` or `Effect.catchReasons('PlatformError', …)` that recovers
+ * a reason it should not, its arguments starting at the given position (1 when the effect comes first): the handler of
+ * the `Unknown` reason (the catch-all for every errno the adapter does not map) recovers, or the fallback does, which
+ * answers every reason the handler did not name.
+ */
+export const recoversUnmeantReasons = (references: References, call: ESTree.CallExpression, start: number): boolean => {
   if (!Option.exists(Array.get(call.arguments, start), isPlatformErrorTag)) {
     return false;
   }
 
   if (isReferenceTo(references, call.callee, ['Effect.catchReasons'])) {
-    return recovers(references, call.arguments[start + 1], UNKNOWN_REASON);
+    return recovers(references, call.arguments[start + 1], UNKNOWN_REASON) || fallbackRecovers(references, call.arguments[start + 2]);
   }
 
-  if (!isReferenceTo(references, call.callee, ['Effect.catchReason'])) {
-    return false;
-  }
-
-  const isUnknown = Option.exists(Array.get(call.arguments, start + 1), (reason) => {
-    return isStringLiteral(reason) && reason.value === UNKNOWN_REASON;
-  });
-
-  return (
-    isUnknown &&
-    Option.exists(Array.get(call.arguments, start + 2), (handler) => {
-      return !handlerFails(references, handler);
-    })
-  );
+  return isReferenceTo(references, call.callee, ['Effect.catchReason']) && catchReasonRecovers(references, call, start);
 };

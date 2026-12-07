@@ -19,27 +19,40 @@ describe('the request of a lint:rule command line', () => {
   });
 
   it('names an unknown house rule and a project plugin rule no linted package turns on, such as a misspelled one', () => {
-    const request = lintRuleRequest(['acme/no-bare-ignore-in-client-module', 'acme/typo', 'no-throw', 'house/sight'], PACKAGES);
+    const request = lintRuleRequest(['acme/no-bare-ignore-in-client-module', 'acme/typo', 'no-throw', 'house/sight'], PACKAGES, false);
 
     assert.deepStrictEqual(unknownCodes(request, ['no-throw'], ['acme(no-bare-ignore-in-client-module)']), ['acme(typo)', 'house(sight)']);
   });
 
   it('reads several rules and packages in any order, naming each rule once', () => {
-    assert.deepStrictEqual(lintRuleRequest(['no-throw', '@microeinhundert/site', 'no-loops', '@microeinhundert/ui', 'house/no-throw'], PACKAGES), {
+    assert.deepStrictEqual(lintRuleRequest(['no-throw', '@microeinhundert/site', 'no-loops', '@microeinhundert/ui', 'house/no-throw'], PACKAGES, false), {
       codes: ['house(no-throw)', 'house(no-loops)'],
       packages: ['@microeinhundert/site', '@microeinhundert/ui'],
+      progress: false,
     });
   });
 
   it('asks for every package when it names none', () => {
-    assert.deepStrictEqual(lintRuleRequest(['no-throw'], PACKAGES), {
+    assert.deepStrictEqual(lintRuleRequest(['no-throw'], PACKAGES, false), {
       codes: ['house(no-throw)'],
       packages: [],
+      progress: false,
     });
   });
 
+  it('prints the progress of the run only when it is asked for', () => {
+    const request = lintRuleRequest(['no-throw', '@microeinhundert/site'], PACKAGES, true);
+
+    assert.deepStrictEqual(request, {
+      codes: ['house(no-throw)'],
+      packages: ['@microeinhundert/site'],
+      progress: true,
+    });
+    assert.deepStrictEqual(unknownCodes(request, ['no-throw'], []), []);
+  });
+
   it('names the codes of no known rule, such as a misspelled package', () => {
-    const request = lintRuleRequest(['no-throw', 'sight'], PACKAGES);
+    const request = lintRuleRequest(['no-throw', 'sight'], PACKAGES, false);
 
     assert.deepStrictEqual(unknownCodes(request, ['no-throw', 'no-loops'], []), ['house(sight)']);
   });

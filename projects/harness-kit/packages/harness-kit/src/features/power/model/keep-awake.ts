@@ -2,6 +2,7 @@ import { Array, Duration, Function, Match, Option, pipe, Schema, String } from '
 
 import type { HookEvent } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Verdict } from '#src/features/hook/model/verdict.ts';
+import { PidSchema } from '#src/shared/model/pid.ts';
 
 /**
  * How long the keep-awake Policy's work after a Verdict may take: a release (`ps`, then `kill` and up to a second for
@@ -62,7 +63,7 @@ export type KeepAwakeOptions = typeof KeepAwakeOptionsSchema.Type;
  */
 export const KeepAwakeRecordSchema = Schema.Struct({
   command: Schema.String,
-  pid: Schema.Int,
+  pid: PidSchema,
   started: Schema.String,
 });
 

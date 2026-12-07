@@ -80,7 +80,7 @@ const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) =
 /**
  * Fails the run of a package unless the tool ended with one of the exit codes it uses: 0 and, since Oxlint exits with it
  * when it still reports errors, 1. The failure carries the code in its `exitCode` field, and what went wrong in its
- * message: `runMain` prints the message, and a field of the failure would stay out of the report. The tool's standard
+ * message: the command line prints the message as its error, and a field of the failure would stay out of it. The tool's standard
  * error is printed before any failure, so the message points to it rather than repeating it.
  */
 export const checkExit = (name: string, tool: string, exitCode: number) => {

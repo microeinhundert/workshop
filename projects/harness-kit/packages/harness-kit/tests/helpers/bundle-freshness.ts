@@ -1,9 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
-import { Effect, FileSystem, Function, Layer, Option, Path } from 'effect';
+import { Effect, FileSystem, Function, Layer, Match, Option, Path } from 'effect';
 import { Digest } from 'effect/crypto';
 import type { TestProject } from 'vitest/node';
 
 import { runGlobalSetup } from '#tests/helpers/global-setup.ts';
+import { BUILD_FILES_FILE, type BuildFilesDeparture, buildFilesProblem } from '#tooling/pack/build-files.ts';
 import { bundledSources, changedSource, SOURCE_HASHES_FILE, sourceHashes } from '#tooling/pack/source-hashes.ts';
 
 /**
@@ -38,17 +39,10 @@ const builtHashes = Effect.fn('builtHashes')(function* (root: string) {
 });
 
 /**
- * What is wrong with the bundle of the package at `root` for the bundled-bin tests, given what it bundles: nothing, or
- * that it is not built or was built from other sources than the current ones (compared by content, the first file that
- * differs named), with what to do about it; a bundle it cannot read fails.
+ * What is wrong with the bundle's sources: that the hashes of what it was built from are missing, or the first source
+ * that differs from them; nothing when they agree.
  */
-export const bundleProblem = Effect.fn('bundleProblem')(function* (root: string, sources: readonly string[]) {
-  const bundle = yield* bundleInfo(root);
-
-  if (Option.isNone(bundle)) {
-    return Option.some(`${BUNDLE_ENTRY} is not built, ${BUILD_ADVICE}`);
-  }
-
+const changedSources = Effect.fn('changedSources')(function* (root: string, sources: readonly string[]) {
   const built = yield* builtHashes(root);
   const current = yield* sourceHashes(root, sources);
 
@@ -62,6 +56,47 @@ export const bundleProblem = Effect.fn('bundleProblem')(function* (root: string,
       });
     },
   });
+});
+
+/**
+ * What a departure of `dist/` from the build's list of its files says, with what to do about it.
+ */
+const departureProblem = ({ file, kind }: BuildFilesDeparture) => {
+  return Match.value(kind).pipe(
+    Match.when('foreign', () => {
+      return `dist is not current, run build: dist/${file} is not among the files the build listed in ${BUILD_FILES_FILE}, another build left it (a turbo cache restore does not clear the folder), ${BUILD_ADVICE}`;
+    }),
+    Match.when('missing', () => {
+      return `dist is not current, run build: dist/${file}, which the build listed in ${BUILD_FILES_FILE}, is missing, ${BUILD_ADVICE}`;
+    }),
+    Match.when('missing-list', () => {
+      return `dist is not current, run build: ${BUILD_FILES_FILE}, which lists what the build wrote, is missing, ${BUILD_ADVICE}`;
+    }),
+    Match.exhaustive,
+  );
+};
+
+/**
+ * What is wrong with the bundle of the package at `root` for the bundled-bin tests, given what it bundles: nothing, or
+ * that it is not built or was built from other sources than the current ones (compared by content, the first file that
+ * differs named), with what to do about it; a bundle it cannot read fails.
+ */
+export const bundleProblem = Effect.fn('bundleProblem')(function* (root: string, sources: readonly string[]) {
+  const bundle = yield* bundleInfo(root);
+
+  if (Option.isNone(bundle)) {
+    return Option.some(`${BUNDLE_ENTRY} is not built, ${BUILD_ADVICE}`);
+  }
+
+  const changed = yield* changedSources(root, sources);
+
+  if (Option.isSome(changed)) {
+    return changed;
+  }
+
+  const departure = yield* buildFilesProblem(root);
+
+  return Option.map(departure, departureProblem);
 });
 
 /**

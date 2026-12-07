@@ -61,8 +61,6 @@ ruleTester.run('no-discarded-failure-cause', noDiscardedFailureCause, {
     'Effect.catchTag(effect, "TimeoutError", () => Effect.fail(Failed.make({ reason })));',
     'effect.pipe(Effect.catchTags({ NoSuchElementError: () => Effect.fail(Failed.make({ reason })), TimeoutError: () => Effect.fail(Failed.make({ reason })) }));',
     'Effect.fromNullishOr(value).pipe(Effect.mapError(() => Failed.make({ reason })));',
-    'Effect.fromNullOr(value).pipe(Effect.mapError(() => Failed.make({ reason })));',
-    'Effect.fromUndefinedOr(value).pipe(Effect.mapError(() => Failed.make({ reason })));',
     'Effect.fromOption(option).pipe(Effect.mapError(() => Failed.make({ reason })));',
     'option.pipe(Effect.fromOption, Effect.mapError(() => Failed.make({ reason })));',
     'value.pipe(Effect.fromNullishOr, Effect.mapErrorEager(() => Failed.make({ reason })));',

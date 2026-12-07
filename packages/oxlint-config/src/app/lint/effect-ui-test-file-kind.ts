@@ -1,7 +1,8 @@
-import { Array, Option, pipe, Predicate, Record, String } from 'effect';
-import { defineRule, type ESTree, type Options } from 'vite-plus/lint/plugins';
+import { Array, Effect, Option, pipe, Record, Schema, String } from 'effect';
+import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { ruleOptions } from '../../shared/lib/rule-options.ts';
 import { isLayerOpener, vitestReferences } from '../../shared/lib/vitest-testers.ts';
 
 /**
@@ -46,15 +47,13 @@ const isLayerlessFile = (filename: string): boolean => {
 };
 
 /**
- * The names of the helpers the rule options list as built on `HtmlScene.make`, such as `libraryScene`.
+ * The rule options: the names of the helpers built on `HtmlScene.make`, such as `libraryScene`.
  */
-const sceneHelpers = (option: Options[number] | undefined): readonly string[] => {
-  if (!Predicate.hasProperty(option, 'sceneHelpers') || !Array.isArray(option.sceneHelpers)) {
-    return [];
-  }
-
-  return Array.filter(option.sceneHelpers, Predicate.isString);
-};
+const readOptions = ruleOptions(
+  Schema.Struct({
+    sceneHelpers: Schema.String.pipe(Schema.Array, Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  }),
+);
 
 /**
  * The suffix of the file a call's driver belongs in: a driver of `@effect/ui` under any local name, or a configured
@@ -80,7 +79,7 @@ const expectedSuffix = (references: References, helpers: readonly string[], call
 export const effectUiTestFileKind = defineRule({
   create: (context) => {
     const references = packageReferences(context.sourceCode, EFFECT_UI);
-    const helpers = sceneHelpers(context.options[0]);
+    const helpers = readOptions(context.options[0]).sceneHelpers;
     const vitest = vitestReferences(context.sourceCode);
 
     return {

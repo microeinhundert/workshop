@@ -9,7 +9,7 @@ import type { CodeGraphOptions } from '#src/features/codegraph/model/codegraph-c
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import { recordTouch } from '#src/features/session/lib/touches.ts';
-import { fakeCodeGraphCheckout, hangingCodeGraphCheckout, RECORDED_ARGUMENTS, recordedArguments } from '#tests/helpers/fake-codegraph.ts';
+import { fakeCodeGraphCheckout, hangingCodeGraphCheckout, LOCK_FILE, lockedCodeGraphCheckout, RECORDED_ARGUMENTS, recordedArguments } from '#tests/helpers/fake-codegraph.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { stopIn } from '#tests/helpers/stop-answers.ts';
@@ -83,7 +83,7 @@ const recordSync = Effect.fnUntraced(function* (root: string, text: string) {
  */
 const StopSyncFailedLog = Schema.Struct({
   annotations: Schema.Struct({
-    reason: Schema.String,
+    problem: Schema.String,
     root: Schema.String,
   }),
   message: Schema.Literal('codegraph_stop_sync_failed'),
@@ -191,7 +191,42 @@ layer(Layer.merge(SESSION_STATE_LAYER, structuredLogs), {
         [root],
       );
 
-      assert.include(lines[0]?.annotations.reason, 'database is locked');
+      assert.include(lines[0]?.annotations.problem, 'database is locked');
+    });
+  });
+
+  it.effect('clears the lock of a dead process and syncs at a stop', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* lockedCodeGraphCheckout('2147483646|');
+
+      yield* recordTouch(stopIn(root, root), root);
+
+      yield* stopAt(root, SYNCING);
+
+      const recorded = yield* recordedArguments(root);
+      const locked = yield* fileSystem.exists(path.join(root, LOCK_FILE));
+      const lines = yield* Effect.flatMap(TestConsole.logLines, decodeStopSyncFailedLogs);
+      assert.strictEqual(recorded, `sync ${root}`);
+      assert.isFalse(locked);
+      assert.deepStrictEqual(lines, []);
+    });
+  });
+
+  it.effect('logs the live holder of the lock, without advising codegraph unlock', () => {
+    return Effect.gen(function* () {
+      // Process 1 always lives.
+      const root = yield* lockedCodeGraphCheckout('1|');
+
+      yield* recordTouch(stopIn(root, root), root);
+
+      const decision = yield* stopAt(root, SYNCING);
+      const lines = yield* Effect.flatMap(TestConsole.logLines, decodeStopSyncFailedLogs);
+
+      assert.deepStrictEqual(decision, DecisionSchema.cases.Allow.make({}));
+      assert.include(lines[0]?.annotations.problem, 'locked by a running process (PID 1, most likely the CodeGraph MCP server');
+      assert.notInclude(lines[0]?.annotations.problem, 'unlock');
     });
   });
 
@@ -214,7 +249,7 @@ layer(Layer.merge(SESSION_STATE_LAYER, structuredLogs), {
 
       assert.deepStrictEqual(decision, DecisionSchema.cases.Allow.make({}));
       assert.lengthOf(lines, 1);
-      assert.include(lines[0]?.annotations.reason, 'the check took longer than 300ms');
+      assert.include(lines[0]?.annotations.problem, 'the check took longer than 300ms');
     });
   });
 

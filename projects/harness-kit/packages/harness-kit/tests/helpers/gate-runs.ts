@@ -78,7 +78,11 @@ export const runFilesNamed = Effect.fn('runFilesNamed')(function* (store: string
  * store's `runs/` exists.
  */
 const firstRunFile = Effect.fn('firstRunFile')(function* (store: string, name: string, suffix: string) {
-  const files = yield* runFilesNamed(store, name, suffix).pipe(Effect.orElseSucceed(Array.empty<string>));
+  const files = yield* runFilesNamed(store, name, suffix).pipe(
+    Effect.catchReason('PlatformError', 'NotFound', () => {
+      return Effect.succeed(Array.empty<string>());
+    }),
+  );
 
   return yield* Effect.fromOption(Array.head(files));
 });
@@ -96,15 +100,16 @@ const RUN_FILE_WAIT = Duration.seconds(10);
  */
 export const awaitRunFile = Effect.fn('awaitRunFile')(function* (store: string, name: string, suffix: string) {
   return yield* firstRunFile(store, name, suffix).pipe(
-    Effect.retry(
-      Schedule.spaced(Duration.millis(50)).pipe(
+    Effect.retry({
+      schedule: Schedule.spaced(Duration.millis(50)).pipe(
         Schedule.upTo({
           duration: RUN_FILE_WAIT,
         }),
       ),
-    ),
-    Effect.mapError(() => {
-      return new Cause.NoSuchElementError(`No run of ${name} wrote a ${suffix} file in ${store} within ${Duration.format(RUN_FILE_WAIT)}.`);
+      while: Cause.isNoSuchElementError,
+    }),
+    Effect.catchTag('NoSuchElementError', () => {
+      return Effect.fail(new Cause.NoSuchElementError(`No run of ${name} wrote a ${suffix} file in ${store} within ${Duration.format(RUN_FILE_WAIT)}.`));
     }),
   );
 });

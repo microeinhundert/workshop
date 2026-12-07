@@ -1,27 +1,35 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Console, Duration, Effect, Function, Option } from 'effect';
+import { Array, Console, Duration, Effect, Function, Number, Option } from 'effect';
 
 import { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { hookPayload, hookPayloadOf, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
-import { runBundledBinCpuIn } from '#tests/helpers/bundled-bin.ts';
+import { runBundledBinCpuIn, runReferenceCpuIn } from '#tests/helpers/bundled-bin.ts';
 import { configProject } from '#tests/helpers/config-files.ts';
 import { NO_PUSH_CONFIG } from '#tests/helpers/config-modules.ts';
 import { repositoryText } from '#tests/helpers/repository-files.ts';
 
 /**
- * The most CPU time a warm `PreToolUse` hook may use, from starting Node to its exit, user and system together; Claude
- * Code waits for it before every tool call. CPU time, unlike the time a run takes, hardly grows when other work loads
- * the machine, so the budget holds on a busy runner too.
+ * The most CPU time a warm `PreToolUse` hook may use, from starting Node to its exit, user and system together, on an
+ * idle machine; Claude Code waits for it before every tool call. Under load the budget grows by {@link loadFactor}.
  */
 const STARTUP_BUDGET = Duration.millis(200);
 
 /**
- * The measured runs after the warm-up. The fastest one is held to the budget: load from outside the suite (other
- * packages of a root check, a swapping machine) only adds CPU time to a run, so a fast run proves the code is within
- * the budget, and a real regression slows every run, the fastest too. The median is printed and held to nothing: runs
- * that share one loaded stretch moved it (3640 ms once, against 130 to 170 ms alone). The package's other suites do
- * not compete: this one runs alone after them (`TIMING_SUITES` in `tooling/test/test-settings.ts`).
+ * The CPU time of the reference run (`tests/fixtures/spawned/reference-work.mjs`, fixed work that uses no code of the kit) on an idle
+ * machine: its fastest of {@link MEASURED_RUNS} runs was 76 to 85 ms.
+ */
+const REFERENCE_IDLE = Duration.millis(75);
+
+/**
+ * The measured runs after the warm-up, each of the hook next to a run of the reference. Load from outside the suite
+ * (other packages of a root check, which also run browsers) inflates the CPU time of a process itself, not only its wall
+ * time (frequency scaling, shared caches): the hook's fastest run reached 203 ms in a root check, against 150 ms alone
+ * (#1479). The reference, run in turn with the hook, is inflated by the same load, so the hook's fastest run is held to
+ * a budget that grows with the reference's fastest, which a regression of the kit moves the hook by and the reference
+ * not. The median is printed and held to nothing: runs that share one loaded stretch moved it (3640 ms once, against 130
+ * to 170 ms alone). The package's other suites do not compete: this one runs alone after them (`TIMING_SUITES` in
+ * `tooling/test/test-settings.ts`).
  */
 const MEASURED_RUNS = 11;
 
@@ -47,6 +55,14 @@ const fastest = (durations: readonly Duration.Duration[]) => {
 };
 
 /**
+ * How much the machine inflates CPU time as the reference shows it: the fastest reference run over its idle time, and
+ * never below one, so that an idle machine is held to the plain budget.
+ */
+const loadFactor = (reference: readonly Duration.Duration[]) => {
+  return Number.max(1, Duration.toMillis(fastest(reference)) / Duration.toMillis(REFERENCE_IDLE));
+};
+
+/**
  * A duration as the suite prints it: in milliseconds, to one decimal.
  */
 const inMillis = (duration: Duration.Duration) => {
@@ -68,14 +84,39 @@ const measuredHook = Effect.fn('measuredHook')(function* (project: string, paylo
 });
 
 /**
- * Runs the hook in the given project once to warm it, then {@link MEASURED_RUNS} times; prints the median and fastest
- * CPU and wall time, and fails when the fastest CPU time exceeds the budget or a run does not allow the call.
+ * One run of the reference, then one of the hook, so that both see the same load.
+ */
+const measuredPair = Effect.fn('measuredPair')(function* (project: string, payload: Effect.Effect<string>) {
+  const reference = yield* runReferenceCpuIn(project);
+  const hook = yield* measuredHook(project, payload);
+
+  // Its own check of its result fails with exit code 1, so a run that did not do the work is no measurement.
+  assert.strictEqual(reference.run.exitCode, 0, `the reference run exited ${reference.run.exitCode}: ${reference.run.stderr}`);
+
+  return {
+    hook,
+    reference: reference.cpu,
+  };
+});
+
+/**
+ * Runs the pair in the given project once to warm it, then {@link MEASURED_RUNS} times; prints the median and fastest
+ * CPU and wall time of the hook and the CPU time of the reference, and fails when the hook's fastest CPU time exceeds
+ * the budget grown by the load factor or a run does not allow the call.
  */
 const assertWithinBudget = Effect.fn('assertWithinBudget')(function* (name: string, project: string, payload: Effect.Effect<string>) {
-  yield* measuredHook(project, payload);
+  yield* measuredPair(project, payload);
 
-  const runs = yield* Effect.forEach(Array.range(1, MEASURED_RUNS), Function.constant(measuredHook(project, payload)), {
+  const pairs = yield* Effect.forEach(Array.range(1, MEASURED_RUNS), Function.constant(measuredPair(project, payload)), {
     concurrency: 1,
+  });
+
+  const runs = Array.map(pairs, ({ hook }) => {
+    return hook;
+  });
+
+  const reference = Array.map(pairs, (pair) => {
+    return pair.reference;
   });
 
   const cpu = Array.map(runs, ({ cpu: used }) => {
@@ -86,11 +127,14 @@ const assertWithinBudget = Effect.fn('assertWithinBudget')(function* (name: stri
     return took;
   });
 
-  const measured = `${name} over ${MEASURED_RUNS} runs: CPU median ${inMillis(median(cpu))} (fastest ${inMillis(fastest(cpu))}), wall median ${inMillis(median(wall))} (fastest ${inMillis(fastest(wall))}); CPU budget ${inMillis(STARTUP_BUDGET)}`;
+  const factor = loadFactor(reference);
+  const budget = Duration.times(STARTUP_BUDGET, factor);
+
+  const measured = `${name} over ${MEASURED_RUNS} runs: CPU median ${inMillis(median(cpu))} (fastest ${inMillis(fastest(cpu))}), wall median ${inMillis(median(wall))} (fastest ${inMillis(fastest(wall))}); reference CPU fastest ${inMillis(fastest(reference))} (idle ${inMillis(REFERENCE_IDLE)}, load factor ${factor.toFixed(2)}); CPU budget ${inMillis(STARTUP_BUDGET)}, held to ${inMillis(budget)}`;
 
   // Printed on every run, so a passing run can be compared with a failing one.
   yield* Console.log(measured);
-  assert.isTrue(Duration.isLessThanOrEqualTo(fastest(cpu), STARTUP_BUDGET), measured);
+  assert.isTrue(Duration.isLessThanOrEqualTo(fastest(cpu), budget), measured);
   assert.deepStrictEqual(
     Array.map(runs, ({ run }) => {
       return run.exitCode;

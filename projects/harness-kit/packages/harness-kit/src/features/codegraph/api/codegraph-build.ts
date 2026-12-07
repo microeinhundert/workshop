@@ -1,4 +1,5 @@
 import { runProcess, unindent } from '@microeinhundert/effect-kit';
+import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Array, Cause, DateTime, Duration, Effect, Exit, FileSystem, Function, Option, Path, pipe, PlatformError, Scope } from 'effect';
 import { ChildProcess } from 'effect/process';
 
@@ -121,7 +122,7 @@ const removeLog = (log: string) => {
     Effect.tapError((error) => {
       return Effect.logWarning('codegraph_build_log_removal_failed').pipe(
         Effect.annotateLogs({
-          failure: error.reason._tag,
+          problem: causeProblem(error),
         }),
       );
     }),
@@ -275,7 +276,7 @@ const removeOlder = (log: string, generation: number) => {
     Effect.tapError((error) => {
       return Effect.logWarning('codegraph_build_log_listing_failed').pipe(
         Effect.annotateLogs({
-          failure: error.reason._tag,
+          problem: causeProblem(error),
         }),
       );
     }),

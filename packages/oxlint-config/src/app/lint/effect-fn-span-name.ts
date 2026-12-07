@@ -1,6 +1,7 @@
 import { Array, Match, Option, pipe, String } from 'effect';
 import { type Context, defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
+import { bodyIndex } from '../../shared/lib/effect-fn-body.ts';
 import { stableConstInitializer } from '../../shared/lib/local-definitions.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
@@ -156,17 +157,10 @@ const isGenerator = (references: References, argument: ESTree.Node): boolean => 
 };
 
 /**
- * The argument of `Effect.fn` that holds its body: the second after an options object (`Effect.fn({ self }, function* …)`),
- * else the first.
+ * The argument of `Effect.fn` that holds its body.
  */
 const bodyArgument = (call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
-  const first = Array.head(call.arguments);
-
-  if (Option.exists(first, isNodeOfType('ObjectExpression'))) {
-    return Array.get(call.arguments, 1);
-  }
-
-  return first;
+  return Array.get(call.arguments, bodyIndex(call));
 };
 
 /**

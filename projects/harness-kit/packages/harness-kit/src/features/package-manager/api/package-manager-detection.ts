@@ -1,4 +1,5 @@
-import { Effect, FileSystem, Function, Option, Path, Schema } from 'effect';
+import { causeProblem } from '@microeinhundert/kit-foundation';
+import { Effect, FileSystem, Function, Option, Path, type PlatformError, Schema } from 'effect';
 
 import type { SupportedPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
 import { LOCKFILES, type ManagerFacts, requirePackageManager, tellsManager } from '#src/features/package-manager/model/package-manager.ts';
@@ -27,6 +28,18 @@ const manifestField = Effect.fnUntraced(function* (file: string) {
 });
 
 /**
+ * Logs a `package.json` that could not be read or decoded (not one that is missing) as a warning, with the failure.
+ */
+const logManifestUnreadable = (file: string, error: PlatformError.PlatformError | Schema.SchemaError) => {
+  return Effect.logWarning('package_manifest_unreadable').pipe(
+    Effect.annotateLogs({
+      file,
+      problem: causeProblem(error),
+    }),
+  );
+};
+
+/**
  * What a folder tells of its package manager: its `package.json`'s `packageManager` field (none when the file is
  * missing, no JSON or has none) and the lockfiles it holds.
  */
@@ -34,7 +47,15 @@ const folderFacts = Effect.fnUntraced(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  const field = yield* manifestField(path.join(folder, 'package.json')).pipe(Effect.orElseSucceed(Option.none<string>));
+  const manifest = path.join(folder, 'package.json');
+
+  const field = yield* manifestField(manifest).pipe(
+    Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)),
+    Effect.tapError((error) => {
+      return logManifestUnreadable(manifest, error);
+    }),
+    Effect.orElseSucceed(Option.none<string>),
+  );
 
   const lockfiles = yield* Effect.filter(
     LOCKFILES,

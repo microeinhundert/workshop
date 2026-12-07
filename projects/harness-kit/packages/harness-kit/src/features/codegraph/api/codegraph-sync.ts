@@ -1,8 +1,13 @@
-import { runProcess } from '@microeinhundert/effect-kit';
-import { Effect, FileSystem, String } from 'effect';
+import { type ProcessSignalled, runProcess } from '@microeinhundert/effect-kit';
+import { causeProblem } from '@microeinhundert/kit-foundation';
+import { Array, Effect, FileSystem, Function, Option, Path, type PlatformError, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { CodeGraphSyncFailed } from '#src/features/codegraph/model/codegraph-failures.ts';
+import { CodeGraphSyncFailed, CodeGraphSyncUnresolved } from '#src/features/codegraph/model/codegraph-failures.ts';
+import { type LockLook, LockLookSchema } from '#src/features/codegraph/model/codegraph-lock.ts';
+import { isAlive } from '#src/features/gate/api/gate-processes.ts';
+import type { GateFailed } from '#src/features/gate/model/gate-failures.ts';
+import { pidOf } from '#src/features/gate/model/gate-run-id.ts';
 import { COMMAND_SHUTDOWN_GRACE } from '#src/features/session/model/session-start-deadline.ts';
 
 /**
@@ -37,6 +42,188 @@ export const syncIndex = Effect.fn('syncIndex')(function* (bin: string, root: st
   );
 
   yield* checkSynced(exitCode, String.trim(String.concat(stdout, stderr)));
+});
+
+/**
+ * The lock file CodeGraph's sync takes, relative to the repository root. It holds the holder's process id and a bar
+ * (`252|`).
+ */
+const LOCK_FILE = '.codegraph/codegraph.lock';
+
+/**
+ * The process id a lock file's text names; none for any other text.
+ */
+const lockHolder = (text: string) => {
+  return pidOf(Array.headNonEmpty(String.split(text, '|')));
+};
+
+/**
+ * The process the lock file at `root` names; none where the file is gone or names no process.
+ */
+const lockHolderAt = Effect.fnUntraced(function* (root: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const text = yield* fileSystem.readFileString(path.join(root, LOCK_FILE)).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
+
+  return Option.flatMap(text, lockHolder);
+});
+
+/**
+ * Reads the lock file of the index at `root` and checks its process, without touching the lock.
+ */
+const readLock = Effect.fnUntraced(function* (root: string) {
+  const holder = yield* lockHolderAt(root);
+
+  if (Option.isNone(holder)) {
+    return LockLookSchema.cases.Unknown.make({});
+  }
+
+  if (yield* isAlive(holder, Option.none())) {
+    return LockLookSchema.cases.Held.make({
+      pid: holder.value,
+    });
+  }
+
+  return LockLookSchema.cases.Gone.make({});
+});
+
+/**
+ * Logs a lock that could not be read or checked as a warning, with the failure.
+ */
+const logUnreadable = (root: string, error: GateFailed | PlatformError.PlatformError) => {
+  return Effect.logWarning('codegraph_lock_read_failed').pipe(
+    Effect.annotateLogs({
+      problem: causeProblem(error),
+      root,
+    }),
+  );
+};
+
+/**
+ * Looks at the lock file of the index at `root` without touching it ({@link LockLook}): `Held` where the process it
+ * names lives, `Gone` where that process is gone, `Unknown` where the file is gone, names no process or cannot be read,
+ * or where the check cannot be run. The check is of this host: a process id on another host
+ * that shares the checkout may look gone, and the id of a process that died may be reused by a live one, whose lock then
+ * stays and the sync fails as before.
+ */
+export const lockLook = (root: string) => {
+  return readLock(root).pipe(
+    Effect.tapError((error) => {
+      return logUnreadable(root, error);
+    }),
+    Effect.orElseSucceed(() => {
+      return LockLookSchema.cases.Unknown.make({});
+    }),
+  );
+};
+
+/**
+ * An unlock that could not be run or that a signal ended: logged as a warning, and counted as not removed.
+ */
+const notRemoved = (root: string, error: PlatformError.PlatformError | ProcessSignalled) => {
+  return Effect.logWarning('codegraph_unlock_failed').pipe(
+    Effect.annotateLogs({
+      problem: causeProblem(error),
+      root,
+    }),
+    Effect.as(false),
+  );
+};
+
+/**
+ * Removes the lock of the index at `root` with `codegraph unlock`; whether the command exited with 0. A command that
+ * cannot be run or that a signal ends counts as not removed.
+ */
+const unlock = Effect.fn('unlock')(function* (bin: string, root: string) {
+  const exited = yield* runProcess(
+    ChildProcess.make(bin, ['unlock', root], {
+      cwd: root,
+      forceKillAfter: COMMAND_SHUTDOWN_GRACE,
+      stdin: 'ignore',
+    }),
+  ).pipe(
+    Effect.map(({ exitCode }) => {
+      return exitCode === ChildProcessSpawner.ExitCode(0);
+    }),
+    Effect.catchTags({
+      PlatformError: (error) => {
+        return notRemoved(root, error);
+      },
+      ProcessSignalled: (error) => {
+        return notRemoved(root, error);
+      },
+    }),
+  );
+
+  return exited;
+});
+
+/**
+ * Fails a sync that could not be mended, with its last `failure` and how the lock stands.
+ */
+const unresolved = (failure: CodeGraphSyncFailed, lock: LockLook) => {
+  return Effect.fail(
+    CodeGraphSyncUnresolved.make({
+      failure,
+      lock,
+    }),
+  );
+};
+
+/**
+ * The second sync, once the stale lock is removed: its failure ends the call, with a last look at the lock.
+ */
+const syncOnceMore = (bin: string, root: string) => {
+  return syncIndex(bin, root).pipe(
+    Effect.catchTag('CodeGraphSyncFailed', (second) => {
+      return Effect.flatMap(lockLook(root), (after) => {
+        return unresolved(second, after);
+      });
+    }),
+  );
+};
+
+/**
+ * The stale lock of a gone process: removed with `codegraph unlock`, then the sync runs once more; an unlock that does
+ * not exit with 0 ends the call with the lock `Unknown`.
+ */
+const clearAndSyncAgain = Effect.fnUntraced(function* (bin: string, root: string, first: CodeGraphSyncFailed) {
+  if (!(yield* unlock(bin, root))) {
+    return yield* unresolved(first, LockLookSchema.cases.Unknown.make({}));
+  }
+
+  return yield* syncOnceMore(bin, root);
+});
+
+/**
+ * Syncs the index like {@link syncIndex}; where the sync is turned away, looks at the lock ({@link lockLook}). A lock
+ * whose process is gone is removed with `codegraph unlock` (which removes a lock without asking whether the holder
+ * lives, hence the look first; it counts as removed only when it exits with 0) and the sync runs once more: at most one
+ * unlock and two syncs per call. A sync that still fails ends as `CodeGraphSyncUnresolved`, with its failure and the
+ * lock as a last look finds it (`Held` for a live holder, whose lock stays); a sync that cannot be run or that a signal
+ * ends fails as its process does.
+ */
+export const syncClearingStaleLock = Effect.fn('syncClearingStaleLock')(function* (bin: string, root: string) {
+  return yield* syncIndex(bin, root).pipe(
+    Effect.catchTag('CodeGraphSyncFailed', (first) => {
+      return Effect.gen(function* () {
+        const look = yield* lockLook(root);
+
+        return yield* LockLookSchema.match(look, {
+          Gone: () => {
+            return clearAndSyncAgain(bin, root, first);
+          },
+          Held: () => {
+            return unresolved(first, look);
+          },
+          Unknown: () => {
+            return unresolved(first, look);
+          },
+        });
+      });
+    }),
+  );
 });
 
 /**

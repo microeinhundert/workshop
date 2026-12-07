@@ -55,6 +55,8 @@ export const HOUSE_PRESET: OxlintConfig = {
     'effecttsgo/deterministic-keys': 'error',
     // Effect UI marks its whole API experimental; it is adopted deliberately from a snapshot pinned by commit (ADR 0006).
     'effecttsgo/experimental-api-usage': 'off',
+    // From the `style` preset (a warning there): owns the nested-call form (`Effect.exit(Effect.scoped(x))`); `house/prefer-pipe` reports only what this rule does not.
+    'effecttsgo/missed-pipeable-opportunity': 'error',
     // From the `style` preset: `Effect.forEach` and `Effect.all` name their concurrency, sequential included.
     'effecttsgo/missing-concurrency-option': 'error',
     // Data-first/data-last overloads (`Function.dual`) are for pipeable library modules; application operations are called directly.
@@ -197,6 +199,11 @@ export const HOUSE_PRESET: OxlintConfig = {
     // Prefers `Record<K, V>` to an index signature, which `house/readonly-types` bans: the record type is mutable, so
     // `{ readonly [key: string]: V }` is the one way to write a readonly dictionary and the two rules would rewrite each other.
     'typescript/consistent-indexed-object-style': 'off',
+    // Cannot see that `yield*` of an Effect that never succeeds ends the generator, so in an `Effect.fn` with an early
+    // `return;` it rejects the `return yield* failure` that `effecttsgo/missing-return-yield-star` asks for, and
+    // `return`-less code breaks the other rule (#1473). The type check's `noImplicitReturns` (TS7030) still reports a
+    // path that returns no value where another returns one.
+    'typescript/consistent-return': 'off',
     'typescript/consistent-type-imports': [
       'error',
       {
@@ -260,6 +267,11 @@ export const HOUSE_PRESET: OxlintConfig = {
     // Its fixer rewrites the initialiser of a `readonly string[]` constant into `new Set(…)` and keeps the declared array
     // type, so the type check fails after `lint --fix` (#1300); the project's constants are read-only arrays by design.
     'unicorn/prefer-set-has': 'off',
+    // Its fixer rewrites the copy `data.slice()` of a `Uint8Array` or any other typed array into `[...data]`, a `number[]`,
+    // which a `File` or `Blob` constructor rejects, so the type check fails after `lint --fix` (#1418); a rule without
+    // types cannot tell a typed array from an array. Copy an array with `Array.copy` of `effect` or `[...items]`, a typed
+    // array with `data.slice()` or `new Uint8Array(data)`.
+    'unicorn/prefer-spread': 'off',
     // See `unicorn/escape-case`.
     'unicorn/prefer-string-raw': 'off',
     // Reads every member named `catch` as a promise's, so it reports `Effect.catch(…)` in a pipe at module top level;

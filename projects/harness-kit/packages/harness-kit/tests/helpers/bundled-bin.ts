@@ -1,6 +1,6 @@
 import { inject } from '@effect/vitest';
 import { runProcess } from '@microeinhundert/effect-kit';
-import { Duration, Effect, FileSystem, Function, Number, Option, Path, Stream, String, Struct } from 'effect';
+import { BigInt, Duration, Effect, FileSystem, Function, Number, Option, Path, Stream, String, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { HOOK_NODE_OPTIONS } from '#src/features/settings/model/hook-settings.ts';
@@ -43,9 +43,9 @@ const RUN_TIME_REPORT = `--import=data:text/javascript,import{writeFileSync}from
 const BUNDLED_BIN = ['..', '..', 'dist', 'cli.mjs'];
 
 /**
- * The folder beside its chunks in which the bin keeps Node's compile cache, unless `NODE_COMPILE_CACHE` names another.
+ * The folder, below the package that holds the bundle, in which the bin keeps Node's compile cache, unless `NODE_COMPILE_CACHE` names another, as path segments.
  */
-export const BUNDLE_COMPILE_CACHE = '.compile-cache';
+export const BUNDLE_COMPILE_CACHE = ['node_modules', '.cache', 'harness-kit', 'compile-cache'];
 
 /**
  * The path of the bundled bin, once the global setup found it built after its sources last changed; otherwise the test
@@ -138,7 +138,7 @@ const runNode = Effect.fn('runNode')(function* (run: BinRun, args: readonly stri
 });
 
 /**
- * Copies the bundle, the whole of `dist/` but its compile cache, into `dist/` of the given folder, as another install of
+ * Copies the bundle, the whole of `dist/`, into `dist/` of the given folder, as another install of
  * the kit holds it, and returns the path of the copy's bin.
  */
 export const copiedBundle = Effect.fn('copiedBundle')(function* (folder: string) {
@@ -148,10 +148,6 @@ export const copiedBundle = Effect.fn('copiedBundle')(function* (folder: string)
   const dist = path.join(folder, 'dist');
 
   yield* fileSystem.copy(path.dirname(bin), dist);
-  yield* fileSystem.remove(path.join(dist, BUNDLE_COMPILE_CACHE), {
-    force: true,
-    recursive: true,
-  });
 
   return path.join(dist, 'cli.mjs');
 });
@@ -287,34 +283,67 @@ export const runBundledBinDebugIn = (project: string, args: readonly string[], i
 };
 
 /**
- * Runs the bundled bin as {@link runBundledBinIn} does and returns, beside its run, the CPU time the process used, user
- * and system together, as it reported it when it exited: unlike the time the run took, it hardly grows when other work
- * loads the machine.
+ * Runs the given bin, the bundled one if none, in the given project as {@link runBundledBinIn} does and returns, beside
+ * its run, the CPU time the process used, user and system together, as it reported it when it exited.
  */
-export const runBundledBinCpuIn = Effect.fn('runBundledBinCpuIn')(function* (project: string, args: readonly string[], input: Effect.Effect<string>) {
+const runCpuIn = Effect.fn('runCpuIn')(function* (bin: Option.Option<string>, project: string, command: { readonly args: readonly string[]; readonly input: Effect.Effect<string> }) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const cpuFile = path.join(project, '.cpu-usage');
 
   const run = yield* runNode(
     {
-      bin: Option.none(),
+      bin,
       env: {
         [CPU_FILE_VARIABLE]: cpuFile,
       },
       nodeOptions: [CPU_REPORT],
       project: Option.some(project),
     },
-    args,
-    input,
+    command.args,
+    command.input,
   );
 
-  const micros = yield* fileSystem.readFileString(cpuFile);
+  const text = yield* fileSystem.readFileString(cpuFile);
+  const micros = yield* Effect.fromOption(BigInt.fromString(text));
 
   return {
-    cpu: Duration.micros(BigInt(micros)),
+    cpu: Duration.micros(micros),
     run,
   };
+});
+
+/**
+ * Runs the bundled bin as {@link runBundledBinIn} does and returns, beside its run, the CPU time the process used, user
+ * and system together, as it reported it when it exited: unlike the time the run took, it hardly grows when other work
+ * loads the machine.
+ */
+export const runBundledBinCpuIn = (project: string, args: readonly string[], input: Effect.Effect<string>) => {
+  return runCpuIn(Option.none(), project, {
+    args,
+    input,
+  });
+};
+
+/**
+ * The script {@link runReferenceCpuIn} runs, a plain Node module in the place for spawned scripts
+ * (`tests/fixtures/spawned/`), from this file's folder.
+ */
+const REFERENCE_SCRIPT = ['..', 'fixtures', 'spawned', 'reference-work.mjs'];
+
+/**
+ * Runs a fixed piece of work that uses no code of the kit ({@link REFERENCE_SCRIPT}) in the given project, started as the
+ * bin is, and returns, beside its run, the CPU time it used. Measured next to the bin, it shows how much the machine
+ * inflates CPU time at that moment, which a change of the kit cannot move.
+ */
+export const runReferenceCpuIn = Effect.fn('runReferenceCpuIn')(function* (project: string) {
+  const path = yield* Path.Path;
+  const script = path.join(import.meta.dirname, ...REFERENCE_SCRIPT);
+
+  return yield* runCpuIn(Option.some(script), project, {
+    args: [],
+    input: Effect.succeed(''),
+  });
 });
 
 /**

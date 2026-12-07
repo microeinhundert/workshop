@@ -1,10 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array } from 'effect';
+import { Array, Effect, Schema } from 'effect';
 
 import type { HookEvent } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { mergeDecisions } from '#src/features/hook/model/verdict.ts';
-import { DEFAULT_KEEP_AWAKE_COMMANDS, isRecordedProcess, type KeepAwakeRecord, keepAwakeStep } from '#src/features/power/model/keep-awake.ts';
+import { decodeKeepAwakeRecord, DEFAULT_KEEP_AWAKE_COMMANDS, isRecordedProcess, type KeepAwakeRecord, keepAwakeStep } from '#src/features/power/model/keep-awake.ts';
 
 /**
  * The record of a keep-awake process started at a stand-in second.
@@ -14,6 +14,19 @@ const RECORD: KeepAwakeRecord = {
   pid: 4242,
   started: 'Mon Nov 30 10:00:00 2026',
 };
+
+/**
+ * Writes the text of a PID file naming any number as its process id, which the kit's own codec would refuse.
+ */
+const fileWith = Schema.encodeEffect(
+  Schema.fromJsonString(
+    Schema.Struct({
+      command: Schema.String,
+      pid: Schema.Finite,
+      started: Schema.String,
+    }),
+  ),
+);
 
 /**
  * A deny of a stand-in Policy.
@@ -83,6 +96,40 @@ describe('keep-awake', () => {
           started: 'Mon Nov 30 10:00:00 2026',
         }),
       );
+    });
+  });
+
+  describe('decodeKeepAwakeRecord', () => {
+    it.effect.each([
+      {
+        pid: 0,
+      },
+      {
+        pid: -1,
+      },
+      {
+        pid: 1.5,
+      },
+    ])('a PID file naming the process id $pid is refused', ({ pid }) => {
+      return Effect.gen(function* () {
+        const text = yield* fileWith({
+          ...RECORD,
+          pid,
+        });
+
+        const failure = yield* Effect.flip(decodeKeepAwakeRecord(text));
+
+        assert.include(failure.message, '["pid"]');
+      });
+    });
+
+    it.effect('a PID file naming a positive process id is read', () => {
+      return Effect.gen(function* () {
+        const text = yield* fileWith(RECORD);
+        const record = yield* decodeKeepAwakeRecord(text);
+
+        assert.deepStrictEqual(record, RECORD);
+      });
     });
   });
 

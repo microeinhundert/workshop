@@ -1,6 +1,6 @@
 import { unindent } from '@microeinhundert/effect-kit';
 import { type FileTree, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Array, Cause, Duration, Effect, FileSystem, Option, Path, pipe, Predicate, Schedule, String } from 'effect';
+import { Array, Cause, Duration, Effect, FileSystem, Function, Option, Path, pipe, Predicate, Schedule, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { endLine, generationOf, INDEX_FILE } from '#src/features/codegraph/model/codegraph-build.ts';
@@ -72,6 +72,125 @@ export const fakeCodeGraphCheckout = (run: FakeCodeGraphRun) => {
   return rootWithCodeGraph(script(run), {
     ...INDEXED,
     '.git/HEAD': 'ref: refs/heads/main\n',
+    'transcript.jsonl': '',
+  });
+};
+
+/**
+ * The lock file CodeGraph's sync takes, relative to the repository root.
+ */
+export const LOCK_FILE = '.codegraph/codegraph.lock';
+
+/**
+ * The file the stand-in writes the arguments of `unlock` to, relative to the repository root.
+ */
+export const RECORDED_UNLOCK = 'codegraph-unlock-arguments';
+
+/**
+ * How the stand-in's `unlock` ends: `exits` with its exit code, `signalled` (killed by a signal after it recorded its
+ * arguments, the lock still in place) or `unspawnable` (the first failed sync takes the stand-in's execute bit away, so
+ * the process of `unlock` cannot be spawned).
+ */
+type UnlockEnd = 'exits' | 'signalled' | 'unspawnable';
+
+/**
+ * The shell line the stand-in runs where its `unlock` ends as `wanted`; none otherwise.
+ */
+const lineFor = (unlockEnd: UnlockEnd, wanted: UnlockEnd, line: string) => {
+  if (unlockEnd !== wanted) {
+    return '';
+  }
+
+  return line;
+};
+
+/**
+ * A stand-in whose `sync` fails with CodeGraph's "locked by another process" report while the lock file exists, and
+ * whose `unlock` records its arguments and removes the lock file, as CodeGraph's does without asking whether the holder
+ * lives.
+ */
+const lockingScript = (unlockExitCode: number, relock: Option.Option<string>, unlockEnd: UnlockEnd = 'exits') => {
+  const takeAgain = Option.match(relock, {
+    onNone: Function.constant(''),
+    onSome: (text) => {
+      return `echo '${text}' > "$root/${LOCK_FILE}"`;
+    },
+  });
+
+  return unindent`
+  #!/bin/sh
+  root="$(dirname "$0")/../.."
+  if [ "$1" = unlock ]; then
+    echo "$@" >> "$root/${RECORDED_UNLOCK}"
+    ${lineFor(unlockEnd, 'signalled', 'kill -KILL $$')}
+    rm -f "$root/${LOCK_FILE}"
+    ${takeAgain}
+    exit ${unlockExitCode}
+  fi
+  if [ -e "$root/${LOCK_FILE}" ]; then
+    echo "Sync could not acquire the file lock: CodeGraph database is locked by another process (PID $(cut -d'|' -f1 "$root/${LOCK_FILE}")). If this is stale, run 'codegraph unlock'"
+    ${lineFor(unlockEnd, 'unspawnable', 'chmod a-x "$0"')}
+    exit 1
+  fi
+  echo "$@" > "$root/${RECORDED_ARGUMENTS}"
+  echo 'Synced'
+`;
+};
+
+/**
+ * A temporary repository root with a CodeGraph index whose stand-in `codegraph` is `stand` and whose lock file holds
+ * `lock`.
+ */
+const lockedRootWith = (stand: string, lock: string) => {
+  return rootWithCodeGraph(stand, {
+    ...INDEXED,
+    [LOCK_FILE]: lock,
+  });
+};
+
+/**
+ * A temporary repository root with a CodeGraph index, removed with the scope, whose lock file holds the given text and
+ * whose stand-in `codegraph` turns a sync away while the lock file exists ({@link lockingScript}), its `unlock` ending
+ * with the given exit code (0 when absent) after it removed the lock file and appended its arguments to
+ * {@link RECORDED_UNLOCK}; given `relock`, another process takes the lock again right after, as the CodeGraph MCP server
+ * may, so the retried sync is turned away once more.
+ */
+export const lockedCodeGraphRoot = (lock: string, unlockExitCode = 0, relock = Option.none<string>()) => {
+  return lockedRootWith(lockingScript(unlockExitCode, relock), lock);
+};
+
+/**
+ * A {@link lockedCodeGraphRoot} whose `unlock` ends as `unlockEnd` says, other than with an exit code.
+ */
+export const lockedCodeGraphRootUnlockEnding = (lock: string, unlockEnd: Exclude<UnlockEnd, 'exits'>) => {
+  return lockedRootWith(lockingScript(0, Option.none(), unlockEnd), lock);
+};
+
+/**
+ * A root whose sync is turned away by a lock whose path is a directory, which cannot be read as a file (EISDIR); its
+ * stand-in is the {@link lockingScript}, so an `unlock` would be recorded in {@link RECORDED_UNLOCK}.
+ */
+export const unreadableLockCodeGraphRoot = Effect.fnUntraced(function* () {
+  const root = yield* rootWithCodeGraph(lockingScript(0, Option.none()), INDEXED);
+
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  yield* fileSystem.makeDirectory(path.join(root, LOCK_FILE), {
+    recursive: true,
+  });
+
+  return root;
+});
+
+/**
+ * A temporary git checkout on `main`, a {@link lockedCodeGraphRoot} with the files of a checkout.
+ */
+export const lockedCodeGraphCheckout = (lock: string) => {
+  return rootWithCodeGraph(lockingScript(0, Option.none()), {
+    ...INDEXED,
+    '.git/HEAD': 'ref: refs/heads/main\n',
+    [LOCK_FILE]: lock,
     'transcript.jsonl': '',
   });
 };

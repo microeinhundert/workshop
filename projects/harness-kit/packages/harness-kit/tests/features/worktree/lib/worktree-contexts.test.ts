@@ -1,6 +1,8 @@
 import { assert, layer } from '@effect/vitest';
+import { structuredLogs } from '@microeinhundert/test-kit/features/logs/lib/structured-logs.ts';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Effect } from 'effect';
+import { Array, Effect, Layer, Schema } from 'effect';
+import { TestConsole } from 'effect/testing';
 
 import { WORKTREE_HEALTH_CONSTRUCTOR } from '#src/features/worktree/lib/worktree-health-constructor.ts';
 import { sessionStartContext } from '#tests/helpers/session-start.ts';
@@ -16,7 +18,26 @@ const startIn = (cwd: string) => {
   });
 };
 
-layer(SESSION_STATE_LAYER)('WORKTREE_HEALTH_CONSTRUCTOR on a half-installed node_modules', (it) => {
+/**
+ * A warning line of the structured test logger, with the checkout and the failure it annotates.
+ */
+const NotCheckedLog = Schema.Struct({
+  annotations: Schema.Struct({
+    problem: Schema.String,
+    root: Schema.String,
+  }),
+  message: Schema.String,
+});
+
+/**
+ * Decodes the lines the structured test logger printed.
+ */
+const decodeNotCheckedLogs = Schema.decodeUnknownEffect(Schema.Array(NotCheckedLog));
+
+// A test console per case, so each reads only what its own run printed.
+layer(Layer.merge(SESSION_STATE_LAYER, structuredLogs), {
+  buildPerTest: true,
+})('WORKTREE_HEALTH_CONSTRUCTOR on a half-installed node_modules', (it) => {
   it.effect('names the locked packages a node_modules lacks (an install that was killed) and says to run the install again, leaving out an optional one that is absent', () => {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory({
@@ -98,6 +119,37 @@ layer(SESSION_STATE_LAYER)('WORKTREE_HEALTH_CONSTRUCTOR on a half-installed node
       );
 
       assert.deepStrictEqual(contexts, ['', '', '', '']);
+    });
+  });
+
+  it.effect('logs missing_packages_check_failed for a lockfile that cannot be read, and for no other checkout', () => {
+    return Effect.gen(function* () {
+      const unreadable = yield* temporaryDirectory({
+        'node_modules/present/package.json': {
+          name: 'present',
+        },
+        'package-lock.json/not-a-file.json': {},
+      });
+
+      const fresh = yield* temporaryDirectory({
+        'package-lock.json': {
+          lockfileVersion: 3,
+        },
+      });
+
+      yield* startIn(fresh);
+      const quiet = yield* TestConsole.logLines;
+      yield* startIn(unreadable);
+      const lines = yield* Effect.flatMap(TestConsole.logLines, decodeNotCheckedLogs);
+
+      assert.deepStrictEqual(quiet, []);
+
+      assert.deepStrictEqual(
+        Array.map(lines, ({ annotations, message }) => {
+          return [message, annotations.root];
+        }),
+        [['missing_packages_check_failed', unreadable]],
+      );
     });
   });
 });

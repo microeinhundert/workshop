@@ -1,6 +1,7 @@
-import { Array, HashSet, pipe, Predicate, RegExp, String } from 'effect';
+import { Array, Effect, HashSet, pipe, Predicate, RegExp, Schema, String } from 'effect';
 import { defineRule, type ESTree, type Options, type SourceCode } from 'vite-plus/lint/plugins';
 
+import { ruleOptions } from '../../shared/lib/rule-options.ts';
 import { isConstAssertion, type TypeAssertion } from '../../shared/lib/type-assertions.ts';
 
 /**
@@ -36,15 +37,20 @@ interface SafetyCheck {
 }
 
 /**
+ * The rule options: the comment markers that introduce a safety justification.
+ */
+const readOptions = ruleOptions(
+  Schema.Struct({
+    markers: Schema.String.pipe(Schema.Array, Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  }),
+);
+
+/**
  * Trimmed, non-blank markers configured in the rule options, or the default marker when none are configured.
  */
 const configuredSafetyMarkers = (option: Options[number] | undefined): readonly [string, ...string[]] => {
-  if (!Predicate.hasProperty(option, 'markers') || !Array.isArray(option.markers)) {
-    return DEFAULT_SAFETY_MARKERS;
-  }
-
-  const markers = Array.flatMap(option.markers, (marker) => {
-    if (!Predicate.isString(marker) || !String.isNonEmpty(String.trim(marker))) {
+  const markers = Array.flatMap(readOptions(option).markers, (marker) => {
+    if (!String.isNonEmpty(String.trim(marker))) {
       return [];
     }
 

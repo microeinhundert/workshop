@@ -52,7 +52,7 @@ const entriesBelow = Effect.fnUntraced(function* (folder: string) {
 });
 
 layer(NodeServices.layer)('Bundled bin compile cache', (it) => {
-  it.effect("keeps its compile cache in one folder of the installed kit's, beside its bundle, and none in the temporary folder", () => {
+  it.effect("keeps its compile cache in node_modules/.cache of the installed kit's package, outside dist, and none in the temporary folder", () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
       const { bin, kit, project, temporary } = yield* installedKit;
@@ -70,7 +70,7 @@ layer(NodeServices.layer)('Bundled bin compile cache', (it) => {
         hookPayload('UserPromptSubmit'),
       );
 
-      const cached = yield* entriesBelow(path.join(kit, 'dist', BUNDLE_COMPILE_CACHE));
+      const cached = yield* entriesBelow(path.join(kit, ...BUNDLE_COMPILE_CACHE));
       const temporaryEntries = yield* entriesBelow(temporary);
 
       assert.strictEqual(run.exitCode, 0);
@@ -99,7 +99,7 @@ layer(NodeServices.layer)('Bundled bin compile cache', (it) => {
       );
 
       const cached = yield* entriesBelow(named);
-      const besideBundle = yield* entriesBelow(path.join(kit, 'dist', BUNDLE_COMPILE_CACHE));
+      const besideBundle = yield* entriesBelow(path.join(kit, ...BUNDLE_COMPILE_CACHE));
       const temporaryEntries = yield* entriesBelow(temporary);
 
       assert.strictEqual(run.exitCode, 0);

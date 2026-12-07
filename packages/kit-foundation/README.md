@@ -41,7 +41,7 @@ const configFile = configPathIn(TOOL, root, flag); // the flagged file, or <conf
 | `shared/model/fix-line.ts`                   | `withFixLine`: `<message>\nFix: <fix>`                                                                                                     |
 | `shared/model/cause-problem.ts`              | `causeProblem`: a failure or defect in a problem's words                                                                                   |
 | `app/supported-environment.ts`               | `unsupportedEnvironment` (`./supported-environment`): the platform and Node check and its message; imports nothing, so an old Node runs it |
-| `app/compile-cache.ts`                       | `enableCompileCache` (`./compile-cache`): Node's compile cache in `.compile-cache` beside the bundle; imports nothing                      |
+| `app/compile-cache.ts`                       | `enableCompileCache` (`./compile-cache`): Node's compile cache in `node_modules/.cache/<tool>` of the bundle's package; imports nothing    |
 | `app/effect-platform-node.ts`                | `./effect/platform-node`: the `@effect/platform-node` modules a kit re-exports, without the network ones                                   |
 
 The two modules that import nothing follow `PRE_EFFECT_MODULE_RULES` (`vite.config.ts`). A kit's bin runs them before it loads anything else.

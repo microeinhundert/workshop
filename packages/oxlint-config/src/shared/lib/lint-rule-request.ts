@@ -1,12 +1,13 @@
 import { Array, Effect, pipe, Predicate, Record, Result, Schema, String } from 'effect';
 
 /**
- * What a `lint:rule` command line asks for: the diagnostic codes of the rules to report, in the order it names them, and
- * the packages to lint by package name, every package when it names none.
+ * What a `lint:rule` command line asks for: the diagnostic codes of the rules to report, in the order it names them, the
+ * packages to lint by package name, every package when it names none, and whether to print the run's progress.
  */
 export interface LintRuleRequest {
   readonly codes: readonly string[];
   readonly packages: readonly string[];
+  readonly progress: boolean;
 }
 
 /**
@@ -34,17 +35,19 @@ const namesPackage = (packageNames: readonly string[]) => {
 };
 
 /**
- * Reads the arguments of `lint:rule`: an argument that is the package name of a linted package names that package,
- * and every other one names a rule, so `no-throw no-loops @microeinhundert/effect-kit @microeinhundert/test-kit` asks for two rules in two packages, in one lint run
- * of each.
+ * Reads the positional arguments of `lint:rule`: an argument that is the package name of a linted package names that
+ * package, and every other one names a rule, so `no-throw no-loops @microeinhundert/effect-kit
+ * @microeinhundert/test-kit` asks for two rules in two packages, in one lint run of each. The flags are read by the
+ * command (`scripts/lint-rule-command.ts`), which passes the value of `--progress`.
  */
-export const lintRuleRequest = (args: readonly string[], packageNames: readonly string[]): LintRuleRequest => {
+export const lintRuleRequest = (args: readonly string[], packageNames: readonly string[], progress: boolean): LintRuleRequest => {
   const isPackage = namesPackage(packageNames);
   const rules = Array.filter(args, Predicate.not(isPackage));
 
   return {
     codes: pipe(rules, Array.map(diagnosticCode), Array.dedupe),
     packages: Array.filter(args, isPackage),
+    progress,
   };
 };
 

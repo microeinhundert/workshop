@@ -1,19 +1,18 @@
-import { Array, Function, Option, pipe, Predicate, String } from 'effect';
-import { type Context, defineRule, type ESTree, type Options } from 'vite-plus/lint/plugins';
+import { Array, Effect, Function, Option, pipe, Schema, String } from 'effect';
+import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { memberName } from '../../shared/lib/member-name.ts';
 import { destructuredPath, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { ruleOptions } from '../../shared/lib/rule-options.ts';
 
 /**
- * The unsafe APIs the rule options allow, such as `Layer.makeMemoMapUnsafe` or, for a method called on a value, `.pollUnsafe`.
+ * The rule options: the unsafe APIs to allow, such as `Layer.makeMemoMapUnsafe` or, for a method called on a value, `.pollUnsafe`.
  */
-const allowedApis = (option: Options[number] | undefined): readonly string[] => {
-  if (!Predicate.hasProperty(option, 'allow') || !Array.isArray(option.allow)) {
-    return [];
-  }
-
-  return Array.filter(option.allow, Predicate.isString);
-};
+const readOptions = ruleOptions(
+  Schema.Struct({
+    allow: Schema.String.pipe(Schema.Array, Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  }),
+);
 
 /**
  * The packages whose modules the rule checks.
@@ -120,7 +119,7 @@ const unsafeApiReporter = (context: Context, allowed: readonly string[]) => {
  */
 export const noUnsafeEffectApis = defineRule({
   create: (context) => {
-    const allowed = allowedApis(context.options[0]);
+    const allowed = readOptions(context.options[0]).allow;
     const references = packageAndGlobalReferences(context.sourceCode, ...EFFECT_PACKAGES);
     const reportMethod = unsafeMethodReporter(context, references, allowed);
     const reportUnsafe = unsafeApiReporter(context, allowed);

@@ -24,7 +24,7 @@ const EMPTY_FAILURE_TAGS = HashSet.make('NoSuchElementError', 'TimeoutError');
 /**
  * The constructors of an effect that fails with nothing to keep: a missing value (`NoSuchElementError`).
  */
-const MISSING_VALUE_CONSTRUCTORS = ['Effect.fromNullOr', 'Effect.fromNullishOr', 'Effect.fromOption', 'Effect.fromUndefinedOr'];
+const MISSING_VALUE_CONSTRUCTORS = ['Effect.fromNullishOr', 'Effect.fromOption'];
 
 /**
  * The functions that take an object of handlers: `Effect.mapBoth`'s `onFailure`, `Effect.try`'s,

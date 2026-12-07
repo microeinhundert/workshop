@@ -125,7 +125,7 @@ layer(Layer.mergeAll(NodeServices.layer, Digest.layerWebCrypto, structuredLogs, 
 
       assert.isTrue(printed.value);
       assert.include(text, 'build_lock_socket_unavailable');
-      assert.match(text, /"cause": "E[A-Z]+"/u);
+      assert.match(text, /"problem": ".*E[A-Z]+/u);
     });
   });
 
@@ -158,7 +158,7 @@ layer(Layer.mergeAll(NodeServices.layer, Digest.layerWebCrypto, structuredLogs, 
 
       assert.isTrue(printed.value);
       assert.include(text, 'build_lock_socket_unavailable');
-      assert.include(text, '"cause": "EACCES"');
+      assert.match(text, /"problem": ".*EACCES/u);
     });
   });
 

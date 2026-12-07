@@ -6,11 +6,13 @@ import { Digest } from 'effect/crypto';
 
 import { deadPid, heldLock } from '#tests/helpers/build-lock-files.ts';
 import { withEnvironment } from '#tests/helpers/session-state.ts';
+import { writeBuildFiles } from '#tooling/pack/build-files.ts';
 import { HeldLockCheck, LOCK_FOLDER, OWNER_FILE, ownPid } from '#tooling/pack/build-lock-owner.ts';
 import { STALE_LOCK_AGE } from '#tooling/pack/build-lock.ts';
 import { ensureBuilt, NO_BUILD_VARIABLE } from '#tooling/pack/ensure-built.ts';
 import { runBuild } from '#tooling/pack/run-build.ts';
 import { SOURCE_HASHES_FILE, sourceHashes } from '#tooling/pack/source-hashes.ts';
+import { buildInStaging } from '#tooling/pack/staged-build.ts';
 
 /**
  * How long the stand-in build takes, so that a second runner arrives while the first one builds.
@@ -43,6 +45,7 @@ const stagedPackage = Effect.gen(function* () {
     yield* fileSystem.writeFileString(path.join(root, 'dist', 'cli.mjs'), '');
     const hashes = yield* sourceHashes(root, ['src']);
     yield* fileSystem.writeFileString(path.join(root, SOURCE_HASHES_FILE), hashes);
+    yield* writeBuildFiles(path.join(root, 'dist'));
   });
 
   return {
@@ -122,6 +125,43 @@ layer(
 
       assert.isFalse(built);
       assert.strictEqual(count, 1);
+    });
+  });
+
+  it.effect('rebuilds a dist that a cache restore filled with the files of another build over an older one, leaving only the newer build', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { root } = yield* stagedPackage;
+      const dist = path.join(root, 'dist');
+
+      /**
+       * A staged build, as `npm run build` runs it, whose one chunk is named for the build.
+       */
+      const stagedBuild = (chunk: string) => {
+        return buildInStaging(dist, (staging) => {
+          return Effect.gen(function* () {
+            yield* fileSystem.writeFileString(path.join(staging, 'cli.mjs'), '');
+            yield* fileSystem.writeFileString(path.join(staging, chunk), chunk);
+            const hashes = yield* sourceHashes(root, ['src']);
+            yield* fileSystem.writeFileString(path.join(staging, 'sources.sha256'), hashes);
+            yield* writeBuildFiles(staging);
+          });
+        });
+      };
+
+      // The older build is in dist; the cache holds the newer one, of the same sources, and turbo writes its files over the folder.
+      yield* stagedBuild('rule-OLD.mjs');
+      yield* fileSystem.writeFileString(path.join(dist, 'rule-NEW.mjs'), 'rule-NEW.mjs');
+      yield* fileSystem.writeFileString(path.join(dist, 'files.txt'), 'cli.mjs\nrule-NEW.mjs\nsources.sha256\n');
+
+      const rebuilt = yield* ensureBuilt(root, ['src'], stagedBuild('rule-NEW.mjs'));
+      const files = yield* fileSystem.readDirectory(dist);
+      const again = yield* ensureBuilt(root, ['src'], stagedBuild('rule-NEW.mjs'));
+
+      assert.isTrue(rebuilt);
+      assert.sameMembers(files, ['cli.mjs', 'files.txt', 'rule-NEW.mjs', 'sources.sha256']);
+      assert.isFalse(again);
     });
   });
 
