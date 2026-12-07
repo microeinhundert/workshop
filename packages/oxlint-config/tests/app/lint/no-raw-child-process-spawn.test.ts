@@ -27,8 +27,25 @@ const withService = (body: string): string => {
   return `import { ChildProcessSpawner } from 'effect/process';\nconst run = function* () { const spawner = yield* ChildProcessSpawner.ChildProcessSpawner; ${body} };`;
 };
 
+/**
+ * Source that imports the process module, then runs the body in a generator.
+ */
+const withProcess = (body: string): string => {
+  return `import { ChildProcess } from 'effect/process';\nconst run = function* () { ${body} };`;
+};
+
 ruleTester.run('house/no-raw-child-process-spawn', noRawChildProcessSpawn, {
   invalid: [
+    {
+      code: withProcess("yield* ChildProcess.make('x');"),
+      errors: [RAW],
+      name: 'a command yielded in place',
+    },
+    {
+      code: withProcess("const command = ChildProcess.make('x'); yield* command;"),
+      errors: [RAW],
+      name: 'a command bound to a const, yielded',
+    },
     {
       code: withService('yield* spawner.spawn(command);'),
       errors: [RAW],
@@ -68,6 +85,10 @@ ruleTester.run('house/no-raw-child-process-spawn', noRawChildProcessSpawn, {
     },
   ],
   valid: [
+    {
+      code: withProcess("const command = ChildProcess.make('x'); yield* runProcess(command);"),
+      name: 'a command given to the primitive',
+    },
     {
       code: withService('yield* spawner.exitCode(command); yield* spawner.string(command); return spawner.streamLines(command);'),
       name: 'the draining helpers',

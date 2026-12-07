@@ -1,4 +1,4 @@
-import { Array, Option, pipe } from 'effect';
+import { Array, Option, pipe, type Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { stableConstInitializer } from '../../shared/lib/local-definitions.ts';
@@ -19,6 +19,11 @@ const SERVICE = ['ChildProcessSpawner.ChildProcessSpawner'];
 const SPAWNER_MAKE = ['ChildProcessSpawner.make'];
 
 /**
+ * The constructor of a command, which `yield*` spawns.
+ */
+const COMMAND_MAKE = ['ChildProcess.make'];
+
+/**
  * The helpers of the service a test may not run a process through: `string` and `lines` return the standard output
  * alone, so a failing command shows only a missing substring, without its standard error or exit code.
  */
@@ -30,19 +35,13 @@ const HELPERS_HIDING_FAILURES = ['lines', 'string'];
 const TESTS_PATH = /(?:^|[\\/])tests[\\/]/u;
 
 /**
- * Whether an expression is the service, `yield*` of it, or a `const` bound to either.
+ * Whether an expression is what a predicate accepts, or a `const` bound to it.
  */
-const isSpawner = (references: References, node: ESTree.Node): boolean => {
+const isOrAliases = (references: References, node: ESTree.Node, isBase: Predicate.Predicate<ESTree.Node>): boolean => {
   const written = unwrapTypedExpression(node);
 
-  if (isReferenceTo(references, written, SERVICE)) {
+  if (isBase(written)) {
     return true;
-  }
-
-  if (isNodeOfType('YieldExpression')(written)) {
-    return Option.exists(Option.fromNullishOr(written.argument), (yielded) => {
-      return isReferenceTo(references, yielded, SERVICE);
-    });
   }
 
   return pipe(
@@ -52,9 +51,36 @@ const isSpawner = (references: References, node: ESTree.Node): boolean => {
     }),
     Option.flatMap(stableConstInitializer),
     Option.exists((initializer) => {
-      return isSpawner(references, initializer);
+      return isOrAliases(references, initializer, isBase);
     }),
   );
+};
+
+/**
+ * Whether an expression is the service, `yield*` of it, or a `const` bound to either.
+ */
+const isSpawner = (references: References, node: ESTree.Node): boolean => {
+  return isOrAliases(references, node, (written) => {
+    if (isReferenceTo(references, written, SERVICE)) {
+      return true;
+    }
+
+    return (
+      isNodeOfType('YieldExpression')(written) &&
+      Option.exists(Option.fromNullishOr(written.argument), (yielded) => {
+        return isReferenceTo(references, yielded, SERVICE);
+      })
+    );
+  });
+};
+
+/**
+ * Whether an expression is a `ChildProcess.make(…)` call, or a `const` bound to one.
+ */
+const isCommand = (references: References, node: ESTree.Node): boolean => {
+  return isOrAliases(references, node, (written) => {
+    return isNodeOfType('CallExpression')(written) && isReferenceTo(references, written.callee, COMMAND_MAKE);
+  });
 };
 
 /**
@@ -72,12 +98,41 @@ const isInsideSpawnerMake = (references: References, node: ESTree.Node): boolean
 };
 
 /**
+ * The message for a member of the service read by name: `rawSpawn` for `spawn`, and in a test `helperInTests` for a
+ * helper that hides the standard error and the exit code; none for any other member.
+ */
+const bannedMemberMessage = (inTests: boolean, member: ESTree.MemberExpression): Option.Option<string> => {
+  return Option.flatMap(memberName(member), (name) => {
+    if (name !== 'spawn') {
+      return Option.liftPredicate('helperInTests', () => {
+        return inTests && Array.contains(HELPERS_HIDING_FAILURES, name);
+      });
+    }
+
+    return Option.some('rawSpawn');
+  });
+};
+
+/**
+ * Whether a node is `yield*` of a command, which spawns it.
+ */
+const isYieldedCommand = (references: References, node: ESTree.YieldExpression): boolean => {
+  return (
+    node.delegate &&
+    Option.exists(Option.fromNullishOr(node.argument), (yielded) => {
+      return isCommand(references, yielded);
+    })
+  );
+};
+
+/**
  * Bans `spawn` of the `ChildProcessSpawner` service outside the module of the shared process primitive: its handle
  * leaves every piped output nobody reads to fill its pipe, which blocks the child, and whether a handle is drained is a
  * property of how data flows through the code, which no lint rule can prove. Spawn through the primitive, which owns the
  * handle and reads every output to its end, or through the helpers of the service (`exitCode`, `string`, `lines`,
  * `streamString`, `streamLines`), which drain what they do not return. The rule sees the member read from the service, from
- * what is yielded from it or from a `const` bound to either, called or taken as a value. The implementation of a spawner
+ * what is yielded from it or from a `const` bound to either, called or taken as a value, and `yield*` of a
+ * `ChildProcess.make(…)` command, written in place or bound to a `const`, which spawns it. The implementation of a spawner
  * (`ChildProcessSpawner.make(…)`), which delegates to another's `spawn`, is allowed, as are the primitives' own modules
  * (`run-process.ts` and `stream-process-lines.ts`, exempt in `packages/effect-kit/vite.config.ts`) and the CLI test of
  * this package (`vite.config.ts` of `@microeinhundert/oxlint-config`), which cannot depend on it. In a module of a `tests/`
@@ -92,22 +147,19 @@ export const noRawChildProcessSpawn = defineRule({
 
     return {
       MemberExpression: (node) => {
-        const messageId = pipe(
-          memberName(node),
-          Option.flatMap((name) => {
-            if (name !== 'spawn') {
-              return Option.liftPredicate('helperInTests', () => {
-                return inTests && Array.contains(HELPERS_HIDING_FAILURES, name);
-              });
-            }
-
-            return Option.some('rawSpawn');
-          }),
-        );
+        const messageId = bannedMemberMessage(inTests, node);
 
         if (Option.isSome(messageId) && isSpawner(references, node.object) && !isInsideSpawnerMake(references, node)) {
           context.report({
             messageId: messageId.value,
+            node,
+          });
+        }
+      },
+      YieldExpression: (node) => {
+        if (isYieldedCommand(references, node) && !isInsideSpawnerMake(references, node)) {
+          context.report({
+            messageId: 'rawSpawn',
             node,
           });
         }
