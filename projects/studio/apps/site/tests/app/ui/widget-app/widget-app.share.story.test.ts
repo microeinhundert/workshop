@@ -76,30 +76,40 @@ describe('Widget app story, sharing thumbnails with the model', () => {
     });
   });
 
-  it.effect.each([
-    {
-      chosen: CHOSE_MODE,
-      name: 'a mode',
-      save: SAVING_MODE,
-    },
-    {
-      chosen: WidgetAppMessage.ChoseUploadFiles({
-        files: [PHOTO],
-        slot: photoSlot('person'),
-      }),
-      name: 'a photo',
-      save: UploadPhoto.make({
-        draftId: MODE_DRAFT_CARD.id,
-        file: PHOTO,
-        slot: photoSlot('person'),
-      }),
-    },
-  ])('runs one share of the card when the save of $name, which ended the share under way, fails', ({ chosen, save }) => {
+  it.effect('runs one share of the card when the save of a mode, which ended the share under way, fails', () => {
     return Effect.gen(function* () {
       const story = yield* widgetStory;
       const result = yield* toolResultOf(MODE_DRAFT_CARD);
 
-      const failed = story.subscription(TOOL_RESULTS, receivedToolResult(result)).send(chosen).resolve(save, SAVE_FAILED);
+      const failed = story.subscription(TOOL_RESULTS, receivedToolResult(result)).send(CHOSE_MODE).resolve(SAVING_MODE, SAVE_FAILED);
+
+      assert.lengthOf(failed.pending, 1);
+
+      failed.resolve(shareOf(MODE_DRAFT_CARD), Component.noop);
+    });
+  });
+
+  it.effect('runs one share of the card when the save of a photo, which ended the share under way, fails', () => {
+    return Effect.gen(function* () {
+      const story = yield* widgetStory;
+      const result = yield* toolResultOf(MODE_DRAFT_CARD);
+
+      const uploading = UploadPhoto.make({
+        draftId: MODE_DRAFT_CARD.id,
+        file: PHOTO,
+        slot: photoSlot('person'),
+      });
+
+      const failed = story
+        .subscription(TOOL_RESULTS, receivedToolResult(result))
+        .send(
+          WidgetAppMessage.ChoseUploadFiles({
+            files: [PHOTO],
+            slot: photoSlot('person'),
+          }),
+        )
+        .next(uploading, SAVE_FAILED)
+        .end(uploading);
 
       assert.lengthOf(failed.pending, 1);
 

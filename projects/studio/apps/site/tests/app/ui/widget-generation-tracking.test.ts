@@ -2,8 +2,8 @@ import { assert, describe, it } from '@effect/vitest';
 import { Duration, Effect, Fiber, Function, MutableRef } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { trackGeneration } from '#src/app/ui/widget-app/widget-app-commands.ts';
 import { WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts';
+import { trackGeneration } from '#src/app/ui/widget-generation-tracking.ts';
 import { HostRequestFailed } from '#src/shared/client/mcp-apps/mcp-apps-failures.ts';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { BridgeRequest, recordingBridge, SAVED_RESULT } from '#tests/helpers/recording-bridge.ts';
@@ -49,7 +49,7 @@ const toolRefused = Effect.fail(
   }),
 );
 
-describe('Widget app commands, generation tracking', () => {
+describe('Widget generation tracking', () => {
   it.effect('polls the generation after a pause of two seconds and answers the tool result of where it stands', () => {
     return Effect.gen(function* () {
       const { bridge, requests } = recordingBridge();

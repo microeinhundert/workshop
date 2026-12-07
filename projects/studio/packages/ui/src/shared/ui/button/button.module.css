@@ -1,7 +1,7 @@
 .button {
   min-height: var(--size-touch);
   padding: var(--space-3) var(--space-5);
-  border-radius: var(--radius-medium);
+  border-radius: var(--radius-button);
   border: var(--size-border) solid transparent;
   display: inline-flex;
   align-items: center;

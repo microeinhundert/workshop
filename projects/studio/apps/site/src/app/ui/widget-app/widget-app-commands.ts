@@ -1,17 +1,17 @@
-import { Array, Console, Duration, Effect, Function, Option, Schedule, Schema, Struct } from 'effect';
+import { HtmlFiles } from '@effect/ui/html';
+import { Array, Console, Duration, Effect, Function, Option, Schema, Stream, Struct } from 'effect';
 
 import { SharedThumbnailsSchema, type ThumbnailShareSchema, WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts';
 import { thumbnailShareOf } from '#src/app/ui/widget-app/widget-app-state.ts';
 import { encodeSlotAttachment } from '#src/features/drafts/model/attachment-request.ts';
 import { type ChosenMode, encodeModeChoice, modeChosenMessage } from '#src/features/drafts/model/mode-choice.ts';
 import { photoSavedMessage, type UploadSlot, UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
-import { PollRequestSchema } from '#src/features/generations/model/generation-views.ts';
-import { MAX_POLL_WAIT } from '#src/features/generations/model/polling-policy.ts';
 import { siteLink } from '#src/features/results/model/result-card-link.ts';
 import type { McpAppsBridgePort } from '#src/shared/client/mcp-apps/mcp-apps-bridge-port.ts';
 import { HostRequestFailed } from '#src/shared/client/mcp-apps/mcp-apps-failures.ts';
 import type { ToolResultSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
-import type { DraftId, GenerationRef } from '#src/shared/model/identifiers.ts';
+import { requestUnwritable } from '#src/shared/client/mcp-apps/mcp-apps-unwritable-request.ts';
+import type { DraftId } from '#src/shared/model/identifiers.ts';
 
 /**
  * The tool that attaches a photo the card uploaded, which only the widget may call.
@@ -47,9 +47,10 @@ const SHARE_TIMEOUT = Duration.seconds(30);
 const SHARE_TIMED_OUT = 'Showing the model the images of its draft took too long.';
 
 /**
- * What the user is told when the Studio could not write the request that saves a photo or a mode.
+ * Logged, with the reason, when the browser could not read the photo the user chose, whose upload goes on without a
+ * preview.
  */
-const REQUEST_UNWRITABLE = 'The Studio could not save this. Try again.';
+const PREVIEW_UNREADABLE = 'The Studio widget could not read the chosen photo for its preview:';
 
 /**
  * Logged, with the reason, when the widget could not show the model the thumbnails of a draft.
@@ -129,16 +130,6 @@ const shareTimedOut = () => {
       message: SHARE_TIMED_OUT,
     }),
   );
-};
-
-/**
- * Fails a save whose request could not be written.
- */
-const requestUnwritable = (cause: Schema.SchemaError) => {
-  return HostRequestFailed.make({
-    cause,
-    message: REQUEST_UNWRITABLE,
-  });
 };
 
 /**
@@ -353,65 +344,31 @@ export const chooseMode = Effect.fnUntraced(
 );
 
 /**
- * The tool that polls a submitted generation, which never submits or charges.
+ * The message that the card shows the photo the user chose, once read from the file (`HtmlFiles.readAsDataUrl`, which
+ * stops reading when interrupted); for a photo the browser cannot read, nothing but a warning, and the upload goes on
+ * without a preview.
  */
-export const POLL_TOOL = 'compose_poll';
-
-/**
- * The pause before each poll, so a poll the Studio answers at once is not repeated without a break.
- */
-const POLL_PAUSE = Duration.seconds(2);
-
-/**
- * How a poll the host itself failed is tried again: after a pause that doubles from the poll's own, four more times. A
- * poll the tool refused is not, since it would be refused again.
- */
-const POLL_RETRIES = {
-  schedule: Schedule.exponential(POLL_PAUSE),
-  times: 4,
-  while: (failure: HostRequestFailed) => {
-    return failure.retryable === true;
-  },
+const previewOfChosen = (file: File) => {
+  return Stream.fromEffect(HtmlFiles.readAsDataUrl(file)).pipe(
+    Stream.map((preview) => {
+      return WidgetAppMessage.LoadedPhotoPreview({
+        preview,
+      });
+    }),
+    Stream.catchTag('FileReadError', ({ cause }) => {
+      return Stream.fromEffectDrain(Console.warn(PREVIEW_UNREADABLE, cause));
+    }),
+  );
 };
 
 /**
- * Encodes a poll of a generation as the tool reads it.
+ * Uploads a photo the user chose and saves it in its draft's slot (`uploadPhoto`) while it reads the photo for the
+ * preview the card shows meanwhile (`previewOfChosen`): it answers the preview once read, and the saved draft's tool
+ * result or the reason the upload failed, each as it comes. The upload's answer ends the run, interrupting a read still
+ * going, so a preview never outlives its save and lands on the next one.
  */
-const encodePoll = Schema.encodeEffect(PollRequestSchema);
-
-/**
- * Polls a generation once through the host, after the pause, and answers the tool result of where it stands.
- */
-const pollOnce = Effect.fnUntraced(function* (bridge: McpAppsBridgePort, generation: GenerationRef) {
-  const poll = encodePoll({
-    ...generation,
-    waitSeconds: Duration.toSeconds(MAX_POLL_WAIT),
+export const uploadingPhoto = (bridge: McpAppsBridgePort, upload: PhotoUpload) => {
+  return Stream.merge(previewOfChosen(upload.file), Stream.fromEffect(uploadPhoto(bridge, upload)), {
+    haltStrategy: 'right',
   });
-
-  const request = yield* Effect.mapError(poll, requestUnwritable);
-
-  yield* Effect.sleep(POLL_PAUSE);
-
-  return yield* bridge.callTool({
-    arguments: request,
-    name: POLL_TOOL,
-  });
-});
-
-/**
- * Polls the generation a result card tracks and answers where it stands, as the tool result whose card the widget
- * shows next; a poll the host fails is tried again (`POLL_RETRIES`), and one that keeps failing, or that the tool refuses,
- * ends the tracking with a warning in the console. It only reads: nothing is submitted or charged.
- */
-export const trackGeneration = Effect.fnUntraced(
-  function* (bridge: McpAppsBridgePort, generation: GenerationRef) {
-    const result = yield* Effect.retry(pollOnce(bridge, generation), POLL_RETRIES);
-
-    return WidgetAppMessage.SucceededTrackGeneration({
-      result,
-    });
-  },
-  Effect.catchTag('HostRequestFailed', ({ message }) => {
-    return Effect.as(Console.warn(`The generation is no longer tracked: ${message}`), WidgetAppMessage.FailedTrackGeneration());
-  }),
-);
+};

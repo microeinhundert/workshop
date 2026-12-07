@@ -1,5 +1,3 @@
-@value phone from '#breakpoints';
-
 /**
  * The widget's frame: the host's iframe holds one card, so the document's own margin and canvas go, the card sitting
  * on the chat, and the root takes the card's width.
@@ -11,33 +9,33 @@
 
 .widget {
   display: block;
-  padding: var(--space-2);
   color: var(--color-ink);
   font: var(--font-size-body) / var(--line-height-body) var(--font-family-sans);
 }
 
 /**
- * The stand-in card shown until the host sends the tool result: the glass of a Studio card around shimmering bars of
- * an eyebrow and an id, a picture and a line.
+ * The stand-in card shown until the host sends the tool result: the surface of a Studio card around shimmering bars of
+ * a title and an id, a picture and a line.
  */
 .loadingCard {
   display: grid;
   gap: var(--space-4);
   justify-items: start;
-  padding: var(--space-5);
+  padding: var(--space-4);
   border-radius: var(--radius-large);
   background: var(--glass-background-dense);
   border: var(--glass-border);
   box-shadow: var(--glass-shadow);
 }
 
+.loadingHead {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  justify-self: stretch;
+}
+
 .loadingPicture {
   justify-self: stretch;
   aspect-ratio: 16 / 9;
-}
-
-@media phone {
-  .loadingCard {
-    padding: var(--space-4);
-  }
 }

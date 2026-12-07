@@ -3,15 +3,15 @@ import type { Html } from '@effect/ui/html';
 import { DownloadIcon } from '@microeinhundert/studio-icons/shared/ui/download.ts';
 import { InfoIcon } from '@microeinhundert/studio-icons/shared/ui/info.ts';
 import { AmbientBackdropStill } from '@microeinhundert/studio-ui/shared/ui/ambient-backdrop/ambient-backdrop-still.ts';
-import { Eyebrow } from '@microeinhundert/studio-ui/shared/ui/eyebrow/eyebrow.ts';
 import { IconButton } from '@microeinhundert/studio-ui/shared/ui/icon-button/icon-button.ts';
 import { IMAGE_SHEEN } from '@microeinhundert/studio-ui/shared/ui/loading/loading.ts';
 import { Spinner } from '@microeinhundert/studio-ui/shared/ui/spinner/spinner.ts';
 import { Array, Function, Option, Predicate } from 'effect';
 
-import { actionName, cardEyebrow, imageName, isGenerating, pictureNote, type ResultCardPlace } from '#src/features/results/model/result-card-summary.ts';
+import { actionName, cardTitle, imageName, isGenerating, pictureNote, type ResultCardPlace } from '#src/features/results/model/result-card-summary.ts';
 import type { ResultCardImageSchema, ResultCardSchema } from '#src/features/results/model/result-card.ts';
 import { ResultCardFooter } from '#src/features/results/ui/result-card/result-card-footer.ts';
+import { dataUrl } from '#src/shared/lib/data-url.ts';
 
 import styles from '#src/features/results/ui/result-card/result-card.module.css';
 
@@ -200,7 +200,7 @@ const ResultCardPicture = <Msg>(h: Html.H<Msg>, options: ResultCardPictureOption
       return ResultCardNote(h, options);
     },
     onSome: (preview) => {
-      const src = `data:${preview.mime};base64,${preview.data}`;
+      const src = dataUrl(preview);
 
       return h.div.class(styles.still).children(
         AmbientBackdropStill(h, {
@@ -231,13 +231,13 @@ const ResultCardImage = <Msg>(h: Html.H<Msg>, options: ResultCardImageOptions<Ms
 };
 
 /**
- * The header of the card: its eyebrow, and for a single result the id of its request.
+ * The header of the card: its title, and for a single result the id of its request on the same line.
  */
 const ResultCardHeader = <Msg>(h: Html.H<Msg>, options: ResultCardOptions<Msg>) => {
   const { images } = options.props;
 
   return h.header.class(styles.header).children(
-    Eyebrow(h).children(cardEyebrow(images.length)),
+    h.h2.class(styles.title).children(cardTitle(images.length)),
     ...Array.map(Array.take(images, Predicate.isTupleOf(images, 1) ? 1 : 0), (image) => {
       return h.p.class(styles.id).children(image.requestId);
     }),

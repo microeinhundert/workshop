@@ -141,6 +141,7 @@ const bridgeOver = (requests: MutableRef.MutableRef<readonly BridgeRequest[]>, a
         answers.callTool(call),
       );
     },
+    hostThemes: Stream.empty,
     sharedImages: Effect.succeed(answers.sharedImages),
     toolResults: Stream.empty,
     uploadFile: (file) => {
@@ -157,7 +158,7 @@ const bridgeOver = (requests: MutableRef.MutableRef<readonly BridgeRequest[]>, a
 
 /**
  * A bridge that records every request of the widget in order and answers as the given answers say, by default with
- * {@link HOSTED_FILE} and {@link SAVED_RESULT} and a host that holds no widget state; it hears no tool results.
+ * {@link HOSTED_FILE} and {@link SAVED_RESULT} and a host that holds no widget state; it hears no tool results and no themes.
  */
 export const recordingBridge = (answers: Partial<BridgeAnswers> = {}) => {
   const requests = MutableRef.make<readonly BridgeRequest[]>([]);

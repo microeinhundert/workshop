@@ -14,7 +14,7 @@ The house Oxlint configuration: the house rules (the `house` Oxlint plugin) and 
 
 ### The template to copy
 
-Copy `prefer-record-is-empty`, the smallest rule that passes this package's strict lint as it stands (`Option` and `Array` combinators over `if` chains, the `unwrapSyntax` and `isReferenceTo` helpers, `defineRule` with `meta.messages`): its rule file `src/app/lint/prefer-record-is-empty.ts`, its entry `'prefer-record-is-empty': preferRecordIsEmpty` (and the import) in `src/app/lint/registry/effect-rules.ts`, its line `'house/prefer-record-is-empty': 'error'` in `HOUSE_RULES` of `src/app/house-rules.ts`, and its suite `tests/app/lint/prefer-record-is-empty.test.ts`.
+Copy `prefer-record-is-empty`, the smallest rule that passes this package's strict lint as it stands (`Option` and `Array` combinators over `if` chains, the `unwrapSyntax` and `isReferenceTo` helpers, `defineRule` with `meta.messages`): its rule file `src/app/lint/prefer-record-is-empty.ts`, its entry `'prefer-record-is-empty': preferRecordIsEmpty` (and the import) in `src/app/lint/registry/effect-rules.ts`, its line `'house/prefer-record-is-empty': 'error'` in `HOUSE_RULES` of `src/app/house-rules.ts`, and its suite `tests/app/lint/prefer-record-is-empty.test.ts`. A rule that reads `pipe` calls reads them through `src/shared/lib/pipe-calls.ts` (`pipeCall`, `isPipeMethod`, `isPipeFunction`), which take `value.pipe(f)`, `pipe(value, f)` and `Function.pipe(value, f)` alike, rather than matching `pipe` by hand.
 
 ## Modules that run before Effect loads
 

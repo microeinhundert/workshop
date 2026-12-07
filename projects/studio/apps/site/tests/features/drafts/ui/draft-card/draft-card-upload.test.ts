@@ -8,7 +8,8 @@ import { Effect } from 'effect';
 import type { DraftCardSchema } from '#src/features/drafts/model/draft-card.ts';
 import { UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
 import { DraftCardUpload } from '#src/features/drafts/ui/draft-card/draft-card-upload.ts';
-import { ASKING_DRAFT_CARD, EMPTY_DRAFT_CARD, REFERENCE_DRAFT_CARD } from '#tests/helpers/draft-cards.ts';
+import { savingPhoto } from '#tests/helpers/card-saves.ts';
+import { ASKING_DRAFT_CARD, EMPTY_DRAFT_CARD, OUTFIT_SLOT, REFERENCE_DRAFT_CARD } from '#tests/helpers/draft-cards.ts';
 
 /**
  * What the card says when the host offers no file upload.
@@ -55,13 +56,7 @@ layer(TestHost.layer())('Draft card upload control', (it) => {
 
   it.effect('disables the file input while a save is under way', () => {
     return Effect.gen(function* () {
-      const container = yield* renderedUpload(
-        REFERENCE_DRAFT_CARD,
-        true,
-        UploadStatusSchema.cases.Saving.make({
-          what: 'photo',
-        }),
-      );
+      const container = yield* renderedUpload(REFERENCE_DRAFT_CARD, true, savingPhoto(OUTFIT_SLOT));
 
       assert.isTrue(fileInputOf(container)?.hasAttribute('disabled'));
     });
@@ -99,6 +94,14 @@ layer(TestHost.layer())('Draft card upload control', (it) => {
       const container = yield* renderedUpload(ASKING_DRAFT_CARD, true);
 
       assert.isNull(fileInputOf(container));
+    });
+  });
+
+  it.effect('says the requested reference photo uploads while it saves', () => {
+    return Effect.gen(function* () {
+      const container = yield* renderedUpload(REFERENCE_DRAFT_CARD, true, savingPhoto(OUTFIT_SLOT));
+
+      assert.strictEqual(container.querySelector('label')?.textContent, 'Uploading…');
     });
   });
 });

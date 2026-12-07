@@ -12,6 +12,11 @@ export type PostedValue = boolean | null | number | readonly PostedValue[] | str
  */
 interface HostedWindow {
   /**
+   * Whether the widget listens to the window's messages.
+   */
+  readonly listens: () => boolean;
+
+  /**
    * Delivers a message to the widget as the host's frame would, from the origin given (none by default).
    */
   readonly sendFromHost: (data: PostedValue, origin?: string) => Effect.Effect<void>;
@@ -71,6 +76,9 @@ export const hostedWindow = Effect.sync((): HostedWindow => {
   const listeners: Listeners = MutableRef.make([]);
 
   return {
+    listens: () => {
+      return listeners.pipe(MutableRef.get, Array.isReadonlyArrayNonEmpty);
+    },
     sendFromHost: (data, origin = '') => {
       return delivered(
         listeners,

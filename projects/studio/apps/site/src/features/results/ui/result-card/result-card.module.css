@@ -1,13 +1,11 @@
-@value phone from '#breakpoints';
-
 /**
- * The result card: a dense glass card like the draft card, with a header and the images beneath it. A group's images sit
+ * The result card: a flat card on the chat's own surface like the draft card, with a header and the images beneath it. A group's images sit
  * in a tight grid that holds two columns at the narrowest chat width and widens with the frame.
  */
 .card {
   display: grid;
   gap: var(--space-3);
-  padding: var(--space-5);
+  padding: var(--space-4);
   border-radius: var(--radius-large);
   background: var(--glass-background-dense);
   border: var(--glass-border);
@@ -17,12 +15,22 @@
 }
 
 /**
- * The header stacks the eyebrow over the request id, so a long id never crowds the eyebrow on a phone.
+ * The header: the title, and on the same line the id, cut short when the card is narrow.
  */
 .header {
-  display: grid;
-  gap: var(--space-1);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
   min-width: 0;
+}
+
+.title {
+  flex: none;
+  margin: 0;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-control);
 }
 
 .id {
@@ -195,13 +203,4 @@
 
 .single .summary {
   font-size: var(--font-size-small);
-}
-
-/**
- * On a phone the card sits inside the chat's own bubble, so its padding tightens to leave the content room.
- */
-@media phone {
-  .card {
-    padding: var(--space-4);
-  }
 }

@@ -69,5 +69,7 @@ const DraftCardChoices = <Msg>(h: Html.H<Msg>, options: DraftCardDetailsOptions)
 export const DraftCardDetails = <Msg>(h: Html.H<Msg>, options: DraftCardDetailsOptions) => {
   const { card } = options.props;
 
-  return h.div.class(styles.details).children(h.div.class(styles.promptBlock).children(SectionTitle(h).children('Prompt'), h.p.class(styles.prompt, String.isEmpty(card.prompt) && styles.placeholder).children(promptText(card))), DraftCardChoices(h, options));
+  return h.div
+    .class(styles.details)
+    .children(h.div.class(styles.promptBlock).children(SectionTitle(h).class(styles.label).children('Prompt'), h.p.class(styles.prompt, String.isEmpty(card.prompt) && styles.placeholder).children(promptText(card))), DraftCardChoices(h, options));
 };

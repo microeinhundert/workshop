@@ -1,5 +1,7 @@
 import type { Html } from '@effect/ui/html';
+import { CameraIcon } from '@microeinhundert/studio-icons/shared/ui/camera.ts';
 import { Chip } from '@microeinhundert/studio-ui/shared/ui/chip/chip.ts';
+import { Spinner } from '@microeinhundert/studio-ui/shared/ui/spinner/spinner.ts';
 import { Array, Option, String } from 'effect';
 import { Base64 } from 'effect/encoding';
 
@@ -7,8 +9,9 @@ import type { DraftCard, DraftCardRole } from '#src/features/drafts/model/draft-
 import { UploadStageIdSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { STAGE_TITLES } from '#src/features/drafts/model/stage-title.ts';
 import { photoSlot, uploadSlotLabel } from '#src/features/drafts/model/upload-slot.ts';
-import type { UploadStatus } from '#src/features/drafts/model/upload-status.ts';
+import { photoSaveIn, type UploadStatus } from '#src/features/drafts/model/upload-status.ts';
 import { type DraftCardUploadChoice, DraftCardUploadInput } from '#src/features/drafts/ui/draft-card/draft-card-upload.ts';
+import { dataUrl } from '#src/shared/lib/data-url.ts';
 
 import styles from '#src/features/drafts/ui/draft-card/draft-card.module.css';
 
@@ -79,27 +82,71 @@ const emptyNote = <Msg>(options: DraftCardMediaFigureOptions<Msg>) => {
 };
 
 /**
- * The picture of one attachment, as the data URL its thumbnail travels as, or a stand-in that says what the figure
- * holds or asks for.
+ * The data URL a figure draws its picture from: the photo the card uploads for its role, once read from the chosen
+ * file, or else the thumbnail of the attachment; none while it has neither.
+ */
+const pictureSource = <Msg>({ props }: DraftCardMediaFigureOptions<Msg>) => {
+  const uploading = Option.flatMap(photoSaveIn(props.upload, photoSlot(props.role)), ({ preview }) => {
+    return preview;
+  });
+
+  return Option.orElse(uploading, () => {
+    return Option.map(
+      Array.findFirst(props.card.thumbnails, (candidate) => {
+        return candidate.role === props.role;
+      }),
+      ({ data, mime }) => {
+        return dataUrl({
+          data: Base64.encode(data),
+          mime,
+        });
+      },
+    );
+  });
+};
+
+/**
+ * The stand-in of a figure without a picture: what it holds or asks for, beneath a camera where a press uploads the
+ * photo.
+ */
+const DraftCardMediaEmpty = <Msg>(h: Html.H<Msg>, options: DraftCardMediaFigureOptions<Msg>) => {
+  const icon = takesPhoto(options) ? [CameraIcon(h)] : [];
+
+  return h.div.class(styles.empty).children(...icon, h.span.children(emptyNote(options)));
+};
+
+/**
+ * The picture of one attachment, as the data URL its thumbnail travels as or the photo the card uploads, or a stand-in
+ * that says what the figure holds or asks for.
  */
 const DraftCardMediaPicture = <Msg>(h: Html.H<Msg>, options: DraftCardMediaFigureOptions<Msg>) => {
-  const { card, role } = options.props;
-
-  const thumbnail = Array.findFirst(card.thumbnails, (candidate) => {
-    return candidate.role === role;
-  });
-
-  return Option.match(thumbnail, {
+  return Option.match(pictureSource(options), {
     onNone: () => {
-      return h.div.class(styles.empty).children(emptyNote(options));
+      return DraftCardMediaEmpty(h, options);
     },
-    onSome: ({ data, mime }) => {
-      return h.img
-        .attr('src', `data:${mime};base64,${Base64.encode(data)}`)
-        .attr('alt', STAGE_TITLES.get(role))
-        .class(styles.picture);
+    onSome: (src) => {
+      return h.img.attr('src', src).attr('alt', STAGE_TITLES.get(options.props.role)).class(styles.picture);
     },
   });
+};
+
+/**
+ * What lies over a picture while the card uploads its photo: a badge of a spinner and the word that says so, the photo
+ * lightly dimmed beneath it so it stays in sight; nothing for a figure whose photo is not uploading. The card's status line announces the upload.
+ */
+const DraftCardMediaUploading = <Msg>(h: Html.H<Msg>, options: DraftCardMediaFigureOptions<Msg>) => {
+  const { role, upload } = options.props;
+
+  if (Option.isNone(photoSaveIn(upload, photoSlot(role)))) {
+    return [];
+  }
+
+  return [
+    h.div
+      .attr('aria-hidden', 'true')
+      .class(styles.uploading)
+      .children(h.span.class(styles.uploadingBadge).children(Spinner(h), 'Uploading…')),
+  ];
 };
 
 /**
@@ -125,6 +172,7 @@ const DraftCardMediaUpload = <Msg>(h: Html.H<Msg>, options: DraftCardMediaFigure
 
   return h.label.class(styles.uploadPicture).children(
     DraftCardMediaPicture(h, options),
+    ...DraftCardMediaUploading(h, options),
     DraftCardUploadInput(h, {
       onChooseFiles: options.onChooseFiles,
       props: {

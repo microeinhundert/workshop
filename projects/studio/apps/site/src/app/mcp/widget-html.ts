@@ -44,5 +44,5 @@ const escapedAttribute = (value: string) => {
  * and the `#app` element the script mounts the widget in.
  */
 export const widgetHtml = (widget: FrontendAssets['widget'], origin: string) => {
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8" /><meta content="${escapedAttribute(origin)}" name="${STUDIO_ORIGIN_META}" /><meta content="width=device-width,initial-scale=1" name="viewport" /><meta content="dark" name="color-scheme" /><style>${escapedForInlining(widget.stylesheet)}</style></head><body><div id="app"></div><script type="module">${escapedScript(widget.script)}</script></body></html>`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8" /><meta content="${escapedAttribute(origin)}" name="${STUDIO_ORIGIN_META}" /><meta content="width=device-width,initial-scale=1" name="viewport" /><meta content="light dark" name="color-scheme" /><style>${escapedForInlining(widget.stylesheet)}</style></head><body><div id="app"></div><script type="module">${escapedScript(widget.script)}</script></body></html>`;
 };

@@ -260,6 +260,7 @@
     --radius-small: 10px;
     --radius-medium: 16px;
     --radius-large: 22px;
+    --radius-button: var(--radius-medium);
     --radius-sheet: 30px;
     --radius-pill: 999px;
     --radius-round: 50%;
@@ -374,6 +375,93 @@
     --brightness-hover: 0.94;
     --scale-folder-back: 0.95;
     --scale-folder-middle: 0.98;
+  }
+  /**
+   * The chat theme: the tokens a host's chat window (ChatGPT) sets for the cards a widget draws in its conversation,
+   * on the document root beside `.tokens`. The cards sit on the chat as its own surfaces do: a flat neutral surface with
+   * a hairline edge and no glass, sheen or drop shadow, the host's system font, and pill buttons whose primary is the
+   * chat's ink. `.chat` is the dark chat and `.chat.light` the light one; the widget picks the host's theme.
+   */
+  .tokens.chat {
+    color-scheme: dark;
+
+    --color-canvas: #212121;
+    --color-tile: #383838;
+    --color-tile-highlight: #ffffff14;
+    --color-tile-highlight-clear: #ffffff00;
+    --color-field: #ffffff0d;
+    --color-ink: #ffffff;
+    --color-muted: #ffffffb3;
+    --color-faint: #ffffff80;
+    --color-on-light: #0d0d0d;
+    --color-line: #ffffff1a;
+    --color-line-strong: #ffffff33;
+    --color-divider: #ffffff14;
+    --color-glass: #2f2f2f;
+    --color-glass-dense: #2f2f2f;
+    --color-glass-edge: #ffffff1a;
+    --color-control: #ffffff14;
+    --color-hover: #ffffff0f;
+    --color-pressed: #ffffff1f;
+    --color-scrim-soft: #212121cc;
+    --color-veil: #2121214d;
+    --color-selection: #ffffff33;
+    --color-light: #ffffff;
+    --color-light-low: #ffffff;
+    --color-accent: #ffffff;
+    --color-warning: #ff9e45;
+    --color-danger: #ff8583;
+    --color-danger-low: #fa423e;
+    --font-family-sans: ui-sans-serif, -apple-system, system-ui, 'Segoe UI', Helvetica, Arial, sans-serif;
+    --font-family-display: var(--font-family-sans);
+    --radius-medium: 12px;
+    --radius-large: 16px;
+    --radius-button: var(--radius-pill);
+    --size-touch: 40px;
+    --glass-background: var(--color-glass);
+    --glass-background-dense: var(--color-glass-dense);
+    --glass-filter: none;
+    --glass-filter-soft: none;
+    --glass-shadow: none;
+    --control-background: var(--color-control);
+    --control-shadow: none;
+    --light-background: var(--color-light);
+    --light-shadow: none;
+    --shadow-image: none;
+    --blur-ambient: blur(40px) saturate(140%) brightness(70%);
+  }
+
+  .tokens.chat.light {
+    color-scheme: light;
+
+    --color-canvas: #ffffff;
+    --color-tile: #f3f3f3;
+    --color-tile-highlight: #ffffffcc;
+    --color-tile-highlight-clear: #ffffff00;
+    --color-field: #0d0d0d08;
+    --color-ink: #0d0d0d;
+    --color-muted: #5d5d5d;
+    --color-faint: #767676;
+    --color-on-light: #ffffff;
+    --color-line: #0d0d0d1a;
+    --color-line-strong: #0d0d0d2e;
+    --color-divider: #0d0d0d0f;
+    --color-glass: #ffffff;
+    --color-glass-dense: #ffffff;
+    --color-glass-edge: #0d0d0d1a;
+    --color-control: #0d0d0d0d;
+    --color-hover: #0d0d0d0a;
+    --color-pressed: #0d0d0d14;
+    --color-scrim-soft: #ffffffd9;
+    --color-veil: #ffffff4d;
+    --color-light: #0d0d0d;
+    --color-light-low: #0d0d0d;
+    --color-accent: #0d0d0d;
+    --color-selection: #0d0d0d26;
+    --color-warning: #c4620c;
+    --color-danger: #e02e2a;
+    --color-danger-low: #ba2623;
+    --blur-ambient: blur(40px) saturate(140%) brightness(105%);
   }
   @media tablet {
     .tokens {

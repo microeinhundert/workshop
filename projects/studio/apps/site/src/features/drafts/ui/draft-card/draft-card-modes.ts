@@ -1,10 +1,11 @@
 import type { Html } from '@effect/ui/html';
 import { Button } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
+import { Spinner } from '@microeinhundert/studio-ui/shared/ui/spinner/spinner.ts';
 import { Array } from 'effect';
 
 import type { DraftCard } from '#src/features/drafts/model/draft-card.ts';
 import type { ChosenMode } from '#src/features/drafts/model/mode-choice.ts';
-import { type UploadStatus, UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
+import { isSavingMode, type UploadStatus, UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
 
 import styles from '#src/features/drafts/ui/draft-card/draft-card.module.css';
 
@@ -35,9 +36,10 @@ interface DraftCardModeOptions<Msg> {
    */
   readonly onChoose: Msg;
   /**
-   * The mode, whether it is the first the card offers and whether a chosen mode is being saved.
+   * The mode, whether it is the first the card offers, whether a chosen mode is being saved and whether it is this one.
    */
   readonly props: {
+    readonly isChosen: boolean;
     readonly isFirst: boolean;
     readonly isSaving: boolean;
     readonly mode: ChosenMode;
@@ -56,7 +58,19 @@ const variantOf = (isFirst: boolean) => {
 };
 
 /**
- * One generation mode the card offers: its button above what it does, disabled while a chosen mode is being saved.
+ * The spinner of the mode the user chose, turning in its button while the choice is saved; nothing for another mode.
+ */
+const chosenSpinner = <Msg>(h: Html.H<Msg>, options: DraftCardModeOptions<Msg>) => {
+  if (!options.props.isChosen) {
+    return [];
+  }
+
+  return [Spinner(h)];
+};
+
+/**
+ * One generation mode the card offers: its button above what it does, disabled while a chosen mode is being saved, the
+ * chosen one with a spinner beside its name.
  */
 const DraftCardMode = <Msg>(h: Html.H<Msg>, options: DraftCardModeOptions<Msg>) => {
   const { isFirst, isSaving, mode } = options.props;
@@ -69,7 +83,7 @@ const DraftCardMode = <Msg>(h: Html.H<Msg>, options: DraftCardModeOptions<Msg>) 
         type: 'button',
         variant: variantOf(isFirst),
       },
-    }).children(mode.label),
+    }).children(...chosenSpinner(h, options), mode.label),
     h.p.class(styles.uploadNote).children(mode.details),
   );
 };
@@ -95,6 +109,7 @@ export const DraftCardModes = <Msg>(h: Html.H<Msg>, options: DraftCardModesOptio
             return DraftCardMode(h, {
               onChoose: options.onChooseMode(mode),
               props: {
+                isChosen: isSavingMode(upload, mode.id),
                 isFirst: index === 0,
                 isSaving: UploadStatusSchema.guards.Saving(upload),
                 mode,

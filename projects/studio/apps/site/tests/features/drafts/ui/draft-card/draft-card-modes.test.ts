@@ -3,12 +3,14 @@
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { renderedSendingView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
-import { Array, Effect } from 'effect';
+import { Array, Effect, Predicate } from 'effect';
 
 import type { DraftCardSchema } from '#src/features/drafts/model/draft-card.ts';
 import { UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
 import { DraftCardModes } from '#src/features/drafts/ui/draft-card/draft-card-modes.ts';
+import { savingMode } from '#tests/helpers/card-saves.ts';
 import { ATTACHED_DRAFT_CARD, MODE_DRAFT_CARD } from '#tests/helpers/draft-cards.ts';
+import { SURPRISE_ME_MODE } from '#tests/helpers/generation-modes.ts';
 
 /**
  * The mode buttons of a card that offers both modes, as a page draws them, with the given save status.
@@ -56,11 +58,7 @@ layer(TestHost.layer())('Draft card modes', (it) => {
 
   it.effect('disables every button while the chosen mode is saving', () => {
     return Effect.gen(function* () {
-      const container = yield* renderedModes(
-        UploadStatusSchema.cases.Saving.make({
-          what: 'mode',
-        }),
-      );
+      const container = yield* renderedModes(savingMode(SURPRISE_ME_MODE));
 
       assert.isTrue(
         Array.every(buttonsOf(container), (button) => {
@@ -87,6 +85,19 @@ layer(TestHost.layer())('Draft card modes', (it) => {
       const container = yield* renderedModes(UploadStatusSchema.cases.Idle.make({}), ATTACHED_DRAFT_CARD);
 
       assert.isNull(container.querySelector('section'));
+    });
+  });
+
+  it.effect('turns a spinner in the button of the mode being saved alone', () => {
+    return Effect.gen(function* () {
+      const container = yield* renderedModes(savingMode(SURPRISE_ME_MODE));
+
+      assert.deepStrictEqual(
+        Array.map(buttonsOf(container), (button) => {
+          return Predicate.isNotNull(button.querySelector('[aria-hidden="true"]'));
+        }),
+        [true, false],
+      );
     });
   });
 });

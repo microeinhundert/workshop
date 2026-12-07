@@ -1,10 +1,11 @@
 import type { Html } from '@effect/ui/html';
+import { Spinner } from '@microeinhundert/studio-ui/shared/ui/spinner/spinner.ts';
 import { VISUALLY_HIDDEN } from '@microeinhundert/studio-ui/shared/ui/visually-hidden/visually-hidden.ts';
-import { Array, Predicate } from 'effect';
+import { Array, Option, Predicate } from 'effect';
 
 import type { DraftCard } from '#src/features/drafts/model/draft-card.ts';
 import { type UploadSlot, uploadSlotLabel } from '#src/features/drafts/model/upload-slot.ts';
-import { type UploadStatus, UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
+import { photoSaveIn, type UploadStatus, UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
 
 import styles from '#src/features/drafts/ui/draft-card/draft-card.module.css';
 
@@ -80,6 +81,33 @@ const takesPhotos = ({ photos, upload }: DraftCard) => {
 };
 
 /**
+ * Options of {@link uploadButtonText}.
+ */
+interface UploadButtonTextOptions {
+  /**
+   * The slot the button takes a photo for and where the card's save stands.
+   */
+  readonly props: {
+    readonly slot: UploadSlot;
+    readonly upload: UploadStatus;
+  };
+}
+
+/**
+ * What the button of a reference photo shows: what it asks for, or a spinner and the word that says so while the card
+ * uploads the photo chosen through it.
+ */
+const uploadButtonText = <Msg>(h: Html.H<Msg>, options: UploadButtonTextOptions) => {
+  const { slot, upload } = options.props;
+
+  if (Option.isSome(photoSaveIn(upload, slot))) {
+    return [Spinner(h), 'Uploading…'];
+  }
+
+  return [uploadSlotLabel(slot)];
+};
+
+/**
  * The upload of the reference photo the card asks for: a button-like label around its file input. A host without file
  * upload gets a note instead, on any card that takes photos; a card that asks for no reference photo gets nothing.
  */
@@ -98,7 +126,12 @@ export const DraftCardUpload = <Msg>(h: Html.H<Msg>, options: DraftCardUploadOpt
 
   return [
     h.label.class(styles.uploadButton).children(
-      label,
+      ...uploadButtonText(h, {
+        props: {
+          slot: card.upload,
+          upload,
+        },
+      }),
       DraftCardUploadInput(h, {
         onChooseFiles: options.onChooseFiles,
         props: {
