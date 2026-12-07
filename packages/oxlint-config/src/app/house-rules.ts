@@ -172,6 +172,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'house/prefer-struct-assign': 'error',
   'house/prefer-tagged-enum': 'error',
   'house/prefer-top-level-await': 'error',
+  'house/prefer-union-match-data-first': 'error',
   'house/readonly-types': 'error',
   'house/redacted-secret-config': 'error',
   'house/require-block-comments': 'error',

@@ -67,6 +67,7 @@ import { preferRecordIsEmpty } from '../prefer-record-is-empty.ts';
 import { preferStreamFromEffectDrain } from '../prefer-stream-from-effect-drain.ts';
 import { preferStringMatch } from '../prefer-string-match.ts';
 import { preferTaggedEnum } from '../prefer-tagged-enum.ts';
+import { preferUnionMatchDataFirst } from '../prefer-union-match-data-first.ts';
 import { redactedSecretConfig } from '../redacted-secret-config.ts';
 import { requireChildProcessExtendEnv } from '../require-child-process-extend-env.ts';
 import { requireChildProcessForceKill } from '../require-child-process-force-kill.ts';
@@ -150,6 +151,7 @@ export const effectRules = {
   'prefer-stream-from-effect-drain': preferStreamFromEffectDrain,
   'prefer-string-match': preferStringMatch,
   'prefer-tagged-enum': preferTaggedEnum,
+  'prefer-union-match-data-first': preferUnionMatchDataFirst,
   'redacted-secret-config': redactedSecretConfig,
   'require-child-process-extend-env': requireChildProcessExtendEnv,
   'require-child-process-force-kill': requireChildProcessForceKill,
