@@ -1,7 +1,7 @@
 import { Array, Effect, FileSystem, Option, Path, pipe, Result, String } from 'effect';
 
 import { validateReferences } from '#src/features/skill/lib/skill-references.ts';
-import { validationFailed } from '#src/shared/model/validation-failures.ts';
+import { failedWith, validationFailed } from '#src/shared/model/validation-failures.ts';
 
 /**
  * Reads the YAML frontmatter text without mistaking body examples for metadata.
@@ -70,7 +70,5 @@ export const validateSkill = Effect.fn('validateSkill')(
 
     return yield* validateReferences(directory);
   },
-  Effect.catchTag('PlatformError', (cause) => {
-    return Effect.fail(validationFailed(`Could not validate skill: ${cause.message}`));
-  }),
+  Effect.catchTag('PlatformError', failedWith('Could not validate skill')),
 );

@@ -89,3 +89,109 @@ ruleTester.run('house/no-swallowed-file-system-error, handlers that fail again',
     'const moved = fileSystem.rename(from, to).pipe(Effect.catch((error) => Effect.andThen(restore, Effect.fail(error))));',
   ],
 });
+
+// The data-first forms judge their handler as the pipe forms do (#1490).
+ruleTester.run('house/no-swallowed-file-system-error, data-first handlers that fail again', noSwallowedFileSystemError, {
+  invalid: [
+    {
+      code: `const text = Effect.catchTag(${READ}, 'PlatformError', () => Effect.succeed(''));`,
+      errors: [ERROR],
+      name: 'a data-first catchTag whose handler recovers',
+    },
+    {
+      code: `const text = Effect.catchTag(${READ}, 'PlatformError', (error) => { if (error.reason._tag === 'NotFound') { return Effect.succeed(''); } return Effect.fail(error); });`,
+      errors: [ERROR],
+      name: 'a data-first catchTag whose handler recovers on one path',
+    },
+    {
+      code: `const failedWith = (step) => (cause) => Effect.succeed(step); const text = Effect.catchTag(${READ}, 'PlatformError', failedWith('x'));`,
+      errors: [ERROR],
+      name: 'a data-first catchTag whose factory recovers',
+    },
+  ],
+  valid: [
+    `const text = Effect.catchTag(${READ}, 'PlatformError', (error) => Effect.fail(new ReadFailed({ error })));`,
+    `const failedWith = (step) => (cause) => Effect.fail(step); const text = Effect.catchTag(${READ}, 'PlatformError', failedWith('Could not read'));`,
+    `const text = Effect.catch(${READ}, (error) => Effect.fail(new ReadFailed({ error })));`,
+  ],
+});
+
+/**
+ * The option naming the functions, imported from another module, whose call returns a handler that fails (#1488).
+ */
+const FACTORIES = [
+  {
+    failingHandlerFactories: ['failedWith'],
+  },
+];
+
+ruleTester.run('house/no-swallowed-file-system-error, imported handler factories', noSwallowedFileSystemError, {
+  invalid: [
+    {
+      code: `import { failedWith } from './failed-with.ts'; const text = ${READ}.pipe(Effect.catchTag('PlatformError', failedWith('Could not read')));`,
+      errors: [ERROR],
+      name: 'an imported factory the option does not name',
+    },
+    {
+      code: `import { failedWith } from './failed-with.ts'; const text = ${READ}.pipe(Effect.catchTag('PlatformError', failedWith('Could not read')));`,
+      errors: [ERROR],
+      name: 'an imported factory with an option that names another',
+      options: [
+        {
+          failingHandlerFactories: ['other'],
+        },
+      ],
+    },
+    {
+      code: `import { recovered } from './recovered.ts'; const text = ${READ}.pipe(Effect.catchTag('PlatformError', recovered('')));`,
+      errors: [ERROR],
+      name: 'an imported factory the option does not name, with the option set',
+      options: FACTORIES,
+    },
+    {
+      code: `const failedWith = (step) => (cause) => Effect.succeed(step); const text = ${READ}.pipe(Effect.catchTag('PlatformError', failedWith('Could not read')));`,
+      errors: [ERROR],
+      name: 'a local factory that recovers is not made failing by the option',
+      options: FACTORIES,
+    },
+    {
+      code: `const failedWith = (step) => (cause) => Effect.fail(step); const text = ${READ}.pipe(Effect.catchTag('PlatformError', (cause) => failedWith(cause)));`,
+      errors: [ERROR],
+      name: 'a local factory of the named name, which no import binds',
+      options: FACTORIES,
+    },
+    {
+      code: `import { failedWith } from './failed-with.ts'; const text = ${READ}.pipe(Effect.catchTag('PlatformError', failedWith));`,
+      errors: [ERROR],
+      name: 'the imported factory passed as a handler without being called',
+      options: FACTORIES,
+    },
+  ],
+  valid: [
+    {
+      code: `import { failedWith } from './failed-with.ts'; const text = ${READ}.pipe(Effect.catchTag('PlatformError', failedWith('Could not read')));`,
+      name: 'an imported factory the option names, in a pipe',
+      options: FACTORIES,
+    },
+    {
+      code: `import { failedWith } from './failed-with.ts'; const text = Effect.catchTag(${READ}, 'PlatformError', failedWith('Could not read'));`,
+      name: 'an imported factory the option names, data-first',
+      options: FACTORIES,
+    },
+    {
+      code: `import { failedWith } from './failed-with.ts'; const text = ${READ}.pipe(Effect.catch(failedWith('Could not read')));`,
+      name: 'an imported factory the option names, in an untagged catch',
+      options: FACTORIES,
+    },
+    {
+      code: `import { failedWith as failing } from './failed-with.ts'; const text = ${READ}.pipe(Effect.catchTag('PlatformError', failing('Could not read')));`,
+      name: 'an imported factory under another local name',
+      options: FACTORIES,
+    },
+    {
+      code: `import { failedWith } from './failed-with.ts'; const wrapped = (step) => failedWith(step); const text = ${READ}.pipe(Effect.catchTag('PlatformError', wrapped('Could not read')));`,
+      name: 'a local factory that returns a call of the imported one',
+      options: FACTORIES,
+    },
+  ],
+});

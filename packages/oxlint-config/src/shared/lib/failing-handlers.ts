@@ -1,12 +1,22 @@
 import { Array, HashSet, Option, pipe } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
+import { importedName } from './module-imports.ts';
 import { isNodeOfType, isRuntimeFunction } from './node-types.ts';
 import { pipeCall } from './pipe-calls.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { returnedExpressions } from './result-functions.ts';
 import { resolveVariable } from './scope.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
+
+/**
+ * The references of a rule that takes the names of handler factories imported from other modules, whose call returns a
+ * handler that fails (a rule reads one file, so it cannot see into the module). Optional, so that the references of
+ * another rule need not carry it: a rule that has the option spreads it into its references.
+ */
+export interface HandlerReferences extends References {
+  readonly failingHandlerFactories?: readonly string[];
+}
 
 /**
  * The constructors of an effect that fails: a handler that returns one maps the failure instead of recovering it.
@@ -18,6 +28,32 @@ const FAILING_CONSTRUCTORS = ['Effect.die', 'Effect.fail', 'Effect.failCause', '
  * is one: `Effect.andThen(failure)`, `Effect.flatMap(() => failure)`.
  */
 const SEQUENCING_STEPS = ['Effect.andThen', 'Effect.flatMap'];
+
+/**
+ * Whether a callee is an identifier bound to an import of one of the named failing handler factories (under any local
+ * name).
+ */
+const isImportedFailingFactory = (references: HandlerReferences, callee: ESTree.Node): boolean => {
+  const names = references.failingHandlerFactories ?? [];
+
+  return pipe(
+    Option.liftPredicate(unwrapSyntax(callee), isNodeOfType('Identifier')),
+    Option.flatMap((identifier) => {
+      return resolveVariable(references.sourceCode, identifier);
+    }),
+    Option.exists((variable) => {
+      return Array.some(variable.defs, (definition) => {
+        if (definition.type !== 'ImportBinding' || !isNodeOfType('ImportSpecifier')(definition.node)) {
+          return false;
+        }
+
+        return Option.exists(importedName(definition.node), (name) => {
+          return Array.contains(names, name);
+        });
+      });
+    }),
+  );
+};
 
 /**
  * Whether an expression is an effect that fails: a failing constructor (`Effect.fail(…)`), a pipe whose last step
@@ -68,7 +104,7 @@ const isFailure = (references: References, node: ESTree.Node): boolean => {
 /**
  * The function a module-local binding holds: a function declaration, or a `const` initialised with a function.
  */
-const localFunction = (references: References, callee: ESTree.Node): Option.Option<ESTree.Node> => {
+export const localFunction = (references: References, callee: ESTree.Node): Option.Option<ESTree.Node> => {
   return pipe(
     Option.liftPredicate(unwrapSyntax(callee), isNodeOfType('Identifier')),
     Option.flatMap((identifier) => {
@@ -113,12 +149,13 @@ const failsDirectly = (references: References, handler: ESTree.Node): boolean =>
 /**
  * Whether a handler fails: a function that does on every path, or a call of a function of the same module whose every
  * return is a handler that fails, the factory of a handler (`failedWith('Could not read')` for
- * `const failedWith = (step) => (cause) => Effect.fail(…)`). A function imported from another module is not read.
+ * `const failedWith = (step) => (cause) => Effect.fail(…)`). A function imported from another module is not read,
+ * unless the option names it.
  * `reading` holds the start offsets of the factories being read (an offset, not the node: an Effect set compares by
  * structure, and a node hashed by structure walks the whole tree through its `parent` links), so that a factory that
  * calls itself ends.
  */
-const readingHandlerFails = (references: References, handler: ESTree.Node, reading: HashSet.HashSet<number>): boolean => {
+const readingHandlerFails = (references: HandlerReferences, handler: ESTree.Node, reading: HashSet.HashSet<number>): boolean => {
   if (failsDirectly(references, handler)) {
     return true;
   }
@@ -127,6 +164,10 @@ const readingHandlerFails = (references: References, handler: ESTree.Node, readi
 
   if (call.type !== 'CallExpression') {
     return false;
+  }
+
+  if (isImportedFailingFactory(references, call.callee)) {
+    return true;
   }
 
   return Option.exists(localFunction(references, call.callee), (factory) => {
@@ -149,9 +190,10 @@ const readingHandlerFails = (references: References, handler: ESTree.Node, readi
 /**
  * Whether a handler fails on every path it returns from (`Effect.fail(…)`, or a step that ends in one), so it maps the
  * error, or fails again after some work, rather than recovering from it. A call of a function declared in the same
- * module whose returned function fails counts too (#1488); imports are not followed, since a rule reads one file.
+ * module whose returned function fails counts too (#1488); imports are not followed, since a rule reads one file, except the
+ * factories its option names (`failingHandlerFactories`).
  */
-export const handlerFails = (references: References, handler: ESTree.Node): boolean => {
+export const handlerFails = (references: HandlerReferences, handler: ESTree.Node): boolean => {
   return readingHandlerFails(references, handler, HashSet.empty());
 };
 

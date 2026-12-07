@@ -56,6 +56,16 @@ ruleTester.run('house/no-swallowed-file-system-error, steps after an Effect.fn b
       errors: [ERROR],
       name: 'exit followed by asVoid, as in a pipe',
     },
+    {
+      code: "const read = Effect.fn('read')(function* (file) { const files = yield* FileSystem.FileSystem; return yield* files.readFileString(file); }, Effect.mapError(toTyped), Effect.option);",
+      errors: [ERROR],
+      name: 'mapError before option after an Effect.fn body',
+    },
+    {
+      code: "const read = Effect.fn('read')(function* (file) { const files = yield* FileSystem.FileSystem; return yield* files.readFileString(file); }, Effect.tapError(() => Effect.void), Effect.ignore);",
+      errors: [ERROR],
+      name: 'a tapError that logs nothing before ignore after an Effect.fn body',
+    },
   ],
   valid: [
     "const read = Effect.fn('read')(function* (file) { const files = yield* FileSystem.FileSystem; return yield* files.readFileString(file); }, Effect.mapError(toTyped));",
@@ -65,10 +75,10 @@ ruleTester.run('house/no-swallowed-file-system-error, steps after an Effect.fn b
     "const read = Effect.fn('read')(function* (file) { const files = yield* FileSystem.FileSystem; return yield* files.exists(file); }, Effect.orElseSucceed(Function.constFalse));",
     "const read = Effect.fn('read')(function* (file) { const load = () => fileSystem.readFileString(file); return yield* other(load); }, Effect.orElseSucceed(Function.constFalse));",
     "const read = Effect.fn('read')(function* (file) { const files = yield* FileSystem.FileSystem; return yield* files.readFileString(file); });",
-    "const read = Effect.fn('read')(function* (file) { const files = yield* FileSystem.FileSystem; return yield* files.readFileString(file); }, Effect.mapError(toTyped), Effect.option);",
     "const read = Effect.fn('read')(function* (file) { const files = yield* FileSystem.FileSystem; return yield* files.readFileString(file); }, Effect.exit);",
     "const read = Effect.fn('read')(function* (file) { const files = yield* FileSystem.FileSystem; return yield* files.readFileString(file); }, (effect) => Effect.mapError(effect, toTyped));",
     "const read = Effect.fn('read')(function* (file) { const files = yield* FileSystem.FileSystem; return yield* files.readFileString(file); }, (effect, file) => Effect.ignore(other(file)));",
     'const read = Effect.fnUntraced({ self: this }, function* (file) { const files = yield* FileSystem.FileSystem; return yield* files.readFileString(file); }, Effect.mapError(toTyped));',
+    "const read = Effect.fn('read')(function* (file) { const files = yield* FileSystem.FileSystem; return yield* files.readFileString(file); }, Effect.tapError((error) => Effect.logWarning('Could not read', error)), Effect.ignore);",
   ],
 });
