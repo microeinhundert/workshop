@@ -3,9 +3,9 @@ import { Array, Effect, Option, Path } from 'effect';
 import { buildLogOf, hasIndex, latestGeneration, type NextBuild, readIndexBuild, startIndexBuild } from '#src/features/codegraph/api/codegraph-build.ts';
 import { installedCodeGraph, syncClearingStaleLock } from '#src/features/codegraph/api/codegraph-sync.ts';
 import { generationName, IndexBuild, unbuiltReason } from '#src/features/codegraph/model/codegraph-build.ts';
-import { buildingContext, type CodeGraphSettings, lockedContext, type PendingBuild, skippedContext, syncedContext, unsyncedContext } from '#src/features/codegraph/model/codegraph-context.ts';
+import { buildingContext, type CodeGraphSettings, lockedContext, type PendingBuild, skippedContext, staleLockContext, syncedContext, unsyncedContext } from '#src/features/codegraph/model/codegraph-context.ts';
 import type { CodeGraphSyncFailed } from '#src/features/codegraph/model/codegraph-failures.ts';
-import { LockLook } from '#src/features/codegraph/model/codegraph-lock.ts';
+import { type LockLook, LockLookSchema } from '#src/features/codegraph/model/codegraph-lock.ts';
 import { projectPackageManager } from '#src/features/package-manager/lib/project-package-manager.ts';
 import { modulePaths, type ProjectPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
@@ -62,9 +62,12 @@ const unbuiltContext = ({ manager, root, settings }: CodeGraphCheckout, reason: 
  * says a running process holds it, else the one that says how to sync by hand.
  */
 const failedSyncContext = (checkout: CodeGraphCheckout, lock: LockLook, failure: CodeGraphSyncFailed) => {
-  return LockLook.$match(lock, {
+  return LockLookSchema.match(lock, {
     Gone: () => {
-      return unbuiltContext(checkout, failure.message);
+      return staleLockContext(checkout.root, failure.message, {
+        ask: checkout.settings.context,
+        exec: Option.some(checkout.manager.exec),
+      });
     },
     Held: ({ pid }) => {
       return lockedContext(checkout.root, pid, {
