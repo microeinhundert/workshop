@@ -1,9 +1,10 @@
 import { Duration, Effect, Exit, Function, Option, Path, Result, Schema } from 'effect';
 
 import { hasIndex } from '#src/features/codegraph/api/codegraph-build.ts';
-import { syncIndex } from '#src/features/codegraph/api/codegraph-sync.ts';
+import { syncClearingStaleLock } from '#src/features/codegraph/api/codegraph-sync.ts';
 import { type CodeGraphCheckout, installedIn, pendingBuild } from '#src/features/codegraph/lib/codegraph-index.ts';
-import { type CodeGraphSettings, type ExploreRefusal, otherCheckoutRefusal, staleIndexContext, uncheckedRefusal, unindexedRefusal, uninstalledRefusal } from '#src/features/codegraph/model/codegraph-context.ts';
+import { type CodeGraphSettings, type ExploreRefusal, lockedIndexContext, otherCheckoutRefusal, staleIndexContext, uncheckedRefusal, unindexedRefusal, uninstalledRefusal } from '#src/features/codegraph/model/codegraph-context.ts';
+import { LockLook } from '#src/features/codegraph/model/codegraph-lock.ts';
 import type { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { repositoryRoot } from '#src/features/project/api/repository-root.ts';
@@ -68,12 +69,22 @@ const syncedExplore = Effect.fnUntraced(function* (checkout: CodeGraphCheckout) 
     return refuse(unindexedRefusal(root, pending.value, manager.exec));
   }
 
-  return yield* syncIndex(checkout.bin, root).pipe(
+  return yield* syncClearingStaleLock(checkout.bin, root).pipe(
     Effect.as(ALLOW),
-    Effect.catchTag('CodeGraphSyncFailed', (failure) => {
+    Effect.catchTag('CodeGraphSyncUnresolved', ({ failure, lock }) => {
       return Effect.succeed(
         DecisionSchema.cases.Context.make({
-          text: staleIndexContext(root, failure.message, Option.some(manager.exec)),
+          text: LockLook.$match(lock, {
+            Gone: () => {
+              return staleIndexContext(root, failure.message, Option.some(manager.exec));
+            },
+            Held: ({ pid }) => {
+              return lockedIndexContext(root, pid);
+            },
+            Unknown: () => {
+              return staleIndexContext(root, failure.message, Option.some(manager.exec));
+            },
+          }),
         }),
       );
     }),
