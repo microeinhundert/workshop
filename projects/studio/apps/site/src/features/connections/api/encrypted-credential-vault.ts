@@ -99,8 +99,9 @@ export class EncryptedCredentialVault implements CredentialVault {
   );
 
   /**
-   * Reads and decrypts the saved key, or returns none when the user has none. The key stays redacted until it is
-   * placed in a provider request header.
+   * Reads and decrypts the saved key, or returns none when the user has none or the saved one no longer decrypts (the
+   * worker's encryption key changed), so either way the user is asked to connect BFL again. The key stays redacted
+   * until it is placed in a provider request header.
    */
   readonly get = Effect.gen(
     {
@@ -114,9 +115,15 @@ export class EncryptedCredentialVault implements CredentialVault {
       }
 
       const key = yield* this.key();
-      const plaintext = yield* this.open(key, saved.value);
 
-      return Option.some(Redacted.make(new TextDecoder().decode(plaintext)));
+      return yield* this.open(key, saved.value).pipe(
+        Effect.map((plaintext) => {
+          return Option.some(Redacted.make(new TextDecoder().decode(plaintext)));
+        }),
+        Effect.catch(() => {
+          return Effect.logWarning('saved_credential_undecryptable').pipe(Effect.as(Option.none()));
+        }),
+      );
     },
   );
 
