@@ -105,6 +105,17 @@ Four rules once followed every form of what they look for, and each form came wi
   - the other keyed `Record` functions.
 - `house/prefer-pipe` reports a nest of more than two data-first calls, and a call whose subject is a `pipe` when the generated tables (`DUAL_THRESHOLDS`, `FIRST_ARGUMENTS`, `UNARY_STEPS`) prove it data-first. It no longer looks through parentheses. It does not report a `pipe` subject of a helper whose data-first form is told only by the kind of a later argument (`Effect.catchTag`, `Effect.withSpan`, `Effect.forEach`, `Effect.replicateEffect`).
 
+### Thin wrappers
+
+`house/no-thin-wrapper` reports a named function whose body only calls another function with its own parameters, unchanged and in order (`const save = (row) => store(row)`): the name adds a hop, not meaning, and anti-slop rule sets single it out in generated code. It leaves out, on purpose, the wrappers that do carry something:
+
+- a declared return type or type parameters, or a call with type arguments (the wrapper fixes a type);
+- a callee read from a table or a constant (`TABLE.get`, `PATTERN.test`);
+- a function read anywhere but as a callee, since a callback is handed more arguments than it forwards (`Array.map(rows, save)` passes the index);
+- an inline callback, a method, a destructured or defaulted parameter.
+
+An exported wrapper that another module passes around is still reported, since the rule reads one file.
+
 ## Comparing nodes and bindings
 
 `Array.contains`, `Option.contains` and `Equal.equals` compare structurally (`Equal.asEquivalence()`), walking an AST node or a scope `Variable` through its parent links and caching on objects the scope manager owns. A rule asks whether two nodes or bindings are the same one by identity: `containsNode`/`listContainsNode` (`src/shared/lib/node-types.ts`) and `isAmongVariables` (`src/shared/lib/variable-bindings.ts`).
