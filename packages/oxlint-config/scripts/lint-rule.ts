@@ -1,5 +1,6 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { Array, Console, Effect, Option, Record, Stdio } from 'effect';
+import { Array, Console, Effect, Option, Record } from 'effect';
+import { Argument, Command, Flag } from 'effect/cli';
 
 import housePlugin from '../src/app/plugin.ts';
 import { lintRunMessage, readHits } from '../src/shared/lib/lint-report.ts';
@@ -43,14 +44,12 @@ const reportsOf = Effect.fn('reportsOf')(function* (linted: LintedPackage, asked
  * (`@microeinhundert/effect-kit @microeinhundert/test-kit`) among them, of the given linted packages. It fails when it
  * names no rule.
  */
-const request = Effect.fn('request')(function* (packageNames: readonly string[]) {
-  const stdio = yield* Stdio.Stdio;
-  const args = yield* stdio.args;
-  const asked = lintRuleRequest(args, packageNames);
+const request = Effect.fn('request')(function* (names: readonly string[], packageNames: readonly string[], progress: boolean) {
+  const asked = lintRuleRequest(names, packageNames, progress);
 
   if (Array.isReadonlyArrayEmpty(asked.codes)) {
     return yield* RuleNotNamed.make({
-      message: 'Name the rules to run. In packages/oxlint-config: `npm run lint:rule -- <rule...> [package...] [--progress]`, for example `npm run lint:rule -- no-throw no-loops @microeinhundert/effect-kit`.',
+      message: `Name the rules to run, besides the packages. Packages are named by package name (${Array.join(packageNames, ' ')}).`,
     });
   }
 
@@ -136,20 +135,20 @@ const reportsOfRule = (code: string, perPackage: readonly PackageReports[]): rea
  * The rules and packages the command line asks for, and the directories of the packages to lint: those it names, or
  * every linted package of the workspace.
  */
-const chosenPackages = Effect.gen(function* () {
+const chosenPackages = Effect.fn('chosenPackages')(function* (names: readonly string[], progress: boolean) {
   const all = yield* lintedPackages();
 
-  const names = Array.map(all, ({ name }) => {
+  const packageNames = Array.map(all, ({ name }) => {
     return name;
   });
 
-  const asked = yield* request(names);
+  const asked = yield* request(names, packageNames, progress);
 
   const chosen = Array.filter(all, ({ name }) => {
     return Array.isReadonlyArrayEmpty(asked.packages) || Array.contains(asked.packages, name);
   });
 
-  yield* checkRules(asked, chosen, names);
+  yield* checkRules(asked, chosen, packageNames);
 
   return {
     asked,
@@ -163,8 +162,8 @@ const chosenPackages = Effect.gen(function* () {
  * of rules, and only the diagnostics of the named rules are kept, since Oxlint's command line cannot switch a plugin
  * rule on alone.
  */
-const lintRule = Effect.gen(function* () {
-  const { asked, chosen } = yield* chosenPackages;
+const lintRule = Effect.fn('lintRule')(function* (names: readonly string[], progress: boolean) {
+  const { asked, chosen } = yield* chosenPackages(names, progress);
 
   if (asked.progress) {
     yield* Console.error(`linting ${chosen.length} package(s) for ${Array.join(asked.codes, ', ')}, ${PACKAGE_CONCURRENCY} at a time`);
@@ -192,4 +191,41 @@ const lintRule = Effect.gen(function* () {
   );
 });
 
-lintRule.pipe(Effect.provide(NodeServices.layer), NodeRuntime.runMain());
+/**
+ * The command line: the rules and packages as variadic arguments and the progress flag, whose `--help` is the usage.
+ */
+const lintRuleCommand = Command.make(
+  'lint:rule',
+  {
+    names: Argument.String('rule-or-package').pipe(
+      Argument.withDescription('A rule to report (`no-throw`, `house/no-throw`, or a project plugin rule such as `acme/no-bare-ignore`) or a package to lint, by package name (`@microeinhundert/effect-kit`); every package is linted when none is named'),
+      Argument.variadic({
+        min: 1,
+      }),
+    ),
+    progress: Flag.Boolean('progress').pipe(Flag.withDescription('Print a `linting <package>...` and a `linted <package>: N report(s)` line per package to standard error while the run goes on'), Flag.withDefault(false)),
+  },
+  ({ names, progress }) => {
+    return lintRule(names, progress);
+  },
+).pipe(
+  Command.withDescription('Lints the workspace packages once, whatever the number of rules, and prints only the reports of the named rules, rule by rule, each as `<path>:<line>:<column> <message>` with the rule count first.'),
+  Command.withExamples([
+    {
+      command: 'npm run lint:rule -- no-throw no-loops @microeinhundert/effect-kit',
+      description: 'Report two rules in one package',
+    },
+    {
+      command: 'npm run lint:rule -- house/no-throw --progress',
+      description: 'Report one rule in every package, with a progress line per package',
+    },
+  ]),
+);
+
+lintRuleCommand.pipe(
+  Command.run({
+    version: '0.0.0',
+  }),
+  Effect.provide(NodeServices.layer),
+  NodeRuntime.runMain(),
+);

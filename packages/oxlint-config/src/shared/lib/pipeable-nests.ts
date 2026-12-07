@@ -23,6 +23,36 @@ export const MAX_NESTING = 2;
 const PIPE_VALUE_MODULES = ['Chunk', 'Effect', 'HashMap', 'HashSet', 'Option', 'Result', 'Stream'];
 
 /**
+ * The constructors of those modules: helpers that build a value from plain data, so the call over an identifier
+ * (`Effect.succeed(value)`, `Option.some(value)`) is no step of a nest, as `effecttsgo/missed-pipeable-opportunity`
+ * counts a call only over a value of the module itself, which the house rule cannot see without types.
+ */
+const CONSTRUCTORS = [
+  'die',
+  'fail',
+  'failCause',
+  'failCauseSync',
+  'failSync',
+  'fromEffect',
+  'fromIterable',
+  'fromNullishOr',
+  'fromOption',
+  'fromResult',
+  'make',
+  'none',
+  'of',
+  'promise',
+  'service',
+  'serviceOption',
+  'some',
+  'succeed',
+  'suspend',
+  'sync',
+  'try',
+  'tryPromise',
+];
+
+/**
  * How many nested calls that take the subject alone `effecttsgo/missed-pipeable-opportunity` needs to report a nest: its
  * `pipeableMinArgCount`, left at the default of 2 (`Effect.exit(Effect.scoped(task))`). It does not count the calls that
  * take more than the subject (`Effect.map(task, f)`), which is why a nest of those is left to this rule.
@@ -99,7 +129,7 @@ export const isSubject = (call: ESTree.CallExpression): boolean => {
 /**
  * Whether a call is one `effecttsgo/missed-pipeable-opportunity` counts: a call of a module of values with a `pipe`
  * method that takes the subject alone. The innermost call of a nest taking a literal, an object, an array or a function
- * builds its value (`Effect.succeed(1)`, `Option.some(1)`) and is no step.
+ * builds its value (`Effect.succeed(1)`, `Option.some(1)`), and one that is a constructor (`CONSTRUCTORS`) builds it from an identifier too (`Effect.succeed(value)`): neither is a step.
  */
 const isSingleArgumentStep = (call: ESTree.CallExpression): boolean => {
   if (!Predicate.isTupleOf(call.arguments, 1) || call.callee.type !== 'MemberExpression' || call.callee.object.type !== 'Identifier') {
@@ -112,6 +142,14 @@ const isSingleArgumentStep = (call: ESTree.CallExpression): boolean => {
 
   if (Option.isSome(subjectCall(call))) {
     return true;
+  }
+
+  const isConstructor = Option.exists(memberName(call.callee), (name) => {
+    return Array.contains(CONSTRUCTORS, name);
+  });
+
+  if (isConstructor) {
+    return false;
   }
 
   return Match.value(call.arguments[0]).pipe(

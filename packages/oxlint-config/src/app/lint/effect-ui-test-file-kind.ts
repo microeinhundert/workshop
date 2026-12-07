@@ -1,4 +1,4 @@
-import { Array, Option, pipe, Record, Schema, String } from 'effect';
+import { Array, Effect, Option, pipe, Record, Schema, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
@@ -51,9 +51,8 @@ const isLayerlessFile = (filename: string): boolean => {
  */
 const readOptions = ruleOptions(
   Schema.Struct({
-    sceneHelpers: Schema.String.pipe(Schema.Array, Schema.optionalKey),
+    sceneHelpers: Schema.String.pipe(Schema.Array, Schema.withDecodingDefaultKey(Effect.succeed([]))),
   }),
-  {},
 );
 
 /**
@@ -80,7 +79,7 @@ const expectedSuffix = (references: References, helpers: readonly string[], call
 export const effectUiTestFileKind = defineRule({
   create: (context) => {
     const references = packageReferences(context.sourceCode, EFFECT_UI);
-    const helpers = readOptions(context.options[0]).sceneHelpers ?? [];
+    const helpers = readOptions(context.options[0]).sceneHelpers;
     const vitest = vitestReferences(context.sourceCode);
 
     return {
