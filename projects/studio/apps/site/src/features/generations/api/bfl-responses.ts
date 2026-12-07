@@ -84,6 +84,20 @@ const rejectedSubmission = (response: HttpClientResponse.HttpClientResponse) => 
 };
 
 /**
+ * The failure for a submission BFL answered with a status that does not say whether paid work began (a timeout, a
+ * gateway or server error, or a status BFL does not document): the outcome is uncertain, as it is after a deadline, so
+ * the same request is resumed rather than submitted again.
+ */
+const uncertainSubmission = (response: HttpClientResponse.HttpClientResponse) => {
+  return Effect.fail(
+    BflError.make({
+      message: `BFL answered HTTP ${response.status}; the submission outcome is uncertain. Resume the same request.`,
+      reason: BflRequestFailed.make(),
+    }),
+  );
+};
+
+/**
  * Decodes the JSON body of a job status.
  */
 const observationBody = HttpIncomingMessage.schemaBodyJson(BflObservationSchema);
@@ -171,11 +185,18 @@ const resultImage = Effect.fnUntraced(function* (response: HttpClientResponse.Ht
 });
 
 /**
- * The outcome of a submission: accepted with its polling URL, or rejected by an HTTP refusal.
+ * The outcome of a submission: accepted with its polling URL, rejected by one of the statuses BFL documents as a refusal
+ * of the request itself (400, 401, 402, 403, 422, 429), or uncertain for any other status.
  */
 export const submissionOutcome = HttpClientResponse.matchStatus({
   '2xx': acceptedSubmission,
-  orElse: rejectedSubmission,
+  400: rejectedSubmission,
+  401: rejectedSubmission,
+  402: rejectedSubmission,
+  403: rejectedSubmission,
+  422: rejectedSubmission,
+  429: rejectedSubmission,
+  orElse: uncertainSubmission,
 });
 
 /**

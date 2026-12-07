@@ -44,18 +44,6 @@ describe('BFL refusals', () => {
       expected: 'BFL refused the request (HTTP 429): the account’s rate limit is reached; try again in a moment.',
       status: 429,
     },
-    {
-      expected: 'BFL refused the request (HTTP 500): BFL failed internally; try again later.',
-      status: 500,
-    },
-    {
-      expected: 'BFL refused the request (HTTP 503): BFL is temporarily unavailable; try again in a moment.',
-      status: 503,
-    },
-    {
-      expected: 'BFL refused the request (HTTP 418): check the connection, credits or request.',
-      status: 418,
-    },
   ])('rejects a submission BFL answered with HTTP $status, naming the cause', ({ expected, status }) => {
     return Effect.gen(function* () {
       const generator = yield* generatorWith(answeringWith(status));
@@ -74,6 +62,27 @@ describe('BFL refusals', () => {
         message: expected,
         status: 'Rejected',
       });
+    });
+  });
+
+  it.effect.each([{ status: 408 }, { status: 418 }, { status: 500 }, { status: 502 }, { status: 503 }, { status: 504 }])('leaves the outcome of a submission BFL answered with HTTP $status uncertain', ({ status }) => {
+    return Effect.gen(function* () {
+      const generator = yield* generatorWith(answeringWith(status));
+
+      const failure = yield* Effect.flip(
+        generator.submit(
+          {
+            boundingBoxes: [],
+            images: {},
+            prompt: CAPTION,
+            resolution: '2k',
+          },
+          TEST_KEY,
+        ),
+      );
+
+      assert.strictEqual(failure.reason._tag, 'BflRequestFailed');
+      assert.strictEqual(failure.message, `BFL answered HTTP ${status}; the submission outcome is uncertain. Resume the same request.`);
     });
   });
 
@@ -103,6 +112,18 @@ describe('BFL refusals', () => {
     {
       expected: 'BFL refused the request (HTTP 503): BFL is temporarily unavailable; try again in a moment.',
       status: 503,
+    },
+    {
+      expected: 'BFL refused the request (HTTP 408): BFL timed out waiting for the request; try again in a moment.',
+      status: 408,
+    },
+    {
+      expected: 'BFL refused the request (HTTP 502): BFL’s gateway got no valid answer; try again in a moment.',
+      status: 502,
+    },
+    {
+      expected: 'BFL refused the request (HTTP 504): BFL’s gateway timed out; try again in a moment.',
+      status: 504,
     },
   ])('reports BFL’s refusal, not a rejected key, when key verification is answered with HTTP $status', ({ expected, status }) => {
     return Effect.gen(function* () {
