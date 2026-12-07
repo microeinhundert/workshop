@@ -8,7 +8,7 @@ import { isFileSystemCall } from './file-system-calls.ts';
 import { handlerLogs } from './logging-handlers.ts';
 import { isRuntimeFunction } from './node-types.ts';
 import { pipeCall } from './pipe-calls.ts';
-import { handlerNamed, isPlatformErrorTag, PLATFORM_ERROR_TAG, recovers, recoversUnknownReason } from './platform-error-reasons.ts';
+import { fallbackRecovers, handlerNamed, isPlatformErrorTag, PLATFORM_ERROR_TAG, recoversUnmeantReasons, staticTags } from './platform-error-reasons.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { returnedExpressions } from './result-functions.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
@@ -69,26 +69,57 @@ const OBSERVING_STEPS: readonly (readonly [string, number])[] = [
 type IsTarget = Predicate.Predicate<ESTree.Node>;
 
 /**
- * Whether a call is `Effect.catchReason` or `Effect.catchReasons` of `'PlatformError'` data-first on the target,
- * recovering the `Unknown` reason.
+ * Whether a call is `Effect.catchTag(tags, handler, fallback?)` that recovers a `PlatformError`, its arguments starting
+ * at the given position: the handler of a tag list holding `'PlatformError'` recovers every reason of every file system
+ * failure; the fallback of any other static tag list recovers the `PlatformError` the handler left.
  */
-const recoversUnknownDataFirst = (references: References, call: ESTree.CallExpression, isTarget: IsTarget): boolean => {
-  return Option.exists(Array.head(call.arguments), isTarget) && recoversUnknownReason(references, call, 1);
-};
+const catchTagRecovers = (references: References, call: ESTree.CallExpression, start: number): boolean => {
+  const tags = call.arguments[start];
 
-/**
- * Whether a step is `Effect.catchTag('PlatformError', …)`, which recovers every reason of every file system failure.
- */
-const isPlatformErrorCatch = (references: References, step: ESTree.Node): boolean => {
-  if (step.type !== 'CallExpression' || !isReferenceTo(references, step.callee, ['Effect.catchTag'])) {
+  if (tags === undefined || Option.isNone(staticTags(tags))) {
     return false;
   }
 
-  const recoversEverything = Option.exists(Array.get(step.arguments, 1), (handler) => {
-    return !handlerFails(references, handler);
-  });
+  if (isPlatformErrorTag(tags)) {
+    return Option.exists(Array.get(call.arguments, start + 1), (handler) => {
+      return !handlerFails(references, handler);
+    });
+  }
 
-  return recoversEverything && Option.exists(Array.head(step.arguments), isPlatformErrorTag);
+  return fallbackRecovers(references, call.arguments[start + 2]);
+};
+
+/**
+ * Whether a call is `Effect.catchTags({ … }, fallback?)` that recovers a `PlatformError`, its arguments starting at the
+ * given position: the handler under `PlatformError` recovers, or, with no such key, the fallback does.
+ */
+const catchTagsRecovers = (references: References, call: ESTree.CallExpression, start: number): boolean => {
+  const cases = call.arguments[start];
+
+  return Option.match(handlerNamed(cases, PLATFORM_ERROR_TAG), {
+    onNone: () => {
+      return cases !== undefined && unwrapSyntax(cases).type === 'ObjectExpression' && fallbackRecovers(references, call.arguments[start + 1]);
+    },
+    onSome: (handler) => {
+      return !handlerFails(references, handler);
+    },
+  });
+};
+
+/**
+ * Whether a call is a tagged catch (`catchTag`, `catchTags`, `catchReason`, `catchReasons`) that recovers a
+ * `PlatformError` it should not, its arguments starting at the given position (1 when the effect comes first).
+ */
+const recoversPlatformError = (references: References, call: ESTree.CallExpression, start: number): boolean => {
+  if (isReferenceTo(references, call.callee, ['Effect.catchTag'])) {
+    return catchTagRecovers(references, call, start);
+  }
+
+  if (isReferenceTo(references, call.callee, ['Effect.catchTags'])) {
+    return catchTagsRecovers(references, call, start);
+  }
+
+  return recoversUnmeantReasons(references, call, start);
 };
 
 /**
@@ -119,23 +150,18 @@ const recoversBlindly = (references: References, options: ESTree.Node | undefine
 };
 
 /**
- * Whether a step is `Effect.match({ onFailure: () => …, … })` (or `matchEffect`) or `Effect.catchTags({ PlatformError: … })`
- * that recovers, not applied to an effect yet.
+ * Whether a call is `Effect.match({ onFailure: () => …, … })` (or `matchEffect`) whose failure handler recovers without
+ * looking at the error, its options at the given position.
  */
-const isRecoveringOptionsCall = (references: References, call: ESTree.CallExpression, options: ESTree.Node | undefined): boolean => {
-  if (isReferenceTo(references, call.callee, MATCHING_HANDLERS)) {
-    return recoversBlindly(references, options, 'onFailure');
-  }
-
-  return isReferenceTo(references, call.callee, ['Effect.catchTags']) && recovers(references, options, PLATFORM_ERROR_TAG);
+const matchRecovers = (references: References, call: ESTree.CallExpression, options: ESTree.Node | undefined): boolean => {
+  return isReferenceTo(references, call.callee, MATCHING_HANDLERS) && recoversBlindly(references, options, 'onFailure');
 };
 
 /**
- * Whether a call is `Effect.match`, `Effect.matchEffect` or `Effect.catchTags` data-first on the target, with a
- * recovering handler.
+ * Whether a call is `Effect.match` or `Effect.matchEffect` data-first on the target, with a recovering failure handler.
  */
-const recoversDataFirst = (references: References, call: ESTree.CallExpression, isTarget: IsTarget): boolean => {
-  return Option.exists(Array.head(call.arguments), isTarget) && isRecoveringOptionsCall(references, call, call.arguments[1]);
+const matchesDataFirst = (references: References, call: ESTree.CallExpression, isTarget: IsTarget): boolean => {
+  return Option.exists(Array.head(call.arguments), isTarget) && matchRecovers(references, call, call.arguments[1]);
 };
 
 /**
@@ -184,21 +210,6 @@ export const inspectsAndDiscardsDataFirst = (references: References, call: ESTre
 };
 
 /**
- * Whether a call is `Effect.catchTag(target, 'PlatformError', …)`, data-first.
- */
-const catchesDataFirst = (references: References, call: ESTree.CallExpression, isTarget: IsTarget): boolean => {
-  if (!isReferenceTo(references, call.callee, ['Effect.catchTag'])) {
-    return false;
-  }
-
-  const recoversEverything = !Option.exists(Array.get(call.arguments, 2), (handler) => {
-    return handlerFails(references, handler);
-  });
-
-  return Boolean.every([recoversEverything, Option.exists(Array.head(call.arguments), isTarget), Option.exists(Array.get(call.arguments, 1), isPlatformErrorTag)]);
-};
-
-/**
  * Whether a call of a swallowing handler recovers: any of them but an `Effect.catch` whose handler
  * fails on every path (#1171).
  */
@@ -212,7 +223,7 @@ const recoversWith = (references: References, call: ESTree.CallExpression): bool
 const isSwallowingStep = (references: References, node: ESTree.Node): boolean => {
   const step = unwrapSyntax(node);
 
-  if (isReferenceTo(references, step, SWALLOWING_HANDLERS) || isPlatformErrorCatch(references, step)) {
+  if (isReferenceTo(references, step, SWALLOWING_HANDLERS)) {
     return true;
   }
 
@@ -220,7 +231,7 @@ const isSwallowingStep = (references: References, node: ESTree.Node): boolean =>
     return false;
   }
 
-  return Boolean.some([recoversWith(references, step), isRecoveringOptionsCall(references, step, step.arguments[0]), recoversUnknownReason(references, step, 0)]);
+  return Boolean.some([recoversWith(references, step), matchRecovers(references, step, step.arguments[0]), recoversPlatformError(references, step, 0)]);
 };
 
 /**
@@ -315,7 +326,9 @@ export const swallowingStep = (references: References, steps: readonly ESTree.No
 export const swallowsDataFirst = (references: References, call: ESTree.CallExpression, isTarget: IsTarget): boolean => {
   const recovered = recoversWith(references, call) && Option.exists(Array.head(call.arguments), isTarget);
 
-  return Boolean.some([recovered, catchesDataFirst(references, call, isTarget), recoversDataFirst(references, call, isTarget), recoversUnknownDataFirst(references, call, isTarget)]);
+  const catches = Option.exists(Array.head(call.arguments), isTarget) && recoversPlatformError(references, call, 1);
+
+  return Boolean.some([recovered, catches, matchesDataFirst(references, call, isTarget)]);
 };
 
 /**
