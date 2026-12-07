@@ -119,7 +119,7 @@ describe('keep-awake', () => {
 
         const failure = yield* Effect.flip(decodeKeepAwakeRecord(text));
 
-        assert.strictEqual(failure._tag, 'SchemaError');
+        assert.include(failure.message, '["pid"]');
       });
     });
 
