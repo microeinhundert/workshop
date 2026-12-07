@@ -1,5 +1,7 @@
 import { Schema } from 'effect';
 
+import { PidSchema } from '#src/shared/model/pid.ts';
+
 /**
  * How the lock file of a CodeGraph index stands when `lockLook` looks at it, without touching it:
  *
@@ -11,7 +13,7 @@ import { Schema } from 'effect';
 export const LockLookSchema = Schema.TaggedUnion({
   Gone: {},
   Held: {
-    pid: Schema.Int.check(Schema.isGreaterThan(0)),
+    pid: PidSchema,
   },
   Unknown: {},
 });

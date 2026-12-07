@@ -3,6 +3,7 @@ import { Array, Context, Duration, Effect, FileSystem, Function, Option, Path, t
 import { ChildProcess } from 'effect/process';
 
 import { runnerPid, SIGNALABLE_FUNCTION } from '#src/features/gate/api/gate-processes.ts';
+import { PidSchema } from '#src/shared/model/pid.ts';
 
 import { PackFailed } from './pack-failures.ts';
 
@@ -37,7 +38,7 @@ export const LOCK_TOKEN_VARIABLE = 'HARNESS_KIT_BUILD_LOCK_TOKEN';
  */
 export const Owner = Schema.Struct({
   host: Schema.String,
-  pid: Schema.Int.check(Schema.isGreaterThan(0)),
+  pid: PidSchema,
   token: Schema.String,
 });
 
