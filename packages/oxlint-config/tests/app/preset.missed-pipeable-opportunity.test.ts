@@ -6,10 +6,10 @@ import { HOUSE_PRESET } from '#src/app/preset.ts';
 import { wrapperLint } from '#tests/helpers/wrapper-lint.ts';
 
 /**
- * A module with Effect calls nested inside-out, which `house/prefer-pipe` reports and `effecttsgo` reports as a missed
- * pipeable opportunity.
+ * A module with Effect calls that take their subject alone nested inside-out, which `effecttsgo` reports as a missed
+ * pipeable opportunity and `house/prefer-pipe` leaves to it.
  */
-const NESTED = `
+const UNARY_NEST = `
   import { Effect } from 'effect';
 
   /**
@@ -18,17 +18,43 @@ const NESTED = `
   export const program = Effect.exit(Effect.scoped(Effect.succeed(1)));
 `;
 
+/**
+ * A module with three data-first Effect calls nested inside-out, which `effecttsgo` does not report and
+ * `house/prefer-pipe` does.
+ */
+const DATA_FIRST_NEST = `
+  import { Effect } from 'effect';
+
+  /**
+   * A program.
+   */
+  export const program = Effect.map(Effect.map(Effect.map(Effect.succeed(1), (value) => value + 1), (value) => value + 1), (value) => value + 1);
+`;
+
 describe('the missed-pipeable-opportunity entry of the preset', () => {
-  it('is off, since house/prefer-pipe reports the nested form', () => {
-    assert.strictEqual(HOUSE_PRESET.rules?.['effecttsgo/missed-pipeable-opportunity'], 'off');
+  it('is an error, the owner of the nested form', () => {
+    assert.strictEqual(HOUSE_PRESET.rules?.['effecttsgo/missed-pipeable-opportunity'], 'error');
   });
 
   layer(NodeServices.layer)('run through the effect-tsgo wrapper, the only seam that loads the effecttsgo plugin', (wrapped) => {
     wrapped.effect(
-      'reports the nested form once, as house(prefer-pipe)',
+      'reports a nest of calls that take their subject alone once, as effecttsgo(missed-pipeable-opportunity)',
       () => {
         return Effect.gen(function* () {
-          const run = yield* wrapperLint(NESTED);
+          const run = yield* wrapperLint(UNARY_NEST);
+
+          assert.include(run.output, 'effecttsgo(missed-pipeable-opportunity)');
+          assert.notInclude(run.output, 'house(prefer-pipe)');
+        });
+      },
+      60_000,
+    );
+
+    wrapped.effect(
+      'reports a nest of data-first calls once, as house(prefer-pipe)',
+      () => {
+        return Effect.gen(function* () {
+          const run = yield* wrapperLint(DATA_FIRST_NEST);
 
           assert.include(run.output, 'house(prefer-pipe)');
           assert.notInclude(run.output, 'missed-pipeable-opportunity');
