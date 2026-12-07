@@ -76,6 +76,35 @@ The miss works both ways: a rule that reports a call misses it under such a spel
 
 - `house/no-mutation` does not look through `Function.prototype.call` and `apply`: `Object.assign.call(null, target, source)` and `Array.prototype.push.call(items, 1)` are not reported. Nobody writes them to mutate; they would be written to get past the rule.
 
+### Rules that match their common form
+
+Four rules once followed every form of what they look for, and each form came with its own code and tests. They now match the forms the workspace writes, which `npm run lint:rule` showed by reporting the same before and after the cut. A reviewer catches the rest; a form that turns up in real code goes back into the rule with its test.
+
+- `house/no-swallowed-file-system-error` reports a recovery applied directly to a call on `fileSystem` (or `<owner>.fileSystem`): the first step of its `pipe`, or a data-first call on it. Recoveries are `orElseSucceed`, `option`, `ignore`, a recovering inline handler of `catch`, `catchTag`/`catchTags`/`catchReason`/`catchReasons` of `PlatformError`, or a blind `match`. An inline handler that returns `Effect.fail` or `Effect.die` is allowed. It misses:
+  - a recovery behind another step: `fileSystem.readFile(f).pipe(Effect.map(parse), Effect.orElseSucceed(() => ''))`;
+  - a call behind a local helper or an `Effect.fn` body: `read(f).pipe(Effect.ignore)`;
+  - a discarded `Effect.exit`/`Effect.result` and the finalizer forms (`ensuring`, `onExit`);
+  - a handler that is not an inline function: `Effect.catchTag('PlatformError', handler)`, `Effect.catch(function* () { … })`;
+  - a tag array or spread handlers in `catchTag`/`catchTags`, the fallback (last) argument of the `catch*` functions, and `match` with a named `onFailure`;
+  - the service bound under another name or destructured, which `house/service-binding-name` rules out anyway.
+
+  So the `failingHandlerFactories` and `loggingHandlers` options are gone.
+
+- `house/no-raw-child-process-spawn` reports a `spawn` read on the `ChildProcessSpawner` service or on a value yielded from it (through `const` names), `string`/`lines` in tests, and a `yield*` of a `ChildProcess.make(…)` command (in place or through a `const`). It misses a command run by another `Effect` function (`Effect.scoped(command)`, a piped command), a destructured `spawn`, a spawner known only by its type or passed to `use`, and accessors called on the service key.
+- `house/no-reduce-accumulator-copy` reports, in a reducer written in place for `reduce`/`reduceRight` or `Array.reduce`/`Array.reduceRight`:
+  - a spread of the accumulator or of one of its properties;
+  - a data-first `Array.append`, `appendAll`, `prepend`, `prependAll`, `Record.set` or `Struct.assign` on the accumulator.
+
+  It misses other copiers (`Object.assign({}, acc)`, `acc.concat(x)`, `acc.slice()`, `Array.from(acc)`), data-last or piped copiers, a reducer passed by name, a destructured or aliased accumulator, and a copy in a callback nested in the reducer.
+
+- `house/no-known-value-widening` reports a known value (a literal, object, array, function, class, `new` or unary expression, or a `const` holding one, one step away) given to a broad type: `unknown`, `object`, an open dictionary, an anonymous object type, or `Record<string | number | symbol | PropertyKey, V>`. The type has to be written out where the value goes: on a `const`, a class property, a `return`, an arrow body or an `as`. The rule also reports `Record.get`/`Record.has` with `<string, V>` on a known table, and `Schema.Literals` of a non-array. It misses:
+  - type aliases, `Readonly<…>` wrappers and aliased or union keys;
+  - a value passed through two `const`s;
+  - destructuring, parameter defaults, assignment to an annotated `let` and `<T>x` assertions;
+  - data-last `Record.get`;
+  - the other keyed `Record` functions.
+- `house/prefer-pipe` reports a nest of more than two data-first calls, and a call whose subject is a `pipe` when the generated tables (`DUAL_THRESHOLDS`, `FIRST_ARGUMENTS`, `UNARY_STEPS`) prove it data-first. It no longer looks through parentheses. It does not report a `pipe` subject of a helper whose data-first form is told only by the kind of a later argument (`Effect.catchTag`, `Effect.withSpan`, `Effect.forEach`, `Effect.replicateEffect`).
+
 ## Comparing nodes and bindings
 
 `Array.contains`, `Option.contains` and `Equal.equals` compare structurally (`Equal.asEquivalence()`), walking an AST node or a scope `Variable` through its parent links and caching on objects the scope manager owns. A rule asks whether two nodes or bindings are the same one by identity: `containsNode`/`listContainsNode` (`src/shared/lib/node-types.ts`) and `isAmongVariables` (`src/shared/lib/variable-bindings.ts`).
