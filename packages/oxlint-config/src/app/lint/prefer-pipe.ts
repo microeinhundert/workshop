@@ -1,147 +1,169 @@
-import { Array, Function, HashMap, HashSet, Match, Option, pipe, Predicate, String } from 'effect';
+import { Array, Function, HashMap, HashSet, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { DUAL_THRESHOLDS, FIRST_ARGUMENTS, FUNCTION_ARGUMENTS, NUMBER_ARGUMENTS, STRING_ARGUMENTS, UNARY_STEPS } from '../../shared/lib/effect-helpers.ts';
+import { DUAL_THRESHOLDS, FIRST_ARGUMENTS, UNARY_STEPS } from '../../shared/lib/effect-helpers.ts';
 import { HELPER_PACKAGES } from '../../shared/lib/effect-packages.ts';
+import { memberName } from '../../shared/lib/member-name.ts';
 import { isPipeCall } from '../../shared/lib/pipe-calls.ts';
-import { isOwnedByLanguageService, isSubject, MAX_NESTING, nesting, pipeableCall } from '../../shared/lib/pipeable-nests.ts';
 import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
-import { unwrapParentheses } from '../../shared/lib/typed-wrappers.ts';
 
 /**
- * Whether the first argument of a call is a `pipe`, past any parentheses around it.
+ * The Effect modules whose data-first calls read inside-out once nested: each one takes its subject first and has a
+ * data-last form for `pipe`.
  */
-const hasPipedSubject = (call: ESTree.CallExpression, references: References): boolean => {
-  return Option.exists(Array.head(call.arguments), (argument) => {
-    return Match.value(argument).pipe(
-      Match.discriminator('type')('SpreadElement', Function.constFalse),
-      Match.orElse((expression) => {
-        const subject = unwrapParentheses(expression);
-
-        return subject.type === 'CallExpression' && isPipeCall(references, subject);
-      }),
-    );
-  });
-};
+const PIPEABLE_MODULES = ['Array', 'Chunk', 'Effect', 'HashMap', 'HashSet', 'Iterable', 'Number', 'Option', 'Record', 'Result', 'Stream', 'String', 'Struct'];
 
 /**
- * A helper called with a `pipe` as its subject, and the message that tells how to write it.
+ * The deepest nesting of such calls left as it is: `Option.getOrElse(Array.head(items), …)` still reads at a glance.
  */
-interface PipedSubject {
-  readonly helper: string;
-  readonly messageId: 'pipedSubject' | 'pipedSubjectStep';
+const MAX_NESTING = 2;
+
+/**
+ * The pipeable modules whose values have a `pipe` method. `effecttsgo/missed-pipeable-opportunity` reads a nest only over
+ * such values: arrays, strings, records and numbers have none, so their nests stay with this rule.
+ */
+const PIPE_VALUE_MODULES = ['Chunk', 'Effect', 'HashMap', 'HashSet', 'Option', 'Result', 'Stream'];
+
+/**
+ * The constructors that build a value from an identifier, which `effecttsgo/missed-pipeable-opportunity` does not count
+ * as a step (`Effect.succeed(value)`); the names probed against the real plugin by `MIXED_NESTS` of
+ * `tests/app/preset.missed-pipeable-opportunity.test.ts`.
+ */
+const CONSTRUCTORS = ['fromIterable', 'succeed'];
+
+/**
+ * The argument types of a call that build their value on the spot, so a call over one is no step of a nest.
+ */
+const LITERAL_ARGUMENTS = ['ArrayExpression', 'ArrowFunctionExpression', 'FunctionExpression', 'Literal', 'ObjectExpression', 'SpreadElement', 'TemplateLiteral'];
+
+/**
+ * The nested calls `effecttsgo/missed-pipeable-opportunity` needs to report a nest: its `pipeableMinArgCount`.
+ */
+const OWNED_BY_LANGUAGE_SERVICE_STEPS = 2;
+
+/**
+ * A member of a module a call is made on, as `Array` and `map` of `Array.map(…)`.
+ */
+interface CalledMember {
+  readonly member: string;
+  readonly module: string;
 }
 
 /**
- * Whether the argument at an index is a function written out on the spot, which a `dual` that checks
- * `typeof args[N] === "function"` takes as the data-first form.
+ * The member of a module a call is made on, when it is written `Module.member(…)`.
  */
-const isFunctionAt = (call: ESTree.CallExpression, index: number): boolean => {
-  return Option.exists(Array.get(call.arguments, index), (argument) => {
-    return argument.type === 'ArrowFunctionExpression' || argument.type === 'FunctionExpression';
+const calledMember = (call: ESTree.CallExpression): Option.Option<CalledMember> => {
+  const { callee } = call;
+
+  if (callee.type !== 'MemberExpression' || callee.object.type !== 'Identifier') {
+    return Option.none();
+  }
+
+  const module = callee.object.name;
+
+  return Option.map(memberName(callee), (member) => {
+    return {
+      member,
+      module,
+    };
   });
 };
 
 /**
- * Whether the argument at an index is a numeric literal, where the data-last form takes options.
+ * A call of a member of one of the pipeable modules, as `Array.map(…)`.
  */
-const isNumberAt = (call: ESTree.CallExpression, index: number): boolean => {
-  return Option.exists(Array.get(call.arguments, index), (argument) => {
-    return argument.type === 'Literal' && Predicate.isNumber(argument.value);
-  });
-};
+const pipeableCall = (node: ESTree.Node | null): Option.Option<ESTree.CallExpression> => {
+  if (node?.type !== 'CallExpression') {
+    return Option.none();
+  }
 
-/**
- * Whether the argument at an index is a string, a template literal or an array, where the data-last form takes a function
- * or options.
- */
-const isStringAt = (call: ESTree.CallExpression, index: number): boolean => {
-  return Option.exists(Array.get(call.arguments, index), (argument) => {
-    return Match.value(argument).pipe(
-      Match.discriminator('type')('Literal', ({ value }) => {
-        return Predicate.isString(value);
-      }),
-      Match.discriminator('type')('TemplateLiteral', 'ArrayExpression', Function.constTrue),
-      Match.orElse(Function.constFalse),
-    );
-  });
-};
-
-/**
- * A call of a helper of the tables, with the name the tables list the helper under.
- */
-interface HelperCall {
-  readonly call: ESTree.CallExpression;
-  readonly helper: string;
-}
-
-/**
- * The predicate that holds when the table lists the helper with an index and the call proves the data-first form there.
- */
-const provedAtListedIndex = (table: HashMap.HashMap<string, number>, proves: (call: ESTree.CallExpression, index: number) => boolean): Predicate.Predicate<HelperCall> => {
-  return ({ call, helper }) => {
-    return Option.exists(HashMap.get(table, helper), (index) => {
-      return proves(call, index);
+  return Option.filter(Option.some(node), (call) => {
+    return Option.exists(calledMember(call), ({ module }) => {
+      return Array.contains(PIPEABLE_MODULES, module);
     });
-  };
-};
-
-/**
- * Whether the call passes as many arguments as the `dual` of the helper asks for.
- */
-const passesThreshold = provedAtListedIndex(DUAL_THRESHOLDS, ({ arguments: passed }, threshold) => {
-  return Predicate.isTupleOfAtLeast(passed, threshold);
-});
-
-/**
- * Whether the call passes a function expression where the `dual` of the helper tells a function from options.
- */
-const passesFunction = provedAtListedIndex(FUNCTION_ARGUMENTS, isFunctionAt);
-
-/**
- * Whether the call passes a string, a template literal or an array where the data-first form has a tag or a span name.
- */
-const passesString = provedAtListedIndex(STRING_ARGUMENTS, isStringAt);
-
-/**
- * Whether the call passes a numeric literal where the data-first form has a count.
- */
-const passesNumber = provedAtListedIndex(NUMBER_ARGUMENTS, isNumberAt);
-
-/**
- * Whether the helper is one whose `dual` is told by its first argument alone.
- */
-const isFirstArgumentHelper: Predicate.Predicate<HelperCall> = ({ helper }) => {
-  return HashSet.has(FIRST_ARGUMENTS, helper);
-};
-
-/**
- * Whether the syntax proves the call data-first, by any of the proofs above.
- */
-const isDataFirstCall: Predicate.Predicate<HelperCall> = pipe(passesThreshold, Predicate.or(passesFunction), Predicate.or(passesString), Predicate.or(passesNumber), Predicate.or(isFirstArgumentHelper));
-
-/**
- * Whether a call of the helper is a data-first call the syntax proves, from the tables `npm run generate:effect-helpers`
- * reads out of the installed sources of Effect:
- *
- * - it passes more arguments than the widest data-last overload takes, or as many as the `dual` asks for;
- * - it passes a function expression at the index where the `dual` tells a function from the data-last options
- *   (`typeof args[1] === "function"`);
- * - it passes a string literal, a template literal or an array at the index where the data-first form of `Effect.catchTag`
- *   or `withSpan` has the tag or the span name, or a numeric literal where `replicateEffect` has its count: the data-last
- *   form takes a function or options there;
- * - the helper is one of `FIRST_ARGUMENTS` (`Effect.forkChild`, `catchTags`, `runMain`, …): its `dual` is told by the first
- *   argument, and the first argument of its data-last form is a kind of value the declarations show is no data (an options
- *   object, a literal) or one that the generator reviewed by hand (a record of handlers).
- *
- * A call that the count and the argument cannot tell apart (`Effect.zip(other.pipe(…), { concurrent: true })`, whose first
- * argument is the `that` of the data-last form) is left alone; so is a call of a helper that is no `dual` of Effect.
- */
-const isDataFirst = (call: ESTree.CallExpression, helper: string): boolean => {
-  return isDataFirstCall({
-    call,
-    helper,
   });
+};
+
+/**
+ * The pipeable call a call takes as its subject, its first argument.
+ */
+const subjectCall = (call: ESTree.CallExpression): Option.Option<ESTree.CallExpression> => {
+  return Option.flatMap(Array.head(call.arguments), (argument) => {
+    return pipeableCall(argument);
+  });
+};
+
+/**
+ * How many pipeable calls are nested through their subjects, the given call included.
+ */
+const nesting = (call: ESTree.CallExpression): number => {
+  return Option.match(subjectCall(call), {
+    onNone: Function.constant(1),
+    onSome: (subject) => {
+      return 1 + nesting(subject);
+    },
+  });
+};
+
+/**
+ * Whether a call is the subject of an enclosing pipeable call, so the outermost call of the nest reports it.
+ */
+const isSubject = (call: ESTree.CallExpression): boolean => {
+  return Option.exists(pipeableCall(call.parent), (outer) => {
+    return Option.exists(subjectCall(outer), (subject) => {
+      return subject === call;
+    });
+  });
+};
+
+/**
+ * Whether a call is one `effecttsgo/missed-pipeable-opportunity` counts: a call of a module of values with a `pipe`
+ * method that takes the subject alone. The innermost call of a nest over a literal, an object, an array or a function, or
+ * over an identifier it builds a value from (`CONSTRUCTORS`), is no step.
+ */
+const isSingleArgumentStep = (call: ESTree.CallExpression): boolean => {
+  const called = calledMember(call);
+  const argument = Array.head(call.arguments);
+
+  if (Option.isNone(called) || Option.isNone(argument) || !Array.contains(PIPE_VALUE_MODULES, called.value.module) || !Predicate.isTupleOf(call.arguments, 1)) {
+    return false;
+  }
+
+  if (Option.isSome(subjectCall(call))) {
+    return true;
+  }
+
+  return !Array.contains(CONSTRUCTORS, called.value.member) && !Array.contains(LITERAL_ARGUMENTS, argument.value.type);
+};
+
+/**
+ * The calls of a nest, from the given call down through the subjects.
+ */
+const nestCalls = (call: ESTree.CallExpression): readonly ESTree.CallExpression[] => {
+  return Option.match(subjectCall(call), {
+    onNone: Function.constant([call]),
+    onSome: (subject) => {
+      return [call, ...nestCalls(subject)];
+    },
+  });
+};
+
+/**
+ * The outermost call of the nest a call belongs to.
+ */
+const nestRoot = (call: ESTree.CallExpression): ESTree.CallExpression => {
+  if (!isSubject(call) || call.parent?.type !== 'CallExpression') {
+    return call;
+  }
+
+  return nestRoot(call.parent);
+};
+
+/**
+ * Whether `effecttsgo/missed-pipeable-opportunity` reports the nest a call belongs to, so that rule alone does.
+ */
+const isOwnedByLanguageService = (call: ESTree.CallExpression): boolean => {
+  return Array.filter(nestCalls(nestRoot(call)), isSingleArgumentStep).length >= OWNED_BY_LANGUAGE_SERVICE_STEPS;
 };
 
 /**
@@ -167,6 +189,14 @@ interface ProgramImports {
 }
 
 /**
+ * A helper called with a `pipe` as its subject, and the message that tells how to write it.
+ */
+interface PipedSubject {
+  readonly helper: string;
+  readonly messageId: 'pipedSubject' | 'pipedSubjectStep';
+}
+
+/**
  * The name a callee has in the tables: its path below the Effect package it is imported from, with the prefix of that
  * package. The modules of `effect/unstable/*` read as the ones they were promoted to.
  */
@@ -179,56 +209,93 @@ const helperName = (helperImports: readonly HelperImports[], callee: ESTree.Node
 };
 
 /**
- * The helper a call takes a `pipe` as its subject of: a `dual` called with the data first, or a unary helper that is
- * itself a `pipe` step.
+ * Whether a call of a helper is data-first by the tables `npm run generate:effect-helpers` reads out of the installed
+ * sources of Effect: it passes as many arguments as the `dual` asks for, or the helper is told by its first argument alone.
+ * A call the count cannot tell apart (`Effect.zip(other.pipe(…), { concurrent: true })`) is left alone.
  */
-const pipedSubjectOf = (call: ESTree.CallExpression, references: ProgramImports): Option.Option<PipedSubject> => {
-  if (!hasPipedSubject(call, references.pipe)) {
-    return Option.none();
-  }
+const isDataFirst = (call: ESTree.CallExpression, helper: string): boolean => {
+  const passesThreshold = Option.exists(HashMap.get(DUAL_THRESHOLDS, helper), (threshold) => {
+    return Predicate.isTupleOfAtLeast(call.arguments, threshold);
+  });
 
-  return pipe(
-    helperName(references.helpers, call.callee),
-    Option.flatMap((helper): Option.Option<PipedSubject> => {
-      if (HashSet.has(UNARY_STEPS, helper) && Predicate.isTupleOf(call.arguments, 1)) {
-        return Option.some({
-          helper,
-          messageId: 'pipedSubjectStep',
-        });
-      }
-
-      if (!isDataFirst(call, helper)) {
-        return Option.none();
-      }
-
-      return Option.some({
-        helper,
-        messageId: 'pipedSubject',
-      });
-    }),
-  );
+  return passesThreshold || HashSet.has(FIRST_ARGUMENTS, helper);
 };
 
 /**
- * Reports a call that takes a `pipe` as its subject.
+ * Whether the first argument of a call is a `pipe`.
  */
-const reportPipedSubject = (context: Context, node: ESTree.CallExpression, references: ProgramImports): void => {
-  Option.match(pipedSubjectOf(node, references), {
-    onNone: Function.constVoid,
-    onSome: ({ helper, messageId }) => {
-      if (isOwnedByLanguageService(node)) {
-        return;
-      }
-
-      context.report({
-        data: {
-          helper,
-        },
-        messageId,
-        node,
-      });
-    },
+const hasPipedSubject = (call: ESTree.CallExpression, references: References): boolean => {
+  return Option.exists(Array.head(call.arguments), (argument) => {
+    return argument.type === 'CallExpression' && isPipeCall(references, argument);
   });
+};
+
+/**
+ * The helper a call takes a `pipe` as its subject of: a `dual` called with the data first, or a unary helper that is
+ * itself a `pipe` step.
+ */
+const pipedSubjectOf = (call: ESTree.CallExpression, imports: ProgramImports): Option.Option<PipedSubject> => {
+  if (!hasPipedSubject(call, imports.pipe)) {
+    return Option.none();
+  }
+
+  return Option.flatMap(helperName(imports.helpers, call.callee), (helper): Option.Option<PipedSubject> => {
+    if (HashSet.has(UNARY_STEPS, helper) && Predicate.isTupleOf(call.arguments, 1)) {
+      return Option.some({
+        helper,
+        messageId: 'pipedSubjectStep',
+      });
+    }
+
+    if (!isDataFirst(call, helper)) {
+      return Option.none();
+    }
+
+    return Option.some({
+      helper,
+      messageId: 'pipedSubject',
+    });
+  });
+};
+
+/**
+ * Reports a call that takes a `pipe` as its subject, unless `effecttsgo/missed-pipeable-opportunity` reports its nest.
+ */
+const reportPipedSubject = (context: Context, node: ESTree.CallExpression, imports: ProgramImports): void => {
+  const piped = pipedSubjectOf(node, imports);
+
+  if (Option.isNone(piped) || isOwnedByLanguageService(node)) {
+    return;
+  }
+
+  context.report({
+    data: {
+      helper: piped.value.helper,
+    },
+    messageId: piped.value.messageId,
+    node,
+  });
+};
+
+/**
+ * Reports the outermost call of a nest of data-first calls deeper than two.
+ */
+const reportNesting = (context: Context, node: ESTree.CallExpression): void => {
+  if (Option.isNone(pipeableCall(node)) || isSubject(node)) {
+    return;
+  }
+
+  const depth = nesting(node);
+
+  if (depth > MAX_NESTING && !isOwnedByLanguageService(node)) {
+    context.report({
+      data: {
+        depth: `${depth}`,
+      },
+      messageId: 'nestedCalls',
+      node,
+    });
+  }
 };
 
 /**
@@ -245,7 +312,7 @@ const reportPipedSubject = (context: Context, node: ESTree.CallExpression, refer
  */
 export const preferPipe = defineRule({
   create: (context) => {
-    const references: ProgramImports = {
+    const imports: ProgramImports = {
       helpers: Array.map(HELPER_PACKAGES, ({ name, prefix }) => {
         return {
           prefix,
@@ -257,25 +324,8 @@ export const preferPipe = defineRule({
 
     return {
       CallExpression: (node) => {
-        reportPipedSubject(context, node, references);
-
-        if (Option.isNone(pipeableCall(node)) || isSubject(node)) {
-          return;
-        }
-
-        const depth = nesting(node);
-
-        if (depth <= MAX_NESTING || isOwnedByLanguageService(node)) {
-          return;
-        }
-
-        context.report({
-          data: {
-            depth: `${depth}`,
-          },
-          messageId: 'nestedCalls',
-          node,
-        });
+        reportPipedSubject(context, node, imports);
+        reportNesting(context, node);
       },
     };
   },
