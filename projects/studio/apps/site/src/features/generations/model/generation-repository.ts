@@ -8,7 +8,7 @@ import type { ListingStart } from '#src/shared/model/listing-start.ts';
 import type { Operation, Page } from '#src/shared/model/operation.ts';
 
 /**
- * Port that stores the signed-in user's generation and group records: claims, reads and saves them, and lists cards
+ * Port that stores the signed-in user's generation and group records: claims, reads and saves them, reports whether a draft has a record that was not deleted, and lists cards
  * page by page from where a page starts, newest first: the listed ones across all drafts or within one draft, every
  * live individual generation (group members included, group records never) and every listed group. Reads and listings
  * answer records and cards as they stand at the time of the read (`standingStatus`). A save refuses to
@@ -18,6 +18,7 @@ import type { Operation, Page } from '#src/shared/model/operation.ts';
 export interface GenerationRepository {
   readonly claim: (value: GenerationRecord) => Operation<boolean>;
   readonly get: (ref: GenerationRef) => Operation<Option.Option<GenerationRecord>>;
+  readonly hasLive: (draftId: DraftId) => Operation<boolean>;
   readonly list: (draftId: DraftId, start: ListingStart) => Operation<Page<ListedCard>>;
   readonly listAll: (start: ListingStart) => Operation<Page<ListedCard>>;
   readonly listGroups: (start: ListingStart) => Operation<Page<ListedCard>>;

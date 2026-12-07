@@ -4,7 +4,7 @@ import { ToolFailureSchema } from '#src/app/mcp/tool-failure-schema.ts';
 import { DELETING_TOOL, OPEN_WORLD_TOOL, READING_TOOL, STUDIO_TOOL } from '#src/app/mcp/tool-hints.ts';
 import { APP_TOOL_WIDGET_META, TOOL_WIDGET_META } from '#src/app/mcp/widget-meta.ts';
 import { UploadAttachmentSchema, WebAttachmentRequestSchema } from '#src/features/drafts/model/attachment-request.ts';
-import { DraftAddressSchema, DraftReadSummarySchema, DraftRevisionSchema, DraftViewSchema, ReferenceRemovalSchema, ReferenceRequestSchema } from '#src/features/drafts/model/draft-views.ts';
+import { DraftAddressSchema, DraftDeletionSchema, DraftReadSummarySchema, DraftRevisionSchema, DraftViewSchema, ReferenceRemovalSchema, ReferenceRequestSchema } from '#src/features/drafts/model/draft-views.ts';
 import { StageCatalogSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { StudioFocusSchema, StudioOverviewSchema } from '#src/features/drafts/model/studio-overview.ts';
 import { EditRequestSchema, GenerationDeletionSchema, PollOutcomeSchema, PollRequestSchema, RepeatRequestSchema, StoredResultSchema, SubmittedGenerationSummarySchema } from '#src/features/generations/model/generation-views.ts';
@@ -62,6 +62,17 @@ export const ComposeDeleteGeneration = Tool.make('compose_delete_generation', {
   failure: ToolFailureSchema,
   parameters: GenerationRefSchema,
   success: GenerationDeletionSchema,
+}).annotateMerge(DELETING_TOOL);
+
+/**
+ * Deletes one draft that has no generation left, with the uploads nothing else names.
+ */
+export const ComposeDeleteDraft = Tool.make('compose_delete_draft', {
+  description:
+    'Delete one draft of the user and the photos they uploaded to it once no other draft or saved generation uses them. Refused while the draft still has a generation (delete those first with compose_delete_generation or compose_delete_group) or a submission that is still starting. Use only when the user requests deletion of the selected draft.',
+  failure: ToolFailureSchema,
+  parameters: DraftAddressSchema,
+  success: DraftDeletionSchema,
 }).annotateMerge(DELETING_TOOL);
 
 /**

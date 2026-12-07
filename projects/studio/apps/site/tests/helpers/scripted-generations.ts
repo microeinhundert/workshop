@@ -31,6 +31,7 @@ export const scriptedGenerations = (records: UserDatabase): ScriptedGenerations 
     get: (ref) => {
       return repository.get(ref);
     },
+    hasLive: repository.hasLive,
     list: repository.list,
     listAll: repository.listAll,
     listGroups: repository.listGroups,

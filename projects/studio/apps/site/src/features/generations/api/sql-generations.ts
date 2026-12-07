@@ -118,6 +118,21 @@ export class SqlGenerations implements GenerationRepository {
   });
 
   /**
+   * Whether the draft has a generation or group record that was not deleted.
+   */
+  readonly hasLive = Effect.fn('SqlGenerations.hasLive')(
+    {
+      self: this,
+    },
+    function* (draftId: DraftId) {
+      const rows = yield* this.sql`SELECT 1 FROM generations WHERE user_id = ${this.userId} AND draft_id = ${draftId} AND status <> 'Deleted' LIMIT 1`;
+
+      return Array.isReadonlyArrayNonEmpty(rows);
+    },
+    Effect.mapError(failure),
+  );
+
+  /**
    * Reads up to a page and one more of the cards of the live individual generations, group members included, newest
    * first, after the position.
    */

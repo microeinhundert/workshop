@@ -3,6 +3,7 @@ import { Effect, Struct } from 'effect';
 import type { Studio } from '#src/app/lib/studio-service.ts';
 import {
   ComposeCreate,
+  ComposeDeleteDraft,
   ComposeDeleteGeneration,
   ComposeDeleteGroup,
   ComposeDraftState,
@@ -57,6 +58,12 @@ export const LINKED_VIEWS = {
     input: ComposeCreate.parametersSchema,
     run: (studio) => {
       return studio.create();
+    },
+  }),
+  deleteDraft: plainView({
+    input: ComposeDeleteDraft.parametersSchema,
+    run: (studio, input) => {
+      return studio.deleteDraft(input);
     },
   }),
   deleteGeneration: plainView({

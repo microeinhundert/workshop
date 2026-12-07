@@ -13,6 +13,9 @@ import { PlatformRoute } from '#src/shared/model/routes/platform-route.ts';
  * Each JSON tool answers with the linked view of its query or command, for the caller of the request.
  */
 const jsonToolHandlers = JsonTools.toLayer({
+  compose_delete_draft: (input) => {
+    return respond(LINKED_VIEWS.deleteDraft, input);
+  },
   compose_delete_generation: (input) => {
     return respond(LINKED_VIEWS.deleteGeneration, input);
   },

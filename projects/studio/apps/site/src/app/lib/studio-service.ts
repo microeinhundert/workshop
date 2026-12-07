@@ -59,6 +59,7 @@ const makeGenerationOperations = Effect.gen(function* () {
 
   return {
     addToGroup: generation.addToGroup,
+    deleteDraft: committed(generation.deleteDraft),
     deleteGeneration: committed(generation.delete),
     deleteGroup: committed(generation.deleteGroup),
     favorite: committed(generation.favorite),

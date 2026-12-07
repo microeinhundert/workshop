@@ -44,6 +44,7 @@ const SUCCESS_DECODERS = LookupTable.make<SuccessDecoders>({
   compose_attach_image_url: structuredContentOf(StudioToolkit.tools.compose_attach_image_url),
   compose_attach_snapshot: structuredContentOf(StudioToolkit.tools.compose_attach_snapshot),
   compose_create: structuredContentOf(StudioToolkit.tools.compose_create),
+  compose_delete_draft: structuredContentOf(StudioToolkit.tools.compose_delete_draft),
   compose_delete_generation: structuredContentOf(StudioToolkit.tools.compose_delete_generation),
   compose_delete_group: structuredContentOf(StudioToolkit.tools.compose_delete_group),
   compose_draft_state: structuredContentOf(StudioToolkit.tools.compose_draft_state),
