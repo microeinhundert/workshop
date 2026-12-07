@@ -1,12 +1,24 @@
-import { Array, Boolean, Option } from 'effect';
-import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { Array, Boolean, Option, Predicate } from 'effect';
+import { defineRule, type ESTree, type Options } from 'vite-plus/lint/plugins';
 
 import { isDiscarded, isFinalizerValue } from '../../shared/lib/discarded-values.ts';
 import { stepsAfterFileSystemBody } from '../../shared/lib/effect-fn-file-system-steps.ts';
+import type { HandlerReferences } from '../../shared/lib/failing-handlers.ts';
 import { isFileSystemCall } from '../../shared/lib/file-system-calls.ts';
 import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { inspectsAndDiscardsDataFirst, swallowingFnSteps, swallowingStep, swallowsDataFirst } from '../../shared/lib/swallowing-steps.ts';
+
+/**
+ * The names of the imported functions whose call returns a handler that fails, from the rule options.
+ */
+const failingHandlerFactories = (option: Options[number] | undefined): readonly string[] => {
+  if (!Predicate.hasProperty(option, 'failingHandlerFactories') || !Array.isArray(option.failingHandlerFactories)) {
+    return [];
+  }
+
+  return Array.filter(option.failingHandlerFactories, Predicate.isString);
+};
 
 /**
  * Whether a `pipe` of a file system call ends in a swallowing step.
@@ -54,10 +66,16 @@ const swallowsFileSystemError = (references: References, call: ESTree.CallExpres
  * calls the file system (after an options object such as `{ self }` too), since it recovers the failure of each such call:
  * the steps are judged like those of a `pipe`, and a function step (`(effect, …args) => effect.pipe(…)`) by what it
  * returns where its first parameter is the effect.
+ * A rule reads one file, so a handler factory imported from another module (`failedWith('Could not read')`) is judged
+ * as one that recovers; the option `failingHandlerFactories` names the imported functions whose call returns a handler
+ * that fails, which then count as failing.
  */
 export const noSwallowedFileSystemError = defineRule({
   create: (context) => {
-    const references = packageAndGlobalReferences(context.sourceCode, 'effect');
+    const references: HandlerReferences = {
+      ...packageAndGlobalReferences(context.sourceCode, 'effect'),
+      failingHandlerFactories: failingHandlerFactories(context.options[0]),
+    };
 
     return {
       CallExpression: (node) => {
@@ -82,6 +100,11 @@ export const noSwallowedFileSystemError = defineRule({
     };
   },
   meta: {
+    defaultOptions: [
+      {
+        failingHandlerFactories: [],
+      },
+    ],
     docs: {
       description: 'Disallow swallowing the PlatformError of a FileSystem call into a default.',
     },
@@ -93,6 +116,20 @@ export const noSwallowedFileSystemError = defineRule({
       swallowedInFinalizer:
         "This throws away every `PlatformError` of the file system call in a finalizer (a permission failure, a broken link) where usually only a missing file was meant. Recover the reason that is meant with `Effect.catchReason('PlatformError', 'NotFound', …)`, and log the rest with `Effect.tapError` and an annotated `Effect.logWarning` before `Effect.ignore`, since a finalizer may not fail.",
     },
+    schema: [
+      {
+        additionalProperties: false,
+        properties: {
+          failingHandlerFactories: {
+            items: {
+              type: 'string',
+            },
+            type: 'array',
+          },
+        },
+        type: 'object',
+      },
+    ],
     type: 'problem',
   },
 });

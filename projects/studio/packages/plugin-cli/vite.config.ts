@@ -14,6 +14,19 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'import/no-default-export': 'off',
     },
   },
+  {
+    // `failedWith` (shared/model/validation-failures.ts) returns a handler that fails with a validation failure; a rule reads
+    // one file, so it cannot see that from the modules that import it.
+    files: ['src/**/*.ts'],
+    rules: {
+      'house/no-swallowed-file-system-error': [
+        'error',
+        {
+          failingHandlerFactories: ['failedWith'],
+        },
+      ],
+    },
+  },
 ];
 
 /**
