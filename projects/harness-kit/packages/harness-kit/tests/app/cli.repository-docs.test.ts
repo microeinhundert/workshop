@@ -9,6 +9,7 @@ import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-sta
 import { blockText } from '#tests/helpers/stop-answers.ts';
 import { checkAnswer, touchedClone } from '#tests/helpers/stop-command-world.ts';
 import { uncoveredSurfaceMessage } from '#tests/helpers/surface-message.ts';
+import { unmatchedEntriesMessage, unmatchedLiteralEntries } from '#tests/helpers/unmatched-entries.ts';
 
 /**
  * The package's folder, two folders above this file's folder.
@@ -272,6 +273,17 @@ layer(SESSION_STATE_LAYER)("The repository's reminder to update harness-kit's do
 
       assert.deepStrictEqual(missing, [], uncoveredSurfaceMessage(missing));
       assert.deepStrictEqual(Array.filter(INTERNAL_FILES, covered), []);
+    });
+  });
+
+  it.effect('lists no public-surface entry that is a path matching no file, as a renamed file would leave it (#1452)', () => {
+    return Effect.gen(function* () {
+      const options = yield* reminderOptions;
+      const { whenChanged } = yield* decodeWhenChanged(options);
+      const root = yield* repositoryPath('');
+      const unmatched = yield* unmatchedLiteralEntries(root, whenChanged);
+
+      assert.deepStrictEqual(unmatched, [], unmatchedEntriesMessage(unmatched));
     });
   });
 });

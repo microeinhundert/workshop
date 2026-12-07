@@ -4,6 +4,7 @@ import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/tempora
 import { ConfigProvider, Effect, FileSystem, Layer, Number, Path, Ref } from 'effect';
 import { Digest } from 'effect/crypto';
 
+import { writeBuildFiles } from '#tooling/pack/build-files.ts';
 import { ensureBuilt } from '#tooling/pack/ensure-built.ts';
 import { OWN_SOURCES, SOURCE_HASHES_FILE, sourceHashes } from '#tooling/pack/source-hashes.ts';
 
@@ -38,6 +39,7 @@ const stagedKit = Effect.gen(function* () {
     yield* fileSystem.writeFileString(path.join(root, 'dist', 'cli.mjs'), '');
     const hashes = yield* sourceHashes(root, OWN_SOURCES);
     yield* fileSystem.writeFileString(path.join(root, SOURCE_HASHES_FILE), hashes);
+    yield* writeBuildFiles(path.join(root, 'dist'));
   });
 
   return {
