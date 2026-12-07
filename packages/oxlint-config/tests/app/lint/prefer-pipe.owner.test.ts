@@ -28,6 +28,14 @@ ruleTester.run('house/prefer-pipe, what effecttsgo/missed-pipeable-opportunity o
       errors: [ERROR],
     },
     {
+      code: 'Effect.map(Effect.exit(Effect.succeed(value)), f);',
+      errors: [ERROR],
+    },
+    {
+      code: 'Option.getOrElse(Option.flatten(Option.some(value)), f);',
+      errors: [ERROR],
+    },
+    {
       code: 'Stream.map(Stream.map(Stream.map(Stream.make(1), f), g), h);',
       errors: [ERROR],
     },
@@ -49,6 +57,7 @@ ruleTester.run('house/prefer-pipe, what effecttsgo/missed-pipeable-opportunity o
     // that have a `pipe` method.
     'Effect.exit(Effect.scoped(Effect.succeed(1)));',
     'Effect.exit(Effect.scoped(task));',
+    'Effect.exit(Effect.succeed(value));',
     'Effect.map(Effect.exit(Effect.scoped(task)), f);',
     'Effect.exit(Effect.map(Effect.scoped(task), f));',
     'Effect.map(Effect.scoped(Effect.map(Effect.exit(task), f)), g);',
