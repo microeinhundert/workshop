@@ -1,0 +1,14 @@
+import { assert, describe, it } from '@effect/vitest';
+import { CliError } from 'effect/cli';
+
+import { LintRunFailed } from '#src/shared/lib/lint-run-failures.ts';
+
+describe('LintRunFailed', () => {
+  it('gives the command line its message to print as the error', () => {
+    const failure = LintRunFailed.make({
+      message: 'oxlint stopped with exit code 2',
+    });
+
+    assert.strictEqual(failure[CliError.userMessage], 'oxlint stopped with exit code 2');
+  });
+});

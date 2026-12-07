@@ -126,7 +126,7 @@ const WIDENED_LOOKUP_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] 
 
 /**
  * `@microeinhundert/oxlint-config` lints `@microeinhundert/effect-kit` and so cannot depend on it: the CLI tests (through `toolRun` of
- * `tests/helpers/tool-run.ts`, or the root lint's own run) and `scripts/lint-run.ts` (which `scripts/lint-rule.ts` and `scripts/lint-fix.ts` run Oxlint through)
+ * `tests/helpers/tool-run.ts`, or the root lint's own run) and `scripts/lint-run.ts` (which the commands of `scripts/lint-rule-command.ts` and `scripts/lint-fix-command.ts` run Oxlint through)
  * each need the exit code and both outputs of an Oxlint run (the script to print each run's standard error under its
  * package), so they spawn the process themselves and read both outputs to their end at once, as `runProcess` would.
  */

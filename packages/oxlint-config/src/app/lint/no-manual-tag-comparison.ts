@@ -240,7 +240,7 @@ export const noManualTagComparison = defineRule({
       description: 'Use Effect Match or Predicate helpers instead of manually branching on `_tag`.',
     },
     messages: {
-      manualComparison: 'Use Match.tag/Match.tags for tagged-value branching, or Predicate.isTagged for a simple reusable predicate.',
+      manualComparison: 'Use Match.tag/Match.tags for tagged-value branching, or, for a simple reusable predicate, the guard the module exports (`ChildProcess.isStandardCommand`) or Predicate.isTagged.',
       manualSwitch: 'Use Match.value(value).pipe(Match.tag/Match.tags/Match.tagsExhaustive) or the tagged enum `$match` helper instead of switching on `_tag`.',
     },
     type: 'problem',

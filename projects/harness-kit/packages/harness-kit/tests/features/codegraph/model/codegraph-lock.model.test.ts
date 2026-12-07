@@ -12,7 +12,7 @@ const MODELS = ['..', '..', '..', '..', 'tooling', 'models'];
 /**
  * How long one model check may take; each explores a few hundred to a thousand states in about a second at most, longer
  * while other suites run beside it. It limits each test, as the third argument of `it.effect`; a `timeout` of the
- * `layer` block would limit only building the layer.
+ * `layer` block would limit only building and releasing the layer.
  */
 const CHECK_TIMEOUT = Duration.toMillis(Duration.seconds(60));
 

@@ -1,18 +1,29 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Predicate, String } from 'effect';
-import { Command } from 'effect/cli';
+import { CliOutput, Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
 import { lintRuleCommand } from '#scripts/lint-rule-command.ts';
 
 /**
- * Runs the actual command with test arguments and platform services.
+ * Runs the actual command with test arguments and platform services, with a formatter that never colors, so what it
+ * prints is the same whatever terminal or `FORCE_COLOR` the tests run under.
  */
-const runLintRule = Command.runWith(lintRuleCommand, {
-  version: '0.0.0',
-});
+const runLintRule = (args: readonly string[]) => {
+  return Command.runWith(lintRuleCommand, {
+    version: '0.0.0',
+  })(args).pipe(
+    Effect.provideService(
+      CliOutput.Formatter,
+      CliOutput.defaultFormatter({
+        colors: false,
+      }),
+    ),
+  );
+};
 
+// A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
   buildPerTest: true,
 })('the lint:rule command', (it) => {
@@ -34,12 +45,17 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(runLintRule([]));
 
-      assert.strictEqual(failure._tag, 'ShowHelp');
+      const lines = yield* TestConsole.logLines;
+      const help = Array.join(Array.filter(lines, Predicate.isString), '\n');
+
+      assert.isTrue(Predicate.isTagged(failure, 'ShowHelp'));
+      assert.isNotEmpty(Predicate.isTagged(failure, 'ShowHelp') ? failure.errors : []);
+      assert.include(help, 'rule-or-package');
     });
   });
 
   it.effect(
-    'fails with a RuleNotNamed message that names a rule neither the plugin nor a package has',
+    'fails with a RuleNotNamed message, printed as the command line error, that names a rule neither the plugin nor a package has',
     () => {
       return Effect.gen(function* () {
         const failure = yield* Effect.flip(runLintRule(['no-such-rule', '@microeinhundert/oxlint-config']));
@@ -47,6 +63,9 @@ layer(NodeServices.layer, {
         assert.strictEqual(failure._tag, 'RuleNotNamed');
         assert.isTrue(String.includes(failure.message, 'no-such-rule'));
         assert.isTrue(String.includes(failure.message, 'Packages are named by package name'));
+        const errorLines = yield* TestConsole.errorLines;
+
+        assert.include(Array.join(Array.filter(errorLines, Predicate.isString), '\n'), failure.message);
       });
     },
     120_000,
