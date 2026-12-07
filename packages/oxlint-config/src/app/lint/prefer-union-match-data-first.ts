@@ -7,9 +7,10 @@ import { packageReferences, referencePath, type References } from '../../shared/
 
 /**
  * Whether a call is `Union.match({ … })`, the data-last form of a union's `match` (a `Schema.TaggedUnion` or a union
- * built from one) given its cases as one object literal: a call whose receiver is a plain name that no import of `effect`
+ * built from one) given its cases as one object literal: a call whose receiver is a plain name that no import of `effect` or `@effect/ui`
  * provides (`Option.match({ … })` and `Boolean.match({ … })` are Effect functions, which `no-immediate-data-last-call`
- * and `prefer-pipe` already read).
+ * and `prefer-pipe` already read, and `Command.match({ onFailure, onSuccess })` of `@effect/ui` is its own data-last
+ * form). A member receiver (`Ui.Command.match({ … })`) is never reported.
  */
 const isDataLastUnionMatch = (references: References, node: ESTree.CallExpression): boolean => {
   const { arguments: args, callee } = node;
@@ -47,7 +48,7 @@ const isAppliedOnTheSpot = (references: References, node: ESTree.CallExpression)
  */
 export const preferUnionMatchDataFirst = defineRule({
   create: (context) => {
-    const references = packageReferences(context.sourceCode, 'effect');
+    const references = packageReferences(context.sourceCode, 'effect', '@effect/ui');
 
     return {
       CallExpression: (node) => {

@@ -40,6 +40,8 @@ ruleTester.run('house/prefer-union-match-data-first', preferUnionMatchDataFirst,
     "import { Boolean, pipe } from 'effect'; const text = pipe(flag, Boolean.match({ onFalse: () => 'no', onTrue: () => 'yes' }));",
     "import { String, pipe } from 'effect'; const found = pipe(text, String.match(/a/u));",
     'const label = pipe(target, Ui.Command.match({ Group: group }));',
+    "import { Command } from '@effect/ui'; const label = result.pipe(Command.match({ onFailure: fail, onSuccess: succeed }));",
+    "import { Command as UiCommand } from '@effect/ui'; const label = pipe(result, UiCommand.match({ onFailure: fail, onSuccess: succeed }));",
     'const label = pipe(target, TargetSchema.match(handlers));',
   ],
 });
