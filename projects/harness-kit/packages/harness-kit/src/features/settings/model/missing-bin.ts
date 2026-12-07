@@ -17,6 +17,14 @@ const notBuiltNote = (install: string) => {
 };
 
 /**
+ * What a blocked call is told after the commands that restore the bin: an install or a build that is running empties
+ * `node_modules` or `dist/` until it ends (an `npm ci` of another agent in the same checkout does), so the bin is
+ * missing meanwhile and a retry after it ends passes. It holds no single or double quote, since the programs put it in
+ * a double-quoted string inside a single-quoted shell argument.
+ */
+const WAIT_HINT = 'If an install or a build is running (in this checkout, by another agent too), it is the cause: wait for it to finish and retry, and this call will pass once the bin is back.';
+
+/**
  * The kit's package name, which a build of the kit names with `-w`, `--workspace` or `--filter`.
  */
 export const KIT_NAME = '@microeinhundert/harness-kit';
@@ -161,7 +169,7 @@ const RESTORE_ONLY_PROGRAM = Array.join(
     'const targeted=(tail.length===2&&targets.some(([option,value])=>tail[0]===option&&tail[1]===value))||(tail.length===1&&targets.some(([option,value])=>tail[0]===option+"="+value));',
     'const builds=words[0]===manager&&words[1]==="run"&&rest[0]==="build"&&targeted;',
     'if(plain&&(words.join(" ")===install||builds)){process.exit(0);}',
-    `process.stderr.write("${NOT_BUILT}, so its guards cannot judge this call, which is blocked: run "+install+" (or "+manager+" run build -w "+name+") alone, from the project root, with no cd, &&, pipe or redirection; the Read, Grep and Glob tools still work.\\n");`,
+    `process.stderr.write("${NOT_BUILT}, so its guards cannot judge this call, which is blocked: run "+install+" (or "+manager+" run build -w "+name+") alone, from the project root, with no cd, &&, pipe or redirection; the Read, Grep and Glob tools still work. ${WAIT_HINT}\\n");`,
     'process.exit(2);',
     '});',
   ],
@@ -187,7 +195,7 @@ const PLUGIN_RESTORE_ONLY_PROGRAM = Array.join(
     'const words=command.split(" ").filter((word)=>word!=="");',
     'const local=install+" --prefix "+dir;',
     'if(plain&&dir!==""&&[local,install+" --prefix="+dir].includes(words.join(" "))){process.exit(0);}',
-    `process.stderr.write("${NOT_BUILT}, so its guards cannot judge this call, which is blocked: run "+local+" alone, with no cd, &&, pipe or redirection; the Read, Grep and Glob tools still work.\\n");`,
+    `process.stderr.write("${NOT_BUILT}, so its guards cannot judge this call, which is blocked: run "+local+" alone, with no cd, &&, pipe or redirection; the Read, Grep and Glob tools still work. ${WAIT_HINT}\\n");`,
     'process.exit(2);',
     '});',
   ],

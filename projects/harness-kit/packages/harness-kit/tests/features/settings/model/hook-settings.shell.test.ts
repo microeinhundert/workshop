@@ -160,7 +160,7 @@ layer(NodeServices.layer)('Hook settings in a shell', (it) => {
         Array.replicate(
           [
             2,
-            'harness-kit is not built, so its guards cannot judge this call, which is blocked: run npm ci (or npm run build -w @microeinhundert/harness-kit) alone, from the project root, with no cd, &&, pipe or redirection; the Read, Grep and Glob tools still work.\n',
+            'harness-kit is not built, so its guards cannot judge this call, which is blocked: run npm ci (or npm run build -w @microeinhundert/harness-kit) alone, from the project root, with no cd, &&, pipe or redirection; the Read, Grep and Glob tools still work. If an install or a build is running (in this checkout, by another agent too), it is the cause: wait for it to finish and retry, and this call will pass once the bin is back.\n',
           ],
           others.length + 1,
         ),
@@ -191,7 +191,10 @@ layer(NodeServices.layer)('Hook settings in a shell', (it) => {
         [2, 2, 0, 0],
       );
 
-      assert.strictEqual(runs[0]?.stderr, `harness-kit is not built, so its guards cannot judge this call, which is blocked: run npm ci --prefix ${plugin} alone, with no cd, &&, pipe or redirection; the Read, Grep and Glob tools still work.\n`);
+      assert.strictEqual(
+        runs[0]?.stderr,
+        `harness-kit is not built, so its guards cannot judge this call, which is blocked: run npm ci --prefix ${plugin} alone, with no cd, &&, pipe or redirection; the Read, Grep and Glob tools still work. If an install or a build is running (in this checkout, by another agent too), it is the cause: wait for it to finish and retry, and this call will pass once the bin is back.\n`,
+      );
     });
   });
 
