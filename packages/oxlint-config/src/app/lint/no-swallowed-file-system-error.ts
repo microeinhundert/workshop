@@ -7,7 +7,7 @@ import type { HandlerReferences } from '../../shared/lib/failing-handlers.ts';
 import { isFileSystemCall } from '../../shared/lib/file-system-calls.ts';
 import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
-import { inspectsAndDiscardsDataFirst, swallowingFnSteps, swallowingStep, swallowsDataFirst } from '../../shared/lib/swallowing-steps.ts';
+import { failureKeepingSource, inspectsAndDiscardsDataFirst, swallowingFnSteps, swallowingStep, swallowsDataFirst } from '../../shared/lib/swallowing-steps.ts';
 
 /**
  * The names of the imported functions whose call returns a handler that fails, from the rule options.
@@ -25,7 +25,7 @@ const failingHandlerFactories = (option: Options[number] | undefined): readonly 
  */
 const pipesIntoSwallow = (references: References, call: ESTree.CallExpression): boolean => {
   return Option.exists(pipeCall(references, call), ({ steps, value }) => {
-    return isFileSystemCall(references, value) && Option.isSome(swallowingStep(references, steps, isDiscarded(references, call)));
+    return isFileSystemCall(references, failureKeepingSource(references, value)) && Option.isSome(swallowingStep(references, steps, isDiscarded(references, call)));
   });
 };
 
@@ -37,7 +37,7 @@ const swallowsFileSystemError = (references: References, call: ESTree.CallExpres
   const piped = pipesIntoSwallow(references, call);
 
   const dataFirst = swallowsDataFirst(references, call, (node) => {
-    return isFileSystemCall(references, node);
+    return isFileSystemCall(references, failureKeepingSource(references, node));
   });
 
   return Boolean.some([piped, dataFirst, inspectsAndDiscardsDataFirst(references, call)]);

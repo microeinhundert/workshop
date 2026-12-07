@@ -45,13 +45,23 @@ const CONSTANT_FUNCTIONS = ['Function.constFalse', 'Function.constNull', 'Functi
  * The steps that keep the failure of the effect they are applied to, so a handler after them still sees the file
  * system's `PlatformError`.
  */
-const FAILURE_KEEPING_STEPS = ['Effect.andThen', 'Effect.as', 'Effect.asVoid', 'Effect.flatMap', 'Effect.map', 'Effect.tap'];
+const FAILURE_KEEPING_STEPS = ['Effect.andThen', 'Effect.annotateLogs', 'Effect.as', 'Effect.asVoid', 'Effect.flatMap', 'Effect.map', 'Effect.tap', 'Effect.withSpan'];
 
 /**
  * The steps that change or observe the failure without handling it: a swallowing step after them still drops it
  * (`Effect.mapError(toTyped), Effect.option` drops the typed failure), unless a `tapError` logs it first.
  */
-const FAILURE_PASSING_STEPS = ['Effect.mapError', 'Effect.tapError'];
+const FAILURE_PASSING_STEPS = ['Effect.mapError', 'Effect.tapCause', 'Effect.tapError', 'Effect.tapErrorTag'];
+
+/**
+ * The steps that observe the failure with a handler, and the position of that handler among the arguments of the
+ * data-last form (`tapErrorTag('PlatformError', handler)` takes it second).
+ */
+const OBSERVING_STEPS: readonly (readonly [string, number])[] = [
+  ['Effect.tapCause', 0],
+  ['Effect.tapError', 0],
+  ['Effect.tapErrorTag', 1],
+];
 
 /**
  * Whether a node is the effect a step is judged on: a file system call, or the parameter of a function step.
@@ -214,16 +224,19 @@ const isSwallowingStep = (references: References, node: ESTree.Node): boolean =>
 };
 
 /**
- * Whether a step is `Effect.tapError(handler)` whose handler logs the failure: what a swallowing step after it then
- * drops is a failure that was reported, the best-effort shape the rule's messages recommend.
+ * Whether a call is `Effect.tapError`, `Effect.tapErrorTag` or `Effect.tapCause` whose handler logs the failure: what a
+ * swallowing step after it then drops is a failure that was reported, the best-effort shape the rule's messages
+ * recommend. `start` is the position of the first argument after the effect (1 for the data-first form).
  */
-const isLoggingTapError = (references: References, step: ESTree.CallExpression): boolean => {
-  return (
-    isReferenceTo(references, step.callee, ['Effect.tapError']) &&
-    Option.exists(Array.head(step.arguments), (handler) => {
-      return handlerLogs(references, handler);
-    })
-  );
+const isLoggingTap = (references: References, step: ESTree.CallExpression, start: number): boolean => {
+  return Array.some(OBSERVING_STEPS, ([name, position]) => {
+    return (
+      isReferenceTo(references, step.callee, [name]) &&
+      Option.exists(Array.get(step.arguments, start + position), (handler) => {
+        return handlerLogs(references, handler);
+      })
+    );
+  });
 };
 
 /**
@@ -242,7 +255,27 @@ const isFailureKeepingStep = (references: References, node: ESTree.Node): boolea
     return true;
   }
 
-  return isReferenceTo(references, step.callee, FAILURE_PASSING_STEPS) && !isLoggingTapError(references, step);
+  return isReferenceTo(references, step.callee, FAILURE_PASSING_STEPS) && !isLoggingTap(references, step, 0);
+};
+
+/**
+ * The effect a data-first call of a failure-keeping step wraps, looked through: `Effect.mapError(read, toFailure)`,
+ * `Effect.map(read, parse)` and a `tapError` that does not log are the file system call they are given. Any other node
+ * is its own source.
+ */
+export const failureKeepingSource = (references: References, node: ESTree.Node): ESTree.Node => {
+  const call = unwrapSyntax(node);
+
+  if (call.type !== 'CallExpression' || !isReferenceTo(references, call.callee, [...FAILURE_KEEPING_STEPS, ...FAILURE_PASSING_STEPS]) || isLoggingTap(references, call, 1)) {
+    return node;
+  }
+
+  return Option.match(Array.head(call.arguments), {
+    onNone: Function.constant(node),
+    onSome: (wrapped) => {
+      return failureKeepingSource(references, wrapped);
+    },
+  });
 };
 
 /**
