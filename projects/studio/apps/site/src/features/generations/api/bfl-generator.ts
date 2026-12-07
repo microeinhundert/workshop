@@ -1,5 +1,5 @@
 import { Duration, Effect, Layer, type Redacted, type Scope } from 'effect';
-import { HttpClient } from 'effect/http';
+import { HttpClient, type HttpClientRequest } from 'effect/http';
 
 import { KeyVerification, type KeyVerifier } from '#src/features/connections/model/key-verification.ts';
 import { bflClients } from '#src/features/generations/api/bfl-client.ts';
@@ -103,7 +103,23 @@ export class BflImageGenerator implements ImageGenerator, KeyVerifier {
   );
 
   /**
-   * Submits a generation; an HTTP refusal becomes a `Rejected` status.
+   * Sends a built submission request within the submission deadline, which is the only part of a submission whose
+   * outcome the deadline leaves uncertain.
+   */
+  readonly #send = Effect.fnUntraced(
+    {
+      self: this,
+    },
+    function* (request: HttpClientRequest.HttpClientRequest) {
+      const response = yield* this.client.execute(request);
+
+      return yield* submissionOutcome(response);
+    },
+    withDeadline(SUBMISSION_DEADLINE),
+  );
+
+  /**
+   * Submits a generation; one of BFL's documented refusals becomes a `Rejected` status, and any other failing status, like a timeout, an uncertain outcome.
    */
   readonly submit = Effect.fn('BflImageGenerator.submit')(
     {
@@ -111,11 +127,9 @@ export class BflImageGenerator implements ImageGenerator, KeyVerifier {
     },
     function* (input: SubmissionInput, key: Redacted.Redacted) {
       const request = yield* submissionRequest(input, key);
-      const response = yield* this.client.execute(request);
 
-      return yield* submissionOutcome(response);
+      return yield* this.#send(request);
     },
-    withDeadline(SUBMISSION_DEADLINE),
   );
 
   /**

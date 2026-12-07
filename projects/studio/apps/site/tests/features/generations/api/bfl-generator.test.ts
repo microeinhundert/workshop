@@ -297,9 +297,9 @@ describe('BFL image generator', () => {
     const fetch = unavailableOnce(acceptedSubmission());
 
     return Effect.gen(function* () {
-      const outcome = yield* submitPrompt(fetch);
+      const failure = yield* Effect.flip(submitPrompt(fetch));
 
-      assert.strictEqual(outcome.status, 'Rejected');
+      assert.strictEqual(failure.reason._tag, 'BflRequestFailed');
       assert.lengthOf(recordedCalls(fetch), 1);
     });
   });

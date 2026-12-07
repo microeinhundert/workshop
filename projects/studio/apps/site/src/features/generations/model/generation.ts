@@ -24,6 +24,12 @@ const MAX_ERROR_LENGTH = 2000;
 const UNCERTAIN_SUBMISSION = 'Submission outcome is uncertain. Do not submit again; check your BFL dashboard.';
 
 /**
+ * Message stored when a submission failed before its request reached BFL, so nothing was paid for and the draft may
+ * submit again.
+ */
+const NOT_SENT_SUBMISSION = 'Nothing was sent to BFL; submit again.';
+
+/**
  * When the generation was marked a favorite. Its `favorited_at` column is the one place it is stored: the repository
  * reads it into the record, and encoding a record never writes it, so saving a record can neither set, keep nor clear
  * a favorite.
@@ -206,6 +212,17 @@ export class Generation extends Schema.Class<
   downloaded(sourceUrl: string) {
     return replaceFields(Generation, this, {
       resultSourceUrl: sourceUrl,
+    });
+  }
+
+  /**
+   * Marks the submission as rejected after a failure before its request reached BFL: no paid work began, so the draft
+   * is released for another request.
+   */
+  notSent() {
+    return replaceFields(Generation, this, {
+      message: NOT_SENT_SUBMISSION,
+      status: 'Rejected',
     });
   }
 

@@ -1,4 +1,4 @@
-import { DateTime, Effect, Function, Option, Predicate, type Redacted, Result } from 'effect';
+import { Cause, DateTime, Effect, Function, Option, Predicate, type Redacted, Result } from 'effect';
 
 import type { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
 import type { DraftService } from '#src/features/drafts/lib/draft-service.ts';
@@ -207,6 +207,31 @@ const claimedFirst = Effect.fn('Generations.claimedFirst')(function* (generation
 });
 
 /**
+ * Whether a failure of the provider call happened before its request was sent.
+ */
+const isNotSent = (failure: StudioFailure) => {
+  if (!Predicate.isTagged(failure, 'BflError')) {
+    return false;
+  }
+
+  return Predicate.isTagged(failure.reason, 'BflNotSent');
+};
+
+/**
+ * The generation after a failed provider call: rejected when the request never reached BFL, otherwise of uncertain
+ * outcome, whatever the failure (a timeout, a lost response, an answer that does not say, a defect or an interruption).
+ */
+const failedSubmission = (generation: Generation, cause: Cause.Cause<StudioFailure>) => {
+  const failure = Cause.findErrorOption(cause);
+
+  if (Option.exists(failure, isNotSent)) {
+    return generation.notSent();
+  }
+
+  return generation.uncertain();
+};
+
+/**
  * Claims a prepared submission, pays for it and records the outcome. A request ID that another submission claimed
  * first returns that generation. An interruption takes effect before the record is claimed or at the provider call:
  * one that arrives while the record is claimed stops the call before it is sent and still records the outcome as
@@ -229,8 +254,8 @@ const submitPrepared = Effect.fn('Generations.submitPrepared')(function* (servic
 
       const outcome = yield* restore(services.generator.submit(prepared.submission, prepared.key)).pipe(
         Effect.matchCause({
-          onFailure: () => {
-            return generation.uncertain();
+          onFailure: (cause) => {
+            return failedSubmission(generation, cause);
           },
           onSuccess: (result) => {
             return generation.submitted(result);

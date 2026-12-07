@@ -5,7 +5,7 @@ import { Deferred, Duration, Effect, Fiber, Function, Option, Struct } from 'eff
 import { TestClock } from 'effect/testing';
 
 import { ProviderObservationSchema } from '#src/features/generations/model/provider-outcome.ts';
-import { BflError, BflRequestFailed } from '#src/shared/model/bfl-failures.ts';
+import { BflError, BflNotSent, BflRequestFailed } from '#src/shared/model/bfl-failures.ts';
 import { type GenerationRef, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { prepared, submitted } from '#tests/helpers/application-scenarios.ts';
@@ -19,6 +19,18 @@ const unavailableProvider = () => {
     BflError.make({
       message: 'Provider unavailable',
       reason: BflRequestFailed.make(),
+    }),
+  );
+};
+
+/**
+ * Submission that fails before its request reached the provider.
+ */
+const unsentProvider = () => {
+  return Effect.fail(
+    BflError.make({
+      message: 'Could not encode BFL submission',
+      reason: BflNotSent.make(),
     }),
   );
 };
@@ -135,6 +147,35 @@ layer(applicationLayer, {
         yield* app.generate(ref);
 
         yield* expectSubmissions(1);
+      });
+    });
+
+    it.effect('rejects a submission that failed before reaching the provider, saying nothing was sent', () => {
+      return Effect.gen(function* () {
+        const applicationFixture = yield* ApplicationFixture;
+        answerAlways(applicationFixture.generator.submit, unsentProvider);
+        const { app, ref } = yield* prepared;
+
+        const generation = yield* app.generate(ref);
+
+        assert.strictEqual(generation.status, 'Rejected');
+        assert.strictEqual(generation.message, 'Nothing was sent to BFL; submit again.');
+      });
+    });
+
+    it.effect('lets a new request replace one that failed before reaching the provider', () => {
+      return Effect.gen(function* () {
+        const applicationFixture = yield* ApplicationFixture;
+        answerNext(applicationFixture.generator.submit, unsentProvider);
+        const { app, ref } = yield* prepared;
+        yield* app.generate(ref);
+
+        yield* app.generate({
+          ...ref,
+          requestId: RequestIdSchema.make('second-attempt'),
+        });
+
+        yield* expectSubmissions(2);
       });
     });
 

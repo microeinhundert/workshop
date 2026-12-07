@@ -23,6 +23,16 @@ export class BflRequestFailed extends Schema.TaggedError<
 >()('BflRequestFailed', {}) {}
 
 /**
+ * A BFL submission failed before its request was sent, so BFL began no paid work.
+ */
+export class BflNotSent extends Schema.TaggedError<
+  BflNotSent,
+  {
+    readonly brand: unique symbol;
+  }
+>()('BflNotSent', {}) {}
+
+/**
  * A BFL call exceeded its deadline.
  */
 export class BflTimedOut extends Schema.TaggedError<
@@ -52,5 +62,5 @@ export class BflError extends Schema.TaggedError<
   }
 >()('BflError', {
   ...FAILURE_FIELDS,
-  reason: Schema.Union([BflKeyRejected, BflRequestFailed, BflTimedOut, BflResponseInvalid]),
+  reason: Schema.Union([BflKeyRejected, BflNotSent, BflRequestFailed, BflTimedOut, BflResponseInvalid]),
 }) {}
