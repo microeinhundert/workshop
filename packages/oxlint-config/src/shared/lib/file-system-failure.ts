@@ -1,10 +1,11 @@
-import { Array, Boolean, Option } from 'effect';
+import { Array, Boolean, HashSet, Option, pipe } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { isDiscarded } from './discarded-values.ts';
 import { returnedExpression } from './file-system-calls.ts';
 import { isFileSystemEffect } from './file-system-reach.ts';
-import { isRuntimeFunction } from './node-types.ts';
+import { localDefinition } from './local-function.ts';
+import { isNodeOfType, isRuntimeFunction } from './node-types.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { FAILURE_KEEPING_STEPS, FAILURE_PASSING_STEPS, isInspectingStep, isLoggingTap } from './swallowing-steps.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
@@ -51,18 +52,35 @@ const keptEffects = (references: References, effect: ESTree.Node): readonly ESTr
 };
 
 /**
- * Whether an effect keeps the failure of a file system call, so a swallow of it drops a `PlatformError`: it is such a call
- * (or a call of a function of the module that reaches one), a function that returns one, or a data-first call of a
- * failure-keeping step that wraps one (`Effect.mapError(read, toFailure)`, `Effect.map(read, parse)`, a `tapError` that
- * does not log) or that runs one after another effect (`Effect.andThen(other, fileSystem.remove(path))`,
- * `Effect.zip(other, fileSystem.remove(path))`). A pipe is judged by its caller.
+ * The definition a name holds when it is a module-local binding not read yet.
  */
-export const keepsFileSystemFailure = (references: References, node: ESTree.Node): boolean => {
+const definitionByName = (references: References, node: ESTree.Node, reading: HashSet.HashSet<number>): Option.Option<ESTree.Node> => {
+  return pipe(
+    Option.liftPredicate(node, isNodeOfType('Identifier')),
+    Option.flatMap((identifier) => {
+      return localDefinition(references, identifier);
+    }),
+    Option.filter((definition) => {
+      return !HashSet.has(reading, definition.start);
+    }),
+  );
+};
+
+/**
+ * {@link keepsFileSystemFailure} that holds the start offsets of the definitions it read by name, so that names that hold
+ * each other end.
+ */
+const keepsFailureReading = (references: References, node: ESTree.Node, reading: HashSet.HashSet<number>): boolean => {
   const effect = unwrapSyntax(node);
+  const named = definitionByName(references, effect, reading);
+
+  if (Option.isSome(named)) {
+    return keepsFailureReading(references, named.value, HashSet.add(reading, named.value.start));
+  }
 
   if (isRuntimeFunction(effect)) {
     return Option.exists(returnedExpression(effect), (returned) => {
-      return keepsFileSystemFailure(references, returned);
+      return keepsFailureReading(references, returned, reading);
     });
   }
 
@@ -71,8 +89,20 @@ export const keepsFileSystemFailure = (references: References, node: ESTree.Node
   }
 
   return Array.some(keptEffects(references, effect), (kept) => {
-    return keepsFileSystemFailure(references, kept);
+    return keepsFailureReading(references, kept, reading);
   });
+};
+
+/**
+ * Whether an effect keeps the failure of a file system call, so a swallow of it drops a `PlatformError`: it is such a call
+ * (or a call of a function of the module that reaches one), a function that returns one, a name of the module that holds
+ * one of these (`Effect.andThen(removeLock)`), or a data-first call of a failure-keeping step that wraps one
+ * (`Effect.mapError(read, toFailure)`, `Effect.map(read, parse)`, a `tapError` that does not log) or that runs one after
+ * another effect (`Effect.andThen(other, fileSystem.remove(path))`, `Effect.zip(other, fileSystem.remove(path))`). A pipe
+ * is judged by its caller.
+ */
+export const keepsFileSystemFailure = (references: References, node: ESTree.Node): boolean => {
+  return keepsFailureReading(references, node, HashSet.empty());
 };
 
 /**

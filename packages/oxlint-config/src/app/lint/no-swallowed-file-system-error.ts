@@ -110,10 +110,14 @@ const swallowsFileSystemError = (references: References, call: ESTree.CallExpres
  *   `Effect.fn` body held by a `const`) up to three helpers deep, and counts what the helper recovers of single reasons,
  *   since a helper that recovers `NotFound` still lets every other reason through. A helper is not followed when
  *   it recovers the whole `PlatformError` on every path it returns (`Effect.orElseSucceed`, `ignore`, `ignoreCause`,
- *   `option`, a blind `match`, a `catch`, `catchTag` or `catchTags` of `'PlatformError'` (or of another tag with a fallback)
- *   whose handler never fails on any path, or a `catchReason`/`catchReasons` with a recovering fallback, after a logging
- *   `tapError` or not), no step after the recovery and no handler reaches the file system, and its body holds no file
- *   system call outside its returns: nothing is left for its caller to swallow. A helper that maps the failure to a typed one
+ *   `option`, a blind `match`, a `catch`, `catchTag` or `catchTags` of `'PlatformError'` whose handler is proven never to fail
+ *   (or, for another tag, whose fallback is), or a `catchReason`/`catchReasons` of `'PlatformError'` whose fallback and
+ *   reason handlers all are, after a logging `tapError` or not), no step after the recovery and no handler reaches the
+ *   file system, and its body holds no file system call outside its returns (an `Effect.fn` with steps after its body is
+ *   always followed). A handler is proven never to fail only as a function literal (not a generator) whose every returned
+ *   branch, a ternary or logical expression split, is `Effect.succeed`, `sync`, `void`, `die` or a `log`, or as a name or
+ *   a call of a function of the module that does; a member, an imported name, an `Effect.gen` or `Effect.fn` handler and a
+ *   `catchTags` that spreads its handlers count as ones that may fail, so the helper is followed. A helper that recovers whole leaves nothing for its caller to swallow. A helper that maps the failure to a typed one
  *   (`Effect.mapError`) still counts, so its caller's swallow is reported where the typed failure is meant (recover the
  *   reason in the helper, or log it). A function nested in the helper (a callback, a thunk), a helper imported from another
  *   module and a call through a method or a property are not followed (#1499).

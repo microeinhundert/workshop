@@ -20,29 +20,27 @@ const WHOLE_RECOVERY_HANDLERS = ['Effect.ignore', 'Effect.ignoreCause', 'Effect.
 type IsTarget = Predicate.Predicate<ESTree.Node>;
 
 /**
- * Whether a handler is given and never fails, on any path: it recovers whatever it is called for. A missing handler and
- * an `undefined` passed for it recover nothing.
+ * Whether a handler is given and is proven never to fail, on any path ({@link handlerMayFail}): it recovers whatever it is
+ * called for. A handler the rule cannot read (a ternary that fails on one branch, a member, an imported name, a generator
+ * or `Effect.fn`) counts as one that may fail, and so do a missing handler and an `undefined` passed for it.
  */
 const neverFails = (references: References, handler: ESTree.Node | undefined): boolean => {
-  if (Predicate.isUndefined(handler)) {
-    return false;
-  }
-
-  const unwrapped = unwrapSyntax(handler);
-
-  if (unwrapped.type === 'Identifier' && unwrapped.name === 'undefined') {
-    return false;
-  }
-
-  return !handlerMayFail(references, handler);
+  return !Predicate.isUndefined(handler) && !handlerMayFail(references, handler);
 };
 
 /**
- * Whether the `onFailure` handler of an options object never fails and never looks at the error.
+ * Whether the `onFailure` handler of an options object never looks at the error and, for `Effect.matchEffect`, whose
+ * handler returns an effect, never fails; the handler of `Effect.match` returns a plain value, which cannot fail.
  */
-const matchesBlindly = (references: References, options: ESTree.Node | undefined): boolean => {
+const matchesBlindly = (references: References, call: ESTree.CallExpression, options: ESTree.Node | undefined): boolean => {
+  const returnsEffect = isReferenceTo(references, call.callee, ['Effect.matchEffect']);
+
   return Option.exists(handlerNamed(options, 'onFailure'), (handler) => {
-    return neverFails(references, handler) && ignoresError(references, handler);
+    if (returnsEffect && !neverFails(references, handler)) {
+      return false;
+    }
+
+    return ignoresError(references, handler);
   });
 };
 
@@ -74,11 +72,20 @@ const catchTagRecoversWhole = (references: References, call: ESTree.CallExpressi
 const catchTagsRecoversWhole = (references: References, call: ESTree.CallExpression, start: number): boolean => {
   return Option.match(handlerNamed(call.arguments[start], PLATFORM_ERROR_TAG), {
     onNone: () => {
-      const isObject = Option.exists(Array.get(call.arguments, start), (argument) => {
-        return isNodeOfType('ObjectExpression')(unwrapSyntax(argument));
+      const object = Array.get(call.arguments, start).pipe(Option.map(unwrapSyntax), Option.filter(isNodeOfType('ObjectExpression')));
+
+      // A spread may bring a `PlatformError` handler the rule cannot see, so the fallback alone decides nothing.
+      const spreads = Option.exists(object, ({ properties }) => {
+        return Array.some(properties, (property) => {
+          return property.type === 'SpreadElement';
+        });
       });
 
-      return isObject && neverFails(references, call.arguments[start + 1]);
+      if (spreads) {
+        return false;
+      }
+
+      return Option.isSome(object) && neverFails(references, call.arguments[start + 1]);
     },
     onSome: (handler) => {
       return neverFails(references, handler);
@@ -164,7 +171,7 @@ const isWholeRecoveryStep = (references: References, node: ESTree.Node, start: n
   }
 
   if (isReferenceTo(references, step.callee, MATCHING_HANDLERS)) {
-    return matchesBlindly(references, step.arguments[start]);
+    return matchesBlindly(references, step, step.arguments[start]);
   }
 
   return catchRecoversWhole(references, step, start);
