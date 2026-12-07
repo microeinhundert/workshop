@@ -142,24 +142,11 @@ export const handlerFails = (references: HandlerReferences, handler: ESTree.Node
 };
 
 /**
- * The effects that cannot fail with a typed error, as a call or as a value: a handler that returns one never fails. `die`
- * is one, since it leaves a defect and no typed error.
+ * The effects that cannot fail with a typed error, as a call or as a value: a handler that returns one never fails.
+ * `Effect.die` is not one: it leaves no typed error, but its defect still reaches a caller that discards an `Effect.exit`,
+ * so a helper that dies is followed.
  */
-const NON_FAILING_EFFECTS = [
-  'Effect.die',
-  'Effect.log',
-  'Effect.logDebug',
-  'Effect.logError',
-  'Effect.logFatal',
-  'Effect.logInfo',
-  'Effect.logTrace',
-  'Effect.logWarning',
-  'Effect.succeed',
-  'Effect.succeedNone',
-  'Effect.succeedSome',
-  'Effect.sync',
-  'Effect.void',
-];
+const NON_FAILING_EFFECTS = ['Effect.log', 'Effect.logDebug', 'Effect.logError', 'Effect.logFatal', 'Effect.logInfo', 'Effect.logTrace', 'Effect.logWarning', 'Effect.succeed', 'Effect.succeedNone', 'Effect.succeedSome', 'Effect.sync', 'Effect.void'];
 
 /**
  * The steps after which a pipe still cannot fail when its value cannot: they map the success value.
@@ -320,8 +307,8 @@ const neverFailsReading = (references: HandlerReferences, handler: ESTree.Node, 
 /**
  * Whether a handler may fail: true unless it is proven not to, so that a handler the rule cannot read counts as one that
  * fails. Proven are a function literal (not a generator, not async) whose every returned expression, conditional and
- * logical branches split, is a non-failing effect (`Effect.succeed`, `sync`, `void`, `die` (a defect leaves no typed
- * error), the `log` family, or a pipe from one that only maps the value); a name of the module that holds such a
+ * logical branches split, is a non-failing effect (`Effect.succeed`, `succeedNone`, `succeedSome`, `sync`, `void`, the
+ * `log` family, or a pipe from one that only maps the value; not `Effect.die`, whose defect a discarded exit drops); a name of the module that holds such a
  * function or names one that does; and a call of a function of the module whose every return is such a handler. A member
  * expression, a call of anything else, an imported name and an `Effect.gen`, `Effect.fn` or `Effect.fnUntraced` handler
  * may fail.

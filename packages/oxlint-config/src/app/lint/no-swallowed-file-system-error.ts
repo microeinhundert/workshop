@@ -115,10 +115,11 @@ const swallowsFileSystemError = (references: References, call: ESTree.CallExpres
  *   reason handlers all are, after a logging `tapError` or not), no step after the recovery and no handler reaches the
  *   file system, and its body holds no file system call outside its returns (an `Effect.fn` with steps after its body is
  *   always followed). A handler is proven never to fail only as a function literal (not a generator) whose every returned
- *   branch, a ternary or logical expression split, is `Effect.succeed`, `sync`, `void`, `die` or a `log`, or as a name or
- *   a call of a function of the module that does; a member, an imported name, an `Effect.gen` or `Effect.fn` handler and a
- *   `catchTags` that spreads its handlers count as ones that may fail, so the helper is followed. A helper that recovers whole leaves nothing for its caller to swallow. A helper that maps the failure to a typed one
- *   (`Effect.mapError`) still counts, so its caller's swallow is reported where the typed failure is meant (recover the
+ *   branch, a ternary or logical expression split, is `Effect.succeed`, `succeedNone`, `succeedSome`, `sync`, `void` or
+ *   a `log` (not `Effect.die`), or as a name or a call of a function of the module that does; a member, an imported name,
+ *   an `Effect.gen` or `Effect.fn` handler and a `catchTags` that spreads its handlers count as ones that may fail, so the
+ *   helper is followed. A helper that recovers whole leaves nothing for its caller to swallow. A helper that maps the
+ *   failure to a typed one (`Effect.mapError`) still counts, so its caller's swallow is reported where the typed failure is meant (recover the
  *   reason in the helper, or log it). A function nested in the helper (a callback, a thunk), a helper imported from another
  *   module and a call through a method or a property are not followed (#1499).
  * - A file system call sequenced into a pipe (`Effect.andThen`, `flatMap`, `tap`, `zip`, `zipWith`, as an effect or as

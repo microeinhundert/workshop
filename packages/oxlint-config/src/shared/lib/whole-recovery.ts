@@ -66,25 +66,25 @@ const catchTagRecoversWhole = (references: References, call: ESTree.CallExpressi
 };
 
 /**
- * Whether a call is `Effect.catchTags({ … }, fallback?)` that leaves no `PlatformError`: the handler under
- * `PlatformError` never fails, or, with no such key, the fallback does not.
+ * Whether a call is `Effect.catchTags({ … }, fallback?)` that leaves no `PlatformError`: the object spreads no handlers,
+ * and the handler under `PlatformError` never fails, or, with no such key, the fallback does not.
  */
 const catchTagsRecoversWhole = (references: References, call: ESTree.CallExpression, start: number): boolean => {
+  const object = Array.get(call.arguments, start).pipe(Option.map(unwrapSyntax), Option.filter(isNodeOfType('ObjectExpression')));
+
+  // A spread may bring, or replace, a `PlatformError` handler the rule cannot see.
+  const spreads = Option.exists(object, ({ properties }) => {
+    return Array.some(properties, (property) => {
+      return property.type === 'SpreadElement';
+    });
+  });
+
+  if (spreads) {
+    return false;
+  }
+
   return Option.match(handlerNamed(call.arguments[start], PLATFORM_ERROR_TAG), {
     onNone: () => {
-      const object = Array.get(call.arguments, start).pipe(Option.map(unwrapSyntax), Option.filter(isNodeOfType('ObjectExpression')));
-
-      // A spread may bring a `PlatformError` handler the rule cannot see, so the fallback alone decides nothing.
-      const spreads = Option.exists(object, ({ properties }) => {
-        return Array.some(properties, (property) => {
-          return property.type === 'SpreadElement';
-        });
-      });
-
-      if (spreads) {
-        return false;
-      }
-
       return Option.isSome(object) && neverFails(references, call.arguments[start + 1]);
     },
     onSome: (handler) => {

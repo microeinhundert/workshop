@@ -236,7 +236,6 @@ ruleTester.run('house/no-swallowed-file-system-error, helpers that recover the w
     },
   ],
   valid: [
-    "const lockLook = (root) => fileSystem.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.catchTag('PlatformError', (error) => Effect.die(error))); const look = (root) => lockLook(root).pipe(Effect.ignore);",
     "const lockLook = (root) => fileSystem.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.catchTag('PlatformError', (error) => isMissing(error) ? Effect.succeed('') : Effect.logWarning(error))); const look = (root) => lockLook(root).pipe(Effect.ignore);",
     "const recovered = () => Effect.succeed(''); const lockLook = (root) => fileSystem.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.catchTag('PlatformError', recovered)); const look = (root) => lockLook(root).pipe(Effect.ignore);",
     "const lockLook = (root) => fileSystem.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.catch(() => Effect.succeed(''))); const look = (root) => lockLook(root).pipe(Effect.ignore);",
