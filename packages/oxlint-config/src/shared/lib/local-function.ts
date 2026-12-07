@@ -7,9 +7,10 @@ import { resolveVariable } from './scope.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
 
 /**
- * The function a module-local binding holds: a function declaration, or a `const` initialised with a function.
+ * What a module-local binding holds: a function declaration, or the initialiser of a `const`, whatever it is (a function,
+ * or a call such as `Effect.fn('name')(function* …)` that builds one).
  */
-export const localFunction = (references: References, callee: ESTree.Node): Option.Option<ESTree.Node> => {
+export const localDefinition = (references: References, callee: ESTree.Node): Option.Option<ESTree.Node> => {
   return pipe(
     Option.liftPredicate(unwrapSyntax(callee), isNodeOfType('Identifier')),
     Option.flatMap((identifier) => {
@@ -32,6 +33,12 @@ export const localFunction = (references: References, callee: ESTree.Node): Opti
 
       return Option.none();
     }),
-    Option.filter(isRuntimeFunction),
   );
+};
+
+/**
+ * The function a module-local binding holds: a function declaration, or a `const` initialised with a function.
+ */
+export const localFunction = (references: References, callee: ESTree.Node): Option.Option<ESTree.Node> => {
+  return Option.filter(localDefinition(references, callee), isRuntimeFunction);
 };

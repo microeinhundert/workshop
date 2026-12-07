@@ -4,12 +4,12 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 import { isDiscarded, isFinalizerValue } from '../../shared/lib/discarded-values.ts';
 import { stepsAfterFileSystemBody } from '../../shared/lib/effect-fn-file-system-steps.ts';
 import type { HandlerReferences } from '../../shared/lib/failing-handlers.ts';
-import { isFileSystemCall } from '../../shared/lib/file-system-calls.ts';
+import { keepsFileSystemFailure, sequencesFileSystem } from '../../shared/lib/file-system-failure.ts';
 import { importedNames } from '../../shared/lib/imported-names.ts';
 import type { LoggingReferences } from '../../shared/lib/logging-handlers.ts';
 import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
-import { failureKeepingSource, inspectsAndDiscardsDataFirst, swallowingFnSteps, swallowingStep, swallowsDataFirst } from '../../shared/lib/swallowing-steps.ts';
+import { inspectsAndDiscardsDataFirst, swallowingFnSteps, swallowingStep, swallowsDataFirst } from '../../shared/lib/swallowing-steps.ts';
 
 /**
  * The schema of an option that lists imported functions: a bare name, or a name with the module specifier of the import.
@@ -39,11 +39,17 @@ const IMPORTED_NAMES_SCHEMA = {
 };
 
 /**
- * Whether a `pipe` of a file system call ends in a swallowing step.
+ * Whether a `pipe` of a file system call, or one that runs a file system call after its value, ends in a swallowing step.
  */
 const pipesIntoSwallow = (references: References, call: ESTree.CallExpression): boolean => {
   return Option.exists(pipeCall(references, call), ({ steps, value }) => {
-    return isFileSystemCall(references, failureKeepingSource(references, value)) && Option.isSome(swallowingStep(references, steps, isDiscarded(references, call)));
+    return Option.exists(swallowingStep(references, steps, isDiscarded(references, call)), (swallowing) => {
+      const before = Array.takeWhile(steps, (step) => {
+        return step !== swallowing;
+      });
+
+      return keepsFileSystemFailure(references, value) || sequencesFileSystem(references, before);
+    });
   });
 };
 
@@ -55,7 +61,7 @@ const swallowsFileSystemError = (references: References, call: ESTree.CallExpres
   const piped = pipesIntoSwallow(references, call);
 
   const dataFirst = swallowsDataFirst(references, call, (node) => {
-    return isFileSystemCall(references, failureKeepingSource(references, node));
+    return keepsFileSystemFailure(references, node);
   });
 
   return Boolean.some([piped, dataFirst, inspectsAndDiscardsDataFirst(references, call)]);
@@ -100,8 +106,15 @@ const swallowsFileSystemError = (references: References, call: ESTree.CallExpres
  * - A rule reads one file: a handler factory or logging helper imported from another module is judged as one that
  *   recovers or does not log, unless an option names it (an entry is a bare name, or `{ name, from }` with the module
  *   specifier as written in the import).
- * - A file system call behind a helper is not followed (#1499): only a call in the same expression, or in the body of the
- *   `Effect.fn` the step follows, is judged.
+ * - A file system call behind a function of the module is followed (a function declaration, a `const` function, or an
+ *   `Effect.fn` body held by a `const`) up to three helpers deep, and counts whatever the helper recovers inside, since a
+ *   helper that recovers `NotFound` still lets every other reason through. A helper that maps the failure to a typed one
+ *   (`Effect.mapError`) still counts, so its caller's swallow is reported where the typed failure is meant (recover the
+ *   reason in the helper, or log it). A function nested in the helper (a callback, a thunk), a helper imported from another
+ *   module and a call through a method or a property are not followed (#1499).
+ * - A file system call sequenced into a pipe (`Effect.andThen`, `flatMap`, `tap`, `zipLeft`, `zipRight`, as an effect or as
+ *   a function that returns one) is judged against the swallows after it; one run any other way (inside `Effect.all`, a
+ *   `catch` handler) is not (#1509).
  * - A step the rule does not list (a user function, `Effect.catchTag` of another tag with no fallback) ends the
  *   judgement, so a swallow after it is not reported.
  *
@@ -121,7 +134,7 @@ export const noSwallowedFileSystemError = defineRule({
       CallExpression: (node) => {
         const { visitorKeys } = context.sourceCode;
 
-        Array.forEach(swallowingFnSteps(references, visitorKeys, stepsAfterFileSystemBody(references, visitorKeys, node)), (step) => {
+        Array.forEach(swallowingFnSteps(references, visitorKeys, stepsAfterFileSystemBody(references, node)), (step) => {
           context.report({
             messageId: 'swallowedByEffectFn',
             node: step,

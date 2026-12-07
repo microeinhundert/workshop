@@ -1,0 +1,81 @@
+import { Array, Option } from 'effect';
+import type { ESTree } from 'vite-plus/lint/plugins';
+
+import { returnedExpression } from './file-system-calls.ts';
+import { isFileSystemEffect } from './file-system-reach.ts';
+import { isRuntimeFunction } from './node-types.ts';
+import { isReferenceTo, type References } from './references.ts';
+import { FAILURE_KEEPING_STEPS, FAILURE_PASSING_STEPS, isLoggingTap } from './swallowing-steps.ts';
+import { unwrapSyntax } from './typed-wrappers.ts';
+
+/**
+ * The steps that run another effect after the one they are applied to, so its failure joins the failure of the pipe:
+ * `Effect.andThen(fileSystem.remove(path))`, `Effect.flatMap(() => fileSystem.remove(path))`.
+ */
+const SEQUENCING_STEPS = ['Effect.andThen', 'Effect.flatMap', 'Effect.tap', 'Effect.zipLeft', 'Effect.zipRight'];
+
+/**
+ * The arguments of a call of a sequencing step, the effects and functions it runs; none for any other node.
+ */
+const sequencedArguments = (references: References, node: ESTree.Node): readonly ESTree.Node[] => {
+  const call = unwrapSyntax(node);
+
+  if (call.type !== 'CallExpression' || !isReferenceTo(references, call.callee, SEQUENCING_STEPS)) {
+    return [];
+  }
+
+  return call.arguments;
+};
+
+/**
+ * The effects whose failure a data-first call of a failure-keeping step keeps: the effect it wraps, and for a sequencing
+ * step the effects it runs too; none for any other node and for a `tapError` that logs.
+ */
+const keptEffects = (references: References, effect: ESTree.Node): readonly ESTree.Node[] => {
+  if (effect.type !== 'CallExpression' || !isReferenceTo(references, effect.callee, [...FAILURE_KEEPING_STEPS, ...FAILURE_PASSING_STEPS])) {
+    return [];
+  }
+
+  if (isLoggingTap(references, effect, 1)) {
+    return [];
+  }
+
+  return Array.appendAll(Array.take(effect.arguments, 1), sequencedArguments(references, effect));
+};
+
+/**
+ * Whether an effect keeps the failure of a file system call, so a swallow of it drops a `PlatformError`: it is such a call
+ * (or a call of a function of the module that reaches one), a function that returns one, or a data-first call of a
+ * failure-keeping step that wraps one (`Effect.mapError(read, toFailure)`, `Effect.map(read, parse)`, a `tapError` that
+ * does not log) or that runs one after another effect (`Effect.andThen(other, fileSystem.remove(path))`). A pipe is
+ * judged by its caller.
+ */
+export const keepsFileSystemFailure = (references: References, node: ESTree.Node): boolean => {
+  const effect = unwrapSyntax(node);
+
+  if (isRuntimeFunction(effect)) {
+    return Option.exists(returnedExpression(effect), (returned) => {
+      return keepsFileSystemFailure(references, returned);
+    });
+  }
+
+  if (isFileSystemEffect(references, effect)) {
+    return true;
+  }
+
+  return Array.some(keptEffects(references, effect), (kept) => {
+    return keepsFileSystemFailure(references, kept);
+  });
+};
+
+/**
+ * Whether one of the steps of a pipe runs a file system call after the value
+ * (`other.pipe(Effect.andThen(fileSystem.remove(path)), …)`).
+ */
+export const sequencesFileSystem = (references: References, steps: readonly ESTree.Node[]): boolean => {
+  return Array.some(steps, (step) => {
+    return Array.some(sequencedArguments(references, step), (argument) => {
+      return keepsFileSystemFailure(references, argument);
+    });
+  });
+};
