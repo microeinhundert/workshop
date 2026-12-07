@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect, FileSystem } from 'effect';
 
-import { wrapperLint } from '#tests/helpers/wrapper-lint.ts';
+import { wrapperLint, wrapperLintAll } from '#tests/helpers/wrapper-lint.ts';
 
 /**
  * A module whose piped provide of a layer `effecttsgo/strict-effect-provide` reports.
@@ -51,12 +51,27 @@ layer(NodeServices.layer)('wrapperLint', (it) => {
         const fileSystem = yield* FileSystem.FileSystem;
 
         const { output } = yield* wrapperLint(PROVIDED);
-        const folder = /(tests\/lint-probe-[^/\s]+)\/probe\.ts/u.exec(output)?.[1];
+        const folder = /(tests\/lint-probe-[^/\s]+)\/probe-0\.ts/u.exec(output)?.[1];
 
         assert.isDefined(folder);
         const exists = yield* fileSystem.exists(folder ?? '');
 
         assert.isFalse(exists);
+      });
+    },
+    60_000,
+  );
+
+  it.effect(
+    'lints several modules in one run and gives each its own lines of the report',
+    () => {
+      return Effect.gen(function* () {
+        const { outputs } = yield* wrapperLintAll([PROVIDED, WITHOUT_PROVIDE, PROVIDED]);
+
+        assert.lengthOf(outputs, 3);
+        assert.include(outputs[0], 'effecttsgo(strict-effect-provide)');
+        assert.notInclude(outputs[1], 'strict-effect-provide');
+        assert.include(outputs[2], 'effecttsgo(strict-effect-provide)');
       });
     },
     60_000,

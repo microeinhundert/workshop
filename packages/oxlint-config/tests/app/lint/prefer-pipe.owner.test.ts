@@ -32,10 +32,6 @@ ruleTester.run('house/prefer-pipe, what effecttsgo/missed-pipeable-opportunity o
       errors: [ERROR],
     },
     {
-      code: 'Option.getOrElse(Option.flatten(Option.some(value)), f);',
-      errors: [ERROR],
-    },
-    {
       code: 'Stream.map(Stream.map(Stream.map(Stream.make(1), f), g), h);',
       errors: [ERROR],
     },
@@ -62,6 +58,8 @@ ruleTester.run('house/prefer-pipe, what effecttsgo/missed-pipeable-opportunity o
     'Effect.exit(Effect.map(Effect.scoped(task), f));',
     'Effect.map(Effect.scoped(Effect.map(Effect.exit(task), f)), g);',
     'Option.some(Option.some(Option.some(1)));',
+    'Option.getOrElse(Option.flatten(Option.some(value)), f);',
+    'Effect.map(Effect.exit(Effect.fromOption(option)), f);',
     'Option.getOrElse(Option.flatten(Option.flatten(nested)), f);',
     'Chunk.dedupe(Chunk.reverse(Chunk.reverse(chunk)));',
     // A call over a `pipe` inside such a nest is part of what that rule reports.
