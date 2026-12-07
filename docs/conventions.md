@@ -28,7 +28,7 @@ The conventions below are the ones no automated check enforces in every workspac
 
 Data is immutable: a value is never changed after construction; a change produces a new value.
 
-- Derive new values with spread syntax, Effect's `Array`, `Record` and `Struct` modules (`Struct.omit` instead of `delete`), or the ECMAScript copying methods (`toSorted`, `toSpliced`, `with`). Where a dependency's signature demands a mutable array, type the value `Types.Mutable<readonly T[]>` at that boundary.
+- Derive new values with spread syntax, Effect's `Array`, `Record` and `Struct` modules (`Struct.omit` instead of `delete`), or the ECMAScript copying methods (`toSorted`, `toSpliced`, `with`). Copy an array with `Array.copy` of Effect or `[...items]` and a typed array (`Uint8Array`, …) with `data.slice()`: `unicorn/prefer-spread` is off, since its fixer rewrote `data.slice()` of a typed array into `[...data]`, a `number[]` (#1418). Where a dependency's signature demands a mutable array, type the value `Types.Mutable<readonly T[]>` at that boundary.
 - State that must change over time lives in an explicit Effect container whose module functions perform the update: `Ref` or `SubscriptionRef` in effectful code, `MutableRef`, `MutableHashMap` or `MutableList` in synchronous callbacks. A class that replaces its snapshot holds it in a `readonly` `MutableRef` field, or returns a new instance.
 - Component state is no exception: an Effect UI component's state is its Model, and its `update` returns a new Model for each message instead of changing the old one.
 

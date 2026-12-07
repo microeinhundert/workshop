@@ -55,6 +55,9 @@ export const HOUSE_PRESET: OxlintConfig = {
     'effecttsgo/deterministic-keys': 'error',
     // Effect UI marks its whole API experimental; it is adopted deliberately from a snapshot pinned by commit (ADR 0006).
     'effecttsgo/experimental-api-usage': 'off',
+    // Reports the same nested calls as `house/prefer-pipe` (`Effect.exit(Effect.scoped(x))`), which owns the form and tells
+    // the pipe to write (#1469).
+    'effecttsgo/missed-pipeable-opportunity': 'off',
     // From the `style` preset: `Effect.forEach` and `Effect.all` name their concurrency, sequential included.
     'effecttsgo/missing-concurrency-option': 'error',
     // Data-first/data-last overloads (`Function.dual`) are for pipeable library modules; application operations are called directly.
@@ -260,6 +263,11 @@ export const HOUSE_PRESET: OxlintConfig = {
     // Its fixer rewrites the initialiser of a `readonly string[]` constant into `new Set(…)` and keeps the declared array
     // type, so the type check fails after `lint --fix` (#1300); the project's constants are read-only arrays by design.
     'unicorn/prefer-set-has': 'off',
+    // Its fixer rewrites the copy `data.slice()` of a `Uint8Array` or any other typed array into `[...data]`, a `number[]`,
+    // which a `File` or `Blob` constructor rejects, so the type check fails after `lint --fix` (#1418); a rule without
+    // types cannot tell a typed array from an array. Copy an array with `Array.copy` of `effect` or `[...items]`, a typed
+    // array with `data.slice()` or `new Uint8Array(data)`.
+    'unicorn/prefer-spread': 'off',
     // See `unicorn/escape-case`.
     'unicorn/prefer-string-raw': 'off',
     // Reads every member named `catch` as a promise's, so it reports `Effect.catch(…)` in a pipe at module top level;
