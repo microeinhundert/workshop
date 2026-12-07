@@ -1,5 +1,5 @@
 import { causeProblem } from '@microeinhundert/kit-foundation';
-import { type Duration, Effect, FileSystem, Option, Path } from 'effect';
+import { type Duration, Effect, FileSystem, Function, Option, Path } from 'effect';
 
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
@@ -62,9 +62,10 @@ const markChecked = (cwd: string, id: PolicyId) => {
   };
 
   return createMark(cwd, id).pipe(
-    Effect.catch((error) => {
-      return error.pipe(causeProblem, unmarked);
+    Effect.tapError((error) => {
+      return unmarked(causeProblem(error));
     }),
+    Effect.orElseSucceed(Function.constFalse),
     Effect.catchDefect((defect) => {
       return unmarked(causeProblem(defect));
     }),

@@ -78,7 +78,11 @@ export const runFilesNamed = Effect.fn('runFilesNamed')(function* (store: string
  * store's `runs/` exists.
  */
 const firstRunFile = Effect.fn('firstRunFile')(function* (store: string, name: string, suffix: string) {
-  const files = yield* runFilesNamed(store, name, suffix).pipe(Effect.orElseSucceed(Array.empty<string>));
+  const files = yield* runFilesNamed(store, name, suffix).pipe(
+    Effect.catchReason('PlatformError', 'NotFound', () => {
+      return Effect.succeed(Array.empty<string>());
+    }),
+  );
 
   return yield* Effect.fromOption(Array.head(files));
 });

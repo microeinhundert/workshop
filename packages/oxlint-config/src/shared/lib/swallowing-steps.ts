@@ -4,7 +4,7 @@ import type { ESTree } from 'vite-plus/lint/plugins';
 import type { VisitorKeys } from './child-nodes.ts';
 import { isDiscarded } from './discarded-values.ts';
 import { handlerFails, refailsInHandler } from './failing-handlers.ts';
-import { isFileSystemCall } from './file-system-calls.ts';
+import { isFileSystemEffect } from './file-system-reach.ts';
 import { handlerLogs } from './logging-handlers.ts';
 import { isNodeOfType, isRuntimeFunction } from './node-types.ts';
 import { pipeCall } from './pipe-calls.ts';
@@ -45,13 +45,13 @@ const CONSTANT_FUNCTIONS = ['Function.constFalse', 'Function.constNull', 'Functi
  * The steps that keep the failure of the effect they are applied to, so a handler after them still sees the file
  * system's `PlatformError`.
  */
-const FAILURE_KEEPING_STEPS = ['Effect.andThen', 'Effect.annotateLogs', 'Effect.as', 'Effect.asVoid', 'Effect.flatMap', 'Effect.map', 'Effect.tap', 'Effect.withSpan'];
+export const FAILURE_KEEPING_STEPS = ['Effect.andThen', 'Effect.annotateLogs', 'Effect.as', 'Effect.asVoid', 'Effect.flatMap', 'Effect.map', 'Effect.tap', 'Effect.withSpan', 'Effect.zipLeft', 'Effect.zipRight'];
 
 /**
  * The steps that change or observe the failure without handling it: a swallowing step after them still drops it
  * (`Effect.mapError(toTyped), Effect.option` drops the typed failure), unless a `tapError` logs it first.
  */
-const FAILURE_PASSING_STEPS = ['Effect.mapError', 'Effect.tapCause', 'Effect.tapError', 'Effect.tapErrorTag'];
+export const FAILURE_PASSING_STEPS = ['Effect.mapError', 'Effect.tapCause', 'Effect.tapError', 'Effect.tapErrorTag'];
 
 /**
  * The steps that observe the failure with a handler, and the position of that handler among the arguments of the
@@ -209,7 +209,7 @@ const isInspectingStep = (references: References, node: ESTree.Node): boolean =>
  */
 export const inspectsAndDiscardsDataFirst = (references: References, call: ESTree.CallExpression): boolean => {
   const onFileSystem = Option.exists(Array.head(call.arguments), (first) => {
-    return isFileSystemCall(references, first);
+    return isFileSystemEffect(references, first);
   });
 
   return Boolean.every([isReferenceTo(references, call.callee, INSPECTING_STEPS), isDiscarded(references, call), onFileSystem]);
@@ -257,7 +257,7 @@ const seesPlatformError = (references: References, step: ESTree.CallExpression, 
  * the failure: what a swallowing step after it then drops is a failure that was reported, the best-effort shape the
  * rule's messages recommend. `start` is the position of the first argument after the effect (1 for the data-first form).
  */
-const isLoggingTap = (references: References, step: ESTree.CallExpression, start: number): boolean => {
+export const isLoggingTap = (references: References, step: ESTree.CallExpression, start: number): boolean => {
   return Array.some(OBSERVING_STEPS, ([name, position]) => {
     if (!isReferenceTo(references, step.callee, [name]) || !seesPlatformError(references, step, start)) {
       return false;
@@ -286,30 +286,6 @@ const isFailureKeepingStep = (references: References, node: ESTree.Node): boolea
   }
 
   return isReferenceTo(references, step.callee, FAILURE_PASSING_STEPS) && !isLoggingTap(references, step, 0);
-};
-
-/**
- * The effect a data-first call of a failure-keeping step wraps, looked through: `Effect.mapError(read, toFailure)`,
- * `Effect.map(read, parse)` and a `tapError` that does not log are the file system call they are given. Any other node
- * is its own source.
- */
-export const failureKeepingSource = (references: References, node: ESTree.Node): ESTree.Node => {
-  const call = unwrapSyntax(node);
-
-  if (call.type !== 'CallExpression' || !isReferenceTo(references, call.callee, [...FAILURE_KEEPING_STEPS, ...FAILURE_PASSING_STEPS])) {
-    return node;
-  }
-
-  if (isLoggingTap(references, call, 1)) {
-    return node;
-  }
-
-  return Option.match(Array.head(call.arguments), {
-    onNone: Function.constant(node),
-    onSome: (wrapped) => {
-      return failureKeepingSource(references, wrapped);
-    },
-  });
 };
 
 /**

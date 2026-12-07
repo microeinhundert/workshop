@@ -1,4 +1,5 @@
-import { Array, Boolean, Effect, FileSystem, Function, Option, Path, pipe, Record, Result, Schema, String } from 'effect';
+import { causeProblem } from '@microeinhundert/kit-foundation';
+import { Array, Boolean, Effect, FileSystem, Function, Option, Path, pipe, type PlatformError, Record, Result, Schema, String } from 'effect';
 
 /**
  * The lockfile of npm, which names every package an install puts below `node_modules/`.
@@ -113,6 +114,18 @@ const lockedAndMissing = Effect.fnUntraced(function* (root: string) {
 });
 
 /**
+ * Logs a check that could not read the lockfile or a package folder as a warning, with the failure.
+ */
+const logNotChecked = (root: string, error: PlatformError.PlatformError) => {
+  return Effect.logWarning('missing_packages_check_failed').pipe(
+    Effect.annotateLogs({
+      problem: causeProblem(error),
+      root,
+    }),
+  );
+};
+
+/**
  * The locked packages of the checkout at `root` whose `package.json` its `node_modules` lacks, which is what an install
  * killed half-way leaves (a package without its manifest), with how many packages the lockfile asks for. A package
  * the lockfile marks optional is not asked for, since an install leaves out those of another platform. None when the
@@ -129,5 +142,10 @@ export const missingPackages = Effect.fn('missingPackages')(function* (root: str
     return Option.none<MissingPackages>();
   }
 
-  return yield* lockedAndMissing(root).pipe(Effect.catchTag('PlatformError', Function.constant(Effect.succeedNone)));
+  return yield* lockedAndMissing(root).pipe(
+    Effect.tapError((error) => {
+      return logNotChecked(root, error);
+    }),
+    Effect.orElseSucceed(Option.none<MissingPackages>),
+  );
 });

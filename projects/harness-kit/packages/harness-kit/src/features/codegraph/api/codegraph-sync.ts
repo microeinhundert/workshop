@@ -89,15 +89,14 @@ const readLock = Effect.fnUntraced(function* (root: string) {
 });
 
 /**
- * The look at a lock that could not be read or checked: `Unknown`, with the failure logged as a warning.
+ * Logs a lock that could not be read or checked as a warning, with the failure.
  */
-const unreadable = (root: string, error: GateFailed | PlatformError.PlatformError) => {
+const logUnreadable = (root: string, error: GateFailed | PlatformError.PlatformError) => {
   return Effect.logWarning('codegraph_lock_read_failed').pipe(
     Effect.annotateLogs({
       problem: causeProblem(error),
       root,
     }),
-    Effect.as(LockLookSchema.cases.Unknown.make({})),
   );
 };
 
@@ -110,13 +109,11 @@ const unreadable = (root: string, error: GateFailed | PlatformError.PlatformErro
  */
 export const lockLook = (root: string) => {
   return readLock(root).pipe(
-    Effect.catchTags({
-      GateFailed: (error) => {
-        return unreadable(root, error);
-      },
-      PlatformError: (error) => {
-        return unreadable(root, error);
-      },
+    Effect.tapError((error) => {
+      return logUnreadable(root, error);
+    }),
+    Effect.orElseSucceed(() => {
+      return LockLookSchema.cases.Unknown.make({});
     }),
   );
 };

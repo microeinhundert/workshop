@@ -1,0 +1,100 @@
+import { noSwallowedFileSystemError } from '#src/app/lint/no-swallowed-file-system-error.ts';
+import { ruleTester } from '#src/shared/lib/rule-tester.ts';
+
+/**
+ * The diagnostic each rejected case reports.
+ */
+const ERROR = {
+  messageId: 'swallowedFileSystemError',
+};
+
+// A file system call behind a function of the module is followed (#1499).
+ruleTester.run('house/no-swallowed-file-system-error, calls behind a helper of the module', noSwallowedFileSystemError, {
+  invalid: [
+    {
+      code: 'const readLock = (root) => fileSystem.readFileString(root); const look = (root) => readLock(root).pipe(Effect.orElseSucceed(Function.constFalse));',
+      errors: [ERROR],
+      name: 'an arrow helper that reads a file',
+    },
+    {
+      code: 'function readLock(root) { return fileSystem.readFileString(root); } const look = (root) => Effect.ignore(readLock(root));',
+      errors: [ERROR],
+      name: 'a function declaration called data-first',
+    },
+    {
+      code: "const readLock = Effect.fnUntraced(function* (root) { const files = yield* FileSystem.FileSystem; return yield* files.readFileString(root); }); const look = (root) => readLock(root).pipe(Effect.catchTags({ PlatformError: () => Effect.succeed('') }));",
+      errors: [ERROR],
+      name: 'an Effect.fnUntraced helper whose catchTags recovers the PlatformError',
+    },
+    {
+      code: "const holder = Effect.fnUntraced(function* (root) { const files = yield* FileSystem.FileSystem; return yield* files.readFileString(root).pipe(Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeed(''))); }); const read = Effect.fnUntraced(function* (root) { return yield* holder(root); }); const look = (root) => read(root).pipe(Effect.catchTags({ PlatformError: () => Effect.succeed('') }));",
+      errors: [ERROR],
+      name: 'a helper two calls away, whose own NotFound recovery lets the other reasons through',
+    },
+    {
+      code: 'const readLock = (root) => fileSystem.readFileString(root); const look = Effect.fn(function* (root) { return yield* readLock(root); }, Effect.ignore);',
+      errors: [
+        {
+          messageId: 'swallowedByEffectFn',
+        },
+      ],
+      name: 'a step after an Effect.fn body that calls a helper that reads',
+    },
+  ],
+  valid: [
+    'const readLock = (root) => fileSystem.readFileString(root); const look = (root) => readLock(root).pipe(Effect.mapError(toTyped));',
+    "const readLock = (root) => fileSystem.readFileString(root); const look = (root) => readLock(root).pipe(Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeed('')));",
+    'const parse = (root) => Effect.succeed(root); const look = (root) => parse(root).pipe(Effect.orElseSucceed(Function.constFalse));',
+    'const check = (root) => fileSystem.exists(root); const look = (root) => check(root).pipe(Effect.orElseSucceed(Function.constFalse));',
+    'const loop = (root) => loop(root); const look = (root) => loop(root).pipe(Effect.ignore);',
+    'const first = (root) => second(root); const second = (root) => first(root); const look = (root) => first(root).pipe(Effect.ignore);',
+    'const deferred = (root) => () => fileSystem.readFileString(root); const look = (root) => deferred(root).pipe(Effect.ignore);',
+    'const look = (root) => imported(root).pipe(Effect.ignore);',
+    'const a = (root) => fileSystem.readFileString(root); const b = (root) => a(root); const c = (root) => b(root); const d = (root) => c(root); const e = (root) => d(root); const look = (root) => e(root).pipe(Effect.ignore);',
+  ],
+});
+
+// A file system call sequenced into a pipe of another effect is judged against the swallows after it (#1509).
+ruleTester.run('house/no-swallowed-file-system-error, calls sequenced into a pipe', noSwallowedFileSystemError, {
+  invalid: [
+    {
+      code: 'const run = (path) => other.pipe(Effect.andThen(fileSystem.remove(path)), Effect.ignore);',
+      errors: [ERROR],
+      name: 'andThen of a call, then ignore',
+    },
+    {
+      code: 'const run = (path) => other.pipe(Effect.flatMap(() => fileSystem.remove(path)), Effect.orElseSucceed(Function.constFalse));',
+      errors: [ERROR],
+      name: 'flatMap of a function that returns a call, then orElseSucceed',
+    },
+    {
+      code: 'const run = (path) => other.pipe(Effect.zipRight(fileSystem.remove(path)), Effect.option);',
+      errors: [ERROR],
+      name: 'zipRight of a call, then option',
+    },
+    {
+      code: 'const run = (path) => pipe(other, Effect.tap(() => fileSystem.remove(path)), Effect.map(Function.constVoid), Effect.ignore);',
+      errors: [ERROR],
+      name: 'the function form of pipe, with a failure-keeping step between',
+    },
+    {
+      code: 'const run = (path) => Effect.ignore(Effect.andThen(other, fileSystem.remove(path)));',
+      errors: [ERROR],
+      name: 'andThen data-first inside ignore',
+    },
+    {
+      code: "const run = (path) => other.pipe(Effect.andThen(fileSystem.remove(path)), Effect.catchTag('PlatformError', () => Effect.void));",
+      errors: [ERROR],
+      name: 'andThen of a call, then a catchTag that recovers the PlatformError',
+    },
+  ],
+  valid: [
+    'const run = (path) => other.pipe(Effect.andThen(fileSystem.remove(path)), Effect.mapError(toTyped));',
+    "const run = (path) => other.pipe(Effect.andThen(fileSystem.remove(path)), Effect.catchReason('PlatformError', 'NotFound', () => Effect.void));",
+    'const run = (path) => other.pipe(Effect.andThen(parse(path)), Effect.ignore);',
+    'const run = (path) => other.pipe(Effect.andThen(fileSystem.remove(path)), Effect.tapError((error) => Effect.logWarning(error)), Effect.ignore);',
+    'const run = (path) => other.pipe(Effect.ignore, Effect.andThen(fileSystem.remove(path)));',
+    'const run = (path) => other.pipe(Effect.andThen(fileSystem.exists(path)), Effect.orElseSucceed(Function.constFalse));',
+    'const run = (path) => other.pipe(Effect.andThen(() => deferred(() => fileSystem.remove(path))), Effect.ignore);',
+  ],
+});
