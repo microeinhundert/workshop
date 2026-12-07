@@ -174,7 +174,11 @@ const catchesDataFirst = (references: References, call: ESTree.CallExpression, i
     return false;
   }
 
-  return Option.exists(Array.head(call.arguments), isTarget) && Option.exists(Array.get(call.arguments, 1), isPlatformErrorTag);
+  const recoversEverything = !Option.exists(Array.get(call.arguments, 2), (handler) => {
+    return handlerFails(references, handler);
+  });
+
+  return Boolean.every([recoversEverything, Option.exists(Array.head(call.arguments), isTarget), Option.exists(Array.get(call.arguments, 1), isPlatformErrorTag)]);
 };
 
 /**

@@ -89,3 +89,29 @@ ruleTester.run('house/no-swallowed-file-system-error, handlers that fail again',
     'const moved = fileSystem.rename(from, to).pipe(Effect.catch((error) => Effect.andThen(restore, Effect.fail(error))));',
   ],
 });
+
+// The data-first forms judge their handler as the pipe forms do (#1490).
+ruleTester.run('house/no-swallowed-file-system-error, data-first handlers that fail again', noSwallowedFileSystemError, {
+  invalid: [
+    {
+      code: `const text = Effect.catchTag(${READ}, 'PlatformError', () => Effect.succeed(''));`,
+      errors: [ERROR],
+      name: 'a data-first catchTag whose handler recovers',
+    },
+    {
+      code: `const text = Effect.catchTag(${READ}, 'PlatformError', (error) => { if (error.reason._tag === 'NotFound') { return Effect.succeed(''); } return Effect.fail(error); });`,
+      errors: [ERROR],
+      name: 'a data-first catchTag whose handler recovers on one path',
+    },
+    {
+      code: `const failedWith = (step) => (cause) => Effect.succeed(step); const text = Effect.catchTag(${READ}, 'PlatformError', failedWith('x'));`,
+      errors: [ERROR],
+      name: 'a data-first catchTag whose factory recovers',
+    },
+  ],
+  valid: [
+    `const text = Effect.catchTag(${READ}, 'PlatformError', (error) => Effect.fail(new ReadFailed({ error })));`,
+    `const failedWith = (step) => (cause) => Effect.fail(step); const text = Effect.catchTag(${READ}, 'PlatformError', failedWith('Could not read'));`,
+    `const text = Effect.catch(${READ}, (error) => Effect.fail(new ReadFailed({ error })));`,
+  ],
+});
