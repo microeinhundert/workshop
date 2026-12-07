@@ -51,7 +51,7 @@ const isLayerlessFile = (filename: string): boolean => {
  */
 const readOptions = ruleOptions(
   Schema.Struct({
-    sceneHelpers: Schema.optionalKey(Schema.Array(Schema.String)),
+    sceneHelpers: Schema.String.pipe(Schema.Array, Schema.optionalKey),
   }),
   {},
 );

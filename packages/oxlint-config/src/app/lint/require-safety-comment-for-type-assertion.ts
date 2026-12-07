@@ -41,7 +41,7 @@ interface SafetyCheck {
  */
 const readOptions = ruleOptions(
   Schema.Struct({
-    markers: Schema.optionalKey(Schema.Array(Schema.String)),
+    markers: Schema.String.pipe(Schema.Array, Schema.optionalKey),
   }),
   {},
 );

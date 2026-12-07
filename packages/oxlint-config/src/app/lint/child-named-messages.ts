@@ -116,7 +116,7 @@ const reportInconsistent = (context: Context, mapped: readonly Mapping[]): void 
  */
 const readOptions = ruleOptions(
   Schema.Struct({
-    requestWrappers: Schema.optionalKey(Schema.Array(Schema.String)),
+    requestWrappers: Schema.String.pipe(Schema.Array, Schema.optionalKey),
   }),
   {},
 );

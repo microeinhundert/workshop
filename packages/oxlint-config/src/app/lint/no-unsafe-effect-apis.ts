@@ -10,7 +10,7 @@ import { ruleOptions } from '../../shared/lib/rule-options.ts';
  */
 const readOptions = ruleOptions(
   Schema.Struct({
-    allow: Schema.optionalKey(Schema.Array(Schema.String)),
+    allow: Schema.String.pipe(Schema.Array, Schema.optionalKey),
   }),
   {},
 );

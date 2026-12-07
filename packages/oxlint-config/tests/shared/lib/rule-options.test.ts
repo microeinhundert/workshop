@@ -7,7 +7,7 @@ import { ruleOptions } from '#src/shared/lib/rule-options.ts';
  * The options of an example rule: the names it allows, and whether it is strict.
  */
 const ExampleOptions = Schema.Struct({
-  allow: Schema.optionalKey(Schema.Array(Schema.String)),
+  allow: Schema.String.pipe(Schema.Array, Schema.optionalKey),
   strict: Schema.optionalKey(Schema.Boolean),
 });
 
