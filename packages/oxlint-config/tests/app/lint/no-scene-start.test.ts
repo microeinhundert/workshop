@@ -35,11 +35,6 @@ ruleTester.run('house/no-scene-start', noSceneStart, {
       errors: [ERROR],
       name: 'a named import of Scene.start',
     },
-    {
-      code: "import { HtmlScene } from '@effect/ui/html/testing';\nconst { start } = HtmlScene;\nconst scene = start(Card, props);",
-      errors: [ERROR],
-      name: 'a destructured HtmlScene.start',
-    },
   ],
   valid: [
     {

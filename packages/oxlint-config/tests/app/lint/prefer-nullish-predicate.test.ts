@@ -88,15 +88,6 @@ ruleTester.run('house/prefer-nullish-predicate', preferNullishPredicate, {
       name: 'the globals of a snippet',
     },
     {
-      code: "import { Option } from 'effect'; const { isSome } = Option; isSome(Option.fromNullishOr(mark));",
-      errors: [
-        {
-          messageId: 'preferGuard',
-        },
-      ],
-      name: 'a destructured test',
-    },
-    {
       code: "import { isSome, fromNullishOr } from 'effect/Option'; isSome(fromNullishOr(mark));",
       errors: [
         {

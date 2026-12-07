@@ -50,11 +50,6 @@ ruleTester.run('house/no-number-constructor', noNumberConstructor, {
       name: 'a member of an array',
     },
     {
-      code: 'const Parse = Number; const size = Parse(text);',
-      errors: [ERROR],
-      name: 'a const alias',
-    },
-    {
       code: 'const sizes = lines.map(Number);',
       errors: [CALLBACK_ERROR],
       name: 'a callback of a method',

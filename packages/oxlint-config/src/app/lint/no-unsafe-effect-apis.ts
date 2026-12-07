@@ -2,7 +2,7 @@ import { Array, Effect, Function, Option, pipe, Schema, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { memberName } from '../../shared/lib/member-name.ts';
-import { destructuredPath, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 import { ruleOptions } from '../../shared/lib/rule-options.ts';
 
 /**
@@ -112,8 +112,8 @@ const unsafeApiReporter = (context: Context, allowed: readonly string[]) => {
  * Bans the unsafe functions of Effect's modules (`Module.nameUnsafe`, `Module.unsafeName`), which either throw
  * instead of failing in the error channel (`BigDecimal.divideUnsafe`, `DateTime.makeUnsafe`) or act outside any runtime
  * (they read no service and cannot be replaced in tests), skipping the checks of their safe counterparts. A read is
- * reported as a member (`Semaphore.makeUnsafe`), at an import by name (`import { makeUnsafe } from 'effect/Semaphore'`)
- * and at a destructuring (`const { makeUnsafe } = Semaphore`). A method read from a value, called
+ * reported as a member (`Semaphore.makeUnsafe`) and at an import by name (`import { makeUnsafe } from 'effect/Semaphore'`).
+ * A method read from a value, called
  * (`fiber.pollUnsafe()`, `fiber.interruptUnsafe()`) or not (`time.nowUnsafe`), is reported too, as `.pollUnsafe` in the message and in the `allow` option. The few that must exist before a runtime does are
  * listed, each with its reason, in the rule's `allow` option.
  */
@@ -131,9 +131,6 @@ export const noUnsafeEffectApis = defineRule({
       MemberExpression: (node) => {
         reportUnsafe(referencePath(references, node), node);
         reportMethod(node);
-      },
-      Property: (node) => {
-        reportUnsafe(destructuredPath(references, node), node);
       },
     };
   },

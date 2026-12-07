@@ -3,7 +3,7 @@ import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { importedName } from '../../shared/lib/module-imports.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
-import { destructuredPath, packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 import { isServiceConstructorExport } from '../../shared/lib/service-constructors.ts';
 
 /**
@@ -100,16 +100,6 @@ const namespaceExport = (references: References, member: ESTree.MemberExpression
 };
 
 /**
- * The export a property of a destructuring pattern reads directly from a namespace import of the package's own modules
- * (`makeIssueService` of `const { makeIssueService } = Issues`); none for any other property.
- */
-const destructuredExport = (references: References, property: ESTree.Node): Option.Option<string> => {
-  return Option.filter(destructuredPath(references, property), (path) => {
-    return !pipe(path, String.includes('.'));
-  });
-};
-
-/**
  * The references of a module to each of its value imports from its own package, by the import's source.
  */
 type SourceReferences = readonly (readonly [string, References])[];
@@ -165,7 +155,7 @@ const constructorReadReporter = (context: Context, sources: SourceReferences) =>
 /**
  * Keeps dependency-bearing Effect service constructors local to their owning capability modules: a module imports no
  * `make…` from its own package (`./`, `../` or a `#` subpath import), by name or through a namespace import, read as a
- * member or destructured, that its module defines as an Effect built with `Effect` or `Layer`. The rule reads the
+ * member, that its module defines as an Effect built with `Effect` or `Layer`. The rule reads the
  * imported module to tell: a pure `make…` function, or one that builds a service from a value it is passed, is no
  * service constructor.
  */
@@ -191,9 +181,6 @@ export const noServiceConstructorImports = defineRule({
       },
       MemberExpression: (node) => {
         reportRead(node, namespaceExport);
-      },
-      Property: (node) => {
-        reportRead(node, destructuredExport);
       },
     };
   },

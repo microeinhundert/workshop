@@ -1,7 +1,7 @@
 import { Array, type Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isDestructuredReferenceTo, isReferenceTo, packageAndGlobalReferences } from './references.ts';
+import { isReferenceTo, packageAndGlobalReferences } from './references.ts';
 
 /**
  * What a rule that bans members of imported modules reports.
@@ -72,7 +72,7 @@ const PACKAGES = [
 ];
 
 /**
- * The rule's visitors: each import of a banned member by name, each destructuring of one, and each read of one.
+ * The rule's visitors: each import of a banned member by name and each read of one.
  */
 export const bannedReads = (context: Context, { members, packages = PACKAGES }: BannedMembers, messageId: string) => {
   const references = packageAndGlobalReferences(context.sourceCode, ...packages);
@@ -98,19 +98,14 @@ export const bannedReads = (context: Context, { members, packages = PACKAGES }: 
     MemberExpression: (node: ESTree.MemberExpression) => {
       reportWhen(isReferenceTo(references, node, members), node);
     },
-    Property: (node: ESTree.Node) => {
-      reportWhen(isDestructuredReferenceTo(references, node, members), node);
-    },
   };
 };
 
 /**
- * A rule that reports every read of the given qualified members, called or passed as a value, however the reference
- * reaches it (`referencePath`): `Owner.member`, through an aliased or a namespace import of the package
- * (`import * as Fx from 'effect/Effect'` then `Fx.runPromise`, `import * as effect from 'effect'` then
- * `effect.Effect.runPromise`), through a TypeScript wrapper, or imported or destructured by name
- * (`import { runPromise } from 'effect/Effect'`, reported at the import; `const { runPromise } = Effect`, reported at
- * the destructuring).
+ * A rule that reports every read of the given qualified members, called or passed as a value, as `referencePath`
+ * resolves it: `Owner.member`, through an aliased or a namespace import of the package (`import * as Fx from
+ * 'effect/Effect'` then `Fx.runPromise`), through a TypeScript wrapper, or imported by name (`import { runPromise } from
+ * 'effect/Effect'`, reported at the import).
  */
 export const bannedMembersRule = (banned: BannedMembers) => {
   return defineRule({

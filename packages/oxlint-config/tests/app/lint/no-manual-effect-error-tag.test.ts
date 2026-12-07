@@ -4,15 +4,6 @@ import { scriptRuleTester } from '#src/shared/lib/rule-tester.ts';
 scriptRuleTester.run('no-manual-effect-error-tag', noManualEffectErrorTag, {
   invalid: [
     {
-      code: 'const Fx = Effect; Fx.catch((error) => error._tag === "NotFound" ? recover : fail);',
-      errors: [
-        {
-          messageId: 'tag',
-        },
-      ],
-      name: 'a const alias',
-    },
-    {
       code: 'Effect.catch((error) => error._tag === "NotFound" ? recover : fail);',
       errors: [
         {

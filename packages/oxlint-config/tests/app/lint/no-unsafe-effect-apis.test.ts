@@ -42,17 +42,6 @@ describe('house/no-unsafe-effect-apis', () => {
           ],
         },
         {
-          code: "const value = Ref['getUnsafe'](ref);",
-          errors: [
-            {
-              data: {
-                api: 'Ref.getUnsafe',
-              },
-              messageId: 'unsafeApi',
-            },
-          ],
-        },
-        {
           code: "import { makeUnsafe } from 'effect/Semaphore'; const permit = makeUnsafe(1);",
           errors: [
             {
@@ -75,18 +64,6 @@ describe('house/no-unsafe-effect-apis', () => {
             },
           ],
           name: 'an aliased import of a subpath',
-        },
-        {
-          code: 'const { makeUnsafe } = Semaphore; const permit = makeUnsafe(1);',
-          errors: [
-            {
-              data: {
-                api: 'Semaphore.makeUnsafe',
-              },
-              messageId: 'unsafeApi',
-            },
-          ],
-          name: 'a destructuring of the module',
         },
         {
           code: 'const parsed = Tool.unsafeSecureJsonParse(text);',

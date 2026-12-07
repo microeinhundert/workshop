@@ -21,12 +21,6 @@ const MUTATING_FUNCTIONS = HashSet.make('Object.assign', 'Object.definePropertie
 const FRESH_VALUES = HashSet.make('ArrayExpression', 'NewExpression', 'ObjectExpression');
 
 /**
- * The methods every function has that invoke it with an explicit receiver and arguments: `push.call(items, 1)`,
- * `Object.assign.apply(null, [target, source])`.
- */
-const INVOKERS = HashSet.make('apply', 'call');
-
-/**
  * The packages whose namespace functions return new data rather than mutate a receiver: `effect` and `@effect/ui`.
  */
 const NON_MUTATING_PACKAGES = ['effect', '@effect/ui'];
@@ -110,23 +104,6 @@ const mutatingMethodName = (lookups: Lookups, callee: ESTree.MemberExpression): 
 };
 
 /**
- * The argument a mutating function invoked through `.call` or `.apply` writes to: the one after the receiver, or the
- * first element of the argument list `apply` takes; none when the list is not written out.
- */
-const invokedTarget = (call: ESTree.CallExpression, invoker: string): Option.Option<ESTree.Node> => {
-  const second = Array.get(call.arguments, 1);
-
-  return Match.value(invoker).pipe(
-    Match.when('call', Function.constant(second)),
-    Match.orElse(() => {
-      return Option.flatMap(Option.filter(second, isNodeOfType('ArrayExpression')), (list) => {
-        return Option.flatMapNullishOr(Array.get(list.elements, 0), Function.identity);
-      });
-    }),
-  );
-};
-
-/**
  * Reports a call of the in-place array method it names, if it names one.
  */
 const reportMutatingMethod = (lookups: Lookups, call: ESTree.CallExpression, method: Option.Option<string>) => {
@@ -173,39 +150,6 @@ const mutatingFunctionMessage = (target: Option.Option<ESTree.Node>): 'browserGl
   }
 
   return 'mutatingFunction';
-};
-
-/**
- * Reports a call through `.call` or `.apply` of a mutating function (`Object.assign.call(null, target, source)`) or
- * of an in-place array method (`Array.prototype.push.call(items, 1)`).
- */
-const checkInvocation = (lookups: Lookups, call: ESTree.CallExpression, callee: ESTree.MemberExpression) => {
-  const invoker = Option.filter(memberName(callee), (name) => {
-    return HashSet.has(INVOKERS, name);
-  });
-
-  if (Option.isNone(invoker)) {
-    return;
-  }
-
-  if (isMutatingFunction(lookups, callee.object)) {
-    if (isSharedTarget(invokedTarget(call, invoker.value))) {
-      lookups.context.report({
-        messageId: mutatingFunctionMessage(invokedTarget(call, invoker.value)),
-        node: call,
-      });
-    }
-
-    return;
-  }
-
-  reportMutatingMethod(
-    lookups,
-    call,
-    Option.flatMap(Option.liftPredicate(callee.object, isNodeOfType('MemberExpression')), (method) => {
-      return mutatingMethodName(lookups, method);
-    }),
-  );
 };
 
 /**
@@ -279,8 +223,8 @@ const checkWrite = (context: Context, target: ESTree.Node) => {
 };
 
 /**
- * Reports a call that writes to an existing object or array: a mutating global function on a shared first argument,
- * an in-place array method, or either invoked through `.call` or `.apply`.
+ * Reports a call that writes to an existing object or array: a mutating global function on a shared first argument
+ * or an in-place array method.
  */
 const checkCall = (lookups: Lookups, call: ESTree.CallExpression) => {
   if (isMutatingFunction(lookups, call.callee) && isSharedTarget(Array.head(call.arguments))) {
@@ -297,7 +241,6 @@ const checkCall = (lookups: Lookups, call: ESTree.CallExpression) => {
   }
 
   reportMutatingMethod(lookups, call, mutatingMethodName(lookups, callee.value));
-  checkInvocation(lookups, call, callee.value);
 };
 
 /**
@@ -330,9 +273,10 @@ const makeLookups = (context: Context): Lookups => {
  * (`push`, `sort`, `splice`, …). New data is derived instead, and state that must change over time lives in an Effect
  * container (`Ref`, `MutableRef`, `MutableHashMap`), whose namespace function calls are not member writes.
  * Assigning `this.field` directly inside a class constructor is allowed, since it initializes the instance; an arrow
- * in the constructor runs whenever it is called, so its writes are mutations. The global functions are recognised
- * however they are spelled (`Object['assign']`, `globalThis.Object.assign`, a destructured `assign`, `.call` and
- * `.apply`), and only an import of an Effect package counts as a module whose `reverse` or `push` returns new data.
+ * in the constructor runs whenever it is called, so its writes are mutations. The global functions are recognised as
+ * `referencePath` reads them (`Object.assign`, not `Object['assign']`, `globalThis.Object.assign`, a destructured
+ * `assign` or a call through `.call` or `.apply`), and only an import of an Effect package counts as a module whose
+ * `reverse` or `push` returns new data.
  */
 export const noMutation = defineRule({
   create: (context) => {
