@@ -28,6 +28,7 @@ describe('the request of a lint:rule command line', () => {
     assert.deepStrictEqual(lintRuleRequest(['no-throw', '@microeinhundert/site', 'no-loops', '@microeinhundert/ui', 'house/no-throw'], PACKAGES), {
       codes: ['house(no-throw)', 'house(no-loops)'],
       packages: ['@microeinhundert/site', '@microeinhundert/ui'],
+      progress: false,
     });
   });
 
@@ -35,7 +36,19 @@ describe('the request of a lint:rule command line', () => {
     assert.deepStrictEqual(lintRuleRequest(['no-throw'], PACKAGES), {
       codes: ['house(no-throw)'],
       packages: [],
+      progress: false,
     });
+  });
+
+  it('prints the progress of the run only when --progress is given, and takes the flag for no rule or package', () => {
+    const request = lintRuleRequest(['--progress', 'no-throw', '@microeinhundert/site'], PACKAGES);
+
+    assert.deepStrictEqual(request, {
+      codes: ['house(no-throw)'],
+      packages: ['@microeinhundert/site'],
+      progress: true,
+    });
+    assert.deepStrictEqual(unknownCodes(request, ['no-throw'], []), []);
   });
 
   it('names the codes of no known rule, such as a misspelled package', () => {

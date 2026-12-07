@@ -17,10 +17,13 @@ import { checkExit, type LintedPackage, lintedPackages, PACKAGE_CONCURRENCY, run
  * Exit code 1 is no failure, since Oxlint exits with it when it reports errors; any code other than 0 and 1, or a signal,
  * fails the run, after the tool's standard error is printed.
  */
-const reportsOf = Effect.fn('reportsOf')(function* (linted: LintedPackage, codes: readonly string[]) {
+const reportsOf = Effect.fn('reportsOf')(function* (linted: LintedPackage, asked: LintRuleRequest) {
   const { directory, name } = linted;
+  const { codes, progress } = asked;
 
-  yield* Console.error(`linting ${name}...`);
+  if (progress) {
+    yield* Console.error(`linting ${name}...`);
+  }
 
   const { exitCode, stdout: output } = yield* runLint(directory, name, ['--format', 'json']);
 
@@ -28,7 +31,9 @@ const reportsOf = Effect.fn('reportsOf')(function* (linted: LintedPackage, codes
 
   const hits = yield* readHits(linted, output, codes);
 
-  yield* Console.error(`linted ${name}: ${Array.flatten(Record.values(hits)).length} report(s)`);
+  if (progress) {
+    yield* Console.error(`linted ${name}: ${Array.flatten(Record.values(hits)).length} report(s)`);
+  }
 
   return hits;
 });
@@ -45,7 +50,7 @@ const request = Effect.fn('request')(function* (packageNames: readonly string[])
 
   if (Array.isReadonlyArrayEmpty(asked.codes)) {
     return yield* RuleNotNamed.make({
-      message: 'Name the rules to run. In packages/oxlint-config: `npm run lint:rule -- <rule...> [package...]`, for example `npm run lint:rule -- no-throw no-loops @microeinhundert/effect-kit`.',
+      message: 'Name the rules to run. In packages/oxlint-config: `npm run lint:rule -- <rule...> [package...] [--progress]`, for example `npm run lint:rule -- no-throw no-loops @microeinhundert/effect-kit`.',
     });
   }
 
@@ -161,12 +166,14 @@ const chosenPackages = Effect.gen(function* () {
 const lintRule = Effect.gen(function* () {
   const { asked, chosen } = yield* chosenPackages;
 
-  yield* Console.error(`linting ${chosen.length} package(s) for ${Array.join(asked.codes, ', ')}, ${PACKAGE_CONCURRENCY} at a time`);
+  if (asked.progress) {
+    yield* Console.error(`linting ${chosen.length} package(s) for ${Array.join(asked.codes, ', ')}, ${PACKAGE_CONCURRENCY} at a time`);
+  }
 
   const perPackage = yield* Effect.forEach(
     chosen,
     (linted) => {
-      return reportsOf(linted, asked.codes);
+      return reportsOf(linted, asked);
     },
     {
       concurrency: PACKAGE_CONCURRENCY,
