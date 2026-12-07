@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, pipe, Record } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate, Record } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
@@ -91,19 +91,33 @@ const isInlineFunction = (node: ESTree.Node): node is ESTree.ArrowFunctionExpres
 };
 
 /**
- * The expression an inline handler returns: its expression body, or the argument of the first `return` of its block.
+ * The expressions a statement returns: those of its `return`, and of the `return`s in the blocks and `if` branches it
+ * holds. A `return` inside a loop, a `switch`, a `try` or a nested function is not followed.
  */
-const returnedBy = (handler: ESTree.ArrowFunctionExpression | ESTree.Function): Option.Option<ESTree.Node> => {
+const returnedFrom = (statement: ESTree.Node): readonly ESTree.Node[] => {
+  return Match.value(statement).pipe(
+    Match.discriminator('type')('ReturnStatement', ({ argument }) => {
+      return Array.fromNullishOr(argument);
+    }),
+    Match.discriminator('type')('BlockStatement', ({ body }) => {
+      return Array.flatMap(body, returnedFrom);
+    }),
+    Match.discriminator('type')('IfStatement', ({ alternate, consequent }) => {
+      return Array.flatMap([consequent, ...Array.fromNullishOr(alternate)], returnedFrom);
+    }),
+    Match.orElse(Array.empty<ESTree.Node>),
+  );
+};
+
+/**
+ * The expressions an inline handler returns: its expression body, or every `return` of its block (`returnedFrom`).
+ */
+const returnedBy = (handler: ESTree.ArrowFunctionExpression | ESTree.Function): readonly ESTree.Node[] => {
   if (handler.body?.type !== 'BlockStatement') {
-    return Option.fromNullishOr(handler.body);
+    return Array.fromNullishOr(handler.body);
   }
 
-  return pipe(
-    Array.findFirst(handler.body.body, isNodeOfType('ReturnStatement')),
-    Option.flatMapNullishOr(({ argument }) => {
-      return argument;
-    }),
-  );
+  return returnedFrom(handler.body);
 };
 
 /**
@@ -136,7 +150,7 @@ const recovers = (references: References, handler: ESTree.Node | undefined, blin
     Option.map(unwrapSyntax),
     Option.filter(isInlineFunction),
     Option.exists((inline) => {
-      const refails = Option.exists(returnedBy(inline), (returned) => {
+      const refails = Array.some(returnedBy(inline), (returned) => {
         return mayFailAgain(references, returned);
       });
 
@@ -178,12 +192,33 @@ const isBlind = (references: References, handler: ESTree.Node | undefined): bool
 };
 
 /**
+ * The string an argument writes out, if it is a string literal.
+ */
+const stringOf = (node: ESTree.Node | undefined): Option.Option<string> => {
+  return Option.flatMap(Option.fromNullishOr(node), (argument) => {
+    return staticString(unwrapSyntax(argument));
+  });
+};
+
+/**
  * Whether an argument is the string literal `value`.
  */
 const isString = (node: ESTree.Node | undefined, value: string): boolean => {
-  return Option.exists(Option.fromNullishOr(node), (argument) => {
-    return Option.contains(staticString(unwrapSyntax(argument)), value);
-  });
+  return Option.contains(stringOf(node), value);
+};
+
+/**
+ * Whether a table of handlers is an object written out without a spread, so the tags it names are known.
+ */
+const isPlainTable = (node: ESTree.Node | undefined): boolean => {
+  return pipe(
+    Option.fromNullishOr(node),
+    Option.map(unwrapSyntax),
+    Option.filter(isNodeOfType('ObjectExpression')),
+    Option.exists(({ properties }) => {
+      return Array.every(properties, isNodeOfType('Property'));
+    }),
+  );
 };
 
 /**
@@ -245,10 +280,16 @@ const JUDGES = {
       return recovers(references, handler);
     }
 
-    return recovers(references, orElse);
+    return Option.isSome(stringOf(tag)) && recovers(references, orElse);
   },
   'Effect.catchTags': (references, [handlers, orElse]) => {
-    return recovers(references, valueNamed(handlers, PLATFORM_ERROR_TAG) ?? orElse);
+    const platformError = valueNamed(handlers, PLATFORM_ERROR_TAG);
+
+    if (Predicate.isNotUndefined(platformError)) {
+      return recovers(references, platformError);
+    }
+
+    return isPlainTable(handlers) && recovers(references, orElse);
   },
   'Effect.match': judgeMatch,
   'Effect.matchEager': judgeMatch,

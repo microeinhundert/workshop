@@ -80,12 +80,12 @@ The miss works both ways: a rule that reports a call misses it under such a spel
 
 Four rules once followed every form of what they look for, and each form came with its own code and tests. They now match the forms the workspace writes, which `npm run lint:rule` showed by reporting the same before and after the cut. A reviewer catches the rest; a form that turns up in real code goes back into the rule with its test.
 
-- `house/no-swallowed-file-system-error` reports a recovery applied directly to a call on `fileSystem` (or `<owner>.fileSystem`): the first step of its `pipe`, or a data-first call on it. Recoveries are `orElseSucceed`, `option`, `ignore`, a recovering inline handler of `catch`/`catchEager`, `catchTag`/`catchTags` of `PlatformError`, `catchReason`/`catchReasons` of its `Unknown` reason, a recovering `orElse` of those four that is handed a `PlatformError` or some of its reasons, or a blind `match`/`matchEffect`/`matchEager`. An inline handler none of whose returned branches fails again (`Effect.fail`, `failSync`, `failCause`, `failCauseSync`, `die`, also inside a ternary or `&&`/`||`) is allowed. It misses:
+- `house/no-swallowed-file-system-error` reports a recovery applied directly to a call on `fileSystem` (or `<owner>.fileSystem`): the first step of its `pipe`, or a data-first call on it. Recoveries are `orElseSucceed`, `option`, `ignore`, a recovering inline handler of `catch`/`catchEager`, `catchTag`/`catchTags` of `PlatformError`, `catchReason`/`catchReasons` of its `Unknown` reason, a recovering `orElse` of those four that is handed a `PlatformError` or some of its reasons, or a blind `match`/`matchEffect`/`matchEager`. An inline handler none of whose returned branches fails again (`Effect.fail`, `failSync`, `failCause`, `failCauseSync`, `die`, also inside a ternary, `&&`/`||` or an `if` of its body) is allowed. It misses:
   - a recovery behind another step: `fileSystem.readFile(f).pipe(Effect.map(parse), Effect.orElseSucceed(() => ''))`;
   - a call behind a local helper or an `Effect.fn` body: `read(f).pipe(Effect.ignore)`;
   - a discarded `Effect.exit`/`Effect.result` and the finalizer forms (`ensuring`, `onExit`);
   - a handler that is not an inline function: `Effect.catchTag('PlatformError', handler)`, `Effect.catch(function* () { … })`;
-  - a tag array or spread handlers in `catchTag`/`catchTags`, and `match` with a named `onFailure`;
+  - a tag array, a tag held in a name or spread handlers in `catchTag`/`catchTags` (neither handler nor `orElse` is judged then), a `return` inside a loop, `switch` or `try` of a handler, and `match` with a named `onFailure`;
   - the service bound under another name or destructured, which `house/service-binding-name` rules out anyway.
 
   So the `failingHandlerFactories` and `loggingHandlers` options are gone.
