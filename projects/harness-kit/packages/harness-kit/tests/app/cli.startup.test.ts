@@ -16,7 +16,7 @@ import { repositoryText } from '#tests/helpers/repository-files.ts';
 const STARTUP_BUDGET = Duration.millis(200);
 
 /**
- * The CPU time of the reference run (`REFERENCE_WORK` of `tests/helpers/bundled-bin.ts`, fixed work that uses no code of the kit) on an idle
+ * The CPU time of the reference run (`tests/fixtures/spawned/reference-work.mjs`, fixed work that uses no code of the kit) on an idle
  * machine: its fastest of {@link MEASURED_RUNS} runs was 76 to 85 ms.
  */
 const REFERENCE_IDLE = Duration.millis(75);
@@ -89,6 +89,9 @@ const measuredHook = Effect.fn('measuredHook')(function* (project: string, paylo
 const measuredPair = Effect.fn('measuredPair')(function* (project: string, payload: Effect.Effect<string>) {
   const reference = yield* runReferenceCpuIn(project);
   const hook = yield* measuredHook(project, payload);
+
+  // Its own check of its result fails with exit code 1, so a run that did not do the work is no measurement.
+  assert.strictEqual(reference.run.exitCode, 0, `the reference run exited ${reference.run.exitCode}: ${reference.run.stderr}`);
 
   return {
     hook,
