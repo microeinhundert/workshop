@@ -10,11 +10,12 @@ import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 const FIRST_KEY = ImageKeySchema.make('draft-first');
 
 describe('Library viewer images state', () => {
-  it('save for history neither a pending favorite nor its failure nor an open sheet', () => {
+  it('save for history neither a pending favorite nor its failure nor an open sheet or repeat dialog', () => {
     const restored = restoredViewerImages({
       choice: Option.some(true),
       favoriteFailure: Option.some('Generation not found'),
       isDetailsOpen: true,
+      isRepeating: true,
       subject: Option.some(FIRST_KEY),
     });
 
@@ -22,6 +23,7 @@ describe('Library viewer images state', () => {
       choice: Option.none(),
       favoriteFailure: Option.none(),
       isDetailsOpen: false,
+      isRepeating: false,
       subject: Option.some(FIRST_KEY),
     });
   });

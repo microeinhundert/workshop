@@ -48,7 +48,8 @@
 }
 
 .placeholder > p,
-.placeholder > span:last-child {
+.placeholder > .note,
+.placeholder > .retry {
   position: relative;
   z-index: var(--layer-content);
   text-shadow: var(--shadow-text);
@@ -63,9 +64,18 @@
   line-height: var(--line-height-heading);
 }
 
-.placeholder > span:last-child {
+.note {
   max-width: var(--size-state-note);
   color: var(--color-muted);
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
+}
+
+/**
+ * What offers to try a failed image again sits under its reason, with the notice of the attempt below the button.
+ */
+.retry {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
 }

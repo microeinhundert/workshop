@@ -5,10 +5,11 @@ import { GroupCardSchema, SingleCardSchema } from '#src/features/generations/mod
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
- * What a test sets of a saved image's card: the day it was made, its status and its prompt.
+ * What a test sets of a saved image's card: the day it was made, why it failed, its status and its prompt.
  */
 interface ImageCardOptions {
   readonly created?: string;
+  readonly error?: string;
   readonly prompt?: string;
   readonly status?: typeof GenerationStatusSchema.Type;
 }
@@ -20,6 +21,7 @@ export const imageCard = (requestId: string, options: ImageCardOptions = {}) => 
   return SingleCardSchema.make({
     created: DateTime.makeUnsafe(options.created ?? '2026-11-18'),
     draftId: DraftIdSchema.make('draft'),
+    error: Option.fromUndefinedOr(options.error),
     imageUrl: `/image/draft/${requestId}`,
     input: {
       prompt: options.prompt ?? `A composition called ${requestId}`,

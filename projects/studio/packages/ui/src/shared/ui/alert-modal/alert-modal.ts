@@ -17,6 +17,12 @@ export interface AlertChoiceIds {
 }
 
 /**
+ * What the confirmed action is: `danger` destroys something, as the default does, `primary` spends or submits something
+ * without destroying anything.
+ */
+export type AlertTone = 'danger' | 'primary';
+
+/**
  * Props of {@link AlertModal}: whether it is open, the id of its `<dialog>`, generated when left out, and the ids of
  * its choices, none when left out, for a page whose selectors name them, its copy, whether the confirmed action is in
  * flight and how its last attempt failed.
@@ -31,13 +37,18 @@ export interface AlertModalProps {
   readonly keepLabel: string;
   readonly open: boolean;
   readonly title: string;
+  /**
+   * What the confirmed action is; `danger` when left out.
+   */
+  readonly tone?: AlertTone;
 }
 
 /**
- * Options of {@link AlertModal}: the caller's mark, its props and the messages of its two choices.
+ * Options of {@link AlertModal}: the caller's mark, the key that tells it apart from the other dialogs of its parent, if it has any, its props and the messages of its two choices.
  */
 export interface AlertModalOptions<Msg> {
   readonly icon: View.Content<Msg>;
+  readonly key?: string;
   readonly onConfirm: Msg;
   readonly onKeep: Msg;
   readonly props: AlertModalProps;
@@ -59,7 +70,7 @@ interface AlertModalPartOptions<Msg> extends AlertModalOptions<Msg> {
  */
 const AlertModalChoices = <Msg>(h: Html.H<Msg>, options: AlertModalPartOptions<Msg>) => {
   const { parts: alertDialog } = options;
-  const { choiceIds, confirmLabel, isBusy, keepLabel } = options.props;
+  const { choiceIds, confirmLabel, isBusy, keepLabel, tone = 'danger' } = options.props;
 
   return h.div.class(styles.actions).children(
     alertDialog
@@ -77,7 +88,7 @@ const AlertModalChoices = <Msg>(h: Html.H<Msg>, options: AlertModalPartOptions<M
       onPress: options.onConfirm,
       props: {
         disabled: isBusy,
-        variant: 'danger',
+        variant: tone,
       },
     })
       .attr('id', choiceIds?.confirm)
@@ -91,10 +102,13 @@ const AlertModalChoices = <Msg>(h: Html.H<Msg>, options: AlertModalPartOptions<M
  */
 const AlertModalContent = <Msg>(h: Html.H<Msg>, options: AlertModalPartOptions<Msg>) => {
   const { parts: alertDialog } = options;
-  const { description, failure, title } = options.props;
+  const { description, failure, title, tone } = options.props;
 
   return [
-    h.span.attr('aria-hidden', 'true').class(styles.icon).children(options.icon),
+    h.span
+      .attr('aria-hidden', 'true')
+      .class(styles.icon, tone === 'primary' && styles.primary)
+      .children(options.icon),
     alertDialog.title(h.h2.class(styles.title)).children(title),
     alertDialog.description(h.p.class(styles.text)).children(description),
     h.p.attr('role', 'alert').class(styles.text, styles.error).children(Option.getOrUndefined(failure)),
@@ -103,8 +117,8 @@ const AlertModalContent = <Msg>(h: Html.H<Msg>, options: AlertModalPartOptions<M
 };
 
 /**
- * A destructive confirmation on Effect UI kit's `AlertDialog`, which holds the caller's
- * mark in a danger ring, the title and the description that name the alert, the failure of the last
+ * A confirmation on Effect UI kit's `AlertDialog`, destructive unless its `tone` is `primary`, which holds the caller's
+ * mark in a danger ring (an accent ring for `primary`), the title and the description that name the alert, the failure of the last
  * attempt announced as an alert, and the keep and confirm choices. It is always modal and a press outside asks
  * nothing; Escape sends `onKeep` like the keep choice, and focus goes back to what had it before the alert opened as
  * the close starts. It veils what is behind it even when drawn inside another dialog, such as an image viewer, whose
@@ -112,6 +126,7 @@ const AlertModalContent = <Msg>(h: Html.H<Msg>, options: AlertModalPartOptions<M
  */
 export const AlertModal = <Msg>(h: Html.H<Msg>, options: AlertModalOptions<Msg>) => {
   return AlertDialog(h, {
+    key: options.key,
     onEmit: {
       RequestedClose: () => {
         return options.onKeep;

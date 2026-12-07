@@ -1,6 +1,7 @@
 import { Array, Function, Match, Option, pipe, String } from 'effect';
 
 import { generationPhase } from '#src/features/generations/model/generation-status.ts';
+import { activeNote, failureNote } from '#src/features/results/model/failure-note.ts';
 import { formatSize } from '#src/features/results/model/file-labels.ts';
 import type { ResultCardImageSchema } from '#src/features/results/model/result-card.ts';
 import { creationDay } from '#src/shared/model/creation-day.ts';
@@ -52,16 +53,18 @@ export const isGenerating = (image: typeof ResultCardImageSchema.Type) => {
 };
 
 /**
- * What stands where an image's picture would be: the progress of one still generating, and why a finished or ended
- * one has no picture.
+ * What stands where an image's picture would be: the progress of one still generating in user words, and why a
+ * finished or ended one has no picture, with the reason its generation stored for a failure.
  */
 export const pictureNote = (image: typeof ResultCardImageSchema.Type) => {
   return Match.value(generationPhase(image.status)).pipe(
     Match.when('active', () => {
-      return `${image.status}…`;
+      return activeNote(image.status);
     }),
     Match.when('ready', Function.constant('Preview not included')),
-    Match.when('failed', Function.constant('Generation failed')),
+    Match.when('failed', () => {
+      return failureNote(image.status, Option.fromUndefinedOr(image.error));
+    }),
     Match.orElse(Function.constant('Not available')),
   );
 };

@@ -16,6 +16,7 @@ const standInImage = (index: number): typeof SingleCardSchema.Type => {
   return {
     created: DateTime.makeUnsafe(0),
     ...standInIdsAt(index),
+    error: Option.none(),
     input: {
       prompt: '',
     },

@@ -1,19 +1,22 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
+import { DownloadIcon } from '@microeinhundert/studio-icons/shared/ui/download.ts';
 import { InfoIcon } from '@microeinhundert/studio-icons/shared/ui/info.ts';
+import { RepeatIcon } from '@microeinhundert/studio-icons/shared/ui/repeat.ts';
 import { TrashIcon } from '@microeinhundert/studio-icons/shared/ui/trash.ts';
-import { ActionPill, ActionPillButton } from '@microeinhundert/studio-ui/shared/ui/action-pill/action-pill.ts';
+import { ActionPill, ActionPillButton, ActionPillLink } from '@microeinhundert/studio-ui/shared/ui/action-pill/action-pill.ts';
 import { AlertModal, type AlertModalProps } from '@microeinhundert/studio-ui/shared/ui/alert-modal/alert-modal.ts';
 import { Sheet, SheetPanel, type SheetParts } from '@microeinhundert/studio-ui/shared/ui/sheet/sheet.ts';
 import { Function, Option } from 'effect';
 
-import { imageState, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { imageGeneration, imageState, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { FavoriteToggleStar } from '#src/features/results/ui/favorite-toggle/favorite-toggle.ts';
+import { FileRoute } from '#src/shared/model/routes/file-route.ts';
 
 /**
  * Props of {@link ViewerActions}: the image on screen, whether its Details sheet is open, whether its star shows a
  * favorite and the failure of the star's last save, and the props of its delete dialog, with the copy of the image it
- * would delete.
+ * would delete, and the props of its repeat dialog.
  */
 export interface ViewerActionsProps {
   readonly deletion: AlertModalProps;
@@ -21,19 +24,22 @@ export interface ViewerActionsProps {
   readonly image: ViewerImage;
   readonly isDetailsOpen: boolean;
   readonly isFavorite: boolean;
+  readonly repeat: AlertModalProps;
 }
 
 /**
  * Options of {@link ViewerActions}: the details its sheet holds, the messages that open and close the sheet, that close
- * the viewer as Escape does, of the star, of the Delete button and of the delete dialog's choices, and its props.
+ * the viewer as Escape does, of the star, of the Delete button and of the choices of the delete dialog and of the repeat dialog, and its props.
  */
 export interface ViewerActionsOptions<Msg, Details extends View.Children<Msg>> {
   readonly details: Details;
   readonly onCloseDetails: Msg;
   readonly onConfirmDelete: Msg;
+  readonly onConfirmRepeat: Msg;
   readonly onDelete: Msg;
   readonly onEscape: Msg;
   readonly onKeepDelete: Msg;
+  readonly onKeepRepeat: Msg;
   readonly onOpenDetails: Msg;
   readonly onToggleFavorite: Msg;
   readonly props: ViewerActionsProps;
@@ -142,43 +148,83 @@ const ViewerActionsDeleteButton = <Msg>(h: Html.H<Msg>, options: ViewerActionsDe
 };
 
 /**
- * The favorite star and the Details sheet of a finished image; nothing while the image on screen is not finished.
+ * Options of {@link ViewerActionsDownload}.
  */
-const ViewerActionsFinished = <Msg, const Details extends View.Children<Msg>>(h: Html.H<Msg>, options: ViewerActionsOptions<Msg, Details>) => {
+interface ViewerActionsDownloadOptions {
+  /**
+   * The image whose original it downloads.
+   */
+  readonly props: ViewerImage;
+}
+
+/**
+ * The Download link of the bar, named "Download", which saves the original of the image on screen.
+ */
+const ViewerActionsDownload = <Msg>(h: Html.H<Msg>, options: ViewerActionsDownloadOptions) => {
+  return ActionPillLink(h, {
+    props: {
+      href: FileRoute.print(
+        FileRoute.Download({
+          params: imageGeneration(options.props),
+        }),
+      ),
+      label: 'Download',
+    },
+  })
+    .attr('download', '')
+    .children(DownloadIcon(h))
+    .key('download');
+};
+
+/**
+ * The favorite star, the download and the Details sheet of a finished image.
+ */
+const ViewerActionsFinishedControls = <Msg, const Details extends View.Children<Msg>>(h: Html.H<Msg>, options: ViewerActionsOptions<Msg, Details>) => {
   const { favoriteFailure, image, isDetailsOpen, isFavorite } = options.props;
 
-  const finished = Option.liftPredicate(image, (shown) => {
+  return [
+    FavoriteToggleStar(h, {
+      onPress: options.onToggleFavorite,
+      props: {
+        failure: favoriteFailure,
+        isFavorite,
+      },
+    }).key('favorite'),
+    ViewerActionsDownload(h, {
+      props: image,
+    }),
+    ViewerActionsDetailsSheet(h, {
+      onClose: options.onCloseDetails,
+      onEscape: options.onEscape,
+      onOpen: options.onOpenDetails,
+      props: {
+        isOpen: isDetailsOpen,
+      },
+      view: options.details,
+    }),
+  ];
+};
+
+/**
+ * The controls of a finished image; nothing while the image on screen is not finished.
+ */
+const ViewerActionsFinished = <Msg, const Details extends View.Children<Msg>>(h: Html.H<Msg>, options: ViewerActionsOptions<Msg, Details>) => {
+  const finished = Option.liftPredicate(options.props.image, (shown) => {
     return imageState(shown) === 'ready';
   });
 
   return Option.match(finished, {
     onNone: Function.constant([]),
     onSome: () => {
-      return [
-        FavoriteToggleStar(h, {
-          onPress: options.onToggleFavorite,
-          props: {
-            failure: favoriteFailure,
-            isFavorite,
-          },
-        }).key('favorite'),
-        ViewerActionsDetailsSheet(h, {
-          onClose: options.onCloseDetails,
-          onEscape: options.onEscape,
-          onOpen: options.onOpenDetails,
-          props: {
-            isOpen: isDetailsOpen,
-          },
-          view: options.details,
-        }),
-      ];
+      return ViewerActionsFinishedControls(h, options);
     },
   });
 };
 
 /**
- * The glass action bar under the image on screen: the favorite star and the Details sheet
- * of a finished image, then the Delete button, which opens the delete dialog drawn beside the bar. Focus goes back to
+ * The glass action bar under the image on screen: the favorite star, the download and the Details sheet
+ * of a finished image, then the Delete button, which opens the delete dialog drawn beside the bar, and the repeat dialog,
+ * which the details' Repeat and a failed image's Try again open. Focus goes back to
  * the Delete button as the dialog closes, since it had focus as the dialog opened. The star and the Delete button are
  * keyed: the controls before Delete come and go with the image's state, and unkeyed siblings would match by position,
  * so Delete would lose its node, and its focus, when the image turns finished or not.
@@ -195,9 +241,17 @@ export const ViewerActions = <Msg, const Details extends View.Children<Msg>>(h: 
     }),
     AlertModal(h, {
       icon: TrashIcon(h),
+      key: 'delete-dialog',
       onConfirm: options.onConfirmDelete,
       onKeep: options.onKeepDelete,
       props: options.props.deletion,
+    }),
+    AlertModal(h, {
+      icon: RepeatIcon(h),
+      key: 'repeat-dialog',
+      onConfirm: options.onConfirmRepeat,
+      onKeep: options.onKeepRepeat,
+      props: options.props.repeat,
     }),
   ];
 };

@@ -12,6 +12,12 @@
   margin-bottom: var(--space-7);
 }
 
+.icon.primary {
+  border-color: var(--color-line-strong);
+  background: var(--color-hover);
+  color: var(--color-accent);
+}
+
 .icon svg {
   width: var(--size-icon-large);
   height: var(--size-icon-large);

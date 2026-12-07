@@ -32,11 +32,12 @@ export const UNDATED_LABEL = 'Generated image';
 
 /**
  * What a grid tile and a viewer slide show of an image: the generation and its favorite state, its preview once it is
- * ready, its status, the day it was made and the page of its own, when known, and the label that names it to screen
- * readers, which never quotes its prompt.
+ * ready, its status, the reason it failed when it did, the day it was made and the page of its own, when known, and the
+ * label that names it to screen readers, which never quotes its prompt.
  */
 export const ViewerImageSchema = Schema.Struct({
   day: Schema.Option(Schema.String),
+  error: Schema.Option(Schema.String),
   favorite: FavoriteStateSchema,
   imageUrl: Schema.Option(Schema.String),
   label: Schema.String,
@@ -60,6 +61,7 @@ export type ViewerImageState = 'failed' | 'generating' | 'ready';
 export const cardImage = (card: typeof SingleCardSchema.Type): ViewerImage => {
   return {
     day: card.created.pipe(creationDay, Option.some),
+    error: card.error,
     favorite: Struct.pick(card, [...GENERATION_REF_KEYS, 'favoritedAt']),
     imageUrl: Option.filter(Option.fromUndefinedOr(card.imageUrl), () => {
       return isGenerationReady(card.status);
@@ -76,6 +78,7 @@ export const cardImage = (card: typeof SingleCardSchema.Type): ViewerImage => {
 export const memberImage = (item: typeof GroupItemSchema.Type): ViewerImage => {
   return {
     day: Option.none(),
+    error: item.error,
     favorite: Struct.pick(item, [...GENERATION_REF_KEYS, 'favoritedAt']),
     imageUrl: Option.filter(Option.fromUndefinedOr(item.imageUrl), () => {
       return isGenerationReady(item.status);
@@ -92,6 +95,7 @@ export const memberImage = (item: typeof GroupItemSchema.Type): ViewerImage => {
 export const infoImage = (info: typeof ResultInfoSchema.Type): ViewerImage => {
   return {
     day: Option.none(),
+    error: Option.none(),
     favorite: Struct.pick(info, [...GENERATION_REF_KEYS, 'favoritedAt']),
     imageUrl: Option.some(info.previewUrl),
     label: UNDATED_LABEL,

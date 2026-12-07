@@ -79,6 +79,7 @@ export const ViewerHost = Html.component({
           isWaiting: false,
           shown: 0,
         },
+        retry: Function.constant([]),
       }),
     );
   },

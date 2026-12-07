@@ -13,8 +13,26 @@ import { cardImage } from '#src/features/results/model/viewer-image.ts';
 import { LibraryViewerImagesEvents } from '#src/features/results/ui/library-viewer-images/library-viewer-images-messages.ts';
 import { LibraryViewerImagesNoDeps } from '#src/features/results/ui/library-viewer-images/library-viewer-images.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
+import { generationRef } from '#tests/helpers/addresses.ts';
 import { VIEWING_FIRST } from '#tests/helpers/library-viewer-images-props.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
+
+/**
+ * The props of a page's stage at its one image, which a moderation refused.
+ */
+const FAILED_FIRST = {
+  ...VIEWING_FIRST,
+  back: StudioRoute.print(StudioRoute.Library()),
+  images: [
+    cardImage(
+      imageCard('first', {
+        error: 'BFL moderation flagged: violence',
+        status: 'Content Moderated',
+      }),
+    ),
+  ],
+  shown: 0,
+};
 
 /**
  * The image viewer's dialog.
@@ -126,6 +144,94 @@ describe('Library viewer images scene', () => {
         .toHaveAttribute('href', '/library')
         .expect(VIEWER)
         .toBeAbsent();
+    });
+  });
+
+  it.effect('offer the original of a finished image to download from the action pill', () => {
+    return Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(LibraryViewerImagesNoDeps, VIEWING_FIRST);
+
+      scene
+        .expectMount(
+          InertPage({
+            open: true,
+          }),
+        )
+        .expectMount(
+          Slides.FollowSlides({
+            start: 1,
+          }),
+        )
+        .expectMount(zoom(false))
+        .expectMount(zoom(true))
+        .expect(
+          HtmlLocator.role('link', {
+            name: 'Download',
+          }),
+        )
+        .toHaveAttribute('href', '/download/draft/first')
+        .expect(
+          HtmlLocator.role('link', {
+            name: 'Download',
+          }),
+        )
+        .toHaveAttribute('download', '');
+    });
+  });
+
+  it.effect('tell why a failed image did not finish and ask before trying it again, which submits one paid image', () => {
+    return Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(LibraryViewerImagesNoDeps, FAILED_FIRST);
+
+      scene
+        .expectMount(
+          Slides.FollowSlides({
+            start: 0,
+          }),
+        )
+        .expect(Locator.text('The image service’s moderation flagged: violence. Change the prompt or the reference images, then try again.'))
+        .toExist()
+        .click(Locator.attr('id', 'retry'))
+        .expectMount(
+          InertPage({
+            open: true,
+          }),
+        )
+        .expect(
+          HtmlLocator.role('alertdialog', {
+            name: 'Repeat this image?',
+          }),
+        )
+        .toExist()
+        .expect(Locator.attr('id', 'repeat-confirm'))
+        .toHaveText('Submit 1 paid image')
+        .click(Locator.attr('id', 'repeat-confirm'))
+        .emitted(
+          LibraryViewerImagesEvents.RequestedRepeat({
+            generation: generationRef('draft', 'first'),
+          }),
+        );
+    });
+  });
+
+  it.effect('submit nothing when the repeat of a failed image is cancelled', () => {
+    return Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(LibraryViewerImagesNoDeps, FAILED_FIRST);
+
+      scene
+        .expectMount(
+          Slides.FollowSlides({
+            start: 0,
+          }),
+        )
+        .click(Locator.attr('id', 'retry'))
+        .expectMount(
+          InertPage({
+            open: true,
+          }),
+        )
+        .click(Locator.attr('id', 'repeat-cancel'))
+        .expectNone();
     });
   });
 });

@@ -63,17 +63,35 @@ describe('Library viewer images story', () => {
     });
   });
 
-  it.effect('hand the repeat and the deletion of the image on screen up to the viewer', () => {
+  it.effect('ask first for a repeat of the image on screen, and hand it up to the viewer once confirmed', () => {
     return Effect.gen(function* () {
       const story = yield* Story.make(LibraryViewerImagesNoDeps, VIEWING_FIRST);
 
+      story.send(LibraryViewerImagesMessage.RequestedRepeatDetails()).expectNone();
+
+      assert.isTrue(story.model.isRepeating);
+
       story
+        .send(LibraryViewerImagesMessage.KeptRepeat())
+        .send(LibraryViewerImagesMessage.ClickedConfirmRepeat())
+        .expectNone()
         .send(LibraryViewerImagesMessage.RequestedRepeatDetails())
+        .send(LibraryViewerImagesMessage.ClickedConfirmRepeat())
         .emitted(
           LibraryViewerImagesEvents.RequestedRepeat({
             generation: FIRST,
           }),
-        )
+        );
+
+      assert.isFalse(story.model.isRepeating);
+    });
+  });
+
+  it.effect('hand the deletion of the image on screen up to the viewer', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(LibraryViewerImagesNoDeps, VIEWING_FIRST);
+
+      story
         .send(LibraryViewerImagesMessage.ClickedDelete())
         .emitted(
           LibraryViewerImagesEvents.RequestedDelete({

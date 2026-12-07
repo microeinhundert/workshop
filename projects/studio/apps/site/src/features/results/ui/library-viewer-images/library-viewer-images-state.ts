@@ -6,10 +6,11 @@ import type { ImageKey } from '#src/shared/model/image-key.ts';
 /**
  * The action state of an image no action was taken on yet.
  */
-export const FRESH_ACTIONS: Pick<LibraryViewerImagesModel, 'choice' | 'favoriteFailure' | 'isDetailsOpen'> = {
+export const FRESH_ACTIONS: Pick<LibraryViewerImagesModel, 'choice' | 'favoriteFailure' | 'isDetailsOpen' | 'isRepeating'> = {
   choice: Option.none<boolean>(),
   favoriteFailure: Option.none<string>(),
   isDetailsOpen: false,
+  isRepeating: false,
 };
 
 /**
@@ -35,8 +36,8 @@ export const isSubject = (model: LibraryViewerImagesModel, image: ImageKey) => {
 
 /**
  * What the viewer's images save for Back and forward: the action state without what only an open surface or a
- * pending save held. The star's pending choice and failure go, and the Details sheet reads closed, since the kit's
- * `restore: false` covers its own state but not the `open` the images pass it.
+ * pending save held. The star's pending choice and failure go, and the Details sheet and the repeat dialog read
+ * closed, since the kit's `restore: false` covers its own state but not the `open` the images pass it.
  */
 export const restoredViewerImages = (model: LibraryViewerImagesModel): LibraryViewerImagesModel => {
   return {
@@ -44,5 +45,6 @@ export const restoredViewerImages = (model: LibraryViewerImagesModel): LibraryVi
     choice: Option.none(),
     favoriteFailure: Option.none(),
     isDetailsOpen: false,
+    isRepeating: false,
   };
 };

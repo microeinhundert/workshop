@@ -1,3 +1,4 @@
+import type { View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { AmbientBackdrop } from '@microeinhundert/studio-ui/shared/ui/ambient-backdrop/ambient-backdrop.ts';
@@ -10,6 +11,7 @@ import { ViewerPosition } from '@microeinhundert/studio-ui/shared/ui/viewer-posi
 import { ViewerTitle } from '@microeinhundert/studio-ui/shared/ui/viewer-title/viewer-title.ts';
 import { Function, Option } from 'effect';
 
+import { failureNote } from '#src/features/results/model/failure-note.ts';
 import { imageState, slideId, type ViewerImage, type ViewerImageState } from '#src/features/results/model/viewer-image.ts';
 import { previewSourceSet } from '#src/shared/lib/preview-images.ts';
 import type { PreviewPriority } from '#src/shared/model/preview-priority.ts';
@@ -32,7 +34,21 @@ export interface ViewerSlideProps {
 /**
  * Options of {@link ViewerSlide} and of the parts that draw from its props.
  */
-export interface ViewerSlideOptions {
+export interface ViewerSlideOptions<Msg, Retry extends View.Children<Msg>> {
+  /**
+   * The props of the slide.
+   */
+  readonly props: ViewerSlideProps;
+  /**
+   * What offers to try an image that did not finish again, drawn under the reason it did not.
+   */
+  readonly retry: Retry;
+}
+
+/**
+ * Options of the parts of a slide that draw from its props alone.
+ */
+interface ViewerSlidePropsOptions {
   /**
    * The props of the slide.
    */
@@ -86,7 +102,7 @@ interface SlideStateView {
  */
 const SLIDE_STATES = LookupTable.make<SlideState, SlideStateView>({
   failed: {
-    note: 'The image service sent no picture.',
+    note: '',
     title: "This image didn't finish",
     tone: 'failed',
   },
@@ -115,17 +131,43 @@ const slideState = (image: ViewerImage) => {
 };
 
 /**
- * What fills the slide of an image that has no picture: its state, centered over a many-colored thinking aura that
- * fills the screen while it is generated, or over a red one once it did not finish; a stand-in slide shows nothing.
+ * The note under the title of an image without a picture: why it did not finish, in plain words, or what the
+ * generation does while it runs.
  */
-const ViewerSlideState = <Msg>(h: Html.H<Msg>, options: ViewerSlideOptions) => {
+const slideNote = (image: ViewerImage, state: SlideState) => {
+  if (state !== 'failed') {
+    return SLIDE_STATES.get(state).note;
+  }
+
+  return failureNote(image.status, image.error);
+};
+
+/**
+ * What offers to try an image that did not finish again; nothing for an image still generated, or for a ready one
+ * whose picture is missing, which has nothing to repeat for its own sake.
+ */
+const ViewerSlideRetry = <Msg, const Retry extends View.Children<Msg>>(h: Html.H<Msg>, options: ViewerSlideOptions<Msg, Retry>) => {
+  if (imageState(options.props.image) !== 'failed') {
+    return [];
+  }
+
+  return [h.div.class(styles.retry).children(options.retry)];
+};
+
+/**
+ * What fills the slide of an image that has no picture: its state, centered over a many-colored thinking aura that
+ * fills the screen while it is generated, or over a red one once it did not finish, with the reason and the way to try
+ * again; a stand-in slide shows nothing.
+ */
+const ViewerSlideState = <Msg, const Retry extends View.Children<Msg>>(h: Html.H<Msg>, options: ViewerSlideOptions<Msg, Retry>) => {
   const { image, isPlaceholder } = options.props;
 
   if (isPlaceholder) {
     return [];
   }
 
-  const { note, title, tone } = SLIDE_STATES.get(slideState(image));
+  const state = slideState(image);
+  const { title, tone } = SLIDE_STATES.get(state);
 
   return [
     h.div.class(styles.placeholder).children(
@@ -136,7 +178,8 @@ const ViewerSlideState = <Msg>(h: Html.H<Msg>, options: ViewerSlideOptions) => {
         },
       }),
       h.p.children(title),
-      h.span.children(note),
+      h.span.class(styles.note).children(slideNote(image, state)),
+      ...ViewerSlideRetry(h, options),
     ),
   ];
 };
@@ -172,7 +215,7 @@ const ViewerSlideZoom = <Msg>(h: Html.H<Msg>, options: ViewerSlideZoomOptions) =
 /**
  * What fills a slide: the image itself, zoomed and panned in place, or the state of a generation that has none.
  */
-const ViewerSlidePicture = <Msg>(h: Html.H<Msg>, options: ViewerSlideOptions) => {
+const ViewerSlidePicture = <Msg, const Retry extends View.Children<Msg>>(h: Html.H<Msg>, options: ViewerSlideOptions<Msg, Retry>) => {
   return Option.match(options.props.image.imageUrl, {
     onNone: () => {
       return ViewerSlideState(h, options);
@@ -215,7 +258,7 @@ const ViewerSlideBackdrop = <Msg>(h: Html.H<Msg>, options: ViewerSlideBackdropOp
  * The title of a slide: the day its image was made, when that is known, shimmering on a stand-in. It never quotes the
  * prompt; screen readers name the slide by its label.
  */
-const ViewerSlideTitle = <Msg>(h: Html.H<Msg>, options: ViewerSlideOptions) => {
+const ViewerSlideTitle = <Msg>(h: Html.H<Msg>, options: ViewerSlidePropsOptions) => {
   const { image, isPlaceholder } = options.props;
 
   return ViewerTitle(h, {
@@ -242,7 +285,7 @@ const ViewerSlideTitle = <Msg>(h: Html.H<Msg>, options: ViewerSlideOptions) => {
  * holds the arrows to the neighbouring images and the control that leaves the viewer, so they stay in place while the
  * slides move.
  */
-export const ViewerSlide = <Msg>(h: Html.H<Msg>, options: ViewerSlideOptions) => {
+export const ViewerSlide = <Msg, const Retry extends View.Children<Msg>>(h: Html.H<Msg>, options: ViewerSlideOptions<Msg, Retry>) => {
   const { image, position } = options.props;
 
   return SnapStripSlide(h, {

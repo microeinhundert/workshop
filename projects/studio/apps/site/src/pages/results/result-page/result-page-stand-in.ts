@@ -10,6 +10,7 @@ import { STAND_IN_IDS } from '#src/shared/model/stand-in-ids.ts';
  */
 export const STAND_IN_IMAGE = Placeholder.make(ViewerImageSchema, {
   day: Option.none(),
+  error: Option.none(),
   favorite: STAND_IN_IDS,
   imageUrl: Option.none(),
   label: UNDATED_LABEL,

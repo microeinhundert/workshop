@@ -130,7 +130,7 @@ describe('Widget result card scenes', () => {
           }),
           WidgetAppMessage.FailedTrackGeneration(),
         )
-        .expect(Locator.text('Pending…'))
+        .expect(Locator.text('Queued…'))
         .toExist()
         .expect(BUTTONS)
         .toBeAbsent();
