@@ -16,13 +16,19 @@ import { unwrapSyntax } from './typed-wrappers.ts';
 const SEQUENCING_STEPS = ['Effect.andThen', 'Effect.flatMap', 'Effect.tap', 'Effect.zip', 'Effect.zipWith'];
 
 /**
- * The arguments of a call of a sequencing step, the effects and functions it runs; none for any other node.
+ * The arguments of a call of a sequencing step that run as effects (or as functions that return one); none for any
+ * other node. `Effect.zipWith(that, f)` runs only `that`: its combining function takes the two values and is no effect,
+ * so it is argument 0 of the data-last form and argument 1 of the data-first one (`dataFirst`).
  */
-const sequencedArguments = (references: References, node: ESTree.Node): readonly ESTree.Node[] => {
+const sequencedArguments = (references: References, node: ESTree.Node, dataFirst: boolean): readonly ESTree.Node[] => {
   const call = unwrapSyntax(node);
 
   if (call.type !== 'CallExpression' || !isReferenceTo(references, call.callee, SEQUENCING_STEPS)) {
     return [];
+  }
+
+  if (isReferenceTo(references, call.callee, ['Effect.zipWith'])) {
+    return Array.take(Array.drop(call.arguments, dataFirst ? 1 : 0), 1);
   }
 
   return call.arguments;
@@ -41,7 +47,7 @@ const keptEffects = (references: References, effect: ESTree.Node): readonly ESTr
     return [];
   }
 
-  return Array.appendAll(Array.take(effect.arguments, 1), sequencedArguments(references, effect));
+  return Array.appendAll(Array.take(effect.arguments, 1), sequencedArguments(references, effect, true));
 };
 
 /**
@@ -86,7 +92,7 @@ export const inspectsAndDiscardsDataFirst = (references: References, call: ESTre
  */
 export const sequencesFileSystem = (references: References, steps: readonly ESTree.Node[]): boolean => {
   return Array.some(steps, (step) => {
-    return Array.some(sequencedArguments(references, step), (argument) => {
+    return Array.some(sequencedArguments(references, step, false), (argument) => {
       return keepsFileSystemFailure(references, argument);
     });
   });

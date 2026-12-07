@@ -21,7 +21,7 @@ const SWALLOWING_HANDLERS = ['Effect.catch', 'Effect.ignore', 'Effect.ignoreCaus
  * The handlers that fold the failure and the success into one value: swallowing when the failure handler does not look
  * at the error.
  */
-const MATCHING_HANDLERS = ['Effect.match', 'Effect.matchEffect'];
+export const MATCHING_HANDLERS = ['Effect.match', 'Effect.matchEffect'];
 
 /**
  * The steps that turn the failure into a value the caller can inspect (`Exit`, `Result`): swallowing only where the
@@ -130,7 +130,7 @@ const recoversPlatformError = (references: References, call: ESTree.CallExpressi
  * Whether a handler never looks at the error: a function without a parameter, or a constant function
  * (`Function.constFalse`, `Function.constant(…)`).
  */
-const ignoresError = (references: References, node: ESTree.Node): boolean => {
+export const ignoresError = (references: References, node: ESTree.Node): boolean => {
   return Match.value(unwrapSyntax(node)).pipe(
     Match.discriminator('type')('ArrowFunctionExpression', 'FunctionExpression', (handler) => {
       return handler.params.length === 0;
@@ -396,34 +396,8 @@ export const swallowingFnSteps = (references: References, visitorKeys: VisitorKe
  * Whether a step forwards the failure of the effect it is applied to to the steps after it, whatever it does with it
  * first: a failure-keeping step, or a step that changes or observes the failure, a logging tap included.
  */
-const isFailureForwardingStep = (references: References, node: ESTree.Node): boolean => {
+export const isFailureForwardingStep = (references: References, node: ESTree.Node): boolean => {
   const step = unwrapSyntax(node);
 
   return step.type === 'CallExpression' && isReferenceTo(references, step.callee, [...FAILURE_KEEPING_STEPS, ...FAILURE_PASSING_STEPS]);
-};
-
-/**
- * Whether an effect recovers the whole failure of the effect it wraps, so that nothing of it is left for a handler after
- * it: a `pipe` whose first step after the forwarding ones (a logging `tapError` included) is a swallowing handler, or a
- * swallowing handler called data-first (`Effect.orElseSucceed(Effect.tapError(read, log), () => value)`). The recovery of
- * one reason (`Effect.catchReason('PlatformError', 'NotFound', …)`) is not one.
- */
-export const recoversWholeFailure = (references: References, node: ESTree.Node): boolean => {
-  const call = unwrapSyntax(node);
-
-  if (call.type !== 'CallExpression') {
-    return false;
-  }
-
-  if (swallowsDataFirst(references, call, Function.constTrue)) {
-    return true;
-  }
-
-  return Option.exists(pipeCall(references, call), ({ steps }) => {
-    const [first] = Array.dropWhile(steps, (step) => {
-      return isFailureForwardingStep(references, step);
-    });
-
-    return Predicate.isNotUndefined(first) && isSwallowingStep(references, first);
-  });
 };
