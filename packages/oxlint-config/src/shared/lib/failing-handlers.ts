@@ -1,8 +1,9 @@
 import { Array, HashSet, Option, pipe } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
+import { localFunction } from './local-function.ts';
 import { importedName } from './module-imports.ts';
-import { isNodeOfType, isRuntimeFunction } from './node-types.ts';
+import { isNodeOfType } from './node-types.ts';
 import { pipeCall } from './pipe-calls.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { returnedExpressions } from './result-functions.ts';
@@ -99,36 +100,6 @@ const isFailure = (references: References, node: ESTree.Node): boolean => {
       return isFailure(references, step);
     });
   });
-};
-
-/**
- * The function a module-local binding holds: a function declaration, or a `const` initialised with a function.
- */
-export const localFunction = (references: References, callee: ESTree.Node): Option.Option<ESTree.Node> => {
-  return pipe(
-    Option.liftPredicate(unwrapSyntax(callee), isNodeOfType('Identifier')),
-    Option.flatMap((identifier) => {
-      return resolveVariable(references.sourceCode, identifier);
-    }),
-    Option.filter((variable) => {
-      return variable.defs.length === 1;
-    }),
-    Option.flatMapNullishOr((variable) => {
-      return variable.defs[0];
-    }),
-    Option.flatMap(({ node, parent }): Option.Option<ESTree.Node> => {
-      if (isNodeOfType('FunctionDeclaration')(node)) {
-        return Option.some(node);
-      }
-
-      if (isNodeOfType('VariableDeclarator')(node) && parent?.type === 'VariableDeclaration' && parent.kind === 'const') {
-        return Option.map(Option.fromNullishOr(node.init), unwrapSyntax);
-      }
-
-      return Option.none();
-    }),
-    Option.filter(isRuntimeFunction),
-  );
 };
 
 /**

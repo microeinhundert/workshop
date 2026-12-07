@@ -87,8 +87,35 @@ ruleTester.run('house/no-swallowed-file-system-error, tapError and mapError befo
       errors: [ERROR],
       name: 'mapError before option',
     },
+    {
+      code: `const text = ${READ}.pipe(Effect.tapError((error) => Effect.logDebug(error)), Effect.ignore);`,
+      errors: [ERROR],
+      name: 'a tapError that logs at debug, which the default level drops',
+    },
+    {
+      code: `const text = ${READ}.pipe(Effect.tapError((error) => Effect.logTrace(error)), Effect.option);`,
+      errors: [ERROR],
+      name: 'a tapError that logs at trace, which the default level drops',
+    },
+    {
+      code: `const text = ${READ}.pipe(Effect.tapError((error) => { if (loud) { return Effect.logWarning(error); } return Effect.void; }), Effect.ignore);`,
+      errors: [ERROR],
+      name: 'a tapError that logs on one of its returned paths',
+    },
+    {
+      code: `const note = (error) => { if (loud) { return Effect.logWarning(error); } return Effect.void; }; const text = ${READ}.pipe(Effect.tapError((error) => note(error)), Effect.ignore);`,
+      errors: [ERROR],
+      name: 'a tapError that calls a function of the module that logs on one path',
+    },
+    {
+      code: `const text = ${READ}.pipe(Effect.tapError((error) => loud ? Effect.logWarning(error) : Effect.void), Effect.ignore);`,
+      errors: [ERROR],
+      name: 'a tapError that logs in one branch of a conditional',
+    },
   ],
   valid: [
+    `const text = ${READ}.pipe(Effect.tapError((error) => { if (loud) { return Effect.logWarning(error); } return Effect.logError(error); }), Effect.ignore);`,
+    `const text = ${READ}.pipe(Effect.tapError((error) => loud ? Effect.logWarning(error) : Effect.logError(error)), Effect.ignore);`,
     `const note = (error) => Effect.logWarning(error); const text = ${READ}.pipe(Effect.tapError((error) => note(error)), Effect.ignore);`,
     `function note(error) { return Effect.logWarning(error).pipe(Effect.annotateLogs({ file })); } const text = ${READ}.pipe(Effect.tapError((error) => { return note(error); }), Effect.ignore);`,
     `const log = (error) => Effect.logWarning(error); const note = (error) => log(error); const text = ${READ}.pipe(Effect.tapError(note), Effect.ignore);`,

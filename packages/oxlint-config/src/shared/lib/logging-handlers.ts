@@ -2,16 +2,32 @@ import { Array, HashSet, Option } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { childNodes } from './child-nodes.ts';
-import { localFunction } from './failing-handlers.ts';
+import { localFunction } from './local-function.ts';
 import { isRuntimeFunction } from './node-types.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { returnedExpressions } from './result-functions.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
 
 /**
- * The effects that write a log entry.
+ * The effects that write a log entry at a level the default minimum level lets through: `logDebug` and `logTrace` are
+ * filtered out unless the program lowers the level, so they leave a swallowed failure silent.
  */
-const LOG_EFFECTS = ['Effect.log', 'Effect.logDebug', 'Effect.logError', 'Effect.logFatal', 'Effect.logInfo', 'Effect.logTrace', 'Effect.logWarning'];
+const LOG_EFFECTS = ['Effect.log', 'Effect.logError', 'Effect.logFatal', 'Effect.logInfo', 'Effect.logWarning'];
+
+/**
+ * Whether every expression a function returns logs (a function that returns nothing does not).
+ */
+const returnsLog = (references: References, fn: ESTree.Node, reading: HashSet.HashSet<number>): boolean => {
+  const returned = returnedExpressions(references.sourceCode, fn);
+
+  if (Array.isReadonlyArrayEmpty(returned)) {
+    return false;
+  }
+
+  return Array.every(returned, (expression) => {
+    return expressionLogs(references, expression, reading);
+  });
+};
 
 /**
  * Whether an expression is, or holds anywhere below it (also inside a nested function), a log effect, or a call of a
@@ -30,14 +46,16 @@ const expressionLogs = (references: References, node: ESTree.Node, reading: Hash
     });
 
     const calledLogs = Option.exists(called, (fn) => {
-      return Array.some(returnedExpressions(references.sourceCode, fn), (expression) => {
-        return expressionLogs(references, expression, HashSet.add(reading, fn.start));
-      });
+      return returnsLog(references, fn, HashSet.add(reading, fn.start));
     });
 
     if (calledLogs) {
       return true;
     }
+  }
+
+  if (node.type === 'ConditionalExpression') {
+    return expressionLogs(references, node.test, reading) || (expressionLogs(references, node.consequent, reading) && expressionLogs(references, node.alternate, reading));
   }
 
   return Array.some(childNodes(node, references.sourceCode.visitorKeys), (child) => {
@@ -47,11 +65,13 @@ const expressionLogs = (references: References, node: ESTree.Node, reading: Hash
 
 /**
  * Whether a handler logs: it is a log function, or a function (written there, or declared in the same module and passed
- * by name) with a log effect anywhere in an expression it returns (`(error) => Effect.logWarning(…).pipe(…)`,
- * `(error) => Effect.gen(function* () { yield* Effect.logWarning(error); })`), or whose returned expression calls such
- * a function of the module (`(error) => logNotRemoved(folder, error)`), at any depth. A log the handler starts without
- * returning it (`{ Effect.logWarning(error); return Effect.void; }`) does not count, nor does a function imported from
- * another module, since a rule reads one file.
+ * by name) whose every returned expression has a log effect anywhere in it (`(error) => Effect.logWarning(…).pipe(…)`,
+ * `(error) => Effect.gen(function* () { yield* Effect.logWarning(error); })`), or calls such a function of the module
+ * (`(error) => logNotRemoved(folder, error)`), at any depth. A handler that logs on one returned path only (an `if`
+ * that returns a log before a `return Effect.void`, one branch of a conditional) does not count, since the other path
+ * swallows silently; nor does a log the handler starts without returning it
+ * (`{ Effect.logWarning(error); return Effect.void; }`), nor a function imported from another module, since a rule
+ * reads one file.
  */
 export const handlerLogs = (references: References, handler: ESTree.Node): boolean => {
   const unwrapped = unwrapSyntax(handler);
@@ -61,7 +81,5 @@ export const handlerLogs = (references: References, handler: ESTree.Node): boole
     return isReferenceTo(references, unwrapped, LOG_EFFECTS);
   }
 
-  return Array.some(returnedExpressions(references.sourceCode, declared.value), (expression) => {
-    return expressionLogs(references, expression, HashSet.make(declared.value.start));
-  });
+  return returnsLog(references, declared.value, HashSet.make(declared.value.start));
 };
