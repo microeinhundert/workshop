@@ -24,33 +24,14 @@ const PIPE_VALUE_MODULES = ['Chunk', 'Effect', 'HashMap', 'HashSet', 'Option', '
 
 /**
  * The constructors of those modules: helpers that build a value from plain data, so the call over an identifier
- * (`Effect.succeed(value)`, `Option.some(value)`) is no step of a nest, as `effecttsgo/missed-pipeable-opportunity`
- * counts a call only over a value of the module itself, which the house rule cannot see without types.
+ * (`Effect.succeed(value)`, `Stream.fromIterable(values)`) is no step of a nest, as `effecttsgo/missed-pipeable-opportunity`
+ * counts a call only over a value of the module itself, which the house rule cannot see without types. The names probed
+ * against the real plugin (`MIXED_NESTS` of `tests/app/preset.missed-pipeable-opportunity.test.ts`) are `succeed` and
+ * `fromIterable`, whose removal fails the probe; `some` and `fromOption` were probed and the plugin counts them (a nest over
+ * `Option.some(value)` or `Effect.fromOption(option)` got a report of each rule), so they are no constructors here. The
+ * other names are not probed: a name is added to this list only with a probe row, and one that is not probed is a guess.
  */
-const CONSTRUCTORS = [
-  'die',
-  'fail',
-  'failCause',
-  'failCauseSync',
-  'failSync',
-  'fromEffect',
-  'fromIterable',
-  'fromNullishOr',
-  'fromOption',
-  'fromResult',
-  'make',
-  'none',
-  'of',
-  'promise',
-  'service',
-  'serviceOption',
-  'some',
-  'succeed',
-  'suspend',
-  'sync',
-  'try',
-  'tryPromise',
-];
+const CONSTRUCTORS = ['die', 'fail', 'failCause', 'failCauseSync', 'failSync', 'fromEffect', 'fromIterable', 'fromNullishOr', 'fromResult', 'make', 'none', 'of', 'promise', 'service', 'serviceOption', 'succeed', 'suspend', 'sync', 'try', 'tryPromise'];
 
 /**
  * How many nested calls that take the subject alone `effecttsgo/missed-pipeable-opportunity` needs to report a nest: its

@@ -3,12 +3,14 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, FileSystem, type HashSet, Path, pipe, Predicate, Record, Result, String } from 'effect';
 import type { Rule } from 'vite-plus/lint/plugins';
 
+import { HOUSE_RULES } from '#src/app/house-rules.ts';
 import { effectRules } from '#src/app/lint/registry/effect-rules.ts';
 import { projectRules } from '#src/app/lint/registry/project-rules.ts';
 import { styleRules } from '#src/app/lint/registry/style-rules.ts';
 import { testsRules } from '#src/app/lint/registry/tests-rules.ts';
 import { typesRules } from '#src/app/lint/registry/types-rules.ts';
 import { uiRules } from '#src/app/lint/registry/ui-rules.ts';
+import housePlugin from '#src/app/plugin.ts';
 
 /**
  * Everything a module of `src/app/lint/` exports: its rule, and for some a table of names its rule reads.
@@ -93,6 +95,13 @@ const problemsOf = Effect.fn('problemsOf')(function* (file: string) {
   });
 });
 
+/**
+ * The registered rules that `HOUSE_RULES` leaves out because a package's own lint configuration enables them where they
+ * apply (rules of a kind of application, such as a Worker). A rule joins this list with the package that enables it; any
+ * other rule is named in `HOUSE_RULES`, as an error or turned off with the reason.
+ */
+const ENABLED_BY_A_PACKAGE: readonly string[] = ['house/no-effect-from-result', 'house/no-silent-command-failure', 'house/no-unbounded-byte-buffer', 'house/no-worker-environment-import', 'house/single-service-module'];
+
 layer(NodeServices.layer)('the registry of the house plugin', (it) => {
   it.effect('registers every rule module of src/app/lint/ in exactly one area module', () => {
     return Effect.gen(function* () {
@@ -106,6 +115,26 @@ layer(NodeServices.layer)('the registry of the house plugin', (it) => {
       });
 
       assert.deepStrictEqual(Array.flatten(problems), [], 'Register each rule in exactly one module of src/app/lint/registry/');
+    });
+  });
+
+  it.effect('enables every registered rule in HOUSE_RULES', () => {
+    return Effect.sync(() => {
+      const enabled = Record.keys({
+        ...HOUSE_RULES,
+      });
+
+      const missing = Array.filterMap(Record.keys(housePlugin.rules), (name) => {
+        const code = `house/${name}`;
+
+        if (Array.contains(enabled, code) || Array.contains(ENABLED_BY_A_PACKAGE, code)) {
+          return Result.failVoid;
+        }
+
+        return Result.succeed(code);
+      });
+
+      assert.deepStrictEqual(missing, [], 'Name each registered rule in HOUSE_RULES of src/app/house-rules.ts, as an error or with the reason it is off');
     });
   });
 });

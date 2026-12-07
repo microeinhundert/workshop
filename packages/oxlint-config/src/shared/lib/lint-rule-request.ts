@@ -38,7 +38,7 @@ const namesPackage = (packageNames: readonly string[]) => {
  * Reads the positional arguments of `lint:rule`: an argument that is the package name of a linted package names that
  * package, and every other one names a rule, so `no-throw no-loops @microeinhundert/effect-kit
  * @microeinhundert/test-kit` asks for two rules in two packages, in one lint run of each. The flags are read by the
- * command (`scripts/lint-rule.ts`), which passes the value of `--progress`.
+ * command (`scripts/lint-rule-command.ts`), which passes the value of `--progress`.
  */
 export const lintRuleRequest = (args: readonly string[], packageNames: readonly string[], progress: boolean): LintRuleRequest => {
   const isPackage = namesPackage(packageNames);

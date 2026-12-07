@@ -22,7 +22,8 @@ export class RuleNotNamed extends Schema.TaggedError<
 }
 
 /**
- * The command line named a package the workspace does not have.
+ * The command line named a package the workspace does not have. `Command.run` prints its message as the command line's
+ * error, not as a logged cause.
  */
 export class PackageNotNamed extends Schema.TaggedError<
   PackageNotNamed,
@@ -31,4 +32,11 @@ export class PackageNotNamed extends Schema.TaggedError<
   }
 >()('PackageNotNamed', {
   message: Schema.String,
-}) {}
+}) {
+  /**
+   * What the command line prints for the failure: its message.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}

@@ -25,7 +25,7 @@ const FIXTURE_ROOT = join(ROOT, 'tests', 'fixtures', 'layout-package');
 /**
  * The data of a rejected report, which its message interpolates: only what the message names.
  */
-type ReportData = { readonly [Key in 'allowed' | 'found' | 'name' | 'path']?: string };
+type ReportData = { readonly [Key in 'allowed' | 'found' | 'module' | 'name' | 'path']?: string };
 
 /**
  * A rejected module of this package at a path relative to its root, reported with one message.
@@ -112,13 +112,23 @@ const unmirrored = (path: string, source: string) => {
 };
 
 /**
- * A test file whose module exists at another path: the message names the path the test belongs at.
+ * What the message of a misfiled test names: the module it is named after, the test paths that follow from it and the module the layout expects.
  */
-const misfiled = (path: string, source: string, found: string) => {
+interface Misfiled {
+  readonly found: string;
+  readonly module: string;
+  readonly source: string;
+}
+
+/**
+ * A test file whose module exists at another path: the message names that module and the path the test belongs at.
+ */
+const misfiled = (path: string, { found, module, source }: Misfiled) => {
   return {
     ...rejected(path, 'misfiled', {
       allowed: source,
       found,
+      module,
       path,
     }),
     filename: join(FIXTURE_ROOT, path),
@@ -182,9 +192,21 @@ ruleTester.run('house/package-layout', packageLayout, {
     unmirrored('tests/app/lint/ghost.aspect.test.ts', 'src/app/lint/ghost.ts'),
     unmirrored('tests/tooling/lint/ghost.test.ts', 'tooling/lint/ghost.ts'),
     unmirrored('tests/scripts/ghost.test.ts', 'scripts/ghost.ts'),
-    misfiled('tests/shared/model/boolean-matches.test.ts', 'src/shared/model/boolean-matches.ts', 'tests/shared/lib/boolean-matches.test.ts'),
-    misfiled('tests/app/lint/boolean-matches.aspect.test.ts', 'src/app/lint/boolean-matches.ts', 'tests/shared/lib/boolean-matches.aspect.test.ts'),
-    misfiled('tests/lint-run.test.ts', 'src/lint-run.ts', 'tests/scripts/lint-run.test.ts'),
+    misfiled('tests/shared/model/boolean-matches.test.ts', {
+      found: 'tests/shared/lib/boolean-matches.test.ts',
+      module: 'src/shared/lib/boolean-matches.ts',
+      source: 'src/shared/model/boolean-matches.ts',
+    }),
+    misfiled('tests/app/lint/boolean-matches.aspect.test.ts', {
+      found: 'tests/shared/lib/boolean-matches.aspect.test.ts',
+      module: 'src/shared/lib/boolean-matches.ts',
+      source: 'src/app/lint/boolean-matches.ts',
+    }),
+    misfiled('tests/lint-run.test.ts', {
+      found: 'tests/scripts/lint-run.test.ts',
+      module: 'scripts/lint-run.ts',
+      source: 'src/lint-run.ts',
+    }),
     {
       ...unmirrored('tests/shared/lib/effect-helper-names.test.ts', 'src/shared/lib/effect-helper-names.ts'),
       filename: join(OTHER_ROOT, 'tests/shared/lib/effect-helper-names.test.ts'),

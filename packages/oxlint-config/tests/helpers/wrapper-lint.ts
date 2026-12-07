@@ -1,4 +1,4 @@
-import { Duration, Effect, FileSystem, Path, String } from 'effect';
+import { Array, Duration, Effect, FileSystem, Path, pipe, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { toolRun } from '#tests/helpers/tool-run.ts';
@@ -15,10 +15,11 @@ const LINT_SHUTDOWN_GRACE = Duration.seconds(5);
 const FIXTURE_PARENT = 'tests';
 
 /**
- * Writes the fixture module to a folder of its own below {@link FIXTURE_PARENT}, which two runs at once never share, and
- * removes the folder when the scope closes. Returns the module's path from the package.
+ * Writes the fixture modules to one folder of their own below {@link FIXTURE_PARENT}, which two runs at once never share
+ * (`probe-0.ts`, `probe-1.ts`, in the order given), and removes the folder when the scope closes. Returns each module's
+ * path from the package, in the order given.
  */
-const writeFixture = Effect.fn('writeFixture')(function* (source: string) {
+const writeFixtures = Effect.fn('writeFixtures')(function* (sources: readonly string[]) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
@@ -27,35 +28,66 @@ const writeFixture = Effect.fn('writeFixture')(function* (source: string) {
     prefix: 'lint-probe-',
   });
 
-  const file = path.join(folder, 'probe.ts');
+  return yield* Effect.forEach(
+    sources,
+    (source, index) => {
+      return Effect.gen(function* () {
+        const file = path.join(folder, `probe-${index}.ts`);
 
-  yield* fileSystem.writeFileString(file, source);
+        yield* fileSystem.writeFileString(file, source);
 
-  return path.relative(path.resolve('.'), file);
+        return path.relative(path.resolve('.'), file);
+      });
+    },
+    {
+      concurrency: 1,
+    },
+  );
 });
 
 /**
- * Lints one module through the effect-tsgo wrapper (`effect-tsgo --tsrs-lint vp lint`), which loads the `effecttsgo`
+ * Lints the modules through the effect-tsgo wrapper (`effect-tsgo --tsrs-lint vp lint`), which loads the `effecttsgo`
  * plugin that the Oxlint probe and the plain `oxlint` binary refuse ("Unknown plugin"), with this package's own
- * configuration, and returns the exit code and the printed report, standard output then standard error. The module is
- * written to a fixture folder of the run's own in the package and removed after it, so runs at once, of one test file or
- * of several, never see each other's module.
+ * configuration, in one run, and returns the exit code, the printed report, standard output then standard error, and for
+ * each module, in the order given, the lines of the report that name it. The modules are written to one fixture folder of the
+ * run's own in the package and removed after it, so runs at once, of one test file or of several, never see each other's
+ * modules. A table of shapes lints them in one run (each run takes about 1.5 s), one module per shape.
  */
-export const wrapperLint = Effect.fn('wrapperLint')(function* (source: string) {
+export const wrapperLintAll = Effect.fn('wrapperLintAll')(function* (sources: readonly string[]) {
   const path = yield* Path.Path;
 
-  const fixture = yield* writeFixture(source);
+  const fixtures = yield* writeFixtures(sources);
 
   const { exitCode, stderr, stdout } = yield* toolRun(
-    ChildProcess.make('effect-tsgo', ['--tsrs-lint', 'vp', 'lint', fixture], {
+    ChildProcess.make('effect-tsgo', ['--tsrs-lint', 'vp', 'lint', ...fixtures], {
       cwd: path.resolve('.'),
       forceKillAfter: LINT_SHUTDOWN_GRACE,
       stdin: 'ignore',
     }),
   );
 
+  const output = String.concat(stdout, stderr);
+
+  const lines = String.split(output, '\n');
+
   return {
     exitCode,
-    output: String.concat(stdout, stderr),
+    output,
+    outputs: Array.map(fixtures, (fixture) => {
+      return pipe(lines, Array.filter(String.startsWith(`${fixture}:`)), Array.join('\n'));
+    }),
   };
 }, Effect.scoped);
+
+/**
+ * Lints one module like {@link wrapperLintAll}, and returns the exit code and the printed report. The module is written to a
+ * fixture folder of the run's own.
+ */
+export const wrapperLint = Effect.fn('wrapperLint')(function* (source: string) {
+  const { exitCode, output } = yield* wrapperLintAll([source]);
+
+  return {
+    exitCode,
+    output,
+  };
+});
