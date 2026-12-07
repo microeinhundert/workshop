@@ -1,4 +1,4 @@
-import { Array, Console, Duration, Effect, Function, Option, Predicate } from 'effect';
+import { Array, Console, Duration, Effect, Function, Option, Predicate, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import type { Diagnostic } from './lint-diagnostic.ts';
@@ -47,13 +47,12 @@ const isFixFlag = (arg: string): boolean => {
 };
 
 /**
- * The command that lints with the given Oxlint arguments through the `effect-tsgo` wrapper, in the given directory (the
- * working directory without one). Its standard error is always passed through, so the reason a run printed no report
- * stays visible; its standard output is passed through or piped, as given.
+ * The command that lints with the given Oxlint arguments through the `effect-tsgo` wrapper. Its standard error is
+ * always passed through, so the reason a run printed no report stays visible; its standard output is passed through or
+ * piped, as given.
  */
-const lintCommand = (args: readonly string[], stdout: 'inherit' | 'pipe', cwd?: string) => {
+const lintCommand = (args: readonly string[], stdout: 'inherit' | 'pipe') => {
   return ChildProcess.make('npx', ['effect-tsgo', '--tsrs-lint', 'vp', 'lint', ...args], {
-    cwd,
     forceKillAfter: SHUTDOWN_GRACE,
     stderr: 'inherit',
     stdin: 'ignore',
@@ -86,19 +85,15 @@ const failReported = Effect.fn('failReported')(function* (exitCode: number, mess
 });
 
 /**
- * Lints without fixing, as a report, and lists the places of the files in it that could not be parsed (the diagnostics
- * with no rule). A pre-check that prints no decodable report (Oxlint could not load its configuration, `npx` could not
- * find the wrapper) fails with the output it printed as the message and the decoding error as the cause; its standard
- * error is passed through.
+ * The places of the files in a lint report that could not be parsed (the diagnostics with no rule). Output that is no
+ * decodable report (Oxlint could not load its configuration, `npx` could not find the wrapper) fails with the message
+ * the given function makes of what went wrong and the output, and the decoding error as the cause.
  */
-const unparsablePlaces = Effect.fn('unparsablePlaces')(function* (args: readonly string[], directory?: string) {
-  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const output = yield* childProcessSpawner.string(lintCommand(['-f', 'json', ...Array.filter(args, Predicate.not(isFixFlag))], 'pipe', directory));
-
+const placesNotParsed = Effect.fn('placesNotParsed')(function* (output: string, describe: (detail: string) => string) {
   const report = yield* Effect.mapError(decodeReport(output), (cause) => {
     return LintRunFailed.make({
       cause,
-      message: `The lint to find files Oxlint cannot parse printed no report, so no file is fixed (its standard error is above); standard output:\n${output}`,
+      message: describe(`the lint to find files Oxlint cannot parse printed no report, so no file is fixed; standard output:\n${output}`),
     });
   });
 
@@ -106,12 +101,29 @@ const unparsablePlaces = Effect.fn('unparsablePlaces')(function* (args: readonly
 });
 
 /**
- * Refuses to fix the package in a directory when Oxlint cannot parse one of its files, the guard `lint:fix` shares with
- * {@link runPackageLint}: fails with a {@link LintRunFailed} that names each file (`<folder>/<file>:<line>:<column>`, the
- * folder being the package's from the repository root) and passes otherwise.
+ * Lints without fixing, as a report, and lists the places of the files in it that could not be parsed, as
+ * {@link placesNotParsed} does; its standard error is passed through.
  */
-export const refuseUnparsable = Effect.fn('refuseUnparsable')(function* (directory: string, name: string, folder: string) {
-  const places = yield* unparsablePlaces(['.'], directory);
+const unparsablePlaces = Effect.fn('unparsablePlaces')(function* (args: readonly string[]) {
+  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const output = yield* childProcessSpawner.string(lintCommand(['-f', 'json', ...Array.filter(args, Predicate.not(isFixFlag))], 'pipe'));
+
+  return yield* placesNotParsed(output, (detail) => {
+    return `${String.capitalize(detail)} (its standard error is above).`;
+  });
+});
+
+/**
+ * Refuses to fix a package when the report of its lint without fixing (`-f json`, run by the caller, which labels its
+ * standard error and names the package when it cannot run) holds a file Oxlint cannot parse: the guard `lint:fix`
+ * shares with {@link runPackageLint}. Fails with a {@link LintRunFailed} of the named package that names each file
+ * (`<folder>/<file>:<line>:<column>`, the folder being the package's from the repository root), or the output when it
+ * is no report, and passes otherwise.
+ */
+export const refuseUnparsable = Effect.fn('refuseUnparsable')(function* (name: string, folder: string, output: string) {
+  const places = yield* placesNotParsed(output, (detail) => {
+    return lintRunMessage(name, detail);
+  });
 
   if (Array.isReadonlyArrayNonEmpty(places)) {
     return yield* LintRunFailed.make({

@@ -81,7 +81,9 @@ const fixPasses = Effect.fn('fixPasses')(function* (directory: string, name: str
 const fixPackage = Effect.fn('fixPackage')(function* ({ directory, folder, name }: LintedPackage) {
   yield* Console.error(`fixing ${name}...`);
 
-  yield* refuseUnparsable(directory, name, folder);
+  const precheck = yield* runLint(directory, name, ['-f', 'json', '.']);
+
+  yield* refuseUnparsable(name, folder, precheck.stdout);
 
   yield* fixPasses(directory, name);
 

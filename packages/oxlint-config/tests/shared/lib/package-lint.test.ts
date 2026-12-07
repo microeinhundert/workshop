@@ -3,6 +3,7 @@ import { Array, Data, Effect, Function, Match, Option, Predicate, Ref, Result, R
 import { type ChildProcess, ChildProcessSpawner, type CommandLine } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
+import type { LintRunFailed } from '#src/shared/lib/lint-run-failures.ts';
 import { fixRefused, LINT_PASSED, lintFailed, refuseUnparsable, runPackageLint } from '#src/shared/lib/package-lint.ts';
 
 /**
@@ -92,6 +93,25 @@ const CLEAN_REPORT = '{ "diagnostics": [] }';
  */
 const UNPARSABLE_REPORT = '{ "diagnostics": [{ "message": "Expected `)`", "severity": "error", "filename": "src/a.ts", "labels": [{ "span": { "offset": 1, "length": 1, "line": 21, "column": 4 } }] }] }';
 
+/**
+ * The outcome of the guard `lint:fix` shares over the given output of a package `pkg` in `packages/pkg`.
+ */
+const refusal = (output: string) => {
+  return Effect.result(refuseUnparsable('pkg', 'packages/pkg', output));
+};
+
+/**
+ * Asserts that the outcome failed with a message of the lint run of the package `pkg` that holds the given text.
+ */
+const assertFailedNaming = (outcome: Result.Result<void, LintRunFailed>, text: string) => {
+  const message = Option.map(Result.getFailure(outcome), ({ message: printed }) => {
+    return printed;
+  });
+
+  assert.deepStrictEqual(Option.map(message, String.startsWith('The lint run of pkg failed: ')), Option.some(true));
+  assert.deepStrictEqual(Option.map(message, String.includes(text)), Option.some(true));
+};
+
 describe('runPackageLint', () => {
   it.effect('runs Oxlint through the effect-tsgo wrapper with the given arguments', () => {
     return Effect.gen(function* () {
@@ -174,63 +194,27 @@ describe('runPackageLint', () => {
   });
 
   describe('the guard lint:fix shares, refuseUnparsable', () => {
-    /**
-     * Runs the guard on a package at `/work/pkg` whose pre-check prints the given output, and returns the commands it
-     * started with the outcome.
-     */
-    const refusal = Effect.fn('refusal')(function* (output: string) {
-      const commands = yield* Ref.make<readonly ChildProcess.Command[]>([]);
-
-      const outcome = yield* refuseUnparsable('/work/pkg', 'pkg', 'packages/pkg').pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, exitingSpawner(commands, 1, output)), Effect.result);
-
-      return {
-        commands: yield* Ref.get(commands),
-        outcome,
-      };
-    });
-
-    it.effect('lints the package directory without fixing, and passes a package whose files parse', () => {
+    it.effect('passes a package whose files parse', () => {
       return Effect.gen(function* () {
-        const { commands, outcome } = yield* refusal(CLEAN_REPORT);
+        const outcome = yield* refusal(CLEAN_REPORT);
 
         assert.strictEqual(outcome._tag, 'Success');
-        assert.deepStrictEqual(Array.map(commands, commandLine), [['npx', 'effect-tsgo', '--tsrs-lint', 'vp', 'lint', '-f', 'json', '.']]);
-        assert.deepStrictEqual(Array.map(commands, optionOf('cwd')), ['/work/pkg']);
       });
     });
 
-    it.effect('fails naming the file Oxlint could not parse, with its folder from the repository root', () => {
+    it.effect('fails naming the package and the file Oxlint could not parse, with its folder from the repository root', () => {
       return Effect.gen(function* () {
-        const { outcome } = yield* refusal(UNPARSABLE_REPORT);
-        const failure = Result.getFailure(outcome);
+        const outcome = yield* refusal(UNPARSABLE_REPORT);
 
-        assert.strictEqual(outcome._tag, 'Failure');
-        assert.deepStrictEqual(
-          Option.map(failure, (error) => {
-            return error._tag;
-          }),
-          Option.some('LintRunFailed'),
-        );
-        assert.deepStrictEqual(
-          Option.map(failure, (error) => {
-            return String.includes(error.message, 'packages/pkg/src/a.ts:21:4');
-          }),
-          Option.some(true),
-        );
+        assertFailedNaming(outcome, 'packages/pkg/src/a.ts:21:4');
       });
     });
 
-    it.effect('fails with the undecodable output when the pre-check prints no report', () => {
+    it.effect('fails naming the package, with the undecodable output, when the pre-check prints no report', () => {
       return Effect.gen(function* () {
-        const { outcome } = yield* refusal('Failed to load configuration file');
-        const failure = Result.getFailure(outcome);
+        const outcome = yield* refusal('Failed to load configuration file');
 
-        assert.deepStrictEqual(
-          Option.map(failure, (error) => {
-            return String.includes(error.message, 'Failed to load configuration file');
-          }),
-          Option.some(true),
-        );
+        assertFailedNaming(outcome, 'Failed to load configuration file');
       });
     });
   });
