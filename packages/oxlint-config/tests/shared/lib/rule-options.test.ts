@@ -54,4 +54,14 @@ describe('ruleOptions', () => {
 
     assert.deepStrictEqual(read(option), DEFAULTS);
   });
+
+  it('fails at module load, naming the key, when a key of the schema has no default', () => {
+    const NoDefault = Schema.Struct({
+      required: Schema.String,
+    });
+
+    assert.throws(() => {
+      ruleOptions(NoDefault);
+    }, /required/u);
+  });
 });

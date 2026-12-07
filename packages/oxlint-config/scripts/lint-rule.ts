@@ -12,9 +12,10 @@ import { checkExit, type LintedPackage, lintedPackages, PACKAGE_CONCURRENCY, run
 /**
  * Lints one package with its own configuration and returns what each rule reported, by the rule's code. The package's
  * exemptions (`HOUSE_RULE_EXEMPTIONS`, `FILE_EXEMPTIONS` and its own) apply as they do in `npm run lint`, so a hit is a
- * file the rule really checks. The rule has to be enabled in the configuration, as every house rule is. The report comes on standard output; both outputs are read to their end at once, so a tool that
- * writes much to either is never blocked, and standard error is printed whole, under a header naming the package, once
- * both outputs end and before the exit is read, so the runs that overlap never mix their lines.
+ * file the rule really checks. The rule has to be enabled in the configuration, as every house rule is. The report
+ * comes on standard output; both outputs are read to their end at once, so a tool that writes much to either is never
+ * blocked, and standard error is printed whole, under a header naming the package, once both outputs end and before
+ * the exit is read, so the runs that overlap never mix their lines.
  * Exit code 1 is no failure, since Oxlint exits with it when it reports errors; any code other than 0 and 1, or a signal,
  * fails the run, after the tool's standard error is printed.
  */

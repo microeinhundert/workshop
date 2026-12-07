@@ -1,7 +1,9 @@
 import { Schema } from 'effect';
+import { CliError } from 'effect/cli';
 
 /**
- * The command line named no rule.
+ * The command line named no rule, or a rule the plugin does not have. `Command.run` prints its message as the
+ * command line's error, not as a logged cause.
  */
 export class RuleNotNamed extends Schema.TaggedError<
   RuleNotNamed,
@@ -10,7 +12,14 @@ export class RuleNotNamed extends Schema.TaggedError<
   }
 >()('RuleNotNamed', {
   message: Schema.String,
-}) {}
+}) {
+  /**
+   * What the command line prints for the failure: its message.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
 
 /**
  * The command line named a package the workspace does not have.
