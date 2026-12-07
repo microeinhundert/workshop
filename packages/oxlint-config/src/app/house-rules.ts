@@ -165,6 +165,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'house/prefer-predicate-guard': 'error',
   'house/prefer-predicate-type': 'error',
   'house/prefer-record-is-empty': 'error',
+  'house/prefer-stream-from-effect-drain': 'error',
   'house/prefer-string-concat': 'error',
   'house/prefer-string-emptiness': 'error',
   'house/prefer-string-match': 'error',

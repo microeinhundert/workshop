@@ -64,6 +64,7 @@ import { preferMutableRefStep } from '../prefer-mutable-ref-step.ts';
 import { preferNumberStep } from '../prefer-number-step.ts';
 import { preferPipe } from '../prefer-pipe.ts';
 import { preferRecordIsEmpty } from '../prefer-record-is-empty.ts';
+import { preferStreamFromEffectDrain } from '../prefer-stream-from-effect-drain.ts';
 import { preferStringMatch } from '../prefer-string-match.ts';
 import { preferTaggedEnum } from '../prefer-tagged-enum.ts';
 import { redactedSecretConfig } from '../redacted-secret-config.ts';
@@ -146,6 +147,7 @@ export const effectRules = {
   'prefer-number-step': preferNumberStep,
   'prefer-pipe': preferPipe,
   'prefer-record-is-empty': preferRecordIsEmpty,
+  'prefer-stream-from-effect-drain': preferStreamFromEffectDrain,
   'prefer-string-match': preferStringMatch,
   'prefer-tagged-enum': preferTaggedEnum,
   'redacted-secret-config': redactedSecretConfig,
