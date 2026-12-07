@@ -3,89 +3,10 @@ import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { DUAL_THRESHOLDS, FIRST_ARGUMENTS, FUNCTION_ARGUMENTS, NUMBER_ARGUMENTS, STRING_ARGUMENTS, UNARY_STEPS } from '../../shared/lib/effect-helpers.ts';
 import { HELPER_PACKAGES } from '../../shared/lib/effect-packages.ts';
-import { memberName } from '../../shared/lib/member-name.ts';
-import { containsNode } from '../../shared/lib/node-types.ts';
 import { isPipeCall } from '../../shared/lib/pipe-calls.ts';
+import { isOwnedByLanguageService, isSubject, MAX_NESTING, nesting, pipeableCall } from '../../shared/lib/pipeable-nests.ts';
 import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 import { unwrapParentheses } from '../../shared/lib/typed-wrappers.ts';
-
-/**
- * The Effect modules whose data-first calls read inside-out once nested: each one takes its subject first and has a
- * data-last form for `pipe`.
- */
-const PIPEABLE_MODULES = ['Array', 'Chunk', 'Effect', 'HashMap', 'HashSet', 'Iterable', 'Number', 'Option', 'Record', 'Result', 'Stream', 'String', 'Struct'];
-
-/**
- * The deepest nesting of such calls left as it is: `Option.getOrElse(Array.head(items), …)` still reads at a glance.
- */
-const MAX_NESTING = 2;
-
-/**
- * A call of a member of one of the pipeable modules, as `Array.map(…)`.
- */
-const pipeableCall = (node: ESTree.Node | null): Option.Option<ESTree.CallExpression> => {
-  if (node?.type !== 'CallExpression' || node.callee.type !== 'MemberExpression' || node.callee.object.type !== 'Identifier') {
-    return Option.none();
-  }
-
-  if (!Array.contains(PIPEABLE_MODULES, node.callee.object.name) || Option.isNone(memberName(node.callee))) {
-    return Option.none();
-  }
-
-  return Option.some(node);
-};
-
-/**
- * The pipeable call a call takes as its subject, its first argument.
- */
-const subjectCall = (call: ESTree.CallExpression): Option.Option<ESTree.CallExpression> => {
-  return Option.flatMap(Array.head(call.arguments), (argument) => {
-    return Match.value(argument).pipe(
-      Match.discriminator('type')('SpreadElement', Option.none<ESTree.CallExpression>),
-      Match.orElse((expression) => {
-        return pipeableCall(unwrapParentheses(expression));
-      }),
-    );
-  });
-};
-
-/**
- * How many pipeable calls are nested through their subjects, the given call included.
- */
-const nesting = (call: ESTree.CallExpression): number => {
-  return Option.match(subjectCall(call), {
-    onNone: Function.constant(1),
-    onSome: (subject) => {
-      return 1 + nesting(subject);
-    },
-  });
-};
-
-/**
- * The node that holds an expression, past any parentheses around it.
- */
-const holder = (node: ESTree.Node): ESTree.Node | null => {
-  return Match.value(node.parent).pipe(
-    Match.when(
-      {
-        type: 'ParenthesizedExpression',
-      },
-      holder,
-    ),
-    Match.orElse((parent): ESTree.Node | null => {
-      return parent;
-    }),
-  );
-};
-
-/**
- * Whether a call is the subject of an enclosing pipeable call, so the outermost call of the nest reports it.
- */
-const isSubject = (call: ESTree.CallExpression): boolean => {
-  return Option.exists(pipeableCall(holder(call)), (outer) => {
-    return containsNode(subjectCall(outer), call);
-  });
-};
 
 /**
  * Whether the first argument of a call is a `pipe`, past any parentheses around it.
@@ -295,6 +216,10 @@ const reportPipedSubject = (context: Context, node: ESTree.CallExpression, refer
   Option.match(pipedSubjectOf(node, references), {
     onNone: Function.constVoid,
     onSome: ({ helper, messageId }) => {
+      if (isOwnedByLanguageService(node)) {
+        return;
+      }
+
       context.report({
         data: {
           helper,
@@ -310,6 +235,13 @@ const reportPipedSubject = (context: Context, node: ESTree.CallExpression, refer
  * Rejects data-first calls of Effect modules nested more than two deep through their subjects, and, at any depth, a call
  * whose subject is a `pipe` (`Option.getOrElse(pipe(xs, Array.head), f)`, `String.trimEnd(pipe(…))`); a `pipe` lists the
  * steps in the order they run, so the call is one more step of it.
+ *
+ * `effecttsgo/missed-pipeable-opportunity` owns the nests it reports: two or more calls that take their subject alone
+ * (`Effect.exit(Effect.scoped(task))`) over the values with a `pipe` method (`PIPE_VALUE_MODULES`). This rule reports
+ * neither such a nest nor a call over a `pipe` inside one, and keeps what that rule leaves: a nest of data-first calls
+ * that take more than the subject (`Effect.map(Effect.map(Effect.map(task, f), g), h)`), a nest with fewer than two
+ * unary calls and a nest over arrays, strings or records. It reads the syntax tree only, so the innermost call that
+ * takes an identifier counts as a unary step even when it builds a value (`Effect.succeed(count)`).
  */
 export const preferPipe = defineRule({
   create: (context) => {
@@ -333,7 +265,7 @@ export const preferPipe = defineRule({
 
         const depth = nesting(node);
 
-        if (depth <= MAX_NESTING) {
+        if (depth <= MAX_NESTING || isOwnedByLanguageService(node)) {
           return;
         }
 

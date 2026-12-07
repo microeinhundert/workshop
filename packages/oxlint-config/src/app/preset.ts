@@ -55,9 +55,8 @@ export const HOUSE_PRESET: OxlintConfig = {
     'effecttsgo/deterministic-keys': 'error',
     // Effect UI marks its whole API experimental; it is adopted deliberately from a snapshot pinned by commit (ADR 0006).
     'effecttsgo/experimental-api-usage': 'off',
-    // Reports the same nested calls as `house/prefer-pipe` (`Effect.exit(Effect.scoped(x))`), which owns the form and tells
-    // the pipe to write (#1469).
-    'effecttsgo/missed-pipeable-opportunity': 'off',
+    // From the `style` preset (a warning there): owns the nested-call form (`Effect.exit(Effect.scoped(x))`); `house/prefer-pipe` reports only what this rule does not.
+    'effecttsgo/missed-pipeable-opportunity': 'error',
     // From the `style` preset: `Effect.forEach` and `Effect.all` name their concurrency, sequential included.
     'effecttsgo/missing-concurrency-option': 'error',
     // Data-first/data-last overloads (`Function.dual`) are for pipeable library modules; application operations are called directly.
