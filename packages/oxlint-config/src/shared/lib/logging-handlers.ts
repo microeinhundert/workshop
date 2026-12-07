@@ -1,4 +1,4 @@
-import { Array, HashSet, Option } from 'effect';
+import { Array, HashSet, Match, Option, type Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { childNodes } from './child-nodes.ts';
@@ -26,23 +26,36 @@ const LOG_EFFECTS = ['Effect.log', 'Effect.logError', 'Effect.logFatal', 'Effect
 /**
  * Whether every expression a function returns logs (a function that returns nothing does not).
  */
-const returnsLog = (references: LoggingReferences, fn: ESTree.Node, reading: HashSet.HashSet<number>): boolean => {
+const returnsLog = (references: References, fn: ESTree.Node, logs: Predicate.Predicate<ESTree.Node>): boolean => {
   const returned = returnedExpressions(references.sourceCode, fn);
 
   if (Array.isReadonlyArrayEmpty(returned)) {
     return false;
   }
 
-  return Array.every(returned, (expression) => {
-    return expressionLogs(references, expression, reading);
-  });
+  return Array.every(returned, logs);
 };
 
 /**
- * Whether an expression is, or holds anywhere below it (also inside a nested function), a log effect, or a call of a
- * function of the module whose returned expressions do. `reading` holds the start offsets of the functions being read
- * (an offset, not the node: an Effect set compares by structure, and a node hashed by structure walks the tree through
- * its `parent` links), so that a function that calls itself ends.
+ * Whether a log is in an expression below a node: in a child of it, and for a conditional in both branches (or its
+ * test), since a log in one branch leaves the other silent.
+ */
+const logsBelow = (references: References, node: ESTree.Node, logs: Predicate.Predicate<ESTree.Node>): boolean => {
+  return Match.value(node).pipe(
+    Match.discriminator('type')('ConditionalExpression', (conditional) => {
+      return logs(conditional.test) || Array.every([conditional.consequent, conditional.alternate], logs);
+    }),
+    Match.orElse((other) => {
+      return Array.some(childNodes(other, references.sourceCode.visitorKeys), logs);
+    }),
+  );
+};
+
+/**
+ * Whether an expression is, or holds anywhere below it (also inside a nested function), a log effect or a named
+ * logging helper, or a call of a function of the module whose returned expressions do. `reading` holds the start offsets
+ * of the functions being read (an offset, not the node: an Effect set compares by structure, and a node hashed by
+ * structure walks the tree through its `parent` links), so that a function that calls itself ends.
  */
 const expressionLogs = (references: LoggingReferences, node: ESTree.Node, reading: HashSet.HashSet<number>): boolean => {
   if (isReferenceTo(references, node, LOG_EFFECTS) || isImportedNamed(references, node, references.loggingHandlers)) {
@@ -55,7 +68,9 @@ const expressionLogs = (references: LoggingReferences, node: ESTree.Node, readin
     });
 
     const calledLogs = Option.exists(called, (fn) => {
-      return returnsLog(references, fn, HashSet.add(reading, fn.start));
+      return returnsLog(references, fn, (expression) => {
+        return expressionLogs(references, expression, HashSet.add(reading, fn.start));
+      });
     });
 
     if (calledLogs) {
@@ -63,11 +78,7 @@ const expressionLogs = (references: LoggingReferences, node: ESTree.Node, readin
     }
   }
 
-  if (node.type === 'ConditionalExpression') {
-    return expressionLogs(references, node.test, reading) || (expressionLogs(references, node.consequent, reading) && expressionLogs(references, node.alternate, reading));
-  }
-
-  return Array.some(childNodes(node, references.sourceCode.visitorKeys), (child) => {
+  return logsBelow(references, node, (child) => {
     return expressionLogs(references, child, reading);
   });
 };
@@ -90,5 +101,9 @@ export const handlerLogs = (references: LoggingReferences, handler: ESTree.Node)
     return expressionLogs(references, unwrapped, HashSet.empty());
   }
 
-  return returnsLog(references, declared.value, HashSet.make(declared.value.start));
+  const reading = HashSet.make(declared.value.start);
+
+  return returnsLog(references, declared.value, (expression) => {
+    return expressionLogs(references, expression, reading);
+  });
 };

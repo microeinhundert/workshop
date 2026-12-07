@@ -1,5 +1,5 @@
-import { Array, Option, Predicate, pipe } from 'effect';
-import type { ESTree } from 'vite-plus/lint/plugins';
+import { Array, Function, Option, pipe, Predicate, Schema } from 'effect';
+import type { ESTree, Options } from 'vite-plus/lint/plugins';
 
 import { importedName } from './module-imports.ts';
 import { isNodeOfType } from './node-types.ts';
@@ -17,24 +17,61 @@ export interface ImportedName {
 }
 
 /**
- * The imported names an option lists: each entry is a bare name (`'failedWith'`) or `{ name, from }`; anything else is
- * left out.
+ * The entries of an option list: a bare name, or an object with a name and the module it comes from.
  */
-export const importedNames = (list: unknown): readonly ImportedName[] => {
-  if (!Array.isArray(list)) {
+const ImportedNameEntries = Schema.Array(
+  Schema.Union([
+    Schema.String,
+    Schema.Struct({
+      from: Schema.optionalKey(Schema.String),
+      name: Schema.String,
+    }),
+  ]),
+);
+
+/**
+ * Decodes the entries an option holds, none where it holds anything else.
+ */
+const decodeEntries = Schema.decodeUnknownOption(ImportedNameEntries);
+
+/**
+ * The imported names the option of a rule lists under a key; none where the list is not one the schema describes.
+ */
+export const importedNames = (option: Options[number] | undefined, key: string): readonly ImportedName[] => {
+  if (!Predicate.hasProperty(option, key)) {
     return [];
   }
 
-  return Array.flatMap(list as readonly unknown[], (entry): readonly ImportedName[] => {
-    if (Predicate.isString(entry)) {
-      return [{ name: entry }];
-    }
+  return Option.match(decodeEntries(option[key]), {
+    onNone: Function.constant([]),
+    onSome: Array.map((entry): ImportedName => {
+      if (Predicate.isString(entry)) {
+        return {
+          name: entry,
+        };
+      }
 
-    if (Predicate.hasProperty(entry, 'name') && Predicate.isString(entry.name)) {
-      return [Predicate.hasProperty(entry, 'from') && Predicate.isString(entry.from) ? { from: entry.from, name: entry.name } : { name: entry.name }];
-    }
+      return entry;
+    }),
+  });
+};
 
-    return [];
+/**
+ * Whether an entry accepts the module an import comes from: it names none, or this one.
+ */
+const namesModule = (entry: ImportedName, source: string | undefined): boolean => {
+  return Predicate.isUndefined(entry.from) || entry.from === source;
+};
+
+/**
+ * Whether an import specifier binds one of the named functions: its exported name matches an entry, and the module
+ * specifier too where the entry names one.
+ */
+const bindsNamed = (specifier: ESTree.ImportSpecifier, source: string | undefined, names: readonly ImportedName[]): boolean => {
+  return Option.exists(importedName(specifier), (imported) => {
+    return Array.some(names, (entry) => {
+      return entry.name === imported && namesModule(entry, source);
+    });
   });
 };
 
@@ -43,7 +80,7 @@ export const importedNames = (list: unknown): readonly ImportedName[] => {
  * entry names, or from any module where it names none).
  */
 export const isImportedNamed = (references: References, node: ESTree.Node, names: readonly ImportedName[] | undefined): boolean => {
-  if (names === undefined || Array.isReadonlyArrayEmpty(names)) {
+  if (Predicate.isUndefined(names)) {
     return false;
   }
 
@@ -59,13 +96,9 @@ export const isImportedNamed = (references: References, node: ESTree.Node, names
         }
 
         const { parent } = definition;
-        const source = parent !== null && isNodeOfType('ImportDeclaration')(parent) ? parent.source.value : undefined;
+        const source = Predicate.isNotNull(parent) && isNodeOfType('ImportDeclaration')(parent) ? parent.source.value : undefined;
 
-        return Option.exists(importedName(definition.node), (imported) => {
-          return Array.some(names, (entry) => {
-            return entry.name === imported && (entry.from === undefined || entry.from === source);
-          });
-        });
+        return bindsNamed(definition.node, source, names);
       });
     }),
   );

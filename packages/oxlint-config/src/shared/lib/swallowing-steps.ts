@@ -6,7 +6,7 @@ import { isDiscarded } from './discarded-values.ts';
 import { handlerFails, refailsInHandler } from './failing-handlers.ts';
 import { isFileSystemCall } from './file-system-calls.ts';
 import { handlerLogs } from './logging-handlers.ts';
-import { isRuntimeFunction } from './node-types.ts';
+import { isNodeOfType, isRuntimeFunction } from './node-types.ts';
 import { pipeCall } from './pipe-calls.ts';
 import { fallbackRecovers, handlerNamed, isPlatformErrorTag, PLATFORM_ERROR_TAG, recoversUnmeantReasons, staticTags } from './platform-error-reasons.ts';
 import { isReferenceTo, type References } from './references.ts';
@@ -74,13 +74,15 @@ type IsTarget = Predicate.Predicate<ESTree.Node>;
  * failure; the fallback of any other static tag list recovers the `PlatformError` the handler left.
  */
 const catchTagRecovers = (references: References, call: ESTree.CallExpression, start: number): boolean => {
-  const tags = call.arguments[start];
+  const tags = Option.filter(Array.get(call.arguments, start), (argument) => {
+    return Option.isSome(staticTags(argument));
+  });
 
-  if (tags === undefined || Option.isNone(staticTags(tags))) {
+  if (Option.isNone(tags)) {
     return false;
   }
 
-  if (isPlatformErrorTag(tags)) {
+  if (isPlatformErrorTag(tags.value)) {
     return Option.exists(Array.get(call.arguments, start + 1), (handler) => {
       return !handlerFails(references, handler);
     });
@@ -98,7 +100,11 @@ const catchTagsRecovers = (references: References, call: ESTree.CallExpression, 
 
   return Option.match(handlerNamed(cases, PLATFORM_ERROR_TAG), {
     onNone: () => {
-      return cases !== undefined && unwrapSyntax(cases).type === 'ObjectExpression' && fallbackRecovers(references, call.arguments[start + 1]);
+      const isObject = Option.exists(Array.get(call.arguments, start), (argument) => {
+        return isNodeOfType('ObjectExpression')(unwrapSyntax(argument));
+      });
+
+      return isObject && fallbackRecovers(references, call.arguments[start + 1]);
     },
     onSome: (handler) => {
       return !handlerFails(references, handler);
@@ -241,12 +247,13 @@ const isSwallowingStep = (references: References, node: ESTree.Node): boolean =>
  */
 const isLoggingTap = (references: References, step: ESTree.CallExpression, start: number): boolean => {
   return Array.some(OBSERVING_STEPS, ([name, position]) => {
-    return (
-      isReferenceTo(references, step.callee, [name]) &&
-      Option.exists(Array.get(step.arguments, start + position), (handler) => {
-        return handlerLogs(references, handler);
-      })
-    );
+    if (!isReferenceTo(references, step.callee, [name])) {
+      return false;
+    }
+
+    return Option.exists(Array.get(step.arguments, start + position), (handler) => {
+      return handlerLogs(references, handler);
+    });
   });
 };
 
@@ -277,7 +284,11 @@ const isFailureKeepingStep = (references: References, node: ESTree.Node): boolea
 export const failureKeepingSource = (references: References, node: ESTree.Node): ESTree.Node => {
   const call = unwrapSyntax(node);
 
-  if (call.type !== 'CallExpression' || !isReferenceTo(references, call.callee, [...FAILURE_KEEPING_STEPS, ...FAILURE_PASSING_STEPS]) || isLoggingTap(references, call, 1)) {
+  if (call.type !== 'CallExpression' || !isReferenceTo(references, call.callee, [...FAILURE_KEEPING_STEPS, ...FAILURE_PASSING_STEPS])) {
+    return node;
+  }
+
+  if (isLoggingTap(references, call, 1)) {
     return node;
   }
 

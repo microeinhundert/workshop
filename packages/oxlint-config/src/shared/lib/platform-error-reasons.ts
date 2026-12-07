@@ -1,4 +1,4 @@
-import { Array, Option, pipe } from 'effect';
+import { Array, Option, pipe, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { handlerFails } from './failing-handlers.ts';
@@ -61,13 +61,17 @@ export const isPlatformErrorTag = (node: ESTree.Node): boolean => {
  * and does not fail on every path. A missing fallback, and an `undefined` passed for it, recover nothing.
  */
 export const fallbackRecovers = (references: References, fallback: ESTree.Node | undefined): boolean => {
-  if (fallback === undefined) {
+  if (Predicate.isUndefined(fallback)) {
     return false;
   }
 
   const unwrapped = unwrapSyntax(fallback);
 
-  return !(unwrapped.type === 'Identifier' && unwrapped.name === 'undefined') && !handlerFails(references, fallback);
+  if (unwrapped.type === 'Identifier' && unwrapped.name === 'undefined') {
+    return false;
+  }
+
+  return !handlerFails(references, fallback);
 };
 
 /**
@@ -102,6 +106,26 @@ export const recovers = (references: References, options: ESTree.Node | undefine
 };
 
 /**
+ * Whether a call is `Effect.catchReason('PlatformError', reason, handler, fallback?)` whose handler of the `Unknown`
+ * reason recovers, or whose fallback does, its arguments starting at the given position.
+ */
+const catchReasonRecovers = (references: References, call: ESTree.CallExpression, start: number): boolean => {
+  const isUnknown = Option.exists(Array.get(call.arguments, start + 1), (reason) => {
+    return isStringLiteral(reason) && reason.value === UNKNOWN_REASON;
+  });
+
+  const unknownHandlerRecovers = Option.exists(Array.get(call.arguments, start + 2), (handler) => {
+    return !handlerFails(references, handler);
+  });
+
+  if (isUnknown && unknownHandlerRecovers) {
+    return true;
+  }
+
+  return fallbackRecovers(references, call.arguments[start + 3]);
+};
+
+/**
  * Whether a call is `Effect.catchReason('PlatformError', …)` or `Effect.catchReasons('PlatformError', …)` that recovers
  * a reason it should not, its arguments starting at the given position (1 when the effect comes first): the handler of
  * the `Unknown` reason (the catch-all for every errno the adapter does not map) recovers, or the fallback does, which
@@ -116,19 +140,5 @@ export const recoversUnmeantReasons = (references: References, call: ESTree.Call
     return recovers(references, call.arguments[start + 1], UNKNOWN_REASON) || fallbackRecovers(references, call.arguments[start + 2]);
   }
 
-  if (!isReferenceTo(references, call.callee, ['Effect.catchReason'])) {
-    return false;
-  }
-
-  const isUnknown = Option.exists(Array.get(call.arguments, start + 1), (reason) => {
-    return isStringLiteral(reason) && reason.value === UNKNOWN_REASON;
-  });
-
-  const unknownRecovers =
-    isUnknown &&
-    Option.exists(Array.get(call.arguments, start + 2), (handler) => {
-      return !handlerFails(references, handler);
-    });
-
-  return unknownRecovers || fallbackRecovers(references, call.arguments[start + 3]);
+  return isReferenceTo(references, call.callee, ['Effect.catchReason']) && catchReasonRecovers(references, call, start);
 };

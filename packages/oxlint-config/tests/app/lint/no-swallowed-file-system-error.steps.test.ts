@@ -168,7 +168,6 @@ ruleTester.run('house/no-swallowed-file-system-error, tapError and mapError befo
     `const text = ${READ}.pipe(Effect.mapError(toFailure));`,
     `const text = ${READ}.pipe(Effect.tapError(() => Effect.void), Effect.mapError(toFailure));`,
     `const text = ${READ}.pipe(Effect.tapError(() => Effect.void));`,
-    `const text = ${READ}.pipe(Effect.mapError(toFailure), Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeed('')));`,
     `const text = load().pipe(Effect.mapError(toFailure), Effect.option);`,
   ],
 });

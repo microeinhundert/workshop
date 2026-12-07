@@ -1,8 +1,8 @@
 import { Array, HashSet, Option } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
-import { localFunction } from './local-function.ts';
 import { type ImportedName, isImportedNamed } from './imported-names.ts';
+import { localFunction } from './local-function.ts';
 import { pipeCall } from './pipe-calls.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { returnedExpressions } from './result-functions.ts';
