@@ -166,7 +166,7 @@ layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR', (it) => {
     });
   });
 
-  it.effect('leaves a lock whose process lives, as the MCP server holds it, and tells the agent how to sync', () => {
+  it.effect('tells the agent a lock whose process lives belongs to it, without advising codegraph unlock', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -177,10 +177,24 @@ layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR', (it) => {
 
       const locked = yield* fileSystem.exists(path.join(root, LOCK_FILE));
       const unlocked = yield* fileSystem.exists(path.join(root, RECORDED_UNLOCK));
-      assert.include(context, 'locked by another process (PID 1)');
-      assert.include(context, 'could not sync its index');
+      assert.include(context, 'locked by a running process (PID 1, most likely the CodeGraph MCP server');
+      assert.include(context, 'at the next session start');
+      assert.notInclude(context, 'unlock');
+      assert.notInclude(context, 'codegraph.lock');
       assert.isTrue(locked);
       assert.isFalse(unlocked);
+    });
+  });
+
+  it.effect('counts a lock as cleared only when codegraph unlock exits with 0', () => {
+    return Effect.gen(function* () {
+      const root = yield* lockedCodeGraphRoot('2147483646|', 1);
+
+      const context = yield* startIn(root);
+
+      assert.include(context, 'could not sync its index');
+      assert.include(context, 'CodeGraph database is locked by another process (PID 2147483646)');
+      assert.notInclude(context, 'its index was synced at session start');
     });
   });
 
