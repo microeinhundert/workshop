@@ -120,6 +120,36 @@ ruleTester.run('house/no-swallowed-file-system-error', noSwallowedFileSystemErro
       errors: [ERROR],
       name: 'a catchTag handler that logs and recovers',
     },
+    {
+      code: "const text = fileSystem.readFileString(file).pipe(Effect.catchTag('SchemaError', (error) => Effect.fail(error), () => Effect.succeed('')));",
+      errors: [ERROR],
+      name: 'a recovering orElse of catchTag, handed the PlatformError',
+    },
+    {
+      code: "const text = fileSystem.readFileString(file).pipe(Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeed(''), () => Effect.succeed('')));",
+      errors: [ERROR],
+      name: 'a recovering orElse of catchReason, handed the other reasons',
+    },
+    {
+      code: "const text = fileSystem.readFileString(file).pipe(Effect.catchReason('PlatformError', 'Unknown', (reason, error) => Effect.fail(error), () => Effect.succeed('')));",
+      errors: [ERROR],
+      name: 'a recovering orElse of catchReason of Unknown, handed the mapped reasons',
+    },
+    {
+      code: "const text = fileSystem.readFileString(file).pipe(Effect.catchTags({ Other: () => Effect.succeed('') }, () => Effect.succeed('')));",
+      errors: [ERROR],
+      name: 'a recovering orElse of catchTags',
+    },
+    {
+      code: "const text = fileSystem.readFileString(file).pipe(Effect.catchEager(() => Effect.succeed('')));",
+      errors: [ERROR],
+      name: 'catchEager',
+    },
+    {
+      code: 'const text = fileSystem.readFileString(file).pipe(Effect.matchEager({ onFailure: () => "", onSuccess: parse }));',
+      errors: [ERROR],
+      name: 'matchEager with a blind onFailure',
+    },
   ],
   valid: [
     'const found = fileSystem.exists(file).pipe(Effect.orElseSucceed(Function.constFalse));',
@@ -143,5 +173,11 @@ ruleTester.run('house/no-swallowed-file-system-error', noSwallowedFileSystemErro
     "import { Effect } from 'other'; const names = fileSystem.readDirectory(folder).pipe(Effect.orElseSucceed(Array.empty<string>));",
     'const quiet = load().pipe(Effect.orElseSucceed(() => none));',
     'const names = fileSystem.readDirectory(folder);',
+    "const text = fileSystem.readFileString(file).pipe(Effect.catch((error) => error.reason._tag === 'NotFound' ? Effect.succeed('') : Effect.fail(error)));",
+    "const text = fileSystem.readFileString(file).pipe(Effect.catch((error) => (isMissing(error) && Effect.succeed('')) || Effect.failSync(() => error)));",
+    'const text = fileSystem.readFileString(file).pipe(Effect.catch((error) => Effect.failCause(Cause.fail(error))));',
+    "const text = fileSystem.readFileString(file).pipe(Effect.catchTag('PlatformError', (error) => Effect.fail(toFailure(error)), () => Effect.succeed('')));",
+    "const text = fileSystem.readFileString(file).pipe(Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeed(''), (reason, error) => Effect.fail(error)));",
+    "const text = fileSystem.readFileString(file).pipe(Effect.catchReasons('PlatformError', { NotFound: () => Effect.succeed('') }, (reason, error) => Effect.fail(error)));",
   ],
 });

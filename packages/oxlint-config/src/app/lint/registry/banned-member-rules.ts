@@ -47,10 +47,10 @@ const BANNED_MEMBERS = {
    * reading `HOUSE_COVERAGE` itself, so a detached run in any other `vite.config.ts` is reported.
    */
   'no-detached-effect-run': {
-    description: 'Disallow Effect.run* and Stream.toReadableStream, which run outside the application runtime.',
-    members: ['Effect.runCallback', 'Effect.runFork', 'Effect.runPromise', 'Effect.runPromiseExit', 'Effect.runSync', 'Effect.runSyncExit', 'Stream.toReadableStream'],
+    description: 'Disallow Effect.run*, Stream.toAsyncIterable and Stream.toReadableStream, which run outside the application runtime.',
+    members: ['Effect.runCallback', 'Effect.runFork', 'Effect.runPromise', 'Effect.runPromiseExit', 'Effect.runSync', 'Effect.runSyncExit', 'Stream.toAsyncIterable', 'Stream.toReadableStream'],
     message:
-      'This runs outside the application runtime, without its loggers, error reporters and scheduler. Capture the calling fiber services with `Effect.context()` and use `Effect.runPromiseWith(services)`, `Effect.runSyncWith(services)` or `Stream.toReadableStreamWith(stream, services)`.',
+      'This runs outside the application runtime, without its loggers, error reporters and scheduler. Capture the calling fiber services with `Effect.context()` and use `Effect.runPromiseWith(services)`, `Effect.runSyncWith(services)`, `Stream.toAsyncIterableWith(stream, services)` or `Stream.toReadableStreamWith(stream, services)`.',
   },
   /**
    * Bans `Effect.fromResult`, which lifts a `Result` already evaluated, for a package with a helper of its own that lifts

@@ -42,8 +42,8 @@ const SHORTEST_FIRST = Order.mapInput(Number.Order, (path: readonly string[]) =>
 });
 
 /**
- * The references of a file that resolve against the given packages: an import of one of them, under any local name, and
- * what a `const` aliases or destructures from one; a name no binding declares resolves to none.
+ * The references of a file that resolve against the given packages: an import of one of them, under any local name; a
+ * name no binding declares resolves to none.
  */
 export const packageReferences = (sourceCode: SourceCode, ...packages: readonly string[]): References => {
   return {
@@ -56,7 +56,7 @@ export const packageReferences = (sourceCode: SourceCode, ...packages: readonly 
 
 /**
  * The references of a file that resolve against no package: only the undeclared globals (`Reflect`, `URL`, `document`),
- * read directly or from a global owner, and what a `const` aliases or destructures from them.
+ * read directly or from a global owner.
  */
 export const globalReferences = (sourceCode: SourceCode): References => {
   return {
@@ -230,7 +230,7 @@ const resolvePath = (references: References, node: ESTree.Node): Option.Option<r
  *   (`Reflect.get`, `globalThis.Reflect.get`, `window.URL` → `Reflect.get`, `URL`); the undeclared `Effect` and `vi` of a
  *   snippet or of Vitest's globals read the same way.
  *
- * None for any other spelling, on purpose (the package README, "Accepted gaps"): a `const` alias or destructuring, a
+ * None for any other spelling, on purpose (the package README, "What the rules leave out on purpose"): a `const` alias or destructuring, a
  * computed member (`Effect['promise']`), a local binding of any other
  * kind, an import of another package and a call.
  */
@@ -240,8 +240,8 @@ export const referencePath = (references: References, node: ESTree.Node): Option
 
 /**
  * Whether a reference reads one of the given paths (`['Effect.promise', 'Effect.runSync']`, or one path as
- * `['describe']`), as `referencePath` resolves it. Rules test a reference through this, `isReferenceStartingWith` or
- * `isDestructuredReferenceTo`, never by matching on `referencePath` to test membership (using the path as a lookup key
+ * `['describe']`), as `referencePath` resolves it. Rules test a reference through this, or `isReferenceStartingWith`,
+ * never by matching on `referencePath` to test membership (using the path as a lookup key
  * or in a message is fine).
  */
 export const isReferenceTo = (references: References, node: ESTree.Node, paths: readonly string[]): boolean => {

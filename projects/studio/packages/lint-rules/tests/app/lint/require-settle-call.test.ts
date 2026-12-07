@@ -27,11 +27,6 @@ ruleTester.run('studio/require-settle-call', requireSettleCall, {
       name: 'a named match import',
     },
     {
-      code: `${IMPORTS}const { matchEffect } = Effect;\nexport const MintId = Command.make('notes/MintId', mint.pipe(matchEffect(cases)));`,
-      errors: [SETTLE_ERROR],
-      name: 'a destructured matchEffect',
-    },
-    {
       code: `${IMPORTS}const minted = mint.pipe(${MATCH});\nexport const MintId = Command.make('notes/MintId', minted);`,
       errors: [SETTLE_ERROR],
       name: 'a handler defined outside the Command.make call',

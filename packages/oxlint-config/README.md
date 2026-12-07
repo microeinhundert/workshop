@@ -80,17 +80,17 @@ The miss works both ways: a rule that reports a call misses it under such a spel
 
 Four rules once followed every form of what they look for, and each form came with its own code and tests. They now match the forms the workspace writes, which `npm run lint:rule` showed by reporting the same before and after the cut. A reviewer catches the rest; a form that turns up in real code goes back into the rule with its test.
 
-- `house/no-swallowed-file-system-error` reports a recovery applied directly to a call on `fileSystem` (or `<owner>.fileSystem`): the first step of its `pipe`, or a data-first call on it. Recoveries are `orElseSucceed`, `option`, `ignore`, a recovering inline handler of `catch`, `catchTag`/`catchTags`/`catchReason`/`catchReasons` of `PlatformError`, or a blind `match`. An inline handler that returns `Effect.fail` or `Effect.die` is allowed. It misses:
+- `house/no-swallowed-file-system-error` reports a recovery applied directly to a call on `fileSystem` (or `<owner>.fileSystem`): the first step of its `pipe`, or a data-first call on it. Recoveries are `orElseSucceed`, `option`, `ignore`, a recovering inline handler of `catch`/`catchEager`, `catchTag`/`catchTags` of `PlatformError`, `catchReason`/`catchReasons` of its `Unknown` reason, a recovering `orElse` of those four that is handed a `PlatformError` or some of its reasons, or a blind `match`/`matchEffect`/`matchEager`. An inline handler none of whose returned branches fails again (`Effect.fail`, `failSync`, `failCause`, `failCauseSync`, `die`, also inside a ternary or `&&`/`||`) is allowed. It misses:
   - a recovery behind another step: `fileSystem.readFile(f).pipe(Effect.map(parse), Effect.orElseSucceed(() => ''))`;
   - a call behind a local helper or an `Effect.fn` body: `read(f).pipe(Effect.ignore)`;
   - a discarded `Effect.exit`/`Effect.result` and the finalizer forms (`ensuring`, `onExit`);
   - a handler that is not an inline function: `Effect.catchTag('PlatformError', handler)`, `Effect.catch(function* () { … })`;
-  - a tag array or spread handlers in `catchTag`/`catchTags`, the fallback (last) argument of the `catch*` functions, and `match` with a named `onFailure`;
+  - a tag array or spread handlers in `catchTag`/`catchTags`, and `match` with a named `onFailure`;
   - the service bound under another name or destructured, which `house/service-binding-name` rules out anyway.
 
   So the `failingHandlerFactories` and `loggingHandlers` options are gone.
 
-- `house/no-raw-child-process-spawn` reports a `spawn` read on the `ChildProcessSpawner` service or on a value yielded from it (through `const` names), `string`/`lines` in tests, and a `yield*` of a `ChildProcess.make(…)` command (in place or through a `const`). It misses a command run by another `Effect` function (`Effect.scoped(command)`, a piped command), a destructured `spawn`, a spawner known only by its type or passed to `use`, and accessors called on the service key.
+- `house/no-raw-child-process-spawn` reports a `spawn` read on the `ChildProcessSpawner` service or on a value yielded from it (through `const` names), `string`/`lines` in tests, and a `yield*` of a `ChildProcess.make` command (a call or a tagged template, in place or through a `const`). It misses a command run by another `Effect` function (`Effect.scoped(command)`, a piped command), a destructured `spawn`, a spawner known only by its type or passed to `use`, and accessors called on the service key.
 - `house/no-reduce-accumulator-copy` reports, in a reducer written in place for `reduce`/`reduceRight` or `Array.reduce`/`Array.reduceRight`:
   - a spread of the accumulator or of one of its properties;
   - a data-first `Array.append`, `appendAll`, `prepend`, `prependAll`, `Record.set` or `Struct.assign` on the accumulator.
@@ -103,7 +103,7 @@ Four rules once followed every form of what they look for, and each form came wi
   - destructuring, parameter defaults, assignment to an annotated `let` and `<T>x` assertions;
   - data-last `Record.get`;
   - the other keyed `Record` functions.
-- `house/prefer-pipe` reports a nest of more than two data-first calls, and a call whose subject is a `pipe` when the generated tables (`DUAL_THRESHOLDS`, `FIRST_ARGUMENTS`, `UNARY_STEPS`) prove it data-first. It no longer looks through parentheses. It does not report a `pipe` subject of a helper whose data-first form is told only by the kind of a later argument (`Effect.catchTag`, `Effect.withSpan`, `Effect.forEach`, `Effect.replicateEffect`).
+- `house/prefer-pipe` reports a nest of more than two data-first calls, and a call whose subject is a `pipe` when the generated tables (`DUAL_THRESHOLDS`, `FIRST_ARGUMENTS`, `UNARY_STEPS`) prove it data-first. It no longer looks through parentheses. A `pipe` subject of a helper whose data-first form is told only by the kind of a later argument (`Effect.catchTag`, `Effect.withSpan`, `Effect.forEach`, `Effect.replicateEffect`) is reported only when the call passes more arguments than the data-last form takes (`Effect.catchTag(pipe(…), 'Tag', f, orElse)`), and stays otherwise (`Effect.catchTag(pipe(…), 'Tag', f)`).
 
 ### Thin wrappers
 

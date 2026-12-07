@@ -19,6 +19,11 @@ const ALWAYS_SWALLOWING = ['Effect.ignore', 'Effect.ignoreCause', 'Effect.option
 const CONSTANT_FUNCTIONS = ['Function.constFalse', 'Function.constNull', 'Function.constTrue', 'Function.constUndefined', 'Function.constVoid', 'Function.constant'];
 
 /**
+ * The constructors of an effect that fails, which a handler returns to fail again.
+ */
+const FAILING_CONSTRUCTORS = ['Effect.die', 'Effect.fail', 'Effect.failCause', 'Effect.failCauseSync', 'Effect.failSync'];
+
+/**
  * The tag of the error every `FileSystem` failure is.
  */
 const PLATFORM_ERROR_TAG = 'PlatformError';
@@ -102,8 +107,28 @@ const returnedBy = (handler: ESTree.ArrowFunctionExpression | ESTree.Function): 
 };
 
 /**
- * Whether a handler is an inline function that recovers: it does not return `Effect.fail(…)` or `Effect.die(…)` (and,
- * for `blind`, takes no parameter). Anything else (a name, a call that builds the handler, a generator) is not judged.
+ * Whether a returned expression may fail again: a call of a failing constructor (`Effect.fail`, `Effect.failSync`,
+ * `Effect.failCause`, `Effect.die`, …), or a conditional or logical expression one of whose branches is one, as
+ * `(error) => isMissing(error) ? Effect.succeed(fallback) : Effect.fail(error)` recovers only some reasons.
+ */
+const mayFailAgain = (references: References, returned: ESTree.Node): boolean => {
+  return Match.value(unwrapSyntax(returned)).pipe(
+    Match.discriminator('type')('CallExpression', ({ callee }) => {
+      return isReferenceTo(references, callee, FAILING_CONSTRUCTORS);
+    }),
+    Match.discriminator('type')('ConditionalExpression', ({ alternate, consequent }) => {
+      return mayFailAgain(references, consequent) || mayFailAgain(references, alternate);
+    }),
+    Match.discriminator('type')('LogicalExpression', ({ left, right }) => {
+      return mayFailAgain(references, left) || mayFailAgain(references, right);
+    }),
+    Match.orElse(Function.constFalse),
+  );
+};
+
+/**
+ * Whether a handler is an inline function that recovers: what it returns cannot fail again (`mayFailAgain`) and, for
+ * `blind`, it takes no parameter. Anything else (a name, a call that builds the handler, a generator) is not judged.
  */
 const recovers = (references: References, handler: ESTree.Node | undefined, blind = false): boolean => {
   return pipe(
@@ -112,9 +137,7 @@ const recovers = (references: References, handler: ESTree.Node | undefined, blin
     Option.filter(isInlineFunction),
     Option.exists((inline) => {
       const refails = Option.exists(returnedBy(inline), (returned) => {
-        const call = unwrapSyntax(returned);
-
-        return call.type === 'CallExpression' && isReferenceTo(references, call.callee, ['Effect.fail', 'Effect.die']);
+        return mayFailAgain(references, returned);
       });
 
       if (inline.generator || refails) {
@@ -176,36 +199,60 @@ type Judges = {
 };
 
 /**
- * The handlers judged by their arguments, by the path of the function: a `catch`, `catchTag` or `catchTags` of
- * `'PlatformError'` with a recovering inline handler, a `match` with a blind `onFailure`, and the `Unknown` reason of
- * `catchReason` or `catchReasons`.
+ * Whether a `catch` (or `catchEager`) recovers with its handler.
+ */
+const judgeCatch: Judge = (references, [handler]) => {
+  return recovers(references, handler);
+};
+
+/**
+ * Whether a `match` (or `matchEffect`, `matchEager`) has a blind `onFailure`.
+ */
+const judgeMatch: Judge = (references, [options]) => {
+  return isBlind(references, valueNamed(options, 'onFailure'));
+};
+
+/**
+ * The handlers judged by their arguments, by the path of the function: a `catch` with a recovering inline handler, a
+ * `match` with a blind `onFailure`, a `catchTag` or `catchTags` that recovers `'PlatformError'` (or whose recovering
+ * `orElse`, the last argument, is handed it), and a `catchReason` or `catchReasons` of `'PlatformError'` that recovers
+ * its `Unknown` reason or has a recovering `orElse`, which is handed the reasons it does not name, permission failures
+ * included.
  */
 const JUDGES = {
-  'Effect.catch': (references, [handler]) => {
-    return recovers(references, handler);
-  },
-  'Effect.catchReason': (references, [tag, reason, handler]) => {
-    if (!isString(tag, PLATFORM_ERROR_TAG) || !isString(reason, UNKNOWN_REASON)) {
+  'Effect.catch': judgeCatch,
+  'Effect.catchEager': judgeCatch,
+  'Effect.catchReason': (references, [tag, reason, handler, orElse]) => {
+    if (!isString(tag, PLATFORM_ERROR_TAG)) {
       return false;
     }
 
-    return recovers(references, handler);
+    if (recovers(references, orElse)) {
+      return true;
+    }
+
+    return isString(reason, UNKNOWN_REASON) && recovers(references, handler);
   },
-  'Effect.catchReasons': (references, [tag, handlers]) => {
-    return isString(tag, PLATFORM_ERROR_TAG) && recovers(references, valueNamed(handlers, UNKNOWN_REASON));
+  'Effect.catchReasons': (references, [tag, handlers, orElse]) => {
+    if (!isString(tag, PLATFORM_ERROR_TAG)) {
+      return false;
+    }
+
+    return recovers(references, valueNamed(handlers, UNKNOWN_REASON)) || recovers(references, orElse);
   },
-  'Effect.catchTag': (references, [tag, handler]) => {
-    return isString(tag, PLATFORM_ERROR_TAG) && recovers(references, handler);
+  'Effect.catchTag': (references, [tag, handler, orElse]) => {
+    if (isString(tag, PLATFORM_ERROR_TAG)) {
+      return recovers(references, handler);
+    }
+
+    return recovers(references, orElse);
   },
-  'Effect.catchTags': (references, [handlers]) => {
-    return recovers(references, valueNamed(handlers, PLATFORM_ERROR_TAG));
+  'Effect.catchTags': (references, [handlers, orElse]) => {
+    return recovers(references, valueNamed(handlers, PLATFORM_ERROR_TAG) ?? orElse);
   },
-  'Effect.match': (references, [options]) => {
-    return isBlind(references, valueNamed(options, 'onFailure'));
-  },
-  'Effect.matchEffect': (references, [options]) => {
-    return isBlind(references, valueNamed(options, 'onFailure'));
-  },
+  'Effect.match': judgeMatch,
+  'Effect.matchEager': judgeMatch,
+  'Effect.matchEffect': judgeMatch,
 } as const satisfies Judges;
 
 /**
@@ -272,11 +319,13 @@ const swallowsFileSystemError = (references: References, call: ESTree.CallExpres
  * Reported where the recovery is the first step of a `pipe` of the call (also `yield*` of one in `Effect.gen`), or is
  * called data-first on it:
  * - `Effect.orElseSucceed`, `Effect.option`, `Effect.ignore`, `Effect.ignoreCause`.
- * - `Effect.catch` with an inline function that does not return `Effect.fail(…)` or `Effect.die(…)`.
- * - `Effect.match` and `Effect.matchEffect` whose `onFailure` is an inline function without a parameter or a constant function
+ * - `Effect.catch` (`catchEager`) with an inline function none of whose returned branches fails again (`Effect.fail`,
+ *   `failSync`, `failCause`, `failCauseSync`, `die`).
+ * - `Effect.match`, `matchEffect` and `matchEager` whose `onFailure` is an inline function without a parameter or a constant function
  *   (`Function.constFalse`, `Function.constant(…)`).
  * - `Effect.catchTag('PlatformError', …)` and `Effect.catchTags({ PlatformError: … })` with such an inline handler.
  * - `Effect.catchReason('PlatformError', 'Unknown', …)` and `Effect.catchReasons('PlatformError', { Unknown: … })` with such a handler.
+ * - A recovering `orElse` (the last argument) of those four that is handed a `PlatformError` or some of its reasons.
  *
  * Not judged: a handler that is not an inline function (a name, `failedWith(…)`), a call of the service's `exists`, a
  * recovery behind another step, a function of the module that reaches the file system, `Effect.exit` and `Effect.result`.
@@ -307,7 +356,7 @@ export const noSwallowedFileSystemError = defineRule({
     },
     messages: {
       swallowedFileSystemError:
-        "This recovers every `PlatformError` of the file system call (a permission failure, a broken link) where usually only a missing file was meant. Recover the reason that is meant with `Effect.catchReason('PlatformError', 'NotFound', …)`, or map the failure to a typed one with `Effect.mapError`.",
+        "This recovers every `PlatformError` of the file system call (a permission failure, a broken link), or with the `Unknown` reason every errno the adapter does not map (`EIO`, `ENOSPC`), where usually only a missing file was meant. Recover the reason that is meant with `Effect.catchReason('PlatformError', 'NotFound', …)`, or map the failure to a typed one with `Effect.mapError`.",
     },
     type: 'problem',
   },

@@ -47,6 +47,16 @@ ruleTester.run('house/no-raw-child-process-spawn', noRawChildProcessSpawn, {
       name: 'a command bound to a const, yielded',
     },
     {
+      code: withProcess('yield* ChildProcess.make`git status`;'),
+      errors: [RAW],
+      name: 'a template command yielded in place',
+    },
+    {
+      code: withProcess("const command = ChildProcess.make({ cwd: 'x' })`git status`; yield* command;"),
+      errors: [RAW],
+      name: 'a template command with options, bound to a const, yielded',
+    },
+    {
       code: withService('yield* spawner.spawn(command);'),
       errors: [RAW],
       name: 'the method of the yielded service',

@@ -75,11 +75,23 @@ const isSpawner = (references: References, node: ESTree.Node): boolean => {
 };
 
 /**
- * Whether an expression is a `ChildProcess.make(…)` call, or a `const` bound to one.
+ * Whether an expression is a call of `ChildProcess.make`.
+ */
+const isMakeCall = (references: References, node: ESTree.Node): boolean => {
+  return isNodeOfType('CallExpression')(node) && isReferenceTo(references, node.callee, COMMAND_MAKE);
+};
+
+/**
+ * Whether an expression is a command: a `ChildProcess.make(…)` call, a template tagged `ChildProcess.make` or
+ * `ChildProcess.make({ … })`, or a `const` bound to one.
  */
 const isCommand = (references: References, node: ESTree.Node): boolean => {
   return isOrAliases(references, node, (written) => {
-    return isNodeOfType('CallExpression')(written) && isReferenceTo(references, written.callee, COMMAND_MAKE);
+    if (isNodeOfType('TaggedTemplateExpression')(written)) {
+      return isReferenceTo(references, written.tag, COMMAND_MAKE) || isMakeCall(references, written.tag);
+    }
+
+    return isMakeCall(references, written);
   });
 };
 
@@ -132,7 +144,7 @@ const isYieldedCommand = (references: References, node: ESTree.YieldExpression):
  * handle and reads every output to its end, or through the helpers of the service (`exitCode`, `string`, `lines`,
  * `streamString`, `streamLines`), which drain what they do not return. The rule sees the member read from the service, from
  * what is yielded from it or from a `const` bound to either, called or taken as a value, and `yield*` of a
- * `ChildProcess.make(…)` command, written in place or bound to a `const`, which spawns it. The implementation of a spawner
+ * `ChildProcess.make(…)` command (or a template tagged `ChildProcess.make`), written in place or bound to a `const`, which spawns it. The implementation of a spawner
  * (`ChildProcessSpawner.make(…)`), which delegates to another's `spawn`, is allowed, as are the primitives' own modules
  * (`run-process.ts` and `stream-process-lines.ts`, exempt in `packages/effect-kit/vite.config.ts`) and the CLI test of
  * this package (`vite.config.ts` of `@microeinhundert/oxlint-config`), which cannot depend on it. In a module of a `tests/`

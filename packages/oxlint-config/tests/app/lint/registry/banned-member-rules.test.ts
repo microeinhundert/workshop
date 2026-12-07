@@ -8,7 +8,7 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
  */
 const MEMBERS = {
   'no-catch-cause': ['Effect.catchCause', 'Effect.ignoreCause', 'Channel.catchCauseIf', 'Layer.catchCause', 'Sink.catchCause', 'Stream.catchCauseFilter'],
-  'no-detached-effect-run': ['Effect.runPromise', 'Effect.runSync', 'Effect.runFork', 'Stream.toReadableStream'],
+  'no-detached-effect-run': ['Effect.runPromise', 'Effect.runSync', 'Effect.runFork', 'Stream.toAsyncIterable', 'Stream.toReadableStream'],
   'no-effect-from-result': ['Effect.fromResult'],
   'no-manual-scope-transfer': ['HttpEffect.scopeDisableClose', 'HttpEffect.scopeTransferToStream'],
   'no-reflect-apply': ['Reflect.apply'],
