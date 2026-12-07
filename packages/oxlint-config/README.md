@@ -34,7 +34,7 @@ The `RuleTester` refuses an error that gives both `message` and `messageId`, so 
 
 ## Testing a rule of the `effecttsgo` plugin
 
-The Oxlint probe (`tests/helpers/oxlint-probe.ts`) and the plain `oxlint` binary cannot load the `effecttsgo` plugin ("Unknown plugin"); only the effect-tsgo wrapper does. A test that needs what such a rule reports lints a module through `wrapperLint` (`tests/helpers/wrapper-lint.ts`: it writes the module to `tests/lint-probe/`, runs `effect-tsgo --tsrs-lint vp lint` on it and removes it) and asserts on the printed `effecttsgo(<rule>)` line, as `tests/app/preset.strict-effect-provide.test.ts` does. A run takes a few seconds, so keep it to one positive case and one control per rule, and use it from one test file at a time, since all runs share the fixture folder.
+The Oxlint probe (`tests/helpers/oxlint-probe.ts`) and the plain `oxlint` binary cannot load the `effecttsgo` plugin ("Unknown plugin"); only the effect-tsgo wrapper does. A test that needs what such a rule reports lints a module through `wrapperLint` (`tests/helpers/wrapper-lint.ts`: it writes the module to a `tests/lint-probe-*` folder of its own, runs `effect-tsgo --tsrs-lint vp lint` on it and removes it) and asserts on the printed `effecttsgo(<rule>)` line, as `tests/app/preset.strict-effect-provide.test.ts` does. A run takes a few seconds, so keep it to one positive case and one control per rule. Runs at once are safe: each lints in a fixture folder of its own.
 
 ## Writing rule code against the node types
 

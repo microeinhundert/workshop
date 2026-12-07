@@ -200,6 +200,11 @@ export const HOUSE_PRESET: OxlintConfig = {
     // Prefers `Record<K, V>` to an index signature, which `house/readonly-types` bans: the record type is mutable, so
     // `{ readonly [key: string]: V }` is the one way to write a readonly dictionary and the two rules would rewrite each other.
     'typescript/consistent-indexed-object-style': 'off',
+    // Cannot see that `yield*` of an Effect that never succeeds ends the generator, so in an `Effect.fn` with an early
+    // `return;` it rejects the `return yield* failure` that `effecttsgo/missing-return-yield-star` asks for, and
+    // `return`-less code breaks the other rule (#1473). The type check's `noImplicitReturns` (TS7030) still reports a
+    // path that returns no value where another returns one.
+    'typescript/consistent-return': 'off',
     'typescript/consistent-type-imports': [
       'error',
       {

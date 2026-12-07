@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Data, Effect, Function, Match, Option, Ref, Result, Runtime, Sink, Stream } from 'effect';
+import { Array, Data, Effect, Function, Match, Option, Predicate, Ref, Result, Runtime, Sink, Stream, String } from 'effect';
 import { type ChildProcess, ChildProcessSpawner, type CommandLine } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
-import { fixRefused, LINT_PASSED, lintFailed, runPackageLint } from '#src/shared/lib/package-lint.ts';
+import { fixRefused, LINT_PASSED, lintFailed, refuseUnparsable, runPackageLint } from '#src/shared/lib/package-lint.ts';
 
 /**
  * The executable and arguments of a command, or nothing for a pipeline of commands.
@@ -15,6 +15,22 @@ const commandLine = (command: ChildProcess.Command): readonly CommandLine.Word[]
     }),
     Match.orElse(Function.constant<readonly CommandLine.Word[]>([])),
   );
+};
+
+/**
+ * A function that reads one option of a command, or nothing for a pipeline of commands.
+ */
+const optionOf = (option: 'cwd' | 'stderr') => {
+  return (command: ChildProcess.Command): string | undefined => {
+    return Match.value(command).pipe(
+      Match.tag('StandardCommand', (standard) => {
+        const value: unknown = standard.options[option];
+
+        return Option.getOrUndefined(Option.liftPredicate(value, Predicate.isString));
+      }),
+      Match.orElse(Function.constant(undefined)),
+    );
+  };
 };
 
 /**
@@ -127,7 +143,95 @@ describe('runPackageLint', () => {
 
       assert.strictEqual(commands.length, 1);
       assert.strictEqual(outcome._tag, 'Failure');
+      const failure = Result.getFailure(outcome);
+
       assert.deepStrictEqual(errorLines, [fixRefused(['src/a.ts:21:4'])]);
+      assert.deepStrictEqual(Option.map(failure, Runtime.getErrorExitCode), Option.some(1));
+      assert.deepStrictEqual(Option.map(failure, Runtime.getErrorReported), Option.some(false));
+    });
+  });
+
+  it.effect('refuses to fix, with the exit code 1 and the undecodable output in its message, when the pre-check prints no report', () => {
+    return Effect.gen(function* () {
+      const { commands, outcome } = yield* lintEndingWith(1, ['--fix', 'src/a.ts'], 'Failed to load configuration file');
+      const errorLines = yield* TestConsole.errorLines;
+      const failure = Result.getFailure(outcome);
+
+      assert.strictEqual(commands.length, 1);
+      assert.strictEqual(outcome._tag, 'Failure');
+      assert.strictEqual(errorLines.length, 1);
+      assert.include(errorLines[0], 'Failed to load configuration file');
+      assert.deepStrictEqual(Option.map(failure, Runtime.getErrorExitCode), Option.some(1));
+    });
+  });
+
+  it.effect('lets the pre-check print its standard error, so the reason it printed no report stays visible', () => {
+    return Effect.gen(function* () {
+      const { commands } = yield* lintEndingWith(0, ['--fix', 'src/a.ts'], CLEAN_REPORT);
+
+      assert.deepStrictEqual(Array.map(commands, optionOf('stderr')), ['inherit', 'inherit']);
+    });
+  });
+
+  describe('the guard lint:fix shares, refuseUnparsable', () => {
+    /**
+     * Runs the guard on a package at `/work/pkg` whose pre-check prints the given output, and returns the commands it
+     * started with the outcome.
+     */
+    const refusal = Effect.fn('refusal')(function* (output: string) {
+      const commands = yield* Ref.make<readonly ChildProcess.Command[]>([]);
+
+      const outcome = yield* refuseUnparsable('/work/pkg', 'pkg', 'packages/pkg').pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, exitingSpawner(commands, 1, output)), Effect.result);
+
+      return {
+        commands: yield* Ref.get(commands),
+        outcome,
+      };
+    });
+
+    it.effect('lints the package directory without fixing, and passes a package whose files parse', () => {
+      return Effect.gen(function* () {
+        const { commands, outcome } = yield* refusal(CLEAN_REPORT);
+
+        assert.strictEqual(outcome._tag, 'Success');
+        assert.deepStrictEqual(Array.map(commands, commandLine), [['npx', 'effect-tsgo', '--tsrs-lint', 'vp', 'lint', '-f', 'json', '.']]);
+        assert.deepStrictEqual(Array.map(commands, optionOf('cwd')), ['/work/pkg']);
+      });
+    });
+
+    it.effect('fails naming the file Oxlint could not parse, with its folder from the repository root', () => {
+      return Effect.gen(function* () {
+        const { outcome } = yield* refusal(UNPARSABLE_REPORT);
+        const failure = Result.getFailure(outcome);
+
+        assert.strictEqual(outcome._tag, 'Failure');
+        assert.deepStrictEqual(
+          Option.map(failure, (error) => {
+            return error._tag;
+          }),
+          Option.some('LintRunFailed'),
+        );
+        assert.deepStrictEqual(
+          Option.map(failure, (error) => {
+            return String.includes(error.message, 'packages/pkg/src/a.ts:21:4');
+          }),
+          Option.some(true),
+        );
+      });
+    });
+
+    it.effect('fails with the undecodable output when the pre-check prints no report', () => {
+      return Effect.gen(function* () {
+        const { outcome } = yield* refusal('Failed to load configuration file');
+        const failure = Result.getFailure(outcome);
+
+        assert.deepStrictEqual(
+          Option.map(failure, (error) => {
+            return String.includes(error.message, 'Failed to load configuration file');
+          }),
+          Option.some(true),
+        );
+      });
     });
   });
 });
