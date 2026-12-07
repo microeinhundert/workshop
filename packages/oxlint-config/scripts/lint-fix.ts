@@ -2,6 +2,7 @@ import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { Array, Console, Effect, Function, Option, Stdio } from 'effect';
 
 import { unknownPackages } from '../src/shared/lib/lint-fix-request.ts';
+import { refuseUnparsable } from '../src/shared/lib/package-lint.ts';
 import { PackageNotNamed } from './lint-request-failures.ts';
 import { checkExit, type LintedPackage, lintedPackages, PACKAGE_CONCURRENCY, runLint, runTool } from './lint-run.ts';
 
@@ -73,12 +74,14 @@ const fixPasses = Effect.fn('fixPasses')(function* (directory: string, name: str
 });
 
 /**
- * Fixes one package: every fix, repeated until it settles, then the formatter over the result, so the output has no stray
+ * Fixes one package, unless Oxlint cannot parse one of its files ({@link refuseUnparsable}): every fix, repeated until it settles, then the formatter over the result, so the output has no stray
  * line breaks, then one lint run with every rule on. Returns what that run still reports, the rules whose fixes are left
  * to hand included, when it reports anything.
  */
-const fixPackage = Effect.fn('fixPackage')(function* ({ directory, name }: LintedPackage) {
+const fixPackage = Effect.fn('fixPackage')(function* ({ directory, folder, name }: LintedPackage) {
   yield* Console.error(`fixing ${name}...`);
+
+  yield* refuseUnparsable(directory, name, folder);
 
   yield* fixPasses(directory, name);
 
