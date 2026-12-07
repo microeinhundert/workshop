@@ -283,26 +283,25 @@ export const runBundledBinDebugIn = (project: string, args: readonly string[], i
 };
 
 /**
- * Runs the bundled bin as {@link runBundledBinIn} does and returns, beside its run, the CPU time the process used, user
- * and system together, as it reported it when it exited: unlike the time the run took, it hardly grows when other work
- * loads the machine.
+ * Runs the given bin, the bundled one if none, in the given project as {@link runBundledBinIn} does and returns, beside
+ * its run, the CPU time the process used, user and system together, as it reported it when it exited.
  */
-export const runBundledBinCpuIn = Effect.fn('runBundledBinCpuIn')(function* (project: string, args: readonly string[], input: Effect.Effect<string>) {
+const runCpuIn = Effect.fn('runCpuIn')(function* (bin: Option.Option<string>, project: string, command: { readonly args: readonly string[]; readonly input: Effect.Effect<string> }) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const cpuFile = path.join(project, '.cpu-usage');
 
   const run = yield* runNode(
     {
-      bin: Option.none(),
+      bin,
       env: {
         [CPU_FILE_VARIABLE]: cpuFile,
       },
       nodeOptions: [CPU_REPORT],
       project: Option.some(project),
     },
-    args,
-    input,
+    command.args,
+    command.input,
   );
 
   const micros = yield* fileSystem.readFileString(cpuFile);
@@ -311,6 +310,42 @@ export const runBundledBinCpuIn = Effect.fn('runBundledBinCpuIn')(function* (pro
     cpu: Duration.micros(BigInt(micros)),
     run,
   };
+});
+
+/**
+ * Runs the bundled bin as {@link runBundledBinIn} does and returns, beside its run, the CPU time the process used, user
+ * and system together, as it reported it when it exited: unlike the time the run took, it hardly grows when other work
+ * loads the machine.
+ */
+export const runBundledBinCpuIn = (project: string, args: readonly string[], input: Effect.Effect<string>) => {
+  return runCpuIn(Option.none(), project, {
+    args,
+    input,
+  });
+};
+
+/**
+ * The work {@link runReferenceCpuIn} runs: sorting, serialising and hashing tens of thousands of rows, with no code of
+ * the kit. It takes about 75 ms of CPU time on an idle machine, Node's start included.
+ */
+const REFERENCE_WORK = `import{createHash}from'node:crypto';const rows=Array.from({length:40000},(_,i)=>({id:(i*2654435761)%1000003,name:'row-'+i,tags:['a','b',String(i%7)]}));rows.sort((a,b)=>a.id-b.id);const text=JSON.stringify(rows);if(JSON.parse(text).length!==rows.length||createHash('sha256').update(text).digest('hex').length!==64){process.exitCode=1}`;
+
+/**
+ * Runs a fixed piece of work that uses no code of the kit ({@link REFERENCE_WORK}) in the given project, started as the
+ * bin is, and returns, beside its run, the CPU time it used. Measured next to the bin, it shows how much the machine
+ * inflates CPU time at that moment, which a change of the kit cannot move.
+ */
+export const runReferenceCpuIn = Effect.fn('runReferenceCpuIn')(function* (project: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const script = path.join(project, 'reference.mjs');
+
+  yield* fileSystem.writeFileString(script, REFERENCE_WORK);
+
+  return yield* runCpuIn(Option.some(script), project, {
+    args: [],
+    input: Effect.succeed(''),
+  });
 });
 
 /**
