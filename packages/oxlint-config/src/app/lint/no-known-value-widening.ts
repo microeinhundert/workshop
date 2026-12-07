@@ -1,198 +1,197 @@
-import { Array, Option, Predicate } from 'effect';
+import { Array, HashSet, Match, Option, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { isKnownEvidenceExpression } from '../../shared/lib/expression-evidence.ts';
 import { enclosingFunctionName, functionName, sourceKeyName } from '../../shared/lib/function-names.ts';
-import { parameterBindingName } from '../../shared/lib/function-parameters.ts';
-import { checkLiteralsArgument } from '../../shared/lib/literals-argument.ts';
-import { variableDeclarator } from '../../shared/lib/local-definitions.ts';
+import { stableConstInitializer } from '../../shared/lib/local-definitions.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
 import { expressionBody, isRuntimeFunction } from '../../shared/lib/node-types.ts';
-import { checkRecordKeyWidening } from '../../shared/lib/record-key-widening.ts';
+import { isReferenceTo, packageReferences, referencePath } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
-import { createTypeEnvironment, type TypeEnvironment } from '../../shared/lib/type-environment.ts';
+import { typeArgument, typeReferenceName } from '../../shared/lib/type-references.ts';
 import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
-import { checkUnknownPredicateArgument } from '../../shared/lib/unknown-predicate-argument.ts';
-import { hasKnownEvidence } from '../../shared/lib/value-evidence.ts';
-import { classifyWideningTarget, type WideningTargetKind } from '../../shared/lib/widening-target.ts';
 
 /**
- * File state every check shares: the rule context and the program's type environment.
+ * Broad or anonymous type that discards the evidence of a known value flowing into it.
  */
-interface WideningContext {
-  readonly context: Context;
-  readonly environment: TypeEnvironment;
-}
+type Target = 'anonymous object' | 'object' | 'open dictionary' | 'unknown';
 
 /**
- * A value flowing into an explicitly typed destination, described for the report.
+ * Key types that admit every property name of their kind.
+ */
+const BROAD_KEY_KEYWORDS = HashSet.make('TSNumberKeyword', 'TSStringKeyword', 'TSSymbolKeyword');
+
+/**
+ * Whether a key type admits every key of a kind: `string`, `number`, `symbol` or `PropertyKey`.
+ */
+const isBroadKey = (key: ESTree.TSType): boolean => {
+  return Match.value(key).pipe(
+    Match.discriminator('type')('TSTypeReference', (reference) => {
+      return Option.contains(typeReferenceName(reference), 'PropertyKey');
+    }),
+    Match.orElse((other) => {
+      return HashSet.has(BROAD_KEY_KEYWORDS, other.type);
+    }),
+  );
+};
+
+/**
+ * The target when a condition holds.
+ */
+const targetWhen = (target: Target, holds: boolean): Option.Option<Target> => {
+  if (!holds) {
+    return Option.none();
+  }
+
+  return Option.some(target);
+};
+
+/**
+ * Broad or anonymous target a written type is: `unknown`, `object`, a type literal, `Record` or a mapped type over a broad key.
+ */
+const targetOf = (type: ESTree.TSType): Option.Option<Target> => {
+  return Match.value(type).pipe(
+    Match.withReturnType<Option.Option<Target>>(),
+    Match.discriminator('type')('TSUnknownKeyword', () => {
+      return Option.some('unknown');
+    }),
+    Match.discriminator('type')('TSObjectKeyword', () => {
+      return Option.some('object');
+    }),
+    Match.discriminator('type')('TSTypeLiteral', (literal) => {
+      if (
+        Array.some(literal.members, (member) => {
+          return member.type === 'TSIndexSignature';
+        })
+      ) {
+        return Option.some('open dictionary');
+      }
+
+      return targetWhen('anonymous object', !Array.isReadonlyArrayEmpty(literal.members));
+    }),
+    Match.discriminator('type')('TSMappedType', (mapped) => {
+      return targetWhen('open dictionary', isBroadKey(mapped.constraint));
+    }),
+    Match.discriminator('type')('TSTypeReference', (reference) => {
+      return targetWhen('open dictionary', Option.contains(typeReferenceName(reference), 'Record') && Option.exists(typeArgument(reference, 0), isBroadKey));
+    }),
+    Match.orElse(() => {
+      return Option.none();
+    }),
+  );
+};
+
+/**
+ * Whether an expression is a known value written in place or as the initializer of the stable `const` it names.
+ */
+const isKnownValue = (context: Context, expression: ESTree.Expression): boolean => {
+  const unwrapped = unwrapTypedExpression(expression);
+
+  if (unwrapped.type !== 'Identifier') {
+    return isKnownEvidenceExpression(unwrapped);
+  }
+
+  return Option.exists(Option.flatMap(resolveVariable(context.sourceCode, unwrapped), stableConstInitializer), isKnownEvidenceExpression);
+};
+
+/**
+ * A value flowing into a written type, described for the report.
  */
 interface ValueFlow {
   readonly expression: ESTree.Expression;
   readonly subject: string;
-  readonly target: Option.Option<WideningTargetKind>;
+  readonly type: Option.Option<ESTree.TSType>;
 }
 
 /**
- * Innermost runtime function enclosing a node.
+ * Reports a known value flowing into a written broad or anonymous type; an empty object may seed a dictionary.
  */
-const enclosingFunction = (node: ESTree.Node): Option.Option<ESTree.ArrowFunctionExpression | ESTree.Function> => {
-  return Array.findFirst(ancestorsBelowProgram(node), isRuntimeFunction);
-};
-
-/**
- * Whether an expression is an empty object literal, the usual seed of a dictionary accumulator.
- */
-const isEmptyObjectExpression = (expression: ESTree.Expression): boolean => {
+const reportFlow = (context: Context, flow: ValueFlow) => {
+  const { expression, subject } = flow;
+  const target = Option.flatMap(flow.type, targetOf);
   const unwrapped = unwrapTypedExpression(expression);
+  const isEmptySeed = unwrapped.type === 'ObjectExpression' && Array.isReadonlyArrayEmpty(unwrapped.properties);
 
-  return unwrapped.type === 'ObjectExpression' && Array.isReadonlyArrayEmpty(unwrapped.properties);
-};
-
-/**
- * Whether a target is a dictionary that an empty object may legitimately seed.
- */
-const isDictionaryAccumulatorTarget = (kind: WideningTargetKind): boolean => {
-  return kind === 'open dictionary' || kind === 'generic container';
-};
-
-/**
- * Whether a node is the operand of another type assertion, which reports the whole chain.
- */
-const hasParentAssertion = (node: ESTree.Node): boolean => {
-  return node.parent?.type === 'TSAsExpression' || node.parent?.type === 'TSTypeAssertion';
-};
-
-/**
- * Widening target an optional type annotation declares.
- */
-const annotationTarget = (widening: WideningContext, annotation: ESTree.TSTypeAnnotation | null | undefined): Option.Option<WideningTargetKind> => {
-  return Option.flatMap(Option.fromNullishOr(annotation), (present) => {
-    return classifyWideningTarget(present.typeAnnotation, widening.environment);
-  });
-};
-
-/**
- * Reports a known value flowing into a broad or anonymous destination type.
- */
-const reportFlow = (widening: WideningContext, flow: ValueFlow) => {
-  const { context } = widening;
-
-  if (Option.isNone(flow.target)) {
-    return;
-  }
-
-  if (isDictionaryAccumulatorTarget(flow.target.value) && isEmptyObjectExpression(flow.expression)) {
-    return;
-  }
-
-  if (!hasKnownEvidence(context.sourceCode, flow.expression)) {
+  if (Option.isNone(target) || (target.value === 'open dictionary' && isEmptySeed) || !isKnownValue(context, expression)) {
     return;
   }
 
   context.report({
     data: {
-      subject: flow.subject,
-      target: flow.target.value,
+      subject,
+      target: target.value,
     },
     messageId: 'widening',
-    node: flow.expression,
+    node: expression,
   });
 };
 
 /**
- * Checks a binding initialized with a value, a plain name or an object or array pattern.
+ * The type an optional annotation writes.
  */
-const checkDeclarator = (widening: WideningContext) => {
-  return (declarator: ESTree.VariableDeclarator) => {
-    if (Predicate.isNull(declarator.init) || declarator.id.type === 'AssignmentPattern') {
+const written = (annotation: ESTree.TSTypeAnnotation | null | undefined): Option.Option<ESTree.TSType> => {
+  return Option.map(Option.fromNullishOr(annotation), (present) => {
+    return present.typeAnnotation;
+  });
+};
+
+/**
+ * Whether an argument is no array literal or property read, so may be a widened array.
+ */
+const isWidenedArray = (argument: ESTree.Argument): boolean => {
+  return argument.type !== 'SpreadElement' && !['ArrayExpression', 'MemberExpression'].includes(unwrapTypedExpression(argument).type);
+};
+
+/**
+ * Reports a `Schema.Literals` argument that may be a widened array.
+ */
+const checkLiterals = (context: Context) => {
+  return (call: ESTree.CallExpression) => {
+    const first = Array.head(call.arguments);
+
+    if (!isReferenceTo(packageReferences(context.sourceCode, 'effect'), call.callee, ['Schema.Literals'])) {
       return;
     }
 
-    reportFlow(widening, {
-      expression: declarator.init,
-      subject: `binding \`${parameterBindingName(declarator.id, widening.context.sourceCode)}\``,
-      target: annotationTarget(widening, declarator.id.typeAnnotation),
-    });
+    if (Option.exists(first, isWidenedArray)) {
+      context.report({
+        messageId: 'literalsWidening',
+        node: call,
+      });
+    }
   };
 };
 
 /**
- * Checks a parameter's default value against the parameter's annotation.
+ * Reports a `Record.get` or `Record.has` with a broad key type argument on a table of known keys.
  */
-const checkDefault = (widening: WideningContext) => {
-  return (pattern: ESTree.AssignmentPattern) => {
-    if (!isRuntimeFunction(pattern.parent)) {
-      return;
-    }
-
-    reportFlow(widening, {
-      expression: pattern.right,
-      subject: `default of parameter \`${parameterBindingName(pattern, widening.context.sourceCode)}\``,
-      target: annotationTarget(widening, pattern.left.typeAnnotation),
+const checkRecordKey = (context: Context) => {
+  return (call: ESTree.CallExpression) => {
+    const callee = Option.filter(referencePath(packageReferences(context.sourceCode, 'effect'), call.callee), (path) => {
+      return path === 'Record.get' || path === 'Record.has';
     });
-  };
-};
 
-/**
- * Checks a class property or accessor initialized with a value.
- */
-const checkProperty = (widening: WideningContext) => {
-  return (property: ESTree.AccessorProperty | ESTree.PropertyDefinition) => {
-    if (Predicate.isNull(property.value)) {
+    const key = Array.head(call.typeArguments?.params ?? []);
+    const table = Array.head(call.arguments);
+
+    if (Option.isNone(callee) || !Option.exists(key, isBroadKey)) {
       return;
     }
 
-    const subject = `property \`${sourceKeyName(widening.context.sourceCode, property.key)}\``;
-
-    reportFlow(widening, {
-      expression: property.value,
-      subject,
-      target: annotationTarget(widening, property.typeAnnotation),
-    });
-  };
-};
-
-/**
- * Checks a plain assignment to a binding declared with a type annotation.
- */
-const checkAssignment = (widening: WideningContext) => {
-  return (assignment: ESTree.AssignmentExpression) => {
-    if (assignment.operator !== '=' || assignment.left.type !== 'Identifier') {
+    if (
+      !Option.exists(table, (argument) => {
+        return argument.type !== 'SpreadElement' && isKnownValue(context, argument);
+      })
+    ) {
       return;
     }
 
-    const declarator = Option.flatMap(resolveVariable(widening.context.sourceCode, assignment.left), variableDeclarator);
-
-    if (Option.isNone(declarator) || declarator.value.id.type !== 'Identifier') {
-      return;
-    }
-
-    const { id } = declarator.value;
-
-    reportFlow(widening, {
-      expression: assignment.right,
-      subject: `binding \`${id.name}\``,
-      target: annotationTarget(widening, id.typeAnnotation),
-    });
-  };
-};
-
-/**
- * Checks a returned value against the enclosing function's return type.
- */
-const checkReturn = (widening: WideningContext) => {
-  return (statement: ESTree.ReturnStatement) => {
-    if (Predicate.isNull(statement.argument)) {
-      return;
-    }
-
-    const owner = enclosingFunction(statement);
-    const subject = `return value of \`${enclosingFunctionName(widening.context.sourceCode, owner)}\``;
-
-    reportFlow(widening, {
-      expression: statement.argument,
-      subject,
-      target: annotationTarget(widening, Option.getOrUndefined(owner)?.returnType),
+    context.report({
+      data: {
+        callee: callee.value,
+      },
+      messageId: 'recordWidening',
+      node: call,
     });
   };
 };
@@ -200,66 +199,95 @@ const checkReturn = (widening: WideningContext) => {
 /**
  * Checks the expression body of an arrow function against its return type.
  */
-const checkArrowBody = (widening: WideningContext) => {
+const checkArrowBody = (context: Context) => {
   return (arrow: ESTree.ArrowFunctionExpression) => {
     const body = expressionBody(arrow);
 
-    if (Option.isNone(body)) {
-      return;
+    if (Option.isSome(body)) {
+      reportFlow(context, {
+        expression: body.value,
+        subject: `return value of \`${functionName(context.sourceCode, arrow)}\``,
+        type: written(arrow.returnType),
+      });
     }
-
-    const subject = `return value of \`${functionName(widening.context.sourceCode, arrow)}\``;
-
-    reportFlow(widening, {
-      expression: body.value,
-      subject,
-      target: annotationTarget(widening, arrow.returnType),
-    });
   };
 };
 
 /**
- * Checks the outermost assertion of a chain against the type it asserts.
+ * Checks a class property initialized with a value against its annotation.
  */
-const checkAssertion = (widening: WideningContext) => {
-  return (assertion: ESTree.TSAsExpression | ESTree.TSTypeAssertion) => {
-    if (hasParentAssertion(assertion)) {
-      return;
+const checkProperty = (context: Context) => {
+  return (property: ESTree.PropertyDefinition) => {
+    if (!Predicate.isNull(property.value)) {
+      reportFlow(context, {
+        expression: property.value,
+        subject: `property \`${sourceKeyName(context.sourceCode, property.key)}\``,
+        type: written(property.typeAnnotation),
+      });
     }
+  };
+};
 
-    reportFlow(widening, {
+/**
+ * Checks a returned value against the enclosing function's return type.
+ */
+const checkReturn = (context: Context) => {
+  return (statement: ESTree.ReturnStatement) => {
+    const owner = Array.findFirst(ancestorsBelowProgram(statement), isRuntimeFunction);
+
+    if (!Predicate.isNull(statement.argument)) {
+      reportFlow(context, {
+        expression: statement.argument,
+        subject: `return value of \`${enclosingFunctionName(context.sourceCode, owner)}\``,
+        type: written(Option.getOrUndefined(owner)?.returnType),
+      });
+    }
+  };
+};
+
+/**
+ * Checks an `as` assertion against the type it asserts.
+ */
+const checkAssertion = (context: Context) => {
+  return (assertion: ESTree.TSAsExpression) => {
+    reportFlow(context, {
       expression: assertion.expression,
       subject: 'assertion',
-      target: classifyWideningTarget(assertion.typeAnnotation, widening.environment),
+      type: Option.some(assertion.typeAnnotation),
     });
   };
 };
 
 /**
- * Detects sound syntactic cases where a known value is explicitly widened and loses evidence.
+ * Checks a binding initialized with a value against its annotation.
+ */
+const checkDeclarator = (context: Context) => {
+  return (declarator: ESTree.VariableDeclarator) => {
+    if (!Predicate.isNull(declarator.init) && declarator.id.type === 'Identifier') {
+      reportFlow(context, {
+        expression: declarator.init,
+        subject: `binding \`${declarator.id.name}\``,
+        type: written(declarator.id.typeAnnotation),
+      });
+    }
+  };
+};
+
+/**
+ * Detects the written forms where a known value is explicitly widened and loses evidence: an annotated `const`, class property, return value and an `as` assertion.
  */
 export const noKnownValueWidening = defineRule({
   create: (context) => {
-    const widening = {
-      context,
-      environment: createTypeEnvironment(context.sourceCode),
-    };
-
     return {
-      AccessorProperty: checkProperty(widening),
-      ArrowFunctionExpression: checkArrowBody(widening),
-      AssignmentExpression: checkAssignment(widening),
-      AssignmentPattern: checkDefault(widening),
+      ArrowFunctionExpression: checkArrowBody(context),
       CallExpression: (call) => {
-        checkUnknownPredicateArgument(context, widening.environment)(call);
-        checkRecordKeyWidening(context, widening.environment)(call);
-        checkLiteralsArgument(context)(call);
+        checkLiterals(context)(call);
+        checkRecordKey(context)(call);
       },
-      PropertyDefinition: checkProperty(widening),
-      ReturnStatement: checkReturn(widening),
-      TSAsExpression: checkAssertion(widening),
-      TSTypeAssertion: checkAssertion(widening),
-      VariableDeclarator: checkDeclarator(widening),
+      PropertyDefinition: checkProperty(context),
+      ReturnStatement: checkReturn(context),
+      TSAsExpression: checkAssertion(context),
+      VariableDeclarator: checkDeclarator(context),
     };
   },
   meta: {
