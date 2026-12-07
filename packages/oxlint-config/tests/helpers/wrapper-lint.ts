@@ -51,7 +51,10 @@ const writeFixtures = Effect.fn('writeFixtures')(function* (sources: readonly st
  * configuration, in one run, and returns the exit code, the printed report, standard output then standard error, and for
  * each module, in the order given, the lines of the report that name it. The modules are written to one fixture folder of the
  * run's own in the package and removed after it, so runs at once, of one test file or of several, never see each other's
- * modules. A table of shapes lints them in one run (each run takes about 1.5 s), one module per shape.
+ * modules. A table of shapes lints them in one run (each run takes about 1.5 s), one module per shape. The report is
+ * asked for in the `unix` format (`<file>:<line>:<column>: <message> [Error/<rule>]`), one line per diagnostic: the
+ * default format depends on the environment, and under Turbo's strict environment it is the graphical one, whose lines
+ * do not start with the module's path.
  */
 export const wrapperLintAll = Effect.fn('wrapperLintAll')(function* (sources: readonly string[]) {
   const path = yield* Path.Path;
@@ -59,7 +62,7 @@ export const wrapperLintAll = Effect.fn('wrapperLintAll')(function* (sources: re
   const fixtures = yield* writeFixtures(sources);
 
   const { exitCode, stderr, stdout } = yield* toolRun(
-    ChildProcess.make('effect-tsgo', ['--tsrs-lint', 'vp', 'lint', ...fixtures], {
+    ChildProcess.make('effect-tsgo', ['--tsrs-lint', 'vp', 'lint', '--format', 'unix', ...fixtures], {
       cwd: path.resolve('.'),
       forceKillAfter: LINT_SHUTDOWN_GRACE,
       stdin: 'ignore',

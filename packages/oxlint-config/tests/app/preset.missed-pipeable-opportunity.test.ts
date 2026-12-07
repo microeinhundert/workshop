@@ -117,7 +117,7 @@ const nestReports = (output: string): number => {
     output,
     String.split('\n'),
     Array.filter((line) => {
-      return String.includes(line, 'error effecttsgo(missed-pipeable-opportunity)') || String.includes(line, 'error house(prefer-pipe)');
+      return String.includes(line, 'Error/effecttsgo(missed-pipeable-opportunity)') || String.includes(line, 'Error/house(prefer-pipe)');
     }),
     Array.length,
   );
