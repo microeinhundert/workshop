@@ -1,23 +1,41 @@
-import { Array, Boolean, Option, Predicate } from 'effect';
-import { defineRule, type ESTree, type Options } from 'vite-plus/lint/plugins';
+import { Array, Boolean, Option } from 'effect';
+import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isDiscarded, isFinalizerValue } from '../../shared/lib/discarded-values.ts';
 import { stepsAfterFileSystemBody } from '../../shared/lib/effect-fn-file-system-steps.ts';
 import type { HandlerReferences } from '../../shared/lib/failing-handlers.ts';
 import { isFileSystemCall } from '../../shared/lib/file-system-calls.ts';
+import { importedNames } from '../../shared/lib/imported-names.ts';
+import type { LoggingReferences } from '../../shared/lib/logging-handlers.ts';
 import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
-import { inspectsAndDiscardsDataFirst, swallowingFnSteps, swallowingStep, swallowsDataFirst } from '../../shared/lib/swallowing-steps.ts';
+import { failureKeepingSource, inspectsAndDiscardsDataFirst, swallowingFnSteps, swallowingStep, swallowsDataFirst } from '../../shared/lib/swallowing-steps.ts';
 
 /**
- * The names of the imported functions whose call returns a handler that fails, from the rule options.
+ * The schema of an option that lists imported functions: a bare name, or a name with the module specifier of the import.
  */
-const failingHandlerFactories = (option: Options[number] | undefined): readonly string[] => {
-  if (!Predicate.hasProperty(option, 'failingHandlerFactories') || !Array.isArray(option.failingHandlerFactories)) {
-    return [];
-  }
-
-  return Array.filter(option.failingHandlerFactories, Predicate.isString);
+const IMPORTED_NAMES_SCHEMA = {
+  items: {
+    oneOf: [
+      {
+        type: 'string',
+      },
+      {
+        additionalProperties: false,
+        properties: {
+          from: {
+            type: 'string',
+          },
+          name: {
+            type: 'string',
+          },
+        },
+        required: ['name'],
+        type: 'object',
+      },
+    ],
+  },
+  type: 'array',
 };
 
 /**
@@ -25,7 +43,7 @@ const failingHandlerFactories = (option: Options[number] | undefined): readonly 
  */
 const pipesIntoSwallow = (references: References, call: ESTree.CallExpression): boolean => {
   return Option.exists(pipeCall(references, call), ({ steps, value }) => {
-    return isFileSystemCall(references, value) && Option.isSome(swallowingStep(references, steps, isDiscarded(references, call)));
+    return isFileSystemCall(references, failureKeepingSource(references, value)) && Option.isSome(swallowingStep(references, steps, isDiscarded(references, call)));
   });
 };
 
@@ -37,46 +55,65 @@ const swallowsFileSystemError = (references: References, call: ESTree.CallExpres
   const piped = pipesIntoSwallow(references, call);
 
   const dataFirst = swallowsDataFirst(references, call, (node) => {
-    return isFileSystemCall(references, node);
+    return isFileSystemCall(references, failureKeepingSource(references, node));
   });
 
   return Boolean.some([piped, dataFirst, inspectsAndDiscardsDataFirst(references, call)]);
 };
 
 /**
- * Bans swallowing the `PlatformError` of a `FileSystem` call whole: `fileSystem.readDirectory(folder)` piped straight
- * into `Effect.orElseSucceed`, `Effect.option`, an untagged `Effect.catch` (an `Effect.catch` whose
- * handler fails again on every path recovers nothing and is allowed) or
- * `Effect.catchTag('PlatformError', …)`, `Effect.ignore`, `Effect.ignoreCause`, `Effect.match` or `Effect.matchEffect`
- * whose `onFailure` takes no error (a function without a parameter, `Function.constFalse`, `Function.constant(…)`) or
- * `Effect.catchTags({ PlatformError: … })`, also after steps that keep the failure (`Effect.map`, `Effect.tap`,
- * `Effect.as`) and after `Effect.mapError` (the mapped failure is still dropped) or an `Effect.tapError` that does not log,
- * and data-first. A `tapError` exempts the swallow after it only where its handler logs: an `Effect.log*` call in an expression
- * it returns, also in a function of the same module it calls (an import is not read). `Effect.exit` and `Effect.result` hand the failure over as a value, so they are
- * reported only where the syntax tree shows the value is not inspected: the last step of a `yield*` statement whose
- * result nothing reads, the value a finalizer returns (the release of `Effect.acquireRelease`, `Effect.addFinalizer`,
- * `Effect.onExit`) or is (`Effect.ensuring`), or followed by `Effect.asVoid`, `Effect.as(…)` or `Effect.map(() => …)`; one whose value is bound
- * or mapped by a function that takes it is left alone, as is a handler that returns a failure.
- * `Effect.catchReason('PlatformError', 'Unknown', …)` and `Effect.catchReasons('PlatformError', { Unknown: … })` are reported
- * too where the handler of the `Unknown` reason (the catch-all for every errno the adapter does not map) recovers: it is no
- * "not found" answer, so fail it or log it instead.
- * Such a handler recovers every reason (a permission failure, a broken link) where usually only a missing file was meant. Recover the reasons that are meant,
- * `Effect.catchReason('PlatformError', 'NotFound', …)` (`Effect.catchReasons` for several), or map the failure to a typed one (`Effect.mapError`).
- * A finalizer may not fail (except that of `Effect.onExit`), so there the message names logging the rest with
- * `Effect.tapError` and dropping it with `Effect.ignore` instead of `Effect.mapError`.
- * A swallowing step passed after the generator body of `Effect.fn` or `Effect.fnUntraced` is reported too where the body
- * calls the file system (after an options object such as `{ self }` too), since it recovers the failure of each such call:
- * the steps are judged like those of a `pipe`, and a function step (`(effect, …args) => effect.pipe(…)`) by what it
- * returns where its first parameter is the effect.
- * A rule reads one file, so a handler factory imported from another module (`failedWith('Could not read')`) is judged
- * as one that recovers; the option `failingHandlerFactories` names the imported functions whose call returns a handler
- * that fails, which then count as failing.
+ * Bans swallowing the `PlatformError` of a `FileSystem` call whole, where usually only a missing file was meant.
+ *
+ * Reported (a `pipe` of the call, or the handler called data-first on it, also behind `Effect.map`, `Effect.tap`,
+ * `Effect.as`, `Effect.annotateLogs`, `Effect.withSpan`, `Effect.mapError` (the mapped failure is still dropped) and a
+ * `tapError`, `tapErrorTag` or `tapCause` that does not log):
+ * - `Effect.orElseSucceed`, `Effect.option`, `Effect.ignore`, `Effect.ignoreCause`, and an untagged `Effect.catch` whose
+ *   handler does not fail on every path.
+ * - `Effect.match` and `Effect.matchEffect` whose `onFailure` takes no error (a function without a parameter,
+ *   `Function.constFalse`, `Function.constant(…)`).
+ * - `Effect.catchTag` of `'PlatformError'` (or an array holding it) and `Effect.catchTags({ PlatformError: … })` whose
+ *   handler recovers; `Effect.catchReason` and `Effect.catchReasons` of `'PlatformError'` whose `Unknown` reason (the
+ *   catch-all for every errno the adapter does not map) recovers.
+ * - The fallback (the last, optional argument) of `catchTag`, `catchTags`, `catchReason` and `catchReasons` where it
+ *   recovers an error the handler left: another tag's `PlatformError`, or the other reasons.
+ * - `Effect.exit` and `Effect.result`, which hand the failure over as a value, only where the syntax tree shows the value
+ *   is not inspected: the last step of a `yield*` statement whose result nothing reads, the value a finalizer returns
+ *   (the release of `Effect.acquireRelease`, `Effect.addFinalizer`, `Effect.onExit`) or is (`Effect.ensuring`), or
+ *   followed by `Effect.asVoid`, `Effect.as(…)` or `Effect.map(() => …)`.
+ * - A swallowing step passed after the generator body of `Effect.fn` or `Effect.fnUntraced` where the body calls the file
+ *   system (after an options object such as `{ self }` too), judged like the steps of a `pipe`; a function step
+ *   (`(effect, …args) => effect.pipe(…)`) by what it returns where its first parameter is the effect.
+ *
+ * Exempt:
+ * - A handler that fails again on every path (`Effect.fail(…)`, a step that ends in one, a call of a function of the
+ *   module that returns one), so it maps the failure instead of recovering it; the option `failingHandlerFactories`
+ *   names imported functions whose call returns such a handler.
+ * - A `tapError`, `tapErrorTag` or `tapCause` before the swallow whose handler logs on every returned path with
+ *   `Effect.log`, `logInfo`, `logWarning`, `logError` or `logFatal` (`logDebug` and `logTrace` are filtered out at the
+ *   default level), also in a function of the module it calls; the option `loggingHandlers` names imported logging
+ *   helpers.
+ * - An `Effect.exit` or `Effect.result` whose value is bound or mapped by a function that takes it, and a handler that
+ *   returns a failure.
+ *
+ * Known limits:
+ * - A rule reads one file: a handler factory or logging helper imported from another module is judged as one that
+ *   recovers or does not log, unless an option names it (an entry is a bare name, or `{ name, from }` with the module
+ *   specifier as written in the import).
+ * - A file system call behind a helper is not followed (#1499): only a call in the same expression, or in the body of the
+ *   `Effect.fn` the step follows, is judged.
+ * - A step the rule does not list (a user function, `Effect.catchTag` of another tag with no fallback) ends the
+ *   judgement, so a swallow after it is not reported.
+ *
+ * Recover the reasons that are meant instead, `Effect.catchReason('PlatformError', 'NotFound', …)`
+ * (`Effect.catchReasons` for several), or map the failure to a typed one (`Effect.mapError`). A finalizer may not fail, so
+ * there the message names logging the rest with `Effect.tapError` and dropping it with `Effect.ignore`.
  */
 export const noSwallowedFileSystemError = defineRule({
   create: (context) => {
-    const references: HandlerReferences = {
+    const references: HandlerReferences & LoggingReferences = {
       ...packageAndGlobalReferences(context.sourceCode, 'effect'),
-      failingHandlerFactories: failingHandlerFactories(context.options[0]),
+      failingHandlerFactories: importedNames(context.options[0], 'failingHandlerFactories'),
+      loggingHandlers: importedNames(context.options[0], 'loggingHandlers'),
     };
 
     return {
@@ -105,6 +142,7 @@ export const noSwallowedFileSystemError = defineRule({
     defaultOptions: [
       {
         failingHandlerFactories: [],
+        loggingHandlers: [],
       },
     ],
     docs: {
@@ -122,12 +160,8 @@ export const noSwallowedFileSystemError = defineRule({
       {
         additionalProperties: false,
         properties: {
-          failingHandlerFactories: {
-            items: {
-              type: 'string',
-            },
-            type: 'array',
-          },
+          failingHandlerFactories: IMPORTED_NAMES_SCHEMA,
+          loggingHandlers: IMPORTED_NAMES_SCHEMA,
         },
         type: 'object',
       },

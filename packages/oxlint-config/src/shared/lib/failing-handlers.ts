@@ -1,21 +1,20 @@
-import { Array, HashSet, Option, pipe } from 'effect';
+import { Array, HashSet, Option } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
-import { importedName } from './module-imports.ts';
-import { isNodeOfType, isRuntimeFunction } from './node-types.ts';
+import { type ImportedName, isImportedNamed } from './imported-names.ts';
+import { localFunction } from './local-function.ts';
 import { pipeCall } from './pipe-calls.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { returnedExpressions } from './result-functions.ts';
-import { resolveVariable } from './scope.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
 
 /**
- * The references of a rule that takes the names of handler factories imported from other modules, whose call returns a
+ * The references of a rule that takes the handler factories imported from other modules, whose call returns a
  * handler that fails (a rule reads one file, so it cannot see into the module). Optional, so that the references of
  * another rule need not carry it: a rule that has the option spreads it into its references.
  */
 export interface HandlerReferences extends References {
-  readonly failingHandlerFactories?: readonly string[];
+  readonly failingHandlerFactories?: readonly ImportedName[];
 }
 
 /**
@@ -28,32 +27,6 @@ const FAILING_CONSTRUCTORS = ['Effect.die', 'Effect.fail', 'Effect.failCause', '
  * is one: `Effect.andThen(failure)`, `Effect.flatMap(() => failure)`.
  */
 const SEQUENCING_STEPS = ['Effect.andThen', 'Effect.flatMap'];
-
-/**
- * Whether a callee is an identifier bound to an import of one of the named failing handler factories (under any local
- * name).
- */
-const isImportedFailingFactory = (references: HandlerReferences, callee: ESTree.Node): boolean => {
-  const names = references.failingHandlerFactories ?? [];
-
-  return pipe(
-    Option.liftPredicate(unwrapSyntax(callee), isNodeOfType('Identifier')),
-    Option.flatMap((identifier) => {
-      return resolveVariable(references.sourceCode, identifier);
-    }),
-    Option.exists((variable) => {
-      return Array.some(variable.defs, (definition) => {
-        if (definition.type !== 'ImportBinding' || !isNodeOfType('ImportSpecifier')(definition.node)) {
-          return false;
-        }
-
-        return Option.exists(importedName(definition.node), (name) => {
-          return Array.contains(names, name);
-        });
-      });
-    }),
-  );
-};
 
 /**
  * Whether an expression is an effect that fails: a failing constructor (`Effect.fail(…)`), a pipe whose last step
@@ -102,36 +75,6 @@ const isFailure = (references: References, node: ESTree.Node): boolean => {
 };
 
 /**
- * The function a module-local binding holds: a function declaration, or a `const` initialised with a function.
- */
-export const localFunction = (references: References, callee: ESTree.Node): Option.Option<ESTree.Node> => {
-  return pipe(
-    Option.liftPredicate(unwrapSyntax(callee), isNodeOfType('Identifier')),
-    Option.flatMap((identifier) => {
-      return resolveVariable(references.sourceCode, identifier);
-    }),
-    Option.filter((variable) => {
-      return variable.defs.length === 1;
-    }),
-    Option.flatMapNullishOr((variable) => {
-      return variable.defs[0];
-    }),
-    Option.flatMap(({ node, parent }): Option.Option<ESTree.Node> => {
-      if (isNodeOfType('FunctionDeclaration')(node)) {
-        return Option.some(node);
-      }
-
-      if (isNodeOfType('VariableDeclarator')(node) && parent?.type === 'VariableDeclaration' && parent.kind === 'const') {
-        return Option.map(Option.fromNullishOr(node.init), unwrapSyntax);
-      }
-
-      return Option.none();
-    }),
-    Option.filter(isRuntimeFunction),
-  );
-};
-
-/**
  * Whether a handler is a function that fails on every path it returns from.
  */
 const failsDirectly = (references: References, handler: ESTree.Node): boolean => {
@@ -166,7 +109,7 @@ const readingHandlerFails = (references: HandlerReferences, handler: ESTree.Node
     return false;
   }
 
-  if (isImportedFailingFactory(references, call.callee)) {
+  if (isImportedNamed(references, call.callee, references.failingHandlerFactories)) {
     return true;
   }
 
