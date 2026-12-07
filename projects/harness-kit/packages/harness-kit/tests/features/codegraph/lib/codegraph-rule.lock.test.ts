@@ -1,10 +1,12 @@
 import { assert, layer } from '@effect/vitest';
 import { structuredLogs } from '@microeinhundert/test-kit/features/logs/lib/structured-logs.ts';
 import { Array, Effect, FileSystem, Layer, Option, Path, Schema, String } from 'effect';
+import { ChildProcessSpawner } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
 import { CODEGRAPH_CONSTRUCTOR } from '#src/features/codegraph/lib/codegraph-constructor.ts';
 import { LOCK_FILE, lockedCodeGraphRoot, lockedCodeGraphRootUnlockEnding, RECORDED_UNLOCK, recordedArguments, unreadableLockCodeGraphRoot } from '#tests/helpers/fake-codegraph.ts';
+import { shellLessSpawner } from '#tests/helpers/scripted-spawner.ts';
 import { sessionStartContext } from '#tests/helpers/session-start.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
@@ -187,6 +189,27 @@ layer(Layer.merge(SESSION_STATE_LAYER, structuredLogs), {
       assert.notInclude(context, 'lock of a process that is gone remains');
       assert.isFalse(unlocked);
       assert.strictEqual(lines[0]?.message, 'codegraph_lock_read_failed');
+      assert.strictEqual(lines[0]?.annotations.root, root);
+    });
+  });
+
+  it.effect('treats a lock whose process cannot be checked as unknown, logs it and leaves it alone', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* lockedCodeGraphRoot('2147483646|');
+      const spawner = yield* shellLessSpawner;
+
+      const context = yield* startIn(root).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
+
+      const unlocked = yield* fileSystem.exists(path.join(root, RECORDED_UNLOCK));
+      const lines = yield* Effect.flatMap(TestConsole.logLines, decodeWarningLogs);
+      assert.include(context, 'could not sync its index');
+      assert.notInclude(context, 'locked by a running process');
+      assert.notInclude(context, 'lock of a process that is gone remains');
+      assert.isFalse(unlocked);
+      assert.strictEqual(lines[0]?.message, 'codegraph_lock_read_failed');
+      assert.include(lines[0]?.annotations.problem, 'could not run sh');
       assert.strictEqual(lines[0]?.annotations.root, root);
     });
   });

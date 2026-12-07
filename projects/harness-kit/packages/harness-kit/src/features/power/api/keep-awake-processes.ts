@@ -5,6 +5,7 @@ import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import type { KeepAwakeCommand, ProcessInfo } from '#src/features/power/model/keep-awake.ts';
 import { KeepAwakeFailed } from '#src/features/power/model/power-failures.ts';
 import { DigitsNumberSchema } from '#src/shared/model/digits-number.ts';
+import { PidSchema } from '#src/shared/model/pid.ts';
 
 /**
  * A keep-awake process the kit started: its PID and the time the operating system started it.
@@ -71,14 +72,9 @@ const STOP_SCRIPT = unindent`
 `;
 
 /**
- * A PID as `sh` prints it.
+ * Reads the PID the start script printed: the digits of a {@link PidSchema} process id.
  */
-const PidSchema = DigitsNumberSchema.check(Schema.isGreaterThan(0));
-
-/**
- * Reads the PID the start script printed.
- */
-const decodePid = Schema.decodeUnknownEffect(PidSchema);
+const decodePid = Schema.decodeUnknownEffect(DigitsNumberSchema.pipe(Schema.decodeTo(PidSchema)));
 
 /**
  * The exit code and output of one of the scripts above on the given arguments. Its process is not detached, so a

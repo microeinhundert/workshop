@@ -1,4 +1,4 @@
-import { Array, type Duration, Effect, Function, Match, PlatformError, Ref, Sink, Stream } from 'effect';
+import { Array, type Duration, Effect, Function, Match, PlatformError, Predicate, Ref, Sink, Stream } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { exitedWith, lastingExit, signalledExit, type StandInExit } from '#tests/helpers/exit-status.ts';
@@ -45,6 +45,22 @@ export const unspawnableSpawner = ChildProcessSpawner.make(() => {
       module: 'ChildProcess',
     }),
   );
+});
+
+/**
+ * The spawner in context, wrapped so that `sh` cannot be started, as where no shell is on the path: every other command
+ * runs for real.
+ */
+export const shellLessSpawner = Effect.gen(function* () {
+  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+
+  return ChildProcessSpawner.make((command) => {
+    if (Predicate.isTagged(command, 'StandardCommand') && command.command === 'sh') {
+      return unspawnableSpawner.spawn(command);
+    }
+
+    return childProcessSpawner.spawn(command);
+  });
 });
 
 /**

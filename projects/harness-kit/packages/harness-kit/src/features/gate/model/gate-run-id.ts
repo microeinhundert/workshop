@@ -2,6 +2,7 @@ import { Array, DateTime, pipe, Schema, String } from 'effect';
 
 import type { GateName } from '#src/features/gate/model/gate.ts';
 import { DigitsNumberSchema } from '#src/shared/model/digits-number.ts';
+import { PidSchema } from '#src/shared/model/pid.ts';
 
 /**
  * The id of a gate run, which names its files and the lock it holds: the gate's name, the time it started and its
@@ -17,7 +18,7 @@ export type RunId = typeof RunIdSchema.Type;
 /**
  * Reads a process id as a run id or a state file writes it; none for any other text.
  */
-const decodePid = Schema.decodeOption(DigitsNumberSchema.check(Schema.isGreaterThan(0)));
+const decodePid = Schema.decodeOption(DigitsNumberSchema.pipe(Schema.decodeTo(PidSchema)));
 
 /**
  * Reads a process id; none for any other text.
