@@ -1,5 +1,5 @@
-import { Array, Effect, Function, Match, MutableRef, Option, PlatformError, Predicate, type Schema } from 'effect';
-import { ChildProcessSpawner } from 'effect/process';
+import { Array, Effect, Function, Match, MutableRef, Option, PlatformError, type Schema } from 'effect';
+import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { COMMAND_POLICY_CONSTRUCTOR } from '#src/features/command/lib/command-policy-constructor.ts';
 import { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
@@ -84,7 +84,7 @@ export const scriptedMachine = (answer: (argv: readonly string[]) => Option.Opti
   const runs = MutableRef.make<readonly ScriptedRun[]>([]);
 
   const spawner = ChildProcessSpawner.make((command) => {
-    if (!Predicate.isTagged(command, 'StandardCommand')) {
+    if (!ChildProcess.isStandardCommand(command)) {
       return Effect.die(`The scripted machine runs only plain commands, not ${command._tag}`);
     }
 

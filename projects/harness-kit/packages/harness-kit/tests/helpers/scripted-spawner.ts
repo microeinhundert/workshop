@@ -1,5 +1,5 @@
-import { Array, type Duration, Effect, Function, Match, PlatformError, Predicate, Ref, Sink, Stream } from 'effect';
-import { ChildProcessSpawner } from 'effect/process';
+import { Array, type Duration, Effect, Function, Match, PlatformError, Ref, Sink, Stream } from 'effect';
+import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { exitedWith, lastingExit, signalledExit, type StandInExit } from '#tests/helpers/exit-status.ts';
 
@@ -48,18 +48,17 @@ export const unspawnableSpawner = ChildProcessSpawner.make(() => {
 });
 
 /**
- * The spawner in context, wrapped so that `sh` cannot be started, as where no shell is on the path: every other command
- * runs for real.
+ * Wraps the spawner in the context of an effect so that `sh` cannot be started, as where no shell is on the path: every
+ * other command runs for real. Only a command that is `sh` itself is screened: a piped command is not, since the Node
+ * spawner spawns each of its stages itself, so a pipe with `sh` as a stage still starts it.
  */
-export const shellLessSpawner = Effect.gen(function* () {
-  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-
+export const withoutShell = Effect.updateService(ChildProcessSpawner.ChildProcessSpawner, (spawner) => {
   return ChildProcessSpawner.make((command) => {
-    if (Predicate.isTagged(command, 'StandardCommand') && command.command === 'sh') {
+    if (ChildProcess.isStandardCommand(command) && command.command === 'sh') {
       return unspawnableSpawner.spawn(command);
     }
 
-    return childProcessSpawner.spawn(command);
+    return spawner.spawn(command);
   });
 });
 

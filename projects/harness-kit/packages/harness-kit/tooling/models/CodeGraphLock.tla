@@ -3,26 +3,29 @@
 (* Clearing a stale CodeGraph lock (`syncClearingStaleLock`,               *)
 (* src/features/codegraph/api/codegraph-sync.ts; issue #1498).             *)
 (*                                                                         *)
-(* A sync that CodeGraph turned away because of its lock file leads to a   *)
-(* look at the lock (`lockLook`): the lock names a holder whose process is *)
-(* gone (`Gone`), lives (`Held`) or no process (`Unknown`). Only `Gone`    *)
-(* goes on: `codegraph unlock` removes the lock file WITHOUT asking        *)
-(* whether its holder lives, then the sync runs once more and takes the    *)
-(* lock for its duration.                                                  *)
+(* A run's first sync takes the lock where there is none, outside any      *)
+(* mutex, and lets it go at its end. A sync that CodeGraph turned away     *)
+(* because of its lock file leads to a look at the lock (`lockLook`): the  *)
+(* lock file is read (`Read`), then the process it names is checked        *)
+(* (`Check`): a holder whose process is gone (`Gone`), lives (`Held`) or   *)
+(* no process (`Unknown`). Only `Gone` goes on: `codegraph unlock` removes *)
+(* the lock file WITHOUT asking whether its holder lives, then the sync    *)
+(* runs once more and takes the lock for its duration.                     *)
 (*                                                                         *)
-(* Two hook runs (Procs) may do this at once, beside a CodeGraph MCP       *)
-(* server (Server, which also takes the lock and lets it go).              *)
+(* Hook runs (Procs) may do this at once, beside a CodeGraph MCP server    *)
+(* (Server, which also takes the lock and lets it go).                     *)
 (*                                                                         *)
-(* Promise: NoLiveLockRemoved - no unlock removes a lock whose holder      *)
-(* lives.                                                                  *)
+(* Promises: NoLiveLockRemoved - no unlock removes a lock whose holder     *)
+(* lives; ServerLockKept - no unlock removes the lock of the server.       *)
 (*                                                                         *)
 (* `Design` names how a run decides to unlock:                             *)
-(*   "plain"  - the kit's design: unlock right after the look;             *)
+(*   "plain"  - the kit's design: unlock right after the check;            *)
 (*   "reread" - read the lock file again right before the unlock and       *)
-(*              unlock only where it still names the holder the look saw   *)
+(*              unlock only where it still names the holder the read saw   *)
 (*              (the unlock is another process, a step of its own);        *)
-(*   "mutex"  - the hook runs of the kit hold a mutex from the look to the *)
-(*              end of their sync, so only one is in the sequence at once. *)
+(*   "mutex"  - the hook runs of the kit hold a mutex from the read to the *)
+(*              end of their sync, so only one is in the sequence at once; *)
+(*              their first sync, and the server, are outside it.          *)
 (*                                                                         *)
 (* `ServerTakes` says whether the MCP server may take the lock.            *)
 (***************************************************************************)
@@ -41,14 +44,15 @@ Holders == Procs \cup {Dead, Server}
 VARIABLES
   lock,           \* the holder the lock file names, or None
   pc,             \* [Procs -> step the run is at]
-  seen,           \* [Procs -> the holder its look saw]
+  seen,           \* [Procs -> the holder its read saw]
   mutex,          \* the run holding the mutex ("mutex" design), or None
   serverTurns,    \* how often the server took the lock
-  removedLive     \* some unlock removed the lock of a live holder
+  removedLive,    \* some unlock removed the lock of a live holder
+  removedServer   \* some unlock removed the lock of the server
 
-vars == <<lock, pc, seen, mutex, serverTurns, removedLive>>
+vars == <<lock, pc, seen, mutex, serverTurns, removedLive, removedServer>>
 
-Steps == {"start", "look", "reread", "unlock", "sync", "finish", "done"}
+Steps == {"start", "enter", "read", "check", "reread", "unlock", "sync", "finish", "done"}
 
 TypeOK ==
   /\ lock \in Holders \cup {None}
@@ -57,6 +61,7 @@ TypeOK ==
   /\ mutex \in Procs \cup {None}
   /\ serverTurns \in 0..1
   /\ removedLive \in BOOLEAN
+  /\ removedServer \in BOOLEAN
 
 \* A holder's process lives: a run until it is done, the server while it holds the lock.
 Alive(h) ==
@@ -71,37 +76,60 @@ Init ==
   /\ mutex = None
   /\ serverTurns = 0
   /\ removedLive = FALSE
+  /\ removedServer = FALSE
 
-\* The first sync was turned away by the lock; the run starts its look (taking the mutex first, where there is one).
+\* The first sync, outside the mutex: takes the lock where there is none, else is turned away by it.
 Start(p) ==
   /\ pc[p] = "start"
+  /\ IF lock = None
+       THEN /\ lock' = p
+            /\ pc' = [pc EXCEPT ![p] = "finish"]
+       ELSE /\ lock' = lock
+            /\ pc' = [pc EXCEPT ![p] = "enter"]
+  /\ UNCHANGED <<seen, mutex, serverTurns, removedLive, removedServer>>
+
+\* The run starts its look, taking the mutex first where there is one.
+Enter(p) ==
+  /\ pc[p] = "enter"
   /\ IF Design = "mutex"
        THEN /\ mutex = None
             /\ mutex' = p
        ELSE mutex' = mutex
-  /\ pc' = [pc EXCEPT ![p] = "look"]
-  /\ UNCHANGED <<lock, seen, serverTurns, removedLive>>
+  /\ pc' = [pc EXCEPT ![p] = "read"]
+  /\ UNCHANGED <<lock, seen, serverTurns, removedLive, removedServer>>
 
-\* The look: a lock of a gone process goes on; a live holder or no lock ends the run.
-Look(p) ==
-  /\ pc[p] = "look"
+\* The look, first half: the lock file is read.
+Read(p) ==
+  /\ pc[p] = "read"
   /\ seen' = [seen EXCEPT ![p] = lock]
-  /\ IF lock # None /\ ~Alive(lock)
-       THEN pc' = [pc EXCEPT ![p] = IF Design = "reread" THEN "reread" ELSE "unlock"]
-       ELSE pc' = [pc EXCEPT ![p] = "done"]
-  /\ mutex' = IF lock # None /\ ~Alive(lock) THEN mutex ELSE IF mutex = p THEN None ELSE mutex
-  /\ UNCHANGED <<lock, serverTurns, removedLive>>
+  /\ pc' = [pc EXCEPT ![p] = "check"]
+  /\ UNCHANGED <<lock, mutex, serverTurns, removedLive, removedServer>>
+
+\* The look, second half: the holder's process is checked. The lock of a gone process goes on; a live holder or no lock ends the run.
+Check(p) ==
+  /\ pc[p] = "check"
+  /\ IF seen[p] # None /\ ~Alive(seen[p])
+       THEN /\ pc' = [pc EXCEPT ![p] = IF Design = "reread" THEN "reread" ELSE "unlock"]
+            /\ mutex' = mutex
+       ELSE /\ pc' = [pc EXCEPT ![p] = "done"]
+            /\ mutex' = IF mutex = p THEN None ELSE mutex
+  /\ UNCHANGED <<lock, seen, serverTurns, removedLive, removedServer>>
 
 \* "reread": the lock file again; unchanged goes on to the unlock, anything else ends the run.
 Reread(p) ==
   /\ pc[p] = "reread"
-  /\ pc' = [pc EXCEPT ![p] = IF lock = seen[p] THEN "unlock" ELSE "done"]
-  /\ UNCHANGED <<lock, seen, mutex, serverTurns, removedLive>>
+  /\ IF lock = seen[p]
+       THEN /\ pc' = [pc EXCEPT ![p] = "unlock"]
+            /\ mutex' = mutex
+       ELSE /\ pc' = [pc EXCEPT ![p] = "done"]
+            /\ mutex' = IF mutex = p THEN None ELSE mutex
+  /\ UNCHANGED <<lock, seen, serverTurns, removedLive, removedServer>>
 
 \* `codegraph unlock`: removes the lock file whoever holds it.
 Unlock(p) ==
   /\ pc[p] = "unlock"
   /\ removedLive' = (removedLive \/ (lock # None /\ Alive(lock)))
+  /\ removedServer' = (removedServer \/ lock = Server)
   /\ lock' = None
   /\ pc' = [pc EXCEPT ![p] = "sync"]
   /\ UNCHANGED <<seen, mutex, serverTurns>>
@@ -116,7 +144,7 @@ Sync(p) ==
        ELSE /\ lock' = lock
             /\ pc' = [pc EXCEPT ![p] = "done"]
             /\ mutex' = IF mutex = p THEN None ELSE mutex
-  /\ UNCHANGED <<seen, serverTurns, removedLive>>
+  /\ UNCHANGED <<seen, serverTurns, removedLive, removedServer>>
 
 \* The sync ends and lets its lock go.
 Finish(p) ==
@@ -124,7 +152,7 @@ Finish(p) ==
   /\ lock' = IF lock = p THEN None ELSE lock
   /\ pc' = [pc EXCEPT ![p] = "done"]
   /\ mutex' = IF mutex = p THEN None ELSE mutex
-  /\ UNCHANGED <<seen, serverTurns, removedLive>>
+  /\ UNCHANGED <<seen, serverTurns, removedLive, removedServer>>
 
 ServerTake ==
   /\ ServerTakes
@@ -132,19 +160,21 @@ ServerTake ==
   /\ lock = None
   /\ lock' = Server
   /\ serverTurns' = 1
-  /\ UNCHANGED <<pc, seen, mutex, removedLive>>
+  /\ UNCHANGED <<pc, seen, mutex, removedLive, removedServer>>
 
 ServerRelease ==
   /\ lock = Server
   /\ lock' = None
-  /\ UNCHANGED <<pc, seen, mutex, serverTurns, removedLive>>
+  /\ UNCHANGED <<pc, seen, mutex, serverTurns, removedLive, removedServer>>
 
 Next ==
-  \/ \E p \in Procs : Start(p) \/ Look(p) \/ Reread(p) \/ Unlock(p) \/ Sync(p) \/ Finish(p)
+  \/ \E p \in Procs : Start(p) \/ Enter(p) \/ Read(p) \/ Check(p) \/ Reread(p) \/ Unlock(p) \/ Sync(p) \/ Finish(p)
   \/ ServerTake
   \/ ServerRelease
 
 Spec == Init /\ [][Next]_vars
 
 NoLiveLockRemoved == ~removedLive
+
+ServerLockKept == ~removedServer
 =============================================================================
