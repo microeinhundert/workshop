@@ -2,6 +2,7 @@ import { Context, Effect, Stream, Tuple } from 'effect';
 
 import { Credentials } from '#src/features/connections/model/credential-vault.ts';
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
+import { ImageNames } from '#src/features/drafts/model/image-names.ts';
 import { Images } from '#src/features/drafts/model/image-store.ts';
 import { Favorites } from '#src/features/generations/model/favorite-repository.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
@@ -16,7 +17,7 @@ import type { SchemaUpdatingError } from '#src/shared/model/studio-failures.ts';
  * The services of the signed-in user's request-scoped repositories, the one list `UserPorts` and `pickUserPorts` derive
  * from.
  */
-const USER_PORTS = Tuple.make(Compositions, Credentials, Favorites, Generations, GroupMemberships, Images, Results, SnapshotChoices, SnapshotCollections);
+const USER_PORTS = Tuple.make(Compositions, Credentials, Favorites, Generations, GroupMemberships, ImageNames, Images, Results, SnapshotChoices, SnapshotCollections);
 
 /**
  * The signed-in user's request-scoped repositories, which every request provides for its own user.

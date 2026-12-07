@@ -8,7 +8,9 @@ import { EncryptedCredentialVault, type VaultCrypto } from '#src/features/connec
 import { Credentials } from '#src/features/connections/model/credential-vault.ts';
 import { R2Images } from '#src/features/drafts/api/r2-images.ts';
 import { SqlCompositions } from '#src/features/drafts/api/sql-compositions.ts';
+import { SqlImageNames } from '#src/features/drafts/api/sql-image-names.ts';
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
+import { ImageNames } from '#src/features/drafts/model/image-names.ts';
 import { Images } from '#src/features/drafts/model/image-store.ts';
 import { SqlGenerationFavorites } from '#src/features/generations/api/sql-generation-favorites.ts';
 import { SqlGenerationGroups } from '#src/features/generations/api/sql-generation-groups.ts';
@@ -49,6 +51,7 @@ export const storageAdapters = (stores: UserStores) => {
     favorites: new SqlGenerationFavorites(stores),
     generations: new SqlGenerations(stores),
     groupMemberships: new SqlGenerationGroups(stores),
+    imageNames: new SqlImageNames(stores),
     images: new R2Images(storage),
     results: new R2Results(storage, new SqlPreviewDimensions(stores)),
     snapshotChoices: new SqlSnapshotChoices(stores),
@@ -66,6 +69,7 @@ const userRepositories = (stores: UserStores) => {
     Context.add(Favorites, adapters.favorites),
     Context.add(Generations, adapters.generations),
     Context.add(GroupMemberships, adapters.groupMemberships),
+    Context.add(ImageNames, adapters.imageNames),
     Context.add(Images, adapters.images),
     Context.add(Results, adapters.results),
     Context.add(SnapshotChoices, adapters.snapshotChoices),

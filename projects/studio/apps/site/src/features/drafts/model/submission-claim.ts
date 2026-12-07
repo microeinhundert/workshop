@@ -1,6 +1,7 @@
-import { type DateTime, Option, pipe, Predicate, Result } from 'effect';
+import { Array, type DateTime, Option, pipe, Predicate, Result } from 'effect';
 
 import type { Composition } from '#src/features/drafts/model/composition.ts';
+import { imageIdsOf } from '#src/features/drafts/model/draft-image-ids.ts';
 import type { RequestId } from '#src/shared/model/identifiers.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
@@ -89,4 +90,26 @@ export const requireSubmissionClaim = (draft: Composition, claim: SubmissionClai
       now,
     );
   });
+};
+
+/**
+ * Fails unless the draft still holds every upload the request was prepared with, so a claim never lets a request name an
+ * upload the draft dropped meanwhile, which may be removed once nothing names it.
+ */
+export const requireHeldImages = (draft: Composition, prepared: Composition): Result.Result<void, ValidationError> => {
+  const held = imageIdsOf(draft);
+
+  const isHeld = Array.every(imageIdsOf(prepared), (imageId) => {
+    return Array.contains(held, imageId);
+  });
+
+  if (!isHeld) {
+    return Result.fail(
+      ValidationError.make({
+        message: 'The images of this draft changed while the request was being prepared: submit it again',
+      }),
+    );
+  }
+
+  return Result.void;
 };

@@ -15,6 +15,7 @@ import { BoundedReferencePreview } from '#src/features/drafts/api/bounded-refere
 import { UprightJpegNormalizer } from '#src/features/drafts/api/upright-jpeg-normalizer.ts';
 import { Attachments } from '#src/features/drafts/model/chat-images.ts';
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
+import { ImageNames } from '#src/features/drafts/model/image-names.ts';
 import { Images } from '#src/features/drafts/model/image-store.ts';
 import { Favorites } from '#src/features/generations/model/favorite-repository.ts';
 import { GenerationEvents, GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
@@ -42,6 +43,7 @@ const userContext = (ports: Ports) => {
     Context.add(Favorites, ports.favorites),
     Context.add(Generations, ports.generations),
     Context.add(GroupMemberships, ports.groupMemberships),
+    Context.add(ImageNames, ports.imageNames),
     Context.add(Images, ports.images),
     Context.add(Results, ports.results),
     Context.add(SnapshotChoices, ports.snapshotChoices),

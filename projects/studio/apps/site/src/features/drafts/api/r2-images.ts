@@ -15,10 +15,17 @@ const imagePath = (imageId: ImageId) => {
 };
 
 /**
+ * Storage prefix under which every preview rendered from an uploaded image is cached.
+ */
+const imagePreviewPrefix = (imageId: ImageId) => {
+  return `image-previews/${imageId}/`;
+};
+
+/**
  * Storage path of a preview rendered from an uploaded image, under the image's own prefix of previews.
  */
 const imagePreviewPath = (imageId: ImageId, key: PreviewKey) => {
-  return String.concat(`image-previews/${imageId}/`, key);
+  return String.concat(imagePreviewPrefix(imageId), key);
 };
 
 /**
@@ -65,6 +72,19 @@ export class R2Images implements ImageStore {
     },
     function* (id: ImageId, image: ImageBytes) {
       yield* this.storage.putBlob(imagePath(id), image);
+    },
+  );
+
+  /**
+   * Deletes an image's previews and then the image itself; deleting one that is not stored succeeds.
+   */
+  readonly remove = Effect.fn('R2Images.remove')(
+    {
+      self: this,
+    },
+    function* (id: ImageId) {
+      yield* this.storage.removePrefix(imagePreviewPrefix(id));
+      yield* this.storage.remove(imagePath(id));
     },
   );
 

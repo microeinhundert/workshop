@@ -2,7 +2,7 @@ import { DateTime, Duration, Effect, Option, pipe, Predicate } from 'effect';
 
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import type { Composition } from '#src/features/drafts/model/composition.ts';
-import { requireSubmissionClaim, requireUnclaimed, type SubmissionClaim } from '#src/features/drafts/model/submission-claim.ts';
+import { requireHeldImages, requireSubmissionClaim, requireUnclaimed, type SubmissionClaim } from '#src/features/drafts/model/submission-claim.ts';
 import { type GenerationRecord, isSingleGeneration } from '#src/features/generations/model/generation-record.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { isGenerationFailed } from '#src/features/generations/model/generation-status.ts';
@@ -102,15 +102,20 @@ export const loadClaimableDraft = Effect.fn('Generations.loadClaimableDraft')(fu
 });
 
 /**
- * Takes the draft for a submission, judging the claim against the draft as it is written, so a request that claimed it
- * meanwhile is seen.
+ * Takes the draft for a submission prepared from the given composition, judging the claim against the draft as it is
+ * written, so a request that claimed it meanwhile is seen, and refusing it when the draft no longer holds an upload the
+ * composition names: a draft that dropped an upload may have it removed, so no request is claimed that names one.
  */
-export const claimDraft = Effect.fn('Generations.claimDraft')(function* (ref: GenerationRef, isIndividual: boolean) {
+export const claimDraft = Effect.fn('Generations.claimDraft')(function* (ref: GenerationRef, isIndividual: boolean, prepared: Composition) {
   const compositions = yield* Compositions;
 
   yield* compositions.change(
     ref.draftId,
     Effect.fnUntraced(function* (composition) {
+      yield* domain(() => {
+        return requireHeldImages(composition, prepared);
+      });
+
       const claim = yield* submissionClaim(composition, ref, isIndividual);
       const now = yield* DateTime.now;
 
