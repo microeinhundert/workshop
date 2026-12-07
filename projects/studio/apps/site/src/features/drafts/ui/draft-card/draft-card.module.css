@@ -93,6 +93,9 @@
   line-height: var(--line-height-control);
   text-align: center;
   text-wrap: balance;
+  transition:
+    border-color var(--spring-snappy),
+    color var(--spring-snappy);
 }
 
 .empty > svg {
