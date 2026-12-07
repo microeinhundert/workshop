@@ -77,6 +77,48 @@ export const fakeCodeGraphCheckout = (run: FakeCodeGraphRun) => {
 };
 
 /**
+ * The lock file CodeGraph's sync takes, relative to the repository root.
+ */
+export const LOCK_FILE = '.codegraph/codegraph.lock';
+
+/**
+ * The file the stand-in writes the arguments of `unlock` to, relative to the repository root.
+ */
+export const RECORDED_UNLOCK = 'codegraph-unlock-arguments';
+
+/**
+ * A stand-in whose `sync` fails with CodeGraph's "locked by another process" report while the lock file exists, and
+ * whose `unlock` records its arguments and removes the lock file, as CodeGraph's does without asking whether the holder
+ * lives.
+ */
+const LOCKING_SCRIPT = unindent`
+  #!/bin/sh
+  root="$(dirname "$0")/../.."
+  if [ "$1" = unlock ]; then
+    echo "$@" > "$root/${RECORDED_UNLOCK}"
+    rm -f "$root/${LOCK_FILE}"
+    exit 0
+  fi
+  if [ -f "$root/${LOCK_FILE}" ]; then
+    echo "Sync could not acquire the file lock: CodeGraph database is locked by another process (PID $(cut -d'|' -f1 "$root/${LOCK_FILE}")). If this is stale, run 'codegraph unlock'"
+    exit 1
+  fi
+  echo "$@" > "$root/${RECORDED_ARGUMENTS}"
+  echo 'Synced'
+`;
+
+/**
+ * A temporary repository root with a CodeGraph index, removed with the scope, whose lock file holds the given text and
+ * whose stand-in `codegraph` turns a sync away while the lock file exists ({@link LOCKING_SCRIPT}).
+ */
+export const lockedCodeGraphRoot = (lock: string) => {
+  return rootWithCodeGraph(LOCKING_SCRIPT, {
+    ...INDEXED,
+    [LOCK_FILE]: lock,
+  });
+};
+
+/**
  * A temporary repository root, removed with the scope, whose stand-in `codegraph` never ends on its own.
  */
 export const hangingCodeGraphRoot = rootWithCodeGraph('#!/bin/sh\nexec sleep 600\n', INDEXED);
