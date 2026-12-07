@@ -1,9 +1,30 @@
-import { Function, Option } from 'effect';
+import { Function, Match, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isEffectGenValue } from '../../shared/lib/effect-gen-value.ts';
 import { identifierName } from '../../shared/lib/effect-source-scope.ts';
+import { pipeCall } from '../../shared/lib/pipe-calls.ts';
+import { isReferenceTo } from '../../shared/lib/references.ts';
 import { annotatedReturnType, createScope, isEffectFunction, isResultType, REQUIRE_NAME, returnsResult, type Scope } from '../../shared/lib/result-functions.ts';
+
+/**
+ * Whether an expression is an `Effect.gen(…)` call, or a `.pipe(…)` or `pipe(…)` of one: a constant effect, not a function that
+ * builds one.
+ */
+const isEffectGenValue = (scope: Scope, expression: ESTree.Node): boolean => {
+  return Match.value(expression).pipe(
+    Match.discriminator('type')('CallExpression', (call) => {
+      return Option.match(pipeCall(scope.references, call), {
+        onNone: () => {
+          return isReferenceTo(scope.references, call.callee, ['Effect.gen']);
+        },
+        onSome: ({ value }) => {
+          return isEffectGenValue(scope, value);
+        },
+      });
+    }),
+    Match.orElse(Function.constFalse),
+  );
+};
 
 /**
  * The problem with the name of a function, as the message id that explains it.
