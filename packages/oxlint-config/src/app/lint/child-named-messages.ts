@@ -1,8 +1,9 @@
-import { Array, Function, HashSet, Match, Option, pipe, Predicate, String } from 'effect';
+import { Array, Function, HashSet, Match, Option, pipe, Schema, String } from 'effect';
 import { type Context, defineRule, type ESTree, type Options, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { isEmitMap } from '../../shared/lib/emit-handler-maps.ts';
 import { messageTags, returnedTags } from '../../shared/lib/message-tags.ts';
+import { ruleOptions } from '../../shared/lib/rule-options.ts';
 import { staticKeyName } from '../../shared/lib/static-name.ts';
 
 /**
@@ -110,15 +111,21 @@ const reportInconsistent = (context: Context, mapped: readonly Mapping[]): void 
 };
 
 /**
- * The components the rule's option lists as wrappers of the UI kit's `Dialog`, whose `onOpen` option carries a request
- * (a project's `Modal`, `AlertModal` or `Sheet`); none when the option lists none.
+ * The rule options: the components that wrap the UI kit's `Dialog`, whose `onOpen` option carries a request (a
+ * project's `Modal`, `AlertModal` or `Sheet`).
+ */
+const readOptions = ruleOptions(
+  Schema.Struct({
+    requestWrappers: Schema.optionalKey(Schema.Array(Schema.String)),
+  }),
+  {},
+);
+
+/**
+ * The components the rule's option lists as wrappers of the UI kit's `Dialog`; none when the option lists none.
  */
 const requestWrappers = (option: Options[number] | undefined): HashSet.HashSet<string> => {
-  if (!Predicate.hasProperty(option, 'requestWrappers') || !Array.isArray(option.requestWrappers)) {
-    return HashSet.empty();
-  }
-
-  return HashSet.fromIterable(Array.filter(option.requestWrappers, Predicate.isString));
+  return HashSet.fromIterable(readOptions(option).requestWrappers ?? []);
 };
 
 /**

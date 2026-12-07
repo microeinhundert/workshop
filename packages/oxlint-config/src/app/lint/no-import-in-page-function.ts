@@ -1,9 +1,10 @@
-import { Array, Function, HashSet, Match, Option, pipe, Predicate, String } from 'effect';
-import { type Context, defineRule, type ESTree, type Options, type Reference, type Variable } from 'vite-plus/lint/plugins';
+import { Array, Function, HashSet, Match, Option, pipe, Schema, String } from 'effect';
+import { type Context, defineRule, type ESTree, type Reference, type Variable } from 'vite-plus/lint/plugins';
 
 import { memberName } from '../../shared/lib/member-name.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
 import { isRuntimeFunction } from '../../shared/lib/node-types.ts';
+import { ruleOptions } from '../../shared/lib/rule-options.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 
 /**
@@ -125,11 +126,14 @@ const isOutermost = (node: PageFunction): boolean => {
 };
 
 /**
- * Whether the rule options ask to check every function of the file, as in a file made of in-page functions.
+ * The rule options: whether to check every function of the file, as in a file made of in-page functions.
  */
-const checksEveryFunction = (option: Options[number] | undefined): boolean => {
-  return Predicate.hasProperty(option, 'everyFunction') && option.everyFunction === true;
-};
+const readOptions = ruleOptions(
+  Schema.Struct({
+    everyFunction: Schema.optionalKey(Schema.Boolean),
+  }),
+  {},
+);
 
 /**
  * Rejects a function sent to the page that uses an import or a constant of its module. Playwright sends the function's
@@ -137,7 +141,7 @@ const checksEveryFunction = (option: Options[number] | undefined): boolean => {
  */
 export const noImportInPageFunction = defineRule({
   create: (context) => {
-    const everyFunction = checksEveryFunction(context.options[0]);
+    const everyFunction = readOptions(context.options[0]).everyFunction === true;
 
     /**
      * Reports the module bindings a function uses.
