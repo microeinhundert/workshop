@@ -1,4 +1,5 @@
 import { NodeSocketServer } from '@effect/platform-node';
+import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Effect, Function, Match, Predicate, String } from 'effect';
 import { Digest } from 'effect/crypto';
 
@@ -37,7 +38,7 @@ const codeOf = (cause: unknown) => {
 const unavailable = (cause: unknown) => {
   return Effect.logWarning('build_lock_socket_unavailable').pipe(
     Effect.annotateLogs({
-      cause: codeOf(cause),
+      problem: causeProblem(cause),
     }),
     Effect.as(true),
   );

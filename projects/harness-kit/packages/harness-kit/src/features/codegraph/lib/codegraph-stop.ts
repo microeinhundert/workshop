@@ -4,7 +4,7 @@ import { hasIndex } from '#src/features/codegraph/api/codegraph-build.ts';
 import { syncClearingStaleLock } from '#src/features/codegraph/api/codegraph-sync.ts';
 import { installedIn } from '#src/features/codegraph/lib/codegraph-index.ts';
 import { type CodeGraphSettings, heldBy } from '#src/features/codegraph/model/codegraph-context.ts';
-import { LockLook } from '#src/features/codegraph/model/codegraph-lock.ts';
+import { LockLookSchema } from '#src/features/codegraph/model/codegraph-lock.ts';
 import type { ConstructedEntry } from '#src/features/config/model/policy-constructor.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
@@ -57,7 +57,7 @@ const syncCheckout = Effect.fnUntraced(function* (root: string, settings: CodeGr
     Effect.as(Option.none<string>()),
     Effect.catchTag('CodeGraphSyncUnresolved', ({ failure, lock }) => {
       return Effect.succeedSome(
-        LockLook.$match(lock, {
+        LockLookSchema.match(lock, {
           Gone: () => {
             return failure.message;
           },
@@ -106,7 +106,7 @@ const syncAndLog = Effect.fnUntraced(function* (root: string, settings: CodeGrap
   if (Option.isSome(failure)) {
     yield* Effect.logWarning('codegraph_stop_sync_failed').pipe(
       Effect.annotateLogs({
-        reason: failure.value,
+        problem: failure.value,
         root,
       }),
     );

@@ -83,7 +83,7 @@ const recordSync = Effect.fnUntraced(function* (root: string, text: string) {
  */
 const StopSyncFailedLog = Schema.Struct({
   annotations: Schema.Struct({
-    reason: Schema.String,
+    problem: Schema.String,
     root: Schema.String,
   }),
   message: Schema.Literal('codegraph_stop_sync_failed'),
@@ -191,7 +191,7 @@ layer(Layer.merge(SESSION_STATE_LAYER, structuredLogs), {
         [root],
       );
 
-      assert.include(lines[0]?.annotations.reason, 'database is locked');
+      assert.include(lines[0]?.annotations.problem, 'database is locked');
     });
   });
 
@@ -225,8 +225,8 @@ layer(Layer.merge(SESSION_STATE_LAYER, structuredLogs), {
       const lines = yield* Effect.flatMap(TestConsole.logLines, decodeStopSyncFailedLogs);
 
       assert.deepStrictEqual(decision, DecisionSchema.cases.Allow.make({}));
-      assert.include(lines[0]?.annotations.reason, 'locked by a running process (PID 1, most likely the CodeGraph MCP server');
-      assert.notInclude(lines[0]?.annotations.reason, 'unlock');
+      assert.include(lines[0]?.annotations.problem, 'locked by a running process (PID 1, most likely the CodeGraph MCP server');
+      assert.notInclude(lines[0]?.annotations.problem, 'unlock');
     });
   });
 
@@ -249,7 +249,7 @@ layer(Layer.merge(SESSION_STATE_LAYER, structuredLogs), {
 
       assert.deepStrictEqual(decision, DecisionSchema.cases.Allow.make({}));
       assert.lengthOf(lines, 1);
-      assert.include(lines[0]?.annotations.reason, 'the check took longer than 300ms');
+      assert.include(lines[0]?.annotations.problem, 'the check took longer than 300ms');
     });
   });
 

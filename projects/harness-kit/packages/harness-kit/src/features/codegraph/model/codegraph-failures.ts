@@ -1,10 +1,11 @@
-import { Array, Predicate, Schema } from 'effect';
+import { Schema } from 'effect';
 
-import type { LockLook } from '#src/features/codegraph/model/codegraph-lock.ts';
+import { LockLookSchema } from '#src/features/codegraph/model/codegraph-lock.ts';
 
 /**
- * CodeGraph could not sync its index at session start: its command could not be run, failed or took too long. The
- * codegraph Policy turns it into context that tells the agent to sync by hand.
+ * A sync of CodeGraph's index that failed: its command could not be run, failed or took too long, at a session start,
+ * before a `codegraph_explore` call or at a stop. The codegraph Policy turns it into context that tells the agent to
+ * sync by hand.
  */
 export class CodeGraphSyncFailed extends Schema.TaggedError<
   CodeGraphSyncFailed,
@@ -14,20 +15,6 @@ export class CodeGraphSyncFailed extends Schema.TaggedError<
 >()('CodeGraphSyncFailed', {
   message: Schema.String,
 }) {}
-
-/**
- * The tags of the outcomes of a look at a lock.
- */
-const LOCK_TAGS = Array.make('Gone', 'Held', 'Unknown');
-
-/**
- * Whether a value is one of the outcomes of a look at a lock.
- */
-const isLockLook = (input: unknown): input is LockLook => {
-  return Array.some(LOCK_TAGS, (tag) => {
-    return Predicate.isTagged(input, tag);
-  });
-};
 
 /**
  * A sync of CodeGraph's index that failed for good: its last `failure`, and how the index's `lock` stood afterwards,
@@ -41,10 +28,6 @@ export class CodeGraphSyncUnresolved extends Schema.TaggedError<
     readonly brand: unique symbol;
   }
 >()('CodeGraphSyncUnresolved', {
-  failure: Schema.declare(Schema.is(CodeGraphSyncFailed), {
-    title: 'a CodeGraphSyncFailed',
-  }),
-  lock: Schema.declare(isLockLook, {
-    title: 'a LockLook',
-  }),
+  failure: CodeGraphSyncFailed,
+  lock: LockLookSchema,
 }) {}

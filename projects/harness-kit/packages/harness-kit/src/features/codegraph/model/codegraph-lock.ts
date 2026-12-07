@@ -1,4 +1,4 @@
-import { Data } from 'effect';
+import { Schema } from 'effect';
 
 /**
  * How the lock file of a CodeGraph index stands when `lockLook` looks at it, without touching it:
@@ -8,19 +8,15 @@ import { Data } from 'effect';
  * - `Gone`: the process it names is gone, so the lock is stale and `codegraph unlock` may remove it.
  * - `Unknown`: the lock file is gone, cannot be read or names no process, or the look itself failed.
  */
-export type LockLook = Data.TaggedEnum<{
-  readonly Gone: {
-    readonly [Key in never]: never;
-  };
-  readonly Held: {
-    readonly pid: number;
-  };
-  readonly Unknown: {
-    readonly [Key in never]: never;
-  };
-}>;
+export const LockLookSchema = Schema.TaggedUnion({
+  Gone: {},
+  Held: {
+    pid: Schema.Int.check(Schema.isGreaterThan(0)),
+  },
+  Unknown: {},
+});
 
 /**
- * Builds and matches the outcomes of a look at a lock.
+ * How the lock file of a CodeGraph index stands.
  */
-export const LockLook = Data.taggedEnum<LockLook>();
+export type LockLook = typeof LockLookSchema.Type;

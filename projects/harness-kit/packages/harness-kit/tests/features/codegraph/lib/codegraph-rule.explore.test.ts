@@ -116,6 +116,18 @@ layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR on a call of codegraph_explore
     });
   });
 
+  it.effect('advises codegraph unlock when the lock of a gone process remains after the one unlock', () => {
+    return Effect.gen(function* () {
+      const main = yield* mainCheckout;
+      const worktree = yield* lockedCodeGraphRoot('2147483646|', 0, Option.some('2147483645|'));
+
+      const answer = yield* explore(main, worktree, Option.some(worktree));
+
+      assert.include(answer, 'lock of a process that is gone remains');
+      assert.include(answer, `codegraph unlock ${worktree}`);
+    });
+  });
+
   it.effect('refuses a call from a worktree without an index and starts building one there in the background', () => {
     return Effect.gen(function* () {
       const main = yield* mainCheckout;

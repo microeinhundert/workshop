@@ -168,6 +168,34 @@ export const heldBy = (pid: number) => {
 };
 
 /**
+ * How the notes say that the lock of a process that is gone remains although the kit removed it once: the holder is
+ * known to be gone, so `codegraph unlock` is the way to clear it, and the sync follows.
+ */
+const staleLockAdvice = (root: string, exec: Option.Option<string>) => {
+  const codegraph = codegraphCommand(exec);
+
+  return `The lock of a process that is gone remains: run \`${codegraph} unlock ${root}\`, then \`${codegraph} sync ${root}\`.`;
+};
+
+/**
+ * The session context when the sync of the index at `root` was turned away by a lock whose process is gone and that
+ * remains after the one `codegraph unlock` of the kit, for the given reason, worded as `wording` says.
+ */
+export const staleLockContext = (root: string, reason: string, { ask, exec }: UnsyncedWording) => {
+  const steps = [`CodeGraph could not sync its index of ${root} at session start (${reason}).`, staleLockAdvice(root, exec), 'Do this before relying on it.'];
+
+  return Array.join(ask ? [...steps, howToAsk(root, exec)] : steps, ' ');
+};
+
+/**
+ * The context of a call of `codegraph_explore` let through although the sync of the index of the checkout at `root` was
+ * turned away by a lock whose process is gone and that remains after the one `codegraph unlock` of the kit.
+ */
+export const staleLockIndexContext = (root: string, reason: string, exec: string) => {
+  return `CodeGraph could not sync its index of ${root} (${reason}). codegraph_explore answers from the index as its last sync left it. ${staleLockAdvice(root, Option.some(exec))}`;
+};
+
+/**
  * The context of a call of `codegraph_explore` let through although the sync of the index of the checkout at `root` was
  * turned away by the lock of the running process `pid` ({@link heldBy}); the lock is not for the agent to remove, and
  * the next call syncs again.

@@ -3,8 +3,8 @@ import { Duration, Effect, Exit, Function, Option, Path, Result, Schema } from '
 import { hasIndex } from '#src/features/codegraph/api/codegraph-build.ts';
 import { syncClearingStaleLock } from '#src/features/codegraph/api/codegraph-sync.ts';
 import { type CodeGraphCheckout, installedIn, pendingBuild } from '#src/features/codegraph/lib/codegraph-index.ts';
-import { type CodeGraphSettings, type ExploreRefusal, lockedIndexContext, otherCheckoutRefusal, staleIndexContext, uncheckedRefusal, unindexedRefusal, uninstalledRefusal } from '#src/features/codegraph/model/codegraph-context.ts';
-import { LockLook } from '#src/features/codegraph/model/codegraph-lock.ts';
+import { type CodeGraphSettings, type ExploreRefusal, lockedIndexContext, otherCheckoutRefusal, staleIndexContext, staleLockIndexContext, uncheckedRefusal, unindexedRefusal, uninstalledRefusal } from '#src/features/codegraph/model/codegraph-context.ts';
+import { LockLookSchema } from '#src/features/codegraph/model/codegraph-lock.ts';
 import type { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { repositoryRoot } from '#src/features/project/api/repository-root.ts';
@@ -74,9 +74,9 @@ const syncedExplore = Effect.fnUntraced(function* (checkout: CodeGraphCheckout) 
     Effect.catchTag('CodeGraphSyncUnresolved', ({ failure, lock }) => {
       return Effect.succeed(
         DecisionSchema.cases.Context.make({
-          text: LockLook.$match(lock, {
+          text: LockLookSchema.match(lock, {
             Gone: () => {
-              return staleIndexContext(root, failure.message, Option.some(manager.exec));
+              return staleLockIndexContext(root, failure.message, manager.exec);
             },
             Held: ({ pid }) => {
               return lockedIndexContext(root, pid);

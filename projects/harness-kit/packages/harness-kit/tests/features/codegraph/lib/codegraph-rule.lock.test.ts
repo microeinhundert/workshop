@@ -1,8 +1,10 @@
 import { assert, layer } from '@effect/vitest';
-import { Effect, FileSystem, Option, Path, String } from 'effect';
+import { structuredLogs } from '@microeinhundert/test-kit/features/logs/lib/structured-logs.ts';
+import { Array, Effect, FileSystem, Layer, Option, Path, Schema, String } from 'effect';
+import { TestConsole } from 'effect/testing';
 
 import { CODEGRAPH_CONSTRUCTOR } from '#src/features/codegraph/lib/codegraph-constructor.ts';
-import { LOCK_FILE, lockedCodeGraphRoot, RECORDED_UNLOCK, recordedArguments } from '#tests/helpers/fake-codegraph.ts';
+import { LOCK_FILE, lockedCodeGraphRoot, lockedCodeGraphRootUnlockEnding, RECORDED_UNLOCK, recordedArguments, unreadableLockCodeGraphRoot } from '#tests/helpers/fake-codegraph.ts';
 import { sessionStartContext } from '#tests/helpers/session-start.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
@@ -13,7 +15,26 @@ const startIn = (cwd: string) => {
   return sessionStartContext(CODEGRAPH_CONSTRUCTOR, cwd, {});
 };
 
-layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR with a lock on the index', (it) => {
+/**
+ * A warning line of the structured test logger, with the failure it annotates as `problem`.
+ */
+const WarningLog = Schema.Struct({
+  annotations: Schema.Struct({
+    problem: Schema.String,
+    root: Schema.String,
+  }),
+  message: Schema.Literals(['codegraph_lock_read_failed', 'codegraph_unlock_failed']),
+});
+
+/**
+ * Decodes the lines the structured test logger printed as warning lines.
+ */
+const decodeWarningLogs = Schema.decodeUnknownEffect(Schema.Array(WarningLog));
+
+// A test console per case, so each reads only what its own run printed.
+layer(Layer.merge(SESSION_STATE_LAYER, structuredLogs), {
+  buildPerTest: true,
+})('CODEGRAPH_CONSTRUCTOR with a lock on the index', (it) => {
   it.effect('clears a lock whose process is gone with codegraph unlock and syncs', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
@@ -107,6 +128,87 @@ layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR with a lock on the index', (it
       const unlocked = yield* fileSystem.exists(path.join(root, RECORDED_UNLOCK));
       assert.include(context, 'could not sync its index');
       assert.isFalse(unlocked);
+    });
+  });
+
+  it.effect('counts an unlock that cannot be spawned as not removed, logs it and unlocks no second time', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* lockedCodeGraphRootUnlockEnding('2147483646|', 'unspawnable');
+
+      const context = yield* startIn(root);
+
+      const unlocked = yield* fileSystem.exists(path.join(root, RECORDED_UNLOCK));
+      const lines = yield* Effect.flatMap(TestConsole.logLines, decodeWarningLogs);
+      assert.include(context, 'could not sync its index');
+      assert.include(context, 'CodeGraph database is locked by another process (PID 2147483646)');
+      assert.notInclude(context, 'its index was synced at session start');
+      assert.isFalse(unlocked);
+      assert.deepStrictEqual(
+        Array.map(lines, ({ message }) => {
+          return message;
+        }),
+        ['codegraph_unlock_failed'],
+      );
+      assert.strictEqual(lines[0]?.annotations.root, root);
+    });
+  });
+
+  it.effect('counts an unlock that a signal ends as not removed, logs it and unlocks no second time', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* lockedCodeGraphRootUnlockEnding('2147483646|', 'signalled');
+
+      const context = yield* startIn(root);
+
+      const unlocks = yield* fileSystem.readFileString(path.join(root, RECORDED_UNLOCK));
+      const lines = yield* Effect.flatMap(TestConsole.logLines, decodeWarningLogs);
+      assert.include(context, 'could not sync its index');
+      assert.notInclude(context, 'its index was synced at session start');
+      assert.deepStrictEqual(String.split(String.trim(unlocks), '\n'), [`unlock ${root}`]);
+      assert.strictEqual(lines[0]?.message, 'codegraph_unlock_failed');
+    });
+  });
+
+  it.effect('treats a lock file that cannot be read as unknown, logs it and leaves it alone', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* unreadableLockCodeGraphRoot();
+
+      const context = yield* startIn(root);
+
+      const unlocked = yield* fileSystem.exists(path.join(root, RECORDED_UNLOCK));
+      const lines = yield* Effect.flatMap(TestConsole.logLines, decodeWarningLogs);
+      assert.include(context, 'could not sync its index');
+      assert.notInclude(context, 'locked by a running process');
+      assert.isFalse(unlocked);
+      assert.strictEqual(lines[0]?.message, 'codegraph_lock_read_failed');
+      assert.strictEqual(lines[0]?.annotations.root, root);
+    });
+  });
+
+  it.effect('advises codegraph unlock when the lock of a gone process remains after the one unlock', () => {
+    return Effect.gen(function* () {
+      const root = yield* lockedCodeGraphRoot('2147483646|', 0, Option.some('2147483645|'));
+
+      const context = yield* startIn(root);
+
+      assert.include(context, 'lock of a process that is gone remains');
+      assert.include(context, `codegraph unlock ${root}`);
+      assert.include(context, `codegraph sync`);
+    });
+  });
+
+  it.effect('does not advise codegraph unlock when the unlock itself failed', () => {
+    return Effect.gen(function* () {
+      const root = yield* lockedCodeGraphRoot('2147483646|', 1);
+
+      const context = yield* startIn(root);
+
+      assert.notInclude(context, 'unlock ');
     });
   });
 });
