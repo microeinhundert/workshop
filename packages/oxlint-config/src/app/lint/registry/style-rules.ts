@@ -12,6 +12,7 @@ import { noMutation } from '../no-mutation.ts';
 import { noReflectApply } from '../no-reflect-apply.ts';
 import { noReflectGet } from '../no-reflect-get.ts';
 import { noReturnTernary } from '../no-return-ternary.ts';
+import { noThinWrapper } from '../no-thin-wrapper.ts';
 import { noThrow } from '../no-throw.ts';
 import { noVariadicCallback } from '../no-variadic-callback.ts';
 import { preferFunctionConstant } from '../prefer-function-constant.ts';
@@ -48,6 +49,7 @@ export const styleRules = {
   'no-reflect-apply': noReflectApply,
   'no-reflect-get': noReflectGet,
   'no-return-ternary': noReturnTernary,
+  'no-thin-wrapper': noThinWrapper,
   'no-throw': noThrow,
   'no-variadic-callback': noVariadicCallback,
   'prefer-function-constant': preferFunctionConstant,
