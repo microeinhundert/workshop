@@ -109,6 +109,8 @@ ruleTester.run('house/no-swallowed-file-system-error, calls sequenced into a pip
     'const run = (path) => other.pipe(Effect.andThen(parse(path)), Effect.ignore);',
     'const run = (path) => other.pipe(Effect.zip(parse(path)), Effect.ignore);',
     'const run = (path) => other.pipe(Effect.zipWith(parse(path), (left, right) => right), Effect.ignore);',
+    'const run = (path) => other.pipe(Effect.zipWith(parse(path), (left, right) => fileSystem.remove(path)), Effect.ignore);',
+    'const run = (path) => Effect.ignore(Effect.zipWith(other, parse(path), (left, right) => fileSystem.remove(path)));',
     'const run = (path) => other.pipe(Effect.zip(fileSystem.remove(path)), Effect.mapError(toTyped));',
     'const run = (path) => other.pipe(Effect.andThen(fileSystem.remove(path)), Effect.tapError((error) => Effect.logWarning(error)), Effect.ignore);',
     'const run = (path) => other.pipe(Effect.ignore, Effect.andThen(fileSystem.remove(path)));',
@@ -129,6 +131,31 @@ ruleTester.run('house/no-swallowed-file-system-error, helpers that recover the w
       code: 'const readLock = (root) => fileSystem.readFileString(root).pipe(Effect.mapError(toTyped)); const look = (root) => readLock(root).pipe(Effect.ignore);',
       errors: [ERROR],
       name: 'a helper that only maps the failure',
+    },
+    {
+      code: "const lockLook = (root) => fileSystem.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.catchReason('PlatformError', 'Unknown', () => Effect.succeed(''))); const look = (root) => lockLook(root).pipe(Effect.ignore);",
+      errors: [ERROR],
+      name: 'a helper whose catchReason of Unknown has no fallback, so the other reasons escape',
+    },
+    {
+      code: "const lockLook = (root) => fileSystem.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.catchReasons('PlatformError', { Unknown: () => Effect.succeed('') })); const look = (root) => lockLook(root).pipe(Effect.ignore);",
+      errors: [ERROR],
+      name: 'a helper whose catchReasons of Unknown has no fallback',
+    },
+    {
+      code: "const lockLook = (root) => fileSystem.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.catchTag('PlatformError', (error) => { if (error.reason._tag === 'NotFound') { return Effect.succeed(''); } return Effect.fail(error); })); const look = (root) => lockLook(root).pipe(Effect.ignore);",
+      errors: [ERROR],
+      name: 'a helper whose catchTag handler fails again on some paths',
+    },
+    {
+      code: "const lockLook = (root) => fileSystem.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.orElseSucceed(() => ''), Effect.andThen(fileSystem.remove(root))); const look = (root) => lockLook(root).pipe(Effect.ignore);",
+      errors: [ERROR],
+      name: 'a helper that sequences a file system call after the swallow',
+    },
+    {
+      code: "const lockLook = Effect.fnUntraced(function* (root) { const files = yield* FileSystem.FileSystem; yield* files.remove(root); return yield* files.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.orElseSucceed(() => '')); }); const look = (root) => lockLook(root).pipe(Effect.ignore);",
+      errors: [ERROR],
+      name: 'a helper with a file system call outside its returns',
     },
   ],
   valid: [

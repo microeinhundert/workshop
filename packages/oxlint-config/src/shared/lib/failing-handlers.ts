@@ -141,6 +141,21 @@ export const handlerFails = (references: HandlerReferences, handler: ESTree.Node
 };
 
 /**
+ * Whether a handler fails on some path it returns from, or on every one: what a handler that recovers the whole failure
+ * never does (`() => Effect.succeed(value)` never does, `(error) => isMissing(error) ? Effect.succeed('') : Effect.fail(error)`
+ * does on one path).
+ */
+export const handlerMayFail = (references: HandlerReferences, handler: ESTree.Node): boolean => {
+  if (handlerFails(references, handler)) {
+    return true;
+  }
+
+  return Array.some(returnedExpressions(references.sourceCode, handler), (expression) => {
+    return isFailure(references, expression);
+  });
+};
+
+/**
  * The swallowing handlers that take a handler of the error as their last argument, which may fail again instead
  * (Effect 4 has no `Effect.orElse`; `catch` took its place).
  */

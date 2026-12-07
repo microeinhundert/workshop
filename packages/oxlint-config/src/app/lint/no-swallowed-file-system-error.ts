@@ -108,9 +108,12 @@ const swallowsFileSystemError = (references: References, call: ESTree.CallExpres
  *   specifier as written in the import).
  * - A file system call behind a function of the module is followed (a function declaration, a `const` function, or an
  *   `Effect.fn` body held by a `const`) up to three helpers deep, and counts what the helper recovers of single reasons,
- *   since a helper that recovers `NotFound` still lets every other reason through. A helper that recovers the whole
- *   `PlatformError` on every path it returns (`Effect.orElseSucceed`, `Effect.ignore`, a `catchTag` of `'PlatformError'`,
- *   after a logging `tapError` or not) is not followed: nothing is left for its caller to swallow. A helper that maps the failure to a typed one
+ *   since a helper that recovers `NotFound` still lets every other reason through. A helper is not followed when
+ *   it recovers the whole `PlatformError` on every path it returns (`Effect.orElseSucceed`, `ignore`, `ignoreCause`,
+ *   `option`, a blind `match`, a `catch`, `catchTag` or `catchTags` of `'PlatformError'` (or of another tag with a fallback)
+ *   whose handler never fails on any path, or a `catchReason`/`catchReasons` with a recovering fallback, after a logging
+ *   `tapError` or not), no step after the recovery and no handler reaches the file system, and its body holds no file
+ *   system call outside its returns: nothing is left for its caller to swallow. A helper that maps the failure to a typed one
  *   (`Effect.mapError`) still counts, so its caller's swallow is reported where the typed failure is meant (recover the
  *   reason in the helper, or log it). A function nested in the helper (a callback, a thunk), a helper imported from another
  *   module and a call through a method or a property are not followed (#1499).
