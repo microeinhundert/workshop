@@ -1,6 +1,6 @@
 import { unindent } from '@microeinhundert/effect-kit';
 import { type FileTree, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Array, Cause, Duration, Effect, FileSystem, Option, Path, pipe, Predicate, Schedule, String } from 'effect';
+import { Array, Cause, Duration, Effect, FileSystem, Function, Option, Path, pipe, Predicate, Schedule, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { endLine, generationOf, INDEX_FILE } from '#src/features/codegraph/model/codegraph-build.ts';
@@ -91,13 +91,21 @@ export const RECORDED_UNLOCK = 'codegraph-unlock-arguments';
  * whose `unlock` records its arguments and removes the lock file, as CodeGraph's does without asking whether the holder
  * lives.
  */
-const lockingScript = (unlockExitCode: number) => {
+const lockingScript = (unlockExitCode: number, relock: Option.Option<string>) => {
+  const takeAgain = Option.match(relock, {
+    onNone: Function.constant(''),
+    onSome: (text) => {
+      return `echo '${text}' > "$root/${LOCK_FILE}"`;
+    },
+  });
+
   return unindent`
   #!/bin/sh
   root="$(dirname "$0")/../.."
   if [ "$1" = unlock ]; then
-    echo "$@" > "$root/${RECORDED_UNLOCK}"
+    echo "$@" >> "$root/${RECORDED_UNLOCK}"
     rm -f "$root/${LOCK_FILE}"
+    ${takeAgain}
     exit ${unlockExitCode}
   fi
   if [ -f "$root/${LOCK_FILE}" ]; then
@@ -112,12 +120,26 @@ const lockingScript = (unlockExitCode: number) => {
 /**
  * A temporary repository root with a CodeGraph index, removed with the scope, whose lock file holds the given text and
  * whose stand-in `codegraph` turns a sync away while the lock file exists ({@link lockingScript}), its `unlock` ending
- * with the given exit code (0 when absent) after it removed the lock file.
+ * with the given exit code (0 when absent) after it removed the lock file and appended its arguments to
+ * {@link RECORDED_UNLOCK}; given `relock`, another process takes the lock again right after, as the CodeGraph MCP server
+ * may, so the retried sync is turned away once more.
  */
-export const lockedCodeGraphRoot = (lock: string, unlockExitCode = 0) => {
-  return rootWithCodeGraph(lockingScript(unlockExitCode), {
+export const lockedCodeGraphRoot = (lock: string, unlockExitCode = 0, relock = Option.none<string>()) => {
+  return rootWithCodeGraph(lockingScript(unlockExitCode, relock), {
     ...INDEXED,
     [LOCK_FILE]: lock,
+  });
+};
+
+/**
+ * A temporary git checkout on `main`, a {@link lockedCodeGraphRoot} with the files of a checkout.
+ */
+export const lockedCodeGraphCheckout = (lock: string) => {
+  return rootWithCodeGraph(lockingScript(0, Option.none()), {
+    ...INDEXED,
+    '.git/HEAD': 'ref: refs/heads/main\n',
+    [LOCK_FILE]: lock,
+    'transcript.jsonl': '',
   });
 };
 

@@ -5,7 +5,7 @@ import { TestClock } from 'effect/testing';
 
 import { CODEGRAPH_CONSTRUCTOR } from '#src/features/codegraph/lib/codegraph-constructor.ts';
 import { explore, indexedWorktree, mainCheckout } from '#tests/helpers/codegraph-explore.ts';
-import { awaitEndedBuildLog, awaitRecordedBuilds, fakeCodeGraphRoot, RECORDED_ARGUMENTS, recordedArguments, releaseBuild, unindexedCheckout } from '#tests/helpers/fake-codegraph.ts';
+import { awaitEndedBuildLog, awaitRecordedBuilds, fakeCodeGraphRoot, LOCK_FILE, lockedCodeGraphRoot, RECORDED_ARGUMENTS, recordedArguments, releaseBuild, unindexedCheckout } from '#tests/helpers/fake-codegraph.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR on a call of codegraph_explore', (it) => {
@@ -83,6 +83,36 @@ layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR on a call of codegraph_explore
       const answer = yield* explore(main, worktree, Option.some(worktree));
 
       assert.include(answer, `Context: CodeGraph could not sync its index of ${worktree} (codegraph sync exited with code 1: database is locked).`);
+    });
+  });
+
+  it.effect('clears the lock of a dead process in the worktree and syncs before letting the call through', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const main = yield* mainCheckout;
+      const worktree = yield* lockedCodeGraphRoot('2147483646|');
+
+      const answer = yield* explore(main, worktree, Option.some(worktree));
+
+      const recorded = yield* recordedArguments(worktree);
+      const locked = yield* fileSystem.exists(path.join(worktree, LOCK_FILE));
+      assert.strictEqual(answer, 'Allow');
+      assert.strictEqual(recorded, `sync ${worktree}`);
+      assert.isFalse(locked);
+    });
+  });
+
+  it.effect('names the live holder of the worktree’s lock, without advising codegraph unlock', () => {
+    return Effect.gen(function* () {
+      const main = yield* mainCheckout;
+      // Process 1 always lives.
+      const worktree = yield* lockedCodeGraphRoot('1|');
+
+      const answer = yield* explore(main, worktree, Option.some(worktree));
+
+      assert.include(answer, 'locked by a running process (PID 1, most likely the CodeGraph MCP server');
+      assert.notInclude(answer, 'unlock');
     });
   });
 

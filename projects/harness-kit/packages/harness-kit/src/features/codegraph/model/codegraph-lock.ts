@@ -1,15 +1,15 @@
 import { Data } from 'effect';
 
 /**
- * How the lock a sync was turned away by stands once `clearStaleLock` looked at it:
+ * How the lock file of a CodeGraph index stands when `lockLook` looks at it, without touching it:
  *
- * - `Cleared`: its process is gone and `codegraph unlock` removed it, so the sync may run again.
- * - `Held`: its process, `pid`, lives, as the CodeGraph MCP server's does; the lock stays, and `codegraph unlock` would
- *   break it (it removes a lock without asking whether the holder lives).
- * - `Unknown`: the lock file is gone, cannot be read or names no process, or `codegraph unlock` failed; the lock stays.
+ * - `Held`: the process it names, `pid`, lives, as the CodeGraph MCP server's does; `codegraph unlock` would break the
+ *   lock (it removes a lock without asking whether the holder lives).
+ * - `Gone`: the process it names is gone, so the lock is stale and `codegraph unlock` may remove it.
+ * - `Unknown`: the lock file is gone, cannot be read or names no process, or the look itself failed.
  */
-export type StaleLock = Data.TaggedEnum<{
-  readonly Cleared: {
+export type LockLook = Data.TaggedEnum<{
+  readonly Gone: {
     readonly [Key in never]: never;
   };
   readonly Held: {
@@ -23,4 +23,4 @@ export type StaleLock = Data.TaggedEnum<{
 /**
  * Builds and matches the outcomes of a look at a lock.
  */
-export const StaleLock = Data.taggedEnum<StaleLock>();
+export const LockLook = Data.taggedEnum<LockLook>();
