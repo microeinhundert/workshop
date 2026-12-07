@@ -28,24 +28,25 @@ const binModule = (compileCache: string) => {
     import { enableCompileCache } from '${compileCache}';
     import { getCompileCacheDir } from 'node:module';
 
-    const folder = enableCompileCache(import.meta.url);
+    const folder = enableCompileCache(import.meta.url, 'stand-in');
 
     globalThis.process.stdout.write(JSON.stringify({ cache: getCompileCacheDir(), folder }));
   `;
 };
 
 layer(NodeServices.layer)('Compile cache', (it) => {
-  it.effect("keeps Node's compile cache in one folder beside the bundle, by the bundle's real path", () => {
+  it.effect("keeps Node's compile cache in the package's node_modules/.cache, outside the bundle's folder, by the bundle's real path", () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const compileCache = path.resolve(import.meta.dirname, '../../src/app/compile-cache.ts');
       const install = yield* temporaryDirectory();
 
-      const bundle = yield* temporaryDirectory({
-        'bin.mjs': binModule(compileCache),
+      const real = yield* temporaryDirectory({
+        'dist/bin.mjs': binModule(compileCache),
       });
 
+      const bundle = path.join(real, 'dist');
       const linked = path.join(install, 'dist');
 
       yield* fileSystem.symlink(bundle, linked);
@@ -67,7 +68,7 @@ layer(NodeServices.layer)('Compile cache', (it) => {
       const report = yield* decodeReport(run.stdout);
 
       // Node keeps one folder per Node version and platform below the folder it is given.
-      assert.deepStrictEqual([report.folder, path.dirname(report.cache)], [bundle, path.join(bundle, '.compile-cache')]);
+      assert.deepStrictEqual([report.folder, path.dirname(report.cache)], [bundle, path.join(real, 'node_modules', '.cache', 'stand-in', 'compile-cache')]);
     });
   });
 });

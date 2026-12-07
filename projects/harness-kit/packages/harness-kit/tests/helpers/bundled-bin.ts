@@ -43,9 +43,9 @@ const RUN_TIME_REPORT = `--import=data:text/javascript,import{writeFileSync}from
 const BUNDLED_BIN = ['..', '..', 'dist', 'cli.mjs'];
 
 /**
- * The folder beside its chunks in which the bin keeps Node's compile cache, unless `NODE_COMPILE_CACHE` names another.
+ * The folder, below the package that holds the bundle, in which the bin keeps Node's compile cache, unless `NODE_COMPILE_CACHE` names another, as path segments.
  */
-export const BUNDLE_COMPILE_CACHE = '.compile-cache';
+export const BUNDLE_COMPILE_CACHE = ['node_modules', '.cache', 'harness-kit', 'compile-cache'];
 
 /**
  * The path of the bundled bin, once the global setup found it built after its sources last changed; otherwise the test
@@ -138,7 +138,7 @@ const runNode = Effect.fn('runNode')(function* (run: BinRun, args: readonly stri
 });
 
 /**
- * Copies the bundle, the whole of `dist/` but its compile cache, into `dist/` of the given folder, as another install of
+ * Copies the bundle, the whole of `dist/`, into `dist/` of the given folder, as another install of
  * the kit holds it, and returns the path of the copy's bin.
  */
 export const copiedBundle = Effect.fn('copiedBundle')(function* (folder: string) {
@@ -148,10 +148,6 @@ export const copiedBundle = Effect.fn('copiedBundle')(function* (folder: string)
   const dist = path.join(folder, 'dist');
 
   yield* fileSystem.copy(path.dirname(bin), dist);
-  yield* fileSystem.remove(path.join(dist, BUNDLE_COMPILE_CACHE), {
-    force: true,
-    recursive: true,
-  });
 
   return path.join(dist, 'cli.mjs');
 });

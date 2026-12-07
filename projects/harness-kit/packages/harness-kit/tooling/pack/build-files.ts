@@ -7,13 +7,8 @@ import { Array, Effect, FileSystem, Function, Option, Order, Path, pipe, String 
 export const BUILD_FILES_FILE = 'dist/files.txt';
 
 /**
- * The folder the bin's Node compile cache fills at run time (`src/app/bin.ts`), beside the chunks: no build writes it,
- * and the next build clears it, so it is not among the files the build lists nor a sign of another build.
- */
-const COMPILE_CACHE_FOLDER = '.compile-cache';
-
-/**
- * The files below a folder, relative to it, in path order, the build's own list and the compile cache left out.
+ * The files below a folder, relative to it, in path order, the build's own list left out. An entry that vanishes while
+ * the folder is read (a concurrent swap of `dist/`) is not a file.
  */
 const filesBelow = Effect.fn('filesBelow')(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -24,15 +19,17 @@ const filesBelow = Effect.fn('filesBelow')(function* (folder: string) {
   });
 
   const built = Array.filter(entries, (entry) => {
-    return entry !== path.basename(BUILD_FILES_FILE) && !pipe(entry, String.startsWith(`${COMPILE_CACHE_FOLDER}/`));
+    return entry !== path.basename(BUILD_FILES_FILE);
   });
 
   const files = yield* Effect.filter(
     built,
     Effect.fnUntraced(function* (entry) {
-      const found = yield* fileSystem.stat(path.join(folder, entry));
+      const found = yield* fileSystem.stat(path.join(folder, entry)).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
 
-      return found.type === 'File';
+      return Option.exists(found, (info) => {
+        return info.type === 'File';
+      });
     }),
   );
 

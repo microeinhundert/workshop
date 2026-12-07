@@ -14,7 +14,7 @@ import { environmentRefusal } from '#src/app/supported-environment.ts';
  * It then turns on Node's compile cache before it loads its program (`src/app/cli.ts`), so a warm hook reuses the
  * compiled bundle and the type-stripped `harness.config.ts` instead of compiling them on every tool call, a large share
  * of a warm hook's startup; `tests/app/cli.startup.test.ts` prints the current figures on every run. The cache lives in
- * `.compile-cache` beside the bundle's chunks (`enableCompileCache` of `@microeinhundert/kit-foundation/compile-cache`), one per installed kit, which the next build clears, never in
+ * `node_modules/.cache/harness-kit/compile-cache` of the package that holds the bundle (`enableCompileCache` of `@microeinhundert/kit-foundation/compile-cache`), one per installed kit and never in `dist/`, whose files a build writes and turbo caches, nor in
  * the temporary folder every Node on the machine shares, where it only grew; a `NODE_COMPILE_CACHE` the process starts
  * with wins, as the tests point it at a folder of their run (`tests/helpers/compile-cache-isolation.ts`). A cache Node
  * cannot write, as in a read-only install, is left off without a failure. The cache must be on before the modules load,
@@ -30,7 +30,7 @@ import { environmentRefusal } from '#src/app/supported-environment.ts';
 const refusal = environmentRefusal(globalThis.process.argv.slice(2), globalThis.process.platform, globalThis.process.versions.node);
 
 if (refusal === undefined) {
-  const folder = enableCompileCache(import.meta.url);
+  const folder = enableCompileCache(import.meta.url, 'harness-kit');
   const bundle = globalThis.process.getBuiltinModule('node:url').pathToFileURL(folder);
 
   globalThis.process.getBuiltinModule('node:module').registerHooks({

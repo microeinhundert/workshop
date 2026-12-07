@@ -99,7 +99,7 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Bundle freshness'
     });
   });
 
-  it.effect('does not count the compile cache the bin fills at run time as a file of another build', () => {
+  it.effect("counts every file below dist as the build's, with no exception for a compile cache", () => {
     return Effect.gen(function* () {
       const root = yield* builtPackage;
       yield* writeFiles(root, {
@@ -108,7 +108,7 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Bundle freshness'
 
       const problem = yield* bundleProblem(root, ['src']);
 
-      assert.deepStrictEqual(problem, Option.none());
+      assert.deepStrictEqual(Option.map(problem, String.startsWith('dist is not current, run build: dist/.compile-cache/v1/abc is not among the files the build listed')), Option.some(true));
     });
   });
 
