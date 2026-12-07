@@ -1,3 +1,4 @@
+import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Clock, Duration, Effect, Equal, FileSystem, Function, Option, Path, Schedule, String } from 'effect';
 
 import { GUARD_FOLDER, hostId, isProcessLive, isTaken, newToken, type Owner, readOwner, writeOwner } from './build-lock-owner.ts';
@@ -48,13 +49,13 @@ const GUARD_SCHEDULE = Schedule.spaced(GUARD_POLL).pipe(
 const NOT_REMOVED = 'build_lock_not_removed';
 
 /**
- * Logs the failure of a step of the lock that goes no further: the event, with the folder and the cause.
+ * Logs the failure of a step of the lock that goes no further: the event, with the folder and the failure as `problem`.
  */
-export const logNotRemoved = (folder: string, error: { readonly message: string }) => {
+export const logNotRemoved = (folder: string, error: Error) => {
   return Effect.logWarning(NOT_REMOVED).pipe(
     Effect.annotateLogs({
-      cause: error.message,
       lock: folder,
+      problem: causeProblem(error),
     }),
   );
 };

@@ -106,7 +106,7 @@ const syncAndLog = Effect.fnUntraced(function* (root: string, settings: CodeGrap
   if (Option.isSome(failure)) {
     yield* Effect.logWarning('codegraph_stop_sync_failed').pipe(
       Effect.annotateLogs({
-        reason: failure.value,
+        problem: failure.value,
         root,
       }),
     );
