@@ -8,12 +8,12 @@ import { ViewerDialog } from '@microeinhundert/studio-ui/shared/ui/viewer-dialog
 
 import type { ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { VIEWER_ID } from '#src/features/results/ui/image-viewer/viewer-id.ts';
-import { ViewerStage, type ViewerStageProps } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
+import { ViewerStage, type ViewerStageViewProps } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
 
 /**
  * Props of {@link ImageViewer}: whether it is open, which the page owns, and what its stage shows.
  */
-export interface ImageViewerProps extends ViewerStageProps {
+export interface ImageViewerProps extends ViewerStageViewProps {
   readonly isOpen: boolean;
 }
 

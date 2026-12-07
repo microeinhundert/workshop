@@ -1,0 +1,89 @@
+sha256:6a4f0e9d69fdc8031d325cca373aea4ad3453ab2295b0bc1e27eba9a18cfb33c
+Skip to content
+Library
+
+Every image you composed, newest first.
+
+4 images
+
+All
+Favorites
+Nov 28, 2026
+Didn't finish
+
+This image didn't finish
+
+The fake BFL failed this generation.
+Nov 28, 2026
+1 of 4
+Nov 28, 2026
+2 of 4
+Nov 28, 2026
+3 of 4
+Nov 28, 2026
+4 of 4
+Details
+
+PNG · 1024 × 768 px
+
+Download PNG
+Repeat
+ABOUT THE FILE
+Model
+BFL FLUX 3.1 Image
+Format
+PNG
+Dimensions
+1024 × 768 px
+File size
+77.3 KiB
+PROMPT
+
+The prompt submitted for this version, with Studio’s reference labels and layout instructions.
+
+Edit 
+Scene
+ (image 1) directly. Use 
+Person
+ (image 2) as the identity reference for the edited person.
+
+Edit image 1 by replacing the person with the person from image 2.
+
+Place 
+1
+person_1
+ from 
+Person
+ in its target box: The reference person wearing a blue jacket. Create 
+2
+hair_1
+ in its target box: Hair hanging to the knees behind the shoulders.
+REFERENCES
+Scene
+Person
+LAYOUT
+1
+2
+1
+
+The reference person wearing a blue jacket
+
+person_1
+From
+Person
+
+2
+
+Hair hanging to the knees behind the shoulders
+
+hair_1
+
+Repeat this image?
+
+This submits 1 paid BFL image generated from this image's saved prompt, references and resolution.
+
+Cancel
+Submit 1 paid image
+Library
+Groups
+Snapshots

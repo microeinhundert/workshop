@@ -11,9 +11,14 @@ import type { ResultPage } from '#src/pages/results/result-page/result-page.ts';
 import type { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 
 /**
- * What the pages that patch the URL's search need on top of the RPC client.
+ * What the pages that show the image viewer need on top of the RPC client: the navigation that downloads an image.
  */
-type PatchesSearch = Router.PatchSearch | StudioRpcClient;
+type ViewsImages = Router.Load | StudioRpcClient;
+
+/**
+ * What the pages that patch the URL's search and show the image viewer need on top of the RPC client.
+ */
+type PatchesSearch = Router.PatchSearch | ViewsImages;
 
 /**
  * A page or the root whose requirement widens to `unknown` (a headless view placed wrongly, say) fails its own line
@@ -25,7 +30,7 @@ describe('Studio app requirements', () => {
     expectTypeOf<Component.Requirements<typeof GroupPage>>().toEqualTypeOf<PatchesSearch>();
     expectTypeOf<Component.Requirements<typeof GroupsPage>>().toEqualTypeOf<StudioRpcClient>();
     expectTypeOf<Component.Requirements<typeof LibraryPage>>().toEqualTypeOf<PatchesSearch>();
-    expectTypeOf<Component.Requirements<typeof ResultPage>>().toEqualTypeOf<StudioRpcClient>();
+    expectTypeOf<Component.Requirements<typeof ResultPage>>().toEqualTypeOf<ViewsImages>();
     expectTypeOf<Component.Requirements<typeof StudioApp>>().toEqualTypeOf<Clipboard | Router.Load | Router.PatchSearch | Router.Push | Router.Router | StudioRpcClient>();
   });
 });

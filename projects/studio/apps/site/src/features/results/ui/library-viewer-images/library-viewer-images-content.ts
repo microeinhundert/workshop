@@ -29,6 +29,7 @@ const LibraryViewerImagesContentDialog = (h: Html.H<typeof LibraryViewerImagesMe
     onShow: showedAt,
     props: {
       ...Struct.pick(viewer, ['images', 'isPlaceholder', 'isWaiting', 'shown']),
+      isDetailsOpen: options.props.model.isDetailsOpen,
       isOpen: viewer.open,
     },
     retry: imageRetry(h, options),
@@ -43,7 +44,11 @@ const LibraryViewerImagesContentDialog = (h: Html.H<typeof LibraryViewerImagesMe
 export const LibraryViewerImagesContent = (h: Html.H<typeof LibraryViewerImagesMessage.Type>, options: ImageActionsOptions) => {
   const { viewer } = options.props;
   const actions = imageActions(h, options);
-  const stage = Struct.pick(viewer, ['images', 'isPlaceholder', 'isWaiting', 'shown']);
+
+  const stage = {
+    ...Struct.pick(viewer, ['images', 'isPlaceholder', 'isWaiting', 'shown']),
+    isDetailsOpen: options.props.model.isDetailsOpen,
+  };
 
   return Option.match(Option.fromUndefinedOr(viewer.back), {
     onNone: () => {

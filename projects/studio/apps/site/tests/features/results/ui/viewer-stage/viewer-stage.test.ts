@@ -8,17 +8,20 @@ import { Effect, Predicate } from 'effect';
 
 import { LOADED, StageHost } from '#tests/helpers/viewer-stage-fixtures.ts';
 
+import styles from '#src/features/results/ui/viewer-stage/viewer-stage.module.css';
+
 layer(TestHost.layer())('Viewer stage', (it) => {
   it.effect('marks its images busy while they load or are fetched again, inert only while they are stand-ins, and keeps its close button live', () => {
     return Effect.gen(function* () {
       const stages = yield* Effect.forEach(
         [
           {
+            ...LOADED,
             isPlaceholder: true,
             isWaiting: true,
           },
           {
-            isPlaceholder: false,
+            ...LOADED,
             isWaiting: true,
           },
           LOADED,
@@ -41,9 +44,23 @@ layer(TestHost.layer())('Viewer stage', (it) => {
     });
   });
 
+  it.effect('clears the lane of the arrows the Details sheet would cover, while the sheet is open', () => {
+    return Effect.gen(function* () {
+      const closed = yield* ssr(StageHost, LOADED);
+
+      const open = yield* ssr(StageHost, {
+        ...LOADED,
+        isDetailsOpen: true,
+      });
+
+      assert.deepStrictEqual([closed.container.querySelector(`.${styles.detailsOpen}`), Predicate.isNotNull(open.container.querySelector(`.${styles.detailsOpen}`))], [null, true]);
+    });
+  });
+
   it.effect('passes every accessibility check, loading and loaded', () => {
     return Effect.gen(function* () {
       const loading = yield* ssr(StageHost, {
+        ...LOADED,
         isPlaceholder: true,
         isWaiting: true,
       });

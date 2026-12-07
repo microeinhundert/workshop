@@ -1,4 +1,4 @@
-sha256:dff0394f9bafe1f7af8ce579aae202cda62c825bb899575270ebcd9b931df0f1
+sha256:2bebcfd88d7d163e80e43da3843e5bc1a322533621fef77ee33da43ac008a90e
 Skip to content
 Library
 
@@ -13,7 +13,7 @@ Didn't finish
 
 This image didn't finish
 
-The image service sent no picture.
+The fake BFL failed this generation.
 Nov 28, 2026
 1 of 4
 Nov 28, 2026

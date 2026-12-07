@@ -11,14 +11,22 @@ import { ViewerSlide } from '#src/features/results/ui/viewer-slide/viewer-slide.
 import styles from '#src/features/results/ui/viewer-stage/viewer-stage.module.css';
 
 /**
- * Props of {@link ViewerStage}: the images it shows, whether they are stand-ins while the page's images load, whether
- * the page fetches them again, and the position of the one on screen, which the page keeps from `onShow`.
+ * Props of {@link ViewerStage}: the images it shows, whether
+ * they are stand-ins while the page's images load, whether the page fetches them again, and the position of the one on screen, which the page keeps from `onShow`.
  */
 export interface ViewerStageProps {
   readonly images: readonly ViewerImage[];
   readonly isPlaceholder: boolean;
   readonly isWaiting: boolean;
   readonly shown: number;
+}
+
+/**
+ * What a stage draws from: the props of its images, and whether the Details sheet of the one on screen is open, which
+ * leaves the lane of the arrow that steps on.
+ */
+export interface ViewerStageViewProps extends ViewerStageProps {
+  readonly isDetailsOpen: boolean;
 }
 
 /**
@@ -72,7 +80,7 @@ export interface ViewerStageOptions<Msg, Actions extends View.Children<Msg>, Ret
   readonly actions: (image: ViewerImage) => Actions;
   readonly close: View.Content<Msg>;
   readonly onShow: (index: number) => Msg;
-  readonly props: ViewerStageProps;
+  readonly props: ViewerStageViewProps;
   readonly retry: (image: ViewerImage) => Retry;
 }
 
@@ -89,7 +97,7 @@ export interface ViewerStageOptions<Msg, Actions extends View.Children<Msg>, Ret
 export const ViewerStage = <Msg, Actions extends View.Children<Msg>, const Retry extends View.Children<Msg>>(h: Html.H<Msg>, options: ViewerStageOptions<Msg, Actions, Retry>) => {
   const { props } = options;
 
-  return h.div.class(styles.stage).children(
+  return h.div.class(styles.stage, props.isDetailsOpen && styles.detailsOpen).children(
     LoadingRegion(h, {
       props: {
         isLoading: props.isPlaceholder,

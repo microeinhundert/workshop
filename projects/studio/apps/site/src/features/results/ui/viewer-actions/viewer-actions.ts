@@ -9,9 +9,9 @@ import { AlertModal, type AlertModalProps } from '@microeinhundert/studio-ui/sha
 import { Sheet, SheetPanel, type SheetParts } from '@microeinhundert/studio-ui/shared/ui/sheet/sheet.ts';
 import { Function, Option } from 'effect';
 
+import { downloadHref } from '#src/features/results/client/image-file-links.ts';
 import { imageGeneration, imageState, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { FavoriteToggleStar } from '#src/features/results/ui/favorite-toggle/favorite-toggle.ts';
-import { FileRoute } from '#src/shared/model/routes/file-route.ts';
 
 /**
  * Props of {@link ViewerActions}: the image on screen, whether its Details sheet is open, whether its star shows a
@@ -163,11 +163,7 @@ interface ViewerActionsDownloadOptions {
 const ViewerActionsDownload = <Msg>(h: Html.H<Msg>, options: ViewerActionsDownloadOptions) => {
   return ActionPillLink(h, {
     props: {
-      href: FileRoute.print(
-        FileRoute.Download({
-          params: imageGeneration(options.props),
-        }),
-      ),
+      href: downloadHref(imageGeneration(options.props)),
       label: 'Download',
     },
   })

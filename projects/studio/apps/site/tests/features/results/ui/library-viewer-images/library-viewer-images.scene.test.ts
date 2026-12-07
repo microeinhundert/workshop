@@ -234,4 +234,40 @@ describe('Library viewer images scene', () => {
         .expectNone();
     });
   });
+
+  it.effect('answer the arrow keys and the Delete key of the open viewer', () => {
+    return Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(LibraryViewerImagesNoDeps, VIEWING_FIRST);
+
+      scene
+        .expectMount(
+          InertPage({
+            open: true,
+          }),
+        )
+        .expectMount(
+          Slides.FollowSlides({
+            start: 1,
+          }),
+        )
+        .expectMount(zoom(false))
+        .expectMount(zoom(true))
+        .fireDocument('keydown', {
+          key: 'ArrowLeft',
+        })
+        .emitted(
+          LibraryViewerImagesEvents.Showed({
+            index: 0,
+          }),
+        )
+        .fireDocument('keydown', {
+          key: 'Delete',
+        })
+        .emitted(
+          LibraryViewerImagesEvents.RequestedDelete({
+            generation: generationRef('draft', 'first'),
+          }),
+        );
+    });
+  });
 });

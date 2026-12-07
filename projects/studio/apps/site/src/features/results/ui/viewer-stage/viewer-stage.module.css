@@ -1,3 +1,5 @@
+@value from-desktop from '#breakpoints';
+
 /**
  * The stage lifts itself above the dock's scrim: a result page opened directly renders it in the page, outside the
  * top layer the grid's viewer dialog puts it in.
@@ -13,4 +15,14 @@
   position: absolute;
   top: var(--space-gutter-top);
   left: var(--space-gutter-left);
+}
+
+/**
+ * The Details sheet docks at the right of a desktop screen, over the lane of the arrow that steps on, so while it is
+ * open the arrow moves to the left of the sheet and stays visible and usable.
+ */
+@media from-desktop {
+  .detailsOpen {
+    --strip-arrow-inset-end: calc(var(--size-sheet) + var(--space-gutter-right) + var(--space-3));
+  }
 }

@@ -7,12 +7,14 @@ import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 
 /**
- * What the viewer's images are told: their strip moved to an image, asked to close or finished closing; the star of the image on screen
- * was pressed, the time of the press was read into the choice it saves and the save ended; the Details sheet asked to
- * open or close, and the Repeat button of its details or the Try again button of a failed image asked to repeat the image,
- * which the confirm choice of the repeat dialog confirmed and its keep choice or Escape kept; and the Delete button and the
- * confirm choice of its dialog were pressed, and the image was kept, by the dialog's keep choice or Escape. A favorite's result carries the key of
- * its image, so one that ends after the viewer moved on leaves the image on screen alone.
+ * What the viewer's images are told: their strip moved to an image, asked to close or finished closing; the next or the
+ * previous image, the download of the image on screen and its Details sheet were asked for by a key; the star of the
+ * image on screen was pressed, the time of the press was read into the choice it saves and the save ended; the Details
+ * sheet asked to open or close; the Repeat button of its details or the Try again button of a failed image asked to
+ * repeat the image, which the confirm choice of the repeat dialog confirmed and its keep choice or Escape kept; and the
+ * Delete button and the confirm choice of its dialog were pressed, and the image was kept, by the dialog's keep choice
+ * or Escape. A favorite's result carries the key of its image, so one that ends after the viewer moved on leaves the
+ * image on screen alone.
  */
 export const LibraryViewerImagesMessage = UiSchema.TaggedEnum({
   ClickedConfirmDelete: {},
@@ -31,8 +33,13 @@ export const LibraryViewerImagesMessage = UiSchema.TaggedEnum({
   KeptRepeat: {},
   RequestedCloseDetails: {},
   RequestedCloseViewer: {},
+  RequestedDownload: {},
   RequestedOpenDetails: {},
   RequestedRepeatDetails: {},
+  RequestedStep: {
+    step: Schema.Literals([-1, 1]),
+  },
+  RequestedToggleDetails: {},
   ShowedViewerImage: {
     index: Schema.Int,
   },

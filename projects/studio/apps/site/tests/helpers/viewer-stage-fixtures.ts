@@ -24,9 +24,10 @@ export const StageHostMessage = UiSchema.TaggedEnum({
 });
 
 /**
- * Whether the stage's images are stand-ins, and whether they are fetched again.
+ * Whether the stage's Details sheet is open, whether its images are stand-ins, and whether they are fetched again.
  */
 export const StageHostProps = Schema.Struct({
+  isDetailsOpen: Schema.Boolean,
   isPlaceholder: Schema.Boolean,
   isWaiting: Schema.Boolean,
 });
@@ -82,6 +83,7 @@ export const StageHost = Html.component({
  * The props of a stage whose images are loaded.
  */
 export const LOADED = {
+  isDetailsOpen: false,
   isPlaceholder: false,
   isWaiting: false,
 };

@@ -1,6 +1,7 @@
-import { Option } from 'effect';
+import { Array, Option } from 'effect';
 
-import type { LibraryViewerImagesModel } from '#src/features/results/ui/library-viewer-images/library-viewer-images-messages.ts';
+import { imageState, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { LibraryViewerImagesMessage, type LibraryViewerImagesModel, type LibraryViewerImagesProps } from '#src/features/results/ui/library-viewer-images/library-viewer-images-messages.ts';
 import type { ImageKey } from '#src/shared/model/image-key.ts';
 
 /**
@@ -48,3 +49,70 @@ export const restoredViewerImages = (model: LibraryViewerImagesModel): LibraryVi
     isRepeating: false,
   };
 };
+
+/**
+ * The image on screen, if any.
+ */
+export const shownImage = (props: typeof LibraryViewerImagesProps.Type): Option.Option<ViewerImage> => {
+  return Array.get(props.images, props.shown);
+};
+
+/**
+ * The image on screen when it is finished, which is the one that has a star, a download and details.
+ */
+export const shownReadyImage = (props: typeof LibraryViewerImagesProps.Type) => {
+  return Option.filter(shownImage(props), (image) => {
+    return imageState(image) === 'ready';
+  });
+};
+
+/**
+ * The position of the image `step` places from the one on screen, none beyond the first and the last image.
+ */
+export const neighbourOf = (props: typeof LibraryViewerImagesProps.Type, step: -1 | 1) => {
+  const index = props.shown + step;
+
+  return Option.as(Array.get(props.images, index), index);
+};
+
+/**
+ * The keys the open viewer listens for, also while its modal dialog is open: the arrows for the neighbours, F for the
+ * favorite of the image, D for its original, I for its details and Delete for its deletion, as the lightbox of the
+ * Snapshot Finder answers them.
+ */
+export const VIEWER_KEYS = [
+  {
+    key: 'ArrowLeft',
+    message: LibraryViewerImagesMessage.RequestedStep({
+      step: -1,
+    }),
+    whileModal: true,
+  },
+  {
+    key: 'ArrowRight',
+    message: LibraryViewerImagesMessage.RequestedStep({
+      step: 1,
+    }),
+    whileModal: true,
+  },
+  {
+    key: 'f',
+    message: LibraryViewerImagesMessage.ClickedFavorite(),
+    whileModal: true,
+  },
+  {
+    key: 'd',
+    message: LibraryViewerImagesMessage.RequestedDownload(),
+    whileModal: true,
+  },
+  {
+    key: 'i',
+    message: LibraryViewerImagesMessage.RequestedToggleDetails(),
+    whileModal: true,
+  },
+  {
+    key: 'Delete',
+    message: LibraryViewerImagesMessage.ClickedDelete(),
+    whileModal: true,
+  },
+];

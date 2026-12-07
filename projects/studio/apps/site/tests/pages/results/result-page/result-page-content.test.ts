@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import { Router } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
@@ -13,6 +14,7 @@ import type { ResultInfoSchema } from '#src/features/results/model/result-views.
 import { ResultPageContent, resultPageContentProps } from '#src/pages/results/result-page/result-page-content.ts';
 import { ResultPageMessage } from '#src/pages/results/result-page/result-page-messages.ts';
 import type { CallFailure } from '#src/shared/model/call-failure.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { CITING_RESULT } from '#tests/helpers/citing-result.ts';
@@ -69,9 +71,16 @@ const ContentHost = Html.component({
 });
 
 /**
- * The test host, with the Studio RPC client the viewer's commands and details query through.
+ * The test host, with the router the viewer's download navigates through and the Studio RPC client its commands and
+ * details query through.
  */
-const contentLayer = studioClientLayer.pipe(Layer.provideMerge(TestHost.layer()));
+const contentLayer = Layer.mergeAll(
+  Router.memory({
+    routes: StudioRoute,
+    url: '/library',
+  }),
+  studioClientLayer,
+).pipe(Layer.provideMerge(TestHost.layer()));
 
 /**
  * Renders the content on the server and hydrates it in the given state.
