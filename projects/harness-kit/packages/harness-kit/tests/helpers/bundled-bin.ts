@@ -1,6 +1,6 @@
 import { inject } from '@effect/vitest';
 import { runProcess } from '@microeinhundert/effect-kit';
-import { Duration, Effect, FileSystem, Function, Number, Option, Path, Stream, String, Struct } from 'effect';
+import { BigInt, Duration, Effect, FileSystem, Function, Number, Option, Path, Stream, String, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { HOOK_NODE_OPTIONS } from '#src/features/settings/model/hook-settings.ts';
@@ -304,10 +304,11 @@ const runCpuIn = Effect.fn('runCpuIn')(function* (bin: Option.Option<string>, pr
     command.input,
   );
 
-  const micros = yield* fileSystem.readFileString(cpuFile);
+  const text = yield* fileSystem.readFileString(cpuFile);
+  const micros = yield* Effect.fromOption(BigInt.fromString(text));
 
   return {
-    cpu: Duration.micros(BigInt(micros)),
+    cpu: Duration.micros(micros),
     run,
   };
 });
@@ -325,22 +326,19 @@ export const runBundledBinCpuIn = (project: string, args: readonly string[], inp
 };
 
 /**
- * The work {@link runReferenceCpuIn} runs: sorting, serialising and hashing tens of thousands of rows, with no code of
- * the kit. It takes about 75 ms of CPU time on an idle machine, Node's start included.
+ * The script {@link runReferenceCpuIn} runs, a plain Node module in the place for spawned scripts
+ * (`tests/fixtures/spawned/`), from this file's folder.
  */
-const REFERENCE_WORK = `import{createHash}from'node:crypto';const rows=Array.from({length:40000},(_,i)=>({id:(i*2654435761)%1000003,name:'row-'+i,tags:['a','b',String(i%7)]}));rows.sort((a,b)=>a.id-b.id);const text=JSON.stringify(rows);if(JSON.parse(text).length!==rows.length||createHash('sha256').update(text).digest('hex').length!==64){process.exitCode=1}`;
+const REFERENCE_SCRIPT = ['..', 'fixtures', 'spawned', 'reference-work.mjs'];
 
 /**
- * Runs a fixed piece of work that uses no code of the kit ({@link REFERENCE_WORK}) in the given project, started as the
+ * Runs a fixed piece of work that uses no code of the kit ({@link REFERENCE_SCRIPT}) in the given project, started as the
  * bin is, and returns, beside its run, the CPU time it used. Measured next to the bin, it shows how much the machine
  * inflates CPU time at that moment, which a change of the kit cannot move.
  */
 export const runReferenceCpuIn = Effect.fn('runReferenceCpuIn')(function* (project: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const script = path.join(project, 'reference.mjs');
-
-  yield* fileSystem.writeFileString(script, REFERENCE_WORK);
+  const script = path.join(import.meta.dirname, ...REFERENCE_SCRIPT);
 
   return yield* runCpuIn(Option.some(script), project, {
     args: [],
