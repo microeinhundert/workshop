@@ -54,7 +54,7 @@ const workingCopyPlace = Effect.fnUntraced(function* (folder: string) {
 /**
  * Adds a pattern to the exclude file on a line of its own, after a newline when its last line has none, so its last
  * pattern stays whole; a file that cannot be read or written is left as it is, never overwritten with less, and the failure is logged as a
- * warning (the exclusion is best effort, so it never fails the rule).
+ * warning and a defect dropped (the exclusion is best effort, so it never fails the rule).
  */
 const appendPattern = Effect.fnUntraced(
   function* (excludeFile: string, pattern: string) {
@@ -81,6 +81,7 @@ const appendPattern = Effect.fnUntraced(
         );
       }),
       Effect.ignore,
+      Effect.catchDefect(Function.constant(Effect.void)),
     );
   },
 );
