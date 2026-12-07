@@ -17,7 +17,6 @@ import { pastTenseMessages } from '../past-tense-messages.ts';
 import { pickCapturedContext } from '../pick-captured-context.ts';
 import { preferControlledFormValue } from '../prefer-controlled-form-value.ts';
 import { preferKitForm } from '../prefer-kit-form.ts';
-import { routerSubscriptionInRoot } from '../router-subscription-in-root.ts';
 import { uiDefinitionName } from '../ui-definition-name.ts';
 import { uiSchemaTypeName } from '../ui-schema-type-name.ts';
 import { viewFunctionCase } from '../view-function-case.ts';
@@ -46,7 +45,6 @@ export const uiRules = {
   'pick-captured-context': pickCapturedContext,
   'prefer-controlled-form-value': preferControlledFormValue,
   'prefer-kit-form': preferKitForm,
-  'router-subscription-in-root': routerSubscriptionInRoot,
   'ui-definition-name': uiDefinitionName,
   'ui-schema-type-name': uiSchemaTypeName,
   'view-function-case': viewFunctionCase,

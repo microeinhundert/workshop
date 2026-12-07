@@ -24,10 +24,6 @@ export interface BannedMembers {
    */
   readonly message: string;
   /**
-   * The id of the diagnostic.
-   */
-  readonly messageId: string;
-  /**
    * The packages the members are exported from (`@effect/ui`); without it, `effect` and its entry points.
    */
   readonly packages?: readonly string[];
@@ -78,7 +74,7 @@ const PACKAGES = [
 /**
  * The rule's visitors: each import of a banned member by name, each destructuring of one, and each read of one.
  */
-export const bannedReads = (context: Context, { members, messageId, packages = PACKAGES }: BannedMembers) => {
+export const bannedReads = (context: Context, { members, packages = PACKAGES }: BannedMembers, messageId: string) => {
   const references = packageAndGlobalReferences(context.sourceCode, ...packages);
 
   /**
@@ -123,14 +119,14 @@ export const bannedMembersRule = (banned: BannedMembers) => {
         return {};
       }
 
-      return bannedReads(context, banned);
+      return bannedReads(context, banned, 'banned');
     },
     meta: {
       docs: {
         description: banned.description,
       },
       messages: {
-        [banned.messageId]: banned.message,
+        banned: banned.message,
       },
       type: 'problem',
     },

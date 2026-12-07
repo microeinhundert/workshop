@@ -9,8 +9,6 @@ import { noLineBreakEscapeInUnindent } from '../no-line-break-escape-in-unindent
 import { noLongBooleanExpression } from '../no-long-boolean-expression.ts';
 import { noLoops } from '../no-loops.ts';
 import { noMutation } from '../no-mutation.ts';
-import { noReflectApply } from '../no-reflect-apply.ts';
-import { noReflectGet } from '../no-reflect-get.ts';
 import { noReturnTernary } from '../no-return-ternary.ts';
 import { noThrow } from '../no-throw.ts';
 import { noVariadicCallback } from '../no-variadic-callback.ts';
@@ -45,8 +43,6 @@ export const styleRules = {
   'no-long-boolean-expression': noLongBooleanExpression,
   'no-loops': noLoops,
   'no-mutation': noMutation,
-  'no-reflect-apply': noReflectApply,
-  'no-reflect-get': noReflectGet,
   'no-return-ternary': noReturnTernary,
   'no-throw': noThrow,
   'no-variadic-callback': noVariadicCallback,
