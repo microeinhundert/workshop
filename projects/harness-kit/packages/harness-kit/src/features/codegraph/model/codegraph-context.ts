@@ -160,6 +160,21 @@ export const unsyncedContext = (root: string, reason: string, { ask, exec }: Uns
 };
 
 /**
+ * The session context when the sync of the index of the repository at `root` was turned away by the lock of the running
+ * process `pid`, worded as `wording` says. The process is most likely the CodeGraph MCP server, which keeps the index
+ * current while it runs; the lock is not for the agent to remove (`codegraph unlock` breaks it without asking whether
+ * its holder lives), and the sync runs again at the next session start.
+ */
+export const lockedContext = (root: string, pid: number, { ask, exec }: UnsyncedWording) => {
+  const steps = [
+    `CodeGraph did not sync its index of ${root} at session start: it is locked by a running process (PID ${pid}, most likely the CodeGraph MCP server, which keeps the index current while it runs).`,
+    'The sync runs again at the next session start.',
+  ];
+
+  return Array.join(ask ? [...steps, howToAsk(root, exec)] : steps, ' ');
+};
+
+/**
  * How the context for an index being built reads.
  */
 export interface BuildingWording {

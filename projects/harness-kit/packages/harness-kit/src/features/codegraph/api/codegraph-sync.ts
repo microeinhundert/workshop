@@ -3,6 +3,7 @@ import { Array, Effect, FileSystem, Function, Option, Path, String } from 'effec
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { CodeGraphSyncFailed } from '#src/features/codegraph/model/codegraph-failures.ts';
+import { StaleLock } from '#src/features/codegraph/model/codegraph-lock.ts';
 import { isAlive } from '#src/features/gate/api/gate-processes.ts';
 import { pidOf } from '#src/features/gate/model/gate-run-id.ts';
 import { COMMAND_SHUTDOWN_GRACE } from '#src/features/session/model/session-start-deadline.ts';
@@ -55,23 +56,40 @@ const lockHolder = (text: string) => {
 };
 
 /**
- * Clears the lock a sync was turned away by when the process its lock file names is gone, with `codegraph unlock`
- * (which removes the lock without asking whether the holder lives, hence the check here). A lock whose process lives,
- * as the MCP server's does, and a lock file that cannot be read or names no process stay as they are. Returns whether
- * the lock was cleared. The check is of this host: a process id on another host that shares the checkout may look gone,
+ * The process the lock file at `root` names; none where the file is gone or names no process.
+ */
+const lockHolderAt = Effect.fnUntraced(function* (root: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const text = yield* fileSystem.readFileString(path.join(root, LOCK_FILE)).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
+
+  return Option.flatMap(text, lockHolder);
+});
+
+/**
+ * Looks at the lock a sync was turned away by and clears it with `codegraph unlock` when the process its lock file names
+ * is gone ({@link StaleLock}; `codegraph unlock` removes the lock without asking whether the holder lives, hence the
+ * check here). A lock whose process lives, as the MCP server's does, stays as `Held`; a lock file that is gone, cannot
+ * be read as a process id or an unlock that does not exit with 0 leaves the outcome `Unknown`, the lock as it was. A
+ * lock file that cannot be read for another reason, a check or an unlock that cannot be run and one a signal ends fail
+ * as their cause does. The check is of this host: a process id on another host that shares the checkout may look gone,
  * and the id of a process that died may be reused by a live one, whose lock then stays and the sync fails as before.
  */
 export const clearStaleLock = Effect.fn('clearStaleLock')(function* (bin: string, root: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const text = yield* fileSystem.readFileString(path.join(root, LOCK_FILE));
-  const holder = lockHolder(text);
+  const holder = yield* lockHolderAt(root);
 
-  if (Option.isNone(holder) || (yield* isAlive(holder, Option.none()))) {
-    return false;
+  if (Option.isNone(holder)) {
+    return StaleLock.Unknown();
   }
 
-  yield* runProcess(
+  if (yield* isAlive(holder, Option.none())) {
+    return StaleLock.Held({
+      pid: holder.value,
+    });
+  }
+
+  const { exitCode } = yield* runProcess(
     ChildProcess.make(bin, ['unlock', root], {
       cwd: root,
       forceKillAfter: COMMAND_SHUTDOWN_GRACE,
@@ -79,8 +97,12 @@ export const clearStaleLock = Effect.fn('clearStaleLock')(function* (bin: string
     }),
   );
 
-  return true;
-}, Effect.orElseSucceed(Function.constFalse));
+  if (exitCode !== ChildProcessSpawner.ExitCode(0)) {
+    return StaleLock.Unknown();
+  }
+
+  return StaleLock.Cleared();
+});
 
 /**
  * The first `codegraph` command of `bins` that exists; none in a checkout without any (a git worktree without

@@ -91,13 +91,14 @@ export const RECORDED_UNLOCK = 'codegraph-unlock-arguments';
  * whose `unlock` records its arguments and removes the lock file, as CodeGraph's does without asking whether the holder
  * lives.
  */
-const LOCKING_SCRIPT = unindent`
+const lockingScript = (unlockExitCode: number) => {
+  return unindent`
   #!/bin/sh
   root="$(dirname "$0")/../.."
   if [ "$1" = unlock ]; then
     echo "$@" > "$root/${RECORDED_UNLOCK}"
     rm -f "$root/${LOCK_FILE}"
-    exit 0
+    exit ${unlockExitCode}
   fi
   if [ -f "$root/${LOCK_FILE}" ]; then
     echo "Sync could not acquire the file lock: CodeGraph database is locked by another process (PID $(cut -d'|' -f1 "$root/${LOCK_FILE}")). If this is stale, run 'codegraph unlock'"
@@ -106,13 +107,15 @@ const LOCKING_SCRIPT = unindent`
   echo "$@" > "$root/${RECORDED_ARGUMENTS}"
   echo 'Synced'
 `;
+};
 
 /**
  * A temporary repository root with a CodeGraph index, removed with the scope, whose lock file holds the given text and
- * whose stand-in `codegraph` turns a sync away while the lock file exists ({@link LOCKING_SCRIPT}).
+ * whose stand-in `codegraph` turns a sync away while the lock file exists ({@link lockingScript}), its `unlock` ending
+ * with the given exit code (0 when absent) after it removed the lock file.
  */
-export const lockedCodeGraphRoot = (lock: string) => {
-  return rootWithCodeGraph(LOCKING_SCRIPT, {
+export const lockedCodeGraphRoot = (lock: string, unlockExitCode = 0) => {
+  return rootWithCodeGraph(lockingScript(unlockExitCode), {
     ...INDEXED,
     [LOCK_FILE]: lock,
   });
