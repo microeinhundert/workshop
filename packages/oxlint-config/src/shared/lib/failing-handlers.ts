@@ -114,9 +114,11 @@ const failsDirectly = (references: References, handler: ESTree.Node): boolean =>
  * Whether a handler fails: a function that does on every path, or a call of a function of the same module whose every
  * return is a handler that fails, the factory of a handler (`failedWith('Could not read')` for
  * `const failedWith = (step) => (cause) => Effect.fail(…)`). A function imported from another module is not read.
- * `reading` holds the factories being read, so that a factory that calls itself ends.
+ * `reading` holds the start offsets of the factories being read (an offset, not the node: an Effect set compares by
+ * structure, and a node hashed by structure walks the whole tree through its `parent` links), so that a factory that
+ * calls itself ends.
  */
-const readingHandlerFails = (references: References, handler: ESTree.Node, reading: HashSet.HashSet<ESTree.Node>): boolean => {
+const readingHandlerFails = (references: References, handler: ESTree.Node, reading: HashSet.HashSet<number>): boolean => {
   if (failsDirectly(references, handler)) {
     return true;
   }
@@ -128,7 +130,7 @@ const readingHandlerFails = (references: References, handler: ESTree.Node, readi
   }
 
   return Option.exists(localFunction(references, call.callee), (factory) => {
-    if (HashSet.has(reading, factory)) {
+    if (HashSet.has(reading, factory.start)) {
       return false;
     }
 
@@ -139,7 +141,7 @@ const readingHandlerFails = (references: References, handler: ESTree.Node, readi
     }
 
     return Array.every(returned, (expression) => {
-      return readingHandlerFails(references, expression, HashSet.add(reading, factory));
+      return readingHandlerFails(references, expression, HashSet.add(reading, factory.start));
     });
   });
 };
