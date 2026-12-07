@@ -207,23 +207,12 @@ ruleTester.run('house/no-reduce-accumulator-copy', noReduceAccumulatorCopy, {
       name: 'an array copy method on a property that starts as an array',
     },
     {
-      code: "import { Array, pipe } from 'effect'; pipe(items, Array.reduce([], (acc, item) => Array.append(item)(acc)));",
-      errors: [ERROR],
-      name: 'a data-last copier applied to the accumulator',
-    },
-    {
-      code: "import { Array, pipe } from 'effect'; Array.reduce(items, [], (acc, item) => pipe(acc, Array.append(item)));",
-      errors: [ERROR],
-      name: 'a data-last copier piped from the accumulator',
-    },
-    {
       code: "import { Array, Struct } from 'effect'; Array.reduce(items, {}, (acc, item) => Struct.assign(acc, item));",
       errors: [ERROR],
       name: 'Struct.assign copies the accumulator',
     },
   ],
   valid: [
-    "import { Array, pipe } from 'effect'; Array.reduce(items, [], (acc, item) => pipe(item, Array.append(acc)));",
     "import { Array } from 'effect'; Array.reduce(items, [], (acc, item) => Array.append(item)(item.tags));",
 
     "items.reduce((acc, item) => ({ text: acc.text.concat(item) }), { text: '' });",

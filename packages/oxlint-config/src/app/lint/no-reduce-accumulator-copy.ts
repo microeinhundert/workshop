@@ -5,8 +5,9 @@ import { type Accumulator, memberRoot, referencesAccumulator } from '../../share
 import { arrayMethodTarget } from '../../shared/lib/array-method.ts';
 import { initialObject } from '../../shared/lib/initial-object.ts';
 import { ARRAY_BY_LOCAL_EVIDENCE, isKnownArray } from '../../shared/lib/known-array.ts';
+import { isPipeFunction } from '../../shared/lib/pipe-calls.ts';
 import { enclosingReducer, type Reducer } from '../../shared/lib/reducer-calls.ts';
-import { isReferenceTo, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 import { resolveExpressionBinding } from '../../shared/lib/scope.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
@@ -274,11 +275,12 @@ const isDataLastCopy = (references: References, accumulator: Accumulator): Predi
 };
 
 /**
- * Whether a call is `pipe(accumulator, ..., Array.append(item), ...)`, a data-last copier applied to the accumulator.
+ * Whether a call is `pipe(accumulator, ..., Array.append(item), ...)` (or `Function.pipe`), a data-last copier applied to
+ * the accumulator.
  */
 const isPipedCopy = (references: References, accumulator: Accumulator): Predicate.Predicate<ESTree.CallExpression> => {
   return ({ arguments: passed, callee }) => {
-    if (!isReferenceTo(references, callee, ['pipe'])) {
+    if (!isPipeFunction(references, callee)) {
       return false;
     }
 
