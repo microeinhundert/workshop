@@ -11,4 +11,13 @@ describe('LintRunFailed', () => {
 
     assert.strictEqual(failure[CliError.userMessage], 'oxlint stopped with exit code 2');
   });
+
+  it('gives no message to print when it wraps an error, so the wrapped error is reported with it', () => {
+    const failure = LintRunFailed.make({
+      cause: new Error('spawn npx ENOENT'),
+      message: 'the tool could not be started',
+    });
+
+    assert.isUndefined(CliError.getUserMessage(failure));
+  });
 });

@@ -51,6 +51,10 @@ layer(NodeServices.layer, {
       assert.isTrue(Predicate.isTagged(failure, 'ShowHelp'));
       assert.isNotEmpty(Predicate.isTagged(failure, 'ShowHelp') ? failure.errors : []);
       assert.include(help, 'rule-or-package');
+
+      const errorLines = yield* TestConsole.errorLines;
+
+      assert.isNotEmpty(errorLines);
     });
   });
 
