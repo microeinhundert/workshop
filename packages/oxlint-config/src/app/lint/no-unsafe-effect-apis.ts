@@ -1,4 +1,4 @@
-import { Array, Function, Option, pipe, Schema, String } from 'effect';
+import { Array, Effect, Function, Option, pipe, Schema, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { memberName } from '../../shared/lib/member-name.ts';
@@ -10,9 +10,8 @@ import { ruleOptions } from '../../shared/lib/rule-options.ts';
  */
 const readOptions = ruleOptions(
   Schema.Struct({
-    allow: Schema.String.pipe(Schema.Array, Schema.optionalKey),
+    allow: Schema.String.pipe(Schema.Array, Schema.withDecodingDefaultKey(Effect.succeed([]))),
   }),
-  {},
 );
 
 /**
@@ -120,7 +119,7 @@ const unsafeApiReporter = (context: Context, allowed: readonly string[]) => {
  */
 export const noUnsafeEffectApis = defineRule({
   create: (context) => {
-    const allowed = readOptions(context.options[0]).allow ?? [];
+    const allowed = readOptions(context.options[0]).allow;
     const references = packageAndGlobalReferences(context.sourceCode, ...EFFECT_PACKAGES);
     const reportMethod = unsafeMethodReporter(context, references, allowed);
     const reportUnsafe = unsafeApiReporter(context, allowed);

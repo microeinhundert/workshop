@@ -1,4 +1,4 @@
-import { Array, Option, pipe, Predicate, Schema } from 'effect';
+import { Array, Effect, Option, pipe, Predicate, Schema } from 'effect';
 import type { ESTree, Options } from 'vite-plus/lint/plugins';
 
 import { importedName } from './module-imports.ts';
@@ -31,20 +31,20 @@ const ImportedNameEntries = Schema.Array(Schema.Union([Schema.String, ImportedNa
  * The rule options: the lists of imported functions the rule cannot read the body of, by what the rule uses them as.
  */
 const ImportedNameOptions = Schema.Struct({
-  failingHandlerFactories: Schema.optionalKey(ImportedNameEntries),
-  loggingHandlers: Schema.optionalKey(ImportedNameEntries),
+  failingHandlerFactories: ImportedNameEntries.pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  loggingHandlers: ImportedNameEntries.pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
 });
 
 /**
  * Reads the option of a rule that lists imported functions.
  */
-const readOptions = ruleOptions(ImportedNameOptions, {});
+const readOptions = ruleOptions(ImportedNameOptions);
 
 /**
  * The imported names the option of a rule lists under a key; none where the option lists none.
  */
 export const importedNames = (option: Options[number] | undefined, key: keyof typeof ImportedNameOptions.Type): readonly ImportedName[] => {
-  return Array.map(readOptions(option)[key] ?? [], (entry): ImportedName => {
+  return Array.map(readOptions(option)[key], (entry): ImportedName => {
     if (Predicate.isString(entry)) {
       return {
         name: entry,

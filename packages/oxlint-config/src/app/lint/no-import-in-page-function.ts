@@ -1,4 +1,4 @@
-import { Array, Function, HashSet, Match, Option, pipe, Schema, String } from 'effect';
+import { Array, Effect, Function, HashSet, Match, Option, pipe, Schema, String } from 'effect';
 import { type Context, defineRule, type ESTree, type Reference, type Variable } from 'vite-plus/lint/plugins';
 
 import { memberName } from '../../shared/lib/member-name.ts';
@@ -130,9 +130,8 @@ const isOutermost = (node: PageFunction): boolean => {
  */
 const readOptions = ruleOptions(
   Schema.Struct({
-    everyFunction: Schema.optionalKey(Schema.Boolean),
+    everyFunction: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
   }),
-  {},
 );
 
 /**
@@ -141,7 +140,7 @@ const readOptions = ruleOptions(
  */
 export const noImportInPageFunction = defineRule({
   create: (context) => {
-    const everyFunction = readOptions(context.options[0]).everyFunction === true;
+    const everyFunction = readOptions(context.options[0]).everyFunction;
 
     /**
      * Reports the module bindings a function uses.

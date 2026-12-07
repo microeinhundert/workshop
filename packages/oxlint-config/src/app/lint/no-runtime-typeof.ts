@@ -1,4 +1,4 @@
-import { HashSet, Option, pipe, Predicate, Schema, String } from 'effect';
+import { Effect, HashSet, Option, pipe, Predicate, Schema, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isRuntimeFunction } from '../../shared/lib/node-types.ts';
@@ -72,9 +72,8 @@ const isExistenceProbe = (references: References, node: ESTree.UnaryExpression):
  */
 const readOptions = ruleOptions(
   Schema.Struct({
-    allowInTypeGuards: Schema.optionalKey(Schema.Boolean),
+    allowInTypeGuards: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
   }),
-  {},
 );
 
 /**
@@ -82,7 +81,7 @@ const readOptions = ruleOptions(
  */
 export const noRuntimeTypeof = defineRule({
   create: (context) => {
-    const allowInTypeGuards = readOptions(context.options[0]).allowInTypeGuards === true;
+    const allowInTypeGuards = readOptions(context.options[0]).allowInTypeGuards;
     const references = globalReferences(context.sourceCode);
 
     return {

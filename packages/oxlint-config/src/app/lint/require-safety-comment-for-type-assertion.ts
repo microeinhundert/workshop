@@ -1,4 +1,4 @@
-import { Array, HashSet, pipe, Predicate, RegExp, Schema, String } from 'effect';
+import { Array, Effect, HashSet, pipe, Predicate, RegExp, Schema, String } from 'effect';
 import { defineRule, type ESTree, type Options, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { ruleOptions } from '../../shared/lib/rule-options.ts';
@@ -41,16 +41,15 @@ interface SafetyCheck {
  */
 const readOptions = ruleOptions(
   Schema.Struct({
-    markers: Schema.String.pipe(Schema.Array, Schema.optionalKey),
+    markers: Schema.String.pipe(Schema.Array, Schema.withDecodingDefaultKey(Effect.succeed([]))),
   }),
-  {},
 );
 
 /**
  * Trimmed, non-blank markers configured in the rule options, or the default marker when none are configured.
  */
 const configuredSafetyMarkers = (option: Options[number] | undefined): readonly [string, ...string[]] => {
-  const markers = Array.flatMap(readOptions(option).markers ?? [], (marker) => {
+  const markers = Array.flatMap(readOptions(option).markers, (marker) => {
     if (!String.isNonEmpty(String.trim(marker))) {
       return [];
     }

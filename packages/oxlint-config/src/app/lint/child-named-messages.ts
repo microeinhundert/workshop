@@ -1,4 +1,4 @@
-import { Array, Function, HashSet, Match, Option, pipe, Schema, String } from 'effect';
+import { Array, Effect, Function, HashSet, Match, Option, pipe, Schema, String } from 'effect';
 import { type Context, defineRule, type ESTree, type Options, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { isEmitMap } from '../../shared/lib/emit-handler-maps.ts';
@@ -116,16 +116,15 @@ const reportInconsistent = (context: Context, mapped: readonly Mapping[]): void 
  */
 const readOptions = ruleOptions(
   Schema.Struct({
-    requestWrappers: Schema.String.pipe(Schema.Array, Schema.optionalKey),
+    requestWrappers: Schema.String.pipe(Schema.Array, Schema.withDecodingDefaultKey(Effect.succeed([]))),
   }),
-  {},
 );
 
 /**
  * The components the rule's option lists as wrappers of the UI kit's `Dialog`; none when the option lists none.
  */
 const requestWrappers = (option: Options[number] | undefined): HashSet.HashSet<string> => {
-  return HashSet.fromIterable(readOptions(option).requestWrappers ?? []);
+  return HashSet.fromIterable(readOptions(option).requestWrappers);
 };
 
 /**
