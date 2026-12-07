@@ -31,6 +31,20 @@
 }
 
 /**
+ * A link under the title's words, such as the one to the group the image belongs to: a quiet underlined line with a
+ * touch target of its own.
+ */
+.title a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  color: inherit;
+  font-size: var(--font-size-small);
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+
+/**
  * On a phone the title starts beside the close control and ends before the position in the corner.
  */
 @media tablet {

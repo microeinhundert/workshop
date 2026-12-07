@@ -3,7 +3,7 @@ import type { FormFieldProps } from '@microeinhundert/studio-ui/shared/ui/form-f
 import { Array, Option, Predicate, Redacted, Schema } from 'effect';
 
 import { ConnectionKeySchema } from '#src/features/connections/model/connection-request.ts';
-import { INVALID_KEY_NOTICE } from '#src/features/connections/model/connection-view.ts';
+import { INVALID_KEY_NOTICE, MISSING_KEY_NOTICE } from '#src/features/connections/model/connection-view.ts';
 import { redactedSchemaRule } from '#src/shared/client/schema-rule.ts';
 
 /**
@@ -12,7 +12,7 @@ import { redactedSchemaRule } from '#src/shared/client/schema-rule.ts';
  */
 export const ConnectionKeyValidation = Validation.make({
   key: {
-    required: INVALID_KEY_NOTICE,
+    required: MISSING_KEY_NOTICE,
     rules: [redactedSchemaRule(ConnectionKeySchema, INVALID_KEY_NOTICE)],
     value: Schema.Redacted(Schema.String),
   },

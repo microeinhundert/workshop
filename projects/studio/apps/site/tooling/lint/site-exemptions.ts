@@ -47,6 +47,7 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'src/features/snapshots/model/snapshot-pending-favorite.ts',
       'src/features/generations/ui/group-folders/group-folders-stand-in.ts',
       'src/features/results/ui/library-images/library-images-stand-in.ts',
+      'src/features/results/ui/result-details/result-details-stand-in.ts',
       'src/pages/groups/group-page/group-page-stand-in.ts',
     ],
     rules: {

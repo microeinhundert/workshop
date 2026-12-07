@@ -36,6 +36,20 @@ describe('Library page viewer story', () => {
     });
   });
 
+  it.effect('keeps the viewer’s time zone once the browser tells it', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(LibraryPageNoDeps, newest());
+
+      story.keepPending('images').send(
+        LibraryPageMessage.ResolvedZone({
+          zone: 'America/New_York',
+        }),
+      );
+
+      assert.deepStrictEqual(story.model.zone, Option.some('America/New_York'));
+    });
+  });
+
   it.effect('loads again the entry of the listing its filter shows once the failed listing settled', () => {
     return Effect.gen(function* () {
       const story = yield* Story.make(LibraryPageNoDeps, newest('favorites'));

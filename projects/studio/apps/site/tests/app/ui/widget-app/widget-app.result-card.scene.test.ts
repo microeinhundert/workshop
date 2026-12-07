@@ -85,7 +85,7 @@ const BUTTONS = Locator.tag('button');
 const PICTURES = HtmlLocator.role('img');
 
 describe('Widget result card scenes', () => {
-  it.effect('shows a single result with its header, picture, summary and two buttons', () => {
+  it.effect('shows a single result with its header, picture, summary and its buttons', () => {
     return Effect.gen(function* () {
       const scene = yield* widgetSceneShowing(toolResultOf([finishedImage('request-1')]));
 
@@ -95,9 +95,9 @@ describe('Widget result card scenes', () => {
         .expect(Locator.text('2.3\u00A0MiB · Nov\u00A030,\u00A02026'))
         .toExist()
         .expect(Locator.tag('header'))
-        .toHaveText('Result · FLUX 3.1 Imagerequest-1')
+        .toHaveText('Result · FLUX 3.1 Image')
         .expect(BUTTONS)
-        .toHaveCount(2);
+        .toHaveCount(3);
     });
   });
 
@@ -105,7 +105,7 @@ describe('Widget result card scenes', () => {
     return Effect.gen(function* () {
       const scene = yield* widgetSceneShowing(toolResultOf([finishedImage('request-1'), finishedImage('request-2'), pendingImage('request-3')]));
 
-      scene.expect(Locator.text('Group · 3 images · FLUX 3.1 Image')).toExist().expect(Locator.tag('article')).toHaveCount(3).expect(PICTURES).toHaveCount(2).expect(BUTTONS).toHaveCount(4);
+      scene.expect(Locator.text('Group · 3 images · FLUX 3.1 Image')).toExist().expect(Locator.tag('article')).toHaveCount(3).expect(PICTURES).toHaveCount(2).expect(BUTTONS).toHaveCount(6);
     });
   });
 
@@ -142,6 +142,14 @@ describe('Widget result card scenes', () => {
       const scene = yield* widgetSceneShowing(toolResultOf([finishedImage('request-1')]));
 
       scene.click(Locator.text('Download')).resolve(opening(`${STUDIO_ORIGIN}/download/draft-1/request-1`), Component.noop);
+    });
+  });
+
+  it.effect('asks the host to open the result page when the preview of an image is pressed', () => {
+    return Effect.gen(function* () {
+      const scene = yield* widgetSceneShowing(toolResultOf([finishedImage('request-1'), finishedImage('request-2')]));
+
+      scene.click(Locator.attr('aria-label', 'Open Generated image 2 of 2')).resolve(opening(`${STUDIO_ORIGIN}/results/draft-1/request-2`), Component.noop);
     });
   });
 

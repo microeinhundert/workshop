@@ -6,7 +6,7 @@ import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
-import { Array, Effect, Filter, Function, Layer, pipe, Predicate, Schema } from 'effect';
+import { Array, Effect, Filter, Function, Layer, Option, pipe, Predicate, Schema, String } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
@@ -23,7 +23,7 @@ import { studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
  * The states of the result's query the content is drawn for: loading, loaded with its references and lineage, loaded
  * without any, and failed.
  */
-const ContentState = Schema.Literals(['empty', 'failed', 'loaded', 'loading']);
+const ContentState = Schema.Literals(['empty', 'failed', 'grouped', 'loaded', 'loading']);
 
 /**
  * A result without references, layout or lineage.
@@ -40,6 +40,15 @@ const CONTENT_RESULTS = LookupTable.make<typeof ContentState.Type, AsyncResult.A
       message: 'Generation not found',
     }),
   ),
+  grouped: AsyncResult.success({
+    ...BARE_RESULT,
+    lineage: [
+      {
+        relation: 'group',
+        url: '/groups/draft/group',
+      },
+    ],
+  }),
   loaded: AsyncResult.success(CITING_RESULT),
   loading: AsyncResult.initial(),
 });
@@ -62,7 +71,7 @@ const ContentHost = Html.component({
   view: (h) => {
     return h.main.children(
       ResultPageContent(h, {
-        props: resultPageContentProps(CONTENT_RESULTS.get(h.props.state)),
+        props: resultPageContentProps(CONTENT_RESULTS.get(h.props.state), Option.none()),
       }),
     );
   },
@@ -159,6 +168,17 @@ layer(contentLayer, {
         busy: false,
         image: BARE_RESULT.previewUrl,
       });
+    });
+  });
+
+  it.effect('names the image by the day it was made and links to its group, without a place to count', () => {
+    return Effect.gen(function* () {
+      const page = yield* renderedContent('grouped');
+
+      assert.deepStrictEqual(
+        [page.container.querySelector('header strong')?.textContent, page.container.querySelector('header a')?.getAttribute('href'), String.includes(page.container.textContent ?? '', '1 of 1')],
+        ['Nov 18, 2026', '/groups/draft/group', false],
+      );
     });
   });
 

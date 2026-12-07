@@ -1,29 +1,24 @@
 import type { Html } from '@effect/ui/html';
-import { LibraryIcon } from '@microeinhundert/studio-icons/shared/ui/library.ts';
-import { StarIcon } from '@microeinhundert/studio-icons/shared/ui/star.ts';
-import { ButtonLink } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
 import { LoadingRegion, LoadingText } from '@microeinhundert/studio-ui/shared/ui/loading/loading.ts';
 import { Placeholder, type Shown } from '@microeinhundert/studio-ui/shared/ui/placeholder/placeholder.ts';
-import { Data, Function, Match, Result } from 'effect';
+import { Data, Function, Option, Result } from 'effect';
 import type { AsyncResult } from 'effect/reactivity';
 
-import { emptyLibraryCopy } from '#src/features/generations/model/library-display.ts';
 import { isEmptyListing } from '#src/features/generations/model/listing-display.ts';
 import type { ListingPage } from '#src/features/generations/model/listing-views.ts';
 import { pageCount, pageImages } from '#src/features/results/model/library-images.ts';
 import type { ImageGridState } from '#src/features/results/ui/image-grid/image-grid-state.ts';
 import { ImageGrid } from '#src/features/results/ui/image-grid/image-grid.ts';
+import { LibraryImagesEmptyState } from '#src/features/results/ui/library-images/library-images-empty-state.ts';
 import { STAND_IN_PAGE } from '#src/features/results/ui/library-images/library-images-stand-in.ts';
 import type { ViewerStageProps } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
 import type { StreamFailure } from '#src/shared/model/call-failure.ts';
-import type { LibraryFilter } from '#src/shared/model/library-filter.ts';
 import { type LibraryQuery, libraryStart } from '#src/shared/model/library-query.ts';
 import { ListingContent } from '#src/shared/ui/listing-content/listing-content.ts';
 import { libraryPageHref } from '#src/shared/ui/listing-pages.ts';
 import { ListingPagination } from '#src/shared/ui/listing-pagination/listing-pagination.ts';
 import { PageFailure, type PageFailureOptions } from '#src/shared/ui/page-failure/page-failure.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
-import { PageState } from '#src/shared/ui/page-state/page-state.ts';
 import { requireShownResult } from '#src/shared/ui/shown-result.ts';
 
 /**
@@ -43,6 +38,7 @@ export type LibraryImagesProps = Data.TaggedEnum<{
     readonly isWaiting: boolean;
     readonly query: LibraryQuery;
     readonly shown: Shown<ListingPage>;
+    readonly zone: Option.Option<string>;
   };
 }>;
 
@@ -64,7 +60,7 @@ const NO_VIEWER_IMAGES: Omit<ViewerStageProps, 'shown'> = {
  * The props of the library listing for the listing query's result, the library query of the page it asked for. A refetch
  * that fails keeps the page it held, so only a query that never held one shows its failure.
  */
-export const libraryImagesProps = (result: AsyncResult.AsyncResult<ListingPage, StreamFailure>, query: LibraryQuery): LibraryImagesProps => {
+export const libraryImagesProps = (result: AsyncResult.AsyncResult<ListingPage, StreamFailure>, query: LibraryQuery, zone: Option.Option<string>): LibraryImagesProps => {
   return Result.match(requireShownResult(result, STAND_IN_PAGE), {
     onFailure: (message) => {
       return LIBRARY_IMAGES.Failed({
@@ -83,6 +79,7 @@ export const libraryImagesProps = (result: AsyncResult.AsyncResult<ListingPage, 
         isWaiting: result.waiting,
         query,
         shown,
+        zone,
       });
     },
   });
@@ -155,9 +152,9 @@ export const libraryViewerImages = (props: LibraryImagesProps): Omit<ViewerStage
   return LIBRARY_IMAGES.$match(props, {
     Empty: Function.constant(NO_VIEWER_IMAGES),
     Failed: Function.constant(NO_VIEWER_IMAGES),
-    Listed: ({ isWaiting, shown }) => {
+    Listed: ({ isWaiting, shown, zone }) => {
       return {
-        images: pageImages(shown.value),
+        images: pageImages(shown.value, zone),
         isPlaceholder: Placeholder.isPlaceholder(shown),
         isWaiting,
       };
@@ -174,6 +171,7 @@ interface LibraryImagesGridProps {
   readonly query: LibraryQuery;
   readonly shown: Shown<ListingPage>;
   readonly state: ImageGridState;
+  readonly zone: Option.Option<string>;
 }
 
 /**
@@ -191,21 +189,11 @@ interface LibraryImagesGridOptions<Msg> {
 }
 
 /**
- * Options of {@link LibraryImagesEmptyState}.
- */
-interface LibraryImagesEmptyStateOptions {
-  /**
-   * The filter whose empty state it draws.
-   */
-  readonly props: LibraryFilter;
-}
-
-/**
  * The loading region around the page's images, sectioned by day: busy while the query refetches, inert and announced
  * while it loads.
  */
 const LibraryImagesRegion = <Msg>(h: Html.H<Msg>, options: LibraryImagesGridOptions<Msg>) => {
-  const { isWaiting, shown, state } = options.props;
+  const { isWaiting, shown, state, zone } = options.props;
 
   return LoadingRegion(h, {
     props: {
@@ -218,7 +206,7 @@ const LibraryImagesRegion = <Msg>(h: Html.H<Msg>, options: LibraryImagesGridOpti
         onOpen: options.onOpen,
         props: {
           byDay: true,
-          images: pageImages(shown.value),
+          images: pageImages(shown.value, zone),
           layout: 'images',
           state,
         },
@@ -248,37 +236,6 @@ const LibraryImagesGrid = <Msg>(h: Html.H<Msg>, options: LibraryImagesGridOption
       },
     }),
   ];
-};
-
-/**
- * The empty state of the library: the favorites point back to every image, the whole library to the chat that
- * composes them.
- */
-const LibraryImagesEmptyState = <Msg>(h: Html.H<Msg>, options: LibraryImagesEmptyStateOptions) => {
-  const copy = emptyLibraryCopy(options.props);
-
-  return Match.value(options.props).pipe(
-    Match.when('favorites', () => {
-      return PageState(h, {
-        action: [
-          ButtonLink(h, {
-            props: {
-              href: libraryPageHref(undefined),
-              variant: 'secondary',
-            },
-          }).children('Show all images'),
-        ],
-        icon: [StarIcon(h)],
-        props: copy,
-      });
-    }),
-    Match.orElse(() => {
-      return PageState(h, {
-        icon: [LibraryIcon(h)],
-        props: copy,
-      });
-    }),
-  );
 };
 
 /**
@@ -319,6 +276,7 @@ const LibraryImagesEmpty = <Msg>(h: Html.H<Msg>, options: LibraryImagesEmptyOpti
           query,
           shown: Placeholder.loaded(page),
           state,
+          zone: Option.none(),
         },
       }),
     ),

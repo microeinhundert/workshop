@@ -1,4 +1,4 @@
-sha256:bce1f1d20364c534cfb64d4a1720f2bf26575b6e5739144a36000d36631dbff4
+sha256:fda6cd323d0d6ac5a952e7ebe5d7115c450275cb225358f538ae6c4e91a73b8d
 Skip to content
 Connection
 
@@ -15,7 +15,7 @@ API key
 Encrypted on the server. Never shared in your conversation.
 
 Connect BFL
-Then, back to the ideas.
+Get your key and connect it
 01
 Get your API key
 

@@ -33,17 +33,6 @@
   line-height: var(--line-height-control);
 }
 
-.id {
-  margin: 0;
-  min-width: 0;
-  color: var(--color-muted);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-caption);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .images {
   display: grid;
   gap: var(--space-3);
@@ -67,6 +56,20 @@
 .frame {
   position: relative;
   min-width: 0;
+}
+
+/**
+ * The button that opens the result page over a picture: it is the picture's own box, with no chrome of its own.
+ */
+.preview {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-medium);
+  background: none;
+  color: inherit;
+  cursor: pointer;
 }
 
 /**

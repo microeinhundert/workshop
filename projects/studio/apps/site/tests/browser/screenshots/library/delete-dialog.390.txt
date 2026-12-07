@@ -1,4 +1,4 @@
-sha256:98744fc09c64d038e826acd609273cd2ba3ac591b69a99b33aebac332bbffe46
+sha256:b2852b5f3be8900941445df5784cf92f3ef2aabd848d617296cea8334c31fc40
 Skip to content
 Library
 
@@ -39,7 +39,7 @@ File size
 77.3 KiB
 PROMPT
 
-The prompt submitted for this version, with Studio’s reference labels and layout instructions.
+The exact prompt sent to FLUX.
 
 Edit 
 Scene

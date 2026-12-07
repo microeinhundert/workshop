@@ -218,6 +218,36 @@ const ResultCardPicture = <Msg>(h: Html.H<Msg>, options: ResultCardPictureOption
 };
 
 /**
+ * The picture of an image as a button that asks the host to open the image's result page; the picture alone while the
+ * image has no such page or no picture.
+ */
+const ResultCardPreview = <Msg>(h: Html.H<Msg>, options: ResultCardImageOptions<Msg>) => {
+  const { image, ...place } = options.props;
+
+  const picture = ResultCardPicture(h, {
+    props: options.props,
+  });
+
+  const detailsUrl = Option.filter(Option.fromUndefinedOr(image.detailsUrl), () => {
+    return Predicate.isNotUndefined(image.preview);
+  });
+
+  return Option.match(detailsUrl, {
+    onNone: Function.constant(picture),
+    onSome: (url) => {
+      return h.button
+        .attrs({
+          'aria-label': `Open ${imageName(place)}`,
+          type: 'button',
+        })
+        .on('click', options.onOpenLink(url))
+        .class(styles.preview)
+        .children(picture);
+    },
+  });
+};
+
+/**
  * One image of the card: its picture, in a group with its Download and Details icon buttons laid over its corner, and
  * beneath it its footer, which holds a single image's buttons as full-size tap targets.
  */
@@ -227,21 +257,14 @@ const ResultCardImage = <Msg>(h: Html.H<Msg>, options: ResultCardImageOptions<Ms
   return h.article
     .attr('aria-label', imageName(options.props))
     .class(styles.image)
-    .children(h.div.class(styles.frame).children(ResultCardPicture(h, options), ...overlay), ...ResultCardFooter(h, options));
+    .children(h.div.class(styles.frame).children(ResultCardPreview(h, options), ...overlay), ...ResultCardFooter(h, options));
 };
 
 /**
- * The header of the card: its title, and for a single result the id of its request on the same line.
+ * The header of the card: its title.
  */
 const ResultCardHeader = <Msg>(h: Html.H<Msg>, options: ResultCardOptions<Msg>) => {
-  const { images } = options.props;
-
-  return h.header.class(styles.header).children(
-    h.h2.class(styles.title).children(cardTitle(images.length)),
-    ...Array.map(Array.take(images, Predicate.isTupleOf(images, 1) ? 1 : 0), (image) => {
-      return h.p.class(styles.id).children(image.requestId);
-    }),
-  );
+  return h.header.class(styles.header).children(h.h2.class(styles.title).children(cardTitle(options.props.images.length)));
 };
 
 /**

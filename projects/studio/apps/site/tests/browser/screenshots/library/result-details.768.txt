@@ -1,6 +1,6 @@
-sha256:5076053a95bd172db2809886433a20a847816751b127a13b54a534cb793de5a0
+sha256:6eec5668d49644d1b94c652dad6413e760f402b9bd7a3b5a835718d6941a468c
 Skip to content
-1 of 1
+Nov 28, 2026
 Details
 
 PNG · 1024 × 768 px
@@ -18,7 +18,7 @@ File size
 77.3 KiB
 PROMPT
 
-The prompt submitted for this version, with Studio’s reference labels and layout instructions.
+The exact prompt sent to FLUX.
 
 Edit 
 Scene

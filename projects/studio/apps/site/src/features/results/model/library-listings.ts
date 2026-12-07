@@ -41,8 +41,13 @@ export const shownListing = <Result>(query: LibraryQuery, listings: { readonly f
 /**
  * The images of a listing, once it holds a page; none otherwise.
  */
-export const listedImages = (listing: LibraryListing) => {
-  return Option.getOrElse(Option.map(AsyncResult.value(listing), pageImages), Array.empty);
+export const listedImages = (listing: LibraryListing, zone: Option.Option<string>) => {
+  return Option.getOrElse(
+    Option.map(AsyncResult.value(listing), (page) => {
+      return pageImages(page, zone);
+    }),
+    Array.empty,
+  );
 };
 
 /**

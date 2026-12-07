@@ -32,12 +32,12 @@ describe('Widget app scenes', () => {
     });
   });
 
-  it.effect('shows a draft without attachments as two stand-ins under its id', () => {
+  it.effect('shows a draft without attachments as two stand-ins under its title', () => {
     return Effect.gen(function* () {
       const result = yield* toolResultOf(EMPTY_DRAFT_CARD);
       const scene = yield* widgetSceneShowing(result);
 
-      scene.expect(WAITING).toBeAbsent().expect(PICTURE).toBeAbsent().expect(Locator.text('draft-7')).toExist().expect(Locator.text('No prompt yet')).toExist();
+      scene.expect(WAITING).toBeAbsent().expect(PICTURE).toBeAbsent().expect(Locator.tag('header')).toHaveText('Draft').expect(Locator.text('No prompt yet')).toExist();
     });
   });
 

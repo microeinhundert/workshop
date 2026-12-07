@@ -9,7 +9,7 @@ import { Array, Effect, Function, Layer, pipe, Predicate, String } from 'effect'
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
 import { SHORT_KEY_MESSAGE } from '#src/features/connections/model/connection-request.ts';
-import { CONNECTED_NOTICE, INVALID_KEY_NOTICE, REMOVED_NOTICE } from '#src/features/connections/model/connection-view.ts';
+import { CONNECTED_NOTICE, INVALID_KEY_NOTICE, MISSING_KEY_NOTICE, REMOVED_NOTICE } from '#src/features/connections/model/connection-view.ts';
 import { ConnectionPage, ConnectionPageNoDeps, ConnectKey, Disconnect } from '#src/pages/connect/connection-page/connection-page.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { pageWithStatus } from '#tests/helpers/connection-fixtures.ts';
@@ -143,7 +143,7 @@ layer(fixtureClientLayer.pipe(Layer.provideMerge(inertHtmlHost), Layer.provideMe
 
       yield* play.submit(KEY_FORM);
 
-      yield* play.expect(ALERT).toHaveText(INVALID_KEY_NOTICE);
+      yield* play.expect(ALERT).toHaveText(MISSING_KEY_NOTICE);
       yield* play.expect(KEY).toHaveAttribute('aria-invalid', 'true');
       assert.isFalse(
         Array.some(play.root.log(), (entry) => {

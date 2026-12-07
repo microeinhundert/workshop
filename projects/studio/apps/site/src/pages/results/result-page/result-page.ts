@@ -1,10 +1,13 @@
 import { Command, Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Effect, Function, Option } from 'effect';
+import { AsyncResult } from 'effect/reactivity';
 
 import { ResultInfo } from '#src/features/results/client/result-queries.ts';
+import { resultTitle } from '#src/features/results/model/viewer-image.ts';
 import { ResultPageContent, resultPageContentProps } from '#src/pages/results/result-page/result-page-content.ts';
-import { ResultPageEvents, ResultPageMessage, ResultPageModel, ResultPageProps } from '#src/pages/results/result-page/result-page-messages.ts';
+import { resolvedZone, ResultPageEvents, ResultPageMessage, ResultPageModel, ResultPageProps } from '#src/pages/results/result-page/result-page-messages.ts';
+import { viewerZone } from '#src/shared/client/viewer-zone.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { lookupFailure } from '#src/shared/model/lookup-failure.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
@@ -51,10 +54,27 @@ export const ResultPageNoDeps = Html.component({
     },
   },
 }).make({
-  head: () => {
-    return [Head.title('Image')];
+  head: ($) => {
+    return [
+      Head.title(
+        $.queries.info.pipe(
+          AsyncResult.value,
+          Option.match({
+            onNone: Function.constant('Image'),
+            onSome: (info) => {
+              return resultTitle(info, $.model.zone);
+            },
+          }),
+        ),
+      ),
+    ];
   },
-  init: Function.constant({}),
+  init: Function.constant({
+    zone: Option.none(),
+  }),
+  subscriptions: () => {
+    return [viewerZone(resolvedZone)];
+  },
   update: {
     ChangedResult: ($) => {
       return Option.match(lookupFailure($.queries.info), {
@@ -80,12 +100,17 @@ export const ResultPageNoDeps = Html.component({
     DeletedImageViewer: ($) => {
       return $.emit(ResultPageEvents.RequestedLibrary());
     },
+    ResolvedZone: ($, { zone }) => {
+      return $.evolve({
+        zone: Option.some(zone),
+      });
+    },
   },
-  view: (h) => {
+  view: (h, model) => {
     return PageShell(h, {
       content: [
         ResultPageContent(h, {
-          props: resultPageContentProps(h.queries.info),
+          props: resultPageContentProps(h.queries.info, model.zone),
         }),
       ],
     });

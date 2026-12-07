@@ -1,5 +1,5 @@
 import { Placeholder } from '@microeinhundert/studio-ui/shared/ui/placeholder/placeholder.ts';
-import { Array } from 'effect';
+import { Array, DateTime } from 'effect';
 
 import { ResultReferenceSchema } from '#src/features/results/model/result-references.ts';
 import { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
@@ -25,6 +25,7 @@ const STAND_IN_REFERENCES = Array.map(ResultReferenceSchema.fields.role.literals
  * held by the type checker to the schema the query answers with.
  */
 export const STAND_IN_DETAILS = Placeholder.make(ResultInfoSchema, {
+  created: DateTime.makeUnsafe(0),
   downloadUrl: '',
   draftId: DraftIdSchema.make('stand-in'),
   height: 1024,

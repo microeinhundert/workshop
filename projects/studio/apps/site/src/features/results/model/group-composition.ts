@@ -4,7 +4,7 @@ import type { AsyncResult } from 'effect/reactivity';
 import { isGenerationReady } from '#src/features/generations/model/generation-status.ts';
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import type { PromptDetails } from '#src/features/generations/model/prompt-details.ts';
-import type { PromptCitations } from '#src/features/results/model/prompt-segments.ts';
+import { namedTags, type PromptCitations } from '#src/features/results/model/prompt-segments.ts';
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
 import { queryNotice, type StreamFailure } from '#src/shared/model/call-failure.ts';
 import { GENERATION_REF_KEYS, type GenerationRef } from '#src/shared/model/identifiers.ts';
@@ -58,14 +58,17 @@ export const compositionMember = (group: GroupState): Option.Option<GenerationRe
 };
 
 /**
- * The composition as the group itself saved it: its prompt, with no reference image or layout row to cite yet, so the tags of the prompt stay text.
+ * The composition as the group itself saved it: its prompt, with no reference image or layout row to cite yet, so its tags read as the names their chips carry.
  */
 const savedComposition = (group: GroupState): SharedComposition => {
   return {
     details: {
       height: 0,
       layout: [],
-      prompt: group.promptDetails,
+      prompt: {
+        ...group.promptDetails,
+        text: namedTags(group.promptDetails.text),
+      },
       references: [],
       width: 0,
     },
