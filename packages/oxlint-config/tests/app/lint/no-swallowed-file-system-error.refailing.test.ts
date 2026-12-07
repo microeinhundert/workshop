@@ -9,6 +9,55 @@ const ERROR = {
 };
 
 // A handler that fails again on every path recovers nothing, so it swallows no file system failure (#1171).
+
+/**
+ * A file system call that fails with a `PlatformError`.
+ */
+const READ = 'fileSystem.readFileString(file)';
+
+// A call of a function declared in the same module whose returned function fails again is a handler that fails again (#1488).
+ruleTester.run('house/no-swallowed-file-system-error, handler factories', noSwallowedFileSystemError, {
+  invalid: [
+    {
+      code: `const recovered = (value) => () => Effect.succeed(value); const text = ${READ}.pipe(Effect.catchTag('PlatformError', recovered('')));`,
+      errors: [ERROR],
+      name: 'a factory whose handler recovers',
+    },
+    {
+      code: `const failedWith = (step) => (cause) => Effect.fail(step); const text = ${READ}.pipe(Effect.catchTag('PlatformError', (cause) => failedWith('x')));`,
+      errors: [ERROR],
+      name: 'a handler that returns the factory without calling its result is a handler that recovers',
+    },
+    {
+      code: `const text = ${READ}.pipe(Effect.catchTag('PlatformError', failedWith('Could not read')));`,
+      errors: [ERROR],
+      name: 'a factory that is not declared in the module',
+    },
+    {
+      code: `const failing = (step) => step === 'a' ? (cause) => Effect.fail(cause) : (cause) => Effect.succeed(cause); const text = ${READ}.pipe(Effect.catchTag('PlatformError', failing('a')));`,
+      errors: [ERROR],
+      name: 'a factory that returns a function that recovers on one path',
+    },
+    {
+      code: `const loop = () => loop(); const text = ${READ}.pipe(Effect.catchTag('PlatformError', loop()));`,
+      errors: [ERROR],
+      name: 'a factory that calls itself',
+    },
+    {
+      code: `const first = () => second(); const second = () => first(); const text = ${READ}.pipe(Effect.catchTag('PlatformError', first()));`,
+      errors: [ERROR],
+      name: 'factories that call each other',
+    },
+  ],
+  valid: [
+    `const failedWith = (step) => (cause) => Effect.fail(\`\${step}: \${cause.message}\`); const text = ${READ}.pipe(Effect.catchTag('PlatformError', failedWith('Could not read')));`,
+    `const failedWith = (step) => { return (cause) => { return Effect.fail(step); }; }; const text = ${READ}.pipe(Effect.catchTag('PlatformError', failedWith('Could not read')));`,
+    `function failedWith(step) { return (cause) => Effect.fail(step); } const text = ${READ}.pipe(Effect.catchTag('PlatformError', failedWith('Could not read')));`,
+    `const failedWith = function (step) { return function (cause) { return Effect.fail(step); }; }; const text = ${READ}.pipe(Effect.catchTag('PlatformError', failedWith('Could not read')));`,
+    `const failedWith = (step) => (cause) => Effect.fail(step); const text = ${READ}.pipe(Effect.catch(failedWith('Could not read')));`,
+  ],
+});
+
 ruleTester.run('house/no-swallowed-file-system-error, handlers that fail again', noSwallowedFileSystemError, {
   invalid: [
     {

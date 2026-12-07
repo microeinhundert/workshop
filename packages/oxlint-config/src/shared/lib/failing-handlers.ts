@@ -1,9 +1,11 @@
-import { Array, Option } from 'effect';
+import { Array, HashSet, Option, pipe } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
+import { isNodeOfType, isRuntimeFunction } from './node-types.ts';
 import { pipeCall } from './pipe-calls.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { returnedExpressions } from './result-functions.ts';
+import { resolveVariable } from './scope.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
 
 /**
@@ -64,10 +66,39 @@ const isFailure = (references: References, node: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a handler fails on every path it returns from (`Effect.fail(…)`, or a step that ends in one), so it maps the
- * error, or fails again after some work, rather than recovering from it.
+ * The function a module-local binding holds: a function declaration, or a `const` initialised with a function.
  */
-export const handlerFails = (references: References, handler: ESTree.Node): boolean => {
+const localFunction = (references: References, callee: ESTree.Node): Option.Option<ESTree.Node> => {
+  return pipe(
+    Option.liftPredicate(unwrapSyntax(callee), isNodeOfType('Identifier')),
+    Option.flatMap((identifier) => {
+      return resolveVariable(references.sourceCode, identifier);
+    }),
+    Option.filter((variable) => {
+      return variable.defs.length === 1;
+    }),
+    Option.flatMapNullishOr((variable) => {
+      return variable.defs[0];
+    }),
+    Option.flatMap(({ node, parent }): Option.Option<ESTree.Node> => {
+      if (isNodeOfType('FunctionDeclaration')(node)) {
+        return Option.some(node);
+      }
+
+      if (isNodeOfType('VariableDeclarator')(node) && parent?.type === 'VariableDeclaration' && parent.kind === 'const') {
+        return Option.map(Option.fromNullishOr(node.init), unwrapSyntax);
+      }
+
+      return Option.none();
+    }),
+    Option.filter(isRuntimeFunction),
+  );
+};
+
+/**
+ * Whether a handler is a function that fails on every path it returns from.
+ */
+const failsDirectly = (references: References, handler: ESTree.Node): boolean => {
   const returned = returnedExpressions(references.sourceCode, handler);
 
   if (Array.isReadonlyArrayEmpty(returned)) {
@@ -77,6 +108,49 @@ export const handlerFails = (references: References, handler: ESTree.Node): bool
   return Array.every(returned, (expression) => {
     return isFailure(references, expression);
   });
+};
+
+/**
+ * Whether a handler fails: a function that does on every path, or a call of a function of the same module whose every
+ * return is a handler that fails, the factory of a handler (`failedWith('Could not read')` for
+ * `const failedWith = (step) => (cause) => Effect.fail(…)`). A function imported from another module is not read.
+ * `reading` holds the factories being read, so that a factory that calls itself ends.
+ */
+const readingHandlerFails = (references: References, handler: ESTree.Node, reading: HashSet.HashSet<ESTree.Node>): boolean => {
+  if (failsDirectly(references, handler)) {
+    return true;
+  }
+
+  const call = unwrapSyntax(handler);
+
+  if (call.type !== 'CallExpression') {
+    return false;
+  }
+
+  return Option.exists(localFunction(references, call.callee), (factory) => {
+    if (HashSet.has(reading, factory)) {
+      return false;
+    }
+
+    const returned = returnedExpressions(references.sourceCode, factory);
+
+    if (Array.isReadonlyArrayEmpty(returned)) {
+      return false;
+    }
+
+    return Array.every(returned, (expression) => {
+      return readingHandlerFails(references, expression, HashSet.add(reading, factory));
+    });
+  });
+};
+
+/**
+ * Whether a handler fails on every path it returns from (`Effect.fail(…)`, or a step that ends in one), so it maps the
+ * error, or fails again after some work, rather than recovering from it. A call of a function declared in the same
+ * module whose returned function fails counts too (#1488); imports are not followed, since a rule reads one file.
+ */
+export const handlerFails = (references: References, handler: ESTree.Node): boolean => {
+  return readingHandlerFails(references, handler, HashSet.empty());
 };
 
 /**
