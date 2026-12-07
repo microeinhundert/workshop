@@ -102,8 +102,35 @@ ruleTester.run('house/no-swallowed-file-system-error, calls sequenced into a pip
       errors: [ERROR],
       name: 'andThen of a call, then a catchTag that recovers the PlatformError',
     },
+    {
+      code: 'const run = (path) => Effect.ignore(Effect.zipWith(other, fileSystem.remove(path), (left, right) => right));',
+      errors: [ERROR],
+      name: 'zipWith data-first with the call at argument 1',
+    },
+    {
+      code: 'const removeLock = () => fileSystem.remove(lock); const run = (path) => other.pipe(Effect.andThen(removeLock), Effect.ignore);',
+      errors: [ERROR],
+      name: 'andThen of a function of the module that removes, passed by reference',
+    },
+    {
+      code: 'const removal = fileSystem.remove(lock); const run = (path) => other.pipe(Effect.andThen(removal), Effect.ignore);',
+      errors: [ERROR],
+      name: 'andThen of an effect held by a const, passed by reference',
+    },
+    {
+      code: 'const removal = fileSystem.remove(lock); const run = Effect.fnUntraced(function* () { yield* removal; }, Effect.ignore);',
+      errors: [
+        {
+          messageId: 'swallowedByEffectFn',
+        },
+      ],
+      name: 'a step after an Effect.fn body that yields an effect held by a const',
+    },
   ],
   valid: [
+    'const parsed = parse(path); const run = (path) => other.pipe(Effect.andThen(parsed), Effect.ignore);',
+    'const run = (path) => other.pipe(Effect.andThen(imported), Effect.ignore);',
+    'const loop = loop; const run = (path) => other.pipe(Effect.andThen(loop), Effect.ignore);',
     'const run = (path) => other.pipe(Effect.andThen(fileSystem.remove(path)), Effect.mapError(toTyped));',
     "const run = (path) => other.pipe(Effect.andThen(fileSystem.remove(path)), Effect.catchReason('PlatformError', 'NotFound', () => Effect.void));",
     'const run = (path) => other.pipe(Effect.andThen(parse(path)), Effect.ignore);',
@@ -157,8 +184,66 @@ ruleTester.run('house/no-swallowed-file-system-error, helpers that recover the w
       errors: [ERROR],
       name: 'a helper with a file system call outside its returns',
     },
+    {
+      code: "const lockLook = (root) => fileSystem.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.catchTag('PlatformError', (error) => isMissing(error) ? Effect.succeed('') : Effect.fail(error))); const look = (root) => lockLook(root).pipe(Effect.ignore);",
+      errors: [ERROR],
+      name: 'a helper whose catchTag handler fails on one branch of a ternary',
+    },
+    {
+      code: "const lockLook = (root) => fileSystem.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.catchTag('PlatformError', (error) => isMissing(error) && Effect.fail(error))); const look = (root) => lockLook(root).pipe(Effect.ignore);",
+      errors: [ERROR],
+      name: 'a helper whose catchTag handler is a logical expression with a failure',
+    },
+    {
+      code: "const toLockError = (error) => Effect.fail(new LockError({ error })); const lockLook = (root) => fileSystem.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.catchTag('PlatformError', toLockError)); const look = (root) => lockLook(root).pipe(Effect.ignore);",
+      errors: [ERROR],
+      name: 'a helper whose catchTag handler is a named function that fails',
+    },
+    {
+      code: "const lockLook = (root) => fileSystem.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.catchTag('PlatformError', toLockError)); const look = (root) => lockLook(root).pipe(Effect.ignore);",
+      errors: [ERROR],
+      name: 'a helper whose catchTag handler is an imported name',
+    },
+    {
+      code: 'const lockLook = (root) => fileSystem.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.catch(Effect.fail)); const look = (root) => lockLook(root).pipe(Effect.ignore);',
+      errors: [ERROR],
+      name: 'a helper whose catch handler is Effect.fail itself',
+    },
+    {
+      code: "const lockLook = (root) => fileSystem.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.catchTag('PlatformError', (error) => Effect.gen(function* () { return yield* Effect.fail(error); }))); const look = (root) => lockLook(root).pipe(Effect.ignore);",
+      errors: [ERROR],
+      name: 'a helper whose catchTag handler is an Effect.gen that fails',
+    },
+    {
+      code: "const lockLook = (root) => fileSystem.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.catchTag('PlatformError', Effect.fnUntraced(function* (error) { return yield* Effect.fail(error); }))); const look = (root) => lockLook(root).pipe(Effect.ignore);",
+      errors: [ERROR],
+      name: 'a helper whose catchTag handler is an Effect.fnUntraced that fails',
+    },
+    {
+      code: "const failedWith = (step) => (error) => (step === 'x' ? Effect.succeed('') : Effect.fail(error)); const lockLook = (root) => fileSystem.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.catchTag('PlatformError', failedWith('Could not read'))); const look = (root) => lockLook(root).pipe(Effect.ignore);",
+      errors: [ERROR],
+      name: 'a helper whose catchTag handler comes from a local factory that fails on some path',
+    },
+    {
+      code: "const lockLook = (root) => fileSystem.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.catchTags({ ...handlers }, () => Effect.succeed(''))); const look = (root) => lockLook(root).pipe(Effect.ignore);",
+      errors: [ERROR],
+      name: 'a helper whose catchTags object spreads handlers and has only a fallback',
+    },
+    {
+      code: "const lockLook = Effect.fnUntraced(function* (root) { const files = yield* FileSystem.FileSystem; return yield* files.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.orElseSucceed(() => '')); }, Effect.andThen(fileSystem.remove(lock))); const look = (root) => lockLook(root).pipe(Effect.ignore);",
+      errors: [ERROR],
+      name: 'a helper whose Effect.fn takes a step after its body that reaches the file system',
+    },
   ],
   valid: [
+    "const lockLook = (root) => fileSystem.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.catchTag('PlatformError', (error) => Effect.die(error))); const look = (root) => lockLook(root).pipe(Effect.ignore);",
+    "const lockLook = (root) => fileSystem.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.catchTag('PlatformError', (error) => isMissing(error) ? Effect.succeed('') : Effect.logWarning(error))); const look = (root) => lockLook(root).pipe(Effect.ignore);",
+    "const recovered = () => Effect.succeed(''); const lockLook = (root) => fileSystem.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.catchTag('PlatformError', recovered)); const look = (root) => lockLook(root).pipe(Effect.ignore);",
+    "const lockLook = (root) => fileSystem.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.catch(() => Effect.succeed(''))); const look = (root) => lockLook(root).pipe(Effect.ignore);",
+    'const lockLook = (root) => fileSystem.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.ignoreCause); const look = (root) => lockLook(root).pipe(Effect.ignore);',
+    "const lockLook = (root) => fileSystem.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.match({ onFailure: () => '', onSuccess: Function.identity })); const look = (root) => lockLook(root).pipe(Effect.ignore);",
+    "const lockLook = (root) => fileSystem.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeed(''), () => Effect.succeed(''))); const look = (root) => lockLook(root).pipe(Effect.ignore);",
+    "const lockLook = (root) => fileSystem.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.catchReasons('PlatformError', { NotFound: () => Effect.succeed('') }, () => Effect.succeed(''))); const look = (root) => lockLook(root).pipe(Effect.ignore);",
     "const lockLook = (root) => fileSystem.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.orElseSucceed(() => 'unknown')); const look = (root) => lockLook(root).pipe(Effect.ignore);",
     'const lockLook = (root) => fileSystem.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.ignore); const look = (root) => lockLook(root).pipe(Effect.option);',
     "const lockLook = (root) => fileSystem.readFileString(root).pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.catchTag('PlatformError', () => Effect.succeed(''))); const look = (root) => lockLook(root).pipe(Effect.ignore);",

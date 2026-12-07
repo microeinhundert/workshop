@@ -125,6 +125,21 @@ const reachesBesideReturns = (recovery: Recovery, node: ESTree.Node): boolean =>
 };
 
 /**
+ * Whether a generator body is the body of an `Effect.fn` or `Effect.fnUntraced` call that takes steps after it, which act
+ * like the steps of a `pipe` and may reach the file system or fail again: such a helper is followed, not judged by its
+ * returns alone.
+ */
+const hasStepsAfterBody = (references: References, helper: ESTree.Node): boolean => {
+  const { parent } = helper;
+
+  if (parent?.type !== 'CallExpression' || !buildsEffectFn(references, parent)) {
+    return false;
+  }
+
+  return parent.arguments.length > bodyIndex(parent) + 1;
+};
+
+/**
  * Whether a helper recovers the whole failure of what it returns on every path (`read.pipe(Effect.tapError(log),
  * Effect.orElseSucceed(() => value))`), so a swallow by its caller drops nothing: every returned expression recovers it
  * whole with nothing in or after the recovery that reaches the file system, and the body holds no file system reach
@@ -134,6 +149,10 @@ const recoversInside = (recovery: Recovery, helper: ESTree.Node): boolean => {
   const returned = returnedExpressions(recovery.references.sourceCode, helper);
 
   if (Array.isReadonlyArrayEmpty(returned) || !isRuntimeFunction(helper)) {
+    return false;
+  }
+
+  if (hasStepsAfterBody(recovery.references, helper)) {
     return false;
   }
 
@@ -192,6 +211,65 @@ const helperToFollow = (recovery: Recovery, node: ESTree.Node): Option.Option<ES
 };
 
 /**
+ * The effect a `yield*` delegates to by its name, when the name is a module-level `const` holding one that is not being read
+ * yet and within the depth limit: `const removal = fileSystem.remove(lock)` then `yield* removal`. A name that holds a function
+ * is no effect and is not read.
+ */
+const effectHeldByName = (reach: Reach, references: References, node: ESTree.Node): Option.Option<ESTree.Node> => {
+  return pipe(
+    Option.liftPredicate(node, isNodeOfType('YieldExpression')),
+    Option.flatMapNullishOr(({ argument }) => {
+      return argument;
+    }),
+    Option.filter(() => {
+      return HashSet.size(reach.reading) < MAX_DEPTH;
+    }),
+    Option.flatMap((argument) => {
+      return localDefinition(references, argument);
+    }),
+    Option.filter((definition) => {
+      return !isRuntimeFunction(definition) && !HashSet.has(reach.reading, definition.start);
+    }),
+  );
+};
+
+/**
+ * Where a read of the file system goes on from a node: the effect a `yield*` names, or the body of a helper the node calls,
+ * with the reach it is read by.
+ */
+interface Followed {
+  readonly node: ESTree.Node;
+  readonly reach: Reach;
+}
+
+/**
+ * What a node names or calls that is read for a reach of the file system next; none when it names nothing of the module.
+ */
+const followedFrom = (recovery: Recovery, node: ESTree.Node, reach: Reach): Option.Option<Followed> => {
+  const held = effectHeldByName(reach, recovery.references, node);
+
+  if (Option.isSome(held)) {
+    return Option.some({
+      node: held.value,
+      reach: {
+        ...reach,
+        reading: HashSet.add(reach.reading, held.value.start),
+      },
+    });
+  }
+
+  return Option.map(helperToFollow(recovery, node), (body) => {
+    return {
+      node: body,
+      reach: {
+        deep: true,
+        reading: HashSet.add(reach.reading, body.start),
+      },
+    };
+  });
+};
+
+/**
  * Whether a node is a call of a method of the file system, or of a helper of the module whose body reaches it; for a deep
  * reach, also whether anything below the node does.
  */
@@ -201,19 +279,17 @@ const reachesFileSystemFrom = (references: References, node: ESTree.Node, reach:
   }
 
   const followed = Option.exists(
-    helperToFollow(
+    followedFrom(
       {
         reachesFrom: reachesFileSystemFrom,
         reading: reach.reading,
         references,
       },
       node,
+      reach,
     ),
-    (body) => {
-      return reachesFileSystemFrom(references, body, {
-        deep: true,
-        reading: HashSet.add(reach.reading, body.start),
-      });
+    (next) => {
+      return reachesFileSystemFrom(references, next.node, next.reach);
     },
   );
 
@@ -230,10 +306,10 @@ const reachesFileSystemFrom = (references: References, node: ESTree.Node, reach:
  * Whether a node is a call of a method of the file system service, or of a function of the module that reaches one at
  * most three calls deep, whatever reasons it recovers inside: a helper that recovers `NotFound` still lets every other
  * reason through. A helper that recovers the whole `PlatformError` on every path it returns (`Effect.orElseSucceed`,
- * `ignore`, `ignoreCause`, `option`, a blind `match`, a `catchTag`/`catchTags` of `'PlatformError'` or with a fallback whose
- * handler never fails, a `catchReason`/`catchReasons` with a recovering fallback, after a logging `tapError` or not), with
+ * `ignore`, `ignoreCause`, `option`, a blind `match`, a `catch`, `catchTag`/`catchTags` of `'PlatformError'` or with a fallback whose
+ * handler is proven never to fail, a `catchReason`/`catchReasons` of `'PlatformError'` whose fallback and reason handlers never fail, after a logging `tapError` or not), with
  * no file system reach in a handler or a step after it and none in its body outside its returns, leaves nothing to swallow
- * and is not one. A function nested in the helper (a callback, a thunk) is not followed.
+ * and is not one; an `Effect.fn` with steps after its body is always followed. A function nested in the helper (a callback, a thunk) is not followed.
  */
 export const isFileSystemEffect = (references: References, node: ESTree.Node): boolean => {
   return reachesFileSystemFrom(references, node, {
