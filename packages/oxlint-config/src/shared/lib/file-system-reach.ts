@@ -1,4 +1,4 @@
-import { Array, HashSet, Match, Option, pipe } from 'effect';
+import { Array, Function, HashSet, Match, Option, pipe } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { childNodes } from './child-nodes.ts';
@@ -7,6 +7,8 @@ import { isFileSystemCall } from './file-system-calls.ts';
 import { localDefinition } from './local-function.ts';
 import { isNodeOfType, isRuntimeFunction } from './node-types.ts';
 import { isReferenceTo, type References } from './references.ts';
+import { returnedExpressions } from './result-functions.ts';
+import { recoversWholeFailure } from './swallowing-steps.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
 
 /**
@@ -60,6 +62,34 @@ const helperBody = (references: References, callee: ESTree.Node): Option.Option<
 };
 
 /**
+ * The effect a returned expression stands for: the one a `yield*` delegates to, or the expression itself.
+ */
+const delegated = (expression: ESTree.Node): ESTree.Node => {
+  const returned = unwrapSyntax(expression);
+
+  if (returned.type !== 'YieldExpression') {
+    return returned;
+  }
+
+  return Option.getOrElse(Option.fromNullishOr(returned.argument), Function.constant(returned));
+};
+
+/**
+ * Whether a helper recovers the whole failure of what it returns on every path (`read.pipe(Effect.tapError(log),
+ * Effect.orElseSucceed(() => value))`), so a swallow by its caller drops nothing.
+ */
+const recoversInside = (references: References, helper: ESTree.Node): boolean => {
+  const returned = returnedExpressions(references.sourceCode, helper);
+
+  return (
+    !Array.isReadonlyArrayEmpty(returned) &&
+    Array.every(returned, (expression) => {
+      return recoversWholeFailure(references, delegated(expression));
+    })
+  );
+};
+
+/**
  * How a node is read for a reach of the file system.
  */
 interface Reach {
@@ -92,7 +122,7 @@ const reachesFileSystemFrom = (references: References, node: ESTree.Node, reach:
       return helperBody(references, call.callee);
     }),
     Option.filter((body) => {
-      return !HashSet.has(reach.reading, body.start);
+      return !HashSet.has(reach.reading, body.start) && !recoversInside(references, body);
     }),
   );
 
@@ -114,8 +144,10 @@ const reachesFileSystemFrom = (references: References, node: ESTree.Node, reach:
 
 /**
  * Whether a node is a call of a method of the file system service, or of a function of the module that reaches one at
- * most three calls deep, whatever it recovers inside: a helper that recovers `NotFound` still lets every other reason
- * through. A function nested in the helper (a callback, a thunk) is not followed.
+ * most three calls deep, whatever reasons it recovers inside: a helper that recovers `NotFound` still lets every other
+ * reason through. A helper that recovers the whole `PlatformError` on every path it returns (`Effect.orElseSucceed`,
+ * `Effect.ignore`, a `catchTag` of `'PlatformError'`, after a logging `tapError` or not) leaves nothing to swallow and
+ * is not one. A function nested in the helper (a callback, a thunk) is not followed.
  */
 export const isFileSystemEffect = (references: References, node: ESTree.Node): boolean => {
   return reachesFileSystemFrom(references, node, {

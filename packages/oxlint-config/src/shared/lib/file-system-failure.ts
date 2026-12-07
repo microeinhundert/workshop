@@ -1,18 +1,19 @@
-import { Array, Option } from 'effect';
+import { Array, Boolean, Option } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
+import { isDiscarded } from './discarded-values.ts';
 import { returnedExpression } from './file-system-calls.ts';
 import { isFileSystemEffect } from './file-system-reach.ts';
 import { isRuntimeFunction } from './node-types.ts';
 import { isReferenceTo, type References } from './references.ts';
-import { FAILURE_KEEPING_STEPS, FAILURE_PASSING_STEPS, isLoggingTap } from './swallowing-steps.ts';
+import { FAILURE_KEEPING_STEPS, FAILURE_PASSING_STEPS, isInspectingStep, isLoggingTap } from './swallowing-steps.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
 
 /**
  * The steps that run another effect after the one they are applied to, so its failure joins the failure of the pipe:
  * `Effect.andThen(fileSystem.remove(path))`, `Effect.flatMap(() => fileSystem.remove(path))`.
  */
-const SEQUENCING_STEPS = ['Effect.andThen', 'Effect.flatMap', 'Effect.tap', 'Effect.zipLeft', 'Effect.zipRight'];
+const SEQUENCING_STEPS = ['Effect.andThen', 'Effect.flatMap', 'Effect.tap', 'Effect.zip', 'Effect.zipWith'];
 
 /**
  * The arguments of a call of a sequencing step, the effects and functions it runs; none for any other node.
@@ -47,8 +48,8 @@ const keptEffects = (references: References, effect: ESTree.Node): readonly ESTr
  * Whether an effect keeps the failure of a file system call, so a swallow of it drops a `PlatformError`: it is such a call
  * (or a call of a function of the module that reaches one), a function that returns one, or a data-first call of a
  * failure-keeping step that wraps one (`Effect.mapError(read, toFailure)`, `Effect.map(read, parse)`, a `tapError` that
- * does not log) or that runs one after another effect (`Effect.andThen(other, fileSystem.remove(path))`). A pipe is
- * judged by its caller.
+ * does not log) or that runs one after another effect (`Effect.andThen(other, fileSystem.remove(path))`,
+ * `Effect.zip(other, fileSystem.remove(path))`). A pipe is judged by its caller.
  */
 export const keepsFileSystemFailure = (references: References, node: ESTree.Node): boolean => {
   const effect = unwrapSyntax(node);
@@ -66,6 +67,17 @@ export const keepsFileSystemFailure = (references: References, node: ESTree.Node
   return Array.some(keptEffects(references, effect), (kept) => {
     return keepsFileSystemFailure(references, kept);
   });
+};
+
+/**
+ * Whether a call is `Effect.exit(fileSystem.…(…))` or `Effect.result(…)` whose value is discarded.
+ */
+export const inspectsAndDiscardsDataFirst = (references: References, call: ESTree.CallExpression): boolean => {
+  const onFileSystem = Option.exists(Array.head(call.arguments), (first) => {
+    return isFileSystemEffect(references, first);
+  });
+
+  return Boolean.every([isInspectingStep(references, call.callee), isDiscarded(references, call), onFileSystem]);
 };
 
 /**

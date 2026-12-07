@@ -4,12 +4,12 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 import { isDiscarded, isFinalizerValue } from '../../shared/lib/discarded-values.ts';
 import { stepsAfterFileSystemBody } from '../../shared/lib/effect-fn-file-system-steps.ts';
 import type { HandlerReferences } from '../../shared/lib/failing-handlers.ts';
-import { keepsFileSystemFailure, sequencesFileSystem } from '../../shared/lib/file-system-failure.ts';
+import { inspectsAndDiscardsDataFirst, keepsFileSystemFailure, sequencesFileSystem } from '../../shared/lib/file-system-failure.ts';
 import { importedNames } from '../../shared/lib/imported-names.ts';
 import type { LoggingReferences } from '../../shared/lib/logging-handlers.ts';
 import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
-import { inspectsAndDiscardsDataFirst, swallowingFnSteps, swallowingStep, swallowsDataFirst } from '../../shared/lib/swallowing-steps.ts';
+import { swallowingFnSteps, swallowingStep, swallowsDataFirst } from '../../shared/lib/swallowing-steps.ts';
 
 /**
  * The schema of an option that lists imported functions: a bare name, or a name with the module specifier of the import.
@@ -107,12 +107,14 @@ const swallowsFileSystemError = (references: References, call: ESTree.CallExpres
  *   recovers or does not log, unless an option names it (an entry is a bare name, or `{ name, from }` with the module
  *   specifier as written in the import).
  * - A file system call behind a function of the module is followed (a function declaration, a `const` function, or an
- *   `Effect.fn` body held by a `const`) up to three helpers deep, and counts whatever the helper recovers inside, since a
- *   helper that recovers `NotFound` still lets every other reason through. A helper that maps the failure to a typed one
+ *   `Effect.fn` body held by a `const`) up to three helpers deep, and counts what the helper recovers of single reasons,
+ *   since a helper that recovers `NotFound` still lets every other reason through. A helper that recovers the whole
+ *   `PlatformError` on every path it returns (`Effect.orElseSucceed`, `Effect.ignore`, a `catchTag` of `'PlatformError'`,
+ *   after a logging `tapError` or not) is not followed: nothing is left for its caller to swallow. A helper that maps the failure to a typed one
  *   (`Effect.mapError`) still counts, so its caller's swallow is reported where the typed failure is meant (recover the
  *   reason in the helper, or log it). A function nested in the helper (a callback, a thunk), a helper imported from another
  *   module and a call through a method or a property are not followed (#1499).
- * - A file system call sequenced into a pipe (`Effect.andThen`, `flatMap`, `tap`, `zipLeft`, `zipRight`, as an effect or as
+ * - A file system call sequenced into a pipe (`Effect.andThen`, `flatMap`, `tap`, `zip`, `zipWith`, as an effect or as
  *   a function that returns one) is judged against the swallows after it; one run any other way (inside `Effect.all`, a
  *   `catch` handler) is not (#1509).
  * - A step the rule does not list (a user function, `Effect.catchTag` of another tag with no fallback) ends the

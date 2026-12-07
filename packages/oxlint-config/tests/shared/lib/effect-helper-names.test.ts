@@ -1,9 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Duration, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
+import { Array, Duration, Effect, FileSystem, HashSet, Option, Path, pipe, Record, String } from 'effect';
 
 import { renderHelperNames } from '#src/shared/lib/effect-helper-names-render.ts';
-import { installedHelpers } from '#src/shared/lib/effect-installed-helpers.ts';
+import { installedHelpers, splitName } from '#src/shared/lib/effect-installed-helpers.ts';
+import type { Classification } from '#src/shared/lib/effect-signatures.ts';
 
 /**
  * How long the test waits for the syntax trees of every module of Effect, which takes seconds on a loaded machine.
@@ -145,7 +146,103 @@ const staleTables = (committed: string, generated: string) => {
   };
 };
 
+/**
+ * A quoted `Module.name` of a source, the form the rules list the Effect API they follow in.
+ */
+const QUOTED_NAME = /'([A-Z][A-Za-z]*\.[A-Za-z]\w*)'/gu;
+
+/**
+ * The quoted names that are no helper of the installed Effect on purpose: a prefix a rule matches (`Effect.run` for
+ * `runPromise`, `runFork`), a type, or a global of the language that shares a module's name.
+ */
+const NOT_HELPERS = HashSet.make('Array.NonEmptyReadonlyArray', 'Array.from', 'Effect.fork', 'Effect.run', 'Record.ReadonlyRecord', 'Result.Result', 'Schema.Type', 'String.raw');
+
+/**
+ * The helpers of the installed Effect, by `Module.name`.
+ */
+type Helpers = { readonly [Key in string]: Classification };
+
+/**
+ * Whether a quoted name is one a rule lists as an Effect helper: of a module the installed Effect has, and no name that
+ * is no helper on purpose.
+ */
+const isListedHelper = (helpers: Helpers, name: string): boolean => {
+  const modules = pipe(
+    Record.keys(helpers),
+    Array.map((helper) => {
+      return Array.headNonEmpty(splitName(helper));
+    }),
+    HashSet.fromIterable,
+  );
+
+  return HashSet.has(modules, Array.headNonEmpty(splitName(name))) && !HashSet.has(NOT_HELPERS, name);
+};
+
+/**
+ * The `Module.name` strings a source quotes whose module is one of the installed Effect's, that the installed Effect does
+ * not export.
+ */
+const unknownNames = (source: string, helpers: Helpers): readonly string[] => {
+  return pipe(
+    Array.fromIterable(String.matchAll(source, QUOTED_NAME)),
+    Array.flatMap((found) => {
+      return pipe(
+        Array.get(found, 1),
+        Option.filter((name) => {
+          return isListedHelper(helpers, name);
+        }),
+        Option.filter((name) => {
+          return !Record.has(helpers, name);
+        }),
+        Option.toArray,
+      );
+    }),
+  );
+};
+
+/**
+ * The quoted names of a source file below a folder that the installed Effect does not export, each with the file.
+ */
+const unknownNamesOfFile = Effect.fnUntraced(function* (root: string, file: string, helpers: Helpers) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const source = yield* fileSystem.readFileString(path.join(root, file));
+
+  return Array.map(unknownNames(source, helpers), (name) => {
+    return `${name} (${file})`;
+  });
+});
+
 layer(NodeServices.layer)('the Effect helper tables', (it) => {
+  it.effect(
+    'cover every Module.name the rules list, so a name Effect does not export (`Effect.zipLeft`) fails here',
+    () => {
+      return Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = path.join(import.meta.dirname, '..', '..', '..', 'src');
+        const helpers = yield* installedHelpers;
+
+        const files = yield* fileSystem.readDirectory(root, {
+          recursive: true,
+        });
+
+        const unknown = yield* Effect.forEach(
+          Array.filter(files, String.endsWith('.ts')),
+          (file) => {
+            return unknownNamesOfFile(root, file, helpers);
+          },
+          {
+            concurrency: 'unbounded',
+          },
+        );
+
+        assert.deepStrictEqual(Array.flatten(unknown), [], 'these names are quoted in a rule but not exported by the installed Effect');
+      });
+    },
+    Duration.toMillis(PARSE_TIMEOUT),
+  );
+
   it.effect(
     'match the installed Effect sources; run `npm run generate:effect-helpers` when they do not',
     () => {

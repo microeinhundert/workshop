@@ -1,10 +1,11 @@
-import { Array, HashSet, Match, Option, type Predicate } from 'effect';
+import { Array, Function, HashSet, Match, Option, type Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { childNodes } from './child-nodes.ts';
 import { type ImportedName, isImportedNamed } from './imported-names.ts';
-import { localFunction } from './local-function.ts';
+import { localDefinition, localFunction } from './local-function.ts';
 import { isRuntimeFunction } from './node-types.ts';
+import { pipeCall } from './pipe-calls.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { returnedExpressions } from './result-functions.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
@@ -52,8 +53,35 @@ const logsBelow = (references: References, node: ESTree.Node, logs: Predicate.Pr
 };
 
 /**
+ * The functions a call hands its value to in sequence: the steps of `value.pipe(f, g)` and `pipe(value, f, g)`, the
+ * functions of `Function.flow(f, g)`; none for any other call.
+ */
+const chainedSteps = (references: References, call: ESTree.CallExpression): readonly ESTree.Node[] => {
+  if (isReferenceTo(references, call.callee, ['Function.flow'])) {
+    return call.arguments;
+  }
+
+  return Option.match(pipeCall(references, call), {
+    onNone: Array.empty<ESTree.Node>,
+    onSome: ({ steps }) => {
+      return steps;
+    },
+  });
+};
+
+/**
+ * The function of the module a node names, unless it is being read already.
+ */
+const unreadFunction = (references: References, node: ESTree.Node, reading: HashSet.HashSet<number>): Option.Option<ESTree.Node> => {
+  return Option.filter(localFunction(references, node), (fn) => {
+    return !HashSet.has(reading, fn.start);
+  });
+};
+
+/**
  * Whether an expression is, or holds anywhere below it (also inside a nested function), a log effect or a named
- * logging helper, or a call of a function of the module whose returned expressions do. `reading` holds the start offsets
+ * logging helper, or a call of a function of the module whose returned expressions do, or a pipe or flow into one.
+ * `reading` holds the start offsets
  * of the functions being read (an offset, not the node: an Effect set compares by structure, and a node hashed by
  * structure walks the tree through its `parent` links), so that a function that calls itself ends.
  */
@@ -63,13 +91,13 @@ const expressionLogs = (references: LoggingReferences, node: ESTree.Node, readin
   }
 
   if (node.type === 'CallExpression') {
-    const called = Option.filter(localFunction(references, node.callee), (fn) => {
-      return !HashSet.has(reading, fn.start);
-    });
+    const functions = [node.callee, ...chainedSteps(references, node)];
 
-    const calledLogs = Option.exists(called, (fn) => {
-      return returnsLog(references, fn, (expression) => {
-        return expressionLogs(references, expression, HashSet.add(reading, fn.start));
+    const calledLogs = Array.some(functions, (callee) => {
+      return Option.exists(unreadFunction(references, callee, reading), (fn) => {
+        return returnsLog(references, fn, (expression) => {
+          return expressionLogs(references, expression, HashSet.add(reading, fn.start));
+        });
       });
     });
 
@@ -87,7 +115,8 @@ const expressionLogs = (references: LoggingReferences, node: ESTree.Node, readin
  * Whether a handler logs: it is a log function, or a function (written there, or declared in the same module and passed
  * by name) whose every returned expression has a log effect anywhere in it (`(error) => Effect.logWarning(…).pipe(…)`,
  * `(error) => Effect.gen(function* () { yield* Effect.logWarning(error); })`), or calls such a function of the module
- * (`(error) => logNotRemoved(folder, error)`), at any depth. A handler that logs on one returned path only (an `if`
+ * (`(error) => logNotRemoved(folder, error)`), or pipes the failure into one (`(error) => error.pipe(problem, unmarked)`,
+ * `pipe(error, problem, unmarked)`, `Function.flow(problem, unmarked)`, also bound to a `const`), at any depth. A handler that logs on one returned path only (an `if`
  * that returns a log before a `return Effect.void`, one branch of a conditional) does not count, since the other path
  * swallows silently; nor does a log the handler starts without returning it
  * (`{ Effect.logWarning(error); return Effect.void; }`), nor a function imported from another module, since a rule
@@ -98,7 +127,11 @@ export const handlerLogs = (references: LoggingReferences, handler: ESTree.Node)
   const declared = isRuntimeFunction(unwrapped) ? Option.some(unwrapped) : localFunction(references, unwrapped);
 
   if (Option.isNone(declared)) {
-    return expressionLogs(references, unwrapped, HashSet.empty());
+    const flowed = Option.filter(localDefinition(references, unwrapped), (definition) => {
+      return definition.type === 'CallExpression' && isReferenceTo(references, definition.callee, ['Function.flow']);
+    });
+
+    return expressionLogs(references, Option.getOrElse(flowed, Function.constant(unwrapped)), HashSet.empty());
   }
 
   const reading = HashSet.make(declared.value.start);
