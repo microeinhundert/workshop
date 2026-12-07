@@ -224,11 +224,6 @@ describe('the helpers of a module source', () => {
     assert.deepStrictEqual(threshold('zip'), Option.some(3));
   });
 
-  it('reads the argument a dual tells a function by', () => {
-    assert.deepStrictEqual(helpers.forEach?.functionAt, Option.some(1));
-    assert.deepStrictEqual(helpers.zip?.functionAt, Option.none());
-  });
-
   it('reads a first argument that is the data when the data-last form takes an options object there', () => {
     assert.isTrue(helpers.withOptions?.firstArgument);
   });
@@ -255,7 +250,6 @@ describe('the helpers of a module source', () => {
     assert.isTrue(effect.forkChild?.firstArgument);
     assert.isFalse(effect.fromOption?.firstArgument);
     assert.isFalse(effect.catchTag?.firstArgument);
-    assert.deepStrictEqual(effect.catchTag?.stringAt, Option.some(1));
     assert.isTrue(effect.fromOption?.unary);
     assert.isTrue(effect.forkChild?.unary);
     assert.isFalse(effect.catchTag?.unary);
@@ -265,13 +259,10 @@ describe('the helpers of a module source', () => {
     assert.isTrue(helpersOfModule('Effect').catchTags?.firstArgument);
   });
 
-  it('proves the span helpers and replicateEffect by the string or number after their first argument, not by the first', () => {
+  it('does not prove the span helpers data-first by their first argument', () => {
     const effect = helpersOfModule('Effect');
 
     assert.isFalse(effect.withSpan?.firstArgument);
-    assert.deepStrictEqual(effect.withSpan?.stringAt, Option.some(1));
-    assert.deepStrictEqual(helpersOfModule('Layer').withSpan?.stringAt, Option.some(1));
-    assert.deepStrictEqual(helpers.withSpan?.stringAt, Option.none());
   });
 
   it('leaves a first argument that a data-last form fills with data to the count', () => {

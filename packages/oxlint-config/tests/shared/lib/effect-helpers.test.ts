@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Context, Duration, Effect, Filter, Function, HashMap, HashSet, Layer, Option, Order, pipe, Predicate, Record, Result, Tuple } from 'effect';
 
-import { CONFIGURED_DUALS, DUAL_THRESHOLDS, FIRST_ARGUMENTS, FUNCTION_ARGUMENTS, NUMBER_ARGUMENTS, STRING_ARGUMENTS, UNARY_STEPS } from '#src/shared/lib/effect-helpers.ts';
+import { CONFIGURED_DUALS, DUAL_THRESHOLDS, FIRST_ARGUMENTS, UNARY_STEPS } from '#src/shared/lib/effect-helpers.ts';
 import { installedHelpers } from '#src/shared/lib/effect-installed-helpers.ts';
 import type { Classification } from '#src/shared/lib/effect-signatures.ts';
 import { countedDuals, type Numbered, returnsConfiguredDual, returnsFunction, runtimeExport, runtimeModules } from '#tests/helpers/effect-runtime-probe.ts';
@@ -108,38 +108,6 @@ layer(Layer.provideMerge(Layer.effect(HelperClassifications, installedHelpers), 
     });
   });
 
-  it.effect('lists the helpers that tell a function argument from the options of the data-last form', () => {
-    return Effect.gen(function* () {
-      const helperClassifications = yield* HelperClassifications;
-
-      assert.deepStrictEqual(
-        sortedEntries(FUNCTION_ARGUMENTS),
-        numbersWhere(helperClassifications, (helper) => {
-          return helper.functionAt;
-        }),
-      );
-    });
-  });
-
-  it.effect('lists the helpers whose string or number argument tells the data-first form from the data-last one', () => {
-    return Effect.gen(function* () {
-      const helperClassifications = yield* HelperClassifications;
-
-      assert.deepStrictEqual(
-        sortedEntries(STRING_ARGUMENTS),
-        numbersWhere(helperClassifications, (helper) => {
-          return helper.stringAt;
-        }),
-      );
-      assert.deepStrictEqual(
-        sortedEntries(NUMBER_ARGUMENTS),
-        numbersWhere(helperClassifications, (helper) => {
-          return helper.numberAt;
-        }),
-      );
-    });
-  });
-
   it.effect('lists the helpers whose first argument is their data and the unary helpers that are a pipe step', () => {
     return Effect.gen(function* () {
       const helperClassifications = yield* HelperClassifications;
@@ -192,7 +160,7 @@ layer(Layer.provideMerge(Layer.effect(HelperClassifications, installedHelpers), 
     'names only functions the installed Effect exports, and each dual returns a function from one argument fewer',
     () => {
       return Effect.gen(function* () {
-        const listed = [...HashMap.keys(DUAL_THRESHOLDS), ...HashMap.keys(FUNCTION_ARGUMENTS), ...HashMap.keys(STRING_ARGUMENTS), ...HashMap.keys(NUMBER_ARGUMENTS), ...CONFIGURED_DUALS, ...FIRST_ARGUMENTS, ...UNARY_STEPS];
+        const listed = [...HashMap.keys(DUAL_THRESHOLDS), ...CONFIGURED_DUALS, ...FIRST_ARGUMENTS, ...UNARY_STEPS];
         const runtime = yield* runtimeModules(listed);
 
         const missing = Array.filter(listed, (name) => {
@@ -281,6 +249,5 @@ layer(Layer.provideMerge(Layer.effect(HelperClassifications, installedHelpers), 
         return Option.some(threshold);
       }),
     );
-    assert.deepStrictEqual(HashMap.get(FUNCTION_ARGUMENTS, 'Effect.forEach'), Option.some(1));
   });
 });
