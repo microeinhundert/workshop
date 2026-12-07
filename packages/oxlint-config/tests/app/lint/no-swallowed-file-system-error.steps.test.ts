@@ -123,6 +123,16 @@ ruleTester.run('house/no-swallowed-file-system-error, tapError and mapError befo
       name: 'a tapCause that does nothing before ignore',
     },
     {
+      code: `const text = ${READ}.pipe(Effect.flatMap(decode), Effect.tapErrorTag('SchemaError', (error) => Effect.logWarning(error)), Effect.ignore);`,
+      errors: [ERROR],
+      name: 'a logging tapErrorTag of another tag before ignore',
+    },
+    {
+      code: `const text = Effect.tapErrorTag(${READ}, 'SchemaError', (error) => Effect.logWarning(error)).pipe(Effect.ignore);`,
+      errors: [ERROR],
+      name: 'a logging data-first tapErrorTag of another tag before ignore',
+    },
+    {
       code: `const text = ${READ}.pipe(Effect.annotateLogs({ file }), Effect.option);`,
       errors: [ERROR],
       name: 'annotateLogs before option',
@@ -150,6 +160,7 @@ ruleTester.run('house/no-swallowed-file-system-error, tapError and mapError befo
   ],
   valid: [
     `const text = ${READ}.pipe(Effect.tapErrorTag('PlatformError', (error) => Effect.logWarning(error)), Effect.ignore);`,
+    `const text = ${READ}.pipe(Effect.tapErrorTag(['SchemaError', 'PlatformError'], (error) => Effect.logWarning(error)), Effect.ignore);`,
     `const text = ${READ}.pipe(Effect.tapCause((cause) => Effect.logWarning(cause)), Effect.ignore);`,
     `const text = Effect.tapError(${READ}, (error) => Effect.logWarning(error)).pipe(Effect.ignore);`,
     `const text = ${READ}.pipe(Effect.tapError((error) => Effect.logWarning(error)), Effect.annotateLogs({ file }), Effect.withSpan('read'), Effect.ignore);`,

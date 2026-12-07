@@ -11,23 +11,20 @@ import { unwrapSyntax } from './typed-wrappers.ts';
  * A function a rule option names that is imported from another module, whose body the rule cannot read: its exported
  * name, and optionally the module specifier as written in the import (a bare name matches an import from any module).
  */
-export interface ImportedName {
-  readonly from?: string;
-  readonly name: string;
-}
+const ImportedNameSchema = Schema.Struct({
+  from: Schema.optionalKey(Schema.String),
+  name: Schema.String,
+});
+
+/**
+ * A function a rule option names that is imported from another module ({@link ImportedNameSchema}).
+ */
+export type ImportedName = typeof ImportedNameSchema.Type;
 
 /**
  * The entries of an option list: a bare name, or an object with a name and the module it comes from.
  */
-const ImportedNameEntries = Schema.Array(
-  Schema.Union([
-    Schema.String,
-    Schema.Struct({
-      from: Schema.optionalKey(Schema.String),
-      name: Schema.String,
-    }),
-  ]),
-);
+const ImportedNameEntries = Schema.Array(Schema.Union([Schema.String, ImportedNameSchema]));
 
 /**
  * Decodes the entries an option holds, none where it holds anything else.

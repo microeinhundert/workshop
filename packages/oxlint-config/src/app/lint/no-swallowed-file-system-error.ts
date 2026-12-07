@@ -65,8 +65,9 @@ const swallowsFileSystemError = (references: References, call: ESTree.CallExpres
  * Bans swallowing the `PlatformError` of a `FileSystem` call whole, where usually only a missing file was meant.
  *
  * Reported (a `pipe` of the call, or the handler called data-first on it, also behind `Effect.map`, `Effect.tap`,
- * `Effect.as`, `Effect.annotateLogs`, `Effect.withSpan`, `Effect.mapError` (the mapped failure is still dropped) and a
- * `tapError`, `tapErrorTag` or `tapCause` that does not log):
+ * `Effect.as`, `Effect.asVoid`, `Effect.andThen`, `Effect.flatMap`, `Effect.annotateLogs`, `Effect.withSpan`,
+ * `Effect.mapError` (the mapped failure is still dropped) and a `tapError`, `tapErrorTag` or `tapCause` that does not
+ * log, or a `tapErrorTag` of another tag):
  * - `Effect.orElseSucceed`, `Effect.option`, `Effect.ignore`, `Effect.ignoreCause`, and an untagged `Effect.catch` whose
  *   handler does not fail on every path.
  * - `Effect.match` and `Effect.matchEffect` whose `onFailure` takes no error (a function without a parameter,
@@ -88,7 +89,7 @@ const swallowsFileSystemError = (references: References, call: ESTree.CallExpres
  * - A handler that fails again on every path (`Effect.fail(…)`, a step that ends in one, a call of a function of the
  *   module that returns one), so it maps the failure instead of recovering it; the option `failingHandlerFactories`
  *   names imported functions whose call returns such a handler.
- * - A `tapError`, `tapErrorTag` or `tapCause` before the swallow whose handler logs on every returned path with
+ * - A `tapError`, `tapErrorTag` of `'PlatformError'` (or a list holding it) or `tapCause` before the swallow whose handler logs on every returned path with
  *   `Effect.log`, `logInfo`, `logWarning`, `logError` or `logFatal` (`logDebug` and `logTrace` are filtered out at the
  *   default level), also in a function of the module it calls; the option `loggingHandlers` names imported logging
  *   helpers.

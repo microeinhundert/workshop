@@ -241,13 +241,25 @@ const isSwallowingStep = (references: References, node: ESTree.Node): boolean =>
 };
 
 /**
- * Whether a call is `Effect.tapError`, `Effect.tapErrorTag` or `Effect.tapCause` whose handler logs the failure: what a
- * swallowing step after it then drops is a failure that was reported, the best-effort shape the rule's messages
- * recommend. `start` is the position of the first argument after the effect (1 for the data-first form).
+ * Whether a tagged tap sees the `PlatformError`: `Effect.tapErrorTag` names its tag, or a list holding it, as the argument
+ * at `start`; a tap of another tag never runs for it. The other observing steps see every failure.
+ */
+const seesPlatformError = (references: References, step: ESTree.CallExpression, start: number): boolean => {
+  if (!isReferenceTo(references, step.callee, ['Effect.tapErrorTag'])) {
+    return true;
+  }
+
+  return Option.exists(Array.get(step.arguments, start), isPlatformErrorTag);
+};
+
+/**
+ * Whether a call is `Effect.tapError`, `Effect.tapErrorTag` of `'PlatformError'` or `Effect.tapCause` whose handler logs
+ * the failure: what a swallowing step after it then drops is a failure that was reported, the best-effort shape the
+ * rule's messages recommend. `start` is the position of the first argument after the effect (1 for the data-first form).
  */
 const isLoggingTap = (references: References, step: ESTree.CallExpression, start: number): boolean => {
   return Array.some(OBSERVING_STEPS, ([name, position]) => {
-    if (!isReferenceTo(references, step.callee, [name])) {
+    if (!isReferenceTo(references, step.callee, [name]) || !seesPlatformError(references, step, start)) {
       return false;
     }
 
