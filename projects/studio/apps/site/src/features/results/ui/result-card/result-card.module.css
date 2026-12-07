@@ -36,7 +36,7 @@
 .id {
   margin: 0;
   min-width: 0;
-  color: var(--color-faint);
+  color: var(--color-muted);
   font-family: var(--font-family-mono);
   font-size: var(--font-size-caption);
   overflow: hidden;

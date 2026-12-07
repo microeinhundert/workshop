@@ -36,7 +36,7 @@
 .id {
   min-width: 0;
   margin: 0;
-  color: var(--color-faint);
+  color: var(--color-muted);
   font-family: var(--font-family-mono);
   font-size: var(--font-size-caption);
   overflow: hidden;
@@ -56,6 +56,7 @@
 .figure {
   position: relative;
   display: grid;
+  min-width: 0;
   margin: 0;
 }
 
@@ -86,10 +87,12 @@
   padding: var(--space-3) var(--space-3) var(--space-8);
   border: var(--size-border) dashed var(--color-line-strong);
   background: var(--color-field);
+  min-width: 0;
   color: var(--color-muted);
   font-size: var(--font-size-small);
   line-height: var(--line-height-control);
   text-align: center;
+  text-wrap: balance;
 }
 
 .empty > svg {
@@ -104,24 +107,34 @@
 }
 
 /**
- * Over a picture whose photo uploads: a veil with a spinner and the word that says so, the photo showing through.
+ * Over a picture whose photo uploads: a light dim that keeps the photo in sight, and at its centre a badge of a
+ * spinner and the word that says so, on a scrim of its own so it reads over any photo.
  */
 .uploading {
   position: absolute;
   inset: 0;
   display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: var(--space-2);
+  place-items: center;
   border-radius: var(--radius-medium);
+  background: var(--color-veil);
+}
+
+.uploadingBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
   background: var(--color-scrim-soft);
   color: var(--color-ink);
   font-size: var(--font-size-small);
   font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-control);
 }
 
 /**
- * The prompt in a block of its own, the text the card is about, and the chosen options beneath it.
+ * The prompt, the text the card is about, under its small title, and the chosen options beneath it; it sits on the
+ * card itself, not in a box of its own.
  */
 .details {
   display: grid;
@@ -131,9 +144,6 @@
 .promptBlock {
   display: grid;
   gap: var(--space-1);
-  padding: var(--space-3);
-  border-radius: var(--radius-medium);
-  background: var(--color-field);
 }
 
 /**
@@ -150,7 +160,7 @@
 
 .prompt {
   margin: 0;
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-body);
   line-height: var(--line-height-body);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -229,6 +239,7 @@
 .uploadPicture {
   position: relative;
   display: grid;
+  min-width: 0;
   border-radius: var(--radius-medium);
   cursor: pointer;
   transition:

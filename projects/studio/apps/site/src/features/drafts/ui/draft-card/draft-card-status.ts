@@ -1,5 +1,6 @@
 import type { Html } from '@effect/ui/html';
 import { LookupTable } from '@microeinhundert/effect-kit';
+import { VISUALLY_HIDDEN } from '@microeinhundert/studio-ui/shared/ui/visually-hidden/visually-hidden.ts';
 import { Function } from 'effect';
 
 import { type UploadStatus, UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
@@ -27,6 +28,16 @@ const SAVING = LookupTable.make({
 });
 
 /**
+ * How the card shows what it says while it saves: the upload of a photo is drawn on the picture or the button that
+ * uploads it, so its line is only announced; the save of a mode shows only a spinner in its button, so its line is
+ * drawn.
+ */
+const SAVING_CLASSES = LookupTable.make({
+  Mode: styles.uploadNote,
+  Photo: VISUALLY_HIDDEN,
+});
+
+/**
  * What the card says of its save: that the photo or the mode is being saved, or why it was not; nothing before the
  * user chose one.
  */
@@ -37,7 +48,7 @@ export const DraftCardStatus = <Msg>(h: Html.H<Msg>, options: DraftCardStatusOpt
     },
     Idle: Function.constant([]),
     Saving: ({ what }) => {
-      return [h.p.attr('role', 'status').class(styles.uploadNote).children(SAVING.get(what._tag))];
+      return [h.p.attr('role', 'status').class(SAVING_CLASSES.get(what._tag)).children(SAVING.get(what._tag))];
     },
   });
 };

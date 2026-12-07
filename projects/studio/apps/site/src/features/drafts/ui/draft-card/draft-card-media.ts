@@ -131,8 +131,8 @@ const DraftCardMediaPicture = <Msg>(h: Html.H<Msg>, options: DraftCardMediaFigur
 };
 
 /**
- * What lies over a picture while the card uploads its photo: a spinner and the word that says so, the picture dimmed
- * beneath; nothing for a figure whose photo is not uploading. The card's status line announces the upload.
+ * What lies over a picture while the card uploads its photo: a badge of a spinner and the word that says so, the photo
+ * lightly dimmed beneath it so it stays in sight; nothing for a figure whose photo is not uploading. The card's status line announces the upload.
  */
 const DraftCardMediaUploading = <Msg>(h: Html.H<Msg>, options: DraftCardMediaFigureOptions<Msg>) => {
   const { role, upload } = options.props;
@@ -145,14 +145,7 @@ const DraftCardMediaUploading = <Msg>(h: Html.H<Msg>, options: DraftCardMediaFig
     h.div
       .attr('aria-hidden', 'true')
       .class(styles.uploading)
-      .children(
-        Spinner(h, {
-          props: {
-            isLarge: true,
-          },
-        }),
-        h.span.children('Uploading…'),
-      ),
+      .children(h.span.class(styles.uploadingBadge).children(Spinner(h), 'Uploading…')),
   ];
 };
 
