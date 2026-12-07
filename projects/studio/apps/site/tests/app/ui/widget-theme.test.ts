@@ -1,11 +1,14 @@
 // @vitest-environment happy-dom
 
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Stream } from 'effect';
+import { settled } from '@microeinhundert/test-kit/features/views/lib/component-views.ts';
+import { Effect, MutableRef, Stream } from 'effect';
 
-import { drawTheme, followHostTheme, type ThemeWindow, widgetTheme } from '#src/app/ui/widget-theme.ts';
+import { drawTheme, followHostTheme, followingHostTheme, type ThemeWindow, widgetTheme } from '#src/app/ui/widget-theme.ts';
 import { McpAppsBridge } from '#src/shared/client/mcp-apps/mcp-apps-bridge.ts';
 import type { HostTheme } from '#src/shared/client/mcp-apps/mcp-apps-host-theme.ts';
+import { hostedWindow } from '#tests/helpers/hosted-window.ts';
+import { postedMethods } from '#tests/helpers/posted-methods.ts';
 import { recordingBridge } from '#tests/helpers/recording-bridge.ts';
 
 import tokens from '@microeinhundert/studio-ui/shared/ui/styles/tokens.module.css';
@@ -25,6 +28,16 @@ const windowOf = (prefersLight: boolean, theme?: string): ThemeWindow => {
     },
   };
 };
+
+/**
+ * The widget's app as far as the theme needs it: it reads the host's tool results, which opens the conversation with
+ * `ui/initialize`.
+ */
+const readingToolResults = Effect.gen(function* () {
+  const mcpAppsBridge = yield* McpAppsBridge;
+
+  return yield* Stream.runDrain(mcpAppsBridge.toolResults);
+});
 
 /**
  * The classes of a document root, in order.
@@ -83,6 +96,33 @@ describe('Widget theme', () => {
       });
 
       yield* followHostTheme(root).pipe(Effect.provideService(McpAppsBridge, bridge));
+
+      assert.deepStrictEqual(classesOf(root), [tokens.chat, tokens.light]);
+    });
+  });
+
+  it.live('draws the theme the host names in its answer to the ui/initialize the app sends, over the one bridge of both', () => {
+    return Effect.gen(function* () {
+      const root = document.createElement('html');
+      const host = yield* hostedWindow;
+      const posted = yield* postedMethods;
+
+      yield* Effect.forkScoped(followingHostTheme(root, host.viewWindow, readingToolResults));
+      yield* settled('the app posted ui/initialize', () => {
+        return MutableRef.get(posted).includes('ui/initialize');
+      });
+      yield* host.sendFromHost({
+        id: 1,
+        jsonrpc: '2.0',
+        result: {
+          hostContext: {
+            theme: 'light',
+          },
+        },
+      });
+      yield* settled('the widget drew the light theme', () => {
+        return root.classList.contains(tokens.light);
+      });
 
       assert.deepStrictEqual(classesOf(root), [tokens.chat, tokens.light]);
     });

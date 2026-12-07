@@ -1,7 +1,9 @@
+import { provideBuilt } from '@microeinhundert/effect-kit';
 import { Effect, Option, Schema, Stream } from 'effect';
 
 import { McpAppsBridge } from '#src/shared/client/mcp-apps/mcp-apps-bridge.ts';
 import { type HostTheme, HostThemeSchema } from '#src/shared/client/mcp-apps/mcp-apps-host-theme.ts';
+import type { BridgeWindow } from '#src/shared/client/mcp-apps/mcp-apps-window-bridge.ts';
 
 import tokens from '@microeinhundert/studio-ui/shared/ui/styles/tokens.module.css';
 
@@ -82,3 +84,15 @@ export const followHostTheme = Effect.fnUntraced(function* (root: ThemeRoot) {
     return drawTheme(root, theme);
   });
 });
+
+/**
+ * Runs the widget's app beside the follower of its host's theme (`followHostTheme`), both over one bridge to the host
+ * of the window. The follower listens before the host's answer to `ui/initialize` can come, since that answer is a
+ * later message event than the request the app posts, so it hears the theme the answer names; that `Effect.all` also
+ * starts the follower before the app is how Effect 4.2 runs it, not a promise of its documentation.
+ */
+export const followingHostTheme = <Success, Failure, Requirements>(root: ThemeRoot, viewWindow: BridgeWindow, app: Effect.Effect<Success, Failure, Requirements>) => {
+  return Effect.all([followHostTheme(root), app], {
+    concurrency: 'unbounded',
+  }).pipe(provideBuilt(McpAppsBridge.layerWindow(viewWindow)));
+};

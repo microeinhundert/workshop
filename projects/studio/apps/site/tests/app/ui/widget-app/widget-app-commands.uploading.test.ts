@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Deferred, Effect, Option, Stream } from 'effect';
+import { Array, Deferred, Duration, Effect, Option, Stream } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { uploadingPhoto } from '#src/app/ui/widget-app/widget-app-commands.ts';
@@ -18,6 +18,12 @@ const SAVED = WidgetAppMessage.SucceededUploadPhoto({
 });
 
 /**
+ * How long the host's upload waits on the widget's first message, the preview, before it answers anyway: a preview that
+ * never comes then fails the test on its missing message rather than on Vitest's timeout.
+ */
+const PREVIEW_WAIT = Duration.seconds(1);
+
+/**
  * The upload of a file for the scene of a draft, through a bridge.
  */
 const uploadingScene = (bridge: McpAppsBridgePort, file: File) => {
@@ -29,13 +35,13 @@ const uploadingScene = (bridge: McpAppsBridgePort, file: File) => {
 };
 
 describe('Uploading a photo of the draft card, with its preview', () => {
-  it.effect('answers the preview read from the chosen photo while the host uploads it, then the saved draft', () => {
+  it.live('answers the preview read from the chosen photo while the host uploads it, then the saved draft', () => {
     return Effect.gen(function* () {
       const answered = yield* Deferred.make<void>();
 
       const { bridge } = recordingBridge({
         uploadFile: () => {
-          return Effect.as(Deferred.await(answered), HOSTED_FILE);
+          return Effect.as(Effect.timeoutOption(Deferred.await(answered), PREVIEW_WAIT), HOSTED_FILE);
         },
       });
 
