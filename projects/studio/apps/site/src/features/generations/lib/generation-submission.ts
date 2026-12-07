@@ -1,4 +1,4 @@
-import { Cause, DateTime, Effect, Function, Option, Predicate, type Redacted, Result } from 'effect';
+import { Cause, DateTime, Effect, ErrorReporter, Function, Option, Predicate, type Redacted, Result } from 'effect';
 
 import type { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
 import type { DraftService } from '#src/features/drafts/lib/draft-service.ts';
@@ -218,6 +218,18 @@ const isNotSent = (failure: StudioFailure) => {
 };
 
 /**
+ * Reports a defect of the provider call to the error reporters before the call's outcome is classified, which keeps only
+ * whether the request was not sent.
+ */
+const reportDefect = (cause: Cause.Cause<StudioFailure>) => {
+  if (!Cause.hasDies(cause)) {
+    return Effect.void;
+  }
+
+  return ErrorReporter.report(cause);
+};
+
+/**
  * The generation after a failed provider call: rejected when the request never reached BFL, otherwise of uncertain
  * outcome, whatever the failure (a timeout, a lost response, an answer that does not say, a defect or an interruption).
  */
@@ -253,6 +265,7 @@ const submitPrepared = Effect.fn('Generations.submitPrepared')(function* (servic
       yield* loadStandingGroup(generation);
 
       const outcome = yield* restore(services.generator.submit(prepared.submission, prepared.key)).pipe(
+        Effect.tapCause(reportDefect),
         Effect.matchCause({
           onFailure: (cause) => {
             return failedSubmission(generation, cause);

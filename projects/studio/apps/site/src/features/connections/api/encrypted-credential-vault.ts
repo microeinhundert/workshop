@@ -1,5 +1,5 @@
 import { Effect, Function, Match, Option, Redacted, Schema } from 'effect';
-import { Aead, type SecureRandom } from 'effect/crypto';
+import { Aead, type CryptoError, type SecureRandom } from 'effect/crypto';
 import { Hex } from 'effect/encoding';
 import type { SqlClient } from 'effect/sql/SqlClient';
 import { findOneOption } from 'effect/sql/SqlSchema';
@@ -67,6 +67,19 @@ const aesAlgorithm = (keyBytes: Uint8Array) => {
 };
 
 /**
+ * Answers no key for a saved credential that cannot be decrypted (a tampered or foreign ciphertext, a changed worker key
+ * or a corrupt stored IV), logging the reason. Invalid keys and unsupported algorithms are platform faults and stay failures.
+ */
+const undecryptable = (reason: CryptoError.CryptoErrorReason) => {
+  return Effect.logWarning('saved_credential_undecryptable').pipe(
+    Effect.annotateLogs({
+      reason: reason._tag,
+    }),
+    Effect.as(Option.none()),
+  );
+};
+
+/**
  * Credential vault that stores the user's BFL key AES-GCM encrypted in their `credentials` row,
  * bound to the user id so a ciphertext cannot be replayed for another user.
  */
@@ -120,9 +133,11 @@ export class EncryptedCredentialVault implements CredentialVault {
         Effect.map((plaintext) => {
           return Option.some(Redacted.make(new TextDecoder().decode(plaintext)));
         }),
-        Effect.catch(() => {
-          return Effect.logWarning('saved_credential_undecryptable').pipe(Effect.as(Option.none()));
+        Effect.catchReasons('CryptoError', {
+          DecryptionFailed: undecryptable,
+          InvalidArgument: undecryptable,
         }),
+        Effect.mapError(failure),
       );
     },
   );
@@ -217,15 +232,13 @@ export class EncryptedCredentialVault implements CredentialVault {
   }
 
   /**
-   * Decrypts a stored credential, failing when the ciphertext, IV or bound user do not match.
+   * Decrypts a stored credential, failing with the crypto error when the ciphertext, IV or bound user do not match.
    */
   open(key: Aead.Key, sealed: typeof EncryptedCredential.Type) {
-    return this.crypto.aead
-      .decrypt(key, sealed.data, {
-        aad: this.additionalData(),
-        nonce: sealed.iv,
-      })
-      .pipe(Effect.mapError(failure));
+    return this.crypto.aead.decrypt(key, sealed.data, {
+      aad: this.additionalData(),
+      nonce: sealed.iv,
+    });
   }
 
   /**
