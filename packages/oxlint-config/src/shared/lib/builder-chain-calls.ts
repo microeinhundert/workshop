@@ -15,7 +15,7 @@ export const isCallOf = (call: ESTree.CallExpression, name: string): boolean => 
 /**
  * The builder call that continues a chain after a call (`.class(…)` in `h.input.value(…).class(…)`); none at the end.
  */
-export const nextCall = (call: ESTree.CallExpression): Option.Option<ESTree.CallExpression> => {
+const nextCall = (call: ESTree.CallExpression): Option.Option<ESTree.CallExpression> => {
   return pipe(
     parentOfType(call, 'MemberExpression'),
     Option.filter((member) => {

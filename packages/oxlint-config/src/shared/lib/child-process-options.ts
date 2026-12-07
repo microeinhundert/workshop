@@ -213,7 +213,7 @@ const aliasedValue = (scope: MakeScope, identifier: IdentifierNode): Option.Opti
  * Whether a pipeline step is a `ChildProcess` combinator, as `ChildProcess.setCwd(cwd)` or `ChildProcess.pipeTo(command)`,
  * which gives a command again.
  */
-export const isCombinatorStep = (scope: MakeScope, step: ESTree.Node): boolean => {
+const isCombinatorStep = (scope: MakeScope, step: ESTree.Node): boolean => {
   if (isReferenceTo(scope.references, step, COMBINATORS)) {
     return true;
   }

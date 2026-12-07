@@ -34,7 +34,7 @@ interface PluginScope {
 /**
  * A plugin's name as a plugin object gives it, with the node that holds it.
  */
-export interface PluginName {
+interface PluginName {
   readonly name: string;
   readonly node: ESTree.Node;
 }

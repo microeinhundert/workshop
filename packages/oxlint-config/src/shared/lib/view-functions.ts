@@ -16,7 +16,7 @@ export const CAPITAL_CASE = /^[A-Z]/u;
  * started by a call of a CapitalCase function (`Card(h, …).children(…)`), also inside parentheses, a type assertion or
  * `satisfies`, and a conditional whose branches are both views (`busy ? Spinner(h) : h.span`).
  */
-export const isView = (expression: ESTree.Node | null | undefined): boolean => {
+const isView = (expression: ESTree.Node | null | undefined): boolean => {
   return Option.exists(Option.fromNullishOr(expression), (node) => {
     return Match.value(node).pipe(
       Match.discriminator('type')('CallExpression', (call) => {

@@ -11,7 +11,7 @@ const MIRRORED_FOLDERS: readonly string[] = ['scripts', 'src', 'tooling'];
 /**
  * A source module a test file is named after, and the path the test belongs at for it.
  */
-export interface MirroredTest {
+interface MirroredTest {
   readonly module: string;
   readonly test: string;
 }

@@ -8,7 +8,7 @@ import { bindingNamedAt } from './scope.ts';
  * A module of `effect` as a fix may write it where a node is: the local name to write, and the fixes that add the
  * import the name needs, none where the module already imports it.
  */
-export interface EffectModuleImport {
+interface EffectModuleImport {
   readonly imports: (fixer: Fixer) => readonly Fix[];
   readonly name: string;
 }

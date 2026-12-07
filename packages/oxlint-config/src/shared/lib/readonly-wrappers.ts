@@ -12,7 +12,7 @@ import { typeArgument } from './type-references.ts';
  * `Array.NonEmptyReadonlyArray<T>` (`nonEmptyWrapper`), `Readonly<T>` (`readonlyWrapper`), and `Record<K, V>` or Effect's
  * `Record.ReadonlyRecord<K, V>` (`recordWrapper`).
  */
-export type WrapperKind = 'arrayWrapper' | 'nonEmptyWrapper' | 'readonlyWrapper' | 'recordWrapper';
+type WrapperKind = 'arrayWrapper' | 'nonEmptyWrapper' | 'readonlyWrapper' | 'recordWrapper';
 
 /**
  * Type positions whose operand binds tighter than a `readonly` prefix.

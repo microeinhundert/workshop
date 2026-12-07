@@ -15,7 +15,7 @@ import { CAPITAL_CASE, isViewFunction, takesBuildersFirst } from './view-functio
 /**
  * Where a module sits: the name of its file without the extension and the name of the directory that holds it.
  */
-export interface ModulePlace {
+interface ModulePlace {
   readonly directory: string;
   readonly stem: string;
 }
@@ -277,7 +277,7 @@ const topLevelFunctions = (program: ESTree.Program, keeps: FunctionFilter): read
 /**
  * The view functions a module defines at its top level, exported or not, in source order.
  */
-export const viewFunctions = (program: ESTree.Program): readonly ViewFunction[] => {
+const viewFunctions = (program: ESTree.Program): readonly ViewFunction[] => {
   return topLevelFunctions(program, isComponentFunction);
 };
 
