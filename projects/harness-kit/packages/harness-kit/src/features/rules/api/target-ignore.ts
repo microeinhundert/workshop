@@ -1,4 +1,5 @@
 import { runProcess } from '@microeinhundert/effect-kit';
+import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Array, Effect, FileSystem, Function, Match, Option, Path, pipe, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
@@ -52,7 +53,8 @@ const workingCopyPlace = Effect.fnUntraced(function* (folder: string) {
 
 /**
  * Adds a pattern to the exclude file on a line of its own, after a newline when its last line has none, so its last
- * pattern stays whole; a file that cannot be read or written is left as it is, never overwritten with less.
+ * pattern stays whole; a file that cannot be read or written is left as it is, never overwritten with less, and the failure is logged as a
+ * warning (the exclusion is best effort, so it never fails the rule).
  */
 const appendPattern = Effect.fnUntraced(
   function* (excludeFile: string, pattern: string) {
@@ -70,7 +72,16 @@ const appendPattern = Effect.fnUntraced(
     yield* fileSystem.writeFileString(excludeFile, `${existing}${separator}${pattern}\n`);
   },
   (effect) => {
-    return Effect.ignore(effect);
+    return effect.pipe(
+      Effect.tapError((error) => {
+        return Effect.logWarning('exclude_file_append_failed').pipe(
+          Effect.annotateLogs({
+            problem: causeProblem(error),
+          }),
+        );
+      }),
+      Effect.ignore,
+    );
   },
 );
 
