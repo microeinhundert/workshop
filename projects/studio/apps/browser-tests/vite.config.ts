@@ -76,7 +76,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
   {
     // Playwright colors its failure messages for a terminal; Node's own function removes the control characters.
-    files: ['src/features/browser/model/spec-outcome.ts'],
+    files: ['src/features/browser/model/spec-outcome.ts', 'src/features/capture/model/page-checks.ts'],
     rules: {
       'effecttsgo/node-builtin-import': 'off',
       'import/no-nodejs-modules': [

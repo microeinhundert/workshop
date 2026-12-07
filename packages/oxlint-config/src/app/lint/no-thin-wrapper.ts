@@ -2,7 +2,7 @@ import { Array, Boolean, Function, Match, Option, pipe, Predicate } from 'effect
 import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import type { IdentifierNode } from '../../shared/lib/node-types.ts';
-import { isImportBinding, resolveVariable } from '../../shared/lib/scope.ts';
+import { bindingNamedAt, isImportBinding, resolveVariable } from '../../shared/lib/scope.ts';
 
 /**
  * A function the rule looks at: an arrow, a function expression or a declaration.
@@ -195,19 +195,47 @@ const passesParameters = (call: ESTree.CallExpression, parameters: readonly Forw
 };
 
 /**
- * Whether the function declares a type predicate as its return type (`value is Row`): it narrows where the callee may
- * not, so it is no plain forward.
+ * Whether the function declares its return type (`value is Row`, `FetchStub`): it fixes a type the callee leaves open or
+ * wide, so it is no plain forward.
  */
-const isPredicateReturn = (node: FunctionNode): boolean => {
-  return node.returnType?.typeAnnotation.type === 'TSTypePredicate';
+const hasReturnType = (node: FunctionNode): boolean => {
+  return Predicate.isNotNullish(node.returnType);
+};
+
+/**
+ * Whether an identifier is the callee of a call.
+ */
+const isCallee = (identifier: IdentifierNode): boolean => {
+  const { parent } = identifier;
+
+  return parent.type === 'CallExpression' && parent.callee === identifier;
+};
+
+/**
+ * Whether the binding is read other than to call it: a function passed as a callback guards against the extra arguments
+ * its caller adds, which the function it forwards to would receive.
+ */
+const isPassedAround = (sourceCode: SourceCode, reported: ESTree.Function | ESTree.VariableDeclarator): boolean => {
+  return pipe(
+    Option.fromNullishOr(reported.id),
+    Option.flatMap(identifierName),
+    Option.flatMap((name) => {
+      return bindingNamedAt(sourceCode, reported, name);
+    }),
+    Option.exists(({ references }) => {
+      return Array.some(references, (reference) => {
+        return reference.isRead() && !isCallee(reference.identifier);
+      });
+    }),
+  );
 };
 
 /**
  * Reports the function when its body only forwards its parameters, unchanged and in order, to a callee that reads none
  * of them.
  */
-const reportThinWrapper = (context: Context, node: FunctionNode, reported: ESTree.Node): void => {
-  if (Boolean.some([node.async, node.generator, Predicate.isNotNullish(node.typeParameters), isPredicateReturn(node)])) {
+const reportThinWrapper = (context: Context, node: FunctionNode, reported: ESTree.Function | ESTree.VariableDeclarator): void => {
+  if (Boolean.some([node.async, node.generator, Predicate.isNotNullish(node.typeParameters), hasReturnType(node)])) {
     return;
   }
 
@@ -226,7 +254,7 @@ const reportThinWrapper = (context: Context, node: FunctionNode, reported: ESTre
         return;
       }
 
-      if (Predicate.isNotNullish(call.typeArguments) || !passesParameters(call, parameters)) {
+      if (Predicate.isNotNullish(call.typeArguments) || !passesParameters(call, parameters) || isPassedAround(context.sourceCode, reported)) {
         return;
       }
 
@@ -268,8 +296,8 @@ const boundFunction = (declarator: ESTree.VariableDeclarator): Option.Option<Fun
  * can call that function directly. Reported are a `const` bound to an arrow or function expression and a function
  * declaration, in any scope, exported or not, whose body is one call that passes exactly the function's own parameters
  * (a rest parameter as `...rest`) to a callee that reads none of them. Not reported are inline callbacks (an arrow
- * passed as an argument, which may guard against the extra arguments the caller adds), functions with type parameters
- * (they may fix generics) or a type predicate as their return type (they narrow), destructured or defaulted parameters, an added, dropped, reordered or transformed argument,
+ * passed as an argument, and a function itself passed around as a callback, which may guard against the extra arguments the caller adds), functions with type parameters
+ * (they may fix generics) or a declared return type (they fix a type), destructured or defaulted parameters, an added, dropped, reordered or transformed argument,
  * a callee that is a parameter or a member of one, or of `this`, a `new` call, an async or generator function, a
  * function without parameters, and the methods and properties of objects and classes, which satisfy an interface.
  */

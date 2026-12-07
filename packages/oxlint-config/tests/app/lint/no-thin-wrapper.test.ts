@@ -41,7 +41,7 @@ ruleTester.run('house/no-thin-wrapper', noThinWrapper, {
       name: 'a function declaration',
     },
     {
-      code: 'export function load(id: string): Row { return rows.fetch(id); }',
+      code: 'export function load(id: string) { return rows.fetch(id); }',
       errors: [forwardsTo('rows.fetch')],
       name: 'a typed exported declaration forwarding to a member callee',
     },
@@ -56,7 +56,12 @@ ruleTester.run('house/no-thin-wrapper', noThinWrapper, {
       name: 'a member of an import',
     },
     {
-      code: 'const outer = () => { const load = (id) => fetchRow(id); return load; };',
+      code: 'const page = (request) => render(request); const answer = page(first);',
+      errors: [forwardsTo('render')],
+      name: 'a function that is only called',
+    },
+    {
+      code: 'const outer = () => { const load = (id) => fetchRow(id); return load(1); };',
       errors: [forwardsTo('fetchRow')],
       name: 'a wrapper in a nested scope',
     },
@@ -67,12 +72,20 @@ ruleTester.run('house/no-thin-wrapper', noThinWrapper, {
       name: 'an inline callback',
     },
     {
+      code: 'const page = (request) => render(request); const route = build(page);',
+      name: 'a function passed on as a callback',
+    },
+    {
       code: 'const load = <A>(id: A) => fetchRow<A>(id);',
       name: 'a function with type parameters',
     },
     {
       code: 'const isList = (node: Json): node is JsonList => Array.isArray(node);',
       name: 'a function with a type predicate as its return type',
+    },
+    {
+      code: 'const load = (id: string): Row => fetchRow(id);',
+      name: 'a function with a declared return type',
     },
     {
       code: 'const load = ({ id }) => fetchRow(id);',

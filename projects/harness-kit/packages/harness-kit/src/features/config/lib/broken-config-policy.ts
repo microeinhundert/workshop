@@ -117,13 +117,6 @@ const editsConfig = (failure: ConfigFailure, resolvePath: ResolvePath) => {
 };
 
 /**
- * What the agent reads about the broken configuration.
- */
-const notice = (failure: ConfigFailure) => {
-  return withFixLine(failure);
-};
-
-/**
  * What looks up the commands that repair the kit in the project the given folder lies in.
  */
 export type RepairLookup = (cwd: string) => Effect.Effect<Option.Option<RepairCommands>, never, FileSystem.FileSystem | Path.Path>;
@@ -233,14 +226,14 @@ const brokenConfigDecision = (failure: ConfigFailure, resolvePath: ResolvePath, 
       SessionStart: () => {
         return Effect.succeed(
           DecisionSchema.cases.Context.make({
-            text: notice(failure),
+            text: withFixLine(failure),
           }),
         );
       },
       UserPromptSubmit: () => {
         return Effect.succeed(
           DecisionSchema.cases.Context.make({
-            text: notice(failure),
+            text: withFixLine(failure),
           }),
         );
       },
