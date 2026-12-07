@@ -63,9 +63,7 @@ const markChecked = (cwd: string, id: PolicyId) => {
 
   return createMark(cwd, id).pipe(
     Effect.tapError((error) => {
-      const problem = causeProblem(error);
-
-      return unmarked(problem);
+      return error.pipe(causeProblem, unmarked);
     }),
     Effect.orElseSucceed(Function.constFalse),
     Effect.catchDefect((defect) => {

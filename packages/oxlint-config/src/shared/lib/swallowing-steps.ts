@@ -2,9 +2,7 @@ import { Array, Boolean, Function, Match, Option, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import type { VisitorKeys } from './child-nodes.ts';
-import { isDiscarded } from './discarded-values.ts';
 import { handlerFails, refailsInHandler } from './failing-handlers.ts';
-import { isFileSystemEffect } from './file-system-reach.ts';
 import { handlerLogs } from './logging-handlers.ts';
 import { isNodeOfType, isRuntimeFunction } from './node-types.ts';
 import { pipeCall } from './pipe-calls.ts';
@@ -45,7 +43,7 @@ const CONSTANT_FUNCTIONS = ['Function.constFalse', 'Function.constNull', 'Functi
  * The steps that keep the failure of the effect they are applied to, so a handler after them still sees the file
  * system's `PlatformError`.
  */
-export const FAILURE_KEEPING_STEPS = ['Effect.andThen', 'Effect.annotateLogs', 'Effect.as', 'Effect.asVoid', 'Effect.flatMap', 'Effect.map', 'Effect.tap', 'Effect.withSpan', 'Effect.zipLeft', 'Effect.zipRight'];
+export const FAILURE_KEEPING_STEPS = ['Effect.andThen', 'Effect.annotateLogs', 'Effect.as', 'Effect.asVoid', 'Effect.flatMap', 'Effect.map', 'Effect.tap', 'Effect.withSpan', 'Effect.zip', 'Effect.zipWith'];
 
 /**
  * The steps that change or observe the failure without handling it: a swallowing step after them still drops it
@@ -200,19 +198,8 @@ const isConstantStep = (references: References, node: ESTree.Node): boolean => {
 /**
  * Whether a step is `Effect.exit` or `Effect.result`, which hand the failure over as a value.
  */
-const isInspectingStep = (references: References, node: ESTree.Node): boolean => {
+export const isInspectingStep = (references: References, node: ESTree.Node): boolean => {
   return isReferenceTo(references, unwrapSyntax(node), INSPECTING_STEPS);
-};
-
-/**
- * Whether a call is `Effect.exit(fileSystem.…(…))` or `Effect.result(…)` whose value is discarded.
- */
-export const inspectsAndDiscardsDataFirst = (references: References, call: ESTree.CallExpression): boolean => {
-  const onFileSystem = Option.exists(Array.head(call.arguments), (first) => {
-    return isFileSystemEffect(references, first);
-  });
-
-  return Boolean.every([isReferenceTo(references, call.callee, INSPECTING_STEPS), isDiscarded(references, call), onFileSystem]);
 };
 
 /**
@@ -403,4 +390,40 @@ export const swallowingFnSteps = (references: References, visitorKeys: VisitorKe
     }),
     ...Option.toArray(swallowingStep(references, Array.filter(steps, Predicate.not(isFunctionStep)), false)),
   ];
+};
+
+/**
+ * Whether a step forwards the failure of the effect it is applied to to the steps after it, whatever it does with it
+ * first: a failure-keeping step, or a step that changes or observes the failure, a logging tap included.
+ */
+const isFailureForwardingStep = (references: References, node: ESTree.Node): boolean => {
+  const step = unwrapSyntax(node);
+
+  return step.type === 'CallExpression' && isReferenceTo(references, step.callee, [...FAILURE_KEEPING_STEPS, ...FAILURE_PASSING_STEPS]);
+};
+
+/**
+ * Whether an effect recovers the whole failure of the effect it wraps, so that nothing of it is left for a handler after
+ * it: a `pipe` whose first step after the forwarding ones (a logging `tapError` included) is a swallowing handler, or a
+ * swallowing handler called data-first (`Effect.orElseSucceed(Effect.tapError(read, log), () => value)`). The recovery of
+ * one reason (`Effect.catchReason('PlatformError', 'NotFound', …)`) is not one.
+ */
+export const recoversWholeFailure = (references: References, node: ESTree.Node): boolean => {
+  const call = unwrapSyntax(node);
+
+  if (call.type !== 'CallExpression') {
+    return false;
+  }
+
+  if (swallowsDataFirst(references, call, Function.constTrue)) {
+    return true;
+  }
+
+  return Option.exists(pipeCall(references, call), ({ steps }) => {
+    const [first] = Array.dropWhile(steps, (step) => {
+      return isFailureForwardingStep(references, step);
+    });
+
+    return Predicate.isNotUndefined(first) && isSwallowingStep(references, first);
+  });
 };
