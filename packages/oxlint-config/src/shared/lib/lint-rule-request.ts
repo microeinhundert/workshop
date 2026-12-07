@@ -1,13 +1,19 @@
 import { Array, Effect, pipe, Predicate, Record, Result, Schema, String } from 'effect';
 
 /**
- * What a `lint:rule` command line asks for: the diagnostic codes of the rules to report, in the order it names them, and
- * the packages to lint by package name, every package when it names none.
+ * What a `lint:rule` command line asks for: the diagnostic codes of the rules to report, in the order it names them, the
+ * packages to lint by package name, every package when it names none, and whether to print the run's progress.
  */
 export interface LintRuleRequest {
   readonly codes: readonly string[];
   readonly packages: readonly string[];
+  readonly progress: boolean;
 }
+
+/**
+ * The flag that prints a line per linted package while the run goes on, instead of only the reports.
+ */
+const PROGRESS_FLAG = '--progress';
 
 /**
  * The namespace and rule of a name written `<namespace>/<rule>`: a project plugin's rule (`acme/no-bare-ignore`).
@@ -34,17 +40,25 @@ const namesPackage = (packageNames: readonly string[]) => {
 };
 
 /**
- * Reads the arguments of `lint:rule`: an argument that is the package name of a linted package names that package,
- * and every other one names a rule, so `no-throw no-loops @microeinhundert/effect-kit @microeinhundert/test-kit` asks for two rules in two packages, in one lint run
+ * Whether an argument is the progress flag.
+ */
+const isProgressFlag = (argument: string): boolean => {
+  return argument === PROGRESS_FLAG;
+};
+
+/**
+ * Reads the arguments of `lint:rule`: `--progress` asks for the progress lines, an argument that is the package name of a
+ * linted package names that package, and every other one names a rule, so `no-throw no-loops @microeinhundert/effect-kit @microeinhundert/test-kit` asks for two rules in two packages, in one lint run
  * of each.
  */
 export const lintRuleRequest = (args: readonly string[], packageNames: readonly string[]): LintRuleRequest => {
   const isPackage = namesPackage(packageNames);
-  const rules = Array.filter(args, Predicate.not(isPackage));
+  const rules = Array.filter(args, Predicate.and(Predicate.not(isPackage), Predicate.not(isProgressFlag)));
 
   return {
     codes: pipe(rules, Array.map(diagnosticCode), Array.dedupe),
     packages: Array.filter(args, isPackage),
+    progress: Array.some(args, isProgressFlag),
   };
 };
 

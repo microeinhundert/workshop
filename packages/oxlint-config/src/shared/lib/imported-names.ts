@@ -1,9 +1,10 @@
-import { Array, Function, Option, pipe, Predicate, Schema } from 'effect';
+import { Array, Option, pipe, Predicate, Schema } from 'effect';
 import type { ESTree, Options } from 'vite-plus/lint/plugins';
 
 import { importedName } from './module-imports.ts';
 import { isNodeOfType } from './node-types.ts';
 import type { References } from './references.ts';
+import { ruleOptions } from './rule-options.ts';
 import { resolveVariable } from './scope.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
 
@@ -27,29 +28,30 @@ export type ImportedName = typeof ImportedNameSchema.Type;
 const ImportedNameEntries = Schema.Array(Schema.Union([Schema.String, ImportedNameSchema]));
 
 /**
- * Decodes the entries an option holds, none where it holds anything else.
+ * The rule options: the lists of imported functions the rule cannot read the body of, by what the rule uses them as.
  */
-const decodeEntries = Schema.decodeUnknownOption(ImportedNameEntries);
+const ImportedNameOptions = Schema.Struct({
+  failingHandlerFactories: Schema.optionalKey(ImportedNameEntries),
+  loggingHandlers: Schema.optionalKey(ImportedNameEntries),
+});
 
 /**
- * The imported names the option of a rule lists under a key; none where the list is not one the schema describes.
+ * Reads the option of a rule that lists imported functions.
  */
-export const importedNames = (option: Options[number] | undefined, key: string): readonly ImportedName[] => {
-  if (!Predicate.hasProperty(option, key)) {
-    return [];
-  }
+const readOptions = ruleOptions(ImportedNameOptions, {});
 
-  return Option.match(decodeEntries(option[key]), {
-    onNone: Function.constant([]),
-    onSome: Array.map((entry): ImportedName => {
-      if (Predicate.isString(entry)) {
-        return {
-          name: entry,
-        };
-      }
+/**
+ * The imported names the option of a rule lists under a key; none where the option lists none.
+ */
+export const importedNames = (option: Options[number] | undefined, key: keyof typeof ImportedNameOptions.Type): readonly ImportedName[] => {
+  return Array.map(readOptions(option)[key] ?? [], (entry): ImportedName => {
+    if (Predicate.isString(entry)) {
+      return {
+        name: entry,
+      };
+    }
 
-      return entry;
-    }),
+    return entry;
   });
 };
 

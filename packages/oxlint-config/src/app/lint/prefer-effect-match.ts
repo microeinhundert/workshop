@@ -221,6 +221,17 @@ const isMultiWay = (node: ESTree.ConditionalExpression): boolean => {
 };
 
 /**
+ * The rewrite for three or more cases, as the messages of the rule name it.
+ */
+const MATCH_REWRITE =
+  'a `Match` for three or more cases or a union: `Match.value(x).pipe(Match.when(literal, …), Match.whenOr(a, b, …), Match.exhaustive)` for a literal union (`Match.orElse` only for open input), or `Match.discriminatorsExhaustive(field)` for a discriminated union';
+
+/**
+ * The rewrite for two cases, as the messages of the rule name it.
+ */
+const EARLY_RETURN_REWRITE = 'an early return for a choice of two: `if (x !== literal) { return otherwise; } return onMatch;`, in a named helper or the enclosing block-bodied function';
+
+/**
  * Reports a call that is a matcher on a boolean.
  */
 const reportBooleanMatch = (context: Context, references: References, node: ESTree.CallExpression): void => {
@@ -240,7 +251,15 @@ const reportBooleanMatch = (context: Context, references: References, node: ESTr
  * included (`Match.whenOr`), and an `||` or `&&` of equality tests that all compare one value, one of them against a
  * literal (`setting === 'any' || status === setting`). A ternary chain, or a ternary over an `||` of several literals (`Match.whenOr`), gets the `Match` message; a
  * single ternary over one comparison, which chooses between two values, gets the message that names a helper with an
- * early return. A matcher on a boolean that ends in `Match.orElse` (`Match.value(isReady(x))` with a
+ * early return. Every message names both rewrites the rule accepts:
+ *
+ * - `Match`, for three or more cases or a union:
+ *   `Match.value(kind).pipe(Match.when('a', () => first), Match.when('b', () => second), Match.exhaustive)` for a literal
+ *   union, `Match.discriminatorsExhaustive('type')({ … })` for a discriminated one.
+ * - An early return, for a choice of two, in a helper or the enclosing block-bodied function:
+ *   `if (kind !== 'a') { return otherwise; } return onA;` instead of `kind === 'a' ? onA : otherwise`.
+ *
+ * A matcher on a boolean that ends in `Match.orElse` (`Match.value(isReady(x))` with a
  * `Match.when(true, …)` case, or `Match.value` of a comparison) has two cases, which an `if` with an early return says
  * without the matcher.
  */
@@ -280,12 +299,9 @@ export const preferEffectMatch = defineRule({
     },
     messages: {
       booleanMatch: 'A boolean has two cases. Return the exceptional case early from an `if` and the other last, instead of `Match.value` of a boolean with `Match.orElse`; use `Match.when` on the values of a literal union.',
-      preferMatch:
-        'Use Match from Effect instead of a ternary chain, or a ternary over several literals of one value: `Match.value(x).pipe(Match.when(literal, …), Match.whenOr(a, b, …), Match.exhaustive)` for a literal union, `Match.orElse` only for open input, or `Match.discriminatorsExhaustive(field)` for a discriminated union.',
-      preferMatchStatement:
-        'Use Match from Effect instead of an `if` that returns when a value equals a literal: `Match.value(x).pipe(Match.when(literal, …), Match.whenOr(a, b, …), Match.exhaustive)` for a literal union, `Match.orElse` only for open input, or `Match.discriminatorsExhaustive(field)` for a discriminated union. A two-way return, or a test of a boolean, is not a `Match`: return the exceptional case early from an `if` and the other last.',
-      preferTwoWay:
-        'A ternary over one literal comparison chooses between two values, which is not a `Match`: move the choice into a named helper (or the enclosing block-bodied function) that returns the exceptional case early and the other last, `if (x !== literal) { return otherwise; } return onMatch;`. Use `Match` for three or more cases or a discriminated union.',
+      preferMatch: `A ternary chain, or a ternary over several literals of one value, chooses among three or more cases. Two rewrites pass: ${MATCH_REWRITE} (here), or ${EARLY_RETURN_REWRITE} (for a choice of only two).`,
+      preferMatchStatement: `An \`if\` that returns when a value equals a literal and goes on otherwise dispatches on it. Two rewrites pass: ${MATCH_REWRITE} (here, for several literals), or ${EARLY_RETURN_REWRITE} (for a choice of two, or a test of a boolean).`,
+      preferTwoWay: `A ternary over one literal comparison chooses between two values. Two rewrites pass: ${EARLY_RETURN_REWRITE} (here), or ${MATCH_REWRITE} (when the choice grows).`,
     },
     type: 'problem',
   },
