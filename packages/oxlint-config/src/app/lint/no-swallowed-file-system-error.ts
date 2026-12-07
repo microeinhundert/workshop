@@ -1,12 +1,16 @@
-import { Array, Boolean, Function, Match, Option, pipe, Predicate } from 'effect';
+import { Array, Boolean, Function, Match, Option, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import type { VisitorKeys } from '../../shared/lib/child-nodes.ts';
+import { isDiscarded, isFinalizerValue } from '../../shared/lib/discarded-values.ts';
 import { stepsAfterFileSystemBody } from '../../shared/lib/effect-fn-file-system-steps.ts';
 import { handlerFails, refailsInHandler } from '../../shared/lib/failing-handlers.ts';
 import { isFileSystemCall } from '../../shared/lib/file-system-calls.ts';
+import { isRuntimeFunction } from '../../shared/lib/node-types.ts';
 import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { handlerNamed, isPlatformErrorTag, PLATFORM_ERROR_TAG, recovers, recoversUnknownReason } from '../../shared/lib/platform-error-reasons.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
+import { returnedExpressions } from '../../shared/lib/result-functions.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**
@@ -44,15 +48,16 @@ const CONSTANT_FUNCTIONS = ['Function.constFalse', 'Function.constNull', 'Functi
 const FAILURE_KEEPING_STEPS = ['Effect.andThen', 'Effect.as', 'Effect.asVoid', 'Effect.flatMap', 'Effect.map', 'Effect.tap'];
 
 /**
- * Whether a call is `Effect.catchReason` or `Effect.catchReasons` of `'PlatformError'` data-first on a file system call,
+ * Whether a node is the effect a step is judged on: a file system call, or the parameter of a function step.
+ */
+type IsTarget = Predicate.Predicate<ESTree.Node>;
+
+/**
+ * Whether a call is `Effect.catchReason` or `Effect.catchReasons` of `'PlatformError'` data-first on the target,
  * recovering the `Unknown` reason.
  */
-const recoversUnknownDataFirst = (references: References, call: ESTree.CallExpression): boolean => {
-  return (
-    Option.exists(Array.head(call.arguments), (first) => {
-      return isFileSystemCall(references, first);
-    }) && recoversUnknownReason(references, call, 1)
-  );
+const recoversUnknownDataFirst = (references: References, call: ESTree.CallExpression, isTarget: IsTarget): boolean => {
+  return Option.exists(Array.head(call.arguments), isTarget) && recoversUnknownReason(references, call, 1);
 };
 
 /**
@@ -110,101 +115,11 @@ const isRecoveringOptionsCall = (references: References, call: ESTree.CallExpres
 };
 
 /**
- * Whether a call is `Effect.match`, `Effect.matchEffect` or `Effect.catchTags` data-first on a file system call, with a
+ * Whether a call is `Effect.match`, `Effect.matchEffect` or `Effect.catchTags` data-first on the target, with a
  * recovering handler.
  */
-const recoversDataFirst = (references: References, call: ESTree.CallExpression): boolean => {
-  return (
-    Option.exists(Array.head(call.arguments), (first) => {
-      return isFileSystemCall(references, first);
-    }) && isRecoveringOptionsCall(references, call, call.arguments[1])
-  );
-};
-
-/**
- * A call that takes a finalizer, with the finalizer's argument position (negative counts from the end).
- */
-type FinalizerPosition = readonly [callee: string, position: number];
-
-/**
- * The calls that take a finalizer function, whose returned value is thrown away (`Effect.acquireRelease` may take
- * options after its release; `Effect.onExit` is piped or data-first).
- */
-const FINALIZER_FUNCTIONS: readonly FinalizerPosition[] = [
-  ['Effect.acquireRelease', 1],
-  ['Effect.addFinalizer', 0],
-  ['Effect.onExit', -1],
-];
-
-/**
- * The calls that take a finalizer effect, whose value is thrown away.
- */
-const FINALIZER_EFFECTS: readonly FinalizerPosition[] = [['Effect.ensuring', -1]];
-
-/**
- * Whether a node is the finalizer argument of a call of one of the given functions, at the position each takes it.
- */
-const isFinalizerOf = (references: References, node: ESTree.Node, positions: readonly FinalizerPosition[]): boolean => {
-  const call = node.parent;
-
-  if (call?.type !== 'CallExpression') {
-    return false;
-  }
-
-  return Array.some(positions, ([callee, position]) => {
-    return call.arguments.at(position) === node && isReferenceTo(references, call.callee, [callee]);
-  });
-};
-
-/**
- * The function a node is returned from: the arrow function whose expression body it is, or the function whose block it
- * is the `return` of.
- */
-const returningFunction = (node: ESTree.Node): ESTree.Node | undefined => {
-  const parent = node.parent;
-
-  if (parent?.type === 'ArrowFunctionExpression' && parent.body === node) {
-    return parent;
-  }
-
-  if (parent?.type !== 'ReturnStatement') {
-    return undefined;
-  }
-
-  return parent.parent?.parent ?? undefined;
-};
-
-/**
- * Whether a node is the value a finalizer returns (a release, `addFinalizer`, `onExit`) or is (`ensuring`).
- */
-const isFinalizerValue = (references: References, node: ESTree.Node): boolean => {
-  if (isFinalizerOf(references, node, FINALIZER_EFFECTS)) {
-    return true;
-  }
-
-  const fn = returningFunction(node);
-
-  return Predicate.isNotUndefined(fn) && isFinalizerOf(references, fn, FINALIZER_FUNCTIONS);
-};
-
-/**
- * Whether a node is an expression whose value nothing reads: `yield* effect;` as a statement, or the value a finalizer
- * (a release, `addFinalizer`, `onExit`, `ensuring`) returns.
- */
-const isDiscarded = (references: References, node: ESTree.Node): boolean => {
-  if (isFinalizerValue(references, node)) {
-    return true;
-  }
-
-  return Option.exists(Option.fromNullishOr(node.parent), (parent) => {
-    return Match.value(parent).pipe(
-      Match.discriminator('type')('YieldExpression', (yielded) => {
-        return yielded.parent?.type === 'ExpressionStatement';
-      }),
-      Match.discriminator('type')('ExpressionStatement', Function.constTrue),
-      Match.orElse(Function.constFalse),
-    );
-  });
+const recoversDataFirst = (references: References, call: ESTree.CallExpression, isTarget: IsTarget): boolean => {
+  return Option.exists(Array.head(call.arguments), isTarget) && isRecoveringOptionsCall(references, call, call.arguments[1]);
 };
 
 /**
@@ -253,18 +168,14 @@ const inspectsAndDiscardsDataFirst = (references: References, call: ESTree.CallE
 };
 
 /**
- * Whether a call is `Effect.catchTag(fileSystem.…(…), 'PlatformError', …)`, data-first.
+ * Whether a call is `Effect.catchTag(target, 'PlatformError', …)`, data-first.
  */
-const catchesDataFirst = (references: References, call: ESTree.CallExpression): boolean => {
+const catchesDataFirst = (references: References, call: ESTree.CallExpression, isTarget: IsTarget): boolean => {
   if (!isReferenceTo(references, call.callee, ['Effect.catchTag'])) {
     return false;
   }
 
-  return (
-    Option.exists(Array.head(call.arguments), (first) => {
-      return isFileSystemCall(references, first);
-    }) && Option.exists(Array.get(call.arguments, 1), isPlatformErrorTag)
-  );
+  return Option.exists(Array.head(call.arguments), isTarget) && Option.exists(Array.get(call.arguments, 1), isPlatformErrorTag);
 };
 
 /**
@@ -302,36 +213,127 @@ const isFailureKeepingStep = (references: References, node: ESTree.Node): boolea
 };
 
 /**
- * Whether a `pipe` of a file system call ends in a swallowing step: the first step after the failure-keeping ones, or an
- * inspecting step (`Effect.exit`, `Effect.result`) whose value is then discarded or mapped to a constant.
+ * The step of a list that swallows the failure of the effect the list is applied to: the first step after the
+ * failure-keeping ones, or an inspecting step (`Effect.exit`, `Effect.result`) whose value is then mapped to a constant
+ * or, as the last step, discarded (`discarded`: whether the value of the whole list is thrown away). A `pipe` and the
+ * steps after the body of an `Effect.fn` are judged alike.
  */
-const pipesIntoSwallow = (references: References, call: ESTree.CallExpression): boolean => {
-  return Option.exists(pipeCall(references, call), ({ steps, value }) => {
-    if (!isFileSystemCall(references, value)) {
-      return false;
-    }
+const swallowingStep = (references: References, steps: readonly ESTree.Node[], discarded: boolean): Option.Option<ESTree.Node> => {
+  const [first, ...rest] = Array.dropWhile(steps, (step) => {
+    return isFailureKeepingStep(references, step);
+  });
 
-    const [first, ...rest] = Array.dropWhile(steps, (step) => {
-      return isFailureKeepingStep(references, step);
+  if (Predicate.isUndefined(first)) {
+    return Option.none();
+  }
+
+  if (!isInspectingStep(references, first)) {
+    return Option.liftPredicate(first, (step) => {
+      return isSwallowingStep(references, step);
     });
+  }
 
-    if (Predicate.isUndefined(first)) {
-      return false;
-    }
-
-    if (!isInspectingStep(references, first)) {
-      return isSwallowingStep(references, first);
-    }
-
+  return Option.liftPredicate(first, () => {
     return Array.match(rest, {
-      onEmpty: () => {
-        return isDiscarded(references, call);
-      },
+      onEmpty: Function.constant(discarded),
       onNonEmpty: ([next]) => {
         return isConstantStep(references, next);
       },
     });
   });
+};
+
+/**
+ * Whether a `pipe` of a file system call ends in a swallowing step.
+ */
+const pipesIntoSwallow = (references: References, call: ESTree.CallExpression): boolean => {
+  return Option.exists(pipeCall(references, call), ({ steps, value }) => {
+    return isFileSystemCall(references, value) && Option.isSome(swallowingStep(references, steps, isDiscarded(references, call)));
+  });
+};
+
+/**
+ * Whether a call swallows the failure of the target data-first: a swallowing handler called on it.
+ */
+const swallowsDataFirst = (references: References, call: ESTree.CallExpression, isTarget: IsTarget): boolean => {
+  const recovered = recoversWith(references, call) && Option.exists(Array.head(call.arguments), isTarget);
+
+  return Boolean.some([recovered, catchesDataFirst(references, call, isTarget), recoversDataFirst(references, call, isTarget), recoversUnknownDataFirst(references, call, isTarget)]);
+};
+
+/**
+ * Whether a call swallows the failure of the effect a function step takes: it hands the effect data-first to a swallowing
+ * handler, or pipes it into one.
+ */
+const swallowsParameter = (references: References, call: ESTree.CallExpression, isEffect: IsTarget): boolean => {
+  if (swallowsDataFirst(references, call, isEffect)) {
+    return true;
+  }
+
+  return Option.exists(pipeCall(references, call), ({ steps, value }) => {
+    if (!isEffect(value)) {
+      return false;
+    }
+
+    return Option.isSome(swallowingStep(references, steps, false));
+  });
+};
+
+/**
+ * Whether a function step passed after the body of an `Effect.fn` swallows the failure of the effect it takes as its
+ * first parameter: it returns that parameter piped into, or handed data-first to, a swallowing handler.
+ */
+const functionStepSwallows = (references: References, visitorKeys: VisitorKeys, step: ESTree.Node): boolean => {
+  if (!isRuntimeFunction(step)) {
+    return false;
+  }
+
+  const parameter = step.params[0];
+
+  if (parameter?.type !== 'Identifier') {
+    return false;
+  }
+
+  return Array.some(
+    returnedExpressions(
+      {
+        visitorKeys,
+      },
+      step,
+    ),
+    (expression) => {
+      const returned = unwrapSyntax(expression);
+
+      return (
+        returned.type === 'CallExpression' &&
+        swallowsParameter(references, returned, (node) => {
+          const target = unwrapSyntax(node);
+
+          return target.type === 'Identifier' && target.name === parameter.name;
+        })
+      );
+    },
+  );
+};
+
+/**
+ * Whether a step passed after the body of an `Effect.fn` is a function, not a `pipe` step.
+ */
+const isFunctionStep = (step: ESTree.Node): boolean => {
+  return isRuntimeFunction(unwrapSyntax(step));
+};
+
+/**
+ * The steps after the body of an `Effect.fn` that swallow the failure of its file system calls: a function step judged
+ * on what it returns, the other steps as the steps of a `pipe`.
+ */
+const swallowingFnSteps = (references: References, visitorKeys: VisitorKeys, steps: readonly ESTree.Node[]): readonly ESTree.Node[] => {
+  return [
+    ...Array.filter(Array.filter(steps, isFunctionStep), (step) => {
+      return functionStepSwallows(references, visitorKeys, unwrapSyntax(step));
+    }),
+    ...Option.toArray(swallowingStep(references, Array.filter(steps, Predicate.not(isFunctionStep)), false)),
+  ];
 };
 
 /**
@@ -341,14 +343,11 @@ const pipesIntoSwallow = (references: References, call: ESTree.CallExpression): 
 const swallowsFileSystemError = (references: References, call: ESTree.CallExpression): boolean => {
   const piped = pipesIntoSwallow(references, call);
 
-  const dataFirst = pipe(
-    Array.head(call.arguments),
-    Option.exists((first) => {
-      return recoversWith(references, call) && isFileSystemCall(references, first);
-    }),
-  );
+  const dataFirst = swallowsDataFirst(references, call, (node) => {
+    return isFileSystemCall(references, node);
+  });
 
-  return Boolean.some([piped, dataFirst, catchesDataFirst(references, call), recoversDataFirst(references, call), recoversUnknownDataFirst(references, call), inspectsAndDiscardsDataFirst(references, call)]);
+  return Boolean.some([piped, dataFirst, inspectsAndDiscardsDataFirst(references, call)]);
 };
 
 /**
@@ -371,7 +370,9 @@ const swallowsFileSystemError = (references: References, call: ESTree.CallExpres
  * A finalizer may not fail (except that of `Effect.onExit`), so there the message names logging the rest with
  * `Effect.tapError` and dropping it with `Effect.ignore` instead of `Effect.mapError`.
  * A swallowing step passed after the generator body of `Effect.fn` or `Effect.fnUntraced` is reported too where the body
- * calls the file system, since it recovers the failure of each such call.
+ * calls the file system (after an options object such as `{ self }` too), since it recovers the failure of each such call:
+ * the steps are judged like those of a `pipe`, and a function step (`(effect, …args) => effect.pipe(…)`) by what it
+ * returns where its first parameter is the effect.
  */
 export const noSwallowedFileSystemError = defineRule({
   create: (context) => {
@@ -379,13 +380,13 @@ export const noSwallowedFileSystemError = defineRule({
 
     return {
       CallExpression: (node) => {
-        Array.forEach(stepsAfterFileSystemBody(references, context.sourceCode.visitorKeys, node), (step) => {
-          if (isSwallowingStep(references, step)) {
-            context.report({
-              messageId: 'swallowedByEffectFn',
-              node: step,
-            });
-          }
+        const { visitorKeys } = context.sourceCode;
+
+        Array.forEach(swallowingFnSteps(references, visitorKeys, stepsAfterFileSystemBody(references, visitorKeys, node)), (step) => {
+          context.report({
+            messageId: 'swallowedByEffectFn',
+            node: step,
+          });
         });
 
         if (!swallowsFileSystemError(references, node)) {

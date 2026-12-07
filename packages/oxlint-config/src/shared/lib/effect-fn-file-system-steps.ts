@@ -2,6 +2,7 @@ import { Array, Boolean, Match, Option, pipe } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { childNodes, type VisitorKeys } from './child-nodes.ts';
+import { bodyIndex } from './effect-fn-body.ts';
 import { isFileSystemCall } from './file-system-calls.ts';
 import { isRuntimeFunction } from './node-types.ts';
 import { isReferenceTo, type References } from './references.ts';
@@ -58,7 +59,7 @@ export const stepsAfterFileSystemBody = (references: References, visitorKeys: Vi
       return buildsEffectFn(references, candidate);
     }),
     Option.flatMap((fn) => {
-      return Array.head(fn.arguments);
+      return Array.get(fn.arguments, bodyIndex(fn));
     }),
     Option.filter((body) => {
       return isGeneratorFunction(body) && callsFileSystem(references, visitorKeys, body);
@@ -66,7 +67,7 @@ export const stepsAfterFileSystemBody = (references: References, visitorKeys: Vi
     Option.match({
       onNone: Array.empty<ESTree.Node>,
       onSome: () => {
-        return Array.drop(call.arguments, 1);
+        return Array.drop(call.arguments, bodyIndex(call) + 1);
       },
     }),
   );
