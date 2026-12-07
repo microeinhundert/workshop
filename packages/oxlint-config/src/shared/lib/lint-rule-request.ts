@@ -11,11 +11,6 @@ export interface LintRuleRequest {
 }
 
 /**
- * The flag that prints a line per linted package while the run goes on, instead of only the reports.
- */
-const PROGRESS_FLAG = '--progress';
-
-/**
  * The namespace and rule of a name written `<namespace>/<rule>`: a project plugin's rule (`acme/no-bare-ignore`).
  */
 const NAMESPACED_RULE = /^(?<namespace>[a-z][a-z0-9-]*)\/(?<rule>[^/]+)$/u;
@@ -40,25 +35,19 @@ const namesPackage = (packageNames: readonly string[]) => {
 };
 
 /**
- * Whether an argument is the progress flag.
+ * Reads the positional arguments of `lint:rule`: an argument that is the package name of a linted package names that
+ * package, and every other one names a rule, so `no-throw no-loops @microeinhundert/effect-kit
+ * @microeinhundert/test-kit` asks for two rules in two packages, in one lint run of each. The flags are read by the
+ * command (`scripts/lint-rule.ts`), which passes the value of `--progress`.
  */
-const isProgressFlag = (argument: string): boolean => {
-  return argument === PROGRESS_FLAG;
-};
-
-/**
- * Reads the arguments of `lint:rule`: `--progress` asks for the progress lines, an argument that is the package name of a
- * linted package names that package, and every other one names a rule, so `no-throw no-loops @microeinhundert/effect-kit @microeinhundert/test-kit` asks for two rules in two packages, in one lint run
- * of each.
- */
-export const lintRuleRequest = (args: readonly string[], packageNames: readonly string[]): LintRuleRequest => {
+export const lintRuleRequest = (args: readonly string[], packageNames: readonly string[], progress: boolean): LintRuleRequest => {
   const isPackage = namesPackage(packageNames);
-  const rules = Array.filter(args, Predicate.and(Predicate.not(isPackage), Predicate.not(isProgressFlag)));
+  const rules = Array.filter(args, Predicate.not(isPackage));
 
   return {
     codes: pipe(rules, Array.map(diagnosticCode), Array.dedupe),
     packages: Array.filter(args, isPackage),
-    progress: Array.some(args, isProgressFlag),
+    progress,
   };
 };
 
