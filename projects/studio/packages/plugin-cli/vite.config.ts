@@ -22,7 +22,12 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'house/no-swallowed-file-system-error': [
         'error',
         {
-          failingHandlerFactories: ['failedWith'],
+          failingHandlerFactories: [
+            {
+              from: '#src/shared/model/validation-failures.ts',
+              name: 'failedWith',
+            },
+          ],
         },
       ],
     },

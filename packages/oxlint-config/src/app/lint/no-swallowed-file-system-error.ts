@@ -5,19 +5,44 @@ import { isDiscarded, isFinalizerValue } from '../../shared/lib/discarded-values
 import { stepsAfterFileSystemBody } from '../../shared/lib/effect-fn-file-system-steps.ts';
 import type { HandlerReferences } from '../../shared/lib/failing-handlers.ts';
 import { isFileSystemCall } from '../../shared/lib/file-system-calls.ts';
+import { type ImportedName, importedNames } from '../../shared/lib/imported-names.ts';
+import type { LoggingReferences } from '../../shared/lib/logging-handlers.ts';
 import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { failureKeepingSource, inspectsAndDiscardsDataFirst, swallowingFnSteps, swallowingStep, swallowsDataFirst } from '../../shared/lib/swallowing-steps.ts';
 
 /**
- * The names of the imported functions whose call returns a handler that fails, from the rule options.
+ * The imported functions a rule option names (`failingHandlerFactories`, `loggingHandlers`).
  */
-const failingHandlerFactories = (option: Options[number] | undefined): readonly string[] => {
-  if (!Predicate.hasProperty(option, 'failingHandlerFactories') || !Array.isArray(option.failingHandlerFactories)) {
-    return [];
-  }
+const optionNames = (option: Options[number] | undefined, key: string): readonly ImportedName[] => {
+  return Predicate.hasProperty(option, key) ? importedNames(option[key]) : [];
+};
 
-  return Array.filter(option.failingHandlerFactories, Predicate.isString);
+/**
+ * The schema of an option that lists imported functions: a bare name, or a name with the module specifier of the import.
+ */
+const IMPORTED_NAMES_SCHEMA = {
+  items: {
+    oneOf: [
+      {
+        type: 'string',
+      },
+      {
+        additionalProperties: false,
+        properties: {
+          from: {
+            type: 'string',
+          },
+          name: {
+            type: 'string',
+          },
+        },
+        required: ['name'],
+        type: 'object',
+      },
+    ],
+  },
+  type: 'array',
 };
 
 /**
@@ -74,9 +99,10 @@ const swallowsFileSystemError = (references: References, call: ESTree.CallExpres
  */
 export const noSwallowedFileSystemError = defineRule({
   create: (context) => {
-    const references: HandlerReferences = {
+    const references: HandlerReferences & LoggingReferences = {
       ...packageAndGlobalReferences(context.sourceCode, 'effect'),
-      failingHandlerFactories: failingHandlerFactories(context.options[0]),
+      failingHandlerFactories: optionNames(context.options[0], 'failingHandlerFactories'),
+      loggingHandlers: optionNames(context.options[0], 'loggingHandlers'),
     };
 
     return {
@@ -105,6 +131,7 @@ export const noSwallowedFileSystemError = defineRule({
     defaultOptions: [
       {
         failingHandlerFactories: [],
+        loggingHandlers: [],
       },
     ],
     docs: {
@@ -122,12 +149,8 @@ export const noSwallowedFileSystemError = defineRule({
       {
         additionalProperties: false,
         properties: {
-          failingHandlerFactories: {
-            items: {
-              type: 'string',
-            },
-            type: 'array',
-          },
+          failingHandlerFactories: IMPORTED_NAMES_SCHEMA,
+          loggingHandlers: IMPORTED_NAMES_SCHEMA,
         },
         type: 'object',
       },
