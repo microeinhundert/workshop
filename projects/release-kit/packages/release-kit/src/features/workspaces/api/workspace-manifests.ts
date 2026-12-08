@@ -27,7 +27,7 @@ const manifestIn = Effect.fn('manifestIn')(
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const file = path.join(folder, 'package.json');
-    const exists = yield* fileSystem.exists(file).pipe(Effect.orElseSucceed(Function.constFalse));
+    const exists = yield* fileSystem.exists(file);
 
     if (!exists) {
       return Option.none<PackageManifest>();

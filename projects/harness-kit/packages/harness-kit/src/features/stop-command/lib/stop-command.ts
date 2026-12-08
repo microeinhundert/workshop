@@ -10,6 +10,7 @@ import { type CheckResult, runCheckCommand } from '#src/features/stop-command/ap
 import { type CheckRun, failedObjection, interruptedObjection, missingFileObjection } from '#src/features/stop-command/model/check-report.ts';
 import { sessionStartTime, START_LINES } from '#src/features/stop-command/model/session-start.ts';
 import { DEFAULT_DIFF_BASES, DIFF_BASE_PLACEHOLDER, outputBounds, type StopCommandOptions } from '#src/features/stop-command/model/stop-command-options.ts';
+import { existsWhenReadable } from '#src/shared/lib/absent-when-unreadable.ts';
 import { matchesAnyGlob } from '#src/shared/model/glob-match.ts';
 
 /**
@@ -66,7 +67,7 @@ const logEntry = (id: PolicyId) => {
 const lacks = Effect.fnUntraced(function* (root: string, file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const found = yield* fileSystem.exists(path.join(root, file)).pipe(Effect.orElseSucceed(Function.constFalse));
+  const found = yield* existsWhenReadable(fileSystem.exists(path.join(root, file)));
 
   return !found;
 });

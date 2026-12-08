@@ -6,6 +6,7 @@ import { SessionState } from '#src/features/session/api/session-state.ts';
 import type { Touch } from '#src/features/session/model/touch.ts';
 import type { BranchStatus } from '#src/features/work-saved/model/work-saved.ts';
 import { gitRun, gitText } from '#src/shared/api/git-command.ts';
+import { existsWhenReadable } from '#src/shared/lib/absent-when-unreadable.ts';
 import { GitFailed } from '#src/shared/model/git-failures.ts';
 
 /**
@@ -23,7 +24,7 @@ export const operationInProgress = Effect.fnUntraced(function* (gitDir: string, 
   const found = yield* Effect.forEach(
     markers,
     (marker) => {
-      return fileSystem.exists(path.join(gitDir, marker)).pipe(Effect.orElseSucceed(Function.constFalse));
+      return existsWhenReadable(fileSystem.exists(path.join(gitDir, marker)));
     },
     {
       concurrency: 'unbounded',

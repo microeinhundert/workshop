@@ -1,15 +1,23 @@
-import { Array, Effect, FileSystem, Function, Option, Path } from 'effect';
+import { Array, Effect, FileSystem, Option, Path } from 'effect';
 
-import { ConfigInvalid, ConfigNotFound } from '#src/features/config/model/config-failures.ts';
+import { ConfigInvalid, ConfigNotFound, ConfigUnloadable } from '#src/features/config/model/config-failures.ts';
 import { configFileNames, type KitTool } from '#src/features/config/model/kit-tool.ts';
 
 /**
- * Whether a file exists; one that cannot be looked at counts as missing, and its loading says why.
+ * Whether a file exists; one that cannot be looked at (a folder without permission) fails, naming the file.
  */
 const exists = Effect.fn('exists')(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  return yield* fileSystem.exists(file).pipe(Effect.orElseSucceed(Function.constFalse));
+  return yield* fileSystem.exists(file).pipe(
+    Effect.mapError((error) => {
+      return ConfigUnloadable.make({
+        files: [file],
+        fix: `Make ${file} and the folders above it readable by the user running the tool.`,
+        message: `Whether ${file} exists could not be told: ${error.message}.`,
+      });
+    }),
+  );
 });
 
 /**

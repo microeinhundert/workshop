@@ -1,7 +1,7 @@
 import { assert, it } from '@effect/vitest';
 import { Effect, Exit, Option, PlatformError } from 'effect';
 
-import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
+import { absentWhenUnreadable, existsWhenReadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
 /**
  * A file system failure of the given kind.
@@ -54,6 +54,35 @@ it.effect('any other failure is a defect, not an absent path', () => {
         module: 'FileSystem',
       }),
     ).pipe(absentWhenUnreadable, Effect.exit);
+
+    assert.isTrue(Exit.hasDies(exit));
+  });
+});
+
+it.effect('an existence check answers as it is', () => {
+  return Effect.gen(function* () {
+    const found = yield* existsWhenReadable(Effect.succeed(true));
+
+    assert.isTrue(found);
+  });
+});
+
+it.effect('an existence check on a path that cannot be looked at answers false, as `test -e` does', () => {
+  return Effect.gen(function* () {
+    const found = yield* Effect.fail(failure('PermissionDenied')).pipe(existsWhenReadable);
+
+    assert.isFalse(found);
+  });
+});
+
+it.effect('an existence check that fails for any other reason is a defect, not a missing path', () => {
+  return Effect.gen(function* () {
+    const exit = yield* Effect.fail(
+      PlatformError.badArgument({
+        method: 'exists',
+        module: 'FileSystem',
+      }),
+    ).pipe(existsWhenReadable, Effect.exit);
 
     assert.isTrue(Exit.hasDies(exit));
   });
