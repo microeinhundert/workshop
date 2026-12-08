@@ -2,9 +2,9 @@ import { Effect, Option } from 'effect';
 
 import { changesSince } from '#src/features/check/lib/feeding-changes.ts';
 import { checkedTarget, uncoveredNotice, uncoveredTargets } from '#src/features/check/model/feeding-coverage.ts';
-import { releaseTagPattern } from '#src/features/check/model/release-tag-pattern.ts';
 import type { LoadedConfig } from '#src/features/config/lib/config-loading.ts';
 import type { Target } from '#src/features/config/model/release-config.ts';
+import { releaseTagPattern } from '#src/features/plan/model/release-tag.ts';
 import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
 import { Git } from '#src/shared/api/git.ts';
 import { Runner } from '#src/shared/api/runner.ts';

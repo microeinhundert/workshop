@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Option, Predicate, Record, String, Tuple } from 'effect';
+import { Array, Record, String, Tuple } from 'effect';
 
 import type { ReleaseConfig, Target } from '#src/features/config/model/release-config.ts';
-import { followers, followOnChangeset, followsProblems, isFollowable, tagVersion } from '#src/features/plan/model/follow-on.ts';
+import { followers, followOnChangeset, followsProblems, isFollowable } from '#src/features/plan/model/follow-on.ts';
 import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
 
 /**
@@ -57,24 +57,6 @@ const npmTarget = (workspace: string, follows: readonly string[] = []): Target =
     kind: 'npm',
     tag: `${String.replace(workspace, '@acme/', '')}@{version}`,
     workspace,
-  };
-};
-
-/**
- * `@acme/widgets` as an npm target tagged by the given template, Changesets' when none is given.
- */
-const widgetsTagged = (tag?: string): Target => {
-  if (Predicate.isUndefined(tag)) {
-    return {
-      kind: 'npm',
-      workspace: '@acme/widgets',
-    };
-  }
-
-  return {
-    kind: 'npm',
-    tag,
-    workspace: '@acme/widgets',
   };
 };
 
@@ -161,36 +143,6 @@ describe('Follow-on releases', () => {
       ),
       followable,
     );
-  });
-
-  it.each([
-    {
-      tag: 'widgets@1.3.0',
-      target: npmTarget('@acme/widgets'),
-      version: Option.some('1.3.0'),
-    },
-    {
-      tag: '@acme/widgets@1.3.0',
-      target: widgetsTagged(),
-      version: Option.some('1.3.0'),
-    },
-    {
-      tag: 'v1.3.0-widgets',
-      target: widgetsTagged('v{version}-widgets'),
-      version: Option.some('1.3.0'),
-    },
-    {
-      tag: 'v-widgets',
-      target: widgetsTagged('v{version}-widgets'),
-      version: Option.none(),
-    },
-    {
-      tag: 'gadgets@1.3.0',
-      target: npmTarget('@acme/widgets'),
-      version: Option.none(),
-    },
-  ])('reads the version $version from the tag $tag', ({ tag, target, version }) => {
-    assert.deepStrictEqual(tagVersion(target, tag), version);
   });
 
   it("makes a patch changeset of the follower, kept in memory, whose one changelog line links the followed release's GitHub Release", () => {

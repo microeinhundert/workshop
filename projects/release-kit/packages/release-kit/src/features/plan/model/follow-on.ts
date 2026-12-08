@@ -1,15 +1,10 @@
-import { Array, Function, Option, pipe, String } from 'effect';
+import { Array, Option } from 'effect';
 
 import type { ReleaseConfig, Target } from '#src/features/config/model/release-config.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
 import { feedingWorkspaces } from '#src/features/workspaces/model/workspace-graph.ts';
 import type { PendingChangeset } from '#src/shared/model/changeset.ts';
-
-/**
- * The placeholder of a tag template that stands for the version.
- */
-const VERSION_PLACEHOLDER = '{version}';
 
 /**
  * The targets of the given Projects.
@@ -105,27 +100,6 @@ export const isFollowable = (release: ReleaseFlags, version: string) => {
   }
 
   return Option.isNone(preTagOf(version));
-};
-
-/**
- * The version a release tag of a target names, by its `tag` template (Changesets' `<package name>@<version>` when
- * absent); none for a tag the template does not make.
- */
-export const tagVersion = (target: Target, tag: string): Option.Option<string> => {
-  const template = target.tag ?? `${target.workspace}@${VERSION_PLACEHOLDER}`;
-  const parts = String.split(template, VERSION_PLACEHOLDER);
-  const prefix = Option.getOrElse(Array.get(parts, 0), Function.constant(''));
-  const suffix = Option.getOrElse(Array.get(parts, 1), Function.constant(''));
-
-  if (!pipe(tag, String.startsWith(prefix))) {
-    return Option.none();
-  }
-
-  if (!pipe(tag, String.endsWith(suffix))) {
-    return Option.none();
-  }
-
-  return pipe(tag, String.slice(prefix.length, tag.length - suffix.length), Option.liftPredicate(String.isNonEmpty));
 };
 
 /**

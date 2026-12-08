@@ -1,9 +1,8 @@
 import { Array, Effect, Option } from 'effect';
 
-import { releaseTagPattern } from '#src/features/check/model/release-tag-pattern.ts';
 import type { ReleaseConfig, Target } from '#src/features/config/model/release-config.ts';
-import { type FollowedRelease, followOnChangeset, isFollowable, tagVersion } from '#src/features/plan/model/follow-on.ts';
-import { releaseTag } from '#src/features/plan/model/release-tag.ts';
+import { type FollowedRelease, followOnChangeset, isFollowable } from '#src/features/plan/model/follow-on.ts';
+import { releaseTag, releaseTagPattern, tagVersion } from '#src/features/plan/model/release-tag.ts';
 import type { TargetWorkspace } from '#src/features/workspaces/lib/target-workspaces.ts';
 import { currentRepository } from '#src/shared/api/current-repository.ts';
 import { Git } from '#src/shared/api/git.ts';
