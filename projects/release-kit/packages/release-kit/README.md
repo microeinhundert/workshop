@@ -27,6 +27,53 @@ Every subcommand takes its path with `--config`; there is no discovery. Node imp
 - `release-kit plan --config <path>` loads the configuration, plans its releases and prints the plan as JSON; in a GitHub Actions job it also writes the plan to the job output `plan` and a summary to the job summary (the `Runner` service, `src/shared/api/runner.ts`). The planner observes nothing yet, so the plan is empty. Before it plans, it partitions the repository's shared `.changeset/` across every Project of the repository and fails, naming each problem, on a changeset spanning two Projects or naming a package no Project ships, a workspace in two Projects, two Projects of one name, or a dependent bump of the Project's changesets that leaves its targets. It also writes a notice (GitHub's `::notice::`, never a failure) naming each target whose feeding workspaces changed since its last release tag (the newest one reachable that its tag template matches) with no pending changeset covering it, so that a direct push to the default branch that ships nothing is noticed.
 - `release-kit check --base <ref>` is the repository-wide pull request check. It takes no `--config`: from the working directory (or `--root <folder>`) it finds every `release.config.ts` of the repository and fails, naming each problem, on what `plan` refuses (Changesets' own pre mode, `.changeset/pre.json`, naming the `prerelease` field to use instead, a changeset spanning two Projects or naming a package none ships, a workspace in two Projects, two Projects of one name, a dependent bump across Projects) and on each target whose **feeding workspaces** the changes since `<ref>` (counted from where its history meets `HEAD`) touch with no pending changeset covering it. A target's feeding workspaces are its own and every workspace it ships with, transitively through `dependencies` and `peerDependencies` (never `devDependencies`), and for a target with `includeDependents` also every workspace depending on it and what those ship with. A changeset naming the target, or a target it `follows`, covers it, and so does an empty changeset. A target's `ignore` globs leave out files, matched against the path relative to the feeding workspace's folder (`tests/**`). What versioning writes is left out, judged by content, so that a release pull request passes while hand edits on its branch are still checked: a manifest whose only change is its `version` and its ranges of the repository's own workspaces, a changelog that only gained version sections, and anything under `.changeset/`. A repository without a `release.config.ts` passes.
 
+## The release workflow
+
+A repository releases a Project from a thin workflow of its own that calls the reusable `.github/workflows/release-kit.yml` on a push and on a manual run, with the path of the Project's `release.config.ts`:
+
+```yaml
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target: { type: string, default: '' }
+      version: { type: string, default: '' }
+      lane: { type: string, default: '' }
+      reject: { type: string, default: '' }
+      dry-run: { type: boolean, default: false }
+permissions:
+  actions: write
+  attestations: write
+  contents: write
+  deployments: write
+  id-token: write
+  pull-requests: write
+jobs:
+  release:
+    uses: <owner>/<repository>/.github/workflows/release-kit.yml@<ref>
+    with:
+      config: release.config.ts
+      target: ${{ inputs.target }}
+      version: ${{ inputs.version }}
+      lane: ${{ inputs.lane }}
+      reject: ${{ inputs.reject }}
+      dry-run: ${{ inputs.dry-run || false }}
+    secrets: inherit
+```
+
+The thin workflow's `permissions` are the ceiling; the reusable workflow sets `{}` and each job asks for its own: plan and build read, release-pr pushes its branch and pull request, verify starts the verify workflow, release tags and drafts, and only publish and deploy get the OIDC token (trusted publishing, attestations) and the `NPM_TOKEN` secret. Its jobs are `release-kit job <stage>`, each re-planning its own slice from fresh state:
+
+- `release-kit job plan --config <path>` checks the Project as `plan` does, reads the event that started the run (`GITHUB_EVENT_NAME`, `GITHUB_REF_NAME`, and a manual run's inputs as `RELEASE_KIT_TARGET`, `RELEASE_KIT_VERSION`, `RELEASE_KIT_LANE`, `RELEASE_KIT_REJECT` and `RELEASE_KIT_DRY_RUN`), observes and plans it, and sets the outputs `plan`, `publish` and `deploy` (matrices of `{target, lane}`, empty where that job has nothing to do), `releases`, `dry-run` and `verify`. A manual run's inputs are decoded before anything acts: a malformed one fails naming the input and its form, `target`, `version` and `lane` go together as one deployment, and `reject` stands alone.
+- `release-kit job build --config <path> --out <folder>` builds each planned release's tarball once and writes it with its `artifact.json` (target, version, commit, `sha256:` digest of the tarball) into a folder of its own; the workflow uploads them.
+- `release-kit job publish --config <path> --artifacts <folder> [--target <package>] [--lane <lane>]` publishes the releases of its matrix entry from the downloaded artifacts, refusing an artifact whose digest does not match its tarball or that was built from another commit; a dry run rehearses with `npm publish --dry-run`. The workflow then attests each `artifact.json`, and writes a notice where the repository's plan has no attestations (a private repository outside GitHub Enterprise Cloud).
+- `release-kit job release --config <path> --artifacts <folder>` tags each published release, drafts its GitHub Release and writes the run's summary; `release-kit job deploy --config <path> [--target <package>] [--lane <lane>]` records the lane Deployments, settles the versions made before and moves the lanes. A dry run of either writes a notice and nothing else.
+- An npm target's `readme` replaces the workspace's `README.md` while its tarball is packed, so the package ships the README written for npm; the workspace's own is restored afterwards.
+
+Verify reuses a successful run of the configuration's `verify.workflow` for the commit, waits for one still running, and otherwise starts one with `workflow_dispatch` (which the verify workflow must take) and waits for it. Publish and deploy run in one concurrency group per Project × target × lane, plan and release-pr in one per Project.
+
+**Versions.** The `uses:` ref names the reusable workflow and the repository's `@microeinhundert/release-kit` dependency names the command line, so the two can name different releases. The workflow does not stamp its version into the file: each job reads release-kit's version from the package's manifest at the workflow's own commit (`job.workflow_repository` and `job.workflow_sha`) and passes it as `RELEASE_KIT_WORKFLOW_VERSION`, and every command the workflow runs fails at once when it names another version than the command line's, naming both and the line to update. This departs from #1286's plan of a version stamped by the `version` script: reading the manifest at the workflow's ref needs no step that keeps a copy in step.
+
 ## The pull request workflow
 
 Pull requests otherwise run nothing in this repository. `.github/workflows/release-kit-check.yml` runs `release-kit check` on every pull request, from the pull request's own sources (built in the job, with the full history so the base is found), because a missing changeset or an ambiguous `.changeset/` is cheapest to fix before the merge: after it, the change either ships nothing or blocks the next release's plan. On this private repository a check cannot be required, so it advises.
