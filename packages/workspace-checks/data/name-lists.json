@@ -26,6 +26,11 @@
       "reason": "harness-kit's release workflow, named after the project."
     },
     {
+      "file": ".github/workflows/release-kit-check.yml",
+      "projects": ["release-kit"],
+      "reason": "release-kit's repository-wide pull request check, named after the project."
+    },
+    {
       "file": ".github/workflows/studio-browser-tests.yml",
       "projects": ["studio"],
       "reason": "The Studio's browser-tests workflow, named after the project."

@@ -71,9 +71,14 @@ const dependentBumpProblems = Effect.fn('dependentBumpProblems')(function* (repo
 
 /**
  * What makes the shared `.changeset/` ambiguous across the repository's Projects; a dependent bump is only asked of
- * Changesets once every changeset names packages one Project ships.
+ * Changesets once every changeset names packages one Project ships. Nothing is checked where no Project is configured.
  */
 const changesetProblems = Effect.fn('changesetProblems')(function* (repository: CheckedRepository) {
+  // A repository without a release configuration does not release with release-kit, whatever its changesets name.
+  if (!Array.isReadonlyArrayNonEmpty(repository.projects)) {
+    return [];
+  }
+
   const partition = partitionProblems(repository.projects, repository.pending);
 
   if (Array.isReadonlyArrayNonEmpty(partition)) {

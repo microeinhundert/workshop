@@ -6,6 +6,7 @@ import { CliError } from 'effect/cli';
 
 import { repositoryCheck } from '#src/features/check/lib/repository-check.ts';
 import { Changesets } from '#src/shared/api/changesets.ts';
+import { committedRepository } from '#tests/helpers/changesets-repository.ts';
 import { checkedRepository, commitChange, EMPTY_CHANGESET, GADGETS_PROJECT, patchChangeset, WIDGETS_PROJECT } from '#tests/helpers/checked-repository.ts';
 
 /**
@@ -238,6 +239,32 @@ layer(NodeServices.layer)('Repository check', (it) => {
       const message = messageOf(exit);
 
       assert.include(message, 'Versioning `widgets` bumps `@acme/gadgets`, a dependent of its packages that the Project `gadgets` ships');
+    });
+  });
+
+  it.effect('passes a repository without a release configuration, whatever its changesets name', () => {
+    return Effect.gen(function* () {
+      const root = yield* committedRepository({
+        '.changeset/brave-cats.md': patchChangeset('@acme/widgets'),
+        'package.json': {
+          name: '@acme/widgets',
+          version: '1.0.0',
+        },
+      });
+
+      yield* commitChange(root, {
+        'index.ts': 'export const widget = 2;\n',
+      });
+
+      const exit = yield* checkIn(root);
+
+      assert.deepStrictEqual(
+        exit,
+        Exit.succeed({
+          projects: 0,
+          targets: 0,
+        }),
+      );
     });
   });
 

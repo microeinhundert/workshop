@@ -1,0 +1,48 @@
+name: release-kit check
+
+# release-kit's repository-wide pull request check, on every pull request: over every release.config.ts of the
+# repository, it fails on what makes the shared .changeset/ ambiguous (a changeset spanning two Projects or naming a
+# package none ships, a workspace in two Projects, two Projects of one name, a dependent bump across Projects) and on a
+# change to a target's feeding workspaces with no changeset covering it, so that a contributor learns of either before
+# merging rather than when the release runs. It is the one workflow that runs on pull requests: on this private
+# repository a check cannot be required, so it advises. It runs the CLI from the pull request's own sources, built
+# here, and passes when the repository has no release.config.ts.
+on:
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: release-kit-check-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      # Reads the pull request's commits and its base's history.
+      contents: read
+    steps:
+      # The whole history, so that the check finds where the pull request's history meets its base's.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Build release-kit
+        run: npx turbo run build --filter=@microeinhundert/release-kit
+      - name: Check the pull request
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node projects/release-kit/packages/release-kit/bin/release-kit.mjs check --base "$BASE_SHA"
