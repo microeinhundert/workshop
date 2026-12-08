@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Order, Path, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Order, Path, pipe, String, Tuple } from 'effect';
 
 import { type LoadedConfig, loadReleaseConfig } from '#src/features/config/lib/config-loading.ts';
 import type { ProjectWorkspaces } from '#src/features/plan/model/changeset-partition.ts';
@@ -70,6 +70,65 @@ export const repositoryConfigs = Effect.fn('repositoryConfigs')(function* (root:
   return yield* Effect.forEach(Array.sort(found, String.Order), loadReleaseConfig, {
     concurrency: 1,
   });
+});
+
+/**
+ * A configuration of another Project that could not be loaded: its file, relative to the root, and why.
+ */
+export interface BrokenConfig {
+  readonly file: string;
+  readonly problem: string;
+}
+
+/**
+ * A configuration loaded, or set aside as broken with its file relative to the root and its problem.
+ */
+const loadedOrBroken = Effect.fn('loadedOrBroken')(function* (root: string, file: string) {
+  const path = yield* Path.Path;
+
+  return yield* loadReleaseConfig(file).pipe(
+    Effect.mapError((failure): BrokenConfig => {
+      return {
+        file: path.relative(root, file),
+        problem: failure.message,
+      };
+    }),
+    Effect.result,
+  );
+});
+
+/**
+ * The repository's other Projects, read for what only informs (such as the followers of a release): every
+ * configuration but the given one, in the order of their files, each loaded on its own, so that a broken one is set
+ * aside with its problem rather than failing the run that reads it.
+ */
+export const otherConfigs = Effect.fn('otherConfigs')(function* (root: string, workspaces: readonly Workspace[], current: string) {
+  const found = yield* configFiles(root, workspaces);
+
+  const others = pipe(
+    found,
+    Array.filter((file) => {
+      return file !== current;
+    }),
+    Array.sort(String.Order),
+  );
+
+  const results = yield* Effect.forEach(
+    others,
+    (file) => {
+      return loadedOrBroken(root, file);
+    },
+    {
+      concurrency: 1,
+    },
+  );
+
+  const partitioned = Array.partition(results, Function.identity);
+
+  return {
+    broken: Tuple.get(partitioned, 1),
+    loaded: Tuple.get(partitioned, 0),
+  };
 });
 
 /**

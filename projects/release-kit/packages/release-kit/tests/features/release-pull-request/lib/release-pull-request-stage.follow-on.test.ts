@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Exit, Function } from 'effect';
 
 import { RELEASED_COMMIT, type World } from '#tests/helpers/fake-world.ts';
-import { ASIDE_COMMIT, EARLIER_COMMIT, followingRepository, followingWorld, openPullRequests, widgetsRelease } from '#tests/helpers/follow-on-scenario.ts';
+import { ASIDE_COMMIT, breakConfig, EARLIER_COMMIT, followingRepository, followingWorld, noticesOf, openPullRequests, widgetsRelease } from '#tests/helpers/follow-on-scenario.ts';
 import { mergeChangeset, releasePrRun } from '#tests/helpers/release-pr-scenario.ts';
 import { approveOnNpm, cutOffAfter, factsOf, rejectOnNpm, summaryOf, uncut, workflowRun, writesOf } from '#tests/helpers/release-scenario.ts';
 
@@ -78,6 +78,32 @@ layer(NodeServices.layer)('the release-pr stage: follow-on releases', (it) => {
 
       assert.notInclude(staging, 'Followers to come');
       assert.include(publishing, '### Followers to come\n\n- `@acme/gadgets` of gadgets follows `@acme/widgets` 1.3.0: the next run of gadgets adds a follow-on release to its release pull request.\n');
+    });
+  });
+
+  it.effect("finishes a release whose sibling Project's configuration is broken, and names that configuration in a notice", () => {
+    return Effect.gen(function* () {
+      const files = yield* followingRepository('1.3.0');
+      const world = yield* followingWorld('1.3.0');
+      yield* breakConfig(files.gadgets);
+
+      yield* workflowRun(world, files.widgets, 'run-1');
+      yield* approveOnNpm(world, '1.3.0');
+      const exit = yield* workflowRun(world, files.widgets, 'run-2');
+      const summary = yield* summaryOf(world, 'run-2');
+      const notices = yield* noticesOf(world, 'run-2');
+      const facts = yield* factsOf(world);
+
+      assert.isTrue(Exit.isSuccess(exit));
+      assert.include(summary, '@acme/widgets 1.3.0: approved on npm');
+      assert.notInclude(summary, 'Followers to come');
+      assert.isTrue(
+        Array.some(facts.releases, (release) => {
+          return release.tag === 'widgets@1.3.0' && !release.draft;
+        }),
+      );
+      assert.lengthOf(notices, 1);
+      assert.include(notices[0], 'packages/gadgets/release.config.ts');
     });
   });
 

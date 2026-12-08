@@ -1,11 +1,11 @@
-import { Array, Effect, Option, Path, pipe, Result } from 'effect';
+import { Array, Effect, Option, Path, pipe, Result, Struct } from 'effect';
 
 import { recordRejectionInput } from '#src/features/approval/lib/rejection-input.ts';
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { buildNpm, publishNpm } from '#src/features/kinds/lib/npm-kind.ts';
 import type { RegisteredOutcome } from '#src/features/kinds/model/publish-outcome.ts';
 import { observedProjectPlan } from '#src/features/plan/lib/project-plan.ts';
-import { repositoryConfigs } from '#src/features/plan/lib/repository-projects.ts';
+import { otherConfigs } from '#src/features/plan/lib/repository-projects.ts';
 import { followers } from '#src/features/plan/model/follow-on.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
@@ -94,11 +94,12 @@ const deployStep = (config: ReleaseConfig, release: PlannedRelease, publish: Reg
 };
 
 /**
- * The Project a stage releases: its configuration, the repository root and workspaces, and each target with its
- * workspace.
+ * The Project a stage releases: its configuration and the file it was loaded from, the repository root and workspaces,
+ * and each target with its workspace.
  */
 interface ReleasedProject {
   readonly config: ReleaseConfig;
+  readonly file: string;
   readonly root: string;
   readonly targets: readonly TargetWorkspace[];
   readonly workspaces: readonly Workspace[];
@@ -215,24 +216,32 @@ const publishedReleases = (plan: ReleasePlan, outcomes: readonly ReleaseOutcome[
 };
 
 /**
- * The targets of the repository's other Projects that follow the releases the run published, read only where it
- * published one.
+ * The repository's other Projects, whose targets may follow this one's releases, loaded before the run writes anything.
+ * Their followers only inform the summary, so a configuration that cannot be loaded is named in a notice and left out
+ * rather than failing a release.
  */
-const followersToCome = Effect.fn('followersToCome')(function* (project: ReleasedProject, published: readonly LaneRelease[]) {
-  if (!Array.isReadonlyArrayNonEmpty(published)) {
-    return [];
-  }
+const siblingConfigs = Effect.fn('siblingConfigs')(function* (project: ReleasedProject) {
+  const runner = yield* Runner;
+  const { broken, loaded } = yield* otherConfigs(project.root, project.workspaces, project.file);
 
-  const loaded = yield* repositoryConfigs(project.root, project.workspaces);
+  yield* Effect.forEach(
+    broken,
+    ({ file, problem }) => {
+      return runner.notice(`release-kit lists no followers of ${project.config.name}'s releases from \`${file}\`, which could not be loaded: ${problem}`);
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
 
-  const others = Array.filterMap(loaded, ({ config }) => {
-    if (config.name === project.config.name) {
-      return Result.failVoid;
-    }
+  return Array.map(loaded, Struct.get('config'));
+});
 
-    return Result.succeed(config);
-  });
-
+/**
+ * The targets of the repository's other Projects that follow the releases the run published.
+ */
+const followersToCome = (others: readonly ReleaseConfig[], published: readonly LaneRelease[]) => {
   return Array.flatMap(published, (release) => {
     return Array.map(followers(others, release.workspace), (follower): FollowerToCome => {
       return {
@@ -241,7 +250,7 @@ const followersToCome = Effect.fn('followersToCome')(function* (project: Release
       };
     });
   });
-});
+};
 
 /**
  * The release stage: records the rejection a manual run's `reject` input names ({@link recordRejectionInput}),
@@ -256,6 +265,7 @@ export const releaseStage = Effect.fn('releaseStage')(function* (configFlag: str
   const runner = yield* Runner;
   yield* recordRejectionInput(configFlag, event);
   const project = yield* observedProjectPlan(configFlag, event);
+  const siblings = yield* siblingConfigs(project);
 
   const outcomes = yield* Effect.forEach(
     project.plan.releases,
@@ -269,7 +279,7 @@ export const releaseStage = Effect.fn('releaseStage')(function* (configFlag: str
 
   yield* settleMade(project.config, project.plan);
   yield* moveLanes(project.config, project.plan);
-  const following = yield* followersToCome(project, publishedReleases(project.plan, outcomes));
+  const following = followersToCome(siblings, publishedReleases(project.plan, outcomes));
 
   yield* runner.summary(
     runSummary(configFlag, project.plan, {

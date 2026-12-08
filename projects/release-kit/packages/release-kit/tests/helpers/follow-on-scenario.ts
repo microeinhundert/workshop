@@ -1,5 +1,5 @@
 import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Array, Effect, Function, Path, Record, Ref, Struct } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Path, Record, Ref, Struct } from 'effect';
 
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
 import type { GitHubRelease } from '#src/shared/model/github-records.ts';
@@ -169,6 +169,27 @@ export const widgetsRelease = (tag: string, commit: string, flags: SeededFlags =
       tags: Record.set(state.tags, tag, commit),
     });
   };
+};
+
+/**
+ * Breaks a Project's configuration file: it no longer declares a Project.
+ */
+export const breakConfig = Effect.fn('breakConfig')(function* (configFile: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+
+  yield* fileSystem.writeFileString(configFile, 'export default { name: 42 };\n').pipe(Effect.orDie);
+});
+
+/**
+ * The notices a run wrote, none for a run that reported nothing.
+ */
+export const noticesOf = (world: FakeWorld, run: string) => {
+  return Effect.map(Ref.get(world.state), (state) => {
+    return Option.match(Record.get(state.reports, run), {
+      onNone: Function.constant([]),
+      onSome: Struct.get('notices'),
+    });
+  });
 };
 
 /**

@@ -72,9 +72,9 @@ const refuseTrain = (project: string, problems: readonly string[]) => {
 
 /**
  * The Project whose configuration `--config` names, observed through the platform services and planned for the event
- * that started the run: its configuration, the repository root and workspaces, each target with its workspace, and the
- * plan. An event no lane accepts, a manual run's refused deployment, and a prerelease train whose npm target has no
- * stable version on the registry are refused before anything is planned. Every
+ * that started the run: its configuration and its file, the repository root and workspaces, each target with its
+ * workspace, and the plan. An event no lane accepts, a manual run's refused deployment, and a prerelease train whose
+ * npm target has no stable version on the registry are refused before anything is planned. Every
  * stage starts here, re-planning its own slice from fresh state.
  */
 export const observedProjectPlan = Effect.fn('observedProjectPlan')(function* (configFlag: string, event: ReleaseEvent) {
@@ -89,6 +89,7 @@ export const observedProjectPlan = Effect.fn('observedProjectPlan')(function* (c
 
   return {
     config,
+    file,
     plan: planReleases(config, state, event),
     root,
     targets,
