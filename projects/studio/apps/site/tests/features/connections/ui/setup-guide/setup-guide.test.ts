@@ -12,7 +12,11 @@ import { SetupGuide } from '#src/features/connections/ui/setup-guide/setup-guide
  * The setup guide.
  */
 const guide = renderedView((h) => {
-  return SetupGuide(h);
+  return SetupGuide(h, {
+    props: {
+      connected: false,
+    },
+  });
 });
 
 layer(TestHost.layer())('Setup guide', (it) => {
@@ -23,7 +27,7 @@ layer(TestHost.layer())('Setup guide', (it) => {
       const section = view.querySelector('section');
 
       assert.strictEqual(section?.getAttribute('aria-labelledby'), 'guide-title');
-      assert.strictEqual(view.querySelector('#guide-title')?.textContent, 'Then, back to the ideas.');
+      assert.strictEqual(view.querySelector('#guide-title')?.textContent, 'Get your key and connect it');
       assert.strictEqual(view.querySelectorAll('ol > li').length, 3);
       assert.strictEqual(view.querySelector('section > a')?.getAttribute('href'), '/library');
       assert.strictEqual(view.querySelector('section > a')?.textContent, 'Back to your library');

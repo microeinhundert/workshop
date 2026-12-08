@@ -1,6 +1,6 @@
 import { Html } from '@effect/ui/html';
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Schema } from 'effect';
+import { Option, Schema } from 'effect';
 
 import { cardImage, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { ViewerSlide } from '#src/features/results/ui/viewer-slide/viewer-slide.ts';
@@ -64,7 +64,7 @@ export const SlideHost = Html.component({
           image: IMAGES.get(model.image),
           isPlaceholder: model.isPlaceholder,
           isShown: model.isShown,
-          position: '2 of 3',
+          position: Option.some('2 of 3'),
           priority: 'visible',
         },
         retry: [h.button.attr('id', 'retry').children('Try again')],

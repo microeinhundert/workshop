@@ -238,7 +238,7 @@ const resultInfoOperation = (dependencies: PreviewDependencies) => {
     return {
       ...ref,
       ...Struct.pick(ready.asset, ASSET_TYPE_AND_SIZE_KEYS),
-      ...Struct.pick(ready.generation, ['favoritedAt']),
+      ...Struct.pick(ready.generation, ['created', 'favoritedAt']),
       ...dimensions,
       layout: ready.generation.submittedLayout,
       lineage: generationLineage(ready.generation),

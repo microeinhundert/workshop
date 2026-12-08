@@ -213,7 +213,7 @@ export const ImageTile = <Msg>(h: Html.H<Msg>, options: ImageTileOptions<Msg>) =
   })
     .key(imageKey(image))
     .attrs({
-      'aria-label': imageTileName(image),
+      'aria-label': imageTileName(image, props.index + 1),
       'data-final-focus': props.returnsFocus ? VIEWER_ID : undefined,
       'data-state': imageState(image),
     })

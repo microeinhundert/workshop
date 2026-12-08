@@ -68,15 +68,16 @@ const STILL: ImageGridState = {
  * The listing states a host draws, by name.
  */
 const LISTINGS = LookupTable.make({
-  empty: libraryImagesProps(AsyncResult.success(NO_IMAGES), {}),
-  failed: libraryImagesProps(UNLISTED, {}),
-  loaded: libraryImagesProps(AsyncResult.success(TWO_IMAGES), {}),
-  loading: libraryImagesProps(AsyncResult.initial(true), {}),
+  empty: libraryImagesProps(AsyncResult.success(NO_IMAGES), {}, Option.none()),
+  failed: libraryImagesProps(UNLISTED, {}, Option.none()),
+  loaded: libraryImagesProps(AsyncResult.success(TWO_IMAGES), {}, Option.none()),
+  loading: libraryImagesProps(AsyncResult.initial(true), {}, Option.none()),
   waiting: libraryImagesProps(
     AsyncResult.success(TWO_IMAGES, {
       waiting: true,
     }),
     {},
+    Option.none(),
   ),
 });
 
@@ -158,7 +159,7 @@ const renderedListing = Effect.fn('renderedListing')(function* (listing: typeof 
 
 layer(TestHost.layer())('Library images', (it) => {
   it('stands in a page of blank images while the listing loads', () => {
-    const props = libraryImagesProps(AsyncResult.initial(true), {});
+    const props = libraryImagesProps(AsyncResult.initial(true), {}, Option.none());
 
     assert.isTrue(LIBRARY_IMAGES.$is('Listed')(props) && Placeholder.isPlaceholder(props.shown));
   });
@@ -181,7 +182,7 @@ layer(TestHost.layer())('Library images', (it) => {
 
   it('shows the failure only while the listing never held a page', () => {
     assert.deepStrictEqual(
-      libraryImagesProps(UNLISTED, {}),
+      libraryImagesProps(UNLISTED, {}, Option.none()),
       LIBRARY_IMAGES.Failed({
         message: 'Studio could not list the images',
       }),
@@ -194,7 +195,7 @@ layer(TestHost.layer())('Library images', (it) => {
     };
 
     assert.deepStrictEqual(
-      libraryImagesProps(AsyncResult.success(NO_IMAGES), query),
+      libraryImagesProps(AsyncResult.success(NO_IMAGES), query, Option.none()),
       LIBRARY_IMAGES.Empty({
         page: NO_IMAGES,
         query,

@@ -12,6 +12,7 @@ export const STAND_IN_IMAGE = Placeholder.make(ViewerImageSchema, {
   day: Option.none(),
   error: Option.none(),
   favorite: STAND_IN_IDS,
+  group: Option.none(),
   imageUrl: Option.none(),
   label: UNDATED_LABEL,
   status: 'Ready',

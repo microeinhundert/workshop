@@ -72,7 +72,23 @@ layer(TestHost.layer())('Group hero', (it) => {
     });
   });
 
-  it.effect('lays "Refresh status" right after "Delete group", turned off while the group is refreshing', () => {
+  it.effect('lays "Refresh status" right after "Delete group" while the group is not refreshing', () => {
+    return Effect.gen(function* () {
+      const view = yield* renderedHero(heroOf(LOADED_GROUP));
+
+      assert.deepStrictEqual(
+        Array.map(Array.fromIterable(view.querySelectorAll('button')), (button) => {
+          return [button.id, button.disabled];
+        }),
+        [
+          ['delete-group', false],
+          ['refresh', false],
+        ],
+      );
+    });
+  });
+
+  it.effect('offers no "Refresh status" while the group is refreshing by itself', () => {
     return Effect.gen(function* () {
       const view = yield* renderedHero({
         ...heroOf(LOADED_GROUP),
@@ -81,12 +97,9 @@ layer(TestHost.layer())('Group hero', (it) => {
 
       assert.deepStrictEqual(
         Array.map(Array.fromIterable(view.querySelectorAll('button')), (button) => {
-          return [button.id, button.disabled];
+          return button.id;
         }),
-        [
-          ['delete-group', false],
-          ['refresh', true],
-        ],
+        ['delete-group'],
       );
     });
   });

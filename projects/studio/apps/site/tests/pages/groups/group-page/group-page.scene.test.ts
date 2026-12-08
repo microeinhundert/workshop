@@ -107,7 +107,7 @@ describe('Group page scenes', () => {
     });
   });
 
-  it.effect('puts "Refresh status" in the header beside "Delete group", where pressing it loads the group again and turns it off until the progress opens', () => {
+  it.effect('puts "Refresh status" in the header beside "Delete group", where pressing it loads the group again and hides it until the progress opens', () => {
     return Effect.gen(function* () {
       const scene = yield* groupScene;
 
@@ -123,11 +123,11 @@ describe('Group page scenes', () => {
         .resolve(RefreshGroup, Component.noop)
         .keepPending('progress')
         .expect(Locator.inside(HEADER, button('Refresh status')))
-        .toBeDisabled();
+        .toBeAbsent();
     });
   });
 
-  it.effect('turns "Refresh status" off while the group generates, whose progress tells how many images are ready', () => {
+  it.effect('hides "Refresh status" while the group generates, whose progress tells how many images are ready', () => {
     return Effect.gen(function* () {
       const scene = yield* groupScene;
 
@@ -144,7 +144,7 @@ describe('Group page scenes', () => {
           }),
         )
         .expect(Locator.inside(HEADER, button('Refresh status')))
-        .toBeDisabled()
+        .toBeAbsent()
         .expect(Locator.inside(PROGRESS, Locator.attr('id', 'notice')))
         .toHaveText('1 of 4 ready')
         .expect(Locator.inside(PROGRESS, HtmlLocator.role('progressbar')))

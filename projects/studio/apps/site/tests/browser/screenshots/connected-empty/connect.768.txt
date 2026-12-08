@@ -1,4 +1,4 @@
-sha256:d962b690b68e0abe05ada41726402a7cd07c9da29e984e82ec006ecb0a7b5642
+sha256:e8a5c8486619c916415a91baffb08eafcf514b9e33a2262e882057505641cdef
 Skip to content
 Connection
 
@@ -17,21 +17,9 @@ Encrypted on the server. Never shared in your conversation.
 Update connection
 A key is securely saved.
 Remove saved key
-Then, back to the ideas.
-01
-Get your API key
+Your key is set
 
-Open the BFL Dashboard, select your organization or project, and create an API key.
-
-02
-Connect securely
-
-Ensure your BFL account has credits, then paste the key here. Verification doesn’t generate an image.
-
-03
-Continue in ChatGPT
-
-Return to your conversation and say “BFL is connected.” Your drafts and references will be waiting.
+Return to your ChatGPT conversation to continue.
 
 Back to your library
 Library

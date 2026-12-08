@@ -1,10 +1,10 @@
 import type { Html } from '@effect/ui/html';
 import { Placeholder, type Shown } from '@microeinhundert/studio-ui/shared/ui/placeholder/placeholder.ts';
-import { Data, Function, Result } from 'effect';
+import { Data, Function, type Option, Result } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
-import { infoImage, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { infoImageIn, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { LibraryViewer } from '#src/features/results/ui/library-viewer/library-viewer.ts';
 import { ResultPageMessage } from '#src/pages/results/result-page/result-page-messages.ts';
 import { STAND_IN_IMAGE } from '#src/pages/results/result-page/result-page-stand-in.ts';
@@ -34,11 +34,11 @@ export type ResultPageContentProps = Data.TaggedEnum<{
 const RESULT_PAGE_CONTENT = Data.taggedEnum<ResultPageContentProps>();
 
 /**
- * The page's props for its query of the result. A refetch that fails keeps the result held, so only a query that
+ * The page's props for its query of the result, its image named in the viewer's zone, or in UTC while that is not known. A refetch that fails keeps the result held, so only a query that
  * never held one shows its failure.
  */
-export const resultPageContentProps = (info: AsyncResult.AsyncResult<typeof ResultInfoSchema.Type, CallFailure>): ResultPageContentProps => {
-  return Result.match(requireShownResult(AsyncResult.map(info, infoImage), STAND_IN_IMAGE), {
+export const resultPageContentProps = (info: AsyncResult.AsyncResult<typeof ResultInfoSchema.Type, CallFailure>, zone: Option.Option<string>): ResultPageContentProps => {
+  return Result.match(requireShownResult(AsyncResult.map(info, infoImageIn(zone)), STAND_IN_IMAGE), {
     onFailure: (message) => {
       return RESULT_PAGE_CONTENT.Failed({
         message,

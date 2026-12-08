@@ -14,6 +14,6 @@ export const GROUP_PROMPT_NOTES = LookupTable.make<PromptDetails['source'], stri
  * Explains where the shown prompt comes from; a deleted version no longer has one.
  */
 export const PROMPT_NOTES = LookupTable.make<PromptDetails['source'], string>({
-  submitted: 'The prompt submitted for this version, with Studio’s reference labels and layout instructions.',
+  submitted: 'The exact prompt sent to FLUX.',
   unavailable: 'This version does not include a saved generation prompt.',
 });

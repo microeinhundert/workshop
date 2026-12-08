@@ -27,7 +27,7 @@ export interface ViewerSlideProps {
   readonly image: ViewerImage;
   readonly isPlaceholder: boolean;
   readonly isShown: boolean;
-  readonly position: string;
+  readonly position: Option.Option<string>;
   readonly priority: PreviewPriority;
 }
 
@@ -273,9 +273,53 @@ const ViewerSlideTitle = <Msg>(h: Html.H<Msg>, options: ViewerSlidePropsOptions)
               },
             }).children(day),
           ),
+          ...Option.match(image.group, {
+            onNone: Function.constant([]),
+            onSome: (href) => {
+              return [h.a.attr('href', href).children('Part of a group')];
+            },
+          }),
         ];
       },
     }),
+  });
+};
+
+/**
+ * The name of a slide: its image's label, and where it sits among the viewer's images when there is more than one.
+ */
+const slideLabel = (image: ViewerImage, position: Option.Option<string>) => {
+  return Option.match(position, {
+    onNone: Function.constant(image.label),
+    onSome: (place) => {
+      return `${image.label}, ${place}`;
+    },
+  });
+};
+
+/**
+ * Options of {@link ViewerSlidePosition}.
+ */
+interface ViewerSlidePositionOptions {
+  /**
+   * Where the slide sits among the viewer's images, none for the only slide.
+   */
+  readonly props: Option.Option<string>;
+}
+
+/**
+ * The position of a slide in the top right corner, none for the only slide.
+ */
+const ViewerSlidePosition = <Msg>(h: Html.H<Msg>, options: ViewerSlidePositionOptions) => {
+  return Option.match(options.props, {
+    onNone: Function.constant([]),
+    onSome: (place) => {
+      return [
+        ViewerPosition(h, {
+          props: place,
+        }),
+      ];
+    },
   });
 };
 
@@ -291,7 +335,7 @@ export const ViewerSlide = <Msg, const Retry extends View.Children<Msg>>(h: Html
   return SnapStripSlide(h, {
     props: {
       id: SlideIdSchema.make(slideId(image)),
-      label: `${image.label}, ${position}`,
+      label: slideLabel(image, position),
     },
   })
     .class(styles.slide)
@@ -301,7 +345,7 @@ export const ViewerSlide = <Msg, const Retry extends View.Children<Msg>>(h: Html
       }),
       ...ViewerSlidePicture(h, options),
       ViewerSlideTitle(h, options),
-      ViewerPosition(h, {
+      ...ViewerSlidePosition(h, {
         props: position,
       }),
     );

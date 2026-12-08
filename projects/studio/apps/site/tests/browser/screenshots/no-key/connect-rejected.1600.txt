@@ -1,4 +1,4 @@
-sha256:55a47ce2676a40ec62c37fe25a68d1023d9a220cece79c6766d36b174a15124d
+sha256:0334e3b7ecf0af75af05e97076e207c197584b29a0f24566b0c4cbae354e07ec
 Skip to content
 Connection
 
@@ -17,7 +17,7 @@ Encrypted on the server. Never shared in your conversation.
 BFL did not accept the key (HTTP 403).
 
 Connect BFL
-Then, back to the ideas.
+Get your key and connect it
 01
 Get your API key
 

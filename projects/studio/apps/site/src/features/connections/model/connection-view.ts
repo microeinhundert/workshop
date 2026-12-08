@@ -38,6 +38,11 @@ export type ConnectionNotice = typeof ConnectionNoticeSchema.Type;
 export const INVALID_KEY_NOTICE = 'Enter a valid BFL API key.';
 
 /**
+ * The notice shown when the key form is submitted blank.
+ */
+export const MISSING_KEY_NOTICE = 'Paste your BFL API key first';
+
+/**
  * The confirmation shown once a key was connected.
  */
 export const CONNECTED_NOTICE = 'You’re connected. Return to your ChatGPT conversation to continue.';

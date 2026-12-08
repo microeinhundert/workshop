@@ -1,4 +1,4 @@
-import { Array, Data, Filter, Option, pipe, Result, String } from 'effect';
+import { Array, Data, Filter, Function, Number, Option, pipe, Result, String } from 'effect';
 
 import type { SubmittedLayoutRow } from '#src/features/drafts/model/submitted-layout-row.ts';
 import { type NumberedLayoutRow, numberedRow } from '#src/features/results/model/layout-marks.ts';
@@ -14,6 +14,57 @@ const CITED_TAG_PATTERN = /(<[a-z][a-z0-9_]*>|ref_image_\d+)/u;
  * The angle brackets a cited tag may be wrapped in.
  */
 const TAG_BRACKETS_PATTERN = /^<|>$/gu;
+
+/**
+ * The zero-based position a reference tag cites, as in the `0` of `ref_image_0`.
+ */
+const REFERENCE_POSITION_PATTERN = /^ref_image_(\d+)$/u;
+
+/**
+ * The names of the two primary images, which hold the first two positions.
+ */
+const PRIMARY_NAMES = ['Scene', 'Person'];
+
+/**
+ * The name a tag is read by while no reference or layout row is known to cite: Scene and Person for the first two
+ * images, `Image <n>` for another, and the bare id of a layout row.
+ */
+const tagName = (tag: string): string => {
+  const bare = pipe(tag, String.replaceAll(TAG_BRACKETS_PATTERN, ''));
+
+  return pipe(
+    bare,
+    String.match(REFERENCE_POSITION_PATTERN),
+    Option.flatMapNullishOr((match) => {
+      return match[1];
+    }),
+    Option.flatMap(Number.parse),
+    Option.match({
+      onNone: Function.constant(bare),
+      onSome: (position) => {
+        return Option.getOrElse(Array.get(PRIMARY_NAMES, position), () => {
+          return `Image ${position + 1}`;
+        });
+      },
+    }),
+  );
+};
+
+/**
+ * A prompt with every tag it may cite written as the name its chip carries, for a prompt shown before any reference
+ * or layout row is loaded to cite.
+ */
+export const namedTags = (text: string): string => {
+  const pieces = Array.map(String.split(text, CITED_TAG_PATTERN), (piece, index) => {
+    if (index % 2 === 0) {
+      return piece;
+    }
+
+    return tagName(piece);
+  });
+
+  return Array.join(pieces, '');
+};
 
 /**
  * What a prompt may cite by tag: the reference images by their tags and the rows of its layout by their ids.

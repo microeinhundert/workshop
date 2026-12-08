@@ -1,6 +1,7 @@
 import { Command, Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Function, Option, Predicate, type Redacted, Schema } from 'effect';
+import { AsyncResult } from 'effect/reactivity';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
 import type { ConnectionStateSchema } from '#src/features/connections/model/connection-state.ts';
@@ -10,7 +11,7 @@ import { SetupGuide } from '#src/features/connections/ui/setup-guide/setup-guide
 import { ConnectionPageMessage, ConnectionPageModel, ConnectionPageProps } from '#src/pages/connect/connection-page/connection-page-messages.ts';
 import { initialRejection, openingNotice } from '#src/pages/connect/connection-page/connection-page-state.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
-import { settleCall } from '#src/shared/model/call-failure.ts';
+import { type CallFailure, settleCall } from '#src/shared/model/call-failure.ts';
 import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
@@ -120,6 +121,24 @@ export class Disconnect extends Command.Service<Disconnect>()('@microeinhundert/
 const submittedKey = (key: Redacted.Redacted) => {
   return ConnectionPageMessage.SubmittedKey({
     key,
+  });
+};
+
+/**
+ * The props of the page's header.
+ */
+const HEADER = {
+  sticky: true,
+  subline: 'Connect Black Forest Labs. Keep creating in chat.',
+  title: 'Connection',
+};
+
+/**
+ * Whether the loaded connection status says a key is saved; not while it loads or failed before it held a value.
+ */
+const isConnected = (status: AsyncResult.AsyncResult<typeof ConnectionStateSchema.Type, CallFailure>) => {
+  return Option.exists(AsyncResult.value(status), ({ connected }) => {
+    return connected;
   });
 };
 
@@ -234,17 +253,17 @@ export const ConnectionPageNoDeps = Html.component({
                 status: h.queries.status,
               },
             }),
-            SetupGuide(h),
+            SetupGuide(h, {
+              props: {
+                connected: isConnected(h.queries.status),
+              },
+            }),
           ),
         ),
       ],
       heading: [
         PageHeader(h, {
-          props: {
-            sticky: true,
-            subline: 'Connect Black Forest Labs. Keep creating in chat.',
-            title: 'Connection',
-          },
+          props: HEADER,
         }),
       ],
     });
