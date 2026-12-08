@@ -3,13 +3,14 @@ import { assert, layer } from '@effect/vitest';
 import { runProcess, unindent } from '@microeinhundert/effect-kit';
 import { workspaceFolderList } from '@microeinhundert/oxlint-config/workspace-folders';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Array, Duration, Effect, FileSystem, Path, Record, Schema, String } from 'effect';
+import { Array, Duration, Effect, FileSystem, Path, pipe, Record, Schema, String } from 'effect';
 import { Url } from 'effect/http';
 import { ChildProcess } from 'effect/process';
 
 import { hookPayloadOf, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { binEnvironment, freshBundledBin, runBundleCopyIn } from '#tests/helpers/bundled-bin.ts';
 import { repositoryPath } from '#tests/helpers/repository-files.ts';
+import { PACKAGE_ENTRIES } from '#tooling/pack/package-entries.ts';
 
 /**
  * How long the case may run: packing, an install that may fetch Effect into a cold npm cache, a type check and four
@@ -76,7 +77,8 @@ const CONFIG = unindent`
 
 /**
  * The project's TypeScript settings: Node's own module resolution, which reads the package's `exports`, with every
- * declaration checked, the package's own included.
+ * declaration checked, the package's own included. Node's typings are the project's own, installed beside the package,
+ * as in any project on Node: the declarations of `/effect/platform-node` name Node's types.
  */
 const TSCONFIG = unindent`
   {
@@ -88,11 +90,54 @@ const TSCONFIG = unindent`
       "skipLibCheck": false,
       "strict": true,
       "target": "es2025",
-      "types": []
+      "types": ["node"]
     },
-    "include": ["harness.config.ts"]
+    "include": ["harness.config.ts", "subpaths.ts"]
   }
 `;
+
+/**
+ * The specifier another project imports a published entry by: the core library as the package itself, every other
+ * entry as a subpath under its name.
+ */
+const specifierOf = (name: string) => {
+  if (name !== 'harness-kit') {
+    return `@microeinhundert/harness-kit/${name}`;
+  }
+
+  return '@microeinhundert/harness-kit';
+};
+
+/**
+ * The specifier of every entry the build writes (`PACKAGE_ENTRIES`) but the bin.
+ */
+const SUBPATH_SPECIFIERS = pipe(PACKAGE_ENTRIES, Record.remove('cli'), Record.keys, Array.map(specifierOf));
+
+/**
+ * A module of the other project that imports every published entry: run, it prints how many exports each specifier
+ * loads; type-checked, each entry must refuse an export it does not have, which fails when the entry's declarations are
+ * missing or type it as `any`.
+ */
+const subpathsModule = (specifiers: readonly string[]) => {
+  const imports = Array.map(specifiers, (specifier, index) => {
+    return `import * as entry${index} from '${specifier}';`;
+  });
+
+  const missing = Array.map(specifiers, (_, index) => {
+    return `    // @ts-expect-error An entry typed by its declarations has no such export.\n    entry${index}.notAnExport,`;
+  });
+
+  const counts = Array.map(specifiers, (specifier, index) => {
+    return `  '${specifier}': Object.keys(entry${index}).length,`;
+  });
+
+  return Array.join([...imports, '', '// Never called: the type check alone reads these.', 'export const untyped = () => {', '  return [', ...missing, '  ];', '};', '', 'console.log(JSON.stringify({', ...counts, '}));', ''], '\n');
+};
+
+/**
+ * What the subpaths module prints: the number of exports each specifier loads.
+ */
+const decodeExportCounts = Schema.decodeEffect(Schema.fromJsonString(Schema.Record(Schema.String, Schema.Finite)));
 
 /**
  * The manifest of the project the package is installed into.
@@ -120,15 +165,25 @@ const runIn = (folder: string, command: string, args: readonly string[]) => {
 };
 
 /**
+ * The folder of a package installed in the repository, found from its manifest.
+ */
+const installedFolder = Effect.fnUntraced(function* (name: string) {
+  const path = yield* Path.Path;
+  const manifest = yield* Effect.fromResult(Url.fromString(import.meta.resolve(`${name}/package.json`)));
+
+  const manifestPath = yield* path.fromFileUrl(manifest);
+
+  return path.dirname(manifestPath);
+});
+
+/**
  * The path of the TypeScript compiler's command line the package is type-checked with.
  */
 const typeScriptCompiler = Effect.gen(function* () {
   const path = yield* Path.Path;
-  const manifest = yield* Effect.fromResult(Url.fromString(import.meta.resolve('typescript/package.json')));
+  const folder = yield* installedFolder('typescript');
 
-  const manifestPath = yield* path.fromFileUrl(manifest);
-
-  return path.join(path.dirname(manifestPath), 'bin', 'tsc');
+  return path.join(folder, 'bin', 'tsc');
 });
 
 /**
@@ -194,7 +249,7 @@ layer(NodeServices.layer, {
   excludeTestServices: true,
 })('The packed package', (it) => {
   it.effect(
-    'installs into another project, whose configuration type-checks against it and whose hooks it answers',
+    'installs into another project, which imports and type-checks every published entry, whose configuration type-checks against it and whose hooks it answers',
     () => {
       return Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
@@ -206,17 +261,30 @@ layer(NodeServices.layer, {
         const project = yield* temporaryDirectory({
           'harness.config.ts': CONFIG,
           'package.json': PROJECT_MANIFEST,
+          'subpaths.ts': subpathsModule(SUBPATH_SPECIFIERS),
           'tsconfig.json': TSCONFIG,
         });
 
         const command = path.join(project, 'node_modules', '.bin', 'harness-kit');
-        const install = yield* runIn(project, 'npm', ['install', tarball, '--prefix', project, '--prefer-offline', '--no-audit', '--no-fund']);
+        const nodeTypes = yield* installedFolder('@types/node');
+        const install = yield* runIn(project, 'npm', ['install', tarball, nodeTypes, '--prefix', project, '--prefer-offline', '--no-audit', '--no-fund']);
 
         assert.strictEqual(install.exitCode, 0, install.stderr);
 
         const typeCheck = yield* runIn(project, 'node', [compiler, '-p', path.join(project, 'tsconfig.json')]);
         const sync = yield* runIn(project, command, ['settings', 'sync']);
         const check = yield* runIn(project, command, ['config', 'check']);
+        const subpaths = yield* runIn(project, 'node', [path.join(project, 'subpaths.ts')]);
+
+        assert.strictEqual(subpaths.exitCode, 0, subpaths.stderr);
+
+        const exportCounts = yield* decodeExportCounts(subpaths.stdout);
+
+        const emptyEntries = Record.keys(
+          Record.filter(exportCounts, (count) => {
+            return count === 0;
+          }),
+        );
 
         const installed = yield* Effect.flatMap(fileSystem.readFileString(path.join(project, 'node_modules', '@microeinhundert', 'harness-kit', 'package.json')), decodeInstalledManifest);
         const workspaces = yield* workspaceNames;
@@ -236,6 +304,8 @@ layer(NodeServices.layer, {
 
         assert.deepStrictEqual(workspaceDependencies, [], 'the packed manifest names a workspace package, which is not published');
         assert.deepStrictEqual([typeCheck.exitCode, typeCheck.stdout], [0, '']);
+        assert.deepStrictEqual(Record.keys(exportCounts), SUBPATH_SPECIFIERS);
+        assert.deepStrictEqual(emptyEntries, [], 'a published entry loads no export');
         assert.deepStrictEqual([sync.exitCode, check.exitCode], [0, 0], String.concat(sync.stderr, check.stderr));
         assert.include(check.stdout, 'holds the hook entries the configuration needs');
         assert.deepStrictEqual([refused.exitCode, allowed.exitCode], [2, 0]);
