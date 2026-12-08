@@ -1,0 +1,30 @@
+import { Context, type Effect, type Option } from 'effect';
+
+import type { NpmCommandFailed, VersionAlreadyExists } from '#src/shared/model/npm-failures.ts';
+import type { RegistryVersion, StagedPublish, Tarball } from '#src/shared/model/npm-records.ts';
+
+/**
+ * What release-kit does with npm: pack a workspace, read a version from the registry and stage a tarball for a
+ * person's approval.
+ */
+export interface NpmPort {
+  /**
+   * Packs the workspace in a folder (`npm pack`) into a tarball, recording the commit it was packed from.
+   */
+  readonly pack: (folder: string) => Effect.Effect<Tarball, NpmCommandFailed>;
+  /**
+   * Stages a tarball for approval under a dist-tag (`npm stage publish --tag`); fails `VersionAlreadyExists` where the
+   * registry holds the version, staged or published.
+   */
+  readonly stagePublish: (tarball: Tarball, distTag: string) => Effect.Effect<StagedPublish, NpmCommandFailed | VersionAlreadyExists>;
+  /**
+   * A version of a package as the registry holds it, staged or published; none where it holds neither.
+   */
+  readonly version: (name: string, version: string) => Effect.Effect<Option.Option<RegistryVersion>, NpmCommandFailed>;
+}
+
+/**
+ * npm: the CLI for packing and staging, the registry for reads. The live layer (npm 11.21 or later) comes with the
+ * live platform services; tests run against the fake world's (`tests/helpers/fake-world.ts`).
+ */
+export class Npm extends Context.Service<Npm, NpmPort>()('@microeinhundert/release-kit/shared/api/npm') {}

@@ -88,10 +88,10 @@ layer(NodeServices.layer, {
       const run = yield* runPlan(path.join(root, 'release.config.ts'), JOB_ENV);
 
       assert.strictEqual(run.exit._tag, 'Success');
-      assert.deepStrictEqual(run.lines, ['{"project":"widgets","releases":[]}']);
+      assert.deepStrictEqual(run.lines, ['{"awaitingApproval":[],"notices":[],"project":"widgets","releases":[]}']);
       assert.deepStrictEqual(run.report, {
         outputs: {
-          plan: '{"project":"widgets","releases":[]}',
+          plan: '{"awaitingApproval":[],"notices":[],"project":"widgets","releases":[]}',
         },
         summary: '## Release plan of widgets\n\nNothing to release.\n',
       });

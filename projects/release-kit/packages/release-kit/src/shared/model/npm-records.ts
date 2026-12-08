@@ -1,0 +1,59 @@
+import { pipe, Schema, String } from 'effect';
+
+/**
+ * An npm tarball `npm pack` wrote: its file, the package name and version it holds, its integrity and the commit it
+ * was packed from (the `gitHead` npm writes into the packed manifest).
+ */
+export const TarballSchema = Schema.Struct({
+  file: Schema.NonEmptyString,
+  gitHead: Schema.NonEmptyString,
+  integrity: Schema.NonEmptyString,
+  name: Schema.NonEmptyString,
+  version: Schema.NonEmptyString,
+});
+
+/**
+ * A tarball.
+ */
+export type Tarball = typeof TarballSchema.Type;
+
+/**
+ * A version as the registry holds it: `staged` while it awaits a person's approval (`npm stage list`, which only an
+ * authenticated user reads), `published` once approved (the packument). `gitHead` is the commit it was packed from,
+ * where the registry records one, the fact that tells a rerun's rebuild of the same commit from other contents.
+ */
+export const RegistryVersionSchema = Schema.Struct({
+  gitHead: Schema.Option(Schema.NonEmptyString),
+  status: Schema.Literals(['published', 'staged']),
+  version: Schema.NonEmptyString,
+});
+
+/**
+ * A registry version.
+ */
+export type RegistryVersion = typeof RegistryVersionSchema.Type;
+
+/**
+ * The id the registry gives a staged publish, a UUID, which `npm stage approve` and `npm stage reject` take.
+ */
+export const StageIdSchema = Schema.NonEmptyString.pipe(Schema.brand('StageId'));
+
+/**
+ * A stage id.
+ */
+export type StageId = typeof StageIdSchema.Type;
+
+/**
+ * A staged publish the registry accepted.
+ */
+export interface StagedPublish {
+  readonly stageId: StageId;
+}
+
+/**
+ * The file name `npm pack` gives a package's tarball, the name its GitHub Release asset goes by: the package name
+ * without its scope's `@` and with `/` turned to `-`, then the version.
+ */
+export const tarballName = (packageName: string, version: string) => {
+  return `${pipe(packageName, String.replace(/^@/u, ''), String.replaceAll('/', '-'))}-${version}.tgz`;
+};

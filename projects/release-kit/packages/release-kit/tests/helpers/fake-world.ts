@@ -1,0 +1,232 @@
+import { Effect, Function, Option, Record, Ref, Result, Semaphore, Struct, Tuple } from 'effect';
+
+import type { PendingChangeset } from '#src/shared/model/changeset.ts';
+import type { Deployment, GitHubRelease } from '#src/shared/model/github-records.ts';
+import type { StageId } from '#src/shared/model/npm-records.ts';
+
+/**
+ * A version as the fake registry holds it: staged or published, the dist-tag it was staged under, the commit it was
+ * packed from, its tarball's integrity and the stage id npm gave it.
+ */
+export interface RegistryEntry {
+  readonly distTag: string;
+  readonly gitHead: string;
+  readonly integrity: string;
+  readonly stageId: StageId;
+  readonly status: 'published' | 'staged';
+}
+
+/**
+ * What one run reported to its runner: its job outputs by name and its job summary.
+ */
+export interface RunnerReport {
+  readonly outputs: { readonly [Name in string]: string };
+  readonly summary: string;
+}
+
+/**
+ * A workspace of the world's checkout: its folder relative to the repository root and its manifest's version.
+ */
+export interface WorldWorkspace {
+  readonly folder: string;
+  readonly version: string;
+}
+
+/**
+ * The world's counters: ids GitHub and npm hand out, tarballs packed (each with its own integrity, as a build that is
+ * not reproducible gives) and writes made since the last cut-off was set.
+ */
+interface WorldCounters {
+  readonly ids: number;
+  readonly packs: number;
+  readonly writes: number;
+}
+
+/**
+ * The in-memory world every fake platform service reads and writes: the checkout (its commit, its pending changesets
+ * and its workspaces' versions), GitHub (default branch, tags, Releases, Deployments), the npm registry, and what each
+ * run reported to its runner. The repository's files the configuration loads from are a temporary directory.
+ */
+export interface World {
+  /**
+   * The checkout's pending changesets, those a prerelease train consumed under `pre/`.
+   */
+  readonly changesets: readonly PendingChangeset[];
+  readonly commit: string;
+  readonly counters: WorldCounters;
+  /**
+   * The write after which the next run is cut off, as a cancelled job or a lost runner would cut it.
+   */
+  readonly cutOffAfter: Option.Option<number>;
+  readonly defaultBranch: string;
+  readonly deployments: readonly Deployment[];
+  readonly registry: { readonly [Name in string]: { readonly [Version in string]: RegistryEntry } };
+  readonly releases: readonly GitHubRelease[];
+  readonly reports: { readonly [Run in string]: RunnerReport };
+  readonly tags: { readonly [Name in string]: string };
+  /**
+   * The checkout's workspaces by package name, which the fake Changesets versions.
+   */
+  readonly workspaces: { readonly [Name in string]: WorldWorkspace };
+}
+
+/**
+ * A world and the concurrency group the reusable workflow runs a target's release stage in.
+ */
+export interface FakeWorld {
+  readonly group: Semaphore.Semaphore;
+  readonly state: Ref.Ref<World>;
+}
+
+/**
+ * The commit a world's checkout is on unless a case names another.
+ */
+export const RELEASED_COMMIT = 'c0ffee0000000000000000000000000000000001';
+
+/**
+ * An empty world on {@link RELEASED_COMMIT} with `main` as the default branch, or the world a seed makes of it.
+ */
+export const makeWorld = Effect.fn('makeWorld')(function* (seed: (empty: World) => World = Function.identity) {
+  const empty: World = {
+    changesets: [],
+    commit: RELEASED_COMMIT,
+    counters: {
+      ids: 0,
+      packs: 0,
+      writes: 0,
+    },
+    cutOffAfter: Option.none(),
+    defaultBranch: 'main',
+    deployments: [],
+    registry: {},
+    releases: [],
+    reports: {},
+    tags: {},
+    workspaces: {},
+  };
+
+  const state = yield* Ref.make(seed(empty));
+  const group = yield* Semaphore.make(1);
+
+  const world: FakeWorld = {
+    group,
+    state,
+  };
+
+  return world;
+});
+
+/**
+ * The durable facts of a world, what a run leaves for the next: the pending changesets, the workspaces' versions, tags,
+ * Releases, Deployments, the registry's versions (by status, dist-tag and commit, not by the integrity a rebuild changes
+ * or the stage id). Counters, cut-offs and runner reports are not facts.
+ */
+export const worldFacts = (world: World) => {
+  return {
+    changesets: world.changesets,
+    deployments: world.deployments,
+    registry: Record.map(world.registry, (versions) => {
+      return Record.map(versions, Struct.pick(['distTag', 'gitHead', 'status']));
+    }),
+    releases: world.releases,
+    tags: world.tags,
+    workspaces: world.workspaces,
+  };
+};
+
+/**
+ * Reads the world, first letting other runs' fibers go, so that concurrent runs interleave at every platform call.
+ */
+export const readWorld = <Value>(world: FakeWorld, read: (state: World) => Value) => {
+  return Effect.andThen(Effect.yieldNow, Effect.map(Ref.get(world.state), read));
+};
+
+/**
+ * What a write answers with and the world it leaves.
+ */
+export interface Written<Answer> {
+  readonly answer: Answer;
+  readonly state: World;
+}
+
+/**
+ * A write's answer, and whether the world cuts the run off right after it.
+ */
+interface WriteOutcome<Answer> {
+  readonly answer: Answer;
+  readonly cutOff: boolean;
+}
+
+/**
+ * The world after a write: the change's world with the write counted.
+ */
+const counted = (state: World): World => {
+  return Struct.assign(state, {
+    counters: Struct.assign(state.counters, {
+      writes: state.counters.writes + 1,
+    }),
+  });
+};
+
+/**
+ * Writes to the world in one atomic change, first letting other runs' fibers go: the change answers or fails, the
+ * write is counted, and where the world cuts runs off after this write the run is interrupted right after it.
+ */
+export const writeWorld = <Answer, Failure>(world: FakeWorld, change: (state: World) => Result.Result<Written<Answer>, Failure>) => {
+  const outcome = Ref.modify(world.state, (state): readonly [Result.Result<WriteOutcome<Answer>, Failure>, World] => {
+    return Result.match(change(state), {
+      onFailure: (failure) => {
+        return Tuple.make(Result.fail(failure), state);
+      },
+      onSuccess: (written) => {
+        const after = counted(written.state);
+
+        const done: WriteOutcome<Answer> = {
+          answer: written.answer,
+          cutOff: Option.contains(after.cutOffAfter, after.counters.writes),
+        };
+
+        return Tuple.make(Result.succeed(done), after);
+      },
+    });
+  });
+
+  return Effect.andThen(
+    Effect.yieldNow,
+    Effect.flatMap(outcome, (result) => {
+      return Effect.flatMap(Effect.fromResult(result), (done) => {
+        if (done.cutOff) {
+          return Effect.interrupt;
+        }
+
+        return Effect.succeed(done.answer);
+      });
+    }),
+  );
+};
+
+/**
+ * The next id the world hands out, and the world that handed it out.
+ */
+export const nextId = (state: World): Written<number> => {
+  const id = state.counters.ids + 1;
+
+  return {
+    answer: id,
+    state: Struct.assign(state, {
+      counters: Struct.assign(state.counters, {
+        ids: id,
+      }),
+    }),
+  };
+};
+
+/**
+ * A write that answers with nothing and leaves the given world.
+ */
+export const leaves = (state: World): Written<void> => {
+  return {
+    answer: undefined,
+    state,
+  };
+};

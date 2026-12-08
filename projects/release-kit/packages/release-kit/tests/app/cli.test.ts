@@ -73,7 +73,7 @@ layer(NodeServices.layer, {
         const run = yield* planIn(`setInterval(() => {}, 1000);\n${module}`);
 
         assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(0));
-        assert.strictEqual(run.stdout, '{"project":"widgets","releases":[]}\n');
+        assert.strictEqual(run.stdout, '{"awaitingApproval":[],"notices":[],"project":"widgets","releases":[]}\n');
       });
     },
     CASE_TIMEOUT,

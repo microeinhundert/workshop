@@ -1,0 +1,81 @@
+import { withFixLine } from '@microeinhundert/kit-foundation';
+import { Schema } from 'effect';
+import { CliError } from 'effect/cli';
+
+/**
+ * The fields every step failure carries: what is wrong, naming both values where a write found another one, and the
+ * step that clears it.
+ */
+const STEP_FAILURE_FIELDS = {
+  fix: Schema.NonEmptyString,
+  message: Schema.NonEmptyString,
+};
+
+/**
+ * The release's tag already exists on another commit than the one the run releases. Final: a tag means "handled".
+ */
+export class TagConflict extends Schema.TaggedError<
+  TagConflict,
+  {
+    readonly brand: unique symbol;
+  }
+>()('TagConflict', STEP_FAILURE_FIELDS) {
+  /**
+   * What the command line prints: both commits, then the fix.
+   */
+  override get [CliError.userMessage]() {
+    return withFixLine(this);
+  }
+}
+
+/**
+ * The registry holds the version from another commit than the one the run releases. Final: a version on npm is never
+ * replaced.
+ */
+export class VersionConflict extends Schema.TaggedError<
+  VersionConflict,
+  {
+    readonly brand: unique symbol;
+  }
+>()('VersionConflict', STEP_FAILURE_FIELDS) {
+  /**
+   * What the command line prints: both commits, then the fix.
+   */
+  override get [CliError.userMessage]() {
+    return withFixLine(this);
+  }
+}
+
+/**
+ * A GitHub Release on the tag differs from the one the run would create.
+ */
+export class ReleaseConflict extends Schema.TaggedError<
+  ReleaseConflict,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ReleaseConflict', STEP_FAILURE_FIELDS) {
+  /**
+   * What the command line prints: both values, then the fix.
+   */
+  override get [CliError.userMessage]() {
+    return withFixLine(this);
+  }
+}
+
+/**
+ * A planned release has no artifact from the build stage. Actionable: the build stage of the same run made none for it.
+ */
+export class ArtifactMissing extends Schema.TaggedError<
+  ArtifactMissing,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ArtifactMissing', STEP_FAILURE_FIELDS) {
+  /**
+   * What the command line prints: the release, then the fix.
+   */
+  override get [CliError.userMessage]() {
+    return withFixLine(this);
+  }
+}
