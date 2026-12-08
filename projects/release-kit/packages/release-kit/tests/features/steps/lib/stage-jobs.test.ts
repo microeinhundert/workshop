@@ -4,10 +4,12 @@ import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/tempora
 import { Array, Effect, Exit, Layer, Option, Ref, Struct } from 'effect';
 import { Digest } from 'effect/crypto';
 
+import { observedProjectPlan } from '#src/features/plan/lib/project-plan.ts';
 import { ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import { readArtifacts } from '#src/features/steps/api/artifact-files.ts';
 import { buildStage } from '#src/features/steps/lib/release-stages.ts';
 import { publishJob, releaseJob } from '#src/features/steps/lib/stage-jobs.ts';
+import { jobMatrices } from '#src/features/steps/model/job-matrices.ts';
 import { fakeGitHub } from '#tests/helpers/fake-github.ts';
 import { makeWorld } from '#tests/helpers/fake-world.ts';
 import { approveOnNpm, checkoutVersion, factsOf, PUSH_TO_MAIN, rejectOnNpm, summaryOf, widgetsRepository, workflowRun, writesOf } from '#tests/helpers/release-scenario.ts';
@@ -199,6 +201,30 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('The reusable work
       assert.deepStrictEqual(Option.map(Exit.findErrorOption(exit), Struct.get('_tag')), Option.none());
       const facts = yield* factsOf(world);
       assert.isFalse(Array.some(facts.releases, Struct.get('draft')));
+    });
+  });
+
+  it.effect('hands the later jobs no publish leg for a version awaiting approval, which only a plan seeing drafts tells', () => {
+    return Effect.gen(function* () {
+      const configFile = yield* widgetsRepository('1.3.0');
+      const world = yield* makeWorld();
+      yield* jobsRunOn(PUSH_TO_MAIN)(world, configFile, 'run-1');
+
+      const seeing = yield* observedProjectPlan(configFile, PUSH_TO_MAIN).pipe(inJob(world, 'run-2'));
+      const blind = yield* observedProjectPlan(configFile, PUSH_TO_MAIN).pipe(inJob(world, 'run-2', draftBlind(world)));
+
+      assert.deepStrictEqual(jobMatrices(seeing.plan), {
+        deploy: [
+          {
+            lane: 'prod',
+            target: '@acme/widgets',
+          },
+        ],
+        pages: [],
+        publish: [],
+        releases: false,
+      });
+      assert.isTrue(jobMatrices(blind.plan).releases);
     });
   });
 
