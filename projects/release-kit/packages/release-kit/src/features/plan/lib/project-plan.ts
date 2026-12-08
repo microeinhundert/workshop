@@ -10,7 +10,7 @@ import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { emptyPlan, planReleases } from '#src/features/plan/model/release-plan.ts';
 import { repositoryWorkspaces } from '#src/features/workspaces/api/workspace-manifests.ts';
 import { targetWorkspaces } from '#src/features/workspaces/lib/target-workspaces.ts';
-import { currentRepository } from '#src/shared/lib/current-repository.ts';
+import { currentRepository } from '#src/shared/api/current-repository.ts';
 
 /**
  * The release plan of the Project whose configuration `--config` names: the configuration is loaded and checked, each

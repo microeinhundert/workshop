@@ -1,0 +1,112 @@
+import { assert, describe, it } from '@effect/vitest';
+import { assertExitSuccess, assertSome } from '@effect/vitest/utils';
+import { Array, Effect, Exit, Function, Option, pipe, Ref, String } from 'effect';
+import { ChildProcessSpawner } from 'effect/process';
+
+import { Git } from '#src/shared/api/git.ts';
+import type { GitCommandFailed } from '#src/shared/model/git-failures.ts';
+import { withRetriesElapsed } from '#tests/helpers/elapsed-retries.ts';
+import { failing, printing, type ProcessAnswer, scriptedSpawner, type StartedProcess } from '#tests/helpers/scripted-processes.ts';
+
+/**
+ * Runs an operation of the git service in the context.
+ */
+const withGit = Effect.fnUntraced(function* <Value>(operation: (git: (typeof Git)['Service']) => Effect.Effect<Value, GitCommandFailed>) {
+  const git = yield* Git;
+
+  return yield* operation(git);
+});
+
+/**
+ * Runs an operation of the live Git service over a scripted spawner, and returns its exit with the command lines run.
+ */
+const overScriptedGit = Effect.fn('overScriptedGit')(function* <Value>(answer: (line: string) => ProcessAnswer, operation: (git: (typeof Git)['Service']) => Effect.Effect<Value, GitCommandFailed>) {
+  const started = yield* Ref.make<readonly StartedProcess[]>([]);
+
+  const exit = yield* withRetriesElapsed(withGit(operation).pipe(Effect.provideServiceEffect(Git, Git.make), Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, scriptedSpawner(started, answer)), Effect.exit));
+  const processes = yield* Ref.get(started);
+
+  const lines = Array.map(processes, (process) => {
+    return process.line;
+  });
+
+  return {
+    exit,
+    lines,
+  };
+});
+
+/**
+ * Answers a push with a failure that prints the given text, and every other command with success.
+ */
+const pushFailing = (stderr: string) => {
+  return (line: string) => {
+    if (pipe(line, String.startsWith('git push'))) {
+      return failing(stderr);
+    }
+
+    return printing('');
+  };
+};
+
+/**
+ * Pushes the release pull request's branch.
+ */
+const pushRelease = (git: (typeof Git)['Service']) => {
+  return git.pushBranch('release-kit/widgets', 'Release widgets');
+};
+
+describe('Git over its command line', () => {
+  it.effect('reads the commit checked out', () => {
+    return Effect.gen(function* () {
+      const run = yield* overScriptedGit(Function.constant(printing('c0ffee0000000000000000000000000000000001\n')), (git) => {
+        return git.head;
+      });
+
+      assertExitSuccess(run.exit, 'c0ffee0000000000000000000000000000000001');
+      assert.deepStrictEqual(run.lines, ['git rev-parse HEAD']);
+    });
+  });
+
+  it.effect('commits the working tree as the bot and force-pushes it as the branch', () => {
+    return Effect.gen(function* () {
+      const run = yield* overScriptedGit(Function.constant(printing('')), pushRelease);
+
+      assertExitSuccess(run.exit, undefined);
+      assert.deepStrictEqual(run.lines, [
+        'git add --all',
+        'git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit --allow-empty --no-verify --message Release widgets',
+        'git push --force origin HEAD:refs/heads/release-kit/widgets',
+      ]);
+    });
+  });
+
+  it.effect('retries a push whose remote cannot be reached, then gives up after five tries naming the rerun', () => {
+    return Effect.gen(function* () {
+      const run = yield* overScriptedGit(pushFailing('fatal: unable to access: Could not resolve host: github.com\n'), pushRelease);
+      const pushes = Array.filter(run.lines, String.startsWith('git push'));
+
+      assert.strictEqual(pushes.length, 5);
+      assertSome(
+        Option.map(Exit.findErrorOption(run.exit), (failure) => {
+          return failure.fix;
+        }),
+        'Rerun the job once the remote answers again.',
+      );
+    });
+  });
+
+  it.effect('fails a refused push at once, naming the permission and the workflow-file caveat', () => {
+    return Effect.gen(function* () {
+      const run = yield* overScriptedGit(pushFailing('remote: Permission to acme/widgets.git denied to github-actions[bot].\n'), pushRelease);
+
+      const fix = Option.map(Exit.findErrorOption(run.exit), (failure) => {
+        return failure.fix;
+      });
+
+      assert.strictEqual(run.lines.length, 3);
+      assert.isTrue(Option.exists(fix, String.includes('`contents: write`')));
+      assert.isTrue(Option.exists(fix, String.includes('`workflows` permission')));
+    });
+  });
+});

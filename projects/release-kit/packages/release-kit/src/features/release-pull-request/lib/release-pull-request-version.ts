@@ -5,7 +5,7 @@ import { partitionedChangesets } from '#src/features/plan/lib/partitioned-change
 import { releasePullRequest } from '#src/features/release-pull-request/model/release-pull-request.ts';
 import { targetWorkspaces } from '#src/features/workspaces/lib/target-workspaces.ts';
 import { Changesets } from '#src/shared/api/changesets.ts';
-import { currentRepository } from '#src/shared/lib/current-repository.ts';
+import { currentRepository } from '#src/shared/api/current-repository.ts';
 
 /**
  * Versions the working tree for the release pull request of the Project whose configuration `--config` names, and

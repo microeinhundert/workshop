@@ -213,14 +213,64 @@ const stagedOf = (name: string) => {
 };
 
 /**
+ * Points a dist-tag of a package at a version the world's registry has published, refusing any other version as npm
+ * does.
+ */
+const pointDistTag = (name: string, version: string, distTag: string) => {
+  return (state: World) => {
+    const published = pipe(
+      Record.get(state.registry, name),
+      Option.flatMap(Record.get(version)),
+      Option.exists((entry) => {
+        return entry.status === 'published';
+      }),
+    );
+
+    if (!published) {
+      return Result.fail(
+        NpmCommandFailed.make({
+          fix: 'Move a dist-tag only to a published version.',
+          message: `npm failed moving the dist-tag ${distTag} of ${name} to ${version} (E404): the version is not published.`,
+        }),
+      );
+    }
+
+    const tags = Option.getOrElse(Record.get(state.distTags, name), Record.empty<string, string>);
+
+    return Result.succeed(
+      leaves(
+        Struct.assign(state, {
+          distTags: Record.set(state.distTags, name, Record.set(tags, distTag, version)),
+        }),
+      ),
+    );
+  };
+};
+
+/**
+ * The world's dist-tags of a package.
+ */
+const distTagsNamed = (name: string) => {
+  return (state: World) => {
+    return Option.getOrElse(Record.get(state.distTags, name), Record.empty<string, string>);
+  };
+};
+
+/**
  * npm over the world: `pack` reads the workspace's real manifest and gives every tarball its own integrity, recording
  * the world's commit as its `gitHead`; the registry refuses a version it holds; approving a staged publish publishes
  * it, rejecting it frees the version.
  */
 export const fakeNpm = (world: FakeWorld, fileSystem: FileSystem.FileSystem, path: Path.Path): NpmPort => {
   return {
+    addDistTag: (name, version, distTag) => {
+      return writeWorld(world, pointDistTag(name, version, distTag));
+    },
     approveStage: (stageId) => {
       return writeWorld(world, decideStage(stageId, approved));
+    },
+    distTags: (name) => {
+      return readWorld(world, distTagsNamed(name));
     },
     pack: Effect.fnUntraced(function* (folder) {
       const text = yield* fileSystem.readFileString(path.join(folder, 'package.json')).pipe(Effect.orDie);

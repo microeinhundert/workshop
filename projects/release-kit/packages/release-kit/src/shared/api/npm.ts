@@ -1,5 +1,11 @@
-import { Context, type Effect, type Option } from 'effect';
+import { Config, Context, Effect, FileSystem, Function, Layer, Option, Path } from 'effect';
+import { HttpClient } from 'effect/http';
+import { ChildProcessSpawner } from 'effect/process';
 
+import { checkNpmFloor } from '#src/shared/api/npm-cli.ts';
+import { packWithCommit } from '#src/shared/api/npm-packing.ts';
+import { DEFAULT_REGISTRY, distTagsOf, publishedOf } from '#src/shared/api/npm-registry.ts';
+import { addDistTag, registryVersion, stagePublish } from '#src/shared/api/npm-staging.ts';
 import type { NpmCommandFailed, VersionAlreadyExists } from '#src/shared/model/npm-failures.ts';
 import type { RegistryVersion, StagedPublish, StagedVersion, StageId, Tarball } from '#src/shared/model/npm-records.ts';
 
@@ -9,10 +15,19 @@ import type { RegistryVersion, StagedPublish, StagedVersion, StageId, Tarball } 
  */
 export interface NpmPort {
   /**
+   * Points a dist-tag of a package at a published version (`npm dist-tag add`, OIDC with npm 11.21 or later); a refusal
+   * of the credentials names the trusted publisher's "Allow npm dist-tag" setting.
+   */
+  readonly addDistTag: (name: string, version: string, distTag: string) => Effect.Effect<void, NpmCommandFailed>;
+  /**
    * Approves a staged publish by its stage id (`npm stage approve <id>`, with the maintainer's 2FA), which publishes
    * the version.
    */
   readonly approveStage: (stageId: StageId) => Effect.Effect<void, NpmCommandFailed>;
+  /**
+   * A package's dist-tags, each with the version it points at; empty where the registry has no such package.
+   */
+  readonly distTags: (name: string) => Effect.Effect<{ readonly [Tag in string]: string }, NpmCommandFailed>;
   /**
    * Packs the workspace in a folder (`npm pack`) into a tarball, recording the commit it was packed from.
    */
@@ -42,7 +57,53 @@ export interface NpmPort {
 }
 
 /**
- * npm: the CLI for packing and staging, the registry for reads. The live layer (npm 11.21 or later) comes with the
- * live platform services; tests run against its fake over the in-memory world (`tests/helpers/fake-npm.ts`).
+ * npm's command line (npm 11.21 or later, checked once before its first command) and the registry's HTTP reads at
+ * `npm_config_registry` (npm's own registry where it is not set).
  */
-export class Npm extends Context.Service<Npm, NpmPort>()('@microeinhundert/release-kit/shared/api/npm') {}
+const make = Effect.gen(function* () {
+  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const fileSystem = yield* FileSystem.FileSystem;
+  const httpClient = yield* HttpClient.HttpClient;
+  const path = yield* Path.Path;
+  const registry = yield* Config.option(Config.NonEmptyString('npm_config_registry'));
+  const floor = yield* Effect.cached(checkNpmFloor(childProcessSpawner));
+
+  const context = {
+    floor,
+    registry: {
+      httpClient,
+      registry: Option.getOrElse(registry, Function.constant(DEFAULT_REGISTRY)),
+    },
+    spawner: childProcessSpawner,
+  };
+
+  const port: NpmPort = {
+    addDistTag: addDistTag(context),
+    distTags: distTagsOf(context.registry),
+    pack: packWithCommit({
+      fileSystem,
+      floor,
+      path,
+      spawner: childProcessSpawner,
+    }),
+    published: publishedOf(context.registry),
+    stagePublish: stagePublish(context),
+    version: registryVersion(context),
+  };
+
+  return port;
+});
+
+/**
+ * npm: the CLI for packing, staging and dist-tags, the registry for reads. `Npm.layer` is npm's command line and the
+ * registry over HTTP (`src/shared/api/npm-*.ts`); tests run against its fake over the in-memory world
+ * (`tests/helpers/fake-npm.ts`), and the contract suite runs both.
+ */
+export class Npm extends Context.Service<Npm, NpmPort>()('@microeinhundert/release-kit/shared/api/npm', {
+  make,
+}) {
+  /**
+   * npm's command line and registry, over the process spawner, file system and HTTP client the layer is given.
+   */
+  static readonly layer = Layer.effect(this, this.make);
+}

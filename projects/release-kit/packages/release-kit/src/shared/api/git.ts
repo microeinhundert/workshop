@@ -1,5 +1,7 @@
-import { Context, type Effect } from 'effect';
+import { Context, Effect, Layer } from 'effect';
+import { ChildProcessSpawner } from 'effect/process';
 
+import { gitOverCli } from '#src/shared/api/git-cli.ts';
 import type { GitCommandFailed } from '#src/shared/model/git-failures.ts';
 
 /**
@@ -18,7 +20,24 @@ export interface GitPort {
 }
 
 /**
- * git, on the checkout of the commit being released. The live layer comes with the live platform services; tests run
- * against its fake over the in-memory world (`tests/helpers/world-services.ts`).
+ * git's command line on the job's checkout, the folder release-kit runs in.
  */
-export class Git extends Context.Service<Git, GitPort>()('@microeinhundert/release-kit/shared/api/git') {}
+const make = Effect.gen(function* () {
+  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+
+  return gitOverCli(childProcessSpawner);
+});
+
+/**
+ * git, on the checkout of the commit being released. `Git.layer` is git's command line (`src/shared/api/git-cli.ts`),
+ * over the process spawner it is given; tests run against its fake over the in-memory world
+ * (`tests/helpers/world-services.ts`).
+ */
+export class Git extends Context.Service<Git, GitPort>()('@microeinhundert/release-kit/shared/api/git', {
+  make,
+}) {
+  /**
+   * git's command line, over the process spawner the layer is given.
+   */
+  static readonly layer = Layer.effect(this, this.make);
+}

@@ -1,5 +1,7 @@
-import { Context, type Effect, type Option } from 'effect';
+import { Config, Context, Effect, FileSystem, Function, Layer, Option } from 'effect';
+import { HttpClient } from 'effect/http';
 
+import { gitHubOverRest } from '#src/shared/api/github-live.ts';
 import type { AssetAlreadyExists, GitHubRequestFailed, TagAlreadyExists } from '#src/shared/model/github-failures.ts';
 import type { AssetUpload, Deployment, DeploymentRequest, DeploymentStatus, GitHubRelease, PullRequest, PullRequestDraft, PullRequestText, ReleaseAsset, ReleaseDraft, ReleasePublication, TagRef, WorkflowDispatch } from '#src/shared/model/github-records.ts';
 
@@ -78,7 +80,36 @@ export interface GitHubPort {
 }
 
 /**
- * GitHub, as the repository's tags, Releases and Deployments. The live layer (REST over `fetch` with the workflow
- * token) comes with the live platform services; tests run against its fake over the in-memory world (`tests/helpers/fake-github.ts`).
+ * GitHub's REST API with the workflow token (`GITHUB_TOKEN`, where it is set) at `GITHUB_API_URL` (GitHub's own where
+ * it is not set), for the repository `GITHUB_REPOSITORY` names, which each operation reads, since a missing one is a
+ * failure the command reports.
  */
-export class GitHub extends Context.Service<GitHub, GitHubPort>()('@microeinhundert/release-kit/shared/api/github') {}
+const make = Effect.gen(function* () {
+  const httpClient = yield* HttpClient.HttpClient;
+  const fileSystem = yield* FileSystem.FileSystem;
+  const token = yield* Config.option(Config.Redacted('GITHUB_TOKEN'));
+  const apiUrl = yield* Config.option(Config.NonEmptyString('GITHUB_API_URL'));
+
+  return gitHubOverRest(
+    {
+      apiUrl: Option.getOrElse(apiUrl, Function.constant('https://api.github.com')),
+      httpClient,
+      token,
+    },
+    fileSystem,
+  );
+});
+
+/**
+ * GitHub, as the repository's tags, Releases and Deployments. `GitHub.layer` is its REST API with the workflow token
+ * (`src/shared/api/github-live.ts`), over the HTTP client and file system it is given; tests run against its fake over
+ * the in-memory world (`tests/helpers/fake-github.ts`), and the contract suite runs both.
+ */
+export class GitHub extends Context.Service<GitHub, GitHubPort>()('@microeinhundert/release-kit/shared/api/github', {
+  make,
+}) {
+  /**
+   * GitHub's REST API, over the HTTP client and file system the layer is given.
+   */
+  static readonly layer = Layer.effect(this, this.make);
+}
