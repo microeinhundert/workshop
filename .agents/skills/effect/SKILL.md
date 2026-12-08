@@ -259,6 +259,7 @@ Other anti-patterns:
 
 - Wrapping a service method in another `Effect.gen` just to rename it; return the method directly.
 - Calling `Effect.runPromise` inside an effect (nested runtimes lose interruption, tracing and services).
+- `Effect.interrupt` to model cancellation (a cut-off job in a fake, a cancelled request): it fails the effect with an interrupt cause, which a cause handler upstream (`Effect.catchCause`, `Effect.ignoreCause`, `Effect.sandbox`) recovers, so the code after it runs on; it does not interrupt the fiber. Fork the work (`Effect.forkChild`) and stop it with `Fiber.interrupt` from outside, which no handler inside can carry past.
 - `Effect.provide(layer)` deep inside library code; provide at the composition root or test boundary.
 - `Effect.orDie` / `Effect.die` on expected failures; reserve defects for programmer errors at foreign boundaries.
 - `Schema.Any` / `Schema.Unknown` for data you then inspect; model it.

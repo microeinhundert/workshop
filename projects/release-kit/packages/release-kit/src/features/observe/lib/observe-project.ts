@@ -23,9 +23,15 @@ const READ_CONCURRENCY = 4;
 export const rejectionRecorded = Effect.fn('rejectionRecorded')(function* (config: ReleaseConfig, workspace: string, version: string) {
   const gitHub = yield* GitHub;
 
-  const deployments = yield* Effect.forEach(releaseEnvironments(config), gitHub.deployments, {
-    concurrency: READ_CONCURRENCY,
-  });
+  const deployments = yield* Effect.forEach(
+    releaseEnvironments(config),
+    (environment) => {
+      return gitHub.deployments(environment);
+    },
+    {
+      concurrency: READ_CONCURRENCY,
+    },
+  );
 
   return recordsRejection(Array.flatten(deployments), workspace, version);
 });

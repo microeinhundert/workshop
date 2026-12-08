@@ -14,6 +14,6 @@ export interface GitPort {
 
 /**
  * git, on the checkout of the commit being released. The live layer comes with the live platform services; tests run
- * against the fake world's (`tests/helpers/fake-world.ts`).
+ * against its fake over the in-memory world (`tests/helpers/world-services.ts`).
  */
 export class Git extends Context.Service<Git, GitPort>()('@microeinhundert/release-kit/shared/api/git') {}

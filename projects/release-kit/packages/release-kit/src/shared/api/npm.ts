@@ -25,6 +25,6 @@ export interface NpmPort {
 
 /**
  * npm: the CLI for packing and staging, the registry for reads. The live layer (npm 11.21 or later) comes with the
- * live platform services; tests run against the fake world's (`tests/helpers/fake-world.ts`).
+ * live platform services; tests run against its fake over the in-memory world (`tests/helpers/fake-npm.ts`).
  */
 export class Npm extends Context.Service<Npm, NpmPort>()('@microeinhundert/release-kit/shared/api/npm') {}

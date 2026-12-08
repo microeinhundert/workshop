@@ -6,7 +6,7 @@ import { REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
 import { type ReleaseEvent, ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import { buildStage, releaseStage } from '#src/features/steps/lib/release-stages.ts';
 import type { Deployment } from '#src/shared/model/github-records.ts';
-import { type FakeWorld, type World, worldFacts } from '#tests/helpers/fake-world.ts';
+import { type FakeWorld, runExit, type World, worldFacts } from '#tests/helpers/fake-world.ts';
 import { configModuleText } from '#tests/helpers/release-config-files.ts';
 import { inWorld } from '#tests/helpers/world-services.ts';
 
@@ -126,7 +126,7 @@ const stages = Effect.fnUntraced(function* (world: FakeWorld, configFile: string
  */
 export const workflowRunOn = (event: ReleaseEvent) => {
   return (world: FakeWorld, configFile: string, run: string) => {
-    return stages(world, configFile, event).pipe(inWorld(world, run), Effect.provideService(ConfigProvider.ConfigProvider, JOB_ENV), Effect.exit);
+    return stages(world, configFile, event).pipe(inWorld(world, run), Effect.provideService(ConfigProvider.ConfigProvider, JOB_ENV), runExit(world));
   };
 };
 

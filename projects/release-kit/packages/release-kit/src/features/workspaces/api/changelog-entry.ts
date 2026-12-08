@@ -1,7 +1,7 @@
 import { Effect, FileSystem, Option, Path } from 'effect';
 
 import { changelogSection, missingEntryBody } from '#src/features/workspaces/model/changelog.ts';
-import { WorkspaceNotFound } from '#src/features/workspaces/model/workspace-failures.ts';
+import { ChangelogUnreadable } from '#src/features/workspaces/model/workspace-failures.ts';
 
 /**
  * A workspace's changelog entry for a version, the body of its GitHub Release: the version's section of the
@@ -25,7 +25,7 @@ export const changelogEntry = Effect.fn('changelogEntry')(
     });
   },
   Effect.mapError((error) => {
-    return WorkspaceNotFound.make({
+    return ChangelogUnreadable.make({
       fix: "Make the workspace's `CHANGELOG.md` readable by the user running release-kit.",
       message: `A workspace's changelog could not be read: ${error.message}.`,
     });

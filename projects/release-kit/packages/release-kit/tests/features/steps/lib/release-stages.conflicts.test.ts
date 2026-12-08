@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { Effect, Exit, Option, Predicate, Struct } from 'effect';
+import { Array, Effect, Exit, Option, Predicate, Struct } from 'effect';
 
 import { StageIdSchema } from '#src/shared/model/npm-records.ts';
 import { makeWorld, type RegistryEntry, RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
@@ -199,6 +199,40 @@ layer(NodeServices.layer)('Release stages over facts already there', (it) => {
       const exit = yield* workflowRun(world, configFile, 'run-1');
 
       assertSome(failureMessage(exit), 'The GitHub Release on widgets@1.3.0 has prerelease true, but this run releases @acme/widgets 1.3.0 with prerelease false.');
+    });
+  });
+
+  it.effect('fails two GitHub Releases on the tag, naming both, and attaches nothing', () => {
+    return Effect.gen(function* () {
+      const configFile = yield* widgetsRepository('1.3.0');
+
+      const draft = {
+        assets: [],
+        body: '',
+        draft: true,
+        id: 41,
+        name: 'widgets@1.3.0',
+        prerelease: false,
+        tag: 'widgets@1.3.0',
+      };
+
+      const world = yield* makeWorld((empty) => {
+        return Struct.assign(empty, {
+          registry: registryWith(stagedFrom(RELEASED_COMMIT)),
+          releases: [
+            draft,
+            Struct.assign(draft, {
+              id: 42,
+            }),
+          ],
+        });
+      });
+
+      const exit = yield* workflowRun(world, configFile, 'run-1');
+
+      const facts = yield* factsOf(world);
+      assertSome(failureMessage(exit), 'The tag widgets@1.3.0 has 2 GitHub Releases (41, 42), but a release has one.');
+      assert.deepStrictEqual(Array.flatMap(facts.releases, Struct.get('assets')), []);
     });
   });
 });

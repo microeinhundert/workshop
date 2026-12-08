@@ -26,7 +26,7 @@ const matchTag = (release: PlannedRelease, found: TagRef) => {
 /**
  * The tag once creating it said it is there: read it again and compare.
  */
-const reprobe = Effect.fn('reprobe')(function* (release: PlannedRelease) {
+const reprobe = Effect.fn('tagStep.reprobe')(function* (release: PlannedRelease) {
   const gitHub = yield* GitHub;
   const found = yield* gitHub.tag(release.tag);
 

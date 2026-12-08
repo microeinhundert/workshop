@@ -1,4 +1,4 @@
-import { Effect, Function, Option, Record, Ref, Result, Semaphore, Struct, Tuple } from 'effect';
+import { Deferred, Effect, Fiber, Function, Option, Record, Ref, Result, Semaphore, Struct, Tuple } from 'effect';
 
 import type { PendingChangeset } from '#src/shared/model/changeset.ts';
 import type { Deployment, GitHubRelease } from '#src/shared/model/github-records.ts';
@@ -71,9 +71,14 @@ export interface World {
 }
 
 /**
- * A world and the concurrency group the reusable workflow runs a target's release stage in.
+ * A world, the concurrency group the reusable workflow runs a target's release stage in, and the signal the world
+ * gives the running run's harness when it cuts the run off.
  */
 export interface FakeWorld {
+  /**
+   * Completed by the write the world cuts the current run off after; {@link runExit} then interrupts the run's fiber.
+   */
+  readonly cut: Ref.Ref<Deferred.Deferred<void>>;
   readonly group: Semaphore.Semaphore;
   readonly state: Ref.Ref<World>;
 }
@@ -107,8 +112,11 @@ export const makeWorld = Effect.fn('makeWorld')(function* (seed: (empty: World) 
 
   const state = yield* Ref.make(seed(empty));
   const group = yield* Semaphore.make(1);
+  const signal = yield* Deferred.make<void>();
+  const cut = yield* Ref.make(signal);
 
   const world: FakeWorld = {
+    cut,
     group,
     state,
   };
@@ -169,8 +177,22 @@ const counted = (state: World): World => {
 };
 
 /**
+ * Signals the current run's harness that the world cut the run off, and waits there to be interrupted: no handler of
+ * the run can carry it past the cut.
+ */
+const cutOff = (world: FakeWorld) => {
+  return Effect.andThen(
+    Effect.flatMap(Ref.get(world.cut), (signal) => {
+      return Deferred.succeed(signal, undefined);
+    }),
+    Effect.never,
+  );
+};
+
+/**
  * Writes to the world in one atomic change, first letting other runs' fibers go: the change answers or fails, the
- * write is counted, and where the world cuts runs off after this write the run is interrupted right after it.
+ * write is counted, and where the world cuts runs off after this write the run stops right after it, its fiber
+ * interrupted by {@link runExit}.
  */
 export const writeWorld = <Answer, Failure>(world: FakeWorld, change: (state: World) => Result.Result<Written<Answer>, Failure>) => {
   const outcome = Ref.modify(world.state, (state): readonly [Result.Result<WriteOutcome<Answer>, Failure>, World] => {
@@ -196,13 +218,36 @@ export const writeWorld = <Answer, Failure>(world: FakeWorld, change: (state: Wo
     Effect.flatMap(outcome, (result) => {
       return Effect.flatMap(Effect.fromResult(result), (done) => {
         if (done.cutOff) {
-          return Effect.interrupt;
+          return cutOff(world);
         }
 
         return Effect.succeed(done.answer);
       });
     }),
   );
+};
+
+/**
+ * Runs an effect as one run against the world, in a fiber of its own: its exit, the fiber interrupted where the world
+ * cut it off, as a cancelled job or a lost runner stops a job.
+ */
+const cutOffExit = Effect.fnUntraced(function* <Value, Failure, Requirements>(world: FakeWorld, effect: Effect.Effect<Value, Failure, Requirements>) {
+  const signal = yield* Deferred.make<void>();
+  yield* Ref.set(world.cut, signal);
+  const fiber = yield* Effect.forkChild(effect);
+
+  yield* Effect.raceFirst(Fiber.await(fiber), Effect.andThen(Deferred.await(signal), Fiber.interrupt(fiber)));
+
+  return yield* Fiber.await(fiber);
+});
+
+/**
+ * Runs an effect as one run against the world ({@link cutOffExit}).
+ */
+export const runExit = (world: FakeWorld) => {
+  return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
+    return cutOffExit(world, effect);
+  };
 };
 
 /**

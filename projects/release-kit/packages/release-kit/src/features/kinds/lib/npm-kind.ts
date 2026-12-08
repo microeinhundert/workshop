@@ -57,7 +57,7 @@ const matchRegistry = (release: PlannedRelease, found: RegistryVersion) => {
 /**
  * The version on the registry once staging said it is there: read it again and compare.
  */
-const reprobe = Effect.fn('reprobe')(function* (release: PlannedRelease) {
+const reprobe = Effect.fn('npmKind.reprobe')(function* (release: PlannedRelease) {
   const npm = yield* Npm;
   const found = yield* npm.version(release.workspace, release.version);
 

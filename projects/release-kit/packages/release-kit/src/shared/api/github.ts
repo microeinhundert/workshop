@@ -41,6 +41,6 @@ export interface GitHubPort {
 
 /**
  * GitHub, as the repository's tags, Releases and Deployments. The live layer (REST over `fetch` with the workflow
- * token) comes with the live platform services; tests run against the fake world's (`tests/helpers/fake-world.ts`).
+ * token) comes with the live platform services; tests run against its fake over the in-memory world (`tests/helpers/fake-github.ts`).
  */
 export class GitHub extends Context.Service<GitHub, GitHubPort>()('@microeinhundert/release-kit/shared/api/github') {}
