@@ -1,10 +1,11 @@
 import { Effect, Option } from 'effect';
 
-import { approvalRelease, publishedOnNpm, stagingOf } from '#src/features/approval/lib/approval-release.ts';
+import { approvalRelease, publishedOnNpm } from '#src/features/approval/lib/approval-release.ts';
 import { ApprovalRefused } from '#src/features/approval/model/approval-failures.ts';
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
 import { laneDeployment } from '#src/features/steps/lib/deploy-step.ts';
+import { stagingOf } from '#src/features/steps/lib/rejection-sweep.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import { Npm } from '#src/shared/api/npm.ts';
 

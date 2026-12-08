@@ -130,6 +130,23 @@ describe('Release plan: approval and rejection', () => {
       ),
       title: 'says nothing more of an earlier rejected version with no draft left',
     },
+    {
+      config: VALID_CONFIG,
+      event: PUSH_TO_MAIN,
+      plan: {
+        ...planOf(),
+        rejected: [WAITING],
+      },
+      state: stateWith(
+        releasedNewer(
+          Struct.assign(EARLIER_WAITING, {
+            rejected: true,
+            releases: [],
+          }),
+        ),
+      ),
+      title: 'sweeps the npm staging a raced rejection left on an earlier version with no draft',
+    },
   ])('$title', ({ config, event, plan, state }) => {
     return Effect.gen(function* () {
       const decoded = yield* decodedConfig(config);

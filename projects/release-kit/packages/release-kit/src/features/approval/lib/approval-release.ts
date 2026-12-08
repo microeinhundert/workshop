@@ -77,18 +77,6 @@ export const approvalRelease = Effect.fn('approvalRelease')(function* (configFla
 });
 
 /**
- * The staged publish of a release's version on npm, none where npm holds no staging of it.
- */
-export const stagingOf = Effect.fn('stagingOf')(function* (release: LaneRelease) {
-  const npm = yield* Npm;
-  const staged = yield* npm.stagedPublishes(release.workspace);
-
-  return Array.findFirst(staged, (candidate) => {
-    return candidate.version === release.version;
-  });
-});
-
-/**
  * Whether npm has published a release's version.
  */
 export const publishedOnNpm = Effect.fn('publishedOnNpm')(function* (release: LaneRelease) {

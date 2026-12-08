@@ -1,9 +1,10 @@
 import { Effect, Option } from 'effect';
 
-import { approvalRelease, publishedOnNpm, stagingOf } from '#src/features/approval/lib/approval-release.ts';
+import { approvalRelease, publishedOnNpm } from '#src/features/approval/lib/approval-release.ts';
 import { ApprovalRefused } from '#src/features/approval/model/approval-failures.ts';
 import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
-import { deleteDrafts, recordRejection } from '#src/features/steps/lib/deploy-step.ts';
+import { recordRejection } from '#src/features/steps/lib/deploy-step.ts';
+import { deleteDrafts, stagingOf } from '#src/features/steps/lib/rejection-sweep.ts';
 import { Npm } from '#src/shared/api/npm.ts';
 
 /**

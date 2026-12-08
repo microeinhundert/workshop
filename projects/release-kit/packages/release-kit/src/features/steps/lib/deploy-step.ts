@@ -4,6 +4,7 @@ import type { ReleaseConfig } from '#src/features/config/model/release-config.ts
 import { deploymentOf, laneEnvironment, newestState, npmHandle } from '#src/features/observe/model/deployments.ts';
 import { recordsRejection, REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
 import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
+import { sweepRejected } from '#src/features/steps/lib/rejection-sweep.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import { currentRun } from '#src/shared/lib/current-run.ts';
 import type { Deployment, DeploymentStatus } from '#src/shared/model/github-records.ts';
@@ -66,36 +67,18 @@ const addStatus = Effect.fn('addStatus')(function* (deployment: Deployment, stat
 });
 
 /**
- * Deletes every draft GitHub Release on a release's tag, keeping the tag and any published release.
- */
-export const deleteDrafts = Effect.fn('deleteDrafts')(function* (release: LaneRelease) {
-  const gitHub = yield* GitHub;
-  const found = yield* gitHub.releases(release.tag);
-
-  yield* Effect.forEach(
-    Array.filter(found, (candidate) => {
-      return candidate.draft;
-    }),
-    (draft) => {
-      return gitHub.deleteRelease(draft.id);
-    },
-    {
-      concurrency: 1,
-      discard: true,
-    },
-  );
-});
-
-/**
  * The `Deploy` step of a version staged and awaiting approval: its Deployment, `pending`. Probe: the Deployment and
- * its newest status. Where the Deployment records a rejection made while this run was in flight, the draft this run may
- * have recreated is deleted instead.
+ * its newest status. Where any Deployment of the version records a rejection made while this run was in flight (a
+ * maintainer's `reject` can make its own between this run's probe and its Deployment), what the run left is swept
+ * instead ({@link sweepRejected}).
  */
 export const awaitApproval = Effect.fn('awaitApproval')(function* (config: ReleaseConfig, release: LaneRelease) {
+  const gitHub = yield* GitHub;
   const deployment = yield* ensureDeployment(config, release);
+  const deployments = yield* gitHub.deployments(laneEnvironment(config.name, release.lane));
 
-  if (recordsRejection([deployment], release.workspace, release.version)) {
-    return yield* deleteDrafts(release);
+  if (recordsRejection(deployments, release.workspace, release.version)) {
+    return yield* sweepRejected(release);
   }
 
   if (Option.isNone(newestState(deployment))) {

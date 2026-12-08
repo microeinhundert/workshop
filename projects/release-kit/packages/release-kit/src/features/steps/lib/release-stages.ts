@@ -6,8 +6,9 @@ import { buildNpm, publishNpm } from '#src/features/kinds/lib/npm-kind.ts';
 import { observedProjectPlan } from '#src/features/plan/lib/project-plan.ts';
 import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import type { PlannedRelease, ReleasePlan } from '#src/features/plan/model/release-plan.ts';
-import { awaitApproval, deleteDrafts, finishApproval } from '#src/features/steps/lib/deploy-step.ts';
+import { awaitApproval, finishApproval } from '#src/features/steps/lib/deploy-step.ts';
 import { githubReleaseStep } from '#src/features/steps/lib/github-release-step.ts';
+import { deleteDrafts, sweepRejected } from '#src/features/steps/lib/rejection-sweep.ts';
 import { tagStep } from '#src/features/steps/lib/tag-step.ts';
 import type { Artifact } from '#src/features/steps/model/artifact.ts';
 import { type ReleaseOutcome, runSummary } from '#src/features/steps/model/run-summary.ts';
@@ -156,7 +157,7 @@ const settleMade = Effect.fn('settleMade')(function* (config: ReleaseConfig, pla
     },
   );
 
-  yield* Effect.forEach(plan.rejected, deleteDrafts, {
+  yield* Effect.forEach(plan.rejected, sweepRejected, {
     concurrency: 1,
     discard: true,
   });

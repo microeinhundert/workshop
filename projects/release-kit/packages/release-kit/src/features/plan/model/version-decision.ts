@@ -115,8 +115,20 @@ const decideRegistered = (version: DecidedVersion, registry: RegistryVersion): r
 };
 
 /**
+ * Whether a run in flight left something on a rejected version: a draft GitHub Release on its tag, or its publish
+ * still staged on npm (staged after a maintainer's `reject` looked for it).
+ */
+const leftBehind = (observed: ObservedVersion) => {
+  const staged = Option.exists(observed.registry, (registry) => {
+    return registry.status === 'staged';
+  });
+
+  return staged || drafted(observed);
+};
+
+/**
  * The decisions for a version with a recorded rejection: never staged again, which the manifest's version notes, and
- * a draft GitHub Release left on its tag (a run in flight may have made it after the rejection) is deleted.
+ * what a run in flight left after the rejection ({@link leftBehind}) is swept.
  */
 const decideRejected = (version: DecidedVersion): readonly VersionDecision[] => {
   const notices = version.current
@@ -127,7 +139,7 @@ const decideRejected = (version: DecidedVersion): readonly VersionDecision[] => 
       ]
     : [];
 
-  if (!drafted(version.observed)) {
+  if (!leftBehind(version.observed)) {
     return notices;
   }
 
