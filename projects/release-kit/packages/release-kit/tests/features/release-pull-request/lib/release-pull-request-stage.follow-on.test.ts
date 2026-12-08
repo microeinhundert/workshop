@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Exit, Function } from 'effect';
 
 import { RELEASED_COMMIT, type World } from '#tests/helpers/fake-world.ts';
-import { ASIDE_COMMIT, breakConfig, EARLIER_COMMIT, followingRepository, followingWorld, noticesOf, openPullRequests, widgetsRelease } from '#tests/helpers/follow-on-scenario.ts';
+import { ASIDE_COMMIT, breakConfig, EARLIER_COMMIT, followingRepository, followingWorld, INVALID_CONFIG, noticesOf, openPullRequests, widgetsRelease } from '#tests/helpers/follow-on-scenario.ts';
 import { mergeChangeset, releasePrRun } from '#tests/helpers/release-pr-scenario.ts';
 import { approveOnNpm, cutOffAfter, factsOf, rejectOnNpm, summaryOf, uncut, workflowRun, writesOf } from '#tests/helpers/release-scenario.ts';
 
@@ -37,6 +37,14 @@ interface JoinedCase {
   readonly expected: string;
   readonly title: string;
   readonly type: 'minor' | 'patch';
+}
+
+/**
+ * A sibling Project's broken configuration: what is wrong with it and the module text that makes it so.
+ */
+interface BrokenCase {
+  readonly problem: string;
+  readonly text: string;
 }
 
 layer(NodeServices.layer)('the release-pr stage: follow-on releases', (it) => {
@@ -81,11 +89,24 @@ layer(NodeServices.layer)('the release-pr stage: follow-on releases', (it) => {
     });
   });
 
-  it.effect("finishes a release whose sibling Project's configuration is broken, and names that configuration in a notice", () => {
+  it.effect.each<BrokenCase>([
+    {
+      problem: 'declares no Project',
+      text: INVALID_CONFIG,
+    },
+    {
+      problem: 'does not parse',
+      text: 'export default {\n',
+    },
+    {
+      problem: 'throws on import',
+      text: "throw new Error('gadgets cannot be configured');\n",
+    },
+  ])("finishes a release whose sibling Project's configuration $problem, and names that configuration in a notice", ({ text }) => {
     return Effect.gen(function* () {
       const files = yield* followingRepository('1.3.0');
       const world = yield* followingWorld('1.3.0');
-      yield* breakConfig(files.gadgets);
+      yield* breakConfig(files.gadgets, text);
 
       yield* workflowRun(world, files.widgets, 'run-1');
       yield* approveOnNpm(world, '1.3.0');

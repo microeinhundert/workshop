@@ -172,12 +172,17 @@ export const widgetsRelease = (tag: string, commit: string, flags: SeededFlags =
 };
 
 /**
- * Breaks a Project's configuration file: it no longer declares a Project.
+ * A configuration module that imports but declares no Project.
  */
-export const breakConfig = Effect.fn('breakConfig')(function* (configFile: string) {
+export const INVALID_CONFIG = 'export default { name: 42 };\n';
+
+/**
+ * Breaks a Project's configuration file by replacing it with the given module text, {@link INVALID_CONFIG} by default.
+ */
+export const breakConfig = Effect.fn('breakConfig')(function* (configFile: string, text: string = INVALID_CONFIG) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  yield* fileSystem.writeFileString(configFile, 'export default { name: 42 };\n').pipe(Effect.orDie);
+  yield* fileSystem.writeFileString(configFile, text).pipe(Effect.orDie);
 });
 
 /**
