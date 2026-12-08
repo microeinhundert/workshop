@@ -35,6 +35,8 @@ Data is immutable: a value is never changed after construction; a change produce
 ## Dependencies
 
 - An antipattern that the syntax tree shows gets a house rule instead of a sentence here (AGENTS.md, "Catch antipatterns mechanically").
+- Every dependency of every manifest is pinned to an exact version, never a range (`^`, `~`, `>=`); the root `.npmrc` sets `save-exact=true`, so `npm install <package>` writes one. A tool a package's script runs (`vp`, `house-lint`, `effect-tsgo`, `vite-css-modules`) is a dependency of that package, not reached through another package's hoisted copy.
+- Every workspace package's `package.json` has a `description`, and every package with code declares `engines.node` as the root's `devEngines` does (`>=26.0.0`) unless it runs on more versions; its `turbo.json` gives `test:coverage` the same `dependsOn`, `env`, `passThroughEnv` and `inputs` as `test`, since CI runs `test:coverage` in its place.
 
 ## Effect
 

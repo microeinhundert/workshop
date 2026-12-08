@@ -1,6 +1,7 @@
 {
   "name": "@microeinhundert/studio-browser-tests",
   "private": true,
+  "description": "A CLI that tests the Studio Site in a browser against its dev server with a mock sign-in and stand-ins for every outbound request: seeding, recorded end-to-end cases, accessibility checks and screenshots.",
   "type": "module",
   "imports": {
     "#src/*": "./src/*",
