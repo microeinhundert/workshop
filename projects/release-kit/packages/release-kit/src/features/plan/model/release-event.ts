@@ -1,13 +1,32 @@
 import { Schema } from 'effect';
 
 /**
- * What started a run, the planner's third input: a push to a branch, which releases the Project's versioned targets
- * when the branch is the default one. Pull requests, manual runs and their inputs join with the lanes that take them,
- * which makes this a union.
+ * A push to a branch, which releases the Project's versioned targets when the branch is the default one.
  */
-export const ReleaseEventSchema = Schema.TaggedStruct('push', {
+export const PushEventSchema = Schema.TaggedStruct('push', {
   branch: Schema.NonEmptyString,
 });
+
+/**
+ * A manual run of the release workflow on a branch, which releases as a push to it does. Its `reject` input, a
+ * `<package>@<version>` reference, records the rejection of a version a maintainer rejected on npmjs.com, which the run
+ * records before it plans.
+ */
+export const DispatchEventSchema = Schema.TaggedStruct('dispatch', {
+  branch: Schema.NonEmptyString,
+  reject: Schema.NonEmptyString.pipe(Schema.optionalKey),
+});
+
+/**
+ * A manual run.
+ */
+export type DispatchEvent = typeof DispatchEventSchema.Type;
+
+/**
+ * What started a run, the planner's third input: a push or a manual run. Pull requests and the inputs of other lanes
+ * join with the lanes that take them.
+ */
+export const ReleaseEventSchema = Schema.Union([PushEventSchema, DispatchEventSchema]);
 
 /**
  * A release event.

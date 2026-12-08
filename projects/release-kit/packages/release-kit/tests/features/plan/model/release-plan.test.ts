@@ -3,7 +3,7 @@ import { Effect, Struct } from 'effect';
 
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
 import type { ObservedState } from '#src/features/observe/model/observed-state.ts';
-import { type ReleaseEvent, ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
+import { PushEventSchema, type ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { planReleases, type ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 import { DRAFT, planOf, STAGED, STAGING, stateWith, TAGGED, UNRELEASED, WAITING } from '#tests/helpers/observed-widgets.ts';
 import { decodedConfig, VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
@@ -31,7 +31,7 @@ describe('Release plan', () => {
     },
     {
       config: VALID_CONFIG,
-      event: ReleaseEventSchema.make({
+      event: PushEventSchema.make({
         branch: 'feature',
       }),
       plan: planOf(),

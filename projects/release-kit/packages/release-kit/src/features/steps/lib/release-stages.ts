@@ -1,5 +1,6 @@
 import { Array, Effect, Path } from 'effect';
 
+import { recordRejectionInput } from '#src/features/approval/lib/rejection-input.ts';
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { buildNpm, publishNpm } from '#src/features/kinds/lib/npm-kind.ts';
 import { observedProjectPlan } from '#src/features/plan/lib/project-plan.ts';
@@ -162,7 +163,8 @@ const settleMade = Effect.fn('settleMade')(function* (config: ReleaseConfig, pla
 });
 
 /**
- * The release stage: observes and plans the Project afresh, then runs each planned release's steps
+ * The release stage: records the rejection a manual run's `reject` input names ({@link recordRejectionInput}),
+ * observes and plans the Project afresh, then runs each planned release's steps
  * ({@link releaseOne}), each probing before it writes, so a rerun does nothing until the first missing fact, then
  * settles the versions made before ({@link settleMade}); a newer version never waits for an older one. It ends with the
  * run's summary, the versions awaiting approval in it with their commands. The reusable workflow runs it inside the
@@ -170,6 +172,7 @@ const settleMade = Effect.fn('settleMade')(function* (config: ReleaseConfig, pla
  */
 export const releaseStage = Effect.fn('releaseStage')(function* (configFlag: string, event: ReleaseEvent, artifacts: readonly Artifact[]) {
   const runner = yield* Runner;
+  yield* recordRejectionInput(configFlag, event);
   const project = yield* observedProjectPlan(configFlag, event);
 
   const outcomes = yield* Effect.forEach(

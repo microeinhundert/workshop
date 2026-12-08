@@ -3,7 +3,7 @@ import { ConfigProvider, Effect, FileSystem, Function, Option, Path, pipe, Recor
 
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
 import { REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
-import { type ReleaseEvent, ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
+import { PushEventSchema, type ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { buildStage, releaseStage } from '#src/features/steps/lib/release-stages.ts';
 import type { Deployment } from '#src/shared/model/github-records.ts';
 import { type FakeWorld, type RegistryEntry, runExit, type World, worldFacts } from '#tests/helpers/fake-world.ts';
@@ -68,7 +68,7 @@ export const REJECTED_DEPLOYMENT: Deployment = {
 /**
  * A push to the default branch.
  */
-export const PUSH_TO_MAIN = ReleaseEventSchema.make({
+export const PUSH_TO_MAIN = PushEventSchema.make({
   branch: 'main',
 });
 
