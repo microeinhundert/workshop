@@ -68,6 +68,45 @@ export const recordOf = (violations: readonly Violation[]): RecordedViolations =
 };
 
 /**
+ * What a comparison says before its lines: what to do about the new violations.
+ */
+const UNRECORDED_HEADING = 'new violations: fix them where the message says';
+
+/**
+ * What a comparison says before its lines: what to do about the stale subjects.
+ */
+const STALE_HEADING = 'recorded violations that no longer occur: run `npm run record` in packages/workspace-checks and commit the shorter record';
+
+/**
+ * A heading and its lines, each indented, or nothing when there are no lines.
+ */
+const section = (heading: string, lines: readonly string[]): readonly string[] => {
+  if (Array.isReadonlyArrayEmpty(lines)) {
+    return [];
+  }
+
+  return [
+    heading,
+    ...Array.map(lines, (line) => {
+      return `  ${line}`;
+    }),
+  ];
+};
+
+/**
+ * Every finding of a comparison on a line of its own: each new violation's check and message, then each stale subject,
+ * under what to do about them, so the assertion of the repository's test names them all however many there are (an
+ * array's diff shows only its length past a few items).
+ */
+export const comparisonReport = (comparison: Comparison): string => {
+  const unrecorded = Array.map(comparison.unrecorded, ({ check, message }) => {
+    return `${check}: ${message}`;
+  });
+
+  return Array.join([...section(UNRECORDED_HEADING, unrecorded), ...section(STALE_HEADING, comparison.stale)], '\n');
+};
+
+/**
  * The current violations against the record.
  */
 export const compareWithRecord = (violations: readonly Violation[], recorded: RecordedViolations): Comparison => {

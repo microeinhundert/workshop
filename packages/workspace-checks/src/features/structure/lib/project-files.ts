@@ -29,13 +29,19 @@ const GLOSSARY_LINK = /\]\((?<target>[^)\s]*GLOSSARY\.md)\)/gu;
 const CURRENT_FOLDER = /^\.\//u;
 
 /**
- * What the project-files check reads: the projects, every tracked path and the text of the glossary map, if there is
- * one.
+ * Why a file the check looks for counts as missing although it is on disk.
+ */
+const UNTRACKED_REASON = 'exists but is not tracked by git: add it with `git add`, since the checks read tracked files only';
+
+/**
+ * What the project-files check reads: the projects, every tracked path, every path on disk that git neither tracks nor
+ * ignores, and the text of the glossary map, if there is one.
  */
 export interface ProjectFilesScope {
   readonly glossaryMap: Option.Option<string>;
   readonly paths: readonly string[];
   readonly projects: readonly string[];
+  readonly untracked: readonly string[];
 }
 
 /**
@@ -68,6 +74,10 @@ const missingFiles = (scope: ProjectFilesScope, project: string): readonly Viola
       return [];
     }
 
+    if (Array.contains(scope.untracked, file)) {
+      return [violation('project-files', file, `${file} ${UNTRACKED_REASON}`)];
+    }
+
     return [violation('project-files', file, `${file} is missing: every project describes itself in its README.md and instructs agents in its AGENTS.md`)];
   });
 };
@@ -92,6 +102,10 @@ const deadMapLinks = (scope: ProjectFilesScope): readonly Violation[] => {
   return Array.flatMap(scopeTargets(scope), (target) => {
     if (Array.contains(scope.paths, target)) {
       return [];
+    }
+
+    if (Array.contains(scope.untracked, target)) {
+      return [violation('project-files', `${GLOSSARY_MAP} links ${target}`, `${GLOSSARY_MAP} links to ${target}, which ${UNTRACKED_REASON}`)];
     }
 
     return [violation('project-files', `${GLOSSARY_MAP} links ${target}`, `${GLOSSARY_MAP} links to ${target}, which does not exist: every entry of the map points at an existing glossary`)];

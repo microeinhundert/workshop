@@ -229,6 +229,7 @@ export const repositoryViolations = Effect.fn('repositoryViolations')(function* 
       glossaryMap: map,
       paths,
       projects: projectNames,
+      untracked: links.untracked,
     }),
   ];
 });
