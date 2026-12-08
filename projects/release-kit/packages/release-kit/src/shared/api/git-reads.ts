@@ -2,6 +2,7 @@ import { runProcess } from '@microeinhundert/effect-kit';
 import { Array, Duration, Effect, Option, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
+import { unfinishedGit } from '#src/shared/api/git-process.ts';
 import type { GitPort } from '#src/shared/api/git.ts';
 import { GitCommandFailed } from '#src/shared/model/git-failures.ts';
 
@@ -36,8 +37,8 @@ const NO_COMMON_HISTORY = ChildProcessSpawner.ExitCode(1);
 const CHECKOUT_FIX = 'Run release-kit in a git checkout of the repository with its full history (`actions/checkout` with `fetch-depth: 0`), with git on the PATH.';
 
 /**
- * Runs git in the repository's root and gives its exit code and output, whatever the exit code; fails, naming the
- * command, when git cannot run or takes too long.
+ * Runs git in the repository's root and gives its exit code and output, whatever the exit code; fails as
+ * `unfinishedGit` says when git does not run to its end.
  */
 const gitRun = Effect.fnUntraced(function* (spawner: Spawner, root: string, args: readonly string[]) {
   return yield* runProcess(
@@ -46,16 +47,7 @@ const gitRun = Effect.fnUntraced(function* (spawner: Spawner, root: string, args
       forceKillAfter: GIT_GRACE,
       stdin: 'ignore',
     }),
-  ).pipe(
-    Effect.timeout(GIT_TIMEOUT),
-    Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
-    Effect.mapError((error) => {
-      return GitCommandFailed.make({
-        fix: CHECKOUT_FIX,
-        message: `\`git ${Array.join(args, ' ')}\` could not run in ${root}: ${error.message}.`,
-      });
-    }),
-  );
+  ).pipe(Effect.timeout(GIT_TIMEOUT), Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner), Effect.mapError(unfinishedGit(`git ${Array.join(args, ' ')}`, GIT_TIMEOUT)));
 });
 
 /**

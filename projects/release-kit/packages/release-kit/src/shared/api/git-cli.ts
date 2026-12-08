@@ -1,8 +1,8 @@
-import { ProcessSignalled, runProcess } from '@microeinhundert/effect-kit';
-import { Array, Cause, Duration, Effect, Schema, String } from 'effect';
-import type { PlatformError } from 'effect/PlatformError';
+import { runProcess } from '@microeinhundert/effect-kit';
+import { Array, Duration, Effect, Schema, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
+import { unfinishedGit } from '#src/shared/api/git-process.ts';
 import { gitReads } from '#src/shared/api/git-reads.ts';
 import type { GitPort } from '#src/shared/api/git.ts';
 import { retryTransient, TRANSIENT_TRIES } from '#src/shared/api/transient-retry.ts';
@@ -29,35 +29,8 @@ const BOT_IDENTITY = ['-c', 'user.name=github-actions[bot]', '-c', 'user.email=4
 const UNREACHABLE = /could not resolve host|connection (?:reset|refused|timed out)|operation timed out|remote end hung up|rpc failed|http 5\d\d/iu;
 
 /**
- * The failure of a git command that did not run to its end: one that has not ended within {@link GIT_TIMEOUT} or that
- * a signal ended (the runner out of memory, a cancelled job) needs a rerun; one that could not start needs git.
- */
-const unfinished = (command: string) => {
-  return (error: Cause.TimeoutError | PlatformError | ProcessSignalled) => {
-    if (Cause.isTimeoutError(error)) {
-      return GitCommandFailed.make({
-        fix: 'Rerun the job; should the command keep hanging, run it by hand to see what it waits for.',
-        message: `\`${command}\` had not ended after ${Duration.toMinutes(GIT_TIMEOUT)} minutes, so release-kit stopped it.`,
-      });
-    }
-
-    if (Schema.is(ProcessSignalled)(error)) {
-      return GitCommandFailed.make({
-        fix: 'Rerun the job; should the runner keep ending it, give the job more memory.',
-        message: `\`${command}\` was ended by ${error.signal}.`,
-      });
-    }
-
-    return GitCommandFailed.make({
-      fix: 'Install git on the runner, then rerun the job.',
-      message: `\`${command}\` could not run: ${error.message}.`,
-    });
-  };
-};
-
-/**
  * Starts git with the given arguments in the job's checkout and collects what it printed; a git that does not run to
- * its end fails as {@link unfinished} says.
+ * its end fails as `unfinishedGit` says.
  */
 const spawnGit = (spawner: ChildProcessSpawner.ChildProcessSpawner['Service'], args: readonly string[], command: string) => {
   return runProcess(
@@ -65,7 +38,7 @@ const spawnGit = (spawner: ChildProcessSpawner.ChildProcessSpawner['Service'], a
       forceKillAfter: GIT_GRACE,
       stdin: 'ignore',
     }),
-  ).pipe(Effect.timeout(GIT_TIMEOUT), Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner), Effect.mapError(unfinished(command)));
+  ).pipe(Effect.timeout(GIT_TIMEOUT), Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner), Effect.mapError(unfinishedGit(command, GIT_TIMEOUT)));
 };
 
 /**
