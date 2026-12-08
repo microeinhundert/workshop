@@ -5,7 +5,7 @@ import { HttpClientRequest } from 'effect/http';
 
 import { GitHub } from '#src/shared/api/github.ts';
 import type { Deployment, GitHubRelease } from '#src/shared/model/github-records.ts';
-import { makeWorld, RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
+import { makeWorld, RELEASED_COMMIT, type WorldSettings } from '#tests/helpers/fake-world.ts';
 import { gitHubAnswering, type ScriptedRepository } from '#tests/helpers/github-answering.ts';
 import { type GitHubFacts, gitHubReadContract } from '#tests/helpers/github-read-contract.ts';
 import { LIVE_PLATFORM, liveContractsRun } from '#tests/helpers/live-contracts.ts';
@@ -62,6 +62,56 @@ const DEPLOYMENT: Deployment = {
 };
 
 /**
+ * The settings the fake and the scripted GitHub hold: one environment that accepts only its custom refs, with a team
+ * and a person to review, a wait timer and a branch and a tag policy, beside one that accepts any ref.
+ */
+const SETTINGS: WorldSettings = {
+  environments: [
+    {
+      name: 'widgets/prod',
+      preventSelfReview: true,
+      refMode: 'custom',
+      refs: [
+        {
+          id: 3,
+          name: 'main',
+          type: 'branch',
+        },
+        {
+          id: 4,
+          name: '@acme/widgets@*',
+          type: 'tag',
+        },
+      ],
+      reviewers: [
+        {
+          id: 17,
+          type: 'Team',
+        },
+        {
+          id: 41,
+          type: 'User',
+        },
+      ],
+      waitTimer: 5,
+    },
+    {
+      name: 'widgets/next',
+      preventSelfReview: false,
+      refMode: 'any',
+      refs: [],
+      reviewers: [],
+      waitTimer: 0,
+    },
+  ],
+  immutableReleases: true,
+  pages: Option.some('workflow'),
+  secrets: ['NPM_TOKEN'],
+  viewer: 41,
+  visibility: 'public',
+};
+
+/**
  * What the fake and the scripted GitHub hold, so both answer every case of the contract.
  */
 const KNOWN_FACTS: GitHubFacts = {
@@ -74,6 +124,7 @@ const KNOWN_FACTS: GitHubFacts = {
   deployment: Option.some(DEPLOYMENT),
   draft: Option.some(DRAFT),
   pagesUrl: Option.some(PAGES_URL),
+  settings: Option.some(SETTINGS),
   tag: Option.some({
     commit: RELEASED_COMMIT,
     name: '@acme/widgets@1.2.0',
@@ -89,6 +140,7 @@ const NO_FACTS: GitHubFacts = {
   deployment: Option.none(),
   draft: Option.none(),
   pagesUrl: Option.none(),
+  settings: Option.none(),
   tag: Option.none(),
 };
 
@@ -103,6 +155,7 @@ const SCRIPTED: ScriptedRepository = {
   deployments: [DEPLOYMENT],
   pagesUrl: PAGES_URL,
   releases: [DRAFT],
+  settings: SETTINGS,
   tags: {
     '@acme/widgets@1.2.0': RELEASED_COMMIT,
   },
@@ -149,6 +202,7 @@ describe('the GitHub reads contract', () => {
             deployments: SCRIPTED.deployments,
             pagesUrl: PAGES_URL,
             releases: SCRIPTED.releases,
+            settings: SETTINGS,
             tags: SCRIPTED.tags,
           };
         });

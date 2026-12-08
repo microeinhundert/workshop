@@ -1,10 +1,12 @@
 import { assert } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
-import { Array, Effect, FileSystem, Option, Path, String } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, pipe, Schema, String } from 'effect';
 
 import { GitHub } from '#src/shared/api/github.ts';
 import type { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import type { Deployment, GitHubRelease, TagRef } from '#src/shared/model/github-records.ts';
+import { VisibilitySchema } from '#src/shared/model/github-settings.ts';
+import type { WorldSettings } from '#tests/helpers/fake-world.ts';
 import type { ContractCase } from '#tests/helpers/platform-contracts.ts';
 
 /**
@@ -32,6 +34,11 @@ export interface GitHubFacts {
   readonly deployment: Option.Option<Deployment>;
   readonly draft: Option.Option<GitHubRelease>;
   readonly pagesUrl: Option.Option<string>;
+  /**
+   * The repository's settings: its environments (with their reviewers and ref policies), whether immutable releases
+   * are on, how GitHub Pages builds the site, the secrets' names, the visibility and the token's person.
+   */
+  readonly settings: Option.Option<WorldSettings>;
   readonly tag: Option.Option<TagRef>;
 }
 
@@ -74,6 +81,15 @@ const universalGitHubCases: readonly GitHubCase[] = [
       assert.deepStrictEqual(deployments, []);
     }),
     title: 'reads no Deployment of an environment never deployed to',
+  },
+  {
+    check: Effect.gen(function* () {
+      const gitHub = yield* GitHub;
+      const visibility = yield* gitHub.visibility;
+
+      assert.isTrue(Schema.is(VisibilitySchema)(visibility));
+    }),
+    title: "reads the repository's visibility",
   },
   {
     check: Effect.gen(function* () {
@@ -185,6 +201,102 @@ const assetCase = (asset: KnownAsset): GitHubCase => {
 };
 
 /**
+ * The cases of a repository's known environments: each with its reviewers, wait timer and ref policies, and the ref
+ * policies of each read on their own.
+ */
+const environmentCases = (settings: WorldSettings): readonly GitHubCase[] => {
+  return [
+    {
+      check: Effect.gen(function* () {
+        const gitHub = yield* GitHub;
+        const environments = yield* gitHub.environments;
+
+        assert.deepStrictEqual(environments, settings.environments);
+      }),
+      title: 'reads the environments with their reviewers, wait timer and ref policies',
+    },
+    {
+      check: Effect.forEach(
+        settings.environments,
+        (environment) => {
+          return Effect.gen(function* () {
+            const gitHub = yield* GitHub;
+            const refs = yield* gitHub.refPolicies(environment.name);
+
+            assert.deepStrictEqual(refs, environment.refs);
+          });
+        },
+        {
+          concurrency: 1,
+          discard: true,
+        },
+      ),
+      title: 'reads the ref policies of each environment',
+    },
+  ];
+};
+
+/**
+ * The cases of a repository's other known settings: immutable releases, how GitHub Pages builds the site and the
+ * secrets' names.
+ */
+const repositorySettingsCases = (settings: WorldSettings): readonly GitHubCase[] => {
+  return [
+    {
+      check: Effect.gen(function* () {
+        const gitHub = yield* GitHub;
+        const immutable = yield* gitHub.immutableReleases;
+        const source = yield* gitHub.pagesSource;
+
+        assert.deepStrictEqual([immutable, source], [settings.immutableReleases, settings.pages]);
+      }),
+      title: 'reads whether immutable releases are on and how GitHub Pages builds the site',
+    },
+    {
+      check: Effect.gen(function* () {
+        const gitHub = yield* GitHub;
+        const names = yield* gitHub.secretNames;
+
+        assert.deepStrictEqual(names, settings.secrets);
+      }),
+      title: "reads the names of the secrets the repository's jobs can read",
+    },
+  ];
+};
+
+/**
+ * The case of a repository's known visibility and token's person.
+ */
+const identityCase = (settings: WorldSettings): GitHubCase => {
+  return {
+    check: Effect.gen(function* () {
+      const gitHub = yield* GitHub;
+      const visibility = yield* gitHub.visibility;
+      const viewer = yield* gitHub.viewer;
+
+      assert.deepStrictEqual(
+        [visibility, viewer],
+        [
+          settings.visibility,
+          {
+            id: settings.viewer,
+            type: 'User',
+          },
+        ],
+      );
+    }),
+    title: "reads the repository's visibility and the token's person",
+  };
+};
+
+/**
+ * The cases of a repository's known settings: each read answers what the settings hold.
+ */
+const settingsCases = (settings: WorldSettings): readonly GitHubCase[] => {
+  return pipe(environmentCases(settings), Array.appendAll(repositorySettingsCases(settings)), Array.append(identityCase(settings)));
+};
+
+/**
  * The GitHub reads contract: the cases every implementation answers the same, then those of its facts.
  */
 export const gitHubReadContract = (facts: GitHubFacts): readonly GitHubCase[] => {
@@ -197,5 +309,10 @@ export const gitHubReadContract = (facts: GitHubFacts): readonly GitHubCase[] =>
     Option.map(facts.asset, assetCase),
   ]);
 
-  return Array.appendAll(universalGitHubCases, factCases);
+  const settings = Option.match(facts.settings, {
+    onNone: Array.empty,
+    onSome: settingsCases,
+  });
+
+  return Array.appendAll(universalGitHubCases, Array.appendAll(factCases, settings));
 };

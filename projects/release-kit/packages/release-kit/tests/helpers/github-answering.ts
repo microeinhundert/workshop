@@ -1,10 +1,13 @@
 import { type FetchStub, scriptedFetch } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
-import { Array, Function, Match, Number, Option, pipe, Record, Result, String } from 'effect';
+import { Array, Match, Option, pipe, Record, Result, String } from 'effect';
 import { Url } from 'effect/http';
 
 import type { Deployment, GitHubRelease } from '#src/shared/model/github-records.ts';
+import type { WorldSettings } from '#tests/helpers/fake-world.ts';
+import { isSettingsPath, settingsAnswer } from '#tests/helpers/github-settings-answering.ts';
 import { jsonResponse } from '#tests/helpers/json-response.ts';
 import { releaseBody, SCRIPTED_REPOSITORY } from '#tests/helpers/scripted-github.ts';
+import { notFound, pageOf } from '#tests/helpers/scripted-paging.ts';
 
 /**
  * What the scripted repository holds: the default branch, tags by name with their commits, Releases and Deployments.
@@ -22,34 +25,12 @@ export interface ScriptedRepository {
    */
   readonly pagesUrl?: string;
   readonly releases: readonly GitHubRelease[];
+  /**
+   * The repository's settings, as the fake world holds them; none where a case reads none.
+   */
+  readonly settings?: WorldSettings;
   readonly tags: { readonly [Name in string]: string };
 }
-
-/**
- * GitHub's answer to a read of something the repository does not hold.
- */
-const notFound = () => {
-  return jsonResponse(404, {
-    message: 'Not Found',
-  });
-};
-
-/**
- * A number a request's query names, or the fallback where it names none.
- */
-const queryNumber = (url: URL, name: string, fallback: number) => {
-  return pipe(Option.fromNullishOr(url.searchParams.get(name)), Option.flatMap(Number.parse), Option.getOrElse(Function.constant(fallback)));
-};
-
-/**
- * One page of a listing, by the `page` and `per_page` of the request.
- */
-const pageOf = <Item>(url: URL, items: readonly Item[]) => {
-  const page = queryNumber(url, 'page', 1);
-  const perPage = queryNumber(url, 'per_page', 30);
-
-  return pipe(items, Array.drop((page - 1) * perPage), Array.take(perPage));
-};
 
 /**
  * GitHub's answer to a read of a tag's reference.
@@ -126,6 +107,23 @@ const pagesAnswer = (repository: ScriptedRepository) => {
 };
 
 /**
+ * GitHub's answer to a read of the repository itself: its default branch and, where it is scripted, its visibility.
+ */
+const repositoryAnswer = (repository: ScriptedRepository) => {
+  return jsonResponse(200, {
+    default_branch: repository.defaultBranch,
+    ...Option.match(Option.fromUndefinedOr(repository.settings), {
+      onNone: Record.empty,
+      onSome: (settings) => {
+        return {
+          visibility: settings.visibility,
+        };
+      },
+    }),
+  });
+};
+
+/**
  * GitHub's answer to a read of one Release, by its id.
  */
 const releaseAnswer = (repository: ScriptedRepository, path: string) => {
@@ -178,9 +176,11 @@ const answerRead = (repository: ScriptedRepository, url: URL) => {
   const path = pipe(url.pathname, String.replace(`/repos/${SCRIPTED_REPOSITORY}`, ''));
 
   if (String.isEmpty(path)) {
-    return jsonResponse(200, {
-      default_branch: repository.defaultBranch,
-    });
+    return repositoryAnswer(repository);
+  }
+
+  if (isSettingsPath(path)) {
+    return settingsAnswer(repository.settings, path, url);
   }
 
   if (pipe(path, String.startsWith('/git/ref/tags/'))) {
