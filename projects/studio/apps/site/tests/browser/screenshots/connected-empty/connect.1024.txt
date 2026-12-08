@@ -1,4 +1,4 @@
-sha256:54800f3bb4af50e4a8c0a99dc4a5f4560427a751e45f0d6d8d683abffd1d67bd
+sha256:720c9def166cf17f52d17a5719dd5390d4cc3218c01df3583c185f2dfe097c90
 Skip to content
 Connection
 
@@ -17,21 +17,14 @@ Encrypted on the server. Never shared in your conversation.
 Update connection
 A key is securely saved.
 Remove saved key
-Then, back to the ideas.
-01
-Get your API key
+Delete my data
 
-Open the BFL Dashboard, select your organization or project, and create an API key.
+Remove everything Studio stores for you: drafts, images, uploaded photos, snapshot choices and your saved key.
 
-02
-Connect securely
+Delete everything
+Your key is set
 
-Ensure your BFL account has credits, then paste the key here. Verification doesn’t generate an image.
-
-03
-Continue in ChatGPT
-
-Return to your conversation and say “BFL is connected.” Your drafts and references will be waiting.
+Return to your ChatGPT conversation to continue.
 
 Back to your library
 Library

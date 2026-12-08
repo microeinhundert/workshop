@@ -33,12 +33,13 @@ export const GroupCardSchema = Schema.Struct({
 });
 
 /**
- * Listing card of a single generation, with its favorite time when it is a favorite; finished generations link to
- * their result page.
+ * Listing card of a single generation, with its favorite time when it is a favorite and the reason it failed when it
+ * did; finished generations link to their result page.
  */
 export const SingleCardSchema = Schema.Struct({
   ...CARD_FIELDS,
   ...FAVORITE_FIELDS,
+  ...Struct.pick(Generation.fields, ['error']),
   kind: Schema.Literal('single'),
 });
 
@@ -53,11 +54,12 @@ export const GenerationCardSchema = Schema.Union([GroupCardSchema, SingleCardSch
 export const HistoryStartSchema = /* @__PURE__ */ ListingStartSchema.mapFields(/* @__PURE__ */ Struct.assign(DraftAddressSchema.fields));
 
 /**
- * One page of a listing and the cursor of the next page.
+ * One page of a listing and the cursors of the next, older page and of the previous, newer page.
  */
 export const ListingPageSchema = Schema.Struct({
   generations: Schema.Array(GenerationCardSchema),
   nextCursor: Schema.OptionFromOptionalKey(ListingCursorSchema),
+  previousCursor: Schema.OptionFromOptionalKey(ListingCursorSchema),
 });
 
 /**

@@ -3,8 +3,8 @@ import type { Html } from '@effect/ui/html';
 import { OutlineIcon } from '#src/shared/ui/outline-icon.ts';
 
 /**
- * Slider icon of connection settings.
+ * Key icon of the connection.
  */
 export const ConnectionIcon = <Msg>(h: Html.H<Msg>) => {
-  return OutlineIcon(h).children(h.path.attr('d', 'M3.5 7H6M12 7h8.5M3.5 17H12M18 17h2.5'), h.circle.attr('cx', '9').attr('cy', '7').attr('r', '3'), h.circle.attr('cx', '15').attr('cy', '17').attr('r', '3'));
+  return OutlineIcon(h).children(h.circle.attr('cx', '7.5').attr('cy', '16.5').attr('r', '3.5'), h.path.attr('d', 'M10 14 20 4M16 8l3 3M13 11l2 2'));
 };

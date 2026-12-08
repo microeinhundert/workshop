@@ -53,6 +53,10 @@ describe('Studio route table', () => {
       url: '/library?filter=favorites&image=draft-first',
     },
     {
+      tag: 'Library',
+      url: '/library?search=red%20coat',
+    },
+    {
       tag: 'Home',
       url: '/?image=draft-first',
     },
@@ -103,6 +107,9 @@ describe('Studio route table', () => {
     },
     {
       url: '/library?image=',
+    },
+    {
+      url: '/library?search=%20%20',
     },
   ])('names the search value of $url that does not decode instead of missing the page', ({ url }) => {
     const route = resolved(url);

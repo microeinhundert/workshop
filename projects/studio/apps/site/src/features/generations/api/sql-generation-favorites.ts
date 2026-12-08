@@ -4,12 +4,12 @@ import { findAll, findOneOption } from 'effect/sql/SqlSchema';
 
 import { generationRowKey } from '#src/features/generations/api/generation-row-key.ts';
 import { recordBody } from '#src/features/generations/api/generation-rows.ts';
-import { listingAfter, ListingAfterSchema, ListingRowSchema, pageOf, ROWS_PER_PAGE, rowsAfter } from '#src/features/generations/api/listing-rows.ts';
+import { libraryRowsRequest, LibraryRowsRequestSchema, ListingRowSchema, pageOf, ROWS_PER_PAGE, rowsAfter, rowsMatching, rowsOrder } from '#src/features/generations/api/listing-rows.ts';
 import type { FavoriteRepository } from '#src/features/generations/model/favorite-repository.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
 import { type GenerationRef, GenerationRefSchema, type UserId } from '#src/shared/model/identifiers.ts';
-import type { ListingStart } from '#src/shared/model/listing-start.ts';
+import type { LibraryStart } from '#src/shared/model/library-query.ts';
 
 /**
  * A generation to mark a favorite, and the favorite time it gets unless it already is one.
@@ -64,31 +64,31 @@ export class SqlGenerationFavorites implements FavoriteRepository {
 
   /**
    * Reads up to a page and one more of the favorites' cards, newest favorite first and ties by key, after the
-   * position.
+   * position, whose prompt holds the searched words, if any.
    */
   readonly favoriteRows = findAll({
-    execute: (after: typeof ListingAfterSchema.Encoded) => {
+    execute: ({ after, search }: typeof LibraryRowsRequestSchema.Encoded) => {
       return this.sql`SELECT kind, ${recordBody(this.sql)} AS body, draft_id, request_id, favorited_at AS time FROM generations
-        WHERE ${this.sql.and([this.sql`user_id = ${this.userId}`, this.sql`favorited_at IS NOT NULL`, ...rowsAfter(this.sql, 'favorited_at', after)])}
-        ORDER BY favorited_at DESC, draft_id DESC, request_id DESC LIMIT ${ROWS_PER_PAGE}`;
+        WHERE ${this.sql.and([this.sql`user_id = ${this.userId}`, this.sql`favorited_at IS NOT NULL`, ...rowsMatching(this.sql, search), ...rowsAfter(this.sql, 'favorited_at', after)])}
+        ${rowsOrder(this.sql, 'favorited_at', after)} LIMIT ${ROWS_PER_PAGE}`;
     },
-    Request: ListingAfterSchema,
+    Request: LibraryRowsRequestSchema,
     Result: ListingRowSchema,
   });
 
   /**
-   * Lists the favorites' cards from where the page starts, newest favorite first.
+   * Lists the favorites' cards from where the page starts, newest favorite first, whose prompt holds the searched words,
+   * if the start names any.
    */
   readonly list = Effect.fn('SqlGenerationFavorites.list')(
     {
       self: this,
     },
-    function* (start: ListingStart) {
-      const after = yield* listingAfter(start);
+    function* (start: LibraryStart) {
+      const request = yield* libraryRowsRequest(start);
+      const rows = yield* this.favoriteRows(request);
 
-      const rows = yield* this.favoriteRows(after);
-
-      return yield* pageOf(rows);
+      return yield* pageOf(rows, request.after);
     },
     Effect.mapError(failure),
   );

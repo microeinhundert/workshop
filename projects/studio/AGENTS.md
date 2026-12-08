@@ -12,7 +12,7 @@ FLUX Person Compose Studio composes a person into a scene with FLUX and keeps th
 ## Domain
 
 - The Studio's terms are in [`GLOSSARY.md`](GLOSSARY.md); use them in code, tests, issues and pull requests.
-- Its decisions are [`docs/adr/`](docs/adr/) (0001 to 0006); the deployment runbook is [`docs/sites-deployment.md`](docs/sites-deployment.md).
+- Its decisions are [`docs/adr/`](docs/adr/) (0001 to 0007); the deployment runbook is [`docs/sites-deployment.md`](docs/sites-deployment.md); the state of the project at its last hand-over, with what only a person can do and its competitive position, is [`docs/handoff.md`](docs/handoff.md).
 
 ## Running it
 

@@ -1,10 +1,11 @@
 import { scriptedEffect, type ScriptedOperation } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
-import { Effect, Function, MutableHashMap, Option, Redacted } from 'effect';
+import { Array, Effect, Function, MutableHashMap, Option, pipe, Redacted, String } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
 import type { CredentialVault } from '#src/features/connections/model/credential-vault.ts';
 import type { KeyVerifier } from '#src/features/connections/model/key-verification.ts';
 import { SqlCompositions } from '#src/features/drafts/api/sql-compositions.ts';
+import { SqlImageNames } from '#src/features/drafts/api/sql-image-names.ts';
 import type { ChatImages } from '#src/features/drafts/model/chat-images.ts';
 import type { CompositionRepository } from '#src/features/drafts/model/composition-repository.ts';
 import type { ImageStore } from '#src/features/drafts/model/image-store.ts';
@@ -20,6 +21,7 @@ import { SqlSnapshotChoices } from '#src/features/snapshots/api/sql-snapshot-cho
 import { SqlSnapshotCollections } from '#src/features/snapshots/api/sql-snapshot-collections.ts';
 import type { RecordDatabase } from '#src/shared/api/database/record-database.ts';
 import { UserStorage } from '#src/shared/api/r2-user-storage.ts';
+import { SqlUserErasure } from '#src/shared/api/sql-user-erasure.ts';
 import type { Dimensions, ImageBytes } from '#src/shared/model/images.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
 import type { StoredAsset } from '#src/shared/model/stored-asset.ts';
@@ -118,11 +120,13 @@ export interface Ports {
   readonly chatImages: ChatImages;
   readonly compositions: CompositionRepository;
   readonly credentials: CredentialVault;
+  readonly erasure: SqlUserErasure;
   readonly faceMask: ScriptedFaceMask;
   readonly favorites: SqlGenerationFavorites;
   readonly generations: ScriptedGenerations;
   readonly generator: ScriptedGenerator;
   readonly groupMemberships: SqlGenerationGroups;
+  readonly imageNames: SqlImageNames;
   readonly images: ImageStore;
   readonly keyVerifier: KeyVerifier;
   readonly previewRenderer: ScriptedPreviewRenderer;
@@ -159,6 +163,17 @@ const createGenerator = (bytes: Uint8Array): ScriptedGenerator => {
 };
 
 /**
+ * Forgets every preview cached for an upload.
+ */
+const removePreviewsOf = (previews: MutableHashMap.MutableHashMap<string, ImageBytes>, id: string) => {
+  const keys = pipe(MutableHashMap.keys(previews), Array.fromIterable, Array.filter(String.startsWith(`${id}/`)));
+
+  Array.forEach(keys, (key) => {
+    MutableHashMap.remove(previews, key);
+  });
+};
+
+/**
  * In-memory reference image store, with its previews kept apart from the uploads under `<image id>/<preview key>`.
  */
 const createImages = (images: MutableHashMap.MutableHashMap<string, ImageBytes>, previews: MutableHashMap.MutableHashMap<string, ImageBytes>): ImageStore => {
@@ -181,6 +196,12 @@ const createImages = (images: MutableHashMap.MutableHashMap<string, ImageBytes>,
     putPreview: (id, key, image) => {
       return Effect.sync(() => {
         MutableHashMap.set(previews, `${id}/${key}`, image);
+      });
+    },
+    remove: (id) => {
+      return Effect.sync(() => {
+        MutableHashMap.remove(images, id);
+        removePreviewsOf(previews, id);
       });
     },
   };
@@ -278,11 +299,13 @@ export const createPorts = (bytes: Uint8Array, database: RecordDatabase): Ports 
     chatImages: createChatImages(bytes),
     compositions: new SqlCompositions(records),
     credentials: createCredentials(),
+    erasure: new SqlUserErasure(records, storage),
     faceMask: createFaceMask(),
     favorites: new SqlGenerationFavorites(records),
     generations: scriptedGenerations(records),
     generator: createGenerator(bytes),
     groupMemberships: new SqlGenerationGroups(records),
+    imageNames: new SqlImageNames(records),
     images: createImages(MutableHashMap.empty(), MutableHashMap.empty()),
     keyVerifier: {
       verify: Function.constant(Effect.void),

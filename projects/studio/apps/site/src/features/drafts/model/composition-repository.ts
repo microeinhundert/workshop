@@ -12,12 +12,20 @@ import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 export type DraftChange<Failure, Requirements> = (draft: Composition) => Effect.Effect<Composition, Failure, Requirements>;
 
 /**
- * Port that stores the signed-in user's drafts: reads and lists them, adds new ones and changes stored ones. A stored
- * draft is only ever changed from what it holds, so no write replaces another it has not seen.
+ * A check of one draft before it is deleted, run on the draft as it is stored; it fails to keep the draft, and runs
+ * again on the newer draft when another write got there first.
+ */
+export type DraftCheck<Failure, Requirements> = (draft: Composition) => Effect.Effect<void, Failure, Requirements>;
+
+/**
+ * Port that stores the signed-in user's drafts: reads and lists them, adds new ones, changes stored ones and deletes
+ * them. A stored draft is only ever changed or deleted from what it holds, so no write replaces or deletes another it
+ * has not seen.
  */
 export interface CompositionRepository {
   readonly add: (value: Composition) => Operation<void>;
   readonly change: <Failure, Requirements>(id: DraftId, change: DraftChange<Failure, Requirements>) => Effect.Effect<Composition, Failure | StudioFailure, Requirements>;
+  readonly discard: <Failure, Requirements>(id: DraftId, check: DraftCheck<Failure, Requirements>) => Effect.Effect<Composition, Failure | StudioFailure, Requirements>;
   readonly get: (id: DraftId) => Operation<Option.Option<Composition>>;
   readonly has: (id: DraftId) => Operation<boolean>;
   readonly list: Operation<readonly Composition[]>;

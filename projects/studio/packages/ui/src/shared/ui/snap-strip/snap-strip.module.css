@@ -48,8 +48,13 @@
   left: var(--space-gutter-left);
 }
 
+/**
+ * The arrow that steps on keeps off whatever its owner docks at the right edge: the owner sets
+ * `--strip-arrow-inset-end` to the width of what it docks, and the arrow follows it.
+ */
 .next {
-  right: var(--space-gutter-right);
+  right: calc(var(--space-gutter-right) + var(--strip-arrow-inset-end, 0px));
+  transition: right var(--spring-smooth);
 }
 
 /**
@@ -68,5 +73,9 @@
 @media (prefers-reduced-motion: reduce) {
   .strip {
     scroll-behavior: auto;
+  }
+
+  .next {
+    transition: none;
   }
 }

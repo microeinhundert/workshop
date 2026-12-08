@@ -39,6 +39,7 @@ const previewStore = (cached: MutableHashMap.MutableHashMap<string, ImageBytes>)
         MutableHashMap.set(cached, `${id}/${key}`, image);
       });
     },
+    remove: Function.constant(Effect.void),
   };
 };
 

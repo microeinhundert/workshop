@@ -1,7 +1,7 @@
 import { DevTools } from '@effect/ui-devtools';
 import { BrowserRouter, HtmlHydrate } from '@effect/ui/html';
 import { Clipboard } from '@microeinhundert/studio-ui/shared/ui/clipboard/clipboard.ts';
-import { Effect, Function, Layer, Option, Schema } from 'effect';
+import { DateTime, Effect, Function, Layer, Option, Schema } from 'effect';
 
 import { RenderedStateSchema } from '#src/app/ui/rendered-state.ts';
 import { StudioApp } from '#src/app/ui/studio-app/studio-app.ts';
@@ -62,6 +62,7 @@ export const hydrateStudio = Effect.gen(function* () {
     }),
     StudioRpcClient.layerHttp,
     Clipboard.layerBrowser,
+    DateTime.layerCurrentZoneLocal,
     studioDevTools,
   ]),
 );

@@ -12,6 +12,7 @@ import { Attachments } from '#src/features/drafts/model/chat-images.ts';
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import { Composition } from '#src/features/drafts/model/composition.ts';
 import { type DraftAddressSchema, type DraftRevisionSchema, draftView, type ReferenceRemovalSchema, type ReferenceRequestSchema } from '#src/features/drafts/model/draft-views.ts';
+import { ImageNames } from '#src/features/drafts/model/image-names.ts';
 import { ImageNormalizer } from '#src/features/drafts/model/image-normalizer.ts';
 import { Images } from '#src/features/drafts/model/image-store.ts';
 import { ReferencePreviews } from '#src/features/drafts/model/reference-preview.ts';
@@ -41,6 +42,7 @@ const DRAFT_PORTS = Effect.gen(function* () {
     compositions: yield* Compositions,
     credentials: yield* Credentials,
     images: yield* Images,
+    names: yield* ImageNames,
   };
 });
 

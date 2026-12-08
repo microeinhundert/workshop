@@ -3,6 +3,8 @@ import { Field, fieldValidationProps } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
 import { Array, Function, Match, Option, pipe, Predicate, Schema } from 'effect';
 
+import { VISUALLY_HIDDEN } from '#src/shared/ui/visually-hidden/visually-hidden.ts';
+
 import styles from '#src/shared/ui/form-field/form-field.module.css';
 
 /**
@@ -77,6 +79,11 @@ export interface FormFieldProps {
    */
   readonly invalid?: boolean;
   readonly label: string;
+  /**
+   * Whether the label is drawn nowhere and only names the control for assistive technology, for a control whose
+   * placeholder and icon say what it asks for.
+   */
+  readonly labelHidden?: boolean;
   readonly validation?: Validation.Field<unknown>;
 }
 
@@ -184,7 +191,7 @@ export const FormField = <Msg, Requirements>(h: Html.H<Msg>, options: FormFieldO
     },
     view: (field) => {
       return field.root(h.div.class(styles.field)).children(
-        field.label(h.label.class(styles.label)).children(props.label),
+        field.label(h.label.class(styles.label, props.labelHidden === true && VISUALLY_HIDDEN)).children(props.label),
         FormFieldWell(h, {
           icon: Option.toArray(Option.fromUndefinedOr(options.icon)),
           view: [options.control(field)],

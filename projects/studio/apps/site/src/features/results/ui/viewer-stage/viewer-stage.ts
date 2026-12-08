@@ -11,8 +11,8 @@ import { ViewerSlide } from '#src/features/results/ui/viewer-slide/viewer-slide.
 import styles from '#src/features/results/ui/viewer-stage/viewer-stage.module.css';
 
 /**
- * Props of {@link ViewerStage}: the images it shows, whether they are stand-ins while the page's images load, whether
- * the page fetches them again, and the position of the one on screen, which the page keeps from `onShow`.
+ * Props of {@link ViewerStage}: the images it shows, whether
+ * they are stand-ins while the page's images load, whether the page fetches them again, and the position of the one on screen, which the page keeps from `onShow`.
  */
 export interface ViewerStageProps {
   readonly images: readonly ViewerImage[];
@@ -22,17 +22,27 @@ export interface ViewerStageProps {
 }
 
 /**
- * Options of {@link ViewerStageStrip}: the message a shown image sends and the stage's props.
+ * What a stage draws from: the props of its images, and whether the Details sheet of the one on screen is open, which
+ * leaves the lane of the arrow that steps on.
  */
-interface ViewerStageStripOptions<Msg> {
+export interface ViewerStageViewProps extends ViewerStageProps {
+  readonly isDetailsOpen: boolean;
+}
+
+/**
+ * Options of {@link ViewerStageStrip}: the message a shown image sends, what offers to try an image that did not finish
+ * again, and the stage's props.
+ */
+interface ViewerStageStripOptions<Msg, Retry extends View.Children<Msg>> {
   readonly onShow: (index: number) => Msg;
   readonly props: ViewerStageProps;
+  readonly retry: (image: ViewerImage) => Retry;
 }
 
 /**
  * The strip of the stage: one slide per image, opened at the image shown and reporting every image it is moved to.
  */
-const ViewerStageStrip = <Msg>(h: Html.H<Msg>, options: ViewerStageStripOptions<Msg>) => {
+const ViewerStageStrip = <Msg, const Retry extends View.Children<Msg>>(h: Html.H<Msg>, options: ViewerStageStripOptions<Msg, Retry>) => {
   const { images, isPlaceholder, shown } = options.props;
 
   return SnapStrip(h, {
@@ -56,19 +66,22 @@ const ViewerStageStrip = <Msg>(h: Html.H<Msg>, options: ViewerStageStripOptions<
           position: slidePosition(index, images.length),
           priority: slidePriority(index, shown),
         },
+        retry: index === shown ? options.retry(image) : [],
       }).key(imageKey(image));
     }),
   });
 };
 
 /**
- * Options of {@link ViewerStage}: its actions, close control, the message a shown image sends and its props.
+ * Options of {@link ViewerStage}: its actions, close control, the message a shown image sends, what offers to try the
+ * shown image again when it did not finish, and its props.
  */
-export interface ViewerStageOptions<Msg, Actions extends View.Children<Msg>> {
+export interface ViewerStageOptions<Msg, Actions extends View.Children<Msg>, Retry extends View.Children<Msg>> {
   readonly actions: (image: ViewerImage) => Actions;
   readonly close: View.Content<Msg>;
   readonly onShow: (index: number) => Msg;
-  readonly props: ViewerStageProps;
+  readonly props: ViewerStageViewProps;
+  readonly retry: (image: ViewerImage) => Retry;
 }
 
 /**
@@ -81,10 +94,10 @@ export interface ViewerStageOptions<Msg, Actions extends View.Children<Msg>> {
  * so it stays in place while they move: the slot the viewer's actions and details fill, whose presses the page
  * handles, since a save must outlive the slide that asked for it.
  */
-export const ViewerStage = <Msg, Actions extends View.Children<Msg>>(h: Html.H<Msg>, options: ViewerStageOptions<Msg, Actions>) => {
+export const ViewerStage = <Msg, Actions extends View.Children<Msg>, const Retry extends View.Children<Msg>>(h: Html.H<Msg>, options: ViewerStageOptions<Msg, Actions, Retry>) => {
   const { props } = options;
 
-  return h.div.class(styles.stage).children(
+  return h.div.class(styles.stage, props.isDetailsOpen && styles.detailsOpen).children(
     LoadingRegion(h, {
       props: {
         isLoading: props.isPlaceholder,

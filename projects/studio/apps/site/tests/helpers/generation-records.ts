@@ -1,9 +1,9 @@
-import { DateTime } from 'effect';
+import { DateTime, Duration } from 'effect';
 
 import { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import type { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
-import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, ImageIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * When every record under test was created.
@@ -56,5 +56,33 @@ export const repeatJoining = (group: GenerationGroup) => {
     requestId: RequestIdSchema.make('repeat'),
     resolution: '2k',
     status: 'Submitting',
+  });
+};
+
+/**
+ * A ready generation of draft `draft` under the given request id, composed from the given prompt, created the given
+ * minutes after {@link CREATED}.
+ */
+export const promptedGeneration = (requestId: string, prompt: string, minutes = 0) => {
+  return Generation.make({
+    created: DateTime.addDuration(CREATED, Duration.minutes(minutes)),
+    draftId: DraftIdSchema.make('draft'),
+    input: {
+      answers: {},
+      boxes: [],
+      outfits: [],
+      person: {
+        id: ImageIdSchema.make('person'),
+      },
+      prompt,
+      references: [],
+      resolution: '2k',
+      scene: {
+        id: ImageIdSchema.make('scene'),
+      },
+    },
+    requestId: RequestIdSchema.make(requestId),
+    resolution: '2k',
+    status: 'Ready',
   });
 };

@@ -15,6 +15,7 @@ import { BoundedReferencePreview } from '#src/features/drafts/api/bounded-refere
 import { UprightJpegNormalizer } from '#src/features/drafts/api/upright-jpeg-normalizer.ts';
 import { Attachments } from '#src/features/drafts/model/chat-images.ts';
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
+import { ImageNames } from '#src/features/drafts/model/image-names.ts';
 import { Images } from '#src/features/drafts/model/image-store.ts';
 import { Favorites } from '#src/features/generations/model/favorite-repository.ts';
 import { GenerationEvents, GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
@@ -30,6 +31,7 @@ import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { loggedDomainEvents } from '#src/shared/lib/domain-event-bus.ts';
 import { UserIdSchema } from '#src/shared/model/identifiers.ts';
 import { Results } from '#src/shared/model/result-store.ts';
+import { Erasure } from '#src/shared/model/user-erasure.ts';
 import { ORIGIN } from '#tests/helpers/addresses.ts';
 import { createPorts, type Ports, type ScriptedGenerator } from '#tests/helpers/in-memory-ports.ts';
 import { migratedDatabase } from '#tests/helpers/memory-database.ts';
@@ -39,9 +41,11 @@ import { migratedDatabase } from '#tests/helpers/memory-database.ts';
  */
 const userContext = (ports: Ports) => {
   return Context.make(Compositions, ports.compositions).pipe(
+    Context.add(Erasure, ports.erasure),
     Context.add(Favorites, ports.favorites),
     Context.add(Generations, ports.generations),
     Context.add(GroupMemberships, ports.groupMemberships),
+    Context.add(ImageNames, ports.imageNames),
     Context.add(Images, ports.images),
     Context.add(Results, ports.results),
     Context.add(SnapshotChoices, ports.snapshotChoices),

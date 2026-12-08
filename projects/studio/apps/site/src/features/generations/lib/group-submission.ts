@@ -57,8 +57,8 @@ const requireLiveGroup = (found: Option.Option<GenerationRecord>) => {
  * Claims the draft and then the group record; an interruption waits, so the draft never names a group that was not
  * claimed because the request ended between the two.
  */
-const claimBoth = Effect.fn('Generations.claimBoth')(function* (ref: GenerationRef, candidate: GenerationGroup) {
-  yield* claimDraft(ref, false);
+const claimBoth = Effect.fn('Generations.claimBoth')(function* (ref: GenerationRef, candidate: GenerationGroup, composition: Composition) {
+  yield* claimDraft(ref, composition);
   const generations = yield* Generations;
   yield* generations.claim(candidate);
 }, Effect.uninterruptible);
@@ -80,7 +80,7 @@ const claimGroup = Effect.fn('Generations.claimGroup')(function* <Failure, Requi
     });
   });
 
-  yield* claimBoth(ref, candidate);
+  yield* claimBoth(ref, candidate, composition);
 });
 
 /**

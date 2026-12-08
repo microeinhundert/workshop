@@ -8,7 +8,9 @@ import { EncryptedCredentialVault, type VaultCrypto } from '#src/features/connec
 import { Credentials } from '#src/features/connections/model/credential-vault.ts';
 import { R2Images } from '#src/features/drafts/api/r2-images.ts';
 import { SqlCompositions } from '#src/features/drafts/api/sql-compositions.ts';
+import { SqlImageNames } from '#src/features/drafts/api/sql-image-names.ts';
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
+import { ImageNames } from '#src/features/drafts/model/image-names.ts';
 import { Images } from '#src/features/drafts/model/image-store.ts';
 import { SqlGenerationFavorites } from '#src/features/generations/api/sql-generation-favorites.ts';
 import { SqlGenerationGroups } from '#src/features/generations/api/sql-generation-groups.ts';
@@ -25,10 +27,12 @@ import { SnapshotCollections } from '#src/features/snapshots/model/snapshot-coll
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import type { ObjectBucket } from '#src/shared/api/object-bucket.ts';
 import { UserStorage } from '#src/shared/api/r2-user-storage.ts';
+import { SqlUserErasure } from '#src/shared/api/sql-user-erasure.ts';
 import { credentialEncryptionKey } from '#src/shared/lib/credential-encryption-key.ts';
 import type { UserId } from '#src/shared/model/identifiers.ts';
 import { Results } from '#src/shared/model/result-store.ts';
 import { CredentialConfigurationError } from '#src/shared/model/studio-failures.ts';
+import { Erasure } from '#src/shared/model/user-erasure.ts';
 
 /**
  * Where one user's data lives: the shared R2 bucket for image bytes and the request's database for records.
@@ -46,9 +50,11 @@ export const storageAdapters = (stores: UserStores) => {
 
   return {
     compositions: new SqlCompositions(stores),
+    erasure: new SqlUserErasure(stores, storage),
     favorites: new SqlGenerationFavorites(stores),
     generations: new SqlGenerations(stores),
     groupMemberships: new SqlGenerationGroups(stores),
+    imageNames: new SqlImageNames(stores),
     images: new R2Images(storage),
     results: new R2Results(storage, new SqlPreviewDimensions(stores)),
     snapshotChoices: new SqlSnapshotChoices(stores),
@@ -63,9 +69,11 @@ const userRepositories = (stores: UserStores) => {
   const adapters = storageAdapters(stores);
 
   return Context.make(Compositions, adapters.compositions).pipe(
+    Context.add(Erasure, adapters.erasure),
     Context.add(Favorites, adapters.favorites),
     Context.add(Generations, adapters.generations),
     Context.add(GroupMemberships, adapters.groupMemberships),
+    Context.add(ImageNames, adapters.imageNames),
     Context.add(Images, adapters.images),
     Context.add(Results, adapters.results),
     Context.add(SnapshotChoices, adapters.snapshotChoices),

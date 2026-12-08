@@ -16,6 +16,7 @@ import { projectionSubmissionTimesMigration } from '#src/shared/api/migrations/0
 import { flux31ResolutionsMigration } from '#src/shared/api/migrations/0012-flux-3-1-resolutions.ts';
 import { promptsWithoutLayoutLineMigration } from '#src/shared/api/migrations/0013-prompts-without-layout-line.ts';
 import { walkThroughOnlyMigration } from '#src/shared/api/migrations/0014-walk-through-only.ts';
+import { claimTimesMigration } from '#src/shared/api/migrations/0015-claim-times.ts';
 import type { Migration } from '#src/shared/model/schema-migrations.ts';
 
 /**
@@ -99,5 +100,10 @@ export const SCHEMA_MIGRATIONS: readonly MigrationModule[] = [
     id: 14,
     name: 'walk-through-only',
     statements: walkThroughOnlyMigration,
+  },
+  {
+    id: 15,
+    name: 'claim-times',
+    statements: claimTimesMigration,
   },
 ];

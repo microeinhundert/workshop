@@ -4,11 +4,11 @@ import type { SecureRandom } from 'effect/crypto';
 import type { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
 import { storedSize } from '#src/features/drafts/lib/draft-references.ts';
 import { changeDraft } from '#src/features/drafts/lib/draft-save.ts';
+import type { UploadServices } from '#src/features/drafts/lib/draft-uploads.ts';
 import type { AttachmentRequest, WebAttachmentRequest } from '#src/features/drafts/model/attachment-request.ts';
 import type { Attachments } from '#src/features/drafts/model/chat-images.ts';
 import type { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import type { Composition } from '#src/features/drafts/model/composition.ts';
-import type { Images } from '#src/features/drafts/model/image-store.ts';
 import { ImageUpload } from '#src/features/drafts/model/image-upload.ts';
 import { requireReferenceBudget } from '#src/features/drafts/model/reference-budget.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
@@ -20,11 +20,10 @@ import type { SceneProvenance } from '#src/shared/model/scene-provenance.ts';
  * The collaborators attaching an image needs: draft access, the image downloads, the user's repositories and
  * randomness for fresh image ids.
  */
-interface AttachmentServices {
+interface AttachmentServices extends UploadServices {
   readonly access: DraftAccess['Service'];
   readonly attachments: Attachments['Service'];
   readonly compositions: Compositions['Service'];
-  readonly images: Images['Service'];
   readonly random: SecureRandom.SecureRandom['Service'];
 }
 

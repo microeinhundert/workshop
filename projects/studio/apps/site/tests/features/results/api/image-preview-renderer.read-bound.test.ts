@@ -77,6 +77,7 @@ describe('Image preview renderer read bound', () => {
         getPreview: Function.constant(Effect.succeedNone),
         put: Function.constant(Effect.void),
         putPreview: Function.constant(Effect.void),
+        remove: Function.constant(Effect.void),
       };
 
       const rendering = yield* renderer.render(originalBytes(stalledStore, ImageIdSchema.make('stalled')), SPEC, Effect.succeed(true)).pipe(Effect.flip, Effect.forkScoped);

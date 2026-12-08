@@ -46,35 +46,48 @@ export const newStall = Effect.all(
 );
 
 /**
- * Whether a call of the database client is a tagged template, the only way the Site calls it.
+ * Whether a call of the database client is a tagged template; any other call, such as the escaping of an identifier, is not a statement.
  */
 const isTemplateCall = (call: readonly unknown[]): call is readonly [TemplateStringsArray, ...(readonly unknown[])] => {
   return Array.isArray(call[0]) && Predicate.hasProperty(call[0], 'raw');
 };
 
 /**
+ * The statement a template call of the database client runs: held back when it matches the armed pattern, which then
+ * disarms, and as the client runs it otherwise.
+ */
+const statementOf = (client: SqlClient, call: readonly [TemplateStringsArray, ...(readonly unknown[])], armed: MutableRef.MutableRef<Option.Option<ArmedStall>>) => {
+  const [strings, ...values] = call;
+  const statement = client(strings, ...values);
+  const holding = MutableRef.get(armed);
+
+  if (Option.isNone(holding) || !holding.value.pattern.test(Array.join(strings, '?'))) {
+    return statement;
+  }
+
+  MutableRef.set(armed, Option.none());
+
+  return heldBack(statement, holding.value.stall);
+};
+
+/**
  * A database client that holds back the statement the armed stall names and runs every other statement as the client it
- * wraps does.
+ * wraps does, and answers the escaping of an identifier as it does.
  */
 const stallingClient = (client: SqlClient, armed: MutableRef.MutableRef<Option.Option<ArmedStall>>): SqlClient => {
   return new Proxy(client, {
     apply: (target, _thisArgument, call: readonly unknown[]) => {
+      const [identifier] = call;
+
+      if (Predicate.isString(identifier)) {
+        return target(identifier);
+      }
+
       if (!isTemplateCall(call)) {
-        throw new TypeError('The database client was called without a template');
+        throw new TypeError('The database client was called without a template or an identifier');
       }
 
-      const [strings, ...values] = call;
-
-      const statement = target(strings, ...values);
-      const holding = MutableRef.get(armed);
-
-      if (Option.isNone(holding) || !holding.value.pattern.test(Array.join(strings, '?'))) {
-        return statement;
-      }
-
-      MutableRef.set(armed, Option.none());
-
-      return heldBack(statement, holding.value.stall);
+      return statementOf(target, call, armed);
     },
   });
 };

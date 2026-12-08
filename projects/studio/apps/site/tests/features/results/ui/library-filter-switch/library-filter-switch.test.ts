@@ -7,18 +7,19 @@ import { renderedView } from '@microeinhundert/test-kit/features/views/lib/rende
 import { Effect } from 'effect';
 
 import { LibraryFilterSwitch } from '#src/features/results/ui/library-filter-switch/library-filter-switch.ts';
-import type { LibraryFilter } from '#src/shared/model/library-filter.ts';
+import type { LibraryQuery } from '#src/shared/model/library-query.ts';
+import { LibrarySearchSchema } from '#src/shared/model/library-search.ts';
 import { libraryPageHref } from '#src/shared/ui/listing-pages.ts';
 
 /**
  * Renders the switch while the library shows `filter`; succeeds with its choices, as their text, address and whether
  * they are the current page.
  */
-const renderedChoices = Effect.fn('renderedChoices')(function* (filter: LibraryFilter) {
+const renderedChoices = Effect.fn('renderedChoices')(function* (query: LibraryQuery) {
   const view = yield* renderedView((h) => {
     return LibraryFilterSwitch(h, {
       props: {
-        filter,
+        query,
       },
     });
   });
@@ -31,22 +32,64 @@ const renderedChoices = Effect.fn('renderedChoices')(function* (filter: LibraryF
 layer(TestHost.layer())('Library filter switch', (it) => {
   it.effect('marks All as the current page of the whole library', () => {
     return Effect.gen(function* () {
-      const choices = yield* renderedChoices(undefined);
+      const choices = yield* renderedChoices({});
 
       assert.deepStrictEqual(choices, [
-        ['All', libraryPageHref(undefined), 'page'],
-        ['Favorites', libraryPageHref('favorites'), null],
+        ['All', libraryPageHref({}), 'page'],
+        [
+          'Favorites',
+          libraryPageHref({
+            filter: 'favorites',
+          }),
+          null,
+        ],
       ]);
     });
   });
 
   it.effect('marks Favorites as the current page of the favorites', () => {
     return Effect.gen(function* () {
-      const choices = yield* renderedChoices('favorites');
+      const choices = yield* renderedChoices({
+        filter: 'favorites',
+      });
 
       assert.deepStrictEqual(choices, [
-        ['All', libraryPageHref(undefined), null],
-        ['Favorites', libraryPageHref('favorites'), 'page'],
+        ['All', libraryPageHref({}), null],
+        [
+          'Favorites',
+          libraryPageHref({
+            filter: 'favorites',
+          }),
+          'page',
+        ],
+      ]);
+    });
+  });
+
+  it.effect('keeps the words of the search in the address of each choice', () => {
+    return Effect.gen(function* () {
+      const search = LibrarySearchSchema.make('red coat');
+
+      const choices = yield* renderedChoices({
+        search,
+      });
+
+      assert.deepStrictEqual(choices, [
+        [
+          'All',
+          libraryPageHref({
+            search,
+          }),
+          'page',
+        ],
+        [
+          'Favorites',
+          libraryPageHref({
+            filter: 'favorites',
+            search,
+          }),
+          null,
+        ],
       ]);
     });
   });
@@ -56,7 +99,9 @@ layer(TestHost.layer())('Library filter switch', (it) => {
       const view = yield* renderedView((h) => {
         return LibraryFilterSwitch(h, {
           props: {
-            filter: 'favorites',
+            query: {
+              filter: 'favorites',
+            },
           },
         });
       });

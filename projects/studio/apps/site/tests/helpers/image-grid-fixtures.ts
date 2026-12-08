@@ -143,6 +143,7 @@ export const GridHost = Html.component({
           state: {
             enter: 'none',
             opener: openerFor(h.props.viewer),
+            selection: Option.none(),
           },
         },
       }),

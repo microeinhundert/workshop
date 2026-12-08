@@ -79,7 +79,7 @@ layer(studioAppAt('/library'), {
         failedLookup: Option.none(),
         fetched: [],
         image: true,
-        title: 'Image · FLUX Person Compose Studio',
+        title: 'Image from Jan 1, 1970, 12:00 AM UTC · FLUX Person Compose Studio',
       });
     });
   });

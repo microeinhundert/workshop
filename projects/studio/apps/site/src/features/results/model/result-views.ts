@@ -18,7 +18,7 @@ export const LineageLinkSchema = Schema.Struct({
 });
 
 /**
- * What the detail page of a finished generation shows: its stored image's type, size and dimensions, the prompt it
+ * What the detail page of a finished generation shows: the moment it was made, its stored image's type, size and dimensions, the prompt it
  * was generated from, the layout rows its request sent beside it as bounding boxes, the reference images it was submitted
  * with, its favorite time when it is a favorite, its download, its detail-sized preview and the links to where it
  * comes from and belongs.
@@ -27,6 +27,7 @@ export const ResultInfoSchema = Schema.Struct({
   ...GenerationRefSchema.fields,
   ...FAVORITE_FIELDS,
   ...ASSET_TYPE_AND_SIZE_FIELDS,
+  created: Schema.DateTimeUtcFromString,
   downloadUrl: Schema.String,
   height: Schema.Int,
   layout: Schema.Array(SubmittedLayoutRowSchema),

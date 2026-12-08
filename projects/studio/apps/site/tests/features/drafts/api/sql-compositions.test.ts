@@ -1,12 +1,13 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { DateTime, Effect, Option, Schema } from 'effect';
+import { Array, DateTime, Effect, Function, Option, Predicate, Ref, Schema } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 import { findOne } from 'effect/sql/SqlSchema';
 
 import { SqlCompositions } from '#src/features/drafts/api/sql-compositions.ts';
+import type { Composition } from '#src/features/drafts/model/composition.ts';
 import { requireSubmissionClaim, type SubmissionClaim } from '#src/features/drafts/model/submission-claim.ts';
-import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, type RequestId, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { OperationError, StorageConflictError, ValidationError } from '#src/shared/model/studio-failures.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
 import { draft } from '#tests/helpers/complete-draft.ts';
@@ -32,7 +33,6 @@ const REQUEST = RequestIdSchema.make('request');
  * The claim of that request on a draft, superseding none.
  */
 const CLAIM = {
-  isIndividual: true,
   requestId: REQUEST,
   supersedes: Option.none(),
 };
@@ -41,7 +41,6 @@ const CLAIM = {
  * The claim of another request on a draft, superseding none.
  */
 const ANOTHER_CLAIM = {
-  isIndividual: true,
   requestId: RequestIdSchema.make('another-request'),
   supersedes: Option.none(),
 };
@@ -182,6 +181,66 @@ describe('SQL composition repository', () => {
         }),
         ANOTHER_CLAIM.requestId,
       );
+    });
+  });
+
+  it.effect('deletes the draft once its check passed', () => {
+    return Effect.gen(function* () {
+      const { compositions } = yield* storedDraft;
+
+      const deleted = yield* compositions.discard(DRAFT, Function.constant(Effect.void));
+
+      const stored = yield* compositions.get(DRAFT);
+
+      assert.strictEqual(deleted.id, DRAFT);
+      assert.isTrue(Option.isNone(stored));
+    });
+  });
+
+  it.effect('keeps the draft when its check fails', () => {
+    return Effect.gen(function* () {
+      const { compositions } = yield* storedDraft;
+
+      const failure = yield* Effect.flip(
+        compositions.discard(DRAFT, () => {
+          return Effect.fail(
+            ValidationError.make({
+              message: 'In use',
+            }),
+          );
+        }),
+      );
+
+      const stored = yield* compositions.get(DRAFT);
+
+      assert.instanceOf(failure, ValidationError);
+      assert.isTrue(Option.isSome(stored));
+    });
+  });
+
+  it.effect('checks the newer draft again when another request wrote between its check and its deletion', () => {
+    return Effect.gen(function* () {
+      const { compositions } = yield* storedDraft;
+      const checks = yield* Ref.make(Array.empty<Option.Option<RequestId>>());
+
+      /**
+       * Records the claim each check saw, and claims the draft in the first one, as another request does between the check
+       * and the deletion.
+       */
+      const check = Effect.fnUntraced(function* (stored: Composition) {
+        const all = yield* Ref.updateAndGet(checks, Array.append(Option.fromUndefinedOr(stored.lastJob)));
+
+        if (Predicate.isTupleOf(all, 1)) {
+          yield* claiming(compositions, CLAIM);
+        }
+      });
+
+      const deleted = yield* compositions.discard(DRAFT, check);
+
+      const seen = yield* Ref.get(checks);
+
+      assert.deepStrictEqual(seen, [Option.none(), Option.some(REQUEST)]);
+      assert.strictEqual(deleted.lastJob, REQUEST);
     });
   });
 

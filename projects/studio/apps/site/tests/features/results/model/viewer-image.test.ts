@@ -1,12 +1,14 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
-import { Array, Option } from 'effect';
+import { Array, DateTime, Option } from 'effect';
 
-import { cardImage, imageAddress, imageState, imageTileName, infoImage, memberImage, slideId, slidePosition } from '#src/features/results/model/viewer-image.ts';
+import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
+import { cardImage, cardImageIn, imageAddress, imageState, imageTileName, infoImage, infoImageIn, memberImage, resultTitle, slideId, slidePosition } from '#src/features/results/model/viewer-image.ts';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
 import { finishedResult } from '#tests/helpers/page-views.ts';
+import { NEW_YORK } from '#tests/helpers/viewer-zone.ts';
 
 describe('Viewer image', () => {
   it('shows a ready card under the moment it was made with its preview, its day and its page', () => {
@@ -89,6 +91,54 @@ describe('Viewer image', () => {
     assert.deepStrictEqual(states, ['ready', 'generating', 'generating', 'failed']);
   });
 
+  it('names a dated tile by its place among the images, so tiles made in the same minute have different names', () => {
+    const image = cardImage(
+      imageCard('a', {
+        created: '2026-11-18T20:00:00Z',
+      }),
+    );
+
+    assert.deepStrictEqual([imageTileName(image, 1), imageTileName(image, 2)], ['Open Image from Nov 18, 2026, 8:00 PM UTC, image 1', 'Open Image from Nov 18, 2026, 8:00 PM UTC, image 2']);
+  });
+
+  it('labels a card’s image by the day and moment in the viewer’s zone', () => {
+    const card = imageCard('a', {
+      created: '2026-11-19T02:31:00Z',
+    });
+
+    const image = cardImageIn(Option.some(NEW_YORK))(card);
+
+    assertSome(image.day, 'Nov 18, 2026');
+    assert.strictEqual(image.label, 'Image from Nov 18, 2026, 9:31 PM EST');
+  });
+
+  it('titles a result page by the moment its image was made in the viewer’s zone', () => {
+    const info = {
+      ...finishedResult(generationRef('draft', 'job')),
+      created: DateTime.makeUnsafe('2026-11-19T02:31:00Z'),
+    };
+
+    assert.deepStrictEqual([resultTitle(info, Option.some(NEW_YORK)), resultTitle(info, Option.none())], ['Image from Nov 18, 2026, 9:31 PM EST', 'Image from Nov 19, 2026, 2:31 AM UTC']);
+  });
+
+  it('shows a result page image under the day it was made in the viewer’s zone, with its group', () => {
+    const info: typeof ResultInfoSchema.Type = {
+      ...finishedResult(generationRef('draft', 'job')),
+      created: DateTime.makeUnsafe('2026-11-19T02:31:00Z'),
+      lineage: [
+        {
+          relation: 'group',
+          url: '/groups/draft/group',
+        },
+      ],
+    };
+
+    const image = infoImageIn(Option.some(NEW_YORK))(info);
+
+    assertSome(image.day, 'Nov 18, 2026');
+    assertSome(image.group, '/groups/draft/group');
+  });
+
   it('names a tile for opening its image and for what its overlay says', () => {
     const names = Array.map(
       [
@@ -105,16 +155,20 @@ describe('Viewer image', () => {
         }),
       ],
       (card) => {
-        return imageTileName(cardImage(card));
+        return imageTileName(cardImage(card), 1);
       },
     );
 
-    assert.deepStrictEqual(names, ['Open Image from Nov 18, 2026, 8:00 PM UTC', 'Open Image from Nov 18, 2026, 8:00 PM UTC, Generating', "Open Image from Nov 18, 2026, 8:00 PM UTC, Didn't finish"]);
+    assert.deepStrictEqual(names, ['Open Image from Nov 18, 2026, 8:00 PM UTC, image 1', 'Open Image from Nov 18, 2026, 8:00 PM UTC, image 1, Generating', "Open Image from Nov 18, 2026, 8:00 PM UTC, image 1, Didn't finish"]);
   });
 
   it('names each slide by its image and counts its place among the slides from one', () => {
     assert.strictEqual(slideId(cardImage(imageCard('job'))), 'slide-draft-job');
-    assert.strictEqual(slidePosition(0, 3), '1 of 3');
+    assertSome(slidePosition(0, 3), '1 of 3');
+  });
+
+  it('has no place to count among a single slide', () => {
+    assertNone(slidePosition(0, 1));
   });
 
   it("shows an image's own page as the viewer's address, and none past the images", () => {

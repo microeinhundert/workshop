@@ -145,6 +145,58 @@ describe('SQL generation repository', () => {
     });
   });
 
+  it.effect('keeps a finished record when an unfinished one is saved over it and reports the finished record', () => {
+    return Effect.gen(function* () {
+      const generations = yield* ownerGenerations;
+      const finished = generation('Ready');
+      yield* generations.save(finished);
+
+      const outcome = yield* generations.saveUnfinished(generation('Rejected'));
+
+      assert.deepStrictEqual(
+        outcome,
+        SAVE_OUTCOME.Kept({
+          stored: finished,
+        }),
+      );
+    });
+  });
+
+  it.effect('replaces an unfinished record when an unfinished one is saved over it', () => {
+    return Effect.gen(function* () {
+      const generations = yield* ownerGenerations;
+      yield* generations.save(generation('Pending'));
+
+      const outcome = yield* generations.saveUnfinished(generation('Rejected'));
+
+      const stored = yield* generations.get(generation('Rejected').ref);
+      assert.deepStrictEqual(outcome, WRITTEN);
+      assertSome(
+        Option.map(stored, (record) => {
+          return record.status;
+        }),
+        'Rejected',
+      );
+    });
+  });
+
+  it.effect('refuses to replace a tombstone when an unfinished record is saved over it', () => {
+    return Effect.gen(function* () {
+      const generations = yield* ownerGenerations;
+      const tombstone = generation('Pending').delete(DELETED);
+      yield* generations.save(tombstone);
+
+      const outcome = yield* generations.saveUnfinished(generation('Rejected'));
+
+      assert.deepStrictEqual(
+        outcome,
+        SAVE_OUTCOME.Deleted({
+          tombstone,
+        }),
+      );
+    });
+  });
+
   it.effect('replaces a tombstone with another tombstone', () => {
     return Effect.gen(function* () {
       const generations = yield* ownerGenerations;

@@ -5,7 +5,7 @@ import { FluxBoundingBoxSchema } from '#src/features/drafts/model/flux-bounding-
 import { ResolutionSchema } from '#src/features/drafts/model/resolution.ts';
 import { keyHeader } from '#src/features/generations/api/bfl-key-header.ts';
 import type { GenerationImages, SubmissionInput } from '#src/features/generations/model/image-generator.ts';
-import { BflError, BflRequestFailed } from '#src/shared/model/bfl-failures.ts';
+import { BflError, BflNotSent } from '#src/shared/model/bfl-failures.ts';
 
 /**
  * BFL endpoint that accepts new image generations.
@@ -54,7 +54,19 @@ const imageBytes = (image: GenerationImage) => {
 const withSubmissionBody = HttpClientRequest.schemaBodyJson(BflSubmissionBodySchema);
 
 /**
- * Encodes the reference images and builds the authenticated submission request.
+ * The failure of a submission request that could not be built, before anything was sent.
+ */
+const notSent = (cause: unknown) => {
+  return BflError.make({
+    cause,
+    message: 'Could not build the BFL submission; nothing was sent',
+    reason: BflNotSent.make(),
+  });
+};
+
+/**
+ * Reads and encodes the reference images and builds the authenticated submission request; a failure to do so is a
+ * `BflNotSent` failure.
  */
 export const submissionRequest = Effect.fnUntraced(function* ({ boundingBoxes, images, prompt, resolution }: SubmissionInput, key: Redacted.Redacted) {
   const references = yield* Effect.forEach(Record.values(images), imageBytes, {
@@ -72,12 +84,5 @@ export const submissionRequest = Effect.fnUntraced(function* ({ boundingBoxes, i
         resolution,
       }),
     ),
-    Effect.mapError((cause) => {
-      return BflError.make({
-        cause,
-        message: 'Could not encode BFL submission',
-        reason: BflRequestFailed.make(),
-      });
-    }),
   );
-});
+}, Effect.mapError(notSent));

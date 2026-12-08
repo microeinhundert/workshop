@@ -23,6 +23,27 @@ export class BflRequestFailed extends Schema.TaggedError<
 >()('BflRequestFailed', {}) {}
 
 /**
+ * A BFL submission failed before its request was sent, so BFL began no paid work.
+ */
+export class BflNotSent extends Schema.TaggedError<
+  BflNotSent,
+  {
+    readonly brand: unique symbol;
+  }
+>()('BflNotSent', {}) {}
+
+/**
+ * A finished BFL result could not be fetched because its delivery URL expired or BFL no longer holds the file, so the
+ * image is lost and BFL charges nothing more for it.
+ */
+export class BflResultExpired extends Schema.TaggedError<
+  BflResultExpired,
+  {
+    readonly brand: unique symbol;
+  }
+>()('BflResultExpired', {}) {}
+
+/**
  * A BFL call exceeded its deadline.
  */
 export class BflTimedOut extends Schema.TaggedError<
@@ -52,5 +73,5 @@ export class BflError extends Schema.TaggedError<
   }
 >()('BflError', {
   ...FAILURE_FIELDS,
-  reason: Schema.Union([BflKeyRejected, BflRequestFailed, BflTimedOut, BflResponseInvalid]),
+  reason: Schema.Union([BflKeyRejected, BflNotSent, BflRequestFailed, BflResultExpired, BflTimedOut, BflResponseInvalid]),
 }) {}

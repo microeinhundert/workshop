@@ -55,3 +55,30 @@ export const ActionPillButton = <Msg>(h: Html.H<Msg>, options: ActionPillButtonO
     })
     .class(styles.button, tone === 'danger' && styles.danger);
 };
+
+/**
+ * Options of {@link ActionPillLink}: the props of the link.
+ */
+export interface ActionPillLinkOptions {
+  /**
+   * The props of the link.
+   */
+  readonly props: ActionPillButtonProps & {
+    readonly href: string;
+  };
+}
+
+/**
+ * One round control of an {@link ActionPill} that leads somewhere or downloads a file: a link named `label` that
+ * looks as {@link ActionPillButton} does. The caller chains the icon and any further attributes.
+ */
+export const ActionPillLink = <Msg>(h: Html.H<Msg>, options: ActionPillLinkOptions) => {
+  const { href, label, tone } = options.props;
+
+  return h.a
+    .attrs({
+      'aria-label': label,
+      href,
+    })
+    .class(styles.button, tone === 'danger' && styles.danger);
+};

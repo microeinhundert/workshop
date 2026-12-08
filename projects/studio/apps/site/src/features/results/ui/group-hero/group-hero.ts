@@ -4,7 +4,7 @@ import { RepeatIcon } from '@microeinhundert/studio-icons/shared/ui/repeat.ts';
 import { TrashIcon } from '@microeinhundert/studio-icons/shared/ui/trash.ts';
 import { IconButton } from '@microeinhundert/studio-ui/shared/ui/icon-button/icon-button.ts';
 import { LoadingText } from '@microeinhundert/studio-ui/shared/ui/loading/loading.ts';
-import { Array } from 'effect';
+import { Array, type DateTime, type Option } from 'effect';
 
 import { groupDay, groupSummary } from '#src/features/generations/model/group-display.ts';
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
@@ -19,12 +19,13 @@ import styles from '#src/features/results/ui/group-hero/group-hero.module.css';
 
 /**
  * Props of {@link GroupHero}: the group, whether it is the page's stand-in, and whether its status is followed, during
- * which "Refresh status" is off.
+ * which "Refresh status" is off, and the viewer's zone the day it was made is told in (UTC while that is not known).
  */
 export interface GroupHeroProps {
   readonly group: typeof GroupStateSchema.Type;
   readonly isPlaceholder: boolean;
   readonly isRefreshing: boolean;
+  readonly zone: Option.Option<DateTime.TimeZone>;
 }
 
 /**
@@ -37,6 +38,27 @@ export interface GroupHeroOptions<Msg, Addition extends View.Children<Msg>> {
   readonly onRefresh: Msg;
   readonly props: GroupHeroProps;
 }
+
+/**
+ * The "Refresh status" button (`#refresh`), none while the group's status is followed by itself.
+ */
+const GroupHeroRefresh = <Msg, Addition extends View.Children<Msg>>(h: Html.H<Msg>, options: GroupHeroOptions<Msg, Addition>) => {
+  if (options.props.isRefreshing) {
+    return [];
+  }
+
+  return [
+    IconButton(h, {
+      onPress: options.onRefresh,
+      props: {
+        label: 'Refresh status',
+        type: 'button',
+      },
+    })
+      .id('refresh')
+      .children(RepeatIcon(h)),
+  ];
+};
 
 /**
  * The controls of the hero: the addition, "Delete group" (`#delete-group`) and "Refresh status" (`#refresh`).
@@ -54,16 +76,7 @@ const GroupHeroControls = <Msg, Addition extends View.Children<Msg>>(h: Html.H<M
     })
       .id('delete-group')
       .children(TrashIcon(h)),
-    IconButton(h, {
-      onPress: options.onRefresh,
-      props: {
-        disabled: options.props.isRefreshing,
-        label: 'Refresh status',
-        type: 'button',
-      },
-    })
-      .id('refresh')
-      .children(RepeatIcon(h)),
+    ...GroupHeroRefresh(h, options),
   );
 };
 
@@ -96,7 +109,7 @@ interface GroupHeroHeadingOptions {
  * the page's stand-in.
  */
 const GroupHeroHeading = <Msg>(h: Html.H<Msg>, options: GroupHeroHeadingOptions) => {
-  const { group, isPlaceholder } = options.props;
+  const { group, isPlaceholder, zone } = options.props;
 
   const leaf = {
     props: {
@@ -105,7 +118,7 @@ const GroupHeroHeading = <Msg>(h: Html.H<Msg>, options: GroupHeroHeadingOptions)
   };
 
   return h.div.class(styles.heading).children(
-    h.h1.children(LoadingText(h, leaf).children(groupDay(group))),
+    h.h1.children(LoadingText(h, leaf).children(groupDay(group, zone))),
     h.p
       .id('group-summary')
       .class(styles.summary)

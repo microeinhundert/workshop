@@ -1,24 +1,27 @@
 import type { Html } from '@effect/ui/html';
 import { StarIcon } from '@microeinhundert/studio-icons/shared/ui/star.ts';
+import { Struct } from 'effect';
 
-import type { LibraryFilter } from '#src/shared/model/library-filter.ts';
+import { LibraryFilterSchema } from '#src/shared/model/library-filter.ts';
+import type { LibraryQuery } from '#src/shared/model/library-query.ts';
 import { libraryPageHref } from '#src/shared/ui/listing-pages.ts';
 
 import styles from '#src/features/results/ui/library-filter-switch/library-filter-switch.module.css';
 
 /**
- * Props of {@link LibraryFilterSwitch}: the filter the library shows.
+ * Props of {@link LibraryFilterSwitch}: the library query the page shows, whose filter the switch marks and whose search
+ * each choice keeps.
  */
 export interface LibraryFilterSwitchProps {
-  readonly filter: LibraryFilter;
+  readonly query: LibraryQuery;
 }
 
 /**
- * Props of {@link LibraryFilterSwitchChoice}: the filter it leads to, and whether the library shows it.
+ * Props of {@link LibraryFilterSwitchChoice}: the library query it leads to, and whether the library shows it.
  */
 interface LibraryFilterSwitchChoiceProps {
-  readonly filter: LibraryFilter;
   readonly isCurrent: boolean;
+  readonly query: LibraryQuery;
 }
 
 /**
@@ -35,12 +38,12 @@ interface LibraryFilterSwitchChoiceOptions {
  * One choice of the switch, marked as the current page while the library shows it.
  */
 const LibraryFilterSwitchChoice = <Msg>(h: Html.H<Msg>, options: LibraryFilterSwitchChoiceOptions) => {
-  const { filter, isCurrent } = options.props;
+  const { isCurrent, query } = options.props;
 
   return h.a
     .attrs({
       'aria-current': isCurrent ? 'page' : undefined,
-      href: libraryPageHref(filter),
+      href: libraryPageHref(query),
     })
     .class(styles.choice);
 };
@@ -56,12 +59,13 @@ export interface LibraryFilterSwitchOptions {
 }
 
 /**
- * The switch between the whole library and its favorites, as a navigation of two links.
+ * The switch between the whole library and its favorites, as a navigation of two links that keep the words searched for.
  */
 export const LibraryFilterSwitch = <Msg>(h: Html.H<Msg>, options: LibraryFilterSwitchOptions) => {
-  const { props } = options;
+  const { query } = options.props;
 
-  const isFavorites = props.filter === 'favorites';
+  const isFavorites = query.filter === 'favorites';
+  const unfiltered = Struct.omit(query, ['cursor', 'filter']);
 
   return h.nav
     .attr('aria-label', 'Show')
@@ -69,14 +73,16 @@ export const LibraryFilterSwitch = <Msg>(h: Html.H<Msg>, options: LibraryFilterS
     .children(
       LibraryFilterSwitchChoice(h, {
         props: {
-          filter: undefined,
           isCurrent: !isFavorites,
+          query: unfiltered,
         },
       }).children('All'),
       LibraryFilterSwitchChoice(h, {
         props: {
-          filter: 'favorites',
           isCurrent: isFavorites,
+          query: Struct.assign(unfiltered, {
+            filter: LibraryFilterSchema.make('favorites'),
+          }),
         },
       }).children(StarIcon(h), 'Favorites'),
     );

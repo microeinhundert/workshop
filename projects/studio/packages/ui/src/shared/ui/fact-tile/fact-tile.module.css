@@ -24,8 +24,7 @@
 }
 
 /**
- * A value led by its mark: the mark keeps its size before the words, which are cut short with an ellipsis like every
- * other value.
+ * A value led by its mark: the mark keeps its size before the words, which wrap instead of being cut short.
  */
 .marked {
   display: flex;
@@ -44,6 +43,6 @@
 }
 
 .marked > :last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }

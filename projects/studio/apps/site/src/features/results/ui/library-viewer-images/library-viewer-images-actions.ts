@@ -1,12 +1,16 @@
+import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
+import { RepeatIcon } from '@microeinhundert/studio-icons/shared/ui/repeat.ts';
 import { isBusy, type MutationProgress, progressFailure } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 import type { AlertModalProps } from '@microeinhundert/studio-ui/shared/ui/alert-modal/alert-modal.ts';
+import { Button } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
 import { ModalIdSchema } from '@microeinhundert/studio-ui/shared/ui/modal/modal.ts';
 import { Option } from 'effect';
 
 import { deletionChoices, deletionDescription, deletionTitle } from '#src/features/generations/model/deletion-copy.ts';
 import { generationDeletion } from '#src/features/generations/model/deletion-target.ts';
 import { isFavorite } from '#src/features/generations/model/favorite-display.ts';
+import { REPEAT_CONFIRMATION, repeatChoices, repeatNotice } from '#src/features/results/model/repeat-display.ts';
 import { imageGeneration, imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { LibraryViewerImagesMessage, type LibraryViewerImagesModel, type LibraryViewerImagesProps } from '#src/features/results/ui/library-viewer-images/library-viewer-images-messages.ts';
 import { actionsOf } from '#src/features/results/ui/library-viewer-images/library-viewer-images-state.ts';
@@ -26,6 +30,7 @@ export interface LibraryViewerImagesActionState {
   readonly favoriteFailure: Option.Option<string>;
   readonly isDeleting: boolean;
   readonly isDetailsOpen: boolean;
+  readonly isRepeating: boolean;
   readonly repeated: Option.Option<GenerationRef>;
   readonly submission: MutationProgress;
 }
@@ -87,6 +92,30 @@ const deletionProps = (image: ViewerImage, model: LibraryViewerImagesActionState
 };
 
 /**
+ * The props of the repeat dialog: what repeating the image on screen spends, which its confirm choice says in the words
+ * of an addition of one image, and the failure of the last submission of its repeat.
+ */
+const repeatProps = (model: LibraryViewerImagesActionState): AlertModalProps => {
+  const choices = repeatChoices(isBusy(model.submission));
+
+  return {
+    choiceIds: {
+      confirm: 'repeat-confirm',
+      keep: 'repeat-cancel',
+    },
+    confirmLabel: choices.confirm,
+    description: REPEAT_CONFIRMATION.description,
+    failure: progressFailure(model.submission),
+    id: ModalIdSchema.make('repeat-dialog'),
+    isBusy: isBusy(model.submission),
+    keepLabel: choices.keep,
+    open: model.isRepeating,
+    title: REPEAT_CONFIRMATION.title,
+    tone: 'primary',
+  };
+};
+
+/**
  * The details of the image on screen in its Details sheet, which ask the viewer to repeat the image, since the repeat
  * must outlive the sheet.
  */
@@ -120,9 +149,11 @@ export const LibraryViewerImagesActions = (h: Html.H<typeof LibraryViewerImagesM
     details: [LibraryViewerImagesDetails(h, options)],
     onCloseDetails: LibraryViewerImagesMessage.RequestedCloseDetails(),
     onConfirmDelete: LibraryViewerImagesMessage.ClickedConfirmDelete(),
+    onConfirmRepeat: LibraryViewerImagesMessage.ClickedConfirmRepeat(),
     onDelete: LibraryViewerImagesMessage.ClickedDelete(),
     onEscape: LibraryViewerImagesMessage.RequestedCloseViewer(),
     onKeepDelete: LibraryViewerImagesMessage.KeptImage(),
+    onKeepRepeat: LibraryViewerImagesMessage.KeptRepeat(),
     onOpenDetails: LibraryViewerImagesMessage.RequestedOpenDetails(),
     onToggleFavorite: LibraryViewerImagesMessage.ClickedFavorite(),
     props: {
@@ -131,8 +162,31 @@ export const LibraryViewerImagesActions = (h: Html.H<typeof LibraryViewerImagesM
       image,
       isDetailsOpen: model.isDetailsOpen,
       isFavorite: shownFavorite(image, model),
+      repeat: repeatProps(model),
     },
   });
+};
+
+/**
+ * What a failed image on screen offers: Try again, a repeat of its saved input that asks first, and the notice of the
+ * repeat's submission under it.
+ */
+export const LibraryViewerImagesRetry = (h: Html.H<typeof LibraryViewerImagesMessage.Type>, options: LibraryViewerImagesActionsOptions): readonly View.Content<typeof LibraryViewerImagesMessage.Type>[] => {
+  const { submission } = options.props;
+
+  return [
+    Button(h, {
+      onPress: LibraryViewerImagesMessage.RequestedRepeatDetails(),
+      props: {
+        disabled: isBusy(submission),
+        type: 'button',
+        variant: 'secondary',
+      },
+    })
+      .attr('id', 'retry')
+      .children(RepeatIcon(h), 'Try again'),
+    h.output.attr('id', 'retry-notice').children(repeatNotice(submission, Option.none())),
+  ];
 };
 
 /**
@@ -179,5 +233,26 @@ export const loadedActions = <Actions>(isPlaceholder: boolean, actions: (image: 
     }
 
     return actions(image);
+  };
+};
+
+/**
+ * What a failed image offers, as the strip's slide of the image on screen takes it: the Try again of
+ * {@link LibraryViewerImagesRetry} from the action state of that image.
+ */
+export const imageRetry = (h: Html.H<typeof LibraryViewerImagesMessage.Type>, options: ImageActionsOptions) => {
+  const { model, viewer: props } = options.props;
+
+  return (image: ViewerImage) => {
+    return LibraryViewerImagesRetry(h, {
+      props: {
+        ...actionsOf(model, imageKey(image)),
+        ...repeatOf(props.repeats, imageKey(image)),
+        deletion: props.deletion,
+        deletionProgress: props.deletionProgress,
+        image,
+        isDeleting: props.isDeleting,
+      },
+    });
   };
 };

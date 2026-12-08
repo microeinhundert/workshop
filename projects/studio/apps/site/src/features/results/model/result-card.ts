@@ -12,7 +12,7 @@ const ResultCardPreviewSchema = Schema.Struct({
 });
 
 /**
- * One image of the result card: its generation, by its draft and request, and status; for a finished one when it was created, the type and size
+ * One image of the result card: its generation, by its draft and request, and status, and why it failed when it did; for a finished one when it was created, the type and size
  * of its original, its preview while the tool result's budget lasts, and the absolute URLs that download the original
  * and open the result page.
  */
@@ -21,6 +21,7 @@ export const ResultCardImageSchema = Schema.Struct({
   detailsUrl: Schema.optionalKey(Schema.String),
   downloadUrl: Schema.optionalKey(Schema.String),
   draftId: DraftIdSchema,
+  error: Schema.optionalKey(Schema.String),
   mime: Schema.optionalKey(Schema.String),
   preview: Schema.optionalKey(ResultCardPreviewSchema),
   requestId: RequestIdSchema,

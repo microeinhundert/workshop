@@ -1,4 +1,4 @@
-import { Array, Match, Option } from 'effect';
+import { Array, type DateTime, Match, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { ListingPage } from '#src/features/generations/model/listing-views.ts';
@@ -41,8 +41,13 @@ export const shownListing = <Result>(query: LibraryQuery, listings: { readonly f
 /**
  * The images of a listing, once it holds a page; none otherwise.
  */
-export const listedImages = (listing: LibraryListing) => {
-  return Option.getOrElse(Option.map(AsyncResult.value(listing), pageImages), Array.empty);
+export const listedImages = (listing: LibraryListing, zone: Option.Option<DateTime.TimeZone>) => {
+  return Option.getOrElse(
+    Option.map(AsyncResult.value(listing), (page) => {
+      return pageImages(page, zone);
+    }),
+    Array.empty,
+  );
 };
 
 /**

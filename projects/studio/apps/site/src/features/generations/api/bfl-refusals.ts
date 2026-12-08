@@ -10,10 +10,13 @@ const CAUSES = LookupTable.make({
   '401': 'BFL did not accept the key; connect a valid key',
   '402': 'the BFL account has too few credits; add credits at BFL',
   '403': 'the key has no permission for FLUX 3.1 Image; connect a key with access',
+  '408': 'BFL timed out waiting for the request; try again in a moment',
   '422': 'the request has invalid parameters; check the draft and submit again',
   '429': 'the account’s rate limit is reached; try again in a moment',
   '500': 'BFL failed internally; try again later',
+  '502': 'BFL’s gateway got no valid answer; try again in a moment',
   '503': 'BFL is temporarily unavailable; try again in a moment',
+  '504': 'BFL’s gateway timed out; try again in a moment',
 });
 
 /**

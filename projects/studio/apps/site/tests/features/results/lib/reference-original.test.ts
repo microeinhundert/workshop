@@ -22,6 +22,7 @@ const storeOf = (original: Option.Option<StoredAsset>): ImageStore => {
     getPreview: Function.constant(Effect.succeedNone),
     put: Function.constant(Effect.void),
     putPreview: Function.constant(Effect.void),
+    remove: Function.constant(Effect.void),
   };
 };
 

@@ -1,5 +1,5 @@
 import { Duration, Effect, Layer, type Redacted, type Scope } from 'effect';
-import { HttpClient } from 'effect/http';
+import { HttpClient, type HttpClientRequest } from 'effect/http';
 
 import { KeyVerification, type KeyVerifier } from '#src/features/connections/model/key-verification.ts';
 import { bflClients } from '#src/features/generations/api/bfl-client.ts';
@@ -11,7 +11,7 @@ import { requirePollingUrl, requireResultUrl } from '#src/features/generations/a
 import { Generator, type ImageGenerator, type SubmissionInput } from '#src/features/generations/model/image-generator.ts';
 import type { BflPollingUrl } from '#src/features/generations/model/provider-outcome.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
-import type { BflError } from '#src/shared/model/bfl-failures.ts';
+import { BflError, BflNotSent } from '#src/shared/model/bfl-failures.ts';
 
 /**
  * BFL endpoint used to verify a key without spending credits.
@@ -39,6 +39,12 @@ const SUBMISSION_DEADLINE: Deadline = {
   duration: Duration.seconds(30),
   message: 'BFL submission timed out; outcome is uncertain. Resume the same request.',
 };
+
+/**
+ * Time limit for building a submission request (reading its reference images); the record is claimed meanwhile, and
+ * nothing has been sent when it runs out.
+ */
+const REQUEST_BUILD_TIMEOUT = Duration.seconds(10);
 
 /**
  * Time limit for verifying a BFL key.
@@ -84,38 +90,65 @@ export class BflImageGenerator implements ImageGenerator, KeyVerifier {
   readonly retryingClient: HttpClient.HttpClient.With<BflError, Scope.Scope>;
 
   /**
-   * Downloads a result image from a validated delivery URL, enforcing the type and size limits.
+   * Downloads a result image from a validated delivery URL, enforcing the type and size limits. A refusal of the
+   * delivery host reads as an expired result only once the generation, of the given age, outlived the delivery window.
    */
   readonly download = Effect.fn('BflImageGenerator.download')(
     {
       self: this,
     },
-    function* (value: string | undefined) {
+    function* (value: string | undefined, age: Duration.Duration) {
       const url = yield* domain(() => {
         return requireResultUrl(value);
       });
 
       const response = yield* this.retryingClient.get(url);
 
-      return yield* downloadOutcome(response);
+      return yield* downloadOutcome(age)(response);
     },
     withDeadline(DOWNLOAD_DEADLINE),
   );
 
   /**
-   * Submits a generation; an HTTP refusal becomes a `Rejected` status.
+   * Sends a built submission request within the submission deadline, which is the only part of a submission whose
+   * outcome the deadline leaves uncertain.
+   */
+  readonly #send = Effect.fnUntraced(
+    {
+      self: this,
+    },
+    function* (request: HttpClientRequest.HttpClientRequest) {
+      const response = yield* this.client.execute(request);
+
+      return yield* submissionOutcome(response);
+    },
+    withDeadline(SUBMISSION_DEADLINE),
+  );
+
+  /**
+   * Submits a generation; one of BFL's documented refusals becomes a `Rejected` status, and any other failing status, like a timeout, an uncertain outcome.
    */
   readonly submit = Effect.fn('BflImageGenerator.submit')(
     {
       self: this,
     },
     function* (input: SubmissionInput, key: Redacted.Redacted) {
-      const request = yield* submissionRequest(input, key);
-      const response = yield* this.client.execute(request);
+      const request = yield* submissionRequest(input, key).pipe(
+        Effect.timeoutOrElse({
+          duration: REQUEST_BUILD_TIMEOUT,
+          orElse: () => {
+            return Effect.fail(
+              BflError.make({
+                message: 'Building the BFL submission timed out; nothing was sent',
+                reason: BflNotSent.make(),
+              }),
+            );
+          },
+        }),
+      );
 
-      return yield* submissionOutcome(response);
+      return yield* this.#send(request);
     },
-    withDeadline(SUBMISSION_DEADLINE),
   );
 
   /**

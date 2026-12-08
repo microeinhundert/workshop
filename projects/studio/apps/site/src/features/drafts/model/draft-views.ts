@@ -34,6 +34,14 @@ export const DraftAddressSchema = Schema.Struct({
 });
 
 /**
+ * The answer to deleting a draft: its id and that it is deleted.
+ */
+export const DraftDeletionSchema = Schema.Struct({
+  ...DraftAddressSchema.fields,
+  deleted: Schema.Literal(true),
+});
+
+/**
  * A request to detach an optional named reference from a draft: the draft, and the key of the reference.
  */
 export const ReferenceRemovalSchema = /* @__PURE__ */ DraftAddressSchema.mapFields(

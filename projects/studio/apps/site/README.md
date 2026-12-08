@@ -96,7 +96,7 @@ Provider GETs are cached through the Workers Cache API (`WorkersResponseCache` i
 - `compose_read` is the pixel-bearing read for initial, changed or missing visual context. The saved references arrive as native MCP image content of the result, one image per reference in the order of the keys of `images` (scene, person, then the optional references), each a bounded preview (`MAX_PREVIEW_SIDE`, `features/drafts/model/reference-preview.ts`), never the stored original, so a read stays small enough for the chat. The structured content (`DraftReadSummarySchema`) and the text summary hold the metadata only, without image bytes.
 - Both reads enforce draft ownership.
 
-Completed results include a private `result.viewUrl` to `/results/:draftId/:requestId`. That page, `/image/:draftId/:requestId` (the preview) and `/download/:draftId/:requestId` (the untouched original) enforce the signed-in user's draft ownership, as do the reference routes under them. Opening a result page uses stored metadata and never submits or polls a BFL generation. A generation pins each of its references by image id, and an upload is written once under a fresh id and never replaced, so the references outlive later edits to the draft.
+Completed results include a private `result.viewUrl` to `/results/:draftId/:requestId`. That page, `/image/:draftId/:requestId` (the preview) and `/download/:draftId/:requestId` (the untouched original) enforce the signed-in user's draft ownership, as do the reference routes under them. Opening a result page uses stored metadata and never submits or polls a BFL generation. A generation pins each of its references by image id, and an upload is written once under a fresh id and never overwritten, so the references outlive later edits to the draft; an upload is removed only once no draft and no live generation names it, and the connection page's "Delete my data" removes everything of the user (see ARCHITECTURE.md, "Retention and erasure").
 
 ## Attachments
 
@@ -117,6 +117,8 @@ The widget's one tool call is the draft card's upload; every other change goes t
 ## Deletion
 
 `compose_delete_generation` deletes a generation's saved result and removes it from the library and history. It preserves drafts, reference photos and existing follow-up drafts, does not cancel a provider job or refund a charge, and is idempotent and scoped to the authenticated owner. Deletion purges prompt and provider metadata and keeps only a Deleted marker with the draft and request IDs and the deletion time, so a reused request ID cannot create another paid submission. Conditional job writes stop concurrent polls from overwriting the marker; a late result download is purged, and so are previews a transform writes after the deletion. A failed image purge can be retried with the same arguments.
+
+`compose_delete_draft` deletes a draft that has no generation left (every generation and group of it deleted, and no submission still starting) and removes the uploads it held, with their previews, unless another draft or a generation that was not deleted still names them. It is idempotent per draft and scoped to the authenticated owner; a draft with a generation is refused and keeps everything.
 
 ## Polling
 

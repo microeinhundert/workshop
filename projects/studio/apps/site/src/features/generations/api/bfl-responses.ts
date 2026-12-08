@@ -1,13 +1,14 @@
-import { Effect, Function, Schema, Struct } from 'effect';
+import { type Duration, Effect, Function, Schema, Struct } from 'effect';
 import { HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
 import { refusalMessage } from '#src/features/generations/api/bfl-refusals.ts';
 import { downloadFailed, requireResultMime, RESULT_LIMIT } from '#src/features/generations/api/bfl-result-download-limit.ts';
 import { requirePollingUrl } from '#src/features/generations/api/bfl-url-guard.ts';
 import { AcceptedSubmissionSchema, ProviderFailureDetailsSchema, ProviderObservationSchema, ProviderResultSchema, RejectedSubmissionSchema } from '#src/features/generations/model/provider-outcome.ts';
+import { isDeliveryExpired } from '#src/features/generations/model/result-delivery.ts';
 import { checkDownload, readDownload } from '#src/shared/api/bounded-download.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
-import { BflError, BflKeyRejected, BflRequestFailed, BflResponseInvalid } from '#src/shared/model/bfl-failures.ts';
+import { BflError, BflKeyRejected, BflRequestFailed, BflResponseInvalid, BflResultExpired } from '#src/shared/model/bfl-failures.ts';
 
 /**
  * BFL's answer to an accepted submission, decoded straight into the accepted submission: BFL's job `id` is the
@@ -84,6 +85,20 @@ const rejectedSubmission = (response: HttpClientResponse.HttpClientResponse) => 
 };
 
 /**
+ * The failure for a submission BFL answered with a status that does not say whether paid work began (a timeout, a
+ * gateway or server error, or a status BFL does not document): the outcome is uncertain, as it is after a deadline, so
+ * the same request is resumed rather than submitted again.
+ */
+const uncertainSubmission = (response: HttpClientResponse.HttpClientResponse) => {
+  return Effect.fail(
+    BflError.make({
+      message: `BFL answered HTTP ${response.status}; the submission outcome is uncertain. Resume the same request.`,
+      reason: BflRequestFailed.make(),
+    }),
+  );
+};
+
+/**
  * Decodes the JSON body of a job status.
  */
 const observationBody = HttpIncomingMessage.schemaBodyJson(BflObservationSchema);
@@ -153,6 +168,31 @@ const refusedDownload = () => {
 };
 
 /**
+ * The failure for a delivery URL whose signature expired or whose file is gone: every later download fails the same
+ * way, so the image is lost.
+ */
+const expiredDownload = () => {
+  return Effect.fail(
+    BflError.make({
+      message: 'The result expired before it could be saved',
+      reason: BflResultExpired.make(),
+    }),
+  );
+};
+
+/**
+ * The failure for a delivery host's 403, 404 or 410 answer, by the age of the generation: after the delivery window the
+ * result expired, inside it the answer may be transient and the download stays resumable.
+ */
+const missingDownload = (age: Duration.Duration) => {
+  if (isDeliveryExpired(age)) {
+    return expiredDownload();
+  }
+
+  return refusedDownload();
+};
+
+/**
  * Reads a delivered result within the type and size limits: the declared headers first, then the bounded body.
  */
 const resultImage = Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse) {
@@ -171,11 +211,18 @@ const resultImage = Effect.fnUntraced(function* (response: HttpClientResponse.Ht
 });
 
 /**
- * The outcome of a submission: accepted with its polling URL, or rejected by an HTTP refusal.
+ * The outcome of a submission: accepted with its polling URL, rejected by one of the statuses BFL documents as a refusal
+ * of the request itself (400, 401, 402, 403, 422, 429), or uncertain for any other status.
  */
 export const submissionOutcome = HttpClientResponse.matchStatus({
   '2xx': acceptedSubmission,
-  orElse: rejectedSubmission,
+  400: rejectedSubmission,
+  401: rejectedSubmission,
+  402: rejectedSubmission,
+  403: rejectedSubmission,
+  422: rejectedSubmission,
+  429: rejectedSubmission,
+  orElse: uncertainSubmission,
 });
 
 /**
@@ -199,9 +246,21 @@ export const verificationOutcome = HttpClientResponse.matchStatus({
 });
 
 /**
- * The delivered result image, failing when the delivery host refused the download.
+ * The delivered result image of a generation of the given age, failing as expired when the delivery host answers 403,
+ * 404 or 410 after the delivery window and as a refused, resumable download for any other refusal.
  */
-export const downloadOutcome = HttpClientResponse.matchStatus({
-  '2xx': resultImage,
-  orElse: refusedDownload,
-});
+export const downloadOutcome = (age: Duration.Duration) => {
+  return HttpClientResponse.matchStatus({
+    '2xx': resultImage,
+    403: () => {
+      return missingDownload(age);
+    },
+    404: () => {
+      return missingDownload(age);
+    },
+    410: () => {
+      return missingDownload(age);
+    },
+    orElse: refusedDownload,
+  });
+};

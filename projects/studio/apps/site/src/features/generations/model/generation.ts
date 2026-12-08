@@ -24,6 +24,18 @@ const MAX_ERROR_LENGTH = 2000;
 const UNCERTAIN_SUBMISSION = 'Submission outcome is uncertain. Do not submit again; check your BFL dashboard.';
 
 /**
+ * Message stored when a submission failed before its request reached BFL, so nothing was paid for and the draft may
+ * submit again.
+ */
+const NOT_SENT_SUBMISSION = 'Nothing was sent to BFL; submit again.';
+
+/**
+ * Message stored when a finished result could not be fetched before its delivery expired: the image is lost, BFL
+ * charges nothing more for the attempt and the draft may submit again.
+ */
+const RESULT_EXPIRED = 'The result expired before it could be saved; nothing more will be charged for this attempt. Submit again to get a new image.';
+
+/**
  * When the generation was marked a favorite. Its `favorited_at` column is the one place it is stored: the repository
  * reads it into the record, and encoding a record never writes it, so saving a record can neither set, keep nor clear
  * a favorite.
@@ -210,6 +222,30 @@ export class Generation extends Schema.Class<
   }
 
   /**
+   * Records that the finished result could not be fetched before its delivery expired: the generation ends as
+   * rejected with a message saying so, which releases the draft for another request.
+   */
+  expired() {
+    return replaceFields(Generation, this, {
+      error: Option.some(RESULT_EXPIRED),
+      message: RESULT_EXPIRED,
+      status: 'Rejected',
+    });
+  }
+
+  /**
+   * Marks the submission as rejected after a failure before its request reached BFL: no paid work began, so the draft
+   * is released for another request.
+   */
+  notSent() {
+    return replaceFields(Generation, this, {
+      error: Option.some(NOT_SENT_SUBMISSION),
+      message: NOT_SENT_SUBMISSION,
+      status: 'Rejected',
+    });
+  }
+
+  /**
    * Applies a provider status observation: its status, progress and any error message.
    */
   observe(result: ProviderObservation) {
@@ -285,6 +321,7 @@ export class Generation extends Schema.Class<
    */
   uncertain() {
     return replaceFields(Generation, this, {
+      error: Option.some(UNCERTAIN_SUBMISSION),
       message: UNCERTAIN_SUBMISSION,
       status: 'Unknown',
     });

@@ -8,31 +8,32 @@ import { ViewerDialog } from '@microeinhundert/studio-ui/shared/ui/viewer-dialog
 
 import type { ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { VIEWER_ID } from '#src/features/results/ui/image-viewer/viewer-id.ts';
-import { ViewerStage, type ViewerStageProps } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
+import { ViewerStage, type ViewerStageViewProps } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
 
 /**
  * Props of {@link ImageViewer}: whether it is open, which the page owns, and what its stage shows.
  */
-export interface ImageViewerProps extends ViewerStageProps {
+export interface ImageViewerProps extends ViewerStageViewProps {
   readonly isOpen: boolean;
 }
 
 /**
- * Options of {@link ImageViewer}: its props, the slot for the image on screen, and the messages its close, the end of its
+ * Options of {@link ImageViewer}: its props, the slot for the image on screen, what offers to try it again when it did not finish, and the messages its close, the end of its
  * close and its strip send.
  */
-interface ImageViewerOptions<Msg, Actions extends View.Children<Msg>> {
+interface ImageViewerOptions<Msg, Actions extends View.Children<Msg>, Retry extends View.Children<Msg>> {
   readonly actions: (image: ViewerImage) => Actions;
   readonly onClose: Msg;
   readonly onClosed: Msg;
   readonly onShow: (index: number) => Msg;
   readonly props: ImageViewerProps;
+  readonly retry: (image: ViewerImage) => Retry;
 }
 
 /**
  * Options of {@link ImageViewerDialog}: the viewer's, and the parts of the kit's `Dialog` it draws with.
  */
-interface ImageViewerDialogOptions<Msg, Actions extends View.Children<Msg>> extends ImageViewerOptions<Msg, Actions> {
+interface ImageViewerDialogOptions<Msg, Actions extends View.Children<Msg>, Retry extends View.Children<Msg>> extends ImageViewerOptions<Msg, Actions, Retry> {
   readonly parts: AlertDialogParts;
 }
 
@@ -64,8 +65,8 @@ const ImageViewerClose = <Msg>(h: Html.H<Msg>, options: ImageViewerCloseOptions)
  * The viewer's dialog while it is shown: the backdrop and the popup with the stage, whose close control is the
  * dialog's close part.
  */
-const ImageViewerDialog = <Msg, Actions extends View.Children<Msg>>(h: Html.H<Msg>, options: ImageViewerDialogOptions<Msg, Actions>) => {
-  const { actions, onShow, parts, props } = options;
+const ImageViewerDialog = <Msg, Actions extends View.Children<Msg>, Retry extends View.Children<Msg>>(h: Html.H<Msg>, options: ImageViewerDialogOptions<Msg, Actions, Retry>) => {
+  const { actions, onShow, parts, props, retry } = options;
   const { isOpen: _isOpen, ...stage } = props;
 
   return ViewerDialog(h, {
@@ -77,6 +78,7 @@ const ImageViewerDialog = <Msg, Actions extends View.Children<Msg>>(h: Html.H<Ms
         close: ImageViewerClose(h, options),
         onShow,
         props: stage,
+        retry,
       }),
     ],
   });
@@ -90,7 +92,7 @@ const ImageViewerDialog = <Msg, Actions extends View.Children<Msg>>(h: Html.H<Ms
  * under reduced motion, and stays on screen until its close has played out, so the page keeps its images in props
  * until then. `actions` fills the stage's slot for the image on screen.
  */
-export const ImageViewer = <Msg, Actions extends View.Children<Msg>>(h: Html.H<Msg>, options: ImageViewerOptions<Msg, Actions>) => {
+export const ImageViewer = <Msg, Actions extends View.Children<Msg>, Retry extends View.Children<Msg>>(h: Html.H<Msg>, options: ImageViewerOptions<Msg, Actions, Retry>) => {
   return Modal(h, {
     onClose: options.onClose,
     onClosed: options.onClosed,

@@ -28,6 +28,7 @@ const TWO_GROUPS: ListingPage = {
     },
   ],
   nextCursor: Option.none(),
+  previousCursor: Option.none(),
 };
 
 /**
@@ -84,7 +85,7 @@ describe('Groups page scene', () => {
             name: 'Open library',
           }),
         )
-        .toHaveAttribute('href', libraryPageHref(undefined))
+        .toHaveAttribute('href', libraryPageHref({}))
         .expect(FACTS)
         .toHaveText('0 groups');
     });
@@ -98,6 +99,7 @@ describe('Groups page scene', () => {
         .loaded('groups', {
           ...ONE_GROUP,
           nextCursor: Option.some(OLDER),
+          previousCursor: Option.none(),
         })
         .expectMount(placedFolder('none', 0))
         .expect(
@@ -169,6 +171,7 @@ describe('Groups page scene', () => {
           {
             isPolling: true,
             listed: 'again',
+            zone: Option.none(),
           },
           NEWEST,
         ),
@@ -177,6 +180,7 @@ describe('Groups page scene', () => {
       assert.deepStrictEqual(saved, {
         isPolling: false,
         listed: 'never',
+        zone: Option.none(),
       });
 
       const scene = yield* groupsScene;

@@ -3,6 +3,7 @@ import { Effect, Struct } from 'effect';
 import type { Studio } from '#src/app/lib/studio-service.ts';
 import {
   ComposeCreate,
+  ComposeDeleteDraft,
   ComposeDeleteGeneration,
   ComposeDeleteGroup,
   ComposeDraftState,
@@ -26,7 +27,7 @@ import { linkedView, plainView, presentedView } from '#src/app/views/linked-view
 import { linkGroup, linkGroupDeletion, linkGroupSubmission, linkHistory, linkListing, linkOverview, linkPoll, linkResultInfo, linkStoredResult } from '#src/app/views/view-links.ts';
 import { ConnectionRequestSchema } from '#src/features/connections/model/connection-request.ts';
 import { STAGE_CATALOG } from '#src/features/drafts/model/stage-catalog.ts';
-import { AddToGroup, ConnectionStatus, Disconnect, Favorite, ListFavorites, ListGroups, ListImages, ResultInfo, Unfavorite } from '#src/shared/model/rpc/studio-rpcs.ts';
+import { AddToGroup, ConnectionStatus, Disconnect, EraseAllData, Favorite, ListFavorites, ListGroups, ListImages, ResultInfo, Unfavorite } from '#src/shared/model/rpc/studio-rpcs.ts';
 
 /**
  * Every Studio query and command an inbound adapter answers, by facade operation, with the view it answers with.
@@ -59,6 +60,12 @@ export const LINKED_VIEWS = {
       return studio.create();
     },
   }),
+  deleteDraft: plainView({
+    input: ComposeDeleteDraft.parametersSchema,
+    run: (studio, input) => {
+      return studio.deleteDraft(input);
+    },
+  }),
   deleteGeneration: plainView({
     input: ComposeDeleteGeneration.parametersSchema,
     run: (studio, ref) => {
@@ -88,6 +95,12 @@ export const LINKED_VIEWS = {
     input: ComposeEdit.parametersSchema,
     run: (studio, input) => {
       return studio.edit(input);
+    },
+  }),
+  eraseAll: plainView({
+    input: EraseAllData.payloadSchema,
+    run: (studio) => {
+      return studio.eraseAll();
     },
   }),
   favorite: plainView({

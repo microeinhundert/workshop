@@ -45,6 +45,9 @@ const changingAfter = <Requirements>(compositions: CompositionRepository, other:
       change: (id, change) => {
         return other.pipe(Effect.provideContext(context), Effect.andThen(compositions.change(id, change)));
       },
+      discard: (id, check) => {
+        return compositions.discard(id, check);
+      },
       get: (id) => {
         return compositions.get(id);
       },

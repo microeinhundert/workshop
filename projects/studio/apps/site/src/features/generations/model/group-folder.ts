@@ -1,4 +1,4 @@
-import { Number } from 'effect';
+import { type DateTime, Number, type Option } from 'effect';
 
 import { groupDay, groupTitle } from '#src/features/generations/model/group-display.ts';
 import type { GroupCardSchema } from '#src/features/generations/model/listing-views.ts';
@@ -30,21 +30,21 @@ export const isFolderGenerating = (card: GroupCard) => {
 
 /**
  * What a group's folder says under its title: how many of its images are ready while it generates, otherwise the
- * day it was made.
+ * day it was made in the viewer's zone, or in UTC while that is not known.
  */
-export const folderSummary = (card: GroupCard) => {
+export const folderSummary = (card: GroupCard, zone: Option.Option<DateTime.TimeZone>) => {
   if (isFolderGenerating(card)) {
     return `${card.counts.ready} of ${card.count} ready`;
   }
 
-  return groupDay(card);
+  return groupDay(card, zone);
 };
 
 /**
  * The name a folder's link is read by: that it is a group, how many images it holds and its summary.
  */
-export const folderName = (card: GroupCard) => {
-  return `Group of ${groupTitle(card)}, ${folderSummary(card)}`;
+export const folderName = (card: GroupCard, zone: Option.Option<DateTime.TimeZone>) => {
+  return `Group of ${groupTitle(card)}, ${folderSummary(card, zone)}`;
 };
 
 /**

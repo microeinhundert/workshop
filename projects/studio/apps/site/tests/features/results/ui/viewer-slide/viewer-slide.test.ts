@@ -66,6 +66,33 @@ layer(TestHost.layer())('Viewer slide', (it) => {
     });
   });
 
+  it.effect('tells why an image did not finish in plain words, with what to change for a moderation refusal, and offers to try again', () => {
+    return Effect.gen(function* () {
+      const moderated = yield* renderedSlide({
+        image: 'moderated',
+        isPlaceholder: false,
+        isShown: true,
+      });
+
+      const failed = yield* renderedSlide({
+        image: 'failed',
+        isPlaceholder: false,
+        isShown: true,
+      });
+
+      const generating = yield* renderedSlide({
+        image: 'generating',
+        isPlaceholder: false,
+        isShown: true,
+      });
+
+      assert.deepStrictEqual(
+        [moderated.querySelector(`.${styles.note}`)?.textContent, failed.querySelector(`.${styles.note}`)?.textContent, moderated.querySelector('#retry')?.textContent, failed.querySelector('#retry')?.textContent, generating.querySelector('#retry')],
+        ['The image service’s moderation flagged: violence. Change the prompt or the reference images, then try again.', 'The image service reported an error and sent no picture.', 'Try again', 'Try again', null],
+      );
+    });
+  });
+
   it.effect('stands in with a blank slide and a shimmering title while the images load', () => {
     return Effect.gen(function* () {
       const slide = yield* renderedSlide({

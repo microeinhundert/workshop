@@ -3,6 +3,7 @@ import { Digest, SecureRandom } from 'effect/crypto';
 
 import { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
 import { DraftService } from '#src/features/drafts/lib/draft-service.ts';
+import { deleteDraftOperation } from '#src/features/generations/lib/draft-deletion.ts';
 import { deleteGroupOperation, deleteOperation } from '#src/features/generations/lib/generation-deletion.ts';
 import { favoriteOperations } from '#src/features/generations/lib/generation-favorites.ts';
 import { historyOperation } from '#src/features/generations/lib/generation-history.ts';
@@ -115,6 +116,7 @@ const generationOperations = (steps: Steps) => {
     ...favoriteOperations(steps.records),
     ...listingOperations,
     delete: deleteOperation(steps.records),
+    deleteDraft: deleteDraftOperation(),
     history: historyOperation(steps.records.draftAccess),
     repeat: repeatOperation({
       ...steps.records,

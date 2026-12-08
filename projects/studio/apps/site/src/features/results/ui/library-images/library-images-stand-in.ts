@@ -16,6 +16,7 @@ const standInImage = (index: number): typeof SingleCardSchema.Type => {
   return {
     created: DateTime.makeUnsafe(0),
     ...standInIdsAt(index),
+    error: Option.none(),
     input: {
       prompt: '',
     },
@@ -32,4 +33,5 @@ const standInImage = (index: number): typeof SingleCardSchema.Type => {
 export const STAND_IN_PAGE = Placeholder.make(ListingPageSchema, {
   generations: Array.makeBy(STAND_IN_IMAGES, standInImage),
   nextCursor: Option.none(),
+  previousCursor: Option.none(),
 });

@@ -2,7 +2,7 @@ import { Array, Effect, Option, Predicate, Result, Schema, Struct } from 'effect
 import type { SqlClient } from 'effect/sql/SqlClient';
 import { findAll, findOneOption } from 'effect/sql/SqlSchema';
 
-import type { CompositionRepository, DraftChange } from '#src/features/drafts/model/composition-repository.ts';
+import type { CompositionRepository, DraftChange, DraftCheck } from '#src/features/drafts/model/composition-repository.ts';
 import { Composition } from '#src/features/drafts/model/composition.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
@@ -98,10 +98,43 @@ const swapDraft = Effect.fnUntraced(function* <Failure, Requirements>(drafts: Sq
 });
 
 /**
+ * Deletes the stored draft as read once the check passed it, and only while the row still holds that body.
+ */
+const discardDraft = Effect.fnUntraced(function* <Failure, Requirements>(drafts: SqlCompositions, draftId: DraftId, check: DraftCheck<Failure, Requirements>) {
+  const stored = yield* drafts.findRow(draftId).pipe(Effect.mapError(failure));
+
+  const row = yield* domain(() => {
+    return requireStoredDraft(stored);
+  });
+
+  const current = yield* decodeBody(row.body).pipe(Effect.mapError(failure));
+  yield* check(current);
+  const deleted = yield* drafts.sql`DELETE FROM drafts WHERE user_id = ${drafts.userId} AND id = ${draftId} AND body = ${row.body} RETURNING id`.pipe(Effect.mapError(failure));
+
+  yield* domain(() => {
+    return requireSwapped(deleted);
+  });
+
+  return current;
+});
+
+/**
  * Changes the stored draft, applying the change again to the newer draft when another request wrote first.
  */
 const changeStored = Effect.fn('SqlCompositions.changeStored')(function* <Failure, Requirements>(drafts: SqlCompositions, draftId: DraftId, change: DraftChange<Failure, Requirements>): Effect.fn.Return<Composition, Failure | StudioFailure, Requirements> {
   return yield* swapDraft(drafts, draftId, change).pipe(
+    Effect.retry({
+      times: CONFLICT_RETRIES,
+      while: Predicate.isTagged('StorageConflictError'),
+    }),
+  );
+});
+
+/**
+ * Deletes the stored draft, checking the newer draft again when another request wrote first.
+ */
+const discardStored = Effect.fn('SqlCompositions.discardStored')(function* <Failure, Requirements>(drafts: SqlCompositions, draftId: DraftId, check: DraftCheck<Failure, Requirements>): Effect.fn.Return<Composition, Failure | StudioFailure, Requirements> {
+  return yield* discardDraft(drafts, draftId, check).pipe(
     Effect.retry({
       times: CONFLICT_RETRIES,
       while: Predicate.isTagged('StorageConflictError'),
@@ -217,5 +250,13 @@ export class SqlCompositions implements CompositionRepository {
    */
   change<Failure, Requirements>(draftId: DraftId, change: DraftChange<Failure, Requirements>) {
     return changeStored(this, draftId, change);
+  }
+
+  /**
+   * Deletes the stored draft once the check passed it, from what it holds: a draft another request changed meanwhile is
+   * checked again and not deleted from the body the check saw.
+   */
+  discard<Failure, Requirements>(draftId: DraftId, check: DraftCheck<Failure, Requirements>) {
+    return discardStored(this, draftId, check);
   }
 }

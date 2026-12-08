@@ -4,7 +4,7 @@ import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
 import { renderedView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
-import { Effect } from 'effect';
+import { Effect, Option } from 'effect';
 
 import type { GroupCardSchema } from '#src/features/generations/model/listing-views.ts';
 import { GroupFolder } from '#src/features/generations/ui/group-folder/group-folder.ts';
@@ -26,6 +26,7 @@ const renderedFolder = Effect.fn('renderedFolder')(function* (card: typeof Group
           enter: 'none',
           index: 0,
           isPlaceholder,
+          zone: Option.none(),
         },
       }),
     );

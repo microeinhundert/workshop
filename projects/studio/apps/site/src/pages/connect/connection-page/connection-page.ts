@@ -1,16 +1,18 @@
 import { Command, Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Function, Option, Predicate, type Redacted, Schema } from 'effect';
+import { Function, Option, Predicate, Schema } from 'effect';
+import { AsyncResult } from 'effect/reactivity';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
 import type { ConnectionStateSchema } from '#src/features/connections/model/connection-state.ts';
 import { CONNECTED_NOTICE, REMOVED_NOTICE } from '#src/features/connections/model/connection-view.ts';
-import { ConnectionStatusCard } from '#src/features/connections/ui/connection-status-card/connection-status-card.ts';
+import { ERASED_NOTICE } from '#src/features/connections/model/erasure-copy.ts';
 import { SetupGuide } from '#src/features/connections/ui/setup-guide/setup-guide.ts';
+import { ConnectionPageColumn } from '#src/pages/connect/connection-page/connection-page-column.ts';
 import { ConnectionPageMessage, ConnectionPageModel, ConnectionPageProps } from '#src/pages/connect/connection-page/connection-page-messages.ts';
 import { initialRejection, openingNotice } from '#src/pages/connect/connection-page/connection-page-state.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
-import { settleCall } from '#src/shared/model/call-failure.ts';
+import { type CallFailure, settleCall } from '#src/shared/model/call-failure.ts';
 import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
@@ -115,11 +117,20 @@ export class Disconnect extends Command.Service<Disconnect>()('@microeinhundert/
 }
 
 /**
- * The page's message for the key its key form submitted.
+ * The props of the page's header.
  */
-const submittedKey = (key: Redacted.Redacted) => {
-  return ConnectionPageMessage.SubmittedKey({
-    key,
+const HEADER = {
+  sticky: true,
+  subline: 'Connect Black Forest Labs. Keep creating in chat.',
+  title: 'Connection',
+};
+
+/**
+ * Whether the loaded connection status says a key is saved; not while it loads or failed before it held a value.
+ */
+const isConnected = (status: AsyncResult.AsyncResult<typeof ConnectionStateSchema.Type, CallFailure>) => {
+  return Option.exists(AsyncResult.value(status), ({ connected }) => {
+    return connected;
   });
 };
 
@@ -220,31 +231,38 @@ export const ConnectionPageNoDeps = Html.component({
         }),
       });
     },
+    SucceededErase: ($) => {
+      return $.evolve({
+        busy: false,
+        notice: Option.some({
+          failed: false,
+          message: ERASED_NOTICE,
+        }),
+      });
+    },
   },
   view: (h, model) => {
     return PageShell(h, {
       content: [
         PageInset(h, PAGE_INSET.page).children(
           h.div.class(styles.layout).children(
-            ConnectionStatusCard(h, {
-              onConnect: submittedKey,
-              onDisconnect: ConnectionPageMessage.SubmittedDisconnect(),
+            ConnectionPageColumn(h, {
               props: {
                 ...model,
                 status: h.queries.status,
               },
             }),
-            SetupGuide(h),
+            SetupGuide(h, {
+              props: {
+                connected: isConnected(h.queries.status),
+              },
+            }),
           ),
         ),
       ],
       heading: [
         PageHeader(h, {
-          props: {
-            sticky: true,
-            subline: 'Connect Black Forest Labs. Keep creating in chat.',
-            title: 'Connection',
-          },
+          props: HEADER,
         }),
       ],
     });

@@ -90,7 +90,9 @@ const ContentHost = Html.component({
           state: {
             enter: 'none',
             opener: Option.none(),
+            selection: Option.none(),
           },
+          zone: Option.none(),
         },
       }),
       h.output.children(model.reported),

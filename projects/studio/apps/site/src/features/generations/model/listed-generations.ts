@@ -23,7 +23,7 @@ const UNPROJECTED = encodeProjection(saveProjection([]));
  * show, nothing else of the record decoded, marked as a single card.
  */
 export const ListedGenerationSchema = Schema.Struct({
-  ...Struct.pick(Generation.fields, ['created', 'draftId', 'favoritedAt', 'requestId', 'resolution', 'status']),
+  ...Struct.pick(Generation.fields, ['created', 'draftId', 'error', 'favoritedAt', 'requestId', 'resolution', 'status']),
   input: shownInput(['boxes', 'parent', 'prompt']),
   kind: Schema.tagDefaultOmit('single'),
 });

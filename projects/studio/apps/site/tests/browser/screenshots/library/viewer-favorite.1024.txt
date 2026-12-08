@@ -1,4 +1,4 @@
-sha256:d330e6a1fcd338c38ca7b87c09934383878e1a8db0bc26cf4be6b381f405fb0b
+sha256:4738e36c151f268e1ad494a47f4a3ba0aede782f373676b99bc0b7036fe8b5bf
 Skip to content
 Library
 
@@ -6,6 +6,8 @@ Every image you composed, newest first.
 
 4 images
 
+Search prompts
+Select
 All
 Favorites
 Nov 28, 2026
@@ -13,7 +15,7 @@ Didn't finish
 
 This image didn't finish
 
-The image service sent no picture.
+The fake BFL failed this generation.
 Nov 28, 2026
 1 of 4
 Nov 28, 2026
@@ -39,7 +41,7 @@ File size
 77.3 KiB
 PROMPT
 
-The prompt submitted for this version, with Studio’s reference labels and layout instructions.
+The exact prompt sent to FLUX.
 
 Edit 
 Scene
