@@ -78,17 +78,15 @@ const repositoryRoot = Effect.fn('repositoryRoot')(function* (folder: string, ne
 });
 
 /**
- * The repository root above a configuration file, which must exist.
+ * The repository root at or above a folder, which must hold one.
  */
-const rootOf = Effect.fn('rootOf')(function* (configFile: string) {
-  const path = yield* Path.Path;
-  const folder = path.dirname(configFile);
+const rootOf = Effect.fn('rootOf')(function* (folder: string) {
   const found = yield* repositoryRoot(folder, Option.none());
 
   return yield* Effect.fromOption(found).pipe(
     Effect.mapError(() => {
       return WorkspaceNotFound.make({
-        fix: `Run release-kit in a repository whose root holds a \`package.json\`, with ${configFile} inside it.`,
+        fix: `Run release-kit in a repository whose root holds a \`package.json\`, with ${folder} inside it.`,
         message: `No \`package.json\` was found in ${folder} or any folder above it.`,
       });
     }),
@@ -165,17 +163,17 @@ const workspaceIn = Effect.fn('workspaceIn')(function* (root: string, folder: st
 });
 
 /**
- * The repository a configuration file lies in, read from its manifests: its root (`repositoryRoot`) and its workspaces,
- * those the root manifest's `workspaces` globs name, or the root package alone where it declares none.
+ * The repository a folder lies in, read from its manifests: its root (`repositoryRoot`) and its workspaces, those the
+ * root manifest's `workspaces` globs name, or the root package alone where it declares none.
  */
-export const repositoryWorkspaces = Effect.fn('repositoryWorkspaces')(function* (configFile: string) {
-  const root = yield* rootOf(configFile);
+export const folderRepository = Effect.fn('folderRepository')(function* (folder: string) {
+  const root = yield* rootOf(folder);
   const folders = yield* workspaceFolders(root);
 
   const workspaces = yield* Effect.forEach(
     folders,
-    (folder) => {
-      return workspaceIn(root, folder);
+    (workspaceFolder) => {
+      return workspaceIn(root, workspaceFolder);
     },
     {
       concurrency: 'unbounded',
@@ -186,4 +184,13 @@ export const repositoryWorkspaces = Effect.fn('repositoryWorkspaces')(function* 
     root,
     workspaces: Array.getSomes(workspaces),
   };
+});
+
+/**
+ * The repository a configuration file lies in (`folderRepository` of its folder).
+ */
+export const repositoryWorkspaces = Effect.fn('repositoryWorkspaces')(function* (configFile: string) {
+  const path = yield* Path.Path;
+
+  return yield* folderRepository(path.dirname(configFile));
 });

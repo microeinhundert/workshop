@@ -17,7 +17,7 @@ export interface TargetWorkspace {
 /**
  * The workspace a target names, from the repository's workspaces.
  */
-const workspaceOf = (workspaces: readonly Workspace[], target: Target) => {
+export const workspaceOf = (workspaces: readonly Workspace[], target: Target) => {
   const names = Array.map(workspaces, (workspace) => {
     return workspace.name;
   });

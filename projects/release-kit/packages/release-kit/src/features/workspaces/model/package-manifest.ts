@@ -16,11 +16,19 @@ const RepositoryFieldSchema = Schema.Union([
 export type RepositoryField = typeof RepositoryFieldSchema.Type;
 
 /**
- * A workspace's `package.json`, reduced to what release-kit infers from it: its name, version and repository, and the
+ * A manifest's map of dependencies, package name to range.
+ */
+const DependenciesSchema = Schema.Record(Schema.String, Schema.String);
+
+/**
+ * A workspace's `package.json`, reduced to what release-kit infers from it: its name, version and repository, the
+ * dependencies its artifact ships with (`dependencies` and `peerDependencies`, never `devDependencies`), and the
  * workspace globs of a repository root (an array, or Yarn's `{ packages }`). Every other key is ignored.
  */
 export const PackageManifestSchema = Schema.Struct({
+  dependencies: DependenciesSchema.pipe(Schema.optionalKey),
   name: Schema.String.pipe(Schema.optionalKey),
+  peerDependencies: DependenciesSchema.pipe(Schema.optionalKey),
   repository: RepositoryFieldSchema.pipe(Schema.optionalKey),
   version: Schema.String.pipe(Schema.optionalKey),
   workspaces: Schema.Union([

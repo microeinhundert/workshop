@@ -82,7 +82,7 @@ const requestedChangesets = (own: readonly PendingChangeset[], prerelease: Optio
 /**
  * The Project of a loaded configuration as it is versioned, in its prerelease train while one runs.
  */
-const projectVersioning = (project: ProjectWorkspaces, loaded: LoadedConfig): ProjectVersioning => {
+export const projectVersioning = (project: ProjectWorkspaces, loaded: LoadedConfig): ProjectVersioning => {
   return {
     prerelease: Option.fromUndefinedOr(loaded.config.prerelease),
     project,
@@ -92,7 +92,7 @@ const projectVersioning = (project: ProjectWorkspaces, loaded: LoadedConfig): Pr
 /**
  * The request to version a Project's changesets out of the pending ones, in its prerelease train while one runs.
  */
-const versionRequest = (versioning: ProjectVersioning, pending: readonly PendingChangeset[]): VersionRequest => {
+export const versionRequest = (versioning: ProjectVersioning, pending: readonly PendingChangeset[]): VersionRequest => {
   return {
     changesets: requestedChangesets(projectChangesets(versioning.project, pending), versioning.prerelease),
     prerelease: versioning.prerelease,
@@ -103,7 +103,7 @@ const versionRequest = (versioning: ProjectVersioning, pending: readonly Pending
  * The version bumps of a request; none, without asking Changesets, when no changeset names a package, so that a
  * repository without Changesets plans nothing to version.
  */
-const bumpsOf = (changesets: (typeof Changesets)['Service'], root: string, request: VersionRequest) => {
+export const bumpsOf = (changesets: (typeof Changesets)['Service'], root: string, request: VersionRequest) => {
   const names = Array.some(request.changesets, (changeset) => {
     return Array.isReadonlyArrayNonEmpty(changeset.releases);
   });

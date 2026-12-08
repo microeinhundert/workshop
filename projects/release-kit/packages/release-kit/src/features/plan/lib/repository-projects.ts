@@ -48,7 +48,7 @@ const configFiles = Effect.fn('configFiles')(function* (root: string, workspaces
  * A loaded configuration as the changeset partition sees its Project: its name, its file relative to the root and the
  * package names of its targets' workspaces.
  */
-const projectWorkspaces = (path: Path.Path, root: string) => {
+export const projectWorkspaces = (path: Path.Path, root: string) => {
   return ({ config, file }: LoadedConfig): ProjectWorkspaces => {
     return {
       file: path.relative(root, file),
@@ -59,6 +59,18 @@ const projectWorkspaces = (path: Path.Path, root: string) => {
     };
   };
 };
+
+/**
+ * Every Project's configuration in the repository, each loaded and checked, in the order of their files: the
+ * repository-wide check runs over them all, with no `--config` of its own.
+ */
+export const repositoryConfigs = Effect.fn('repositoryConfigs')(function* (root: string, workspaces: readonly Workspace[]) {
+  const found = yield* configFiles(root, workspaces);
+
+  return yield* Effect.forEach(Array.sort(found, String.Order), loadReleaseConfig, {
+    concurrency: 1,
+  });
+});
 
 /**
  * The Project of the given configuration and every Project of the repository it lies in, as the changeset partition
