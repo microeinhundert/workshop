@@ -11,6 +11,7 @@ import { fakeGit } from '#tests/helpers/fake-git.ts';
 import { fakeGitHub } from '#tests/helpers/fake-github.ts';
 import type { FakeWorld } from '#tests/helpers/fake-world.ts';
 import { configModuleText, VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
+import { GADGETS_CONFIG, WIDGETS_CONFIG } from '#tests/helpers/release-scenario.ts';
 
 /**
  * The repository the Projects release from.
@@ -54,34 +55,6 @@ export const projectConfig = (name: string, workspace: string): ReleaseConfigInp
     ],
   };
 };
-
-/**
- * The widgets Project, its configuration in the widgets workspace.
- */
-export const WIDGETS_CONFIG = projectConfig('widgets', '@acme/widgets');
-
-/**
- * The widgets Project in a `next` prerelease train, deploying to a `next` release lane.
- */
-export const WIDGETS_TRAIN_CONFIG: ReleaseConfigInput = {
-  ...WIDGETS_CONFIG,
-  lanes: {
-    next: {
-      approval: true,
-      source: 'release',
-    },
-    prod: {
-      approval: true,
-      source: 'release',
-    },
-  },
-  prerelease: 'next',
-};
-
-/**
- * The gadgets Project, its configuration in the gadgets workspace.
- */
-export const GADGETS_CONFIG = projectConfig('gadgets', '@acme/gadgets');
 
 /**
  * The repository of the Changesets fixture as two Projects sharing its `.changeset/`, widgets and gadgets, each

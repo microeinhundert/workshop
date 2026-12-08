@@ -4,9 +4,9 @@ import { Array, Effect, Exit, Option, Record, Struct } from 'effect';
 
 import type { PendingChangeset } from '#src/shared/model/changeset.ts';
 import { makeWorld } from '#tests/helpers/fake-world.ts';
-import { mergeReleasePullRequest, openTitles, trainRepository, trainWorld, WIDGETS_TRAIN_CONFIG } from '#tests/helpers/prerelease-train.ts';
+import { mergeReleasePullRequest, openTitles, trainRepository, trainWorld } from '#tests/helpers/prerelease-train.ts';
 import { releasePrRun } from '#tests/helpers/release-pr-scenario.ts';
-import { factsOf, summaryOf, widgetsRepository, workflowRun, writesOf } from '#tests/helpers/release-scenario.ts';
+import { factsOf, summaryOf, WIDGETS_TRAIN_CONFIG, widgetsRepository, workflowRun, writesOf } from '#tests/helpers/release-scenario.ts';
 
 /**
  * A minor changeset of widgets.

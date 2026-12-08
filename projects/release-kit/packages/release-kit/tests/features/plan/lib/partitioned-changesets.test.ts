@@ -5,7 +5,8 @@ import { Array, Effect, Option } from 'effect';
 import { loadReleaseConfig } from '#src/features/config/lib/config-loading.ts';
 import { partitionedChangesets } from '#src/features/plan/lib/partitioned-changesets.ts';
 import type { PendingChangeset } from '#src/shared/model/changeset.ts';
-import { GADGETS_CONFIG, inJob, MAJOR_WIDGETS, projectConfig, twoProjects, WIDGETS_CONFIG, WIDGETS_TRAIN_CONFIG } from '#tests/helpers/two-projects.ts';
+import { GADGETS_CONFIG, WIDGETS_CONFIG, WIDGETS_TRAIN_CONFIG } from '#tests/helpers/release-scenario.ts';
+import { inJob, MAJOR_WIDGETS, projectConfig, twoProjects } from '#tests/helpers/two-projects.ts';
 
 /**
  * The changesets of the Project configured in the given file, as the plan partitions them.

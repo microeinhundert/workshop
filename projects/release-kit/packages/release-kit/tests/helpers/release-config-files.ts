@@ -53,9 +53,9 @@ export const decodedConfig = (config: Schema.Json) => {
 };
 
 /**
- * JSON as text, for the default export of a configuration module.
+ * JSON as text, for the default export of a configuration module or a manifest.
  */
-const encodeJsonText = Schema.encodeEffect(Schema.fromJsonString(Schema.Json));
+export const encodeJsonText = Schema.encodeEffect(Schema.fromJsonString(Schema.Json));
 
 /**
  * The text of a `release.config.ts` that default-exports the given value, as `defineConfig` would return it; a value

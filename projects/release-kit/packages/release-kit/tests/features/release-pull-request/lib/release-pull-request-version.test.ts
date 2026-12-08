@@ -8,13 +8,13 @@ import { versionReleasePullRequest } from '#src/features/release-pull-request/li
 import { existing } from '#tests/helpers/changesets-repository.ts';
 import { makeWorld, RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
 import { EARLIER_COMMIT, widgetsRelease } from '#tests/helpers/follow-on-scenario.ts';
-import { GADGETS_CONFIG, inJobOver, twoProjects, WIDGETS_CONFIG } from '#tests/helpers/two-projects.ts';
+import { inJobOver, projectConfig, twoProjects } from '#tests/helpers/two-projects.ts';
 
 /**
- * gadgets, following widgets, which it ships with.
+ * gadgets, following widgets, which it ships with; both tagged `<package>@<version>`, as a target without `tag` is.
  */
 const GADGETS_FOLLOWING: ReleaseConfigInput = {
-  ...GADGETS_CONFIG,
+  ...projectConfig('gadgets', '@acme/gadgets'),
   targets: [
     {
       follows: ['@acme/widgets'],
@@ -89,7 +89,7 @@ layer(NodeServices.layer)('Release pull request version', (it) => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const files = yield* twoProjects({}, [WIDGETS_CONFIG, GADGETS_FOLLOWING]);
+      const files = yield* twoProjects({}, [projectConfig('widgets', '@acme/widgets'), GADGETS_FOLLOWING]);
       const world = yield* followedWorld();
 
       const versioned = yield* inJobOver(world)(versionReleasePullRequest(files.gadgets));

@@ -36,6 +36,39 @@ export const WIDGETS_CONFIG: ReleaseConfigInput = {
 };
 
 /**
+ * The widgets Project in a `next` prerelease train: a `next` release lane beside `prod`.
+ */
+export const WIDGETS_TRAIN_CONFIG: ReleaseConfigInput = {
+  ...WIDGETS_CONFIG,
+  lanes: {
+    next: {
+      approval: true,
+      source: 'release',
+    },
+    prod: {
+      approval: true,
+      source: 'release',
+    },
+  },
+  prerelease: 'next',
+};
+
+/**
+ * The gadgets Project, sharing `.changeset/` with widgets: `@acme/gadgets`, tagged `gadgets@<version>`, into `prod`.
+ */
+export const GADGETS_CONFIG: ReleaseConfigInput = {
+  ...WIDGETS_CONFIG,
+  name: 'gadgets',
+  targets: [
+    {
+      kind: 'npm',
+      tag: 'gadgets@{version}',
+      workspace: '@acme/gadgets',
+    },
+  ],
+};
+
+/**
  * The changelog entry of `@acme/widgets` 1.3.0, the body its GitHub Release gets.
  */
 export const WIDGETS_ENTRY = '### Minor Changes\n\n- 1a2b3c4: Widgets fold flat.';

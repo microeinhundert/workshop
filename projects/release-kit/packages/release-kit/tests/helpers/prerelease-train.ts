@@ -1,51 +1,12 @@
 import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Array, Effect, FileSystem, Function, Option, Path, Record, Ref, Schema, Struct } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Path, Record, Ref, type Schema, Struct } from 'effect';
 
-import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
 import { releaseBranch } from '#src/features/release-pull-request/model/release-pull-request.ts';
 import type { PendingChangeset } from '#src/shared/model/changeset.ts';
 import { StageIdSchema } from '#src/shared/model/npm-records.ts';
 import { type FakeWorld, makeWorld, type RegistryEntry } from '#tests/helpers/fake-world.ts';
-import { configModuleText } from '#tests/helpers/release-config-files.ts';
-import { WIDGETS_CONFIG } from '#tests/helpers/release-scenario.ts';
-
-/**
- * The widgets Project in a `next` prerelease train: a `next` release lane beside `prod`.
- */
-export const WIDGETS_TRAIN_CONFIG: ReleaseConfigInput = {
-  ...WIDGETS_CONFIG,
-  lanes: {
-    next: {
-      approval: true,
-      source: 'release',
-    },
-    prod: {
-      approval: true,
-      source: 'release',
-    },
-  },
-  prerelease: 'next',
-};
-
-/**
- * The gadgets Project, sharing `.changeset/` with widgets: `@acme/gadgets`, tagged `gadgets@<version>`, into `prod`.
- */
-export const GADGETS_CONFIG: ReleaseConfigInput = {
-  ...WIDGETS_CONFIG,
-  name: 'gadgets',
-  targets: [
-    {
-      kind: 'npm',
-      tag: 'gadgets@{version}',
-      workspace: '@acme/gadgets',
-    },
-  ],
-};
-
-/**
- * JSON as text, for a manifest.
- */
-const encodeJsonText = Schema.encodeEffect(Schema.fromJsonString(Schema.Json));
+import { configModuleText, encodeJsonText } from '#tests/helpers/release-config-files.ts';
+import { GADGETS_CONFIG, WIDGETS_TRAIN_CONFIG } from '#tests/helpers/release-scenario.ts';
 
 /**
  * The manifest of a workspace of `acme/widgets` at a version.
