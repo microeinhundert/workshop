@@ -90,6 +90,31 @@ layer(NodeServices.layer)('GitHub over REST: writes', (it) => {
     });
   });
 
+  it.effect('sends a Deployment status with its description bounded to GitHub’s 140 characters', () => {
+    return Effect.gen(function* () {
+      const fetch = respondWith(() => {
+        return jsonResponse(201, {
+          id: 1,
+        });
+      });
+
+      yield* withGitHub((gitHub) => {
+        return gitHub.createDeploymentStatus(9, {
+          description: `Moving the dist-tag latest failed: ${String.repeat('npm ERR! 403 Forbidden. ', 10)}`,
+          state: 'failure',
+        });
+      }).pipe(overScriptedHttp(fetch));
+
+      const body = yield* sentJson(sentRequest(fetch, 0));
+
+      assert.deepStrictEqual(body, {
+        auto_inactive: true,
+        description: `Moving the dist-tag latest failed: ${String.slice(String.repeat('npm ERR! 403 Forbidden. ', 10), 0, 104)}…`,
+        state: 'failure',
+      });
+    });
+  });
+
   it.effect('fails `TagAlreadyExists` where GitHub answers that the reference exists', () => {
     return Effect.gen(function* () {
       const failure = yield* withGitHub((gitHub) => {

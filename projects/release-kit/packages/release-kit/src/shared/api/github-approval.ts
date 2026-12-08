@@ -4,7 +4,7 @@ import { HttpClientRequest, HttpClientResponse } from 'effect/http';
 import { decodeDeployment, decodeRelease, releaseOf } from '#src/shared/api/github-bodies.ts';
 import type { GitHubConnection } from '#src/shared/api/github-connection.ts';
 import { exchange, type GitHubCall, onSuccess, repositoryUrl, unreadable } from '#src/shared/api/github-rest.ts';
-import { type Deployment, DeploymentPayloadSchema, type DeploymentRequest, type DeploymentStatus, DeploymentStatusSchema, type ReleasePublication, type WorkflowDispatch } from '#src/shared/model/github-records.ts';
+import { type Deployment, DeploymentPayloadSchema, type DeploymentRequest, type DeploymentStatus, DeploymentStatusSchema, type ReleasePublication, statusDescription, type WorkflowDispatch } from '#src/shared/model/github-records.ts';
 
 /**
  * The body of `POST /deployments`: no merge of the default branch into the ref and no required checks, since the ref
@@ -144,7 +144,7 @@ export const createDeploymentStatus = (connection: GitHubConnection) => {
     const request = yield* HttpClientRequest.post(`${repository}/deployments/${deployment}/statuses`).pipe(
       encodeCreateStatus({
         auto_inactive: true,
-        description: status.description,
+        description: statusDescription(status.description),
         state: status.state,
       }),
       Effect.orDie,

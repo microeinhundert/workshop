@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import { Schema, String } from 'effect';
 
 /**
  * A git tag of the repository as GitHub holds it: its name and the commit it points at.
@@ -69,6 +69,24 @@ export interface AssetUpload {
   readonly file: string;
   readonly name: string;
 }
+
+/**
+ * The most characters GitHub's REST API takes in a Deployment status's description.
+ */
+export const DESCRIPTION_LIMIT = 140;
+
+/**
+ * A Deployment status's description within {@link DESCRIPTION_LIMIT}: as it is where it fits, else cut to the limit
+ * with an ellipsis as its last character, so that a description built from a failure message or a long scoped name
+ * never makes the status write fail.
+ */
+export const statusDescription = (description: string) => {
+  if (String.length(description) <= DESCRIPTION_LIMIT) {
+    return description;
+  }
+
+  return `${String.slice(description, 0, DESCRIPTION_LIMIT - 1)}…`;
+};
 
 /**
  * One status of a GitHub Deployment: its state and description, where a rejection carries its marker.
