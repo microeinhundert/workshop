@@ -30,10 +30,9 @@ const detailOf = (details: readonly SnapshotDetail[], id: SnapshotDetail['id']) 
     Array.findFirst(details, (candidate) => {
       return candidate.id === id;
     }),
-  ).pipe(
-    Effect.mapError(() => {
+    () => {
       return noPhotograph(id);
-    }),
+    },
   );
 };
 

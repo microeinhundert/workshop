@@ -118,13 +118,11 @@ const countOfRun = Effect.fn('countOfRun')(function* (hookRun: HookRun, outputFi
 
   const output = yield* fileSystem.readFileString(outputFile);
 
-  const count = yield* Effect.fromOption(instructionsOf(output)).pipe(
-    Effect.mapError(() => {
-      return MeasurementFailed.make({
-        message: `callgrind wrote no instruction total for the ${hookRun.build.name} bin on ${hookRun.payload.name} (${outputFile}).`,
-      });
-    }),
-  );
+  const count = yield* Effect.fromOption(instructionsOf(output), () => {
+    return MeasurementFailed.make({
+      message: `callgrind wrote no instruction total for the ${hookRun.build.name} bin on ${hookRun.payload.name} (${outputFile}).`,
+    });
+  });
 
   const measured: RunCount = {
     build: hookRun.build.name,

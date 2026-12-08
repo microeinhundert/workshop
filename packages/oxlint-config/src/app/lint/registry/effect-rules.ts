@@ -52,6 +52,7 @@ import { preferEffectIsSuccess } from '../prefer-effect-is-success.ts';
 import { preferEffectMatch } from '../prefer-effect-match.ts';
 import { preferFilterFromPredicate } from '../prefer-filter-from-predicate.ts';
 import { preferFlatMapNullish } from '../prefer-flat-map-nullish.ts';
+import { preferFromOptionOnNone } from '../prefer-from-option-on-none.ts';
 import { preferLiftThrowable } from '../prefer-lift-throwable.ts';
 import { preferLookupTable } from '../prefer-lookup-table.ts';
 import { preferMatchStatus } from '../prefer-match-status.ts';
@@ -132,6 +133,7 @@ export const effectRules = {
   'prefer-effect-match': preferEffectMatch,
   'prefer-filter-from-predicate': preferFilterFromPredicate,
   'prefer-flat-map-nullish': preferFlatMapNullish,
+  'prefer-from-option-on-none': preferFromOptionOnNone,
   'prefer-lift-throwable': preferLiftThrowable,
   'prefer-lookup-table': preferLookupTable,
   'prefer-match-status': preferMatchStatus,

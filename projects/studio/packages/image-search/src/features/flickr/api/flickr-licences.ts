@@ -30,8 +30,7 @@ const readLicences = readerOf(licencesBody, (answer) => {
     Option.liftPredicate((licences) => {
       return String.isNonEmpty(searchableLicenceIds(licences));
     }),
-    Effect.fromOption,
-    Effect.mapError(() => {
+    Effect.fromOption(() => {
       return flickrFailure(ProviderResponseInvalid.make(), 'Flickr listed no licence the finder can classify');
     }),
   );

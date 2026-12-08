@@ -154,6 +154,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'house/prefer-effect-match': 'error',
   'house/prefer-filter-from-predicate': 'error',
   'house/prefer-flat-map-nullish': 'error',
+  'house/prefer-from-option-on-none': 'error',
   'house/prefer-function-constant': 'error',
   'house/prefer-kit-form': 'error',
   'house/prefer-lift-throwable': 'error',

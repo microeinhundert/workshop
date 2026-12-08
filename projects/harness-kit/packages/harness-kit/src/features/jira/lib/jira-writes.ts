@@ -132,7 +132,7 @@ const transitionTo = (word: string, names: readonly string[], transitions: reado
     return Array.contains(names, String.toLowerCase(transition.to.name));
   });
 
-  return Effect.mapError(Effect.fromOption(chosen), () => {
+  return Effect.fromOption(chosen, () => {
     const reachable = Array.map(transitions, (transition) => {
       return transition.to.name;
     });
