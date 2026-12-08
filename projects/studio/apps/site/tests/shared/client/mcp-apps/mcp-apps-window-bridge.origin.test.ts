@@ -64,6 +64,8 @@ describe('MCP Apps window bridge target origin', () => {
       yield* Effect.exit(host.sendFromHost(INITIALIZE_ANSWER, 'https://other.example'));
       const exit = yield* Effect.exit(bridge.openLink('https://studio.example/a'));
 
+      // happy-dom throws for a target origin that is not the recipient's, where a browser drops the message; the bridge
+      // keeps a thrown post a defect (see `postToHost`), so the die is the sign the post went to the other origin.
       assert.isTrue(Exit.isFailure(exit) && Cause.hasDies(exit.cause));
       assert.deepStrictEqual(MutableRef.get(opened), []);
     });
