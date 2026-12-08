@@ -10,6 +10,7 @@ import { Changesets } from '#src/shared/api/changesets.ts';
 import { Runner } from '#src/shared/api/runner.ts';
 import { emptyReport, recordedRunner } from '#tests/helpers/recorded-runner.ts';
 import { configModuleText, VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
+import { twoProjects } from '#tests/helpers/two-projects.ts';
 
 /**
  * The command line, run on the given arguments.
@@ -141,6 +142,22 @@ layer(NodeServices.layer, {
 
       assert.strictEqual(run.exit._tag, 'Failure');
       assert.include(String(run.errors[0]), 'release-kit releases from `acme/gadgets`');
+    });
+  });
+
+  it.effect('refuses a changeset spanning two Projects of the shared `.changeset/`, printing the problem and the fix once', () => {
+    return Effect.gen(function* () {
+      const files = yield* twoProjects({
+        '.changeset/wide-elks.md': "---\n'@acme/widgets': patch\n'@acme/gadgets': patch\n---\n\nBoth.\n",
+      });
+
+      const run = yield* runPlan(files.widgets, JOB_ENV);
+
+      assert.strictEqual(run.exit._tag, 'Failure');
+      assert.deepStrictEqual(run.lines, []);
+      assert.lengthOf(run.errors, 1);
+      assert.include(String(run.errors[0]), 'The changeset `wide-elks` names packages of two Projects');
+      assert.include(String(run.errors[0]), '\nFix: ');
     });
   });
 });

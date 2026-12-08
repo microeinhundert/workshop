@@ -20,7 +20,7 @@ Command.run(releaseKitCommand, {
   version: manifest.version,
 }).pipe(
   withFailureReport,
-  Effect.provide(Layer.mergeAll(Runner.layer, Changesets.layerNoDeps).pipe(Layer.provideMerge(NodeServices.layer))),
+  Effect.provide(Layer.mergeAll(Runner.layer, Changesets.layer).pipe(Layer.provideMerge(NodeServices.layer))),
   NodeRuntime.runMain({
     disableErrorReporting: true,
     teardown: exitingTeardown(Runtime.defaultTeardown),
