@@ -6,7 +6,7 @@ import { releaseTagPattern } from '#src/features/check/model/release-tag-pattern
 import type { LoadedConfig } from '#src/features/config/lib/config-loading.ts';
 import type { Target } from '#src/features/config/model/release-config.ts';
 import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
-import { nearestTag } from '#src/shared/api/git-history.ts';
+import { Git } from '#src/shared/api/git.ts';
 import { Runner } from '#src/shared/api/runner.ts';
 import type { PendingChangeset } from '#src/shared/model/changeset.ts';
 
@@ -25,8 +25,9 @@ interface PlannedRepository {
  */
 const uncoveredSinceRelease = (repository: PlannedRepository, project: string) => {
   return Effect.fnUntraced(function* (target: Target) {
+    const git = yield* Git;
     const runner = yield* Runner;
-    const tag = yield* nearestTag(repository.root, releaseTagPattern(target));
+    const tag = yield* git.nearestTag(repository.root, releaseTagPattern(target));
 
     if (Option.isNone(tag)) {
       return;

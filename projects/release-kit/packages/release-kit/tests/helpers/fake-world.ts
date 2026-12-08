@@ -112,6 +112,11 @@ export interface World {
   readonly runs: { readonly [Run in string]: string };
   readonly tags: { readonly [Name in string]: string };
   /**
+   * The files of each commit that a case reads through git, by the commit's id, each file's text by its path relative
+   * to the repository's root. A commit without an entry holds no file.
+   */
+  readonly trees: { readonly [Commit in string]: { readonly [Path in string]: string } };
+  /**
    * The checkout's workspaces by package name, which the fake Changesets versions.
    */
   readonly workspaces: { readonly [Name in string]: WorldWorkspace };
@@ -161,6 +166,7 @@ const EMPTY_WORLD: World = {
   reports: {},
   runs: {},
   tags: {},
+  trees: {},
   workspaces: {},
 };
 

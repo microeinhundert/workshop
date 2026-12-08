@@ -2,7 +2,13 @@ import { runProcess } from '@microeinhundert/effect-kit';
 import { Array, Duration, Effect, Option, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
+import type { GitPort } from '#src/shared/api/git.ts';
 import { GitCommandFailed } from '#src/shared/model/git-failures.ts';
+
+/**
+ * The process spawner git's reads run on.
+ */
+type Spawner = ChildProcessSpawner.ChildProcessSpawner['Service'];
 
 /**
  * How long one git read may take.
@@ -33,7 +39,7 @@ const CHECKOUT_FIX = 'Run release-kit in a git checkout of the repository with i
  * Runs git in the repository's root and gives its exit code and output, whatever the exit code; fails, naming the
  * command, when git cannot run or takes too long.
  */
-const gitRun = Effect.fn('gitRun')(function* (root: string, args: readonly string[]) {
+const gitRun = Effect.fnUntraced(function* (spawner: Spawner, root: string, args: readonly string[]) {
   return yield* runProcess(
     ChildProcess.make('git', args, {
       cwd: root,
@@ -42,6 +48,7 @@ const gitRun = Effect.fn('gitRun')(function* (root: string, args: readonly strin
     }),
   ).pipe(
     Effect.timeout(GIT_TIMEOUT),
+    Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
     Effect.mapError((error) => {
       return GitCommandFailed.make({
         fix: CHECKOUT_FIX,
@@ -55,8 +62,8 @@ const gitRun = Effect.fn('gitRun')(function* (root: string, args: readonly strin
  * Git's standard output, as written; fails, naming the command and what git wrote to standard error, on any exit code
  * but 0.
  */
-const gitText = Effect.fn('gitText')(function* (root: string, args: readonly string[]) {
-  const run = yield* gitRun(root, args);
+const gitText = Effect.fnUntraced(function* (spawner: Spawner, root: string, args: readonly string[]) {
+  const run = yield* gitRun(spawner, root, args);
 
   if (run.exitCode !== ChildProcessSpawner.ExitCode(0)) {
     return yield* GitCommandFailed.make({
@@ -69,12 +76,11 @@ const gitText = Effect.fn('gitText')(function* (root: string, args: readonly str
 });
 
 /**
- * The commit where the checked-out commit's history meets the given revision's (a pull request's base, a release tag):
- * the point its changes are counted from. Fails, naming the revision, where the histories share no commit or the
- * checkout does not hold the revision, such as a shallow clone.
+ * `GitPort.mergeBase`: `git merge-base <revision> HEAD`, telling histories with no commit in common from a revision the
+ * checkout lacks.
  */
-export const mergeBase = Effect.fn('mergeBase')(function* (root: string, revision: string) {
-  const run = yield* gitRun(root, ['merge-base', revision, 'HEAD']);
+const mergeBase = Effect.fn('Git.mergeBase')(function* (spawner: Spawner, root: string, revision: string) {
+  const run = yield* gitRun(spawner, root, ['merge-base', revision, 'HEAD']);
 
   if (run.exitCode === NO_COMMON_HISTORY) {
     return yield* GitCommandFailed.make({
@@ -94,45 +100,64 @@ export const mergeBase = Effect.fn('mergeBase')(function* (root: string, revisio
 });
 
 /**
- * The files, relative to the root, that differ between a commit and the checked-out one; a renamed file counts as both
- * its old and its new path.
+ * `GitPort.changedPaths`: `git diff --name-only --no-renames -z <commit> HEAD`.
  */
-export const changedPaths = Effect.fn('changedPaths')(function* (root: string, commit: string) {
-  const text = yield* gitText(root, ['diff', '--name-only', '--no-renames', '-z', commit, 'HEAD']);
+const changedPaths = Effect.fn('Git.changedPaths')(function* (spawner: Spawner, root: string, commit: string) {
+  const text = yield* gitText(spawner, root, ['diff', '--name-only', '--no-renames', '-z', commit, 'HEAD']);
 
   return Array.filter(String.split(text, NUL), String.isNonEmpty);
 });
 
 /**
- * A file's text at a revision (a commit, or `HEAD`), by its path relative to the root, as written; none where the
- * revision does not hold it. A revision the checkout does not have, or any other failed read, fails rather than reading
- * as absent.
+ * `GitPort.fileAt`: the path listed at the revision (`git ls-tree`), then its text (`git cat-file blob`); an unlisted
+ * path is none, a failed listing fails.
  */
-export const fileAt = Effect.fn('fileAt')(function* (root: string, revision: string, path: string) {
-  const listed = yield* gitText(root, ['ls-tree', '--name-only', '-z', revision, '--', path]);
+const fileAt = (spawner: Spawner) => {
+  return Effect.fn('Git.fileAt')(function* (root: string, revision: string, path: string) {
+    const listed = yield* gitText(spawner, root, ['ls-tree', '--name-only', '-z', revision, '--', path]);
 
-  if (!String.isNonEmpty(listed)) {
-    return Option.none<string>();
-  }
+    if (!String.isNonEmpty(listed)) {
+      return Option.none<string>();
+    }
 
-  const text = yield* gitText(root, ['cat-file', 'blob', `${revision}:${path}`]);
+    const text = yield* gitText(spawner, root, ['cat-file', 'blob', `${revision}:${path}`]);
 
-  return Option.some(text);
-});
+    return Option.some(text);
+  });
+};
 
 /**
- * The newest tag reachable from the checked-out commit that matches a pattern (`*` for any text), such as a target's
- * last release tag; none where there is no such tag. Fails outside a checkout with a commit.
+ * `GitPort.nearestTag`: `git describe --tags --abbrev=0 --match <pattern> HEAD`, none where it finds no tag in a
+ * checkout with a commit.
  */
-export const nearestTag = Effect.fn('nearestTag')(function* (root: string, pattern: string) {
-  const run = yield* gitRun(root, ['describe', '--tags', '--abbrev=0', '--match', pattern, 'HEAD']);
+const nearestTag = Effect.fn('Git.nearestTag')(function* (spawner: Spawner, root: string, pattern: string) {
+  const run = yield* gitRun(spawner, root, ['describe', '--tags', '--abbrev=0', '--match', pattern, 'HEAD']);
 
   if (run.exitCode === ChildProcessSpawner.ExitCode(0)) {
     return Option.some(String.trim(run.stdout));
   }
 
   // `git describe` fails alike for no matching tag and for no checkout: only a checkout with a commit means no tag.
-  yield* gitText(root, ['rev-parse', '--verify', '--quiet', 'HEAD']);
+  yield* gitText(spawner, root, ['rev-parse', '--verify', '--quiet', 'HEAD']);
 
   return Option.none<string>();
 });
+
+/**
+ * git's reads of the checkout's history (merge base, changed paths, a file at a revision, the nearest tag), through its
+ * command line in the repository's root. They reach no remote, so nothing is retried.
+ */
+export const gitReads = (spawner: Spawner): Pick<GitPort, 'changedPaths' | 'fileAt' | 'mergeBase' | 'nearestTag'> => {
+  return {
+    changedPaths: (root, commit) => {
+      return changedPaths(spawner, root, commit);
+    },
+    fileAt: fileAt(spawner),
+    mergeBase: (root, revision) => {
+      return mergeBase(spawner, root, revision);
+    },
+    nearestTag: (root, pattern) => {
+      return nearestTag(spawner, root, pattern);
+    },
+  };
+};

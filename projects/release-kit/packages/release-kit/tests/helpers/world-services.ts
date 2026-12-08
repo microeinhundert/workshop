@@ -1,4 +1,4 @@
-import { Array, Effect, Function, Option, Order, pipe, Record, Ref, Result, String, Struct, Tuple } from 'effect';
+import { Array, Effect, Equal, Function, Option, Order, pipe, Record, Ref, Result, String, Struct, Tuple } from 'effect';
 
 import { Changesets } from '#src/shared/api/changesets.ts';
 import { Git, type GitPort } from '#src/shared/api/git.ts';
@@ -9,7 +9,7 @@ import { GitCommandFailed } from '#src/shared/model/git-failures.ts';
 import { fakeChangesets } from '#tests/helpers/fake-changesets.ts';
 import { fakeGitHub } from '#tests/helpers/fake-github.ts';
 import { worldNpm } from '#tests/helpers/fake-npm.ts';
-import { type FakeWorld, leaves, makeWorld, readWorld, type RunnerReport, type World, type WorldBranch, writeWorld } from '#tests/helpers/fake-world.ts';
+import { type FakeWorld, leaves, readWorld, type RunnerReport, type World, type WorldBranch, writeWorld } from '#tests/helpers/fake-world.ts';
 import { reportingRunner } from '#tests/helpers/recorded-runner.ts';
 
 /**
@@ -129,17 +129,146 @@ const tagsSince = (pattern: string, since: string) => {
 };
 
 /**
- * git over the world: the checkout is on the world's commit, its history the world's, and a pushed branch holds the
- * checkout as it was pushed.
+ * The commit a revision names in the world: the checked-out one for `HEAD`, a tag's, or the commit of that id.
+ */
+const namedCommit = (state: World, revision: string) => {
+  if (revision !== 'HEAD') {
+    return Option.getOrElse(Record.get(state.tags, revision), Function.constant(revision));
+  }
+
+  return state.commit;
+};
+
+/**
+ * The commit a revision names in the world (`HEAD`, a tag or a commit's id), or the failure git gives for one the
+ * checkout lacks: a commit neither checked out, nor in the history, nor holding files.
+ */
+const requireCommit = (state: World, revision: string) => {
+  const commit = namedCommit(state, revision);
+
+  if (commit === state.commit || Option.isSome(placeOf(state, commit)) || Record.has(state.trees, commit)) {
+    return Result.succeed(commit);
+  }
+
+  return Result.fail(
+    GitCommandFailed.make({
+      fix: 'Check out the full history (`actions/checkout` with `fetch-depth: 0`) and pass a commit or ref the repository has.',
+      message: `The checkout does not hold \`${revision}\`.`,
+    }),
+  );
+};
+
+/**
+ * The files of a commit, none for a commit without an entry in the world's trees.
+ */
+const treeOf = (state: World, commit: string) => {
+  return Option.getOrElse(Record.get(state.trees, commit), Function.constant({}));
+};
+
+/**
+ * Where the history of a revision meets the checkout's: the older of the two where one reaches the other; fails where
+ * neither does.
+ */
+const mergeBase = (revision: string) => {
+  return (state: World) => {
+    return Result.flatMap(requireCommit(state, revision), (commit) => {
+      if (reaches(state, state.commit)(commit)) {
+        return Result.succeed(commit);
+      }
+
+      if (reaches(state, commit)(state.commit)) {
+        return Result.succeed(state.commit);
+      }
+
+      return Result.fail(
+        GitCommandFailed.make({
+          fix: 'Pass a base whose history the checked-out commit shares.',
+          message: `The checkout has no history in common with \`${revision}\`.`,
+        }),
+      );
+    });
+  };
+};
+
+/**
+ * The paths whose text differs between a commit and the checked-out one, a file only one holds included.
+ */
+const changedPaths = (commit: string) => {
+  return (state: World) => {
+    return Result.map(requireCommit(state, commit), (from) => {
+      const before = treeOf(state, from);
+      const after = treeOf(state, state.commit);
+
+      return Array.filter(Array.dedupe([...Record.keys(before), ...Record.keys(after)]), (path) => {
+        return !Equal.equals(Record.get(before, path), Record.get(after, path));
+      });
+    });
+  };
+};
+
+/**
+ * A file's text at a revision, none where the revision's commit does not hold it.
+ */
+const fileAt = (revision: string, path: string) => {
+  return (state: World) => {
+    return Result.map(requireCommit(state, revision), (commit) => {
+      return Record.get(treeOf(state, commit), path);
+    });
+  };
+};
+
+/**
+ * The newest tag the checkout reaches that matches a pattern, none where there is none.
+ */
+const nearestTag = (pattern: string) => {
+  return (state: World) => {
+    const matching = matches(pattern);
+    const fromHead = reaches(state, state.commit);
+
+    return pipe(
+      Record.toEntries(state.tags),
+      Array.filter(([name, commit]) => {
+        return matching(name) && fromHead(commit);
+      }),
+      Array.sort(oldestFirst(state)),
+      Array.last,
+      Option.map(Tuple.get(0)),
+    );
+  };
+};
+
+/**
+ * A read of the world's git history, failing as git does.
+ */
+const readHistory = <Value>(world: FakeWorld, read: (state: World) => Result.Result<Value, GitCommandFailed>) => {
+  return Effect.flatMap(readWorld(world, read), Effect.fromResult);
+};
+
+/**
+ * git over the world: the checkout is on the world's commit, its history the world's (each commit with its files in
+ * the world's trees; the root it is given is the world's checkout), and a pushed branch holds the checkout as it was
+ * pushed.
  */
 export const fakeGit = (world: FakeWorld): GitPort => {
   return {
+    changedPaths: (_root, commit) => {
+      return readHistory(world, changedPaths(commit));
+    },
+    fileAt: (_root, revision, path) => {
+      return readHistory(world, fileAt(revision, path));
+    },
     head: readWorld(world, Struct.get('commit')),
+    mergeBase: (_root, revision) => {
+      return readHistory(world, mergeBase(revision));
+    },
+    nearestTag: (_root, pattern) => {
+      return readWorld(world, nearestTag(pattern));
+    },
     pushBranch: (name, message) => {
       return writeWorld(world, pushBranch(name, message));
     },
     tagsSince: (pattern, since) => {
-      return Effect.flatMap(readWorld(world, tagsSince(pattern, since)), Effect.fromResult);
+      return readHistory(world, tagsSince(pattern, since));
     },
   };
 };
@@ -181,6 +310,7 @@ export const fakeRunner = (world: FakeWorld, run: string) => {
  * Operations of the fakes a case replaces, such as a probe that reads stale.
  */
 export interface PortOverrides {
+  readonly git?: Partial<GitPort>;
   readonly github?: Partial<GitHubPort>;
   readonly npm?: Partial<NpmPort>;
 }
@@ -195,28 +325,27 @@ const withOverrides = <Port extends object>(port: Port, replaced: Partial<Port> 
 };
 
 /**
- * Runs an effect as one run against the world: every platform service is the world's fake (with the case's overrides),
- * and the runner reports to the world under the run's name.
+ * Runs an effect with the world's GitHub, npm and git (with the case's overrides), for a case that provides its own
+ * runner and Changesets: a command run in-process, or the check over a checkout's own `.changeset/`.
  */
-export const inWorld = (world: FakeWorld, run: string, overrides: PortOverrides = {}) => {
+export const withWorldPlatforms = (world: FakeWorld, overrides: PortOverrides = {}) => {
   return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
     return Effect.flatMap(worldNpm(world), (npm) => {
       return effect.pipe(
         Effect.provideService(GitHub, GitHub.of(withOverrides(fakeGitHub(world), overrides.github))),
         Effect.provideService(Npm, Npm.of(withOverrides(npm, overrides.npm))),
-        Effect.provideService(Git, Git.of(fakeGit(world))),
-        Effect.provideService(Changesets, Changesets.of(fakeChangesets(world))),
-        Effect.provideService(Runner, fakeRunner(world, run)),
+        Effect.provideService(Git, Git.of(withOverrides(fakeGit(world), overrides.git))),
       );
     });
   };
 };
 
 /**
- * Runs an effect with the GitHub, npm and git of an empty world, for a command tree whose other commands use them.
+ * Runs an effect as one run against the world: every platform service is the world's fake (with the case's overrides),
+ * and the runner reports to the world under the run's name.
  */
-export const withEmptyWorldPlatforms = Effect.fnUntraced(function* <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) {
-  const world = yield* makeWorld();
-
-  return yield* effect.pipe(Effect.provideService(GitHub, GitHub.of(fakeGitHub(world))), Effect.provideServiceEffect(Npm, Effect.map(worldNpm(world), Npm.of)), Effect.provideService(Git, Git.of(fakeGit(world))));
-});
+export const inWorld = (world: FakeWorld, run: string, overrides: PortOverrides = {}) => {
+  return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
+    return effect.pipe(Effect.provideService(Changesets, Changesets.of(fakeChangesets(world))), Effect.provideService(Runner, fakeRunner(world, run)), withWorldPlatforms(world, overrides));
+  };
+};

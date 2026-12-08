@@ -2,8 +2,10 @@ import { assert } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
 import { Array, Effect, Option, Record, String } from 'effect';
 
+import { Git } from '#src/shared/api/git.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import { Npm } from '#src/shared/api/npm.ts';
+import type { GitCommandFailed } from '#src/shared/model/git-failures.ts';
 import type { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import type { Deployment, GitHubRelease, TagRef } from '#src/shared/model/github-records.ts';
 import type { NpmCommandFailed } from '#src/shared/model/npm-failures.ts';
@@ -232,3 +234,121 @@ export const npmReadContract = (facts: NpmFacts): readonly NpmCase[] => {
     distTagsCase(facts),
   ];
 };
+
+/**
+ * What a checkout is known to hold, the same in every implementation: a released commit holding `CHANGELOG.md` as
+ * {@link RELEASED_CHANGELOG}, tagged `widgets@1.0.0`, and the commit checked out on top of it, tagged `widgets@1.0.1`,
+ * which rewrote `CHANGELOG.md` and added `src/index.ts`. Only the root and the commits' ids differ.
+ */
+export interface GitFacts {
+  readonly head: string;
+  readonly released: string;
+  readonly root: string;
+}
+
+/**
+ * The released commit's `CHANGELOG.md`.
+ */
+export const RELEASED_CHANGELOG = '# @acme/widgets\n\n## 1.0.0\n';
+
+/**
+ * The checked-out commit's `CHANGELOG.md`.
+ */
+export const CHANGED_CHANGELOG = '# @acme/widgets\n\n## 1.0.1\n\n## 1.0.0\n';
+
+/**
+ * The checked-out commit's `src/index.ts`.
+ */
+export const CHANGED_SOURCE = 'export const widget = 2;\n';
+
+/**
+ * A case of the git reads contract: its title and the check it runs against a checkout of the given facts.
+ */
+export interface GitCase {
+  readonly check: (facts: GitFacts) => Effect.Effect<void, GitCommandFailed, Git>;
+  readonly title: string;
+}
+
+/**
+ * A revision no checkout holds.
+ */
+const MISSING_REVISION = 'origin/missing';
+
+/**
+ * The git reads contract over a checkout of {@link GitFacts}: the commit checked out, the tags since a release, and
+ * what `plan`'s notices and `check` read, a file a revision lacks reading as none and a revision the checkout lacks
+ * failing.
+ */
+export const GIT_READ_CONTRACT: readonly GitCase[] = [
+  {
+    check: Effect.fnUntraced(function* (facts: GitFacts) {
+      const git = yield* Git;
+      const head = yield* git.head;
+
+      assert.strictEqual(head, facts.head);
+    }),
+    title: 'reads the commit checked out',
+  },
+  {
+    check: Effect.fnUntraced(function* () {
+      const git = yield* Git;
+      const since = yield* git.tagsSince('widgets@*', 'widgets@1.0.0');
+      const missing = yield* git.tagsSince('widgets@*', 'widgets@0.0.0').pipe(Effect.flip, Effect.orDie);
+
+      assert.deepStrictEqual(since, ['widgets@1.0.1']);
+      assert.strictEqual(missing._tag, 'GitCommandFailed');
+    }),
+    title: 'lists the tags the checkout reaches since a tag, and fails for a tag the checkout lacks',
+  },
+  {
+    check: Effect.fnUntraced(function* (facts: GitFacts) {
+      const git = yield* Git;
+      const found = yield* git.nearestTag(facts.root, 'widgets@*');
+      const none = yield* git.nearestTag(facts.root, 'gadgets@*');
+
+      assert.deepStrictEqual([found, none], [Option.some('widgets@1.0.1'), Option.none()]);
+    }),
+    title: 'finds the nearest tag a pattern matches, none where no tag matches',
+  },
+  {
+    check: Effect.fnUntraced(function* (facts: GitFacts) {
+      const git = yield* Git;
+      const base = yield* git.mergeBase(facts.root, 'widgets@1.0.0');
+      const missing = yield* git.mergeBase(facts.root, MISSING_REVISION).pipe(Effect.flip, Effect.orDie);
+
+      assert.strictEqual(base, facts.released);
+      assert.include(missing.message, `\`${MISSING_REVISION}\``);
+    }),
+    title: 'finds the merge base of a tag, and fails naming a revision the checkout lacks',
+  },
+  {
+    check: Effect.fnUntraced(function* (facts: GitFacts) {
+      const git = yield* Git;
+      const changed = yield* git.changedPaths(facts.root, facts.released);
+
+      assert.deepStrictEqual(Array.sort(changed, String.Order), ['CHANGELOG.md', 'src/index.ts']);
+    }),
+    title: 'lists the files changed since a commit',
+  },
+  {
+    check: Effect.fnUntraced(function* (facts: GitFacts) {
+      const git = yield* Git;
+      const before = yield* git.fileAt(facts.root, facts.released, 'CHANGELOG.md');
+      const after = yield* git.fileAt(facts.root, 'HEAD', 'CHANGELOG.md');
+      const added = yield* git.fileAt(facts.root, facts.released, 'src/index.ts');
+
+      assert.deepStrictEqual([before, after, added], [Option.some(RELEASED_CHANGELOG), Option.some(CHANGED_CHANGELOG), Option.none()]);
+    }),
+    title: "reads a file's text at a revision, none where the revision does not hold it",
+  },
+  {
+    check: Effect.fnUntraced(function* (facts: GitFacts) {
+      const git = yield* Git;
+      const failure = yield* git.fileAt(facts.root, MISSING_REVISION, 'CHANGELOG.md').pipe(Effect.flip, Effect.orDie);
+
+      assert.strictEqual(failure._tag, 'GitCommandFailed');
+      assert.include(failure.message, MISSING_REVISION);
+    }),
+    title: 'fails a file read at a revision the checkout lacks, rather than reading it as absent',
+  },
+];

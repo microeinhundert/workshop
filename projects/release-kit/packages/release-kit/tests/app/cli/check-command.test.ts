@@ -7,9 +7,9 @@ import { TestConsole } from 'effect/testing';
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
 import { Changesets } from '#src/shared/api/changesets.ts';
 import { Runner } from '#src/shared/api/runner.ts';
-import { checkedRepository, commitChange, patchChangeset } from '#tests/helpers/checked-repository.ts';
+import { BASE_COMMIT, checkedPullRequest, patchChangeset, type PullRequestCheckout } from '#tests/helpers/checked-repository.ts';
 import { emptyReport, recordedRunner } from '#tests/helpers/recorded-runner.ts';
-import { withEmptyWorldPlatforms } from '#tests/helpers/world-services.ts';
+import { withWorldPlatforms } from '#tests/helpers/world-services.ts';
 
 /**
  * The command line, run on the given arguments.
@@ -19,13 +19,13 @@ const releaseKit = Command.runWith(releaseKitCommand, {
 });
 
 /**
- * Runs `release-kit check --base main --root <root>` with a recording runner and console (and an empty world's GitHub and git), and returns what it printed
- * and reported, or its failure.
+ * Runs `release-kit check --base <base commit> --root <root>` on a pull request's checkout, with a recording runner and
+ * console and the world's GitHub, npm and git, and returns what it printed and reported, or its failure.
  */
-const runCheck = Effect.fn('runCheck')(function* (root: string) {
+const runCheck = Effect.fn('runCheck')(function* (pull: PullRequestCheckout) {
   const report = yield* emptyReport;
 
-  const exit = yield* releaseKit(['check', '--base', 'main', '--root', root]).pipe(Effect.provideService(Runner, recordedRunner(report)), Effect.provideServiceEffect(Changesets, Changesets.make), withEmptyWorldPlatforms, Effect.exit);
+  const exit = yield* releaseKit(['check', '--base', BASE_COMMIT, '--root', pull.root]).pipe(Effect.provideService(Runner, recordedRunner(report)), Effect.provideServiceEffect(Changesets, Changesets.make), withWorldPlatforms(pull.world), Effect.exit);
 
   const errors = yield* TestConsole.errorLines;
   const lines = yield* TestConsole.logLines;
@@ -45,14 +45,12 @@ layer(NodeServices.layer, {
 })('release-kit check', (it) => {
   it.effect('passes a covered change, saying what it checked on standard output and in the job summary', () => {
     return Effect.gen(function* () {
-      const root = yield* checkedRepository();
-
-      yield* commitChange(root, {
+      const pull = yield* checkedPullRequest({
         '.changeset/brave-cats.md': patchChangeset('@acme/gadgets'),
         'packages/gadgets/src/index.ts': 'export const gadget = 2;\n',
       });
 
-      const run = yield* runCheck(root);
+      const run = yield* runCheck(pull);
 
       assert.strictEqual(run.exit._tag, 'Success');
       assert.deepStrictEqual(run.lines, ['release-kit check passed: 2 Projects, 2 targets.']);
@@ -62,13 +60,11 @@ layer(NodeServices.layer, {
 
   it.effect('fails an uncovered change, printing the problem and the fix once on standard error', () => {
     return Effect.gen(function* () {
-      const root = yield* checkedRepository();
-
-      yield* commitChange(root, {
+      const pull = yield* checkedPullRequest({
         'packages/gadgets/src/index.ts': 'export const gadget = 2;\n',
       });
 
-      const run = yield* runCheck(root);
+      const run = yield* runCheck(pull);
 
       assert.strictEqual(run.exit._tag, 'Failure');
       assert.deepStrictEqual(run.lines, []);

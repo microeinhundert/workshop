@@ -1,20 +1,21 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
-import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { ConfigProvider, Effect, Path, Ref, type Schema } from 'effect';
+import type { FileTree } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { Array, ConfigProvider, Effect, Path, Ref, type Schema, Struct } from 'effect';
 import { Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
 import { Changesets } from '#src/shared/api/changesets.ts';
 import { Runner } from '#src/shared/api/runner.ts';
+import { GitCommandFailed } from '#src/shared/model/git-failures.ts';
 import { committedRepository } from '#tests/helpers/changesets-repository.ts';
-import { commitChange, EMPTY_CHANGESET } from '#tests/helpers/checked-repository.ts';
+import { EMPTY_CHANGESET, releasedPullRequest } from '#tests/helpers/checked-repository.ts';
+import { type FakeWorld, makeWorld } from '#tests/helpers/fake-world.ts';
 import { emptyReport, recordedRunner } from '#tests/helpers/recorded-runner.ts';
 import { configModuleText, VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
 import { twoProjects } from '#tests/helpers/two-projects.ts';
-import { withEmptyWorldPlatforms } from '#tests/helpers/world-services.ts';
+import { type PortOverrides, withWorldPlatforms } from '#tests/helpers/world-services.ts';
 
 /**
  * The command line, run on the given arguments.
@@ -44,35 +45,21 @@ const repositoryWith = Effect.fn('repositoryWith')(function* (config: Schema.Jso
 });
 
 /**
- * A git repository of the widgets package with its release configuration at its root, released at 1.0.0: the commit
- * tagged `widgets@1.0.0`, the configuration's tag template.
+ * Where a case's plan runs: the world whose GitHub, npm and git it reads (an empty one unless given), with the case's
+ * overrides.
  */
-const releasedRepository = Effect.fn('releasedRepository')(function* () {
-  const root = yield* committedRepository({
-    'package.json': {
-      name: '@acme/widgets',
-      repository: {
-        type: 'git',
-        url: 'git+https://github.com/acme/widgets.git',
-      },
-      version: '1.0.0',
-    },
-    'release.config.ts': yield* configModuleText(VALID_CONFIG),
-    'src/index.ts': 'export const widget = 1;\n',
-  });
-
-  yield* git(root, ['tag', 'widgets@1.0.0']);
-
-  return root;
-});
+interface PlanWorld {
+  readonly overrides?: PortOverrides;
+  readonly world?: FakeWorld;
+}
 
 /**
- * Runs `release-kit plan --config <file>` in a job of the given repository, with a recording runner and console (and an
- * empty world's GitHub and git, which the command tree's other commands use), and returns what it printed and
- * reported, or its failure.
+ * Runs `release-kit plan --config <file>` in a job of the given repository, with a recording runner and console and
+ * the world's GitHub, npm and git, and returns what it printed and reported, or its failure.
  */
-const runPlan = Effect.fn('runPlan')(function* (configFile: string, env: { readonly [key: string]: string }) {
+const runPlan = Effect.fn('runPlan')(function* (configFile: string, env: { readonly [key: string]: string }, where: PlanWorld = {}) {
   const report = yield* emptyReport;
+  const world = where.world ?? (yield* makeWorld());
 
   const provider = ConfigProvider.fromEnv({
     env,
@@ -81,7 +68,7 @@ const runPlan = Effect.fn('runPlan')(function* (configFile: string, env: { reado
   const exit = yield* releaseKit(['plan', '--config', configFile]).pipe(
     Effect.provideService(Runner, recordedRunner(report)),
     Effect.provideServiceEffect(Changesets, Changesets.make),
-    withEmptyWorldPlatforms,
+    withWorldPlatforms(world, where.overrides),
     Effect.provideService(ConfigProvider.ConfigProvider, provider),
     Effect.exit,
   );
@@ -132,34 +119,54 @@ layer(NodeServices.layer, {
   it.effect('writes a notice naming each target whose feeding workspaces changed since its last release tag with no pending changeset', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
-      const root = yield* releasedRepository();
 
-      yield* commitChange(root, {
+      const changed = yield* releasedPullRequest({
         'src/index.ts': 'export const widget = 2;\n',
       });
 
-      const run = yield* runPlan(path.join(root, 'release.config.ts'), JOB_ENV);
+      const run = yield* runPlan(path.join(changed.root, 'release.config.ts'), JOB_ENV, changed);
 
       assert.strictEqual(run.exit._tag, 'Success');
       assert.deepStrictEqual(run.report.notices, ['`@acme/widgets` of the Project `widgets` changed since widgets@1.0.0 with no pending changeset covering it (src/index.ts): add a changeset naming it, or an empty one if the change should release nothing']);
     });
   });
 
-  it.effect('writes no notice where a pending changeset covers the change, or nothing changed since the release tag', () => {
+  it.effect('writes no notice where a pending changeset covers the change, nothing changed since the release tag, or there is none', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
-      const covered = yield* releasedRepository();
-      const unchanged = yield* releasedRepository();
+      const unchanged = yield* releasedPullRequest({});
 
-      yield* commitChange(covered, {
+      const covered = yield* releasedPullRequest({
         '.changeset/quiet-owls.md': EMPTY_CHANGESET,
         'src/index.ts': 'export const widget = 2;\n',
       });
 
-      const coveredRun = yield* runPlan(path.join(covered, 'release.config.ts'), JOB_ENV);
-      const unchangedRun = yield* runPlan(path.join(unchanged, 'release.config.ts'), JOB_ENV);
+      const untagged = yield* releasedPullRequest({
+        'src/index.ts': 'export const widget = 2;\n',
+      });
 
-      assert.deepStrictEqual([coveredRun.report.notices, unchangedRun.report.notices], [[], []]);
+      yield* Ref.update(untagged.world.state, (state) => {
+        return Struct.assign(state, {
+          tags: {},
+        });
+      });
+
+      const runs = yield* Effect.forEach(
+        [covered, unchanged, untagged],
+        (checkout) => {
+          return runPlan(path.join(checkout.root, 'release.config.ts'), JOB_ENV, checkout);
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      assert.deepStrictEqual(
+        Array.map(runs, (run) => {
+          return run.report.notices;
+        }),
+        [[], [], []],
+      );
     });
   });
 
@@ -167,21 +174,58 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
 
-      const root = yield* temporaryDirectory({
-        'package.json': {
-          name: '@acme/widgets',
-          repository: 'git+https://github.com/acme/widgets.git',
-          version: '1.0.0',
-        },
-        'release.config.ts': yield* configModuleText(VALID_CONFIG),
-      }).pipe(Effect.orDie);
+      const changed = yield* releasedPullRequest({
+        'src/index.ts': 'export const widget = 2;\n',
+      });
 
-      const run = yield* runPlan(path.join(root, 'release.config.ts'), JOB_ENV);
+      const run = yield* runPlan(path.join(changed.root, 'release.config.ts'), JOB_ENV, {
+        overrides: {
+          git: {
+            nearestTag: () => {
+              return Effect.fail(
+                GitCommandFailed.make({
+                  fix: 'Check out the repository.',
+                  message: 'git found no checkout.',
+                }),
+              );
+            },
+          },
+        },
+        world: changed.world,
+      });
 
       assert.strictEqual(run.exit._tag, 'Success');
       assert.deepStrictEqual(run.lines, ['{"approved":[],"awaitingApproval":[],"notices":[],"project":"widgets","rejected":[],"releases":[]}']);
-      assert.lengthOf(run.report.notices, 1);
-      assert.include(run.report.notices[0], 'release-kit could not tell whether `@acme/widgets` changed since its last release');
+      assert.deepStrictEqual(run.report.notices, ['release-kit could not tell whether `@acme/widgets` changed since its last release: git found no checkout.']);
+    });
+  });
+
+  it.effect('turns a file git cannot read while judging the change into a notice, never reading it as absent', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const changed = yield* releasedPullRequest({
+        'CHANGELOG.md': '# @acme/widgets\n',
+      });
+
+      const run = yield* runPlan(path.join(changed.root, 'release.config.ts'), JOB_ENV, {
+        overrides: {
+          git: {
+            fileAt: () => {
+              return Effect.fail(
+                GitCommandFailed.make({
+                  fix: 'Check out the full history.',
+                  message: 'git could not read CHANGELOG.md.',
+                }),
+              );
+            },
+          },
+        },
+        world: changed.world,
+      });
+
+      assert.strictEqual(run.exit._tag, 'Success');
+      assert.deepStrictEqual(run.report.notices, ['release-kit could not tell whether `@acme/widgets` changed since its last release: git could not read CHANGELOG.md.']);
     });
   });
 

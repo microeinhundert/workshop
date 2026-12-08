@@ -2,6 +2,7 @@ import { runProcess } from '@microeinhundert/effect-kit';
 import { Array, Duration, Effect, Schema, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
+import { gitReads } from '#src/shared/api/git-reads.ts';
 import type { GitPort } from '#src/shared/api/git.ts';
 import { retryTransient, TRANSIENT_TRIES } from '#src/shared/api/transient-retry.ts';
 import { GitCommandFailed, GitUnavailable } from '#src/shared/model/git-failures.ts';
@@ -107,6 +108,7 @@ const HISTORY_FIX = 'Check out the repository with its tags and full history (`a
  */
 export const gitOverCli = (spawner: ChildProcessSpawner.ChildProcessSpawner['Service']): GitPort => {
   return {
+    ...gitReads(spawner),
     head: Effect.map(runGitRetried(spawner, ['rev-parse', 'HEAD'], CHECKOUT_FIX), String.trim),
     pushBranch: Effect.fn('Git.pushBranch')(function* (branch: string, message: string) {
       yield* runGitRetried(spawner, ['add', '--all'], CHECKOUT_FIX);

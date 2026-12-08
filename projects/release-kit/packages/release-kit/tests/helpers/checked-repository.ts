@@ -1,15 +1,29 @@
-import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
-import { type FileTree, writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Array, Effect } from 'effect';
+import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { Array, Cause, Effect, Exit, Function, Predicate, Record, Ref, Schema, Struct, Tuple } from 'effect';
+import { CliError } from 'effect/cli';
 
+import { repositoryCheck } from '#src/features/check/lib/repository-check.ts';
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
-import { CHANGESETS_REPOSITORY, committedRepository } from '#tests/helpers/changesets-repository.ts';
+import { Changesets } from '#src/shared/api/changesets.ts';
+import { CHANGESETS_REPOSITORY } from '#tests/helpers/changesets-repository.ts';
+import { type FakeWorld, makeWorld } from '#tests/helpers/fake-world.ts';
 import { configModuleText, VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
+import { type PortOverrides, withWorldPlatforms } from '#tests/helpers/world-services.ts';
 
 /**
  * The repository the Projects release from.
  */
 const REPOSITORY_URL = 'git+https://github.com/acme/widgets.git';
+
+/**
+ * The pull request's base, as the world's history holds it.
+ */
+export const BASE_COMMIT = 'ba5e000000000000000000000000000000000001';
+
+/**
+ * The pull request's commit, on top of {@link BASE_COMMIT}, which the checkout is on.
+ */
+export const CHANGE_COMMIT = 'c4a46e0000000000000000000000000000000002';
 
 /**
  * The widgets Project: its npm package, whose tests never reach the package.
@@ -70,13 +84,13 @@ const WORKSPACE_FILES: FileTree = {
 };
 
 /**
- * A repository of three workspaces sharing `.changeset/`, with no pending changeset: widgets and gadgets, each a
- * Project configured in its own folder, gadgets depending on widgets' 1.x, and a test helper only gadgets'
+ * The files of a repository of three workspaces sharing `.changeset/`, with no pending changeset: widgets and gadgets,
+ * each a Project configured in its own folder, gadgets depending on widgets' 1.x, and a test helper only gadgets'
  * `devDependencies` name, which no Project ships. The given files are added or replace, and each Project's
  * configuration can be given.
  */
-export const checkedRepository = Effect.fn('checkedRepository')(function* (files: FileTree = {}, widgets: ReleaseConfigInput = WIDGETS_PROJECT, gadgets: ReleaseConfigInput = GADGETS_PROJECT) {
-  return yield* committedRepository({
+export const checkedFiles = Effect.fn('checkedFiles')(function* (files: FileTree = {}, widgets: ReleaseConfigInput = WIDGETS_PROJECT, gadgets: ReleaseConfigInput = GADGETS_PROJECT) {
+  const tree: FileTree = {
     '.changeset/config.json': CHANGESETS_REPOSITORY['.changeset/config.json'] ?? {},
     'package-lock.json': CHANGESETS_REPOSITORY['package-lock.json'] ?? {},
     'package.json': CHANGESETS_REPOSITORY['package.json'] ?? {},
@@ -87,24 +101,156 @@ export const checkedRepository = Effect.fn('checkedRepository')(function* (files
     'packages/widgets/src/index.ts': 'export const widget = 1;\n',
     'packages/widgets/tests/index.test.ts': 'export {};\n',
     ...files,
-  });
+  };
+
+  return tree;
 });
 
 /**
- * Commits a change on a new branch, `change`, off the checked-out commit, as a pull request does: the given files
- * written, the given paths deleted.
+ * A manifest's text, indented by two spaces and ended by a line break, as `writeFiles` writes it.
  */
-export const commitChange = Effect.fn('commitChange')(function* (root: string, files: FileTree, deleted: readonly string[] = []) {
-  yield* git(root, ['switch', '--quiet', '--create', 'change']);
-  yield* writeFiles(root, files).pipe(Effect.orDie);
-
-  if (Array.isReadonlyArrayNonEmpty(deleted)) {
-    yield* git(root, ['rm', '--quiet', '--', ...deleted]);
-  }
-
-  yield* git(root, ['add', '--all']);
-  yield* git(root, ['commit', '--quiet', '--allow-empty', '--message', 'Change']);
+const ManifestTextSchema = Schema.fromJsonString(Schema.Json, {
+  space: 2,
 });
+
+/**
+ * The texts of a tree's files, as they are written to a folder.
+ */
+const treeTexts = Effect.fnUntraced(function* (tree: FileTree) {
+  const entries = yield* Effect.forEach(
+    Record.toEntries(tree),
+    ([path, content]) => {
+      if (Predicate.isString(content)) {
+        return Effect.succeed(Tuple.make(path, content));
+      }
+
+      return Effect.map(Schema.encodeEffect(ManifestTextSchema)(content), (text) => {
+        return Tuple.make(path, `${text}\n`);
+      });
+    },
+    {
+      concurrency: 1,
+    },
+  );
+
+  return Record.fromEntries(entries);
+});
+
+/**
+ * A pull request's checkout (the folder holding its commit's files) and the world whose git reads its history.
+ */
+export interface PullRequestCheckout {
+  readonly root: string;
+  readonly world: FakeWorld;
+}
+
+/**
+ * A pull request over the world: its commit's files written to a temporary directory, the checkout the check reads its
+ * configurations, manifests and changesets from, and a world whose history holds the base's files as
+ * {@link BASE_COMMIT} and the pull request's commit on top of it, {@link CHANGE_COMMIT}, checked out. The pull request
+ * writes the given files and deletes the given paths.
+ */
+export const pullRequest = Effect.fn('pullRequest')(function* (base: FileTree, change: FileTree, deleted: readonly string[] = []) {
+  const head = Record.filter(Struct.assign(base, change), (_content, path) => {
+    return !Array.contains(deleted, path);
+  });
+
+  const root = yield* temporaryDirectory(head).pipe(Effect.orDie);
+  const baseFiles = yield* treeTexts(base).pipe(Effect.orDie);
+  const headFiles = yield* treeTexts(head).pipe(Effect.orDie);
+
+  const world = yield* makeWorld((empty) => {
+    return Struct.assign(empty, {
+      commit: CHANGE_COMMIT,
+      history: [BASE_COMMIT, CHANGE_COMMIT],
+      trees: {
+        [BASE_COMMIT]: baseFiles,
+        [CHANGE_COMMIT]: headFiles,
+      },
+    });
+  });
+
+  const pull: PullRequestCheckout = {
+    root,
+    world,
+  };
+
+  return pull;
+});
+
+/**
+ * A pull request over the world ({@link pullRequest}) on the repository of {@link checkedFiles}, as it is.
+ */
+export const checkedPullRequest = Effect.fn('checkedPullRequest')(function* (change: FileTree, deleted: readonly string[] = []) {
+  const base = yield* checkedFiles();
+
+  return yield* pullRequest(base, change, deleted);
+});
+
+/**
+ * The widgets package with its release configuration at its root, released at 1.0.0 and then changed by the given
+ * files ({@link pullRequest}): the release is {@link BASE_COMMIT}, tagged `widgets@1.0.0` (the configuration's tag
+ * template).
+ */
+export const releasedPullRequest = Effect.fn('releasedPullRequest')(function* (change: FileTree) {
+  const released: FileTree = {
+    'package.json': {
+      name: '@acme/widgets',
+      repository: REPOSITORY_URL,
+      version: '1.0.0',
+    },
+    'release.config.ts': yield* configModuleText(VALID_CONFIG),
+    'src/index.ts': 'export const widget = 1;\n',
+  };
+
+  const pull = yield* pullRequest(released, change);
+
+  yield* Ref.update(pull.world.state, (state) => {
+    return Struct.assign(state, {
+      tags: {
+        'widgets@1.0.0': BASE_COMMIT,
+      },
+    });
+  });
+
+  return pull;
+});
+
+/**
+ * How a case runs the check: against which base ({@link BASE_COMMIT} unless given), from which folder (the checkout's
+ * root unless given), and with which of the world's operations replaced.
+ */
+export interface CheckOptions {
+  readonly base?: string;
+  readonly folder?: string;
+  readonly overrides?: PortOverrides;
+}
+
+/**
+ * Runs the check in a folder of the pull request's checkout against its base, with the live Changesets service over
+ * the checkout's `.changeset/` and the world's git (with the case's overrides), and gives its exit.
+ */
+export const checkIn = (pull: PullRequestCheckout, options: CheckOptions = {}) => {
+  return repositoryCheck(options.folder ?? pull.root, options.base ?? BASE_COMMIT).pipe(Effect.provideServiceEffect(Changesets, Changesets.make), withWorldPlatforms(pull.world, options.overrides), Effect.exit);
+};
+
+/**
+ * What the command line prints for a failed run (its message and fix), the empty text for a passed one.
+ */
+export const messageOf = <Value, Failure>(exit: Exit.Exit<Value, Failure>) => {
+  return Exit.match(exit, {
+    onFailure: (cause) => {
+      const failure = Cause.squash(cause);
+
+      if (!Predicate.hasProperty(failure, CliError.userMessage)) {
+        return String(cause);
+      }
+
+      return String(failure[CliError.userMessage]);
+    },
+    onSuccess: Function.constant(''),
+  });
+};
 
 /**
  * A changeset bumping the given package by a patch.

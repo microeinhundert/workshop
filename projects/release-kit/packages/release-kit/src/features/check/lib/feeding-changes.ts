@@ -2,12 +2,12 @@ import { Array, Effect, Option } from 'effect';
 
 import { type FileChange, isJudgedByContent, isVersioningWrite } from '#src/features/check/model/versioning-writes.ts';
 import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
-import { changedPaths, fileAt, mergeBase } from '#src/shared/api/git-history.ts';
+import { Git, type GitPort } from '#src/shared/api/git.ts';
 
 /**
  * A changed file with its text before and after, read only where its content decides whether versioning wrote it.
  */
-const changeOf = (root: string, base: string) => {
+const changeOf = (git: GitPort, root: string, base: string) => {
   return Effect.fnUntraced(function* (path: string) {
     if (!isJudgedByContent(path)) {
       const change: FileChange = {
@@ -19,8 +19,8 @@ const changeOf = (root: string, base: string) => {
       return change;
     }
 
-    const before = yield* fileAt(root, base, path);
-    const after = yield* fileAt(root, 'HEAD', path);
+    const before = yield* git.fileAt(root, base, path);
+    const after = yield* git.fileAt(root, 'HEAD', path);
 
     const change: FileChange = {
       after,
@@ -37,14 +37,15 @@ const changeOf = (root: string, base: string) => {
  * revision (a pull request's base, a release tag), leaving out what versioning wrote, judged by content.
  */
 export const changesSince = Effect.fn('changesSince')(function* (root: string, revision: string, workspaces: readonly Workspace[]) {
-  const base = yield* mergeBase(root, revision);
-  const paths = yield* changedPaths(root, base);
+  const git = yield* Git;
+  const base = yield* git.mergeBase(root, revision);
+  const paths = yield* git.changedPaths(root, base);
 
   const names = Array.map(workspaces, (workspace) => {
     return workspace.name;
   });
 
-  const changes = yield* Effect.forEach(paths, changeOf(root, base), {
+  const changes = yield* Effect.forEach(paths, changeOf(git, root, base), {
     concurrency: 8,
   });
 
