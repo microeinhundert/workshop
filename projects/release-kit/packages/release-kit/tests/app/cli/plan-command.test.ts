@@ -160,4 +160,23 @@ layer(NodeServices.layer, {
       assert.include(String(run.errors[0]), '\nFix: ');
     });
   });
+
+  it.effect("fails an invalid `.changeset/config.json`, printing Changesets' problem and the fix once", () => {
+    return Effect.gen(function* () {
+      const files = yield* twoProjects({
+        '.changeset/config.json': {
+          access: 'everyone',
+        },
+        '.changeset/flat-widgets.md': "---\n'@acme/widgets': minor\n---\n\nWidgets fold flat.\n",
+      });
+
+      const run = yield* runPlan(files.widgets, JOB_ENV);
+
+      assert.strictEqual(run.exit._tag, 'Failure');
+      assert.deepStrictEqual(run.lines, []);
+      assert.lengthOf(run.errors, 1);
+      assert.include(String(run.errors[0]), '`.changeset/config.json` is invalid');
+      assert.include(String(run.errors[0]), '\nFix: Make `.changeset/config.json` a valid Changesets configuration');
+    });
+  });
 });

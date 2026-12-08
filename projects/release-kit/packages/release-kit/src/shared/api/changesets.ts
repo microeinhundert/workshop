@@ -4,13 +4,15 @@ import { readConfig } from '@changesets/config';
 import { readChangesets } from '@changesets/read';
 import type { ComprehensiveRelease, Config, NewChangeset, Package, Packages, PreState } from '@changesets/types';
 import { getPackages } from '@manypkg/get-packages';
-import { Array, Context, Effect, FileSystem, Function, Layer, Option, Path, Predicate, Schema } from 'effect';
+import { causeProblem } from '@microeinhundert/kit-foundation';
+import { Array, Cause, Context, Effect, FileSystem, Function, Layer, Option, Path, Predicate, Schema } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { runVersionScript } from '#src/shared/api/version-script.ts';
 import { changelogEntry } from '#src/shared/model/changelog-entry.ts';
 import type { PendingChangeset, VersionBump, VersionedRelease } from '#src/shared/model/changeset.ts';
 import { ChangesetsFailed } from '#src/shared/model/changesets-failures.ts';
+import { isThrownDefect } from '#src/shared/model/thrown-defect.ts';
 
 /**
  * What to version: the changesets a Project's release pull request consumes, and the tag of its prerelease train while
@@ -56,46 +58,43 @@ type ChangedRelease = Exclude<
 >;
 
 /**
- * The text of a value a call into Changesets threw or rejected with.
+ * How a call into Changesets ends that threw or rejected: a bug's throw (a `TypeError`, say) is a defect, kept with its
+ * stack, which the command line reports as one; any other throw is the failure, naming it after what the call was
+ * doing, with the given fix.
  */
-const reasonOf = (cause: unknown) => {
-  if (Predicate.isError(cause)) {
-    return cause.message;
-  }
+const endedWith = (doing: string, fix: string) => {
+  return (cause: unknown): Cause.Cause<ChangesetsFailed> => {
+    if (isThrownDefect(cause)) {
+      return Cause.die(cause);
+    }
 
-  return globalThis.String(cause);
-};
-
-/**
- * The failure of a call into Changesets: its reason, after what it was doing, and the given fix.
- */
-const failedWith = (doing: string, fix: string) => {
-  return (cause: unknown) => {
-    return ChangesetsFailed.make({
-      fix,
-      message: `Changesets failed ${doing}: ${reasonOf(cause)}.`,
-    });
+    return Cause.fail(
+      ChangesetsFailed.make({
+        fix,
+        message: `Changesets failed ${doing}: ${causeProblem(cause)}.`,
+      }),
+    );
   };
 };
 
 /**
- * Runs an asynchronous call into Changesets.
+ * Runs an asynchronous call into Changesets ({@link endedWith}).
  */
 const attempt = <Value>(doing: string, fix: string, run: () => Promise<Value>) => {
   return Effect.tryPromise({
-    catch: failedWith(doing, fix),
+    catch: endedWith(doing, fix),
     try: run,
-  });
+  }).pipe(Effect.catch(Effect.failCause));
 };
 
 /**
- * Runs a synchronous call into Changesets, which throws what it cannot do.
+ * Runs a synchronous call into Changesets, which throws what it cannot do ({@link endedWith}).
  */
 const attemptSync = <Value>(doing: string, fix: string, run: () => Value) => {
   return Effect.try({
-    catch: failedWith(doing, fix),
+    catch: endedWith(doing, fix),
     try: run,
-  });
+  }).pipe(Effect.catch(Effect.failCause));
 };
 
 /**
@@ -351,7 +350,7 @@ const make = Effect.gen(function* () {
  * Changesets as a library, the one module that imports `@changesets/*`: `pending` reads the repository's changesets,
  * `bumps` plans the versions some of them apply, writing nothing, and `version` applies them, then runs each versioned
  * workspace's `version` npm script. It never runs Changesets' repository-wide `version` and never reads `pre.json`: a
- * request names the changesets and the train's tag. A test gives a fake over the in-memory world with `Changesets.of`.
+ * request names the changesets and the train's tag. A test gives the fake over the in-memory world, `Changesets.of(fakeChangesets(world))` (`tests/helpers/fake-changesets.ts`).
  */
 export class Changesets extends Context.Service<Changesets>()('@microeinhundert/release-kit/shared/api/changesets', {
   make,
