@@ -3,6 +3,7 @@ import { Command, Flag } from 'effect/cli';
 import { Digest } from 'effect/crypto';
 
 import { configFlag } from '#src/app/cli/config-flag.ts';
+import { reportSettings } from '#src/app/cli/settings-report.ts';
 import { withWorkflowVersion } from '#src/app/cli/workflow-version.ts';
 import { planSummary } from '#src/features/plan/model/plan-summary.ts';
 import { isDryRun, type ReleaseEvent } from '#src/features/plan/model/release-event.ts';
@@ -55,7 +56,8 @@ const matrixOutputs = Effect.fn('matrixOutputs')(function* (planned: ReleasePlan
 /**
  * The plan job: prints the plan's JSON and sets the outputs the later jobs start from: `plan`, the `publish` and
  * `deploy` matrices, `releases` (whether the build and release jobs run), `dry-run` and `verify`, the workflow whose
- * success on the commit a release requires.
+ * success on the commit a release requires. The summary also says how each lane is approved, and the run warns of each
+ * setting that drifted from what `setup` makes.
  */
 const plan = Effect.fn('plan')(function* (flags: { readonly config: string }) {
   const runner = yield* Runner;
@@ -67,6 +69,7 @@ const plan = Effect.fn('plan')(function* (flags: { readonly config: string }) {
   yield* matrixOutputs(planned.plan, planned.run.event);
   yield* runner.output('verify', planned.verify);
   yield* runner.summary(planSummary(flags.config, planned.plan));
+  yield* reportSettings(planned.config);
 });
 
 /**

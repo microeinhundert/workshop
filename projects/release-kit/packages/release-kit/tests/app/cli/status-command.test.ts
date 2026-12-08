@@ -1,0 +1,129 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { Array, Effect, Exit } from 'effect';
+import { Command } from 'effect/cli';
+import { TestConsole } from 'effect/testing';
+
+import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
+import { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
+import { moveByHand, releasedWorld } from '#tests/helpers/lane-scenario.ts';
+import { checkoutVersion, factsOf, onMaintainersMachine, workflowRun, writesOf } from '#tests/helpers/release-scenario.ts';
+import { withWorldPlatforms } from '#tests/helpers/world-services.ts';
+
+/**
+ * release-kit's command tree, run on the given arguments.
+ */
+const releaseKit = Command.runWith(releaseKitCommand, {
+  version: '0.0.0',
+});
+
+/**
+ * A world where `@acme/widgets` 1.2.0 and 1.3.0 were released into `prod`, 1.4.0 was staged and awaits approval, and a
+ * person moved `latest` back to 1.2.0 by hand; and its configuration file.
+ */
+const awaitingWorld = Effect.fnUntraced(function* () {
+  const { configFile, world } = yield* releasedWorld(['1.2.0', '1.3.0']);
+
+  yield* checkoutVersion(world, configFile, {
+    commit: 'c0ffee0000000000000000000000000000000140',
+    version: '1.4.0',
+  });
+  yield* workflowRun(world, configFile, 'release-1.4.0');
+  yield* moveByHand(world, 'latest', '1.2.0');
+
+  return {
+    configFile,
+    world,
+  };
+});
+
+/**
+ * What `status` prints of {@link awaitingWorld} before its settings warnings.
+ */
+const LANES = [
+  '## Status of widgets',
+  '',
+  '### `@acme/widgets`',
+  '',
+  '- `prod` (dist-tag `latest`): intended 1.3.0, current 1.2.0, awaiting approval 1.4.0',
+  '',
+  '### Approval',
+  '',
+  '- `prod` of `@acme/widgets`: npm two-factor approval of the staged publish (`release-kit approve`)',
+  '',
+  '### Settings',
+  '',
+];
+
+// A test console per case, so each reads only what its own run printed.
+layer(NodeServices.layer, {
+  buildPerTest: true,
+})('release-kit status', (it) => {
+  it.effect('lists each lane’s intended, current and awaiting releases, its approval and the settings that drifted from what setup makes, writing nothing', () => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* awaitingWorld();
+      const before = yield* factsOf(world);
+      const writes = yield* writesOf(world);
+
+      const exit = yield* releaseKit(['status', '--config', configFile]).pipe(onMaintainersMachine(world));
+      const lines = yield* TestConsole.logLines;
+      const after = yield* factsOf(world);
+      const writesAfter = yield* writesOf(world);
+
+      assert.isTrue(Exit.isSuccess(exit));
+      assert.deepStrictEqual(after, before);
+      assert.strictEqual(writesAfter, writes);
+      assert.deepStrictEqual(lines, [
+        Array.join(
+          [
+            ...LANES,
+            '- GitHub settings drifted from what `release-kit setup` makes: the environment `widgets/prod` accepts any ref, not only branch main, tag widgets@*.',
+            '- GitHub settings drifted from what `release-kit setup` makes: immutable releases are off.',
+            '- GitHub settings drifted from what `release-kit setup` makes: the repository has no secret `NPM_TOKEN`.',
+            '',
+          ],
+          '\n',
+        ),
+      ]);
+    });
+  });
+
+  it.effect('says which settings it could not read with the token it has, and fails nothing', () => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* awaitingWorld();
+
+      const refused = Effect.fail(
+        GitHubRequestFailed.make({
+          fix: 'Grant the token the permission.',
+          message: 'GitHub answered 403: Resource not accessible by personal access token.',
+        }),
+      );
+
+      const exit = yield* releaseKit(['status', '--config', configFile]).pipe(
+        withWorldPlatforms(world, {
+          github: {
+            immutableReleases: refused,
+            secretNames: refused,
+          },
+        }),
+        onMaintainersMachine(world),
+      );
+
+      const lines = yield* TestConsole.logLines;
+
+      assert.isTrue(Exit.isSuccess(exit));
+      assert.deepStrictEqual(lines, [
+        Array.join(
+          [
+            ...LANES,
+            '- GitHub settings drifted from what `release-kit setup` makes: the environment `widgets/prod` accepts any ref, not only branch main, tag widgets@*.',
+            '- release-kit could not read whether immutable releases are on: GitHub answered 403: Resource not accessible by personal access token.',
+            '- release-kit could not read the secrets: GitHub answered 403: Resource not accessible by personal access token.',
+            '',
+          ],
+          '\n',
+        ),
+      ]);
+    });
+  });
+});

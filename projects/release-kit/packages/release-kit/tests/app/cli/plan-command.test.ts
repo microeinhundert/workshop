@@ -1,96 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import type { FileTree } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Array, ConfigProvider, Effect, Path, Ref, type Schema, Struct } from 'effect';
-import { Command } from 'effect/cli';
-import { TestConsole } from 'effect/testing';
+import { Array, Effect, Path, Ref, Struct } from 'effect';
 
-import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
-import { Changesets } from '#src/shared/api/changesets.ts';
-import { Runner } from '#src/shared/api/runner.ts';
 import { GitCommandFailed } from '#src/shared/model/git-failures.ts';
-import { committedRepository } from '#tests/helpers/changesets-repository.ts';
 import { EMPTY_CHANGESET, releasedPullRequest } from '#tests/helpers/checked-repository.ts';
-import { type FakeWorld, makeWorld } from '#tests/helpers/fake-world.ts';
-import { emptyReport, recordedRunner } from '#tests/helpers/recorded-runner.ts';
-import { configModuleText, VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
+import { JOB_ENV, repositoryWith, runPlan } from '#tests/helpers/plan-command-run.ts';
+import { VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
 import { twoProjects } from '#tests/helpers/two-projects.ts';
-import { type PortOverrides, withWorldPlatforms } from '#tests/helpers/world-services.ts';
-
-/**
- * The command line, run on the given arguments.
- */
-const releaseKit = Command.runWith(releaseKitCommand, {
-  version: '0.0.0',
-});
-
-/**
- * A git repository of one npm workspace named `@acme/widgets` whose manifest names `acme/widgets`, with the given
- * release configuration at its root, committed.
- */
-const repositoryWith = Effect.fn('repositoryWith')(function* (config: Schema.Json) {
-  const files: FileTree = {
-    'package.json': {
-      name: '@acme/widgets',
-      repository: {
-        type: 'git',
-        url: 'git+https://github.com/acme/widgets.git',
-      },
-      version: '1.0.0',
-    },
-    'release.config.ts': yield* configModuleText(config),
-  };
-
-  return yield* committedRepository(files);
-});
-
-/**
- * Where a case's plan runs: the world whose GitHub, npm and git it reads (an empty one unless given), with the case's
- * overrides.
- */
-interface PlanWorld {
-  readonly overrides?: PortOverrides;
-  readonly world?: FakeWorld;
-}
-
-/**
- * Runs `release-kit plan --config <file>` in a job of the given repository, with a recording runner and console and
- * the world's GitHub, npm and git, and returns what it printed and reported, or its failure.
- */
-const runPlan = Effect.fn('runPlan')(function* (configFile: string, env: { readonly [key: string]: string }, where: PlanWorld = {}) {
-  const report = yield* emptyReport;
-  const world = where.world ?? (yield* makeWorld());
-
-  const provider = ConfigProvider.fromEnv({
-    env,
-  });
-
-  const exit = yield* releaseKit(['plan', '--config', configFile]).pipe(
-    Effect.provideService(Runner, recordedRunner(report)),
-    Effect.provideServiceEffect(Changesets, Changesets.make),
-    withWorldPlatforms(world, where.overrides),
-    Effect.provideService(ConfigProvider.ConfigProvider, provider),
-    Effect.exit,
-  );
-
-  const errors = yield* TestConsole.errorLines;
-  const lines = yield* TestConsole.logLines;
-  const reported = yield* Ref.get(report);
-
-  return {
-    errors,
-    exit,
-    lines,
-    report: reported,
-  };
-});
-
-/**
- * The environment of a GitHub Actions job of the `acme/widgets` repository.
- */
-const JOB_ENV = {
-  GITHUB_REPOSITORY: 'acme/widgets',
-};
 
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
@@ -111,7 +27,15 @@ layer(NodeServices.layer, {
         outputs: {
           plan: '{"approved":[],"awaitingApproval":[],"deploys":[],"drift":[],"notices":[],"project":"widgets","rejected":[],"releases":[],"signOffs":[],"superseded":[]}',
         },
-        summary: '## Release plan of widgets\n\nNothing to release.\n',
+        summary:
+          '## Release plan of widgets\n\nNothing to release.\n\n### Approval\n\n- `next` of `@acme/widgets`: a manual run signs it off (`release-kit deploy`)\n- `prod` of `@acme/widgets`: npm two-factor approval of the staged publish (`release-kit approve`)\n- `staging` of `@acme/widgets`: no approval\n',
+        warnings: [
+          'GitHub settings drifted from what `release-kit setup` makes: the environment `widgets/next` does not exist.',
+          'GitHub settings drifted from what `release-kit setup` makes: the environment `widgets/prod` does not exist.',
+          'GitHub settings drifted from what `release-kit setup` makes: the environment `widgets/staging` does not exist.',
+          'GitHub settings drifted from what `release-kit setup` makes: immutable releases are off.',
+          'GitHub settings drifted from what `release-kit setup` makes: the repository has no secret `NPM_TOKEN`.',
+        ],
       });
     });
   });

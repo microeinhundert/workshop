@@ -27,7 +27,7 @@ export const jobRun = Effect.fn('jobRun')(function* (configFlag: string) {
 /**
  * The `plan` job: checks the Project as `release-kit plan` does (its configuration, workspaces and changesets, with a
  * notice for each feeding change no changeset covers), then observes and plans it for the event that started the run.
- * With the plan, the run and the verify workflow a release requires.
+ * With the configuration, the plan, the run and the verify workflow a release requires.
  */
 export const planJob = Effect.fn('planJob')(function* (configFlag: string) {
   yield* projectPlan(configFlag);
@@ -36,6 +36,7 @@ export const planJob = Effect.fn('planJob')(function* (configFlag: string) {
   const { config, plan } = yield* observedProjectPlan(run.configFlag, run.event);
 
   return {
+    config,
     plan,
     run,
     verify: config.verify.workflow,

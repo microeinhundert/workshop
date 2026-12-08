@@ -104,6 +104,19 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('says in the summary how each lane is approved, and warns of each setting that drifted from what setup makes', () => {
+    return Effect.gen(function* () {
+      const run = yield* runJobPlan(PUSH);
+
+      assert.strictEqual(run.exit._tag, 'Success');
+      assert.include(
+        run.report.summary,
+        '### Approval\n\n- `next` of `@acme/widgets`: a manual run signs it off (`release-kit deploy`)\n- `prod` of `@acme/widgets`: npm two-factor approval of the staged publish (`release-kit approve`)\n- `staging` of `@acme/widgets`: no approval\n',
+      );
+      assert.include(run.report.warnings, 'GitHub settings drifted from what `release-kit setup` makes: immutable releases are off.');
+    });
+  });
+
   it.effect('says a manual dry run is one, for the jobs that write to skip their writes', () => {
     return Effect.gen(function* () {
       const run = yield* runJobPlan({
