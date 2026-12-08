@@ -44,6 +44,15 @@ ruleTester.run('house/result-function-name', resultFunctionName, {
       ],
       name: 'a require function annotated with another type of effect',
     },
+    {
+      code: 'namespace Models { export type DeployOutcome = Promise<Deploy>; }\nconst requireDeploy = (request: Request): Models.DeployOutcome => { return decode(request); };',
+      errors: [
+        {
+          messageId: 'requireOtherType',
+        },
+      ],
+      name: 'a require function annotated with a type of a namespace of the module',
+    },
   ],
   valid: [
     {
@@ -57,6 +66,14 @@ ruleTester.run('house/result-function-name', resultFunctionName, {
     {
       code: "import type { DeployResult } from './deploy-result.ts';\ntype Checked = DeployResult;\nexport const requireDeploy = (request: Request): Checked => { return decode(request); };",
       name: 'a require function annotated with a local alias of an imported type',
+    },
+    {
+      code: "import type * as Models from './deploy-models.ts';\nexport const requireDeploy = (request: Request): Models.DeployResult => { return decode(request); };",
+      name: 'a require function annotated with a type qualified by a namespace imported from another module',
+    },
+    {
+      code: "import { Deploy } from './deploy.ts';\nexport const requireDeploy = (request: Request): Deploy.Outcome.Result => { return decode(request); };",
+      name: 'a require function annotated with a type nested in an imported namespace',
     },
   ],
 });

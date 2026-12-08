@@ -105,14 +105,29 @@ export const isResultType = (scope: Scope, type: ESTree.TSType): boolean => {
 };
 
 /**
- * Whether the name of a type reference is imported from another module than `effect`.
+ * The identifier a type name starts with: the name itself, or the leftmost name of a qualified one (`Models` of
+ * `Models.Deploy.Result`); none for `this`.
+ */
+const leftmostName = (typeName: ESTree.TSTypeName): Option.Option<ESTree.IdentifierReference> => {
+  return Match.value(typeName).pipe(
+    Match.discriminator('type')('Identifier', (identifier) => {
+      return Option.some(identifier);
+    }),
+    Match.discriminator('type')('TSQualifiedName', ({ left }) => {
+      return leftmostName(left);
+    }),
+    Match.orElse(Option.none<ESTree.IdentifierReference>),
+  );
+};
+
+/**
+ * Whether the name of a type reference is imported from another module than `effect`, itself or, for a qualified name,
+ * the namespace it starts with (`import type * as Models from './models.ts'` then `Models.DeployResult`).
  */
 const isForeignName = (scope: Scope, typeName: ESTree.TSTypeName): boolean => {
-  if (typeName.type !== 'Identifier') {
-    return false;
-  }
-
-  return isImportBinding(scope.context.sourceCode, typeName) && Option.isNone(referencePath(scope.typeReferences, typeName));
+  return Option.exists(leftmostName(typeName), (identifier) => {
+    return isImportBinding(scope.context.sourceCode, identifier) && Option.isNone(referencePath(scope.typeReferences, identifier));
+  });
 };
 
 /**
