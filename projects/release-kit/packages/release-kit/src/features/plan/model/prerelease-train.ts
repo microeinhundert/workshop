@@ -1,18 +1,21 @@
-import { Array, Function, Option, pipe, Predicate, String } from 'effect';
+import { Array, Function, Option, pipe, Predicate, Result, SemVer } from 'effect';
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import type { ObservedState } from '#src/features/observe/model/observed-state.ts';
 import type { ChangesetsPreState } from '#src/shared/model/changeset.ts';
 
 /**
- * The pre tag of a prerelease version (`beta` of `1.3.0-beta.0`); none for a stable version.
+ * The pre tag of a prerelease version (`beta` of `1.3.0-beta.0`, `rc` of `1.3.0-rc.1+build-7`); none for a stable
+ * version, whatever its build metadata holds (`1.2.0+sha-abc`), and none for a malformed one.
  */
-export const preTagOf = (version: string) => {
+export const preTagOf = (version: string): Option.Option<string> => {
   return pipe(
-    version,
-    String.indexOf('-'),
-    Option.map((index) => {
-      return pipe(version, String.slice(index + 1), String.split('.'), Array.headNonEmpty);
+    Result.getSuccess(SemVer.parse(version)),
+    Option.flatMap(({ prerelease }) => {
+      return Array.head(prerelease);
+    }),
+    Option.map((identifier) => {
+      return `${identifier}`;
     }),
   );
 };

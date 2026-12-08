@@ -3,7 +3,7 @@ import { Effect, Option, Struct } from 'effect';
 
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
 import type { ObservedState } from '#src/features/observe/model/observed-state.ts';
-import { firstPrereleaseProblems, preJsonProblems } from '#src/features/plan/model/prerelease-train.ts';
+import { firstPrereleaseProblems, preJsonProblems, preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import type { ChangesetsPreState } from '#src/shared/model/changeset.ts';
 import { stateWith, UNRELEASED } from '#tests/helpers/observed-widgets.ts';
 import { decodedConfig, VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
@@ -27,6 +27,15 @@ const TRAIN_CONFIG: ReleaseConfigInput = {
 };
 
 /**
+ * A row of the pre tag table: a version, and the pre tag read from it.
+ */
+interface PreTagRow {
+  readonly preTag: Option.Option<string>;
+  readonly title: string;
+  readonly version: string;
+}
+
+/**
  * A row of the pre.json table: what `.changeset/pre.json` holds, and the problems found.
  */
 interface PreJsonRow {
@@ -46,6 +55,36 @@ interface FirstPrereleaseRow {
 }
 
 describe('Prerelease train', () => {
+  it.each<PreTagRow>([
+    {
+      preTag: Option.none(),
+      title: 'reads no pre tag in a stable version',
+      version: '1.2.0',
+    },
+    {
+      preTag: Option.some('beta'),
+      title: "reads a prerelease's first identifier as its pre tag",
+      version: '1.3.0-beta.0',
+    },
+    {
+      preTag: Option.none(),
+      title: 'reads no pre tag in the build metadata of a stable version',
+      version: '1.2.0+sha-abc',
+    },
+    {
+      preTag: Option.some('rc'),
+      title: 'reads the pre tag before the build metadata of a prerelease',
+      version: '1.2.0-rc.1+build-7',
+    },
+    {
+      preTag: Option.some('1'),
+      title: 'reads a numeric first identifier as its digits',
+      version: '1.2.0-1',
+    },
+  ])('$title', ({ preTag, version }) => {
+    assert.deepStrictEqual(preTagOf(version), preTag);
+  });
+
   it.each<PreJsonRow>([
     {
       preJson: Option.none(),
