@@ -55,8 +55,12 @@ export type LaneSource = typeof LaneSourceSchema.Type;
  * - `instance`: for a `pull_request` lane, the lane instance's name, `{number}` standing for the pull request's.
  */
 export const LaneSchema = Schema.Struct({
-  after: LaneNameSchema.pipe(Schema.optionalKey),
-  approval: Schema.Boolean,
+  after: LaneNameSchema.annotate({
+    description: 'For a `release` lane: the `release` lane a release must have been current on before it is promoted here.',
+  }).pipe(Schema.optionalKey),
+  approval: Schema.Boolean.annotate({
+    description: "Whether a deployment to the lane waits for a person's sign-off.",
+  }),
   instance: Schema.String.check(Schema.isPattern(/\{number\}/u))
     .annotate({
       description: "The lane instance's name for a pull request, holding `{number}`; `pr-{number}` when absent.",
@@ -64,7 +68,11 @@ export const LaneSchema = Schema.Struct({
     })
     .pipe(Schema.optionalKey),
   source: LaneSourceSchema,
-  verify: Schema.Literal(true).pipe(Schema.optionalKey),
+  verify: Schema.Literal(true)
+    .annotate({
+      description: 'For a `push` or `pull_request` lane: run the verify workflow before its snapshots too.',
+    })
+    .pipe(Schema.optionalKey),
 });
 
 /**
@@ -83,10 +91,25 @@ export type Lane = typeof LaneSchema.Type;
  * - `follows`: package names of other Projects' targets whose releases start a follow-on release of this one.
  */
 const TARGET_FIELDS = {
-  follows: Schema.Array(Schema.NonEmptyString).pipe(Schema.optionalKey),
-  ignore: Schema.Array(Schema.NonEmptyString).pipe(Schema.optionalKey),
-  includeDependents: Schema.Boolean.pipe(Schema.optionalKey),
-  lanes: Schema.NonEmptyArray(LaneNameSchema).pipe(Schema.optionalKey),
+  follows: Schema.Array(Schema.NonEmptyString)
+    .annotate({
+      description: "Package names of other Projects' targets whose releases start a follow-on release of this one.",
+    })
+    .pipe(Schema.optionalKey),
+  ignore: Schema.Array(Schema.NonEmptyString)
+    .annotate({
+      description: "Globs of files of its feeding workspaces, relative to each workspace's folder, whose changes never reach its artifact.",
+      examples: [['tests/**']],
+    })
+    .pipe(Schema.optionalKey),
+  includeDependents: Schema.Boolean.annotate({
+    description: 'Whether the workspaces depending on its own feed it too, for an assembler such as a docs site.',
+  }).pipe(Schema.optionalKey),
+  lanes: Schema.NonEmptyArray(LaneNameSchema)
+    .annotate({
+      description: 'The lanes it carries; every lane its kind can carry, but `pull_request` lanes, when absent.',
+    })
+    .pipe(Schema.optionalKey),
   tag: Schema.String.check(Schema.isPattern(/\{version\}/u))
     .annotate({
       description: "The tag template of the target's releases, holding `{version}`; `<package name>@<version>` when absent.",
@@ -106,12 +129,29 @@ const TARGET_FIELDS = {
  */
 export const NpmTargetSchema = Schema.Struct({
   ...TARGET_FIELDS,
-  distTags: Schema.Record(LaneNameSchema, Schema.NonEmptyString).pipe(Schema.optionalKey),
-  kind: Schema.Literal('npm'),
-  readme: Schema.NonEmptyString.pipe(Schema.optionalKey),
-  secrets: Schema.Struct({
-    npmToken: Schema.NonEmptyString.pipe(Schema.optionalKey),
+  distTags: Schema.Record(LaneNameSchema, Schema.NonEmptyString)
+    .annotate({
+      description: "The dist-tag that carries a lane, by lane, where it is not the lane's name; `prod` is carried under `latest`.",
+      examples: [{ beta: 'next' }],
+    })
+    .pipe(Schema.optionalKey),
+  kind: Schema.Literal('npm').annotate({
+    description: 'Shipped as an npm package.',
+  }),
+  readme: Schema.NonEmptyString.annotate({
+    description: "A README written for npm, relative to the workspace, that the package's tarball carries instead of the workspace's `README.md`.",
+    examples: ['README.npm.md'],
   }).pipe(Schema.optionalKey),
+  secrets: Schema.Struct({
+    npmToken: Schema.NonEmptyString.annotate({
+      description: 'The name of the repository secret that holds the npm token; `NPM_TOKEN` when absent.',
+      examples: ['NPM_TOKEN'],
+    }).pipe(Schema.optionalKey),
+  })
+    .annotate({
+      description: 'The repository secrets the target publishes with.',
+    })
+    .pipe(Schema.optionalKey),
 });
 
 /**
@@ -161,9 +201,17 @@ export const carries = (target: Target, name: string, lane: Lane) => {
  */
 export const PagesTargetSchema = Schema.Struct({
   ...TARGET_FIELDS,
-  buildTask: Schema.NonEmptyString.pipe(Schema.optionalKey),
-  kind: Schema.Literal('pages'),
-  outputDirectory: Schema.NonEmptyString,
+  buildTask: Schema.NonEmptyString.annotate({
+    description: 'The turbo task that builds the site; `build` when absent.',
+    examples: ['build'],
+  }).pipe(Schema.optionalKey),
+  kind: Schema.Literal('pages').annotate({
+    description: 'Shipped as a GitHub Pages site.',
+  }),
+  outputDirectory: Schema.NonEmptyString.annotate({
+    description: 'The folder of the workspace its build writes the site into.',
+    examples: ['dist'],
+  }),
 });
 
 /**
@@ -193,17 +241,32 @@ export type Target = typeof TargetSchema.Type;
  */
 export const ReleaseConfigSchema = Schema.Struct({
   github: Schema.Struct({
-    latest: Schema.Boolean,
-  }).pipe(Schema.optionalKey),
-  lanes: Schema.Record(LaneNameSchema, LaneSchema),
+    latest: Schema.Boolean.annotate({
+      description: "Whether the Project's stable releases claim the latest badge on GitHub; `false` when absent.",
+    }),
+  })
+    .annotate({
+      description: "How the Project's GitHub Releases are marked.",
+    })
+    .pipe(Schema.optionalKey),
+  lanes: Schema.Record(LaneNameSchema, LaneSchema).annotate({
+    description: "The Project's lanes by name.",
+  }),
   name: ProjectNameSchema,
-  prerelease: LaneNameSchema.pipe(Schema.optionalKey),
-  targets: Schema.NonEmptyArray(TargetSchema),
+  prerelease: LaneNameSchema.annotate({
+    description: "The pre tag of the Project's prerelease train, while one runs; its prereleases go to the lane of that name.",
+    examples: ['next'],
+  }).pipe(Schema.optionalKey),
+  targets: Schema.NonEmptyArray(TargetSchema).annotate({
+    description: 'What the Project ships, each a workspace shipped one way.',
+  }),
   verify: Schema.Struct({
     workflow: Schema.String.check(Schema.isPattern(/\.ya?ml$/u)).annotate({
       description: 'The file name of the workflow in `.github/workflows/` whose success on the release commit a release requires.',
       examples: ['ci.yml'],
     }),
+  }).annotate({
+    description: 'The workflow whose success on the release commit a release requires.',
   }),
 });
 
