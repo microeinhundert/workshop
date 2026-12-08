@@ -1,0 +1,21 @@
+import { Argument, Command } from 'effect/cli';
+
+import { configFlag } from '#src/app/cli/config-flag.ts';
+import { rejectVersion } from '#src/features/approval/lib/reject-version.ts';
+
+/**
+ * `reject <package>@<version>`: run by a maintainer on their machine, with their npm and `gh` logins, it rejects the
+ * version's staged publish on npm, records the rejection on its Deployment and deletes its draft GitHub Release; the
+ * tag stays, and the version is never staged again. It joins the command tree (`release-kit-command.ts`) once GitHub
+ * and npm have live layers (#1285).
+ */
+export const rejectCommand = Command.make(
+  'reject',
+  {
+    config: configFlag,
+    reference: Argument.String('reference').pipe(Argument.withDescription('The version to reject, as <package>@<version>')),
+  },
+  (input) => {
+    return rejectVersion(input.config, input.reference);
+  },
+).pipe(Command.withDescription("Reject a version's staged publish on npm, record the rejection and delete its draft GitHub Release"));

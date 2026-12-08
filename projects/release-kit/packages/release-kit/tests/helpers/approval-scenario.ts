@@ -1,0 +1,41 @@
+import { Effect, Exit, Option, pipe, Record, Struct } from 'effect';
+
+import { type FakeWorld, makeWorld } from '#tests/helpers/fake-world.ts';
+import { factsOf, widgetsRepository, workflowRun } from '#tests/helpers/release-scenario.ts';
+
+/**
+ * A world where `run-1` staged `@acme/widgets` 1.3.0 into `prod`, and its configuration file.
+ */
+export const stagedWorld = Effect.fnUntraced(function* () {
+  const configFile = yield* widgetsRepository('1.3.0');
+  const world = yield* makeWorld();
+  yield* workflowRun(world, configFile, 'run-1');
+
+  return {
+    configFile,
+    world,
+  };
+});
+
+/**
+ * The status of `@acme/widgets` 1.3.0 on the registry, none where the registry lacks it.
+ */
+export const registryStatus = Effect.fnUntraced(function* (world: FakeWorld) {
+  const facts = yield* factsOf(world);
+
+  return pipe(Record.get(facts.registry, '@acme/widgets'), Option.flatMap(Record.get('1.3.0')), Option.map(Struct.get('status')));
+});
+
+/**
+ * The tag of the failure a command ended with, none where it succeeded.
+ */
+export const failureTag = <
+  Value,
+  Failure extends {
+    readonly _tag: string;
+  },
+>(
+  exit: Exit.Exit<Value, Failure>,
+) => {
+  return pipe(Exit.findErrorOption(exit), Option.map(Struct.get('_tag')));
+};

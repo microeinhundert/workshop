@@ -83,7 +83,7 @@ const requireReleaseLane = (config: ReleaseConfig, target: NpmTarget, version: s
 /**
  * The release lane of the configuration's npm target for an observed one ({@link requireReleaseLane}).
  */
-export const requireObservedLane = (config: ReleaseConfig, observed: ObservedNpmTarget) => {
+export const requireObservedLane = (config: ReleaseConfig, observed: Pick<ObservedNpmTarget, 'version' | 'workspace'>) => {
   const target = Array.findFirst(config.targets, (candidate): candidate is NpmTarget => {
     return candidate.kind === 'npm' && candidate.workspace === observed.workspace;
   });

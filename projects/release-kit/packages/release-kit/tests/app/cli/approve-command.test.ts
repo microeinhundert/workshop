@@ -1,0 +1,92 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { Array, Effect, Exit, Option } from 'effect';
+import { Command } from 'effect/cli';
+
+import { approveCommand } from '#src/app/cli/approve-command.ts';
+import { failureTag, registryStatus, stagedWorld } from '#tests/helpers/approval-scenario.ts';
+import { approveOnNpm, factsOf, onMaintainersMachine, WIDGETS_WORKFLOW, workflowRun } from '#tests/helpers/release-scenario.ts';
+
+/**
+ * `approve` on its own, run on the given arguments.
+ */
+const approve = Command.runWith(approveCommand, {
+  version: '0.0.0',
+});
+
+/**
+ * A reference `approve` refuses, and what is wrong with it.
+ */
+interface RefusedReference {
+  readonly reference: string;
+  readonly title: string;
+}
+
+layer(NodeServices.layer)('release-kit approve', (it) => {
+  it.effect('approves the staged version on npm and starts the release workflow, whose run finishes it', () => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* stagedWorld();
+
+      const exit = yield* approve(['--config', configFile, '@acme/widgets@1.3.0']).pipe(onMaintainersMachine(world));
+      const status = yield* registryStatus(world);
+      const approved = yield* factsOf(world);
+      yield* workflowRun(world, configFile, 'run-2');
+      const finished = yield* factsOf(world);
+
+      assert.isTrue(Exit.isSuccess(exit));
+      assert.deepStrictEqual(status, Option.some('published'));
+      assert.deepStrictEqual(approved.dispatches, [
+        {
+          ref: 'main',
+          workflow: WIDGETS_WORKFLOW,
+        },
+      ]);
+      assert.deepStrictEqual(
+        Array.map(finished.releases, (release) => {
+          return release.draft;
+        }),
+        [false],
+      );
+    });
+  });
+
+  it.effect('run again for a version already approved, starts the workflow again and approves nothing twice', () => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* stagedWorld();
+      yield* approveOnNpm(world, '1.3.0');
+
+      const exit = yield* approve(['--config', configFile, '@acme/widgets@1.3.0']).pipe(onMaintainersMachine(world));
+      const status = yield* registryStatus(world);
+      const facts = yield* factsOf(world);
+
+      assert.isTrue(Exit.isSuccess(exit));
+      assert.deepStrictEqual(status, Option.some('published'));
+      assert.lengthOf(facts.dispatches, 1);
+    });
+  });
+
+  it.effect.each<RefusedReference>([
+    {
+      reference: 'widgets',
+      title: 'names no version',
+    },
+    {
+      reference: '@acme/gadgets@1.0.0',
+      title: 'names no npm target of the Project',
+    },
+    {
+      reference: '@acme/widgets@9.9.9',
+      title: 'names a version that is not staged',
+    },
+  ])('refuses a reference that $title', ({ reference }) => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* stagedWorld();
+
+      const exit = yield* approve(['--config', configFile, reference]).pipe(onMaintainersMachine(world));
+      const facts = yield* factsOf(world);
+
+      assert.deepStrictEqual(failureTag(exit), Option.some('ApprovalRefused'));
+      assert.deepStrictEqual(facts.dispatches, []);
+    });
+  });
+});
