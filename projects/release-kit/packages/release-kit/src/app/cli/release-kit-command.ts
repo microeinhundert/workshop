@@ -6,6 +6,7 @@ import { deployCommand } from '#src/app/cli/deploy-command.ts';
 import { planCommand } from '#src/app/cli/plan-command.ts';
 import { rejectCommand } from '#src/app/cli/reject-command.ts';
 import { releasePrCommand } from '#src/app/cli/release-pr-command.ts';
+import { withWorkflowVersion } from '#src/app/cli/workflow-version.ts';
 
 /**
  * release-kit's command line: one subcommand per stage of the reusable workflow (`plan`, `check` and `release-pr` so
@@ -14,5 +15,5 @@ import { releasePrCommand } from '#src/app/cli/release-pr-command.ts';
  */
 export const releaseKitCommand = Command.make('release-kit').pipe(
   Command.withDescription('Release a Project, the targets and lanes of one release.config.ts, from GitHub Actions'),
-  Command.withSubcommands([planCommand, checkCommand, releasePrCommand, approveCommand, rejectCommand, deployCommand]),
+  Command.withSubcommands([withWorkflowVersion(planCommand), withWorkflowVersion(checkCommand), withWorkflowVersion(releasePrCommand), approveCommand, rejectCommand, deployCommand]),
 );

@@ -33,7 +33,8 @@ const WIDGETS_MANIFEST = {
 /**
  * Runs the bin from the package's sources, `release-kit plan --config release.config.ts`, in a repository whose
  * `release.config.ts` is the given text, as a job of `acme/widgets` would (outside GitHub Actions unless the case says
- * so); returns its exit code and what it wrote, or fails when it has not ended by {@link RUN_DEADLINE}.
+ * so, with the environment variables the case adds); returns its exit code and what it wrote, or fails when it has not
+ * ended by {@link RUN_DEADLINE}.
  */
 const planIn = Effect.fn('planIn')(function* (configText: string, inActions: boolean, env: { readonly [Name in string]: string } = {}) {
   const path = yield* Path.Path;
@@ -133,6 +134,41 @@ layer(NodeServices.layer, {
         assert.include(run.stderr, '::error title=release-kit%3A action needed::');
         assert.include(run.stderr, '%0AFix: Correct ');
         assert.include(run.stderr, '\nFix: Correct ');
+      });
+    },
+    CASE_TIMEOUT,
+  );
+
+  it.effect(
+    'refuses to run under a reusable workflow of another release-kit version, naming both versions and the fix',
+    () => {
+      return Effect.gen(function* () {
+        const module = yield* configModuleText(VALID_CONFIG);
+
+        const run = yield* planIn(module, false, {
+          RELEASE_KIT_WORKFLOW_VERSION: '9.9.9',
+        });
+
+        assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(1));
+        assert.strictEqual(run.stdout, '');
+        assert.include(run.stderr, 'release-kit 0.0.0 runs under the reusable workflow of release-kit 9.9.9');
+        assert.include(run.stderr, '\nFix: ');
+      });
+    },
+    CASE_TIMEOUT,
+  );
+
+  it.effect(
+    'runs under a reusable workflow of its own version',
+    () => {
+      return Effect.gen(function* () {
+        const module = yield* configModuleText(VALID_CONFIG);
+
+        const run = yield* planIn(module, false, {
+          RELEASE_KIT_WORKFLOW_VERSION: '0.0.0',
+        });
+
+        assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(0));
       });
     },
     CASE_TIMEOUT,
