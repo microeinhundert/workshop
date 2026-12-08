@@ -5,10 +5,9 @@ import { approveVersion } from '#src/features/approval/lib/approve-version.ts';
 import { VersionReferenceSchema } from '#src/features/approval/model/version-reference.ts';
 
 /**
- * `approve <package>@<version>`: run by a maintainer on their machine, with their npm and `gh` logins, it approves the
- * version's staged publish on npm and starts the release workflow that staged it, whose run publishes the version's
- * GitHub Release and marks its Deployment successful. It joins the command tree (`release-kit-command.ts`) once GitHub
- * and npm have live layers (#1285).
+ * `approve <package>@<version>`: run by a maintainer on their machine, with their npm login, `GITHUB_TOKEN` set to their GitHub token (`gh auth token`) and `GITHUB_REPOSITORY` naming
+ * the repository, it approves the version's staged publish on npm and starts the release workflow that staged it, whose run
+ * publishes the version's GitHub Release and marks its Deployment successful.
  */
 export const approveCommand = Command.make(
   'approve',

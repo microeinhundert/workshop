@@ -3,16 +3,23 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Exit, Option } from 'effect';
 import { Command } from 'effect/cli';
 
-import { approveCommand } from '#src/app/cli/approve-command.ts';
+import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
 import { refusalTag, registryStatus, stagedWorld } from '#tests/helpers/approval-scenario.ts';
 import { approveOnNpm, factsOf, onMaintainersMachine, WIDGETS_WORKFLOW, workflowRun } from '#tests/helpers/release-scenario.ts';
 
 /**
- * `approve` on its own, run on the given arguments.
+ * release-kit's command tree, run on the given arguments.
  */
-const approve = Command.runWith(approveCommand, {
+const releaseKit = Command.runWith(releaseKitCommand, {
   version: '0.0.0',
 });
+
+/**
+ * `approve` through the command tree, run on the given arguments.
+ */
+const approve = (args: readonly string[]) => {
+  return releaseKit(Array.prepend(args, 'approve'));
+};
 
 /**
  * A reference `approve` refuses, what is wrong with it, and the failure it ends with.

@@ -114,10 +114,10 @@ export const inWorld = (world: FakeWorld, run: string, overrides: PortOverrides 
 };
 
 /**
- * Runs an effect with the GitHub and git of an empty world, for a command tree whose other commands use them.
+ * Runs an effect with the GitHub, npm and git of an empty world, for a command tree whose other commands use them.
  */
 export const withEmptyWorldPlatforms = Effect.fnUntraced(function* <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) {
   const world = yield* makeWorld();
 
-  return yield* effect.pipe(Effect.provideService(GitHub, GitHub.of(fakeGitHub(world))), Effect.provideService(Git, Git.of(fakeGit(world))));
+  return yield* effect.pipe(Effect.provideService(GitHub, GitHub.of(fakeGitHub(world))), Effect.provideServiceEffect(Npm, Effect.map(worldNpm(world), Npm.of)), Effect.provideService(Git, Git.of(fakeGit(world))));
 });
