@@ -126,12 +126,7 @@ layer(NodeServices.layer)('Config discovery', (it) => {
       // Compared field by field: two failures of one class compare equal whatever their fields hold.
       assert.deepStrictEqual(
         [failure._tag, failure.files, failure.fix, failure.message],
-        [
-          'ConfigUnloadable',
-          [file],
-          `Clear the Unknown failure the file system reported for ${file}, then run the tool again.`,
-          `Whether ${file} exists could not be told: ${UNKNOWN_EXISTS.message}.`,
-        ],
+        ['ConfigUnloadable', [file], `Clear the Unknown failure the file system reported for ${file}, then run the tool again.`, `Whether ${file} exists could not be told: ${UNKNOWN_EXISTS.message}.`],
       );
     });
   });
