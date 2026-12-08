@@ -6,6 +6,7 @@ import { Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
+import { Changesets } from '#src/shared/api/changesets.ts';
 import { Runner } from '#src/shared/api/runner.ts';
 import { emptyReport, recordedRunner } from '#tests/helpers/recorded-runner.ts';
 import { configModuleText, VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
@@ -48,7 +49,12 @@ const runPlan = Effect.fn('runPlan')(function* (configFile: string, env: { reado
     env,
   });
 
-  const exit = yield* releaseKit(['plan', '--config', configFile]).pipe(Effect.provideService(Runner, recordedRunner(report)), Effect.provideService(ConfigProvider.ConfigProvider, provider), Effect.exit);
+  const exit = yield* releaseKit(['plan', '--config', configFile]).pipe(
+    Effect.provideService(Runner, recordedRunner(report)),
+    Effect.provideServiceEffect(Changesets, Changesets.make),
+    Effect.provideService(ConfigProvider.ConfigProvider, provider),
+    Effect.exit,
+  );
   const errors = yield* TestConsole.errorLines;
   const lines = yield* TestConsole.logLines;
   const reported = yield* Ref.get(report);
