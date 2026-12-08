@@ -98,6 +98,11 @@ const runGitRetried = (spawner: ChildProcessSpawner.ChildProcessSpawner['Service
 const CHECKOUT_FIX = 'Run release-kit in a git checkout of the repository (`actions/checkout`), then rerun the job.';
 
 /**
+ * The fix of a read of tags and history the checkout does not hold.
+ */
+const HISTORY_FIX = 'Check out the repository with its tags and full history (`actions/checkout` with `fetch-depth: 0`), then rerun the job.';
+
+/**
  * git on the job's checkout, through its command line.
  */
 export const gitOverCli = (spawner: ChildProcessSpawner.ChildProcessSpawner['Service']): GitPort => {
@@ -112,6 +117,11 @@ export const gitOverCli = (spawner: ChildProcessSpawner.ChildProcessSpawner['Ser
         ['push', '--force', 'origin', `HEAD:refs/heads/${branch}`],
         "Let the job push: keep `actions/checkout`'s credentials (`persist-credentials`) and grant `contents: write`; a branch that changes a workflow file needs a token with the `workflows` permission.",
       );
+    }),
+    tagsSince: Effect.fn('Git.tagsSince')(function* (pattern: string, since: string) {
+      const listed = yield* runGitRetried(spawner, ['tag', '--list', pattern, '--merged', 'HEAD', '--no-merged', `refs/tags/${since}`, '--sort=creatordate'], HISTORY_FIX);
+
+      return Array.filter(String.split(listed, '\n'), String.isNonEmpty);
     }),
   };
 };

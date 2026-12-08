@@ -75,7 +75,7 @@ export const repositoryConfigs = Effect.fn('repositoryConfigs')(function* (root:
 /**
  * The Project of the given configuration and every Project of the repository it lies in, as the changeset partition
  * sees them: each found configuration loaded and checked, the given one among them wherever it sits, each by its file
- * relative to the root.
+ * relative to the root; and the other Projects' loaded configurations, whose targets a `follows` entry names.
  */
 export const repositoryProjects = Effect.fn('repositoryProjects')(function* (root: string, workspaces: readonly Workspace[], current: LoadedConfig) {
   const path = yield* Path.Path;
@@ -92,6 +92,7 @@ export const repositoryProjects = Effect.fn('repositoryProjects')(function* (roo
   const toProject = projectWorkspaces(path, root);
 
   return {
+    others: loaded,
     project: toProject(current),
     projects: Array.sort(Array.map([current, ...loaded], toProject), BY_FILE),
   };

@@ -17,6 +17,12 @@ export interface GitPort {
    * so that the branch is rewritten from that commit on every run: what a release pull request's branch gets.
    */
   readonly pushBranch: (branch: string, message: string) => Effect.Effect<void, GitCommandFailed>;
+  /**
+   * The tags matching a pattern (`*` for any text) that the commit checked out reaches and the given tag does not,
+   * oldest first: `git tag --list <pattern> --merged HEAD --no-merged <since> --sort=creatordate`. Fails where the
+   * checkout lacks the given tag.
+   */
+  readonly tagsSince: (pattern: string, since: string) => Effect.Effect<readonly string[], GitCommandFailed>;
 }
 
 /**

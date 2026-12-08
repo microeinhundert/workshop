@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
-import { Option } from 'effect';
+import { Option, String } from 'effect';
 
-import { releasePullRequest } from '#src/features/release-pull-request/model/release-pull-request.ts';
+import { HAND_WRITTEN, releasePullRequest } from '#src/features/release-pull-request/model/release-pull-request.ts';
 import type { VersionedRelease } from '#src/shared/model/changeset.ts';
 
 /**
@@ -31,7 +31,7 @@ const SITE: VersionedRelease = {
 
 describe('Release pull request', () => {
   it("opens on `changeset-release/<name>`, titled after the Project and the versions, described by each release's changelog entry", () => {
-    const pullRequest = releasePullRequest('widgets', Option.none(), [WIDGETS, SITE]);
+    const pullRequest = releasePullRequest('widgets', HAND_WRITTEN, [WIDGETS, SITE]);
 
     assert.deepStrictEqual(pullRequest, {
       body: unindent`
@@ -55,7 +55,12 @@ describe('Release pull request', () => {
   });
 
   it("names a prerelease train's tag in its title", () => {
-    const pullRequest = releasePullRequest('widgets', Option.some('next'), [
+    const train = {
+      ...HAND_WRITTEN,
+      prerelease: Option.some('next'),
+    };
+
+    const pullRequest = releasePullRequest('widgets', train, [
       {
         ...WIDGETS,
         newVersion: '1.1.0-next.0',
@@ -65,8 +70,29 @@ describe('Release pull request', () => {
     assert.strictEqual(pullRequest.title, 'Release widgets (next): @acme/widgets 1.1.0-next.0');
   });
 
+  it('says in its title and body when it holds only follow-on releases, so that merging it ships nothing hand-written', () => {
+    const pullRequest = releasePullRequest(
+      'widgets',
+      {
+        followOnOnly: true,
+        prerelease: Option.some('next'),
+      },
+      [
+        {
+          ...SITE,
+          changelog: '### Patch Changes\n\n- Follows [`@acme/core` 2.0.0](https://github.com/acme/widgets/releases/tag/core%402.0.0).',
+          newVersion: '0.2.1-next.0',
+        },
+      ],
+    );
+
+    assert.strictEqual(pullRequest.title, 'Release widgets (next, follow-on only): @acme/widgets-site 0.2.1-next.0');
+    assert.isTrue(String.startsWith(pullRequest.body, 'Merging this pull request releases widgets with follow-on releases only:'));
+    assert.include(pullRequest.body, 'no hand-written changeset');
+  });
+
   it('says so for a release without a changelog entry', () => {
-    const pullRequest = releasePullRequest('widgets', Option.none(), [
+    const pullRequest = releasePullRequest('widgets', HAND_WRITTEN, [
       {
         ...WIDGETS,
         changelog: '',

@@ -4,8 +4,13 @@ import { ConfigProvider, Effect, Path, type Schema } from 'effect';
 
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
 import { Changesets } from '#src/shared/api/changesets.ts';
+import { Git } from '#src/shared/api/git.ts';
+import { GitHub } from '#src/shared/api/github.ts';
 import { CHANGESETS_REPOSITORY, committedRepository } from '#tests/helpers/changesets-repository.ts';
+import { fakeGitHub } from '#tests/helpers/fake-github.ts';
+import type { FakeWorld } from '#tests/helpers/fake-world.ts';
 import { configModuleText, VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
+import { fakeGit } from '#tests/helpers/world-services.ts';
 
 /**
  * The repository the Projects release from.
@@ -128,4 +133,14 @@ export const inJob = <Value, Failure, Requirements>(effect: Effect.Effect<Value,
       }),
     ),
   );
+};
+
+/**
+ * Runs a use case in a job of the `acme/widgets` repository, with the live Changesets service and git and GitHub over
+ * the given world (its tags, history and GitHub Releases), as the release pull request's versioning reads them.
+ */
+export const inJobOver = (world: FakeWorld) => {
+  return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
+    return inJob(effect.pipe(Effect.provideService(Git, Git.of(fakeGit(world))), Effect.provideService(GitHub, GitHub.of(fakeGitHub(world)))));
+  };
 };

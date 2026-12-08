@@ -1,6 +1,7 @@
 import { Array, Function, Match, Result } from 'effect';
 
 import type { PublishOutcome } from '#src/features/kinds/model/publish-outcome.ts';
+import type { Follower } from '#src/features/plan/model/follow-on.ts';
 import { awaitingLine } from '#src/features/plan/model/plan-summary.ts';
 import type { LaneRelease, PlannedRelease, ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 
@@ -59,11 +60,35 @@ const section = (title: string, lines: readonly string[]) => {
 };
 
 /**
+ * A target of another Project following a release the run published: the follower, and the release it follows.
+ */
+export interface FollowerToCome {
+  readonly follower: Follower;
+  readonly release: Pick<LaneRelease, 'version' | 'workspace'>;
+}
+
+/**
+ * What the release stage did and found: each release's outcome, and the followers of the releases it published.
+ */
+export interface StageReport {
+  readonly followers: readonly FollowerToCome[];
+  readonly outcomes: readonly ReleaseOutcome[];
+}
+
+/**
+ * The line of a follower whose next run adds a follow-on release.
+ */
+const followerLine = ({ follower, release }: FollowerToCome) => {
+  return `- \`${follower.workspace}\` of ${follower.project} follows \`${release.workspace}\` ${release.version}: the next run of ${follower.project} adds a follow-on release to its release pull request.`;
+};
+
+/**
  * The run's job summary in Markdown: what the release stage did for each release, each approval it finished and each
  * rejected draft it deleted, then every version awaiting approval (those it staged and those the plan found waiting)
- * with the commands that approve and reject it under the Project's configuration file, then the plan's notices.
+ * with the commands that approve and reject it under the Project's configuration file, then the followers of the
+ * releases it published, then the plan's notices.
  */
-export const runSummary = (configFile: string, plan: ReleasePlan, outcomes: readonly ReleaseOutcome[]) => {
+export const runSummary = (configFile: string, plan: ReleasePlan, { followers, outcomes }: StageReport) => {
   const lines = Array.flatten([Array.map(outcomes, outcomeLine), Array.map(plan.approved, approvedLine), Array.map(plan.rejected, sweptLine)]);
 
   const done = Array.match(lines, {
@@ -94,5 +119,7 @@ export const runSummary = (configFile: string, plan: ReleasePlan, outcomes: read
     }),
   );
 
-  return `## Release run of ${plan.project}\n\n${done}\n${awaiting}${notices}`;
+  const following = section('Followers to come', Array.map(followers, followerLine));
+
+  return `## Release run of ${plan.project}\n\n${done}\n${awaiting}${following}${notices}`;
 };

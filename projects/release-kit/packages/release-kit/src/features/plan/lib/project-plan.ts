@@ -53,7 +53,7 @@ const refuseTrain = (project: string, problems: readonly string[]) => {
 
 /**
  * The Project whose configuration `--config` names, observed through the platform services and planned for the event
- * that started the run: its configuration, the repository root, each target with its workspace, and the plan. A
+ * that started the run: its configuration, the repository root and workspaces, each target with its workspace, and the plan. A
  * prerelease train whose npm target has no stable version on the registry is refused before anything is planned. Every
  * stage starts here, re-planning its own slice from fresh state.
  */
@@ -61,7 +61,7 @@ export const observedProjectPlan = Effect.fn('observedProjectPlan')(function* (c
   const { config, file } = yield* loadReleaseConfig(configFlag);
   const repository = yield* currentRepository;
   const targets = yield* targetWorkspaces(file, config, repository);
-  const { root } = yield* repositoryWorkspaces(file);
+  const { root, workspaces } = yield* repositoryWorkspaces(file);
   const state = yield* observeProject(config, targets);
 
   yield* refuseTrain(config.name, firstPrereleaseProblems(config, state));
@@ -71,5 +71,6 @@ export const observedProjectPlan = Effect.fn('observedProjectPlan')(function* (c
     plan: planReleases(config, state, event),
     root,
     targets,
+    workspaces,
   };
 });

@@ -87,6 +87,11 @@ export interface World {
    */
   readonly distTags: { readonly [Name in string]: { readonly [Tag in string]: string } };
   /**
+   * The default branch's commits, oldest first: a commit reaches itself and every commit before it. A commit outside
+   * it reaches only itself.
+   */
+  readonly history: readonly string[];
+  /**
    * The id of the release GitHub shows as the repository's latest, none before one claims it.
    */
   readonly latest: Option.Option<number>;
@@ -147,6 +152,7 @@ const EMPTY_WORLD: World = {
   deployments: [],
   dispatches: [],
   distTags: {},
+  history: [],
   latest: Option.none(),
   preState: Option.none(),
   pullRequests: [],

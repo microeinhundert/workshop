@@ -1,21 +1,25 @@
-import { Array, Effect, Path } from 'effect';
+import { Array, Effect, Option, Path, pipe, Result } from 'effect';
 
 import { recordRejectionInput } from '#src/features/approval/lib/rejection-input.ts';
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { buildNpm, publishNpm } from '#src/features/kinds/lib/npm-kind.ts';
 import type { RegisteredOutcome } from '#src/features/kinds/model/publish-outcome.ts';
 import { observedProjectPlan } from '#src/features/plan/lib/project-plan.ts';
+import { repositoryConfigs } from '#src/features/plan/lib/repository-projects.ts';
+import { followers } from '#src/features/plan/model/follow-on.ts';
+import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
-import type { PlannedRelease, ReleasePlan } from '#src/features/plan/model/release-plan.ts';
+import type { LaneRelease, PlannedRelease, ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 import { awaitApproval, finishApproval } from '#src/features/steps/lib/deploy-step.ts';
 import { githubReleaseStep } from '#src/features/steps/lib/github-release-step.ts';
 import { deleteDrafts, sweepRejected } from '#src/features/steps/lib/rejection-sweep.ts';
 import { tagStep } from '#src/features/steps/lib/tag-step.ts';
 import type { Artifact } from '#src/features/steps/model/artifact.ts';
-import { type ReleaseOutcome, runSummary } from '#src/features/steps/model/run-summary.ts';
+import { type FollowerToCome, type ReleaseOutcome, runSummary } from '#src/features/steps/model/run-summary.ts';
 import { ArtifactMissing } from '#src/features/steps/model/step-failures.ts';
 import { changelogEntry } from '#src/features/workspaces/api/changelog-entry.ts';
 import type { TargetWorkspace } from '#src/features/workspaces/lib/target-workspaces.ts';
+import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
 import { Runner } from '#src/shared/api/runner.ts';
 
 /**
@@ -89,12 +93,14 @@ const deployStep = (config: ReleaseConfig, release: PlannedRelease, publish: Reg
 };
 
 /**
- * The Project a stage releases: its configuration, the repository root and each target with its workspace.
+ * The Project a stage releases: its configuration, the repository root and workspaces, and each target with its
+ * workspace.
  */
 interface ReleasedProject {
   readonly config: ReleaseConfig;
   readonly root: string;
   readonly targets: readonly TargetWorkspace[];
+  readonly workspaces: readonly Workspace[];
 }
 
 /**
@@ -165,6 +171,59 @@ const settleMade = Effect.fn('settleMade')(function* (config: ReleaseConfig, pla
 });
 
 /**
+ * The stable releases whose GitHub Release the run published: those npm had published by the time their `Publish`
+ * step ran, and those the plan found approved; each version once, whichever lanes it reached.
+ */
+const publishedReleases = (plan: ReleasePlan, outcomes: readonly ReleaseOutcome[]): readonly LaneRelease[] => {
+  const published = Array.filterMap(outcomes, ({ publish, release }) => {
+    if (publish !== 'published') {
+      return Result.failVoid;
+    }
+
+    return Result.succeed<LaneRelease>(release);
+  });
+
+  return pipe(
+    Array.appendAll(published, plan.approved),
+    Array.filter((release) => {
+      return !release.prerelease && Option.isNone(preTagOf(release.version));
+    }),
+    Array.dedupeWith((one, other) => {
+      return one.workspace === other.workspace && one.version === other.version;
+    }),
+  );
+};
+
+/**
+ * The targets of the repository's other Projects that follow the releases the run published, read only where it
+ * published one.
+ */
+const followersToCome = Effect.fn('followersToCome')(function* (project: ReleasedProject, published: readonly LaneRelease[]) {
+  if (!Array.isReadonlyArrayNonEmpty(published)) {
+    return [];
+  }
+
+  const loaded = yield* repositoryConfigs(project.root, project.workspaces);
+
+  const others = Array.filterMap(loaded, ({ config }) => {
+    if (config.name === project.config.name) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed(config);
+  });
+
+  return Array.flatMap(published, (release) => {
+    return Array.map(followers(others, release.workspace), (follower): FollowerToCome => {
+      return {
+        follower,
+        release,
+      };
+    });
+  });
+});
+
+/**
  * The release stage: records the rejection a manual run's `reject` input names ({@link recordRejectionInput}),
  * observes and plans the Project afresh, then runs each planned release's steps
  * ({@link releaseOne}), each probing before it writes, so a rerun does nothing until the first missing fact, then
@@ -188,7 +247,14 @@ export const releaseStage = Effect.fn('releaseStage')(function* (configFlag: str
   );
 
   yield* settleMade(project.config, project.plan);
-  yield* runner.summary(runSummary(configFlag, project.plan, outcomes));
+  const following = yield* followersToCome(project, publishedReleases(project.plan, outcomes));
+
+  yield* runner.summary(
+    runSummary(configFlag, project.plan, {
+      followers: following,
+      outcomes,
+    }),
+  );
 
   return outcomes;
 });

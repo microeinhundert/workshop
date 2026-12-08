@@ -57,6 +57,45 @@ layer(NodeServices.layer)('Partitioned changesets', (it) => {
     });
   });
 
+  it.effect.each([
+    {
+      follows: ['@acme/gadgets'],
+      problem: '`@acme/widgets` follows `@acme/gadgets`, which does not feed it: make `@acme/widgets` ship with `@acme/gadgets` (a `dependencies` entry), or remove it from `follows`',
+      title: 'another Project target that does not feed it',
+    },
+    {
+      follows: ['@acme/tools'],
+      problem: "`@acme/widgets` follows `@acme/tools`, which no other Project's targets ship",
+      title: "a package no other Project's targets ship",
+    },
+    {
+      follows: ['@acme/widgets'],
+      problem: '`@acme/widgets` follows `@acme/widgets`, a target of its own Project `widgets`',
+      title: "its own Project's target",
+    },
+  ])('refuses a `follows` entry naming $title', ({ follows, problem }) => {
+    return Effect.gen(function* () {
+      const files = yield* twoProjects({}, [
+        {
+          ...WIDGETS_CONFIG,
+          targets: [
+            {
+              follows,
+              kind: 'npm',
+              workspace: '@acme/widgets',
+            },
+          ],
+        },
+        GADGETS_CONFIG,
+      ]);
+
+      const failure = yield* changesetsOf(files.widgets).pipe(Effect.flip);
+
+      assert.strictEqual(failure._tag, 'PlanRefused');
+      assert.include(failure.message, problem);
+    });
+  });
+
   it.effect('refuses a duplicate Project name across the repository, naming both files', () => {
     return Effect.gen(function* () {
       const files = yield* twoProjects({}, [WIDGETS_CONFIG, projectConfig('widgets', '@acme/gadgets')]);

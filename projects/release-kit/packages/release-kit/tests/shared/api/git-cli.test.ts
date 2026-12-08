@@ -68,6 +68,34 @@ describe('Git over its command line', () => {
     });
   });
 
+  it.effect('lists the matching tags the checkout reaches and a given tag does not, oldest first', () => {
+    return Effect.gen(function* () {
+      const run = yield* overScriptedGit(Function.constant(printing('widgets@1.3.0\nwidgets@1.3.1\n')), (git) => {
+        return git.tagsSince('widgets@*', 'gadgets@2.0.0');
+      });
+
+      assertExitSuccess(run.exit, ['widgets@1.3.0', 'widgets@1.3.1']);
+      assert.deepStrictEqual(run.lines, ['git tag --list widgets@* --merged HEAD --no-merged refs/tags/gadgets@2.0.0 --sort=creatordate']);
+    });
+  });
+
+  it.effect('fails a tag listing since a tag the checkout lacks, naming the fetch of tags', () => {
+    return Effect.gen(function* () {
+      const run = yield* overScriptedGit(Function.constant(failing('error: malformed object name refs/tags/gadgets@2.0.0\n')), (git) => {
+        return git.tagsSince('widgets@*', 'gadgets@2.0.0');
+      });
+
+      const failure = Exit.findErrorOption(run.exit);
+
+      assertSome(
+        Option.map(failure, (found) => {
+          return found.fix;
+        }),
+        'Check out the repository with its tags and full history (`actions/checkout` with `fetch-depth: 0`), then rerun the job.',
+      );
+    });
+  });
+
   it.effect('commits the working tree as the bot and force-pushes it as the branch', () => {
     return Effect.gen(function* () {
       const run = yield* overScriptedGit(Function.constant(printing('')), pushRelease);

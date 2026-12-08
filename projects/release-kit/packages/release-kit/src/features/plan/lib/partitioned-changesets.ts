@@ -3,6 +3,7 @@ import { Array, Effect, Function, Option, Predicate, String } from 'effect';
 import type { LoadedConfig } from '#src/features/config/lib/config-loading.ts';
 import { repositoryProjects } from '#src/features/plan/lib/repository-projects.ts';
 import { bumpProblems, partitionProblems, projectChangesets, type ProjectVersioning, type ProjectWorkspaces } from '#src/features/plan/model/changeset-partition.ts';
+import { followsProblems } from '#src/features/plan/model/follow-on.ts';
 import { PlanRefused } from '#src/features/plan/model/plan-failures.ts';
 import { preJsonProblems } from '#src/features/plan/model/prerelease-train.ts';
 import { repositoryWorkspaces } from '#src/features/workspaces/api/workspace-manifests.ts';
@@ -116,31 +117,85 @@ export const bumpsOf = (changesets: (typeof Changesets)['Service'], root: string
 };
 
 /**
+ * Fails the plan of a Project whose `follows` entries name no other Project's target feeding the follower
+ * ({@link followsProblems}).
+ */
+const refuseFollows = (project: string, problems: readonly string[]) => {
+  return Array.match(problems, {
+    onEmpty: Function.constant(Effect.void),
+    onNonEmpty: (found) => {
+      return Effect.fail(
+        PlanRefused.make({
+          fix: 'Make each `follows` entry name a target of another Project that the follower ships with, or remove it, then run release-kit again.',
+          message: `release-kit cannot plan ${project}, since its \`follows\` entries do not hold: ${Array.join(found, '; ')}.`,
+        }),
+      );
+    },
+  });
+};
+
+/**
+ * The repository a Project is versioned in: its root, every Project of it, and the Project being versioned.
+ */
+interface VersionedRepository {
+  readonly projects: readonly ProjectWorkspaces[];
+  readonly root: string;
+  readonly versioning: ProjectVersioning;
+}
+
+/**
+ * Fails the plan of a Project whose request to version bumps a package outside its targets ({@link bumpProblems}):
+ * the request of its own changesets, and again with the follow-on changesets the release pull request adds.
+ */
+export const refuseBumps = Effect.fn('refuseBumps')(function* ({ projects, root, versioning }: VersionedRepository, request: VersionRequest) {
+  const changesets = yield* Changesets;
+  const bumps = yield* bumpsOf(changesets, root, request);
+
+  yield* refuseOn(versioning.project.name, bumpProblems(projects, versioning, bumps));
+});
+
+/**
  * The changesets a Project's release pull request consumes, read from the repository's shared `.changeset/`, with the
  * repository's root, its workspaces and every pending changeset: its own and every empty one, as a request to version
  * them, in its prerelease train while one runs. The plan refuses, naming each problem, Changesets' own pre mode
  * (`.changeset/pre.json`), what makes the shared folder ambiguous across every Project of the repository (a changeset
  * spanning two Projects or naming a package none ships, a workspace in two Projects, a duplicate name) and a dependent
- * bump of its changesets that leaves its targets.
+ * bump of its changesets that leaves its targets, and first a `follows` entry that names no other Project's target
+ * feeding the follower.
  */
 export const partitionedChangesets = Effect.fn('partitionedChangesets')(function* (loaded: LoadedConfig) {
-  const changesets = yield* Changesets;
   const { root, workspaces } = yield* repositoryWorkspaces(loaded.file);
-  const { project, projects } = yield* repositoryProjects(root, workspaces, loaded);
+  const { others, project, projects } = yield* repositoryProjects(root, workspaces, loaded);
+
+  const otherConfigs = Array.map(others, (other) => {
+    return other.config;
+  });
+
+  yield* refuseFollows(project.name, followsProblems(loaded.config, otherConfigs, workspaces));
+
   const pending = yield* pendingOutsidePreMode(root, project.name);
 
   yield* refuseOn(project.name, partitionProblems(projects, pending));
 
   const versioning = projectVersioning(project, loaded);
   const request = versionRequest(versioning, pending);
-  const bumps = yield* bumpsOf(changesets, root, request);
 
-  yield* refuseOn(project.name, bumpProblems(projects, versioning, bumps));
+  yield* refuseBumps(
+    {
+      projects,
+      root,
+      versioning,
+    },
+    request,
+  );
 
   return {
     ...request,
+    others: otherConfigs,
     pending,
+    projects,
     root,
+    versioning,
     workspaces,
   };
 });
