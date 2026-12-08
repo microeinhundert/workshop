@@ -175,7 +175,7 @@ layer(NodeServices.layer, {
       const run = yield* runPlan(path.join(root, 'release.config.ts'), JOB_ENV);
 
       assert.strictEqual(run.exit._tag, 'Success');
-      assert.deepStrictEqual(run.lines, ['{"awaitingApproval":[],"notices":[],"project":"widgets","releases":[]}']);
+      assert.deepStrictEqual(run.lines, ['{"approved":[],"awaitingApproval":[],"notices":[],"project":"widgets","rejected":[],"releases":[]}']);
       assert.lengthOf(run.report.notices, 1);
       assert.include(run.report.notices[0], 'release-kit could not tell whether `@acme/widgets` changed since its last release');
     });
