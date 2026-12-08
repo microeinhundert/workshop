@@ -283,6 +283,16 @@ export const HOUSE_PRESET: OxlintConfig = {
     // Chai's `assert.*` and the `@effect/vitest/utils` helpers (`assertSome`, `assertSuccess`, ...) are the suite's assertions,
     // with the helpers' `deepStrictEqual` (Node's, which compares an error's fields) for a constructed failure;
     // `expect*` and `assert*` also match `expectTypeOf` and `assertType`, which a type-only case asserts with.
+    // The suites call their cases `it`, which `@effect/vitest` exports (with `it.effect` and `it.layer`) and `test` does not
+    // mirror: the default (`test` outside a `describe`) rewrites a helper's `it.each` into a `test.each` the module does
+    // not import, so the type check fails after `lint --fix` (#1596).
+    'vitest/consistent-test-it': [
+      'error',
+      {
+        fn: 'it',
+        withinDescribe: 'it',
+      },
+    ],
     'vitest/expect-expect': [
       'error',
       {
