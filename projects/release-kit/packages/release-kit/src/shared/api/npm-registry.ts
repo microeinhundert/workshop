@@ -1,7 +1,7 @@
 import { Array, Duration, Effect, Function, Option, pipe, Record, Schema, String } from 'effect';
 import { HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 
-import { HTTP_PAUSES, REQUEST_TIMEOUT, TRANSIENT_TRIES } from '#src/shared/api/transient-retry.ts';
+import { answerOfStatusFailure, HTTP_PAUSES, REQUEST_TIMEOUT, TRANSIENT_TRIES, withResponsesFailed } from '#src/shared/api/transient-retry.ts';
 import { NpmCommandFailed, NpmUnavailable } from '#src/shared/model/npm-failures.ts';
 
 /**
@@ -26,7 +26,9 @@ export const registryConnection = (httpClient: HttpClient.HttpClient, registry: 
     httpClient: httpClient.pipe(
       HttpClient.mapRequest(HttpClientRequest.prependUrl(registry)),
       HttpClient.timeout(REQUEST_TIMEOUT),
+      withResponsesFailed(HttpClient.isTransientResponse),
       HttpClient.retryTransient({
+        retryOn: 'errors-only',
         schedule: HTTP_PAUSES,
         times: TRANSIENT_TRIES - 1,
       }),
@@ -146,11 +148,14 @@ const registryAnswer = <Value>(document: RegistryDocument<Value>) => {
 const sendAndRead = Effect.fnUntraced(function* <Value>(connection: RegistryConnection, document: RegistryDocument<Value>) {
   const request = HttpClientRequest.get(document.path).pipe(HttpClientRequest.acceptJson);
 
-  const response = yield* Effect.mapError(connection.httpClient.execute(request), (error) => {
-    return NpmUnavailable.make({
-      message: `The registry could not be reached (${error.reason._tag}), ${document.doing}.`,
-    });
-  });
+  const response = yield* connection.httpClient.execute(request).pipe(
+    answerOfStatusFailure,
+    Effect.mapError((error) => {
+      return NpmUnavailable.make({
+        message: `The registry could not be reached (${error.reason._tag}), ${document.doing}.`,
+      });
+    }),
+  );
 
   return yield* registryAnswer(document)(response).pipe(
     Effect.timeoutOrElse({

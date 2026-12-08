@@ -4,6 +4,7 @@ import { type FetchStub, respondWith } from '@microeinhundert/test-kit/features/
 import { answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Clock, Effect, Ref } from 'effect';
 
+import { answerOutagesAlternating } from '#tests/helpers/alternating-outages.ts';
 import { secondsFromFirst, TRANSIENT_TRY_SECONDS, withRetriesElapsed } from '#tests/helpers/elapsed-retries.ts';
 import { jsonResponse } from '#tests/helpers/json-response.ts';
 import { JOB_ENVIRONMENT, overScriptedHttp, refusal, releaseBody, releaseOn, SCRIPTED_REPOSITORY, sentRequest, sentRequests, withGitHub } from '#tests/helpers/scripted-github.ts';
@@ -62,6 +63,23 @@ layer(NodeServices.layer)('GitHub over REST: the retry protocol', (it) => {
       const sent = yield* Ref.get(sentAt);
 
       assert.deepStrictEqual(secondsFromFirst(sent), TRANSIENT_TRY_SECONDS);
+    });
+  });
+
+  it.effect('gives a read up after five tries in all where 503s alternate with silences', () => {
+    return Effect.gen(function* () {
+      const fetch = answeringBranch();
+      const sentAt = yield* Ref.make<readonly number[]>([]);
+
+      answerOutagesAlternating(fetch);
+
+      const failure = yield* withRetriesElapsed(readBranch.pipe(overScriptedHttp(fetch, JOB_ENVIRONMENT, sentAt), Effect.flip));
+
+      assert.strictEqual(failure._tag, 'GitHubRequestFailed');
+      assert.include(failure.fix, 'Rerun the job');
+      const sent = yield* Ref.get(sentAt);
+
+      assert.strictEqual(sent.length, 5);
     });
   });
 

@@ -1,8 +1,8 @@
 import { Array, Context, Duration, Effect, Function, Match, Option, pipe, Schema, Stream, String, Tuple } from 'effect';
 import { Headers, type HttpClient, type HttpClientRequest, HttpClientResponse } from 'effect/http';
 
-import { failedForRateLimit, type GitHubConnection, type RunPlace } from '#src/shared/api/github-connection.ts';
-import { REQUEST_TIMEOUT, TRANSIENT_TRIES } from '#src/shared/api/transient-retry.ts';
+import type { GitHubConnection, RunPlace } from '#src/shared/api/github-connection.ts';
+import { answerOfStatusFailure, REQUEST_TIMEOUT, TRANSIENT_TRIES } from '#src/shared/api/transient-retry.ts';
 import { GitHubRequestFailed, GitHubUnavailable } from '#src/shared/model/github-failures.ts';
 import { gitHubStatusClass } from '#src/shared/model/platform-failure-class.ts';
 
@@ -182,10 +182,8 @@ const unanswered = (failure: GitHubUnavailable, retried: boolean) => {
  */
 const sendAndRead = Effect.fnUntraced(function* <Value, Failure>(client: HttpClient.HttpClient, call: GitHubCall, read: (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<Value, Failure | GitHubUnavailable>) {
   const response = yield* client.execute(call.request).pipe(
-    // A spent rate limit that outlasted the retries is read as the refusal it is.
-    Effect.catchIf(failedForRateLimit, (error) => {
-      return Effect.succeed(error.reason.response);
-    }),
+    // An answer that outlasted the retries (a 5xx, a 429, a spent rate limit) is read as the refusal it is.
+    answerOfStatusFailure,
     Effect.mapError((error) => {
       return GitHubUnavailable.make({
         message: `GitHub could not be reached (${error.reason._tag}), ${call.doing}.`,

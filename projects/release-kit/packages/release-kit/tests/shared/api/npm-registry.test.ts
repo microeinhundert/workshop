@@ -6,6 +6,7 @@ import { answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operat
 import { Effect, Function } from 'effect';
 
 import type { Npm } from '#src/shared/api/npm.ts';
+import { answerOutagesAlternating } from '#tests/helpers/alternating-outages.ts';
 import { secondsFromFirst, TRANSIENT_TRY_SECONDS } from '#tests/helpers/elapsed-retries.ts';
 import { jsonResponse } from '#tests/helpers/json-response.ts';
 import { overScriptedNpm, overScriptedNpmIn, withNpmVersion } from '#tests/helpers/scripted-npm.ts';
@@ -47,6 +48,19 @@ layer(NodeServices.layer)('npm registry reads', (it) => {
 
       assert.strictEqual(run.exit._tag, 'Failure');
       assert.deepStrictEqual(secondsFromFirst(run.sentAt), TRANSIENT_TRY_SECONDS);
+    });
+  });
+
+  it.effect('gives a registry read up after five tries in all where 503s alternate with silences', () => {
+    return Effect.gen(function* () {
+      const fetch = taggedRegistry();
+
+      answerOutagesAlternating(fetch);
+
+      const run = yield* overScriptedNpm(quietNpm, fetch, readTags);
+
+      assert.strictEqual(run.exit._tag, 'Failure');
+      assert.strictEqual(run.sentAt.length, 5);
     });
   });
 

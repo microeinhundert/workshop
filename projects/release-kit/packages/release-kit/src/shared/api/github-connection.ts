@@ -1,7 +1,7 @@
 import { Duration, Effect, flow, Function, Number, Option, pipe, Predicate, type Redacted, Schedule, String } from 'effect';
-import { Headers, HttpClient, HttpClientError, HttpClientRequest, type HttpClientResponse } from 'effect/http';
+import { Headers, HttpClient, type HttpClientError, HttpClientRequest, type HttpClientResponse } from 'effect/http';
 
-import { HTTP_PAUSES, LONGEST_WAIT, REQUEST_TIMEOUT, TRANSIENT_TRIES } from '#src/shared/api/transient-retry.ts';
+import { HTTP_PAUSES, isStatusCodeFailure, LONGEST_WAIT, REQUEST_TIMEOUT, type StatusCodeFailure, TRANSIENT_TRIES, withResponsesFailed } from '#src/shared/api/transient-retry.ts';
 import type { RepositoryUnknown } from '#src/shared/model/repository-failures.ts';
 
 /**
@@ -80,22 +80,13 @@ export interface ConnectionSettings {
 }
 
 /**
- * What a try of a retried request ended with, which the retry schedule reads: GitHub's answer, or the failure of a
- * request that got none (or whose answer {@link withSpentRateLimitFailed} turned into one).
+ * The headers GitHub answered a failed try with (one {@link withTransientAnswersFailed} turned into a failure), none
+ * where it did not answer; the retry schedule reads them.
  */
-type TryOutcome = HttpClientError.HttpClientError | HttpClientResponse.HttpClientResponse;
-
-/**
- * The headers GitHub answered a try with, none where it did not answer.
- */
-const headersOf = (outcome: TryOutcome) => {
-  if (HttpClientError.isHttpClientError(outcome)) {
-    return Option.map(Option.fromNullishOr(outcome.response), (response) => {
-      return response.headers;
-    });
-  }
-
-  return Option.some(outcome.headers);
+const headersOf = (outcome: HttpClientError.HttpClientError) => {
+  return Option.map(Option.fromNullishOr(outcome.response), (response) => {
+    return response.headers;
+  });
 };
 
 /**
@@ -106,44 +97,23 @@ const isSpentRateLimit = (response: HttpClientResponse.HttpClientResponse) => {
 };
 
 /**
- * A request that failed for a spent rate limit, as {@link withSpentRateLimitFailed} fails it.
- */
-type RateLimitFailure = HttpClientError.HttpClientError & {
-  readonly reason: HttpClientError.StatusCodeError;
-};
-
-/**
- * Whether a request failed for a status GitHub answered with.
- */
-const isStatusCodeFailure = (error: unknown): error is RateLimitFailure => {
-  return HttpClientError.isHttpClientError(error) && Predicate.isTagged(error.reason, 'StatusCodeError');
-};
-
-/**
  * Whether a request failed for a spent rate limit.
  */
-export const failedForRateLimit = (error: unknown): error is RateLimitFailure => {
+const failedForRateLimit = (error: unknown): error is StatusCodeFailure => {
   return isStatusCodeFailure(error) && isSpentRateLimit(error.reason.response);
 };
 
 /**
- * Fails a response that refuses for a spent rate limit, so that `HttpClient.retryTransient` retries it, as it does
- * a 429.
+ * Fails an answer GitHub cannot give now (a 5xx, a 429, a spent rate limit), so that `HttpClient.retryTransient` retries
+ * it on the same budget as a request that got no answer.
  */
-const withSpentRateLimitFailed = HttpClient.filterOrFail(Predicate.not(isSpentRateLimit), (response) => {
-  return new HttpClientError.HttpClientError({
-    reason: new HttpClientError.StatusCodeError({
-      request: response.request,
-      response,
-    }),
-  });
-});
+const withTransientAnswersFailed = withResponsesFailed(Predicate.or(HttpClient.isTransientResponse, isSpentRateLimit));
 
 /**
  * How long until a spent rate limit resets (`x-ratelimit-reset`, in seconds since the epoch), none where the answer
  * names no reset or one already past.
  */
-const untilReset = (outcome: TryOutcome, now: number) => {
+const untilReset = (outcome: HttpClientError.HttpClientError, now: number) => {
   return pipe(
     headersOf(outcome),
     Option.flatMap(Headers.get('x-ratelimit-reset')),
@@ -160,7 +130,7 @@ const untilReset = (outcome: TryOutcome, now: number) => {
  * giving up where it resets later than {@link LONGEST_WAIT}.
  */
 const GITHUB_PAUSES = HTTP_PAUSES.pipe(
-  Schedule.modifyDelay(({ duration, input, now }: Schedule.Metadata<Duration.Duration, TryOutcome>) => {
+  Schedule.modifyDelay(({ duration, input, now }: Schedule.Metadata<Duration.Duration, HttpClientError.HttpClientError>) => {
     return Effect.succeed(
       Option.match(untilReset(input, now), {
         onNone: Function.constant(duration),
@@ -168,13 +138,29 @@ const GITHUB_PAUSES = HTTP_PAUSES.pipe(
       }),
     );
   }),
-  Schedule.while(({ input, now }: Schedule.Metadata<Duration.Duration, TryOutcome>) => {
+  Schedule.while(({ input, now }: Schedule.Metadata<Duration.Duration, HttpClientError.HttpClientError>) => {
     return Option.match(untilReset(input, now), {
       onNone: Function.constant(true),
       onSome: Duration.isLessThanOrEqualTo(LONGEST_WAIT),
     });
   }),
 );
+
+/**
+ * A client that tries a request again while GitHub cannot answer now, on one budget of {@link TRANSIENT_TRIES} tries
+ * for its answers and its failures alike.
+ */
+const retryingTransient = (once: HttpClient.HttpClient) => {
+  return once.pipe(
+    withTransientAnswersFailed,
+    HttpClient.retryTransient({
+      retryOn: 'errors-only',
+      schedule: GITHUB_PAUSES,
+      times: TRANSIENT_TRIES - 1,
+      while: failedForRateLimit,
+    }),
+  );
+};
 
 /**
  * The connection to GitHub over an HTTP client, at the API's address and with the token where there is one.
@@ -195,19 +181,10 @@ export const gitHubConnection = (settings: ConnectionSettings): GitHubConnection
     HttpClient.timeout(REQUEST_TIMEOUT),
   );
 
-  const retrying = once.pipe(
-    withSpentRateLimitFailed,
-    HttpClient.retryTransient({
-      schedule: GITHUB_PAUSES,
-      times: TRANSIENT_TRIES - 1,
-      while: failedForRateLimit,
-    }),
-  );
-
   return {
     once,
     place: settings.place,
     repository: settings.repository,
-    retrying,
+    retrying: retryingTransient(once),
   };
 };
