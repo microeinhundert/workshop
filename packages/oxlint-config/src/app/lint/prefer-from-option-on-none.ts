@@ -46,22 +46,24 @@ const isConversionStep = (references: References, node: ESTree.Node) => {
 };
 
 /**
- * Whether a failure's mapping reads the `NoSuchElementError` it is given: an inline function with a parameter, which
- * keeps it as the cause and has no `Effect.fromOption` form.
+ * Whether a failure's mapping visibly ignores the `NoSuchElementError` it is given: an inline function of no
+ * parameters. One with a parameter keeps it as the cause, and one by name or by a call (`Effect.mapError(failure)`) may
+ * read it, which the syntax tree cannot tell; `Effect.fromOption` calls its failure with no argument, so neither has
+ * its form.
  */
-const readsCause = (node: ESTree.Node) => {
+const ignoresCause = (node: ESTree.Node) => {
   const mapping = unwrapSyntax(node);
 
   if (mapping.type !== 'ArrowFunctionExpression' && mapping.type !== 'FunctionExpression') {
     return false;
   }
 
-  return Array.isReadonlyArrayNonEmpty(mapping.params);
+  return !Array.isReadonlyArrayNonEmpty(mapping.params);
 };
 
 /**
- * Whether a step of a pipe maps the failure with one function that ignores the `NoSuchElementError`:
- * `Effect.mapError(f)` or `Effect.mapErrorEager(f)`.
+ * Whether a step of a pipe maps the failure with one inline function that ignores the `NoSuchElementError`:
+ * `Effect.mapError(() => failure)` or `Effect.mapErrorEager(() => failure)`.
  */
 const isFailureMapStep = (references: References, node: ESTree.Node) => {
   const step = unwrapSyntax(node);
@@ -74,7 +76,7 @@ const isFailureMapStep = (references: References, node: ESTree.Node) => {
     return false;
   }
 
-  return Array.every(step.arguments, Predicate.not(readsCause));
+  return Array.every(step.arguments, ignoresCause);
 };
 
 /**
@@ -109,7 +111,7 @@ const mapsConversion = (references: References, call: ESTree.CallExpression) => 
 
   const [converted, mapping] = callArguments;
 
-  if (readsCause(mapping)) {
+  if (!ignoresCause(mapping)) {
     return false;
   }
 
@@ -266,8 +268,8 @@ const matchesFromOption = (references: References, call: ESTree.CallExpression) 
 /**
  * Requires the failure of an empty `Option` turned into an effect to be given to `Effect.fromOption` itself
  * (`Effect.fromOption(option, () => failure)`, or `Effect.fromOption(() => failure)` as a pipe step) instead of failing
- * with `NoSuchElementError` and mapping it away with `Effect.mapError` right after. A mapping that reads the
- * `NoSuchElementError` (an inline function with a parameter) keeps it as the cause and is left alone. An `Option.match`
+ * with `NoSuchElementError` and mapping it away with `Effect.mapError(() => failure)` right after. A mapping with a
+ * parameter, by name or by a call may read the `NoSuchElementError` as its cause and is left alone. An `Option.match`
  * whose `onNone` only fails and whose `onSome` only succeeds with the value is the same conversion by hand.
  */
 export const preferFromOptionOnNone = defineRule({

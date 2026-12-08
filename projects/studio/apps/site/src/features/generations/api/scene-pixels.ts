@@ -138,7 +138,11 @@ const openScene = Effect.fnUntraced(function* <Failure>(source: MemorySource, fa
  * Decodes every block of an opened scene into one buffer of unpadded rows.
  */
 const readPixels = Effect.fnUntraced(function* <Failure>(decoder: ImageDecoder, failure: (cause?: unknown) => Failure) {
-  const channels = yield* CHANNELS.lookup(decoder.pixelFormat).pipe(Effect.fromOption(failure));
+  const channels = yield* CHANNELS.lookup(decoder.pixelFormat).pipe(
+    Effect.fromOption(() => {
+      return failure(`unexpected pixel format ${decoder.pixelFormat}`);
+    }),
+  );
 
   const rowBytes = decoder.width * channels;
 

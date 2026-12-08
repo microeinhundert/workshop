@@ -38,14 +38,14 @@ ruleTester.run('house/prefer-from-option-on-none', preferFromOptionOnNone, {
       name: 'a pipe step converting the option, then mapping its failure',
     },
     {
-      code: 'const found = Effect.fromOption(option).pipe(Effect.mapErrorEager(missing));',
+      code: 'const found = Effect.fromOption(option).pipe(Effect.mapErrorEager(() => missing));',
       errors: [ERROR],
-      name: 'the eager map with a named function',
+      name: 'the eager map',
     },
     {
-      code: "import { Effect as Fx, pipe as flow } from 'effect'; const found = flow(option, Fx.fromOption, Fx.mapError(missing));",
+      code: "import { Effect as Fx, pipe as flow } from 'effect'; const found = flow(option, Fx.fromOption, Fx.mapError(function () { return missing; }));",
       errors: [ERROR],
-      name: 'aliased imports',
+      name: 'aliased imports with a function expression',
     },
     {
       code: 'const found = Option.match(option, { onNone: () => Effect.fail(Missing.make({ name })), onSome: Effect.succeed });',
@@ -64,6 +64,11 @@ ruleTester.run('house/prefer-from-option-on-none', preferFromOptionOnNone, {
     },
   ],
   valid: [
+    // A mapping by name or by a call may read the `NoSuchElementError`, which `Effect.fromOption`'s failure never gets.
+    'const found = Effect.fromOption(option).pipe(Effect.mapErrorEager(missing));',
+    "import { Effect as Fx, pipe as flow } from 'effect'; const found = flow(option, Fx.fromOption, Fx.mapError(missing));",
+    'const found = Effect.mapError(Effect.fromOption(option), failure);',
+    "const found = option.pipe(Effect.fromOption, Effect.mapError(notFound('gh', 'pr_get')));",
     'const found = Effect.fromOption(option, () => Missing.make({ name }));',
     'const found = option.pipe(Effect.fromOption(() => Missing.make({ name })));',
     'const found = option.pipe(Effect.fromOption(missing), Effect.mapError(widen));',
