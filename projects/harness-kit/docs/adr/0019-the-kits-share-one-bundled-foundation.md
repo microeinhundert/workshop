@@ -2,11 +2,11 @@
 
 - Status: accepted
 - Date: 2026-12-06
-- Issues: #1372; precedes #1371 (workspace-checks) and #1280 (release-kit)
+- Issues: #1372; precedes #1371 (workspace-checks) and #1280 (the release tool)
 
 ## Context
 
-harness-kit, workspace-checks (#1371) and release-kit (#1280) are meant to feel like one family of configurable tools. Each has a `<tool>.config.ts` or `.json` at the repository root, entries that name a constructor by `use`, and an `extend` chain that may only tighten. They share the four configuration failures, the `Fix:` line under a refusal, the `--config` and `--root` flags, and a bin that checks its environment before it loads a bundled `dist/`. Until now this machinery lived only inside harness-kit. A shared package cannot import a project (ADR 0015), so #1371 as specified would have copied it into workspace-checks, with a conformance suite copied from harness-kit's tests to hold the copies together, and release-kit would have made a third copy.
+harness-kit, workspace-checks (#1371) and the release tool (#1280) are meant to feel like one family of configurable tools. Each has a `<tool>.config.ts` or `.json` at the repository root, entries that name a constructor by `use`, and an `extend` chain that may only tighten. They share the four configuration failures, the `Fix:` line under a refusal, the `--config` and `--root` flags, and a bin that checks its environment before it loads a bundled `dist/`. Until now this machinery lived only inside harness-kit. A shared package cannot import a project (ADR 0015), so #1371 as specified would have copied it into workspace-checks, with a conformance suite copied from harness-kit's tests to hold the copies together, and the release tool would have made a third copy.
 
 ## Decision
 
@@ -34,7 +34,7 @@ The tool-independent part moves into one private shared package, `@microeinhunde
 | The `./effect` subpath entries                                                                                    | each tool: every entry must be an entry of the tool's own pack run; it re-exports from the foundation |
 | `defineConfig`, Policies, hooks, adapters, presets, Policy settings, override loosenings, hint placeholders       | harness-kit                                                                                           |
 
-**It comes first.** The extraction is done from harness-kit alone, before workspace-checks or release-kit are built. This way the second tool is built on working code with tests, not on a copy and a conformance suite copied from harness-kit's tests. A fix to discovery or to the `Fix:` line lands once.
+**It comes first.** The extraction is done from harness-kit alone, before workspace-checks or the release tool are built. This way the second tool is built on working code with tests, not on a copy and a conformance suite copied from harness-kit's tests. A fix to discovery or to the `Fix:` line lands once.
 
 ## Considered options
 
@@ -51,4 +51,4 @@ The tool-independent part moves into one private shared package, `@microeinhunde
 - `defineConfig` is the family's convention for a TypeScript configuration's default export, so the foundation's fix for an unloadable configuration names it. Each tool writes its own `defineConfig`, typed by its own configuration.
 - A change to the foundation changes every tool's bundle. harness-kit's source hashes include the foundation's `src/`, so a change there marks its build stale.
 - The declaration guard (`declarationsOutside`) counts the bundled sources as part of the declaration program, which they are by design, and roots its emit where the build's generator roots it, at the root of the file system (#1374).
-- workspace-checks (#1371) and release-kit (#1280) describe themselves as a `KitTool` and build on the package. #1371's conformance suite shrinks to one wiring check per shared behaviour.
+- workspace-checks (#1371) and the release tool (#1280) describe themselves as a `KitTool` and build on the package. #1371's conformance suite shrinks to one wiring check per shared behaviour.
