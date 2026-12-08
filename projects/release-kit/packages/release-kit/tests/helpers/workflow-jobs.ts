@@ -3,7 +3,7 @@ import { ConfigProvider, Effect, Option } from 'effect';
 
 import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { readArtifacts, writeArtifact } from '#src/features/steps/api/artifact-files.ts';
-import { buildStage } from '#src/features/steps/lib/release-stages.ts';
+import { buildJob } from '#src/features/steps/lib/job-runs.ts';
 import { deployJob, publishJob, releaseJob } from '#src/features/steps/lib/stage-jobs.ts';
 import type { Artifact } from '#src/features/steps/model/artifact.ts';
 import type { JobScope, StageRun } from '#src/features/steps/model/job-scope.ts';
@@ -46,16 +46,6 @@ export const writeArtifacts = (out: string, artifacts: readonly Artifact[]) => {
 };
 
 /**
- * The build job: builds the plan's releases and writes each artifact with its `artifact.json` into the folder the
- * reusable workflow uploads.
- */
-const buildJob = Effect.fn('buildJob')(function* (configFile: string, event: ReleaseEvent, out: string) {
-  const artifacts = yield* buildStage(configFile, event);
-
-  yield* writeArtifacts(out, artifacts);
-});
-
-/**
  * The jobs of a run after the build, each reading the artifacts downloaded from the build: publish and deploy inside
  * the target's concurrency group, the GitHub Release between them.
  */
@@ -78,17 +68,12 @@ export const jobsRunOn = (event: ReleaseEvent) => {
 
     yield* startRun(world, run);
 
-    const jobs = Effect.andThen(
-      buildJob(configFile, event, out),
-      laterJobs(
-        world,
-        {
-          configFlag: configFile,
-          event,
-        },
-        out,
-      ),
-    );
+    const stageRun: StageRun = {
+      configFlag: configFile,
+      event,
+    };
+
+    const jobs = Effect.andThen(buildJob(stageRun, out), laterJobs(world, stageRun, out));
 
     return yield* jobs.pipe(inJob(world, run), runExit(world));
   });

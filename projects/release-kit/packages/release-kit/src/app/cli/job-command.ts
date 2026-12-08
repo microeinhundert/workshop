@@ -1,0 +1,175 @@
+import { Console, Effect, type Option, Schema } from 'effect';
+import { Command, Flag } from 'effect/cli';
+import { Digest } from 'effect/crypto';
+
+import { configFlag } from '#src/app/cli/config-flag.ts';
+import { withWorkflowVersion } from '#src/app/cli/workflow-version.ts';
+import { planSummary } from '#src/features/plan/model/plan-summary.ts';
+import { isDryRun, type ReleaseEvent } from '#src/features/plan/model/release-event.ts';
+import { type ReleasePlan, ReleasePlanSchema } from '#src/features/plan/model/release-plan.ts';
+import { readArtifacts } from '#src/features/steps/api/artifact-files.ts';
+import { buildJob, jobRun, planJob } from '#src/features/steps/lib/job-runs.ts';
+import { deployJob, publishJob, releaseJob } from '#src/features/steps/lib/stage-jobs.ts';
+import { jobMatrices, MatrixEntrySchema } from '#src/features/steps/model/job-matrices.ts';
+import type { JobScope } from '#src/features/steps/model/job-scope.ts';
+import { Runner } from '#src/shared/api/runner.ts';
+
+/**
+ * Encodes a release plan as the JSON of the `plan` job's output.
+ */
+const encodePlan = Schema.encodeEffect(Schema.fromJsonString(ReleasePlanSchema));
+
+/**
+ * Encodes a job matrix as the JSON its job's `strategy.matrix.include` reads.
+ */
+const encodeMatrix = Schema.encodeEffect(Schema.fromJsonString(Schema.Array(MatrixEntrySchema)));
+
+/**
+ * `--artifacts <folder>`: where the job downloaded the build job's artifacts.
+ */
+const artifactsFlag = Flag.String('artifacts').pipe(Flag.withDescription("The folder the build job's artifacts were downloaded to"));
+
+/**
+ * `--target` and `--lane`: the job's matrix entry; every target and lane where absent.
+ */
+const scopeFlags = {
+  lane: Flag.String('lane').pipe(Flag.optional, Flag.withDescription("The lane of the job's matrix entry; every lane when absent")),
+  target: Flag.String('target').pipe(Flag.optional, Flag.withDescription("The target of the job's matrix entry, its package name; every target when absent")),
+};
+
+/**
+ * Sets the outputs that start or skip the later jobs: the `publish` and `deploy` matrices, `releases` and `dry-run`.
+ */
+const matrixOutputs = Effect.fn('matrixOutputs')(function* (planned: ReleasePlan, event: ReleaseEvent) {
+  const runner = yield* Runner;
+  const matrices = jobMatrices(planned);
+  const publish = yield* encodeMatrix(matrices.publish).pipe(Effect.orDie);
+  const deploy = yield* encodeMatrix(matrices.deploy).pipe(Effect.orDie);
+
+  yield* runner.output('publish', publish);
+  yield* runner.output('deploy', deploy);
+  yield* runner.output('releases', String(matrices.releases));
+  yield* runner.output('dry-run', String(isDryRun(event)));
+});
+
+/**
+ * The plan job: prints the plan's JSON and sets the outputs the later jobs start from: `plan`, the `publish` and
+ * `deploy` matrices, `releases` (whether the build and release jobs run), `dry-run` and `verify`, the workflow whose
+ * success on the commit a release requires.
+ */
+const plan = Effect.fn('plan')(function* (flags: { readonly config: string }) {
+  const runner = yield* Runner;
+  const planned = yield* planJob(flags.config);
+  const json = yield* encodePlan(planned.plan).pipe(Effect.orDie);
+
+  yield* Console.log(json);
+  yield* runner.output('plan', json);
+  yield* matrixOutputs(planned.plan, planned.run.event);
+  yield* runner.output('verify', planned.verify);
+  yield* runner.summary(planSummary(flags.config, planned.plan));
+});
+
+/**
+ * `job plan`: the plan job of the reusable workflow.
+ */
+const planJobCommand = Command.make(
+  'plan',
+  {
+    config: configFlag,
+  },
+  plan,
+).pipe(Command.withDescription("Plan the run for the event that started it, and set the plan and the later jobs' matrices as outputs"));
+
+/**
+ * `job build`: the build job, writing each artifact and its `artifact.json` into `--out`.
+ */
+const buildJobCommand = Command.make(
+  'build',
+  {
+    config: configFlag,
+    out: Flag.String('out').pipe(Flag.withDescription('The folder to write the artifacts into, which the job uploads')),
+  },
+  Effect.fn('jobBuild')(function* (flags) {
+    const run = yield* jobRun(flags.config);
+
+    yield* buildJob(run, flags.out);
+  }),
+).pipe(Command.withDescription("Build each planned release's artifact once, with its artifact.json"));
+
+/**
+ * The job's scope from its matrix flags.
+ */
+const scopeOf = (flags: { readonly lane: Option.Option<string>; readonly target: Option.Option<string> }): JobScope => {
+  return {
+    lane: flags.lane,
+    target: flags.target,
+  };
+};
+
+/**
+ * `job publish`: the publish job of a target × lane.
+ */
+const publishJobCommand = Command.make(
+  'publish',
+  {
+    artifacts: artifactsFlag,
+    config: configFlag,
+    ...scopeFlags,
+  },
+  Effect.fn('jobPublish')(function* (flags) {
+    const run = yield* jobRun(flags.config);
+    const artifacts = yield* readArtifacts(flags.artifacts);
+
+    yield* publishJob(run, artifacts, scopeOf(flags));
+  }),
+).pipe(Command.withDescription("Publish the planned releases of the job's target and lane from the build's artifacts"));
+
+/**
+ * `job release`: the release job, tagging and drafting each release and writing the run's summary.
+ */
+const releaseJobCommand = Command.make(
+  'release',
+  {
+    artifacts: artifactsFlag,
+    config: configFlag,
+  },
+  Effect.fn('jobRelease')(function* (flags) {
+    const run = yield* jobRun(flags.config);
+    const artifacts = yield* readArtifacts(flags.artifacts);
+
+    yield* releaseJob(run, artifacts);
+  }),
+).pipe(Command.withDescription('Tag each published release and draft its GitHub Release, then write the run summary'));
+
+/**
+ * `job deploy`: the deploy job of a target × lane.
+ */
+const deployJobCommand = Command.make(
+  'deploy',
+  {
+    config: configFlag,
+    ...scopeFlags,
+  },
+  Effect.fn('jobDeploy')(function* (flags) {
+    const run = yield* jobRun(flags.config);
+
+    yield* deployJob(run, scopeOf(flags));
+  }),
+).pipe(Command.withDescription("Record the Deployments and move the lanes of the job's target and lane"));
+
+/**
+ * A job of the reusable workflow: it refuses to run under a reusable workflow of another release-kit version
+ * ({@link withWorkflowVersion}), and digests the artifacts' `artifact.json` with Web Crypto.
+ */
+const asJob = <const Name extends string, Input, ContextInput, Failure, Requirements>(command: Command.Command<Name, Input, ContextInput, Failure, Requirements>) => {
+  return withWorkflowVersion(command).pipe(Command.provide(Digest.layerWebCrypto));
+};
+
+/**
+ * `job <stage>`: the jobs of the reusable workflow ({@link asJob}), each re-planning its own slice from fresh state. A
+ * maintainer runs none of them.
+ */
+export const jobCommand = Command.make('job').pipe(
+  Command.withDescription('The jobs of the reusable workflow: plan, build, publish, release and deploy'),
+  Command.withSubcommands([asJob(planJobCommand), asJob(buildJobCommand), asJob(publishJobCommand), asJob(releaseJobCommand), asJob(deployJobCommand)]),
+);
