@@ -36,7 +36,7 @@ export const withParams = (call: GitHubCall, params: { readonly [Name in string]
  * The repository's default branch.
  */
 export const defaultBranch = Effect.fnUntraced(function* (connection: GitHubConnection) {
-  const repository = yield* repositoryUrl;
+  const repository = yield* repositoryUrl(connection);
   const call = readCall(repository, "reading the repository's default branch", 'contents: read');
 
   const body = yield* exchange(
@@ -78,7 +78,7 @@ const tagCommit = Effect.fnUntraced(function* (connection: GitHubConnection, ref
  */
 export const tagNamed = (connection: GitHubConnection) => {
   return Effect.fn('GitHub.tag')(function* (name: string) {
-    const repository = yield* repositoryUrl;
+    const repository = yield* repositoryUrl(connection);
     const call = readCall(`${repository}/git/ref/tags/${pathOf(name)}`, `reading the tag ${name}`, 'contents: read');
 
     const ref = yield* exchange(connection, call, (response) => {
@@ -148,7 +148,7 @@ export const listing = <Item>(
  */
 export const releasesOn = (connection: GitHubConnection) => {
   return Effect.fn('GitHub.releases')(function* (tag: string) {
-    const repository = yield* repositoryUrl;
+    const repository = yield* repositoryUrl(connection);
     const call = readCall(`${repository}/releases`, `listing the GitHub Releases to find those on ${tag}`, 'contents: write');
     const listed = yield* listing(connection, call, decodeReleases);
 
@@ -204,7 +204,7 @@ const releaseKitDeployments = (listed: readonly DeploymentBody[]) => {
  */
 export const deploymentsOf = (connection: GitHubConnection) => {
   return Effect.fn('GitHub.deployments')(function* (environment: string) {
-    const repository = yield* repositoryUrl;
+    const repository = yield* repositoryUrl(connection);
     const call = readCall(`${repository}/deployments`, `listing the Deployments of ${environment}`, 'deployments: read');
 
     const listed = yield* listing(

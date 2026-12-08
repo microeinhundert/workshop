@@ -112,7 +112,7 @@ const sendDeployment = (connection: GitHubConnection, deployment: DeploymentRequ
  */
 export const createDeployment = (connection: GitHubConnection) => {
   return Effect.fn('GitHub.createDeployment')(function* (deployment: DeploymentRequest) {
-    const repository = yield* repositoryUrl;
+    const repository = yield* repositoryUrl(connection);
 
     const request = yield* HttpClientRequest.post(`${repository}/deployments`).pipe(
       encodeCreateDeployment({
@@ -139,7 +139,7 @@ export const createDeployment = (connection: GitHubConnection) => {
  */
 export const createDeploymentStatus = (connection: GitHubConnection) => {
   return Effect.fn('GitHub.createDeploymentStatus')(function* (deployment: number, status: DeploymentStatus) {
-    const repository = yield* repositoryUrl;
+    const repository = yield* repositoryUrl(connection);
 
     const request = yield* HttpClientRequest.post(`${repository}/deployments/${deployment}/statuses`).pipe(
       encodeCreateStatus({
@@ -163,7 +163,7 @@ export const createDeploymentStatus = (connection: GitHubConnection) => {
  */
 export const publishRelease = (connection: GitHubConnection) => {
   return Effect.fn('GitHub.publishRelease')(function* (release: number, publication: ReleasePublication) {
-    const repository = yield* repositoryUrl;
+    const repository = yield* repositoryUrl(connection);
 
     const request = yield* HttpClientRequest.patch(`${repository}/releases/${release}`).pipe(
       encodePublishRelease({
@@ -197,7 +197,7 @@ export const publishRelease = (connection: GitHubConnection) => {
  */
 export const deleteRelease = (connection: GitHubConnection) => {
   return Effect.fn('GitHub.deleteRelease')(function* (release: number) {
-    const repository = yield* repositoryUrl;
+    const repository = yield* repositoryUrl(connection);
 
     yield* sendWrite(connection, {
       doing: `deleting GitHub Release ${release}`,
@@ -212,7 +212,7 @@ export const deleteRelease = (connection: GitHubConnection) => {
  */
 export const runWorkflow = (connection: GitHubConnection) => {
   return Effect.fn('GitHub.runWorkflow')(function* (run: string) {
-    const repository = yield* repositoryUrl;
+    const repository = yield* repositoryUrl(connection);
 
     const call: GitHubCall = {
       doing: `reading workflow run ${run}`,
@@ -244,7 +244,7 @@ const workflowFile = (workflow: string) => {
  */
 export const dispatchWorkflow = (connection: GitHubConnection) => {
   return Effect.fn('GitHub.dispatchWorkflow')(function* (dispatch: WorkflowDispatch) {
-    const repository = yield* repositoryUrl;
+    const repository = yield* repositoryUrl(connection);
     const file = workflowFile(dispatch.workflow);
 
     const request = yield* HttpClientRequest.post(`${repository}/actions/workflows/${file}/dispatches`).pipe(

@@ -1,11 +1,13 @@
 import { type FetchStub, respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
 import { recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
-import { Array, ConfigProvider, Effect, Function, Option, Ref } from 'effect';
+import { Array, ConfigProvider, Effect, Function, Option, Predicate, Ref } from 'effect';
 import { HttpClient } from 'effect/http';
+import { ChildProcessSpawner } from 'effect/process';
 
 import { GitHub } from '#src/shared/api/github.ts';
 import type { GitHubRelease } from '#src/shared/model/github-records.ts';
 import { jsonResponse } from '#tests/helpers/json-response.ts';
+import { failing, type ProcessAnswer, scriptedSpawner, type StartedProcess } from '#tests/helpers/scripted-processes.ts';
 import { timedClient } from '#tests/helpers/timed-client.ts';
 
 /**
@@ -77,17 +79,47 @@ export const JOB_ENVIRONMENT = {
 };
 
 /**
- * Runs an effect against the live GitHub service over a scripted `fetch`, in the given environment, with the file
- * system of the case's platform; the clock's time of each request sent (in milliseconds) goes to `sentAt` where given.
+ * What a case scripts for the live GitHub service.
  */
-export const overScriptedHttp = (fetch: FetchStub, env: { readonly [Name in string]: string } = JOB_ENVIRONMENT, sentAt?: Ref.Ref<readonly number[]>) => {
+export interface GitHubScript {
+  /**
+   * The environment the service reads.
+   */
+  readonly env: { readonly [Name in string]: string };
+  /**
+   * The scripted `fetch` GitHub answers on.
+   */
+  readonly fetch: FetchStub;
+  /**
+   * How the commands of a maintainer's machine (`gh auth token`, `git remote get-url origin`) end; each fails
+   * unless the case answers it.
+   */
+  readonly processes?: (line: string) => ProcessAnswer;
+  /**
+   * Where the clock's time of each request sent goes, where the case records them.
+   */
+  readonly sentAt?: Ref.Ref<readonly number[]>;
+  /**
+   * Where each command started goes, where the case records them.
+   */
+  readonly started?: Ref.Ref<readonly StartedProcess[]>;
+}
+
+/**
+ * Runs an effect against the live GitHub service over a script, with the file system of the case's platform.
+ */
+export const overScriptedGitHub = (script: GitHubScript) => {
   return Effect.fnUntraced(function* <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) {
-    const times = sentAt ?? (yield* Ref.make<readonly number[]>([]));
-    const client = yield* timedClient(fetch, times);
+    const times = script.sentAt ?? (yield* Ref.make<readonly number[]>([]));
+    const started = script.started ?? (yield* Ref.make<readonly StartedProcess[]>([]));
+    const client = yield* timedClient(script.fetch, times);
+    const answer = script.processes ?? Function.constant(failing('command not found'));
+    const env = script.env;
 
     return yield* effect.pipe(
       Effect.provideServiceEffect(GitHub, Effect.orDie(GitHub.make)),
       Effect.provideService(HttpClient.HttpClient, client),
+      Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, scriptedSpawner(started, answer)),
       Effect.provideService(
         ConfigProvider.ConfigProvider,
         ConfigProvider.fromEnv({
@@ -96,6 +128,25 @@ export const overScriptedHttp = (fetch: FetchStub, env: { readonly [Name in stri
       ),
     );
   }, Effect.scoped);
+};
+
+/**
+ * Runs an effect against the live GitHub service over a scripted `fetch`, in the given environment, with the file
+ * system of the case's platform; the clock's time of each request sent (in milliseconds) goes to `sentAt` where given.
+ */
+export const overScriptedHttp = (fetch: FetchStub, env: { readonly [Name in string]: string } = JOB_ENVIRONMENT, sentAt?: Ref.Ref<readonly number[]>) => {
+  if (Predicate.isUndefined(sentAt)) {
+    return overScriptedGitHub({
+      env,
+      fetch,
+    });
+  }
+
+  return overScriptedGitHub({
+    env,
+    fetch,
+    sentAt,
+  });
 };
 
 /**

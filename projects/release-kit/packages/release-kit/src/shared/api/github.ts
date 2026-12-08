@@ -1,7 +1,9 @@
-import { Config, Context, Effect, FileSystem, Function, Layer, Option } from 'effect';
+import { Context, Effect, FileSystem, Function, Layer, Option } from 'effect';
 import { HttpClient } from 'effect/http';
+import { ChildProcessSpawner } from 'effect/process';
 
 import { gitHubConnection } from '#src/shared/api/github-connection.ts';
+import { gitHubIdentity } from '#src/shared/api/github-identity.ts';
 import { gitHubOverRest } from '#src/shared/api/github-live.ts';
 import { setVariable } from '#src/shared/api/set-variable.ts';
 import type { AssetAlreadyExists, GitHubRequestFailed, TagAlreadyExists } from '#src/shared/model/github-failures.ts';
@@ -82,17 +84,25 @@ export interface GitHubPort {
 }
 
 /**
- * GitHub's REST API with the workflow token (`GITHUB_TOKEN`, where it is set) at `GITHUB_API_URL` (GitHub's own where
- * it is not set), for the repository `GITHUB_REPOSITORY` names, which each operation reads, since a missing one is a
- * failure the command reports.
+ * GitHub's REST API at `GITHUB_API_URL` (GitHub's own where it is not set), with the workflow token (`GITHUB_TOKEN`)
+ * for the repository `GITHUB_REPOSITORY` names; on a maintainer's machine (outside a GitHub Actions job), where
+ * these are not set, with `gh`'s token (`gh auth token`) for the repository of the checkout's `origin`. Each
+ * operation reads the repository, since a missing one is a failure the command reports.
  */
 const make = Effect.gen(function* () {
   const httpClient = yield* HttpClient.HttpClient;
   const fileSystem = yield* FileSystem.FileSystem;
-  const token = yield* Config.option(Config.Redacted('GITHUB_TOKEN'));
+  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const apiUrl = yield* setVariable('GITHUB_API_URL');
+  const identity = yield* gitHubIdentity(childProcessSpawner);
 
-  return gitHubOverRest(gitHubConnection(httpClient, Option.getOrElse(apiUrl, Function.constant('https://api.github.com')), token), fileSystem);
+  const connection = gitHubConnection({
+    ...identity,
+    apiUrl: Option.getOrElse(apiUrl, Function.constant('https://api.github.com')),
+    httpClient,
+  });
+
+  return gitHubOverRest(connection, fileSystem);
 });
 
 /**

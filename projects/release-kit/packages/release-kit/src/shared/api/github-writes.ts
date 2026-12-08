@@ -13,7 +13,7 @@ import type { AssetUpload, ReleaseAsset, ReleaseDraft, TagRef } from '#src/share
  */
 export const createRelease = (connection: GitHubConnection) => {
   return Effect.fn('GitHub.createRelease')(function* (draft: ReleaseDraft) {
-    const repository = yield* repositoryUrl;
+    const repository = yield* repositoryUrl(connection);
 
     const request = yield* HttpClientRequest.post(`${repository}/releases`).pipe(
       encodeCreateRelease({
@@ -70,7 +70,7 @@ const refusedTag = Effect.fnUntraced(function* (tag: TagRef, response: HttpClien
  */
 export const createTag = (connection: GitHubConnection) => {
   return Effect.fn('GitHub.createTag')(function* (tag: TagRef) {
-    const repository = yield* repositoryUrl;
+    const repository = yield* repositoryUrl(connection);
 
     const request = yield* HttpClientRequest.post(`${repository}/git/refs`).pipe(
       encodeCreateRef({
@@ -102,7 +102,7 @@ export const createTag = (connection: GitHubConnection) => {
  * The address a release takes uploads at: its `upload_url` without the URI template that ends it.
  */
 const uploadAddress = Effect.fnUntraced(function* (connection: GitHubConnection, release: number, doing: string) {
-  const repository = yield* repositoryUrl;
+  const repository = yield* repositoryUrl(connection);
 
   const call: GitHubCall = {
     doing,

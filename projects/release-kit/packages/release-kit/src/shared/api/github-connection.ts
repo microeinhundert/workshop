@@ -2,6 +2,7 @@ import { Duration, Effect, flow, Function, Number, Option, pipe, Predicate, type
 import { Headers, HttpClient, HttpClientError, HttpClientRequest, type HttpClientResponse } from 'effect/http';
 
 import { HTTP_PAUSES, LONGEST_WAIT, REQUEST_TIMEOUT, TRANSIENT_TRIES } from '#src/shared/api/transient-retry.ts';
+import type { RepositoryUnknown } from '#src/shared/model/repository-failures.ts';
 
 /**
  * The REST API's version release-kit is written against.
@@ -18,6 +19,14 @@ export interface GitHubConnection {
    * Sends a request one time.
    */
   readonly once: HttpClient.HttpClient;
+  /**
+   * Where release-kit runs: in a GitHub Actions job, with the workflow token, or on a maintainer's machine, with theirs.
+   */
+  readonly place: RunPlace;
+  /**
+   * The repository release-kit releases from, as `owner/name`, read once.
+   */
+  readonly repository: Effect.Effect<string, RepositoryUnknown>;
   /**
    * Tries a request again while GitHub cannot answer now.
    */
@@ -38,18 +47,37 @@ const addressedTo = (apiUrl: string) => {
 };
 
 /**
- * A request with the token as its bearer, where there is one.
+ * A request with the token as its bearer, where there is one; the token is read once, at the first request.
  */
-const signedWith = (token: Option.Option<Redacted.Redacted>) => {
+const signedWith = (token: Effect.Effect<Option.Option<Redacted.Redacted>>) => {
   return (request: HttpClientRequest.HttpClientRequest) => {
-    return Option.match(token, {
-      onNone: Function.constant(request),
-      onSome: (given) => {
-        return HttpClientRequest.bearerToken(request, given);
-      },
+    return Effect.map(token, (found) => {
+      return Option.match(found, {
+        onNone: Function.constant(request),
+        onSome: (given) => {
+          return HttpClientRequest.bearerToken(request, given);
+        },
+      });
     });
   };
 };
+
+/**
+ * Where release-kit runs: a GitHub Actions job (`GITHUB_ACTIONS=true`) or a maintainer's machine.
+ */
+export type RunPlace = 'job' | 'machine';
+
+/**
+ * What the connection is built from: the HTTP client, the API's address, the token (read once, at the first request),
+ * the repository and where release-kit runs.
+ */
+export interface ConnectionSettings {
+  readonly apiUrl: string;
+  readonly httpClient: HttpClient.HttpClient;
+  readonly place: RunPlace;
+  readonly repository: Effect.Effect<string, RepositoryUnknown>;
+  readonly token: Effect.Effect<Option.Option<Redacted.Redacted>>;
+}
 
 /**
  * What a try of a retried request ended with, which the retry schedule reads: GitHub's answer, or the failure of a
@@ -151,19 +179,19 @@ const GITHUB_PAUSES = HTTP_PAUSES.pipe(
 /**
  * The connection to GitHub over an HTTP client, at the API's address and with the token where there is one.
  */
-export const gitHubConnection = (httpClient: HttpClient.HttpClient, apiUrl: string, token: Option.Option<Redacted.Redacted>): GitHubConnection => {
-  const once = httpClient.pipe(
+export const gitHubConnection = (settings: ConnectionSettings): GitHubConnection => {
+  const once = settings.httpClient.pipe(
     HttpClient.mapRequest(
       flow(
-        addressedTo(apiUrl),
+        addressedTo(settings.apiUrl),
         HttpClientRequest.setHeaders({
           accept: 'application/vnd.github+json',
           'user-agent': 'release-kit',
           'x-github-api-version': API_VERSION,
         }),
-        signedWith(token),
       ),
     ),
+    HttpClient.mapRequestEffect(signedWith(settings.token)),
     HttpClient.timeout(REQUEST_TIMEOUT),
   );
 
@@ -178,6 +206,8 @@ export const gitHubConnection = (httpClient: HttpClient.HttpClient, apiUrl: stri
 
   return {
     once,
+    place: settings.place,
+    repository: settings.repository,
     retrying,
   };
 };

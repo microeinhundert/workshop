@@ -1,8 +1,7 @@
-import { Array, Duration, Effect, Function, Match, Option, pipe, Schema, Stream, String, Tuple } from 'effect';
+import { Array, Context, Duration, Effect, Function, Match, Option, pipe, Schema, Stream, String, Tuple } from 'effect';
 import { Headers, type HttpClient, type HttpClientRequest, HttpClientResponse } from 'effect/http';
 
-import { currentRepository } from '#src/shared/api/current-repository.ts';
-import { failedForRateLimit, type GitHubConnection } from '#src/shared/api/github-connection.ts';
+import { failedForRateLimit, type GitHubConnection, type RunPlace } from '#src/shared/api/github-connection.ts';
 import { REQUEST_TIMEOUT, TRANSIENT_TRIES } from '#src/shared/api/transient-retry.ts';
 import { GitHubRequestFailed, GitHubUnavailable } from '#src/shared/model/github-failures.ts';
 import { gitHubStatusClass } from '#src/shared/model/platform-failure-class.ts';
@@ -53,7 +52,7 @@ export const refusalMessage = Effect.fnUntraced(function* (response: HttpClientR
  * The fix of a request GitHub refused with a status that needs a person: a token for 401, the permission for 403 and
  * 404 (GitHub hides what a token may not see), GitHub's own words otherwise.
  */
-const refusalFix = (status: number, permission: string) => {
+const jobRefusalFix = (status: number, permission: string) => {
   return Match.value(status).pipe(
     Match.when(401, Function.constant('Give release-kit a valid token in `GITHUB_TOKEN`: the workflow passes `github.token`, which GitHub Actions makes for every job.')),
     Match.whenOr(403, 404, () => {
@@ -61,6 +60,39 @@ const refusalFix = (status: number, permission: string) => {
     }),
     Match.orElse(Function.constant('Correct what GitHub names in its answer, then rerun the job.')),
   );
+};
+
+/**
+ * The fix of a refusal on a maintainer's machine, where the token is theirs (`gh`'s or `GITHUB_TOKEN`), not the
+ * workflow's.
+ */
+const machineRefusalFix = (status: number, permission: string) => {
+  return Match.value(status).pipe(
+    Match.when(401, Function.constant('Give release-kit your GitHub token: sign in with `gh auth login`, or export `GITHUB_TOKEN`.')),
+    Match.whenOr(403, 404, () => {
+      return `Use a GitHub token with \`${permission}\` access to the repository (sign in with \`gh auth login\` as someone who has it, or export \`GITHUB_TOKEN\`), and check that the repository (\`GITHUB_REPOSITORY\`, or the checkout's \`origin\`) is the right one.`;
+    }),
+    Match.orElse(Function.constant('Correct what GitHub names in its answer, then run the command again.')),
+  );
+};
+
+/**
+ * Where the request that GitHub refused was sent from, which decides its fix: a job's workflow token or a maintainer's
+ * own. `exchange` sets it from the connection.
+ */
+export const RefusalPlace = Context.Reference<RunPlace>('@microeinhundert/release-kit/shared/api/github-rest/RefusalPlace', {
+  defaultValue: Function.constant<RunPlace>('job'),
+});
+
+/**
+ * The fix of a request GitHub refused with a status that needs a person, for where it was sent from.
+ */
+const refusalFix = (status: number, permission: string, place: RunPlace) => {
+  if (place !== 'machine') {
+    return jobRefusalFix(status, permission);
+  }
+
+  return machineRefusalFix(status, permission);
 };
 
 /**
@@ -84,6 +116,7 @@ const answerText = (status: number, reason: Option.Option<string>, doing: string
 export const refusedBy = (call: GitHubCall) => {
   return Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse) {
     const reason = yield* refusalMessage(response);
+    const refusalPlace = yield* RefusalPlace;
     const message = answerText(response.status, reason, call.doing);
     const failureClass = gitHubStatusClass(response.status, Headers.get(response.headers, 'x-ratelimit-remaining'));
 
@@ -95,7 +128,7 @@ export const refusedBy = (call: GitHubCall) => {
       }),
       Match.orElse(() => {
         return GitHubRequestFailed.make({
-          fix: refusalFix(response.status, call.permission),
+          fix: refusalFix(response.status, call.permission, refusalPlace),
           message,
         });
       }),
@@ -185,6 +218,7 @@ export const exchange = <Value, Failure>(connection: GitHubConnection, call: Git
   const client = retried ? connection.retrying : connection.once;
 
   return sendAndRead(client, call, read).pipe(
+    Effect.provideService(RefusalPlace, connection.place),
     Effect.catchIf(Schema.is(GitHubUnavailable), (failure) => {
       return Effect.fail(unanswered(failure, retried));
     }),
@@ -204,30 +238,34 @@ export const unreadable = (doing: string) => {
 };
 
 /**
- * The repository release-kit releases from (`GITHUB_REPOSITORY`): its owner and its REST path.
+ * The repository release-kit releases from (`GITHUB_REPOSITORY`, or a maintainer's checkout's `origin`): its owner
+ * and its REST path.
  */
-export const currentRepositoryOf = Effect.mapBoth(currentRepository, {
-  onFailure: (failure) => {
-    return GitHubRequestFailed.make({
-      fix: failure.fix,
-      message: failure.message,
-    });
-  },
-  onSuccess: (slug) => {
-    return {
-      owner: pipe(slug, String.split('/'), Array.headNonEmpty),
-      url: `/repos/${slug}`,
-    };
-  },
-});
+export const currentRepositoryOf = (connection: GitHubConnection) => {
+  return Effect.mapBoth(connection.repository, {
+    onFailure: (failure) => {
+      return GitHubRequestFailed.make({
+        fix: failure.fix,
+        message: failure.message,
+      });
+    },
+    onSuccess: (slug) => {
+      return {
+        owner: pipe(slug, String.split('/'), Array.headNonEmpty),
+        url: `/repos/${slug}`,
+      };
+    },
+  });
+};
 
 /**
- * The REST path of the repository release-kit releases from (`GITHUB_REPOSITORY`), which the connection prefixes with
- * the API's address.
+ * The REST path of the repository release-kit releases from, which the connection prefixes with the API's address.
  */
-export const repositoryUrl = Effect.map(currentRepositoryOf, (repository) => {
-  return repository.url;
-});
+export const repositoryUrl = (connection: GitHubConnection) => {
+  return Effect.map(currentRepositoryOf(connection), (repository) => {
+    return repository.url;
+  });
+};
 
 /**
  * A path segment for each part of a name with slashes, such as a tag `@acme/widgets@1.3.0`.
