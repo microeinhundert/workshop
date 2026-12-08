@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Array, ConfigProvider, Effect, Path, Ref, type Schema } from 'effect';
+import { ConfigProvider, Effect, Path, Ref, type Schema } from 'effect';
 import { Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
@@ -48,18 +48,15 @@ const runPlan = Effect.fn('runPlan')(function* (configFile: string, env: { reado
     env,
   });
 
-  // The cases of one `layer` block share its test console, so only the lines after the earlier cases' are this run's.
-  const earlierErrors = yield* TestConsole.errorLines;
-  const earlierLines = yield* TestConsole.logLines;
   const exit = yield* releaseKit(['plan', '--config', configFile]).pipe(Effect.provideService(Runner, recordedRunner(report)), Effect.provideService(ConfigProvider.ConfigProvider, provider), Effect.exit);
   const errors = yield* TestConsole.errorLines;
   const lines = yield* TestConsole.logLines;
   const reported = yield* Ref.get(report);
 
   return {
-    errors: Array.drop(errors, earlierErrors.length),
+    errors,
     exit,
-    lines: Array.drop(lines, earlierLines.length),
+    lines,
     report: reported,
   };
 });
@@ -71,7 +68,10 @@ const JOB_ENV = {
   GITHUB_REPOSITORY: 'acme/widgets',
 };
 
-layer(NodeServices.layer)('release-kit plan', (it) => {
+// A test console per case, so each reads only what its own run printed.
+layer(NodeServices.layer, {
+  buildPerTest: true,
+})('release-kit plan', (it) => {
   it.effect('prints an empty plan for a valid configuration and reports it as the job output and summary', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;

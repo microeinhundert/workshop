@@ -30,7 +30,7 @@ Every subcommand takes its path with `--config`; there is no discovery. Node imp
 
 - `npm run test` (or `npm run test:coverage`, held to 90%) runs the suites with `@effect/vitest`; `npm run typecheck` is one `effect-tsgo tsc -p tsconfig.json` of this package; `npm run lint` runs the house preset with the `release-kit/hexagonal-architecture` rule.
 - Configuration loading and workspace resolution are tested over temporary repositories (`@microeinhundert/test-kit`'s `temporaryDirectory`); configuration checks and the planner as tables; the command in-process through `Command.runWith`, with the `it.effect` test console and `tests/helpers/recorded-runner.ts` as the runner.
-- The cases of one `layer(…)` block share its test console, so a helper that reads `TestConsole.logLines` or `errorLines` keeps only the lines after those of earlier cases (`runPlan` in `tests/app/cli/plan-command.test.ts`).
+- A block whose cases read the test console builds it per case (`buildPerTest: true` on its `layer(…)`), as the `effect` playbook says.
 - `npm run build` (`vp pack`) bundles `dist/cli.mjs` and `dist/release-kit.mjs` with their declarations; `@microeinhundert/kit-foundation` is bundled, `effect` and `@effect/platform-node` stay dependencies.
 
 ## Differences from the conventions
