@@ -52,10 +52,13 @@ const ofVersion = (deployments: readonly Deployment[], lane: LaneOfTarget, versi
 };
 
 /**
- * Whether a version was ever deployed to a lane, whatever became of its Deployment.
+ * Whether a Deployment of a version in a lane is finished, whatever became of it (succeeded, superseded, rejected or
+ * failed), so that a promotion never deploys it there again; an open one is a deployment still to finish.
  */
-export const everDeployed = (deployments: readonly Deployment[], lane: LaneOfTarget, version: string) => {
-  return Array.isReadonlyArrayNonEmpty(ofVersion(deployments, lane, version));
+export const finishedIn = (deployments: readonly Deployment[], lane: LaneOfTarget, version: string) => {
+  return Array.some(ofVersion(deployments, lane, version), (deployment) => {
+    return !isOpen(deployment);
+  });
 };
 
 /**

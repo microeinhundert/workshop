@@ -3,7 +3,7 @@ import { Array, Function, Option, Order, pipe, Predicate, Record, Result, Schema
 import { type Lane, laneDistTag, LaneNameSchema, type NpmTarget, type ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { laneEnvironment } from '#src/features/observe/model/deployments.ts';
 import type { ObservedNpmTarget, ObservedState } from '#src/features/observe/model/observed-state.ts';
-import { everDeployed, intendedVersion, type LaneOfTarget, onceCurrent, rejectedIn } from '#src/features/plan/model/lane-history.ts';
+import { finishedIn, intendedVersion, type LaneOfTarget, onceCurrent, rejectedIn } from '#src/features/plan/model/lane-history.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import { type ReleaseEvent, ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import { acceptingLanes, carries, npmTargetOf } from '#src/features/plan/model/release-lanes.ts';
@@ -172,10 +172,11 @@ export interface Promotions {
 }
 
 /**
- * The promotion of a target into one lane of a chain: the intended release of the lane before it, where the lane never
- * had that version (whatever became of its Deployment), it is newer than the lane's own intended release and the
- * registry has published it. Without approval it is deployed in the run, and settles there for the lanes after it;
- * with approval it awaits a manual run's sign-off.
+ * The promotion of a target into one lane of a chain: the intended release of the lane before it, where no Deployment
+ * of that version in the lane is finished (whatever became of it; an open one is a promotion still to finish), it is
+ * newer than the lane's own intended release and the registry has published it. Without approval it is deployed in
+ * the run, and settles there for the lanes after it; with approval it awaits a manual run's sign-off, listed on every
+ * run until it is given.
  */
 const promoteInto = (observed: ObservedNpmTarget, target: NpmTarget, lanes: readonly NpmLane[]) => {
   return (sofar: Promotions & { readonly settled: readonly LaneSettled[] }, lane: NpmLane) => {
@@ -197,7 +198,7 @@ const promoteInto = (observed: ObservedNpmTarget, target: NpmTarget, lanes: read
         },
       });
 
-      return newer && Array.contains(observed.published, version) && !everDeployed(observed.deployments, lane.history, version);
+      return newer && Array.contains(observed.published, version) && !finishedIn(observed.deployments, lane.history, version);
     });
 
     return Option.match(promotable, {

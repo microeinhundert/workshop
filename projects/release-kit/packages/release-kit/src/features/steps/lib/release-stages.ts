@@ -12,6 +12,7 @@ import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import type { LaneRelease, PlannedRelease, ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 import { awaitApproval, finishApproval } from '#src/features/steps/lib/deploy-step.ts';
 import { githubReleaseStep } from '#src/features/steps/lib/github-release-step.ts';
+import { moveLanes, supersede } from '#src/features/steps/lib/lane-step.ts';
 import { deleteDrafts, sweepRejected } from '#src/features/steps/lib/rejection-sweep.ts';
 import { tagStep } from '#src/features/steps/lib/tag-step.ts';
 import type { Artifact } from '#src/features/steps/model/artifact.ts';
@@ -139,7 +140,8 @@ const releaseOne = Effect.fn('releaseOne')(function* (project: ReleasedProject, 
 
 /**
  * The `Deploy` step of the versions made before: each awaiting approval keeps its `pending` Deployment, each approved
- * one gets its draft published and its Deployment marked successful, each rejected one loses the draft left on its tag.
+ * one gets its draft published and its Deployment marked successful, each approved after a newer release became its
+ * lane's intended one is superseded, each rejected one loses the draft left on its tag.
  */
 const settleMade = Effect.fn('settleMade')(function* (config: ReleaseConfig, plan: ReleasePlan) {
   yield* Effect.forEach(
@@ -157,6 +159,17 @@ const settleMade = Effect.fn('settleMade')(function* (config: ReleaseConfig, pla
     plan.approved,
     (release) => {
       return finishApproval(config, release);
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
+
+  yield* Effect.forEach(
+    plan.superseded,
+    (release) => {
+      return supersede(config, release);
     },
     {
       concurrency: 1,
@@ -227,8 +240,9 @@ const followersToCome = Effect.fn('followersToCome')(function* (project: Release
  * The release stage: records the rejection a manual run's `reject` input names ({@link recordRejectionInput}),
  * observes and plans the Project afresh, then runs each planned release's steps
  * ({@link releaseOne}), each probing before it writes, so a rerun does nothing until the first missing fact, then
- * settles the versions made before ({@link settleMade}); a newer version never waits for an older one. It ends with the
- * run's summary, the versions awaiting approval in it with their commands. The reusable workflow runs it inside the
+ * settles the versions made before ({@link settleMade}); a newer version never waits for an older one. Then it moves
+ * the lanes ({@link moveLanes}: promotions, a manual run's deployment, sign-offs awaited, drift corrected). It ends
+ * with the run's summary, the versions awaiting approval in it with their commands. The reusable workflow runs it inside the
  * target's concurrency group.
  */
 export const releaseStage = Effect.fn('releaseStage')(function* (configFlag: string, event: ReleaseEvent, artifacts: readonly Artifact[]) {
@@ -247,6 +261,7 @@ export const releaseStage = Effect.fn('releaseStage')(function* (configFlag: str
   );
 
   yield* settleMade(project.config, project.plan);
+  yield* moveLanes(project.config, project.plan);
   const following = yield* followersToCome(project, publishedReleases(project.plan, outcomes));
 
   yield* runner.summary(

@@ -3,9 +3,10 @@ import { Schema } from 'effect';
 import { CliError } from 'effect/cli';
 
 /**
- * The plan refuses what makes the repository's shared `.changeset/` ambiguous: a changeset spanning two Projects or
- * naming a package no Project ships, a workspace in two Projects, two Projects of one name, or a dependent bump across
- * Projects. Its message names each problem; the command line prints it with its fix.
+ * The plan refuses what makes the repository's shared `.changeset/` ambiguous (a changeset spanning two Projects or
+ * naming a package no Project ships, a workspace in two Projects, two Projects of one name, a dependent bump across
+ * Projects), an event no lane accepts, and a deployment to a lane the lane does not take. Its message names each
+ * problem; the command line prints it with its fix.
  */
 export class PlanRefused extends Schema.TaggedError<
   PlanRefused,

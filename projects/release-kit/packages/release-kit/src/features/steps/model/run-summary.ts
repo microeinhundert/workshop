@@ -1,7 +1,8 @@
-import { Array, Function, Match, Result } from 'effect';
+import { Array, Function, Match, Option, Result } from 'effect';
 
 import type { PublishOutcome } from '#src/features/kinds/model/publish-outcome.ts';
 import type { Follower } from '#src/features/plan/model/follow-on.ts';
+import type { Drift, LaneDeploy } from '#src/features/plan/model/lane-moves.ts';
 import { awaitingLine } from '#src/features/plan/model/plan-summary.ts';
 import type { LaneRelease, PlannedRelease, ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 
@@ -83,13 +84,56 @@ const followerLine = ({ follower, release }: FollowerToCome) => {
 };
 
 /**
- * The run's job summary in Markdown: what the release stage did for each release, each approval it finished and each
- * rejected draft it deleted, then every version awaiting approval (those it staged and those the plan found waiting)
- * with the commands that approve and reject it under the Project's configuration file, then the followers of the
- * releases it published, then the plan's notices.
+ * The line of a lane deployment the run made by moving a dist-tag: a promotion, a rollback or a sign-off given.
+ */
+const deployedLine = (deploy: LaneDeploy) => {
+  const replacing = Option.match(Option.fromUndefinedOr(deploy.from), {
+    onNone: Function.constant(''),
+    onSome: (from) => {
+      return `, replacing ${from}`;
+    },
+  });
+
+  return `- ${deploy.workspace} ${deploy.version}: deployed to ${deploy.lane} under \`${deploy.distTag}\`${replacing}.`;
+};
+
+/**
+ * The line of a late approval the run recorded as superseded.
+ */
+const supersededLine = (release: LaneRelease) => {
+  return `- ${release.workspace} ${release.version}: approved on npm after a newer release became ${release.lane}'s intended one, so its Deployment is superseded and its GitHub Release published without the latest badge.`;
+};
+
+/**
+ * The line of a promotion awaiting a manual run's sign-off, naming the run's inputs.
+ */
+const signOffLine = (deploy: LaneDeploy) => {
+  return `- ${deploy.workspace} ${deploy.version} to ${deploy.lane}: sign off with a manual run of the release workflow with \`target\` ${deploy.workspace}, \`version\` ${deploy.version} and \`lane\` ${deploy.lane}.`;
+};
+
+/**
+ * The line of a lane's drift the run corrected.
+ */
+const driftLine = (drift: Drift) => {
+  const pointed = Option.match(Option.fromUndefinedOr(drift.current), {
+    onNone: Function.constant('was not set'),
+    onSome: (current) => {
+      return `pointed at ${current}`;
+    },
+  });
+
+  return `- \`${drift.lane}\` of ${drift.workspace}: \`${drift.distTag}\` ${pointed}, not its intended release ${drift.intended}; moved back to ${drift.intended}.`;
+};
+
+/**
+ * The run's job summary in Markdown: what the release stage did for each release, each approval it finished or
+ * recorded as superseded, each rejected draft it deleted and each lane deployment it made, then every version awaiting
+ * approval (those it staged and those the plan found waiting, with the commands that approve and reject it under the
+ * Project's configuration file, and the promotions awaiting a manual run's sign-off), the drift it corrected, the
+ * followers of the releases it published, then the plan's notices.
  */
 export const runSummary = (configFile: string, plan: ReleasePlan, { followers, outcomes }: StageReport) => {
-  const lines = Array.flatten([Array.map(outcomes, outcomeLine), Array.map(plan.approved, approvedLine), Array.map(plan.rejected, sweptLine)]);
+  const lines = Array.flatten([Array.map(outcomes, outcomeLine), Array.map(plan.approved, approvedLine), Array.map(plan.superseded, supersededLine), Array.map(plan.rejected, sweptLine), Array.map(plan.deploys, deployedLine)]);
 
   const done = Array.match(lines, {
     onEmpty: Function.constant('Nothing to release.'),
@@ -110,7 +154,8 @@ export const runSummary = (configFile: string, plan: ReleasePlan, { followers, o
     return awaitingLine(configFile, release);
   });
 
-  const awaiting = section('Awaiting approval', Array.appendAll(staged, waiting));
+  const awaiting = section('Awaiting approval', Array.flatten([staged, waiting, Array.map(plan.signOffs, signOffLine)]));
+  const drift = section('Drift', Array.map(plan.drift, driftLine));
 
   const notices = section(
     'Notices',
@@ -121,5 +166,5 @@ export const runSummary = (configFile: string, plan: ReleasePlan, { followers, o
 
   const following = section('Followers to come', Array.map(followers, followerLine));
 
-  return `## Release run of ${plan.project}\n\n${done}\n${awaiting}${following}${notices}`;
+  return `## Release run of ${plan.project}\n\n${done}\n${awaiting}${drift}${following}${notices}`;
 };

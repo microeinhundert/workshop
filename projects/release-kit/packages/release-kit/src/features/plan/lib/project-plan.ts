@@ -4,6 +4,7 @@ import { feedingNotices } from '#src/features/check/lib/feeding-notices.ts';
 import { loadReleaseConfig } from '#src/features/config/lib/config-loading.ts';
 import { observeProject } from '#src/features/observe/lib/observe-project.ts';
 import { partitionedChangesets } from '#src/features/plan/lib/partitioned-changesets.ts';
+import { eventProblems } from '#src/features/plan/model/lane-moves.ts';
 import { PlanRefused } from '#src/features/plan/model/plan-failures.ts';
 import { firstPrereleaseProblems } from '#src/features/plan/model/prerelease-train.ts';
 import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
@@ -34,6 +35,24 @@ export const projectPlan = Effect.fn('projectPlan')(function* (configFlag: strin
 });
 
 /**
+ * Fails the plan of a run whose event no lane accepts, or whose manual-run deployment is refused
+ * ({@link eventProblems}), if there are such problems.
+ */
+const refuseEvent = (project: string, problems: readonly string[]) => {
+  return Array.match(problems, {
+    onEmpty: Function.constant(Effect.void),
+    onNonEmpty: (found) => {
+      return Effect.fail(
+        PlanRefused.make({
+          fix: 'Start the run with an event a lane of the configuration takes (its `source`), and deploy only a published release the lane accepts: check the manual run’s `target`, `version` and `lane` inputs.',
+          message: `release-kit cannot plan ${project}'s run: ${Array.join(found, '; ')}.`,
+        }),
+      );
+    },
+  });
+};
+
+/**
  * Fails the plan of a Project in a prerelease train with the problems of its observed targets
  * ({@link firstPrereleaseProblems}), if there are any.
  */
@@ -53,8 +72,9 @@ const refuseTrain = (project: string, problems: readonly string[]) => {
 
 /**
  * The Project whose configuration `--config` names, observed through the platform services and planned for the event
- * that started the run: its configuration, the repository root and workspaces, each target with its workspace, and the plan. A
- * prerelease train whose npm target has no stable version on the registry is refused before anything is planned. Every
+ * that started the run: its configuration, the repository root and workspaces, each target with its workspace, and the
+ * plan. An event no lane accepts, a manual run's refused deployment, and a prerelease train whose npm target has no
+ * stable version on the registry are refused before anything is planned. Every
  * stage starts here, re-planning its own slice from fresh state.
  */
 export const observedProjectPlan = Effect.fn('observedProjectPlan')(function* (configFlag: string, event: ReleaseEvent) {
@@ -64,6 +84,7 @@ export const observedProjectPlan = Effect.fn('observedProjectPlan')(function* (c
   const { root, workspaces } = yield* repositoryWorkspaces(file);
   const state = yield* observeProject(config, targets);
 
+  yield* refuseEvent(config.name, eventProblems(config, state, event));
   yield* refuseTrain(config.name, firstPrereleaseProblems(config, state));
 
   return {

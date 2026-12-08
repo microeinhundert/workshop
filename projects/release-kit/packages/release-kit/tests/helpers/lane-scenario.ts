@@ -1,0 +1,105 @@
+import { Array, Effect, Option, pipe, Record, Ref, type Schema } from 'effect';
+
+import { ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
+import { type FakeWorld, makeWorld, type World } from '#tests/helpers/fake-world.ts';
+import { approveOnNpm, checkoutVersion, factsOf, widgetsRepository, WIDGETS_CONFIG, workflowRun, workflowRunOn } from '#tests/helpers/release-scenario.ts';
+
+/**
+ * The commit each released version of `@acme/widgets` is made from in a lane scenario.
+ */
+const commitOf = (index: number) => {
+  return `c0ffee00000000000000000000000000000001${String(index).padStart(2, '0')}`;
+};
+
+/**
+ * A world where each of the given versions of `@acme/widgets` was staged, approved on npm and finished by release-kit,
+ * one after the other, its configuration file, and how many runs were made. The last version is the intended release
+ * of the first lane.
+ */
+export const releasedWorld = Effect.fnUntraced(function* (versions: readonly [string, ...string[]], config: Schema.Json = WIDGETS_CONFIG) {
+  const configFile = yield* widgetsRepository(versions[0], config);
+  const world = yield* makeWorld();
+
+  yield* Effect.forEach(
+    versions,
+    (version, index) => {
+      return Effect.gen(function* () {
+        yield* checkoutVersion(world, configFile, {
+          commit: commitOf(index),
+          version,
+        });
+
+        yield* workflowRun(world, configFile, `release-${version}`);
+        yield* approveOnNpm(world, version);
+        yield* workflowRun(world, configFile, `finish-${version}`);
+      });
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
+
+  return {
+    configFile,
+    world,
+  };
+});
+
+/**
+ * A person moves a dist-tag of `@acme/widgets` by hand (`npm dist-tag add`), outside release-kit.
+ */
+export const moveByHand = (world: FakeWorld, distTag: string, version: string) => {
+  return Ref.update(world.state, (state): World => {
+    const tags = Option.getOrElse(Record.get(state.distTags, '@acme/widgets'), Record.empty<string, string>);
+
+    return {
+      ...state,
+      distTags: Record.set(state.distTags, '@acme/widgets', Record.set(tags, distTag, version)),
+    };
+  });
+};
+
+/**
+ * A manual run of the release workflow on `main` deploying a version of `@acme/widgets` to a lane.
+ */
+export const deployRunOf = (lane: string, version: string) => {
+  return workflowRunOn(
+    ReleaseEventSchema.cases.dispatch.make({
+      branch: 'main',
+      deploy: {
+        lane,
+        version: {
+          version,
+          workspace: '@acme/widgets',
+        },
+      },
+    }),
+  );
+};
+
+/**
+ * The dist-tags of `@acme/widgets` in the world now.
+ */
+export const distTagsOf = Effect.fnUntraced(function* (world: FakeWorld) {
+  const facts = yield* factsOf(world);
+
+  return Option.getOrElse(Record.get(facts.distTags, '@acme/widgets'), Record.empty<string, string>);
+});
+
+/**
+ * Each Deployment of the world in a lane as `[version, newest state]`, oldest first.
+ */
+export const laneHistory = Effect.fnUntraced(function* (world: FakeWorld, lane: string) {
+  const facts = yield* factsOf(world);
+
+  return pipe(
+    facts.deployments,
+    Array.filter((deployment) => {
+      return deployment.environment === `widgets/${lane}`;
+    }),
+    Array.map((deployment) => {
+      return [deployment.payload.version, Option.getOrUndefined(Option.map(Array.head(deployment.statuses), (status) => status.state))];
+    }),
+  );
+});

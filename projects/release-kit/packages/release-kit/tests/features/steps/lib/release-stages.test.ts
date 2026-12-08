@@ -162,7 +162,7 @@ layer(NodeServices.layer)('Release stages', (it) => {
     });
   });
 
-  it.effect('releases nothing on a push to another branch', () => {
+  it.effect('fails a push to a branch no lane takes, naming it, and releases nothing', () => {
     return Effect.gen(function* () {
       const configFile = yield* widgetsRepository('1.3.0', WIDGETS_CONFIG);
       const world = yield* makeWorld();
@@ -175,11 +175,10 @@ layer(NodeServices.layer)('Release stages', (it) => {
 
       const exit = yield* pushToFeature(world, configFile, 'run-1');
 
-      assert.isTrue(Exit.isSuccess(exit));
+      const message = Option.map(Exit.findErrorOption(exit), Struct.get('message'));
+      assert.deepStrictEqual(message, Option.some("release-kit cannot plan widgets's run: no lane of widgets accepts a push to `feature`."));
       const facts = yield* factsOf(world);
-      const summary = yield* summaryOf(world, 'run-1');
       assert.deepStrictEqual(facts.registry, {});
-      assert.strictEqual(summary, '## Release run of widgets\n\nNothing to release.\n');
     });
   });
 });

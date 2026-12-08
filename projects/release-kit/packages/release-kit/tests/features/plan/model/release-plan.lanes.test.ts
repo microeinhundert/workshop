@@ -315,7 +315,20 @@ describe('Release plan: lanes', () => {
     {
       config: CHAINED,
       event: PUSH_TO_MAIN,
-      plan: planOf(),
+      plan: {
+        ...planOf(),
+        signOffs: [
+          {
+            distTag: 'latest',
+            from: '1.2.0',
+            lane: 'prod',
+            prerelease: false,
+            tag: 'widgets@1.3.0',
+            version: '1.3.0',
+            workspace: '@acme/widgets',
+          },
+        ],
+      },
       state: stateWith(
         released(
           {
@@ -325,7 +338,7 @@ describe('Release plan: lanes', () => {
           [deployment(11, 'prod', '1.3.0', ['pending']), deployment(9, 'staging', '1.3.0', ['success']), deployment(3, 'prod', '1.2.0', ['success'])],
         ),
       ),
-      title: 'leaves a promotion awaiting its sign-off as it is',
+      title: 'lists a promotion awaiting its sign-off again on every run',
     },
     {
       config: CHAINED_UNGATED,
