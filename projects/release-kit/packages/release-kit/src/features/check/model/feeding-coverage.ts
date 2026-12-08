@@ -1,7 +1,8 @@
 import { Array, Function, Glob, Option, pipe, String } from 'effect';
 
+import type { Target } from '#src/features/config/model/release-config.ts';
 import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
-import { owningWorkspace } from '#src/features/workspaces/model/workspace-graph.ts';
+import { feedingWorkspaces, owningWorkspace } from '#src/features/workspaces/model/workspace-graph.ts';
 import type { PendingChangeset } from '#src/shared/model/changeset.ts';
 
 /**
@@ -56,6 +57,22 @@ export interface UncoveredTarget {
   readonly project: string;
   readonly workspace: string;
 }
+
+/**
+ * A target of the given Project as the feeding-workspace check sees it, its feeding workspaces read from the
+ * repository's workspaces.
+ */
+export const checkedTarget = (project: string, workspaces: readonly Workspace[]) => {
+  return (target: Target): CheckedTarget => {
+    return {
+      feeding: feedingWorkspaces(workspaces, target),
+      follows: target.follows ?? [],
+      ignore: target.ignore ?? [],
+      project,
+      workspace: target.workspace,
+    };
+  };
+};
 
 /**
  * How many changed files a message names before it counts the rest.

@@ -23,8 +23,8 @@ const releaseKit = Command.runWith(releaseKitCommand, {
 });
 
 /**
- * A repository of one npm workspace named `@acme/widgets` whose manifest names `acme/widgets`, with the given release
- * configuration at its root.
+ * A git repository of one npm workspace named `@acme/widgets` whose manifest names `acme/widgets`, with the given
+ * release configuration at its root, committed.
  */
 const repositoryWith = Effect.fn('repositoryWith')(function* (config: Schema.Json) {
   const files: FileTree = {
@@ -39,7 +39,7 @@ const repositoryWith = Effect.fn('repositoryWith')(function* (config: Schema.Jso
     'release.config.ts': yield* configModuleText(config),
   };
 
-  return yield* temporaryDirectory(files).pipe(Effect.orDie);
+  return yield* committedRepository(files);
 });
 
 /**
@@ -156,6 +156,28 @@ layer(NodeServices.layer, {
       const unchangedRun = yield* runPlan(path.join(unchanged, 'release.config.ts'), JOB_ENV);
 
       assert.deepStrictEqual([coveredRun.report.notices, unchangedRun.report.notices], [[], []]);
+    });
+  });
+
+  it.effect('still prints the plan where git cannot be read for its notices, saying so in a notice', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryDirectory({
+        'package.json': {
+          name: '@acme/widgets',
+          repository: 'git+https://github.com/acme/widgets.git',
+          version: '1.0.0',
+        },
+        'release.config.ts': yield* configModuleText(VALID_CONFIG),
+      }).pipe(Effect.orDie);
+
+      const run = yield* runPlan(path.join(root, 'release.config.ts'), JOB_ENV);
+
+      assert.strictEqual(run.exit._tag, 'Success');
+      assert.deepStrictEqual(run.lines, ['{"awaitingApproval":[],"notices":[],"project":"widgets","releases":[]}']);
+      assert.lengthOf(run.report.notices, 1);
+      assert.include(run.report.notices[0], 'release-kit could not tell whether `@acme/widgets` changed since its last release');
     });
   });
 

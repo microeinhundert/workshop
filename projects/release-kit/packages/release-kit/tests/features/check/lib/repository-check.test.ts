@@ -275,7 +275,7 @@ layer(NodeServices.layer)('Repository check', (it) => {
       const exit = yield* checkIn(root, 'origin/missing');
       const message = messageOf(exit);
 
-      assert.include(message, 'The checkout has no history in common with `origin/missing`');
+      assert.include(message, 'release-kit cannot tell what changed since `origin/missing`');
       assert.include(message, 'fetch-depth: 0');
     });
   });

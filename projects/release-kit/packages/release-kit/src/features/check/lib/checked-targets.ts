@@ -1,10 +1,9 @@
 import { Effect } from 'effect';
 
-import type { CheckedTarget } from '#src/features/check/model/feeding-coverage.ts';
+import { checkedTarget } from '#src/features/check/model/feeding-coverage.ts';
 import type { LoadedConfig } from '#src/features/config/lib/config-loading.ts';
 import { workspaceOf } from '#src/features/workspaces/lib/target-workspaces.ts';
 import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
-import { feedingWorkspaces } from '#src/features/workspaces/model/workspace-graph.ts';
 
 /**
  * The targets of a Project's configuration as the feeding-workspace check sees them; a target whose workspace the
@@ -12,18 +11,12 @@ import { feedingWorkspaces } from '#src/features/workspaces/model/workspace-grap
  */
 export const checkedTargets = (workspaces: readonly Workspace[]) => {
   return (loaded: LoadedConfig) => {
+    const toChecked = checkedTarget(loaded.config.name, workspaces);
+
     return Effect.forEach(
       loaded.config.targets,
       (target) => {
-        return Effect.map(workspaceOf(workspaces, target), (): CheckedTarget => {
-          return {
-            feeding: feedingWorkspaces(workspaces, target),
-            follows: target.follows ?? [],
-            ignore: target.ignore ?? [],
-            project: loaded.config.name,
-            workspace: target.workspace,
-          };
-        });
+        return Effect.as(workspaceOf(workspaces, target), toChecked(target));
       },
       {
         concurrency: 1,
