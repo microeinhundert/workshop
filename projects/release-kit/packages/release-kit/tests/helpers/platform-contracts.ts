@@ -1,6 +1,6 @@
 import { assert } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
-import { Array, Effect, Option, Record, String } from 'effect';
+import { Array, Effect, Exit, Option, Record, String } from 'effect';
 
 import { Git } from '#src/shared/api/git.ts';
 import { GitHub } from '#src/shared/api/github.ts';
@@ -238,10 +238,15 @@ export const npmReadContract = (facts: NpmFacts): readonly NpmCase[] => {
 /**
  * What a checkout is known to hold, the same in every implementation: a released commit holding `CHANGELOG.md` as
  * {@link RELEASED_CHANGELOG}, tagged `widgets@1.0.0`, and the commit checked out on top of it, tagged `widgets@1.0.1`,
- * which rewrote `CHANGELOG.md` and added `src/index.ts`. Only the root and the commits' ids differ.
+ * which rewrote `CHANGELOG.md` and added `src/index.ts`; and a folder outside every checkout. Only the folders and the
+ * commits' ids differ.
  */
 export interface GitFacts {
   readonly head: string;
+  /**
+   * A folder that is no git checkout.
+   */
+  readonly outside: string;
   readonly released: string;
   readonly root: string;
 }
@@ -350,5 +355,17 @@ export const GIT_READ_CONTRACT: readonly GitCase[] = [
       assert.include(failure.message, MISSING_REVISION);
     }),
     title: 'fails a file read at a revision the checkout lacks, rather than reading it as absent',
+  },
+  {
+    check: Effect.fnUntraced(function* (facts: GitFacts) {
+      const git = yield* Git;
+      const tag = yield* Effect.exit(git.nearestTag(facts.outside, 'widgets@*'));
+      const base = yield* Effect.exit(git.mergeBase(facts.outside, 'widgets@1.0.0'));
+      const changed = yield* Effect.exit(git.changedPaths(facts.outside, facts.released));
+      const file = yield* Effect.exit(git.fileAt(facts.outside, 'HEAD', 'CHANGELOG.md'));
+
+      assert.deepStrictEqual([Exit.isFailure(tag), Exit.isFailure(base), Exit.isFailure(changed), Exit.isFailure(file)], [true, true, true, true]);
+    }),
+    title: 'fails every history read outside a checkout, so that no folder git cannot read reads as one without a tag',
   },
 ];

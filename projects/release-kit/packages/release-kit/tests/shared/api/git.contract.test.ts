@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { describe, layer } from '@effect/vitest';
 import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
-import { writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Effect, Predicate, Struct } from 'effect';
+import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { Effect, Option, Predicate, Struct } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { Git } from '#src/shared/api/git.ts';
@@ -17,10 +17,11 @@ import { inWorld } from '#tests/helpers/world-services.ts';
 const CHANGED_COMMIT = 'c0ffee0000000000000000000000000000000002';
 
 /**
- * The facts of the fake's checkout, whose root the fake does not read.
+ * The facts of the fake's checkout, at the root the world holds it in.
  */
 const WORLD_FACTS: GitFacts = {
   head: CHANGED_COMMIT,
+  outside: '/elsewhere',
   released: RELEASED_COMMIT,
   root: '/repository',
 };
@@ -48,6 +49,7 @@ const releasedRepository = Effect.fn('releasedRepository')(function* () {
 
   const facts: GitFacts = {
     head: yield* git(root, ['rev-parse', 'HEAD']),
+    outside: yield* temporaryDirectory().pipe(Effect.orDie),
     released,
     root,
   };
@@ -80,6 +82,7 @@ describe('the git reads contract', () => {
       return Effect.gen(function* () {
         const world = yield* makeWorld((empty) => {
           return Struct.assign(empty, {
+            checkoutRoot: Option.some(WORLD_FACTS.root),
             commit: CHANGED_COMMIT,
             history: [RELEASED_COMMIT, CHANGED_COMMIT],
             tags: {

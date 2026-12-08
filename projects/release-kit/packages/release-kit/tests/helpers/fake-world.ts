@@ -70,6 +70,11 @@ export interface World {
    * The checkout's pending changesets, those a prerelease train consumed under `pre/`.
    */
   readonly changesets: readonly PendingChangeset[];
+  /**
+   * The folder the checkout is in: git's history reads at any other root fail, as outside a checkout. None where a case
+   * does not say, and then every root reads as the checkout.
+   */
+  readonly checkoutRoot: Option.Option<string>;
   readonly commit: string;
   readonly counters: WorldCounters;
   /**
@@ -146,6 +151,7 @@ export const RELEASED_COMMIT = 'c0ffee0000000000000000000000000000000001';
 const EMPTY_WORLD: World = {
   branches: {},
   changesets: [],
+  checkoutRoot: Option.none(),
   commit: RELEASED_COMMIT,
   counters: {
     ids: 0,

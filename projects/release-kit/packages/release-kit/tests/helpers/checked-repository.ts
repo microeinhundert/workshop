@@ -1,5 +1,5 @@
 import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Array, Cause, Effect, Exit, Function, Predicate, Record, Ref, Schema, Struct, Tuple } from 'effect';
+import { Array, Cause, Effect, Exit, Function, Option, Predicate, Record, Ref, Schema, Struct, Tuple } from 'effect';
 import { CliError } from 'effect/cli';
 
 import { repositoryCheck } from '#src/features/check/lib/repository-check.ts';
@@ -147,8 +147,8 @@ export interface PullRequestCheckout {
 /**
  * A pull request over the world: its commit's files written to a temporary directory, the checkout the check reads its
  * configurations, manifests and changesets from, and a world whose history holds the base's files as
- * {@link BASE_COMMIT} and the pull request's commit on top of it, {@link CHANGE_COMMIT}, checked out. The pull request
- * writes the given files and deletes the given paths.
+ * {@link BASE_COMMIT} and the pull request's commit on top of it, {@link CHANGE_COMMIT}, checked out in that directory
+ * (git's history reads at another root fail). The pull request writes the given files and deletes the given paths.
  */
 export const pullRequest = Effect.fn('pullRequest')(function* (base: FileTree, change: FileTree, deleted: readonly string[] = []) {
   const head = Record.filter(Struct.assign(base, change), (_content, path) => {
@@ -161,6 +161,7 @@ export const pullRequest = Effect.fn('pullRequest')(function* (base: FileTree, c
 
   const world = yield* makeWorld((empty) => {
     return Struct.assign(empty, {
+      checkoutRoot: Option.some(root),
       commit: CHANGE_COMMIT,
       history: [BASE_COMMIT, CHANGE_COMMIT],
       trees: {

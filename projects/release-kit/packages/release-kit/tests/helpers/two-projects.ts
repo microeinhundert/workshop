@@ -7,10 +7,10 @@ import { Changesets } from '#src/shared/api/changesets.ts';
 import { Git } from '#src/shared/api/git.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import { CHANGESETS_REPOSITORY, committedRepository } from '#tests/helpers/changesets-repository.ts';
+import { fakeGit } from '#tests/helpers/fake-git.ts';
 import { fakeGitHub } from '#tests/helpers/fake-github.ts';
 import type { FakeWorld } from '#tests/helpers/fake-world.ts';
 import { configModuleText, VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
-import { fakeGit } from '#tests/helpers/world-services.ts';
 
 /**
  * The repository the Projects release from.
