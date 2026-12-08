@@ -24,14 +24,21 @@ Every subcommand takes its path with `--config`; there is no discovery. Node imp
 
 ## Commands
 
-- `release-kit plan --config <path>` loads the configuration, plans its releases and prints the plan as JSON; in a GitHub Actions job it also writes the plan to the job output `plan` and a summary to the job summary (the `Runner` service, `src/shared/api/runner.ts`). The planner observes nothing yet, so the plan is empty.
+- `release-kit plan --config <path>` loads the configuration, plans its releases and prints the plan as JSON; in a GitHub Actions job it also writes the plan to the job output `plan` and a summary to the job summary (the `Runner` service, `src/shared/api/runner.ts`). The planner observes nothing yet, so the plan is empty. Before it plans, it partitions the repository's shared `.changeset/` across every Project of the repository and fails, naming each problem, on a changeset spanning two Projects or naming a package no Project ships, a workspace in two Projects, two Projects of one name, or a dependent bump of the Project's changesets that leaves its targets.
+
+## Changesets and release pull requests
+
+- Changesets runs as a library, never as its repository-wide `changeset version`: `src/shared/api/changesets.ts` is the one module that imports the exact-pinned `@changesets/*` packages (and `@manypkg/get-packages`, whose workspaces they plan over). Its `Changesets` service reads the pending changesets, lists the bumps some of them make (dependents included) and applies them, then runs each versioned workspace's `version` npm script in its folder and reads each changelog entry back from its `CHANGELOG.md`. Private workspaces are versioned like any other (`privatePackages.version`, set in memory), and a prerelease train's tag comes from the configuration, never from `pre.json`. Changesets tells an npm repository's workspaces by its `package-lock.json`.
+- The other Projects of the repository are the `release.config.ts` files at its root and in its workspace folders, beside the one `--config` names: a Project's configuration sits at the root of what it releases.
+- A Project's release pull request consumes only the changesets whose packages all lie in its targets, and every empty changeset (`changeset add --empty`), which belongs to no Project and is deleted by the next release pull request of any. It is opened on `changeset-release/<name>`, titled `Release <name>: <package> <version>, …` (`Release <name> (<tag>): …` in a prerelease train) and described by each release's changelog entry (`src/features/release-pull-request/`).
 
 ## Testing
 
 - `npm run test` (or `npm run test:coverage`, held to 90%) runs the suites with `@effect/vitest`; `npm run typecheck` is one `effect-tsgo tsc -p tsconfig.json` of this package; `npm run lint` runs the house preset with the `release-kit/hexagonal-architecture` rule.
+- The `Changesets` service and the release pull request's versioning are tested over committed temporary git repositories (`tests/helpers/changesets-repository.ts`, `tests/helpers/two-projects.ts`); the changeset partition and every refusal as tables.
 - Configuration loading and workspace resolution are tested over temporary repositories (`@microeinhundert/test-kit`'s `temporaryDirectory`); configuration checks and the planner as tables; the command in-process through `Command.runWith`, with the `it.effect` test console and `tests/helpers/recorded-runner.ts` as the runner.
 - A block whose cases read the test console builds it per case (`buildPerTest: true` on its `layer(…)`), as the `effect` playbook says.
-- `npm run build` (`vp pack`) bundles `dist/cli.mjs` and `dist/release-kit.mjs` with their declarations; `@microeinhundert/kit-foundation` is bundled, `effect` and `@effect/platform-node` stay dependencies.
+- `npm run build` (`vp pack`) bundles `dist/cli.mjs` and `dist/release-kit.mjs` with their declarations; `@microeinhundert/kit-foundation` and `@microeinhundert/effect-kit` are bundled, `effect`, `@effect/platform-node`, `@changesets/*` and `@manypkg/get-packages` stay dependencies (apply-release-plan resolves the changelog module from its own folder, which a bundle would move).
 
 ## Differences from the conventions
 
