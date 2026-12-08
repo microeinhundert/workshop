@@ -26,14 +26,14 @@ export const releaseKitFolder = Effect.gen(function* () {
 const PRINT_REFERENCE = 'tooling/reference/print-reference.ts';
 
 /**
- * The reference release-kit's tooling prints from its code (the command tree and the configuration's JSON Schema),
- * read and decoded; a run that fails says what it wrote.
+ * What a printer of release-kit's tooling, `node` with the given arguments in the given folder, prints on standard
+ * output, decoded as the reference; a run that fails quotes its standard error, where the printer writes the cause.
  */
-export const releaseKitReference = Effect.gen(function* () {
-  const folder = yield* releaseKitFolder;
+export const printedReference = Effect.fn('printedReference')(function* (folder: string, args: readonly string[]) {
+  const command = Array.join(['node', ...args], ' ');
 
   const run = yield* runProcess(
-    ChildProcess.make('node', [PRINT_REFERENCE], {
+    ChildProcess.make('node', args, {
       cwd: folder,
       forceKillAfter: Duration.seconds(5),
       stdin: 'ignore',
@@ -42,11 +42,21 @@ export const releaseKitReference = Effect.gen(function* () {
 
   if (run.exitCode !== ChildProcessSpawner.ExitCode(0)) {
     return yield* ReleaseKitReferenceUnreadable.make({
-      message: `node ${PRINT_REFERENCE} in ${folder} ended with exit code ${run.exitCode}: ${run.stderr}`,
+      message: `${command} in ${folder} ended with exit code ${run.exitCode}: ${run.stderr}`,
     });
   }
 
   return yield* decodeReleaseKitReference(run.stdout);
+});
+
+/**
+ * The reference release-kit's tooling prints from its code (the command tree and the configuration's JSON Schema),
+ * read and decoded; a run that fails says what it wrote.
+ */
+export const releaseKitReference = Effect.gen(function* () {
+  const folder = yield* releaseKitFolder;
+
+  return yield* printedReference(folder, [PRINT_REFERENCE]);
 });
 
 /**

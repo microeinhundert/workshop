@@ -2,7 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Option, Predicate, Record, Schema } from 'effect';
 
 import { REFERENCE_LAYER } from '#tooling/reference/reference-layer.ts';
-import { referenceModel } from '#tooling/reference/reference-model.ts';
+import { referenceModel, rootCommand } from '#tooling/reference/reference-model.ts';
 
 /**
  * The parts of the configuration's JSON Schema the docs read: its properties, each with its description.
@@ -47,6 +47,15 @@ layer(REFERENCE_LAYER)('referenceModel', (it) => {
           return flag.name === 'help';
         }),
       );
+    });
+  });
+
+  it.effect('fails with a failure that names the missing root command where the tree lists no command', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(rootCommand([]));
+
+      assert.strictEqual(failure._tag, 'ReferenceRootMissing');
+      assert.include(failure.message, 'root command');
     });
   });
 
