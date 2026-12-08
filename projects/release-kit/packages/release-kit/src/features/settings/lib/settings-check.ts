@@ -1,13 +1,13 @@
-import { Array, Effect, Function, Result } from 'effect';
+import { Array, Effect, Function, Option, Result } from 'effect';
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { staleInstances } from '#src/features/settings/lib/repository-setup.ts';
 import { intendedEnvironments, isLaneInstance, requiredSecrets } from '#src/features/settings/model/intended-environments.ts';
 import { type LaneApproval, laneApprovals } from '#src/features/settings/model/lane-approvals.ts';
-import { settingsDrift } from '#src/features/settings/model/settings-drift.ts';
+import { hasPagesTarget, pagesProblems, settingsDrift } from '#src/features/settings/model/settings-drift.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import type { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
-import type { Environment, Visibility } from '#src/shared/model/github-settings.ts';
+import type { Environment, PagesSource, Visibility } from '#src/shared/model/github-settings.ts';
 
 /**
  * What the settings check found: how each target's lane is approved, and how the settings differ from what `setup`
@@ -35,6 +35,7 @@ type Attempted<Value> = Result.Result<Value, string>;
  */
 interface SettingsReads {
   readonly immutable: Attempted<boolean>;
+  readonly pages: Attempted<Option.Option<PagesSource>>;
   readonly repository: Attempted<{
     readonly defaultBranch: string;
     readonly environments: readonly Environment[];
@@ -90,6 +91,21 @@ const readStale = (config: ReleaseConfig, repository: SettingsReads['repository'
 };
 
 /**
+ * Reads how GitHub Pages builds the repository's site, for a Project with a Pages target; nothing to read for another.
+ */
+const readPages = Effect.fnUntraced(function* (config: ReleaseConfig) {
+  if (!hasPagesTarget(config)) {
+    const nothing: Attempted<Option.Option<PagesSource>> = Result.succeed(Option.none());
+
+    return nothing;
+  }
+
+  const gitHub = yield* GitHub;
+
+  return yield* attempt('the GitHub Pages site', gitHub.pagesSource);
+});
+
+/**
  * Reads the repository's settings, each read on its own so that a refused one leaves the others.
  */
 const readSettings = Effect.fnUntraced(function* (config: ReleaseConfig) {
@@ -98,9 +114,11 @@ const readSettings = Effect.fnUntraced(function* (config: ReleaseConfig) {
   const stale = yield* readStale(config, repository);
   const immutable = yield* attempt('whether immutable releases are on', gitHub.immutableReleases);
   const secrets = yield* attempt('the secrets', gitHub.secretNames);
+  const pages = yield* readPages(config);
 
   const reads: SettingsReads = {
     immutable,
+    pages,
     repository,
     secrets,
     stale,
@@ -164,8 +182,16 @@ export const settingsCheck = Effect.fn('settingsCheck')(function* (config: Relea
 
   const check: SettingsCheck = {
     approvals: laneApprovals(config, reviewersAvailable),
-    drift,
-    unread: Array.getSomes([Result.getFailure(reads.repository), Result.getFailure(reads.immutable), Result.getFailure(reads.secrets), Result.getFailure(reads.stale)]),
+    drift: Array.appendAll(
+      drift,
+      Result.match(reads.pages, {
+        onFailure: Array.empty,
+        onSuccess: (source) => {
+          return pagesProblems(config, source);
+        },
+      }),
+    ),
+    unread: Array.getSomes([Result.getFailure(reads.repository), Result.getFailure(reads.immutable), Result.getFailure(reads.secrets), Result.getFailure(reads.stale), Result.getFailure(reads.pages)]),
   };
 
   return check;

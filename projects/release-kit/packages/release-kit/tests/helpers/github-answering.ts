@@ -118,6 +118,7 @@ const pagesAnswer = (repository: ScriptedRepository) => {
     onNone: notFound,
     onSome: (url) => {
       return jsonResponse(200, {
+        build_type: 'workflow',
         html_url: url,
       });
     },

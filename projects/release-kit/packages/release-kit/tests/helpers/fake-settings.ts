@@ -278,11 +278,11 @@ const fakeEnvironments = (world: FakeWorld): Pick<GitHubPort, 'addRefPolicy' | '
 
 /**
  * GitHub's repository settings over the world: environments (with their reviewers and ref policies), immutable
- * releases, the secrets' names, the repository's visibility and the token's person.
+ * releases, how GitHub Pages builds the site, the secrets' names, the repository's visibility and the token's person.
  */
 export const fakeSettings = (
   world: FakeWorld,
-): Pick<GitHubPort, 'addRefPolicy' | 'deleteEnvironment' | 'enableImmutableReleases' | 'environments' | 'immutableReleases' | 'putEnvironment' | 'refPolicies' | 'removeRefPolicy' | 'secretNames' | 'viewer' | 'visibility'> => {
+): Pick<GitHubPort, 'addRefPolicy' | 'deleteEnvironment' | 'enableImmutableReleases' | 'environments' | 'immutableReleases' | 'pagesSource' | 'putEnvironment' | 'refPolicies' | 'removeRefPolicy' | 'secretNames' | 'viewer' | 'visibility'> => {
   return {
     ...fakeEnvironments(world),
     enableImmutableReleases: writeWorld(world, (state) => {
@@ -290,6 +290,9 @@ export const fakeSettings = (
     }),
     immutableReleases: readWorld(world, (state) => {
       return state.settings.immutableReleases;
+    }),
+    pagesSource: readWorld(world, (state) => {
+      return state.settings.pages;
     }),
     secretNames: readWorld(world, (state) => {
       return state.settings.secrets;

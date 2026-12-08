@@ -82,6 +82,17 @@ export interface EnvironmentProtection {
 }
 
 /**
+ * How GitHub Pages builds the repository's site: by a GitHub Actions workflow (`workflow`), which a Pages target's
+ * `actions/deploy-pages` needs, or from a branch (`legacy`).
+ */
+export const PagesSourceSchema = Schema.Literals(['legacy', 'workflow']);
+
+/**
+ * A GitHub Pages site's source.
+ */
+export type PagesSource = typeof PagesSourceSchema.Type;
+
+/**
  * Who can see the repository, which decides whether its environments can have required reviewers off GitHub
  * Enterprise (public repositories only).
  */

@@ -147,17 +147,19 @@ const deploymentCase = (deployment: Deployment): GitHubCase => {
 };
 
 /**
- * The case of a repository's known GitHub Pages address.
+ * The case of a repository's known GitHub Pages site, built by GitHub Actions.
  */
 const pagesUrlCase = (url: string): GitHubCase => {
   return {
     check: Effect.gen(function* () {
       const gitHub = yield* GitHub;
       const read = yield* gitHub.pagesUrl;
+      const source = yield* gitHub.pagesSource;
 
       assert.strictEqual(read, url);
+      assert.deepStrictEqual(source, Option.some('workflow'));
     }),
-    title: 'reads the address GitHub Pages serves the repository at',
+    title: 'reads the address GitHub Pages serves the repository at, and that GitHub Actions builds it',
   };
 };
 

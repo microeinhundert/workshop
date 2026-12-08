@@ -5,6 +5,7 @@ import type { ReleaseConfig } from '#src/features/config/model/release-config.ts
 import { isActive } from '#src/features/observe/model/deployments.ts';
 import { environmentNamed, environmentSetUp, type IntendedEnvironment, intendedEnvironments, intendedProtection, isCustom, isLaneInstance, protectionDiffers, requiredSecrets } from '#src/features/settings/model/intended-environments.ts';
 import { refChanges } from '#src/features/settings/model/ref-policies.ts';
+import { hasPagesTarget, pagesProblems } from '#src/features/settings/model/settings-drift.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import type { Environment, Reviewer } from '#src/shared/model/github-settings.ts';
 
@@ -207,11 +208,27 @@ const missingSecrets = Effect.fnUntraced(function* (secrets: readonly string[]) 
 });
 
 /**
+ * The step that lets a Pages target deploy, where GitHub Pages is off or built from a branch, each as a line naming it;
+ * `setup` never changes the Pages settings. None for a Project without a Pages target.
+ */
+const pagesSteps = Effect.fnUntraced(function* (config: ReleaseConfig) {
+  if (!hasPagesTarget(config)) {
+    return [];
+  }
+
+  const gitHub = yield* GitHub;
+  const source = yield* gitHub.pagesSource;
+
+  return pagesProblems(config, source);
+});
+
+/**
  * `setup`: run by a repository admin with an admin's token, it makes the repository's settings what the Project's
  * configuration needs, and only where they differ, so a second run changes nothing: each lane's environment (the refs
  * it accepts and its required reviewers), immutable releases on, and the environments of pull requests' lane instances
- * with no active Deployment deleted. It names each secret the jobs read that is missing, never writing one. What it did,
- * one line each.
+ * with no active Deployment deleted. It names each secret the jobs read that is missing, never writing one, and the
+ * step that turns GitHub Pages on with GitHub Actions as its source where a Pages target needs it. What it did, one
+ * line each.
  */
 export const repositorySetup = Effect.fn('repositorySetup')(function* (configFlag: string) {
   const { config } = yield* loadReleaseConfig(configFlag);
@@ -219,8 +236,9 @@ export const repositorySetup = Effect.fn('repositorySetup')(function* (configFla
   const immutable = yield* settleImmutableReleases;
   const pruned = yield* pruneInstances(config, settled.environments);
   const secrets = yield* missingSecrets(requiredSecrets(config));
+  const pages = yield* pagesSteps(config);
 
-  return Array.match(Array.flatten([settled.lines, Option.toArray(immutable), pruned, secrets]), {
+  return Array.match(Array.flatten([settled.lines, Option.toArray(immutable), pruned, secrets, pages]), {
     onEmpty: Function.constant(["The repository's settings are already what `release-kit setup` makes."]),
     onNonEmpty: Function.identity,
   });

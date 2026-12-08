@@ -1,11 +1,23 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
-import { Array, Effect, pipe, String } from 'effect';
+import { Array, Effect, Option, pipe, String } from 'effect';
 
 import { jsonResponse } from '#tests/helpers/json-response.ts';
 import { overScriptedHttp, refusal, REPOSITORY_URL, withGitHub } from '#tests/helpers/scripted-github.ts';
 import { noContent, sentAddresses } from '#tests/helpers/scripted-settings.ts';
+
+/**
+ * A GitHub that answers the read of its Pages site with the given build type.
+ */
+const pagesAnswer = (buildType: null | string) => {
+  return respondWith(() => {
+    return jsonResponse(200, {
+      build_type: buildType,
+      html_url: 'https://acme.github.io/widgets/',
+    });
+  });
+};
 
 layer(NodeServices.layer)('GitHub over REST: settings', (it) => {
   it.effect('reads immutable releases as on where GitHub says enabled, off where it answers 404, and turns them on', () => {
@@ -35,6 +47,27 @@ layer(NodeServices.layer)('GitHub over REST: settings', (it) => {
       assert.isFalse(off);
       assert.deepStrictEqual(sentAddresses(enabled), [`GET ${REPOSITORY_URL}/immutable-releases`]);
       assert.deepStrictEqual(sentAddresses(turned), [`PUT ${REPOSITORY_URL}/immutable-releases`]);
+    });
+  });
+
+  it.effect('reads how GitHub Pages builds the site: by GitHub Actions, from a branch (also where GitHub names no build type), none where it answers 404', () => {
+    return Effect.gen(function* () {
+      const actions = pagesAnswer('workflow');
+
+      const sources = yield* Effect.forEach(
+        [actions, pagesAnswer('legacy'), pagesAnswer(null), refusal(404, 'Not Found')],
+        (fetch) => {
+          return withGitHub((gitHub) => {
+            return gitHub.pagesSource;
+          }).pipe(overScriptedHttp(fetch));
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      assert.deepStrictEqual(sources, [Option.some('workflow'), Option.some('legacy'), Option.some('legacy'), Option.none()]);
+      assert.deepStrictEqual(sentAddresses(actions), [`GET ${REPOSITORY_URL}/pages`]);
     });
   });
 

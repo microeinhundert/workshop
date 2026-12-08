@@ -1,8 +1,9 @@
 import { Array, Function, Match, Option, Result } from 'effect';
 
+import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { environmentNamed, type IntendedEnvironment } from '#src/features/settings/model/intended-environments.ts';
 import { refsText, sameRefs, sortedRefs } from '#src/features/settings/model/ref-policies.ts';
-import type { Environment, RefPolicy } from '#src/shared/model/github-settings.ts';
+import type { Environment, PagesSource, RefPolicy } from '#src/shared/model/github-settings.ts';
 
 /**
  * The repository's settings as release-kit reads them: its environments, whether immutable releases are on, the names
@@ -14,6 +15,41 @@ export interface ObservedSettings {
   readonly secrets: readonly string[];
   readonly staleInstances: readonly string[];
 }
+
+/**
+ * Whether a Project has a Pages target, whose site `actions/deploy-pages` deploys.
+ */
+export const hasPagesTarget = (config: ReleaseConfig) => {
+  return Array.some(config.targets, (target) => {
+    return target.kind === 'pages';
+  });
+};
+
+/**
+ * What keeps a Pages target's site from deploying, with the step that clears it: a repository without a GitHub Pages
+ * site, or one GitHub Pages builds from a branch, where `actions/deploy-pages` needs GitHub Actions as its source.
+ * None for a site GitHub Actions builds, or a Project without a Pages target. `setup` never changes it.
+ */
+export const pagesProblems = (config: ReleaseConfig, source: Option.Option<PagesSource>): readonly string[] => {
+  return Array.filterMap(config.targets, (target) => {
+    if (target.kind !== 'pages') {
+      return Result.failVoid;
+    }
+
+    return Option.match(source, {
+      onNone: () => {
+        return Result.succeed(`GitHub Pages is off for the repository, so the Pages target \`${target.workspace}\` has no site to deploy to: turn it on with GitHub Actions as its source (Settings, Pages, Source).`);
+      },
+      onSome: (found) => {
+        if (found !== 'legacy') {
+          return Result.failVoid;
+        }
+
+        return Result.succeed(`GitHub Pages builds the repository’s site from a branch, so the Pages target \`${target.workspace}\` cannot deploy to it: set its source to GitHub Actions (Settings, Pages, Source).`);
+      },
+    });
+  });
+};
 
 /**
  * The refs an environment accepts, as a person reads them.

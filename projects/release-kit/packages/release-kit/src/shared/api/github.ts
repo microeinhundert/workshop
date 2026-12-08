@@ -8,7 +8,7 @@ import { gitHubOverRest } from '#src/shared/api/github-live.ts';
 import { setVariable } from '#src/shared/api/set-variable.ts';
 import type { AssetAlreadyExists, GitHubRequestFailed, TagAlreadyExists } from '#src/shared/model/github-failures.ts';
 import type { AssetUpload, Deployment, DeploymentRequest, DeploymentStatus, GitHubRelease, PullRequest, PullRequestDraft, PullRequestText, ReleaseAsset, ReleaseDraft, ReleasePublication, TagRef, WorkflowDispatch } from '#src/shared/model/github-records.ts';
-import type { Environment, EnvironmentProtection, RefPolicy, Reviewer, StoredRefPolicy, Visibility } from '#src/shared/model/github-settings.ts';
+import type { Environment, EnvironmentProtection, PagesSource, RefPolicy, Reviewer, StoredRefPolicy, Visibility } from '#src/shared/model/github-settings.ts';
 
 /**
  * What release-kit reads and writes on the GitHub repository it releases from, each operation one REST call or a
@@ -82,6 +82,11 @@ export interface GitHubPort {
    * The open pull requests from a branch of the repository (`GET /pulls?head=<owner>:<branch>&state=open`).
    */
   readonly openPullRequests: (head: string) => Effect.Effect<readonly PullRequest[], GitHubRequestFailed>;
+  /**
+   * How GitHub Pages builds the repository's site (`GET /pages`, its `build_type`), none where the repository has no
+   * Pages site (404).
+   */
+  readonly pagesSource: Effect.Effect<Option.Option<PagesSource>, GitHubRequestFailed>;
   /**
    * The address the repository's GitHub Pages site is served at (`GET /pages`, its `html_url`), whose path is the base
    * path a site is built under; fails where the repository has no Pages site.

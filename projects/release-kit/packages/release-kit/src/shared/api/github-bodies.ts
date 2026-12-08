@@ -88,9 +88,10 @@ const AssetBodySchema = Schema.Struct({
 
 /**
  * The repository's GitHub Pages site as the REST API answers it, of which release-kit reads the address it is served
- * at.
+ * at and how it is built (`workflow` or `legacy`, null for a site that predates the field).
  */
 const PagesBodySchema = Schema.Struct({
+  build_type: Schema.NullOr(Schema.String).pipe(Schema.optionalKey),
   html_url: Schema.NonEmptyString,
 });
 

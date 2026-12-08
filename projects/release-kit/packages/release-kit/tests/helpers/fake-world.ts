@@ -2,7 +2,7 @@ import { Deferred, Effect, Fiber, Function, Option, Record, Ref, Result, Semapho
 
 import type { ChangesetsPreState, PendingChangeset } from '#src/shared/model/changeset.ts';
 import type { Deployment, GitHubRelease, PullRequest, WorkflowDispatch } from '#src/shared/model/github-records.ts';
-import type { Environment, Visibility } from '#src/shared/model/github-settings.ts';
+import type { Environment, PagesSource, Visibility } from '#src/shared/model/github-settings.ts';
 import type { StageId } from '#src/shared/model/npm-records.ts';
 import type { RunnerReport } from '#tests/helpers/recorded-runner.ts';
 
@@ -44,6 +44,10 @@ export interface WorldBranch {
 export interface WorldSettings {
   readonly environments: readonly Environment[];
   readonly immutableReleases: boolean;
+  /**
+   * How GitHub Pages builds the repository's site, none where it has no Pages site.
+   */
+  readonly pages: Option.Option<PagesSource>;
   readonly secrets: readonly string[];
   readonly viewer: number;
   readonly visibility: Visibility;
@@ -211,6 +215,7 @@ const EMPTY_WORLD: World = {
   settings: {
     environments: [],
     immutableReleases: false,
+    pages: Option.some('workflow'),
     secrets: [],
     viewer: 41,
     visibility: 'private',
