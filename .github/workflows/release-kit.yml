@@ -388,8 +388,8 @@ jobs:
   # A Pages target's site, deployed from the site build its GitHub Release carries, never rebuilt: release-kit records
   # the lane's Deployment and unpacks the asset, the Pages actions hand it to GitHub Pages, then release-kit marks the
   # Deployment successful. A target carries one lane on Pages, so one leg deploys at most one site. A site awaiting its
-# sign-off gets no leg here (the deploy job records its pending Deployment), so every leg that enters the github-pages
-# environment deploys a site.
+  # sign-off gets no leg here (the deploy job records its pending Deployment), so every leg that enters the github-pages
+  # environment deploys a site.
   pages:
     name: Deploy ${{ matrix.target }} to ${{ matrix.lane }} on GitHub Pages
     needs: [plan, release]
@@ -446,9 +446,11 @@ jobs:
           LANE: ${{ matrix.lane }}
           TARGET: ${{ matrix.target }}
         run: npx --no-install release-kit job site-deployed --config "$CONFIG" --target "$TARGET" --lane "$LANE"
-      # Where GitHub Pages took no site, the Deployment would stay `in_progress`: marked failed, the next run deploys it again.
+      # Once the site step set the Deployment `in_progress`, any later step that fails (GitHub Pages took no site, or the
+      # Deployment could not be marked successful) would leave it there: marked failed, the next run deploys it again. The
+      # site step itself sets `in_progress` only after it unpacked the site, so its own failure leaves nothing open.
       - name: Mark the Deployment failed
-        if: failure() && (steps.upload-pages.outcome == 'failure' || steps.deploy-pages.outcome == 'failure')
+        if: failure() && steps.site.outputs.deploy == 'true'
         env:
           CONFIG: ${{ inputs.config }}
           GITHUB_TOKEN: ${{ github.token }}

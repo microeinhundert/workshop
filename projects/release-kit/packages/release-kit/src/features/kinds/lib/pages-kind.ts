@@ -272,20 +272,20 @@ const unpackSite = Effect.fn('unpackSite')(function* (release: GitHubRelease, na
 
 /**
  * The first half of a site's `Deploy` step, before the workflow hands the site to GitHub Pages: the published GitHub
- * Release on the version's tag that carries its site build ({@link readSiteRelease}); then the lane's Deployment `in_progress`, and the site
- * build downloaded and unpacked into `out`, which the workflow uploads with `actions/upload-pages-artifact` and deploys
- * with `actions/deploy-pages` in the `github-pages` environment.
+ * Release on the version's tag that carries its site build ({@link readSiteRelease}), its site build downloaded and
+ * unpacked into `out`, which the workflow uploads with `actions/upload-pages-artifact` and deploys with
+ * `actions/deploy-pages` in the `github-pages` environment; then the lane's Deployment `in_progress`. A download or
+ * unpack that fails leaves no Deployment `in_progress` behind, which no later step of the job would close.
  */
 export const prepareSiteDeploy = Effect.fn('prepareSiteDeploy')(function* (config: ReleaseConfig, deploy: SiteDeploy, out: string) {
   const name = siteAssetName(deploy.workspace, deploy.version);
   const release = yield* readSiteRelease(deploy);
+  yield* unpackSite(release, name, out);
   const deployment = yield* siteDeployment(config, deploy);
 
   if (!Option.contains(newestState(deployment), 'in_progress')) {
     yield* addStatus(deployment, 'in_progress', `Deploying ${name} to GitHub Pages.`);
   }
-
-  yield* unpackSite(release, name, out);
 });
 
 /**

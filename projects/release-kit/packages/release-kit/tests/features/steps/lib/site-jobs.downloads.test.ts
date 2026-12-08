@@ -99,6 +99,12 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('The site build a 
       );
       const state = yield* Ref.get(world.state);
       assert.deepStrictEqual(servedPage(state), Option.none());
+      assert.deepStrictEqual(
+        Array.map(state.deployments, (deployment) => {
+          return Array.map(deployment.statuses, Struct.get('state'));
+        }),
+        [],
+      );
     });
   });
 });
