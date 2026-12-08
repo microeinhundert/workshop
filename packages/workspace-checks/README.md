@@ -26,6 +26,17 @@ The record lists, by check, the subject of every violation the repository is kno
 - `tests/features/agents/lib/primitive-map.test.ts` checks the Effect playbook's [primitive map](../../.agents/skills/effect/references/primitive-map.md) that `effect-auditor` searches with: every module it names exists in the installed packages and is exported, and every command it shows is a single read-only `grep`, `find` or `sed -n`, so the map fails when an Effect upgrade renames or removes a module.
 - `tests/features/agents/lib/mcp-servers.test.ts` checks that `.mcp.json` (Claude Code) and `.codex/config.toml` (Codex) declare the same MCP servers with the same addresses, commands and arguments.
 
+## The workflows
+
+`tests/features/workflows/lib/repository-workflows.workspace.test.ts` reads every workflow of `.github/workflows/` with `effect/encoding`'s `Yaml.parse` and a Schema (`src/features/workflows/model/workflow.ts`), and the root `package.json`'s `check` script, and runs the checks of `src/features/workflows/lib/workflow-checks.ts` over them, each naming the file and the job of what it finds:
+
+- **CI covers the root check** (`checksMissingFromCi`): every task the root `check` script runs with `turbo run` is run by a step of `ci.yml`, its `test` as `test:coverage` (the shards run the suites with coverage, which the merge job checks), and its `turbo boundaries` too, so a check added to `npm run check` is not left out of CI.
+- **Pinned actions** (`unpinnedActions`): every action and reusable workflow of another repository is used at a full commit, and every Docker image by its digest; a reference into this repository (`./…`) is pinned by the commit itself.
+- **Saved cache keys** (`unsavedCacheKeys`): every `key:` an `actions/cache/restore` step asks for is one some `actions/cache/save` step writes, and every `restore-keys:` line a prefix of one, since a restore nothing saves always misses without a message.
+- **Permissions of CI's callers** (`ungrantedPermissions`): a job that calls `ci.yml` grants every scope CI's jobs ask for, since a called workflow gets no more than its caller grants (a job without a `permissions:` block grants its workflow's).
+
+These test CI's behaviour as the runner would meet it, not a workflow's fields one by one (`docs/conventions.md`, "Tests"); a release workflow's own steps have no test.
+
 ## The vite-plus pins
 
 `tests/features/workspace/lib/vite-plus-pins.workspace.test.ts` runs `repositoryVitePlusMismatches` (`src/features/workspace/lib/vite-plus-pins.ts`): it reads the `vite` and `vitest` that the installed `vite-plus` (`node_modules/vite-plus/package.json`) pins and fails on every manifest, the root's `overrides` and each workspace's dependency fields, whose `vite` alias, `vitest` override or `@vitest/coverage-v8` differs, naming the file, the field, the spec it holds and the spec to set. The root `overrides` must declare `vite` and `vitest`. Dependabot raises `vite-plus` and its companions together as the `vite-plus-toolchain` group (`.github/dependabot.yml`) but sets none of the pins in `overrides`, so that pull request fails `npm ci` until the pins are set to the versions npm names; this check names them again, in one list, once the lockfile installs.
