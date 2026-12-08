@@ -7,10 +7,20 @@ import { GitHub } from '#src/shared/api/github.ts';
 import type { Deployment, GitHubRelease } from '#src/shared/model/github-records.ts';
 import { makeWorld, RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
 import { gitHubAnswering, type ScriptedRepository } from '#tests/helpers/github-answering.ts';
+import { type GitHubFacts, gitHubReadContract } from '#tests/helpers/github-read-contract.ts';
 import { LIVE_PLATFORM, liveContractsRun } from '#tests/helpers/live-contracts.ts';
-import { type GitHubFacts, gitHubReadContract } from '#tests/helpers/platform-contracts.ts';
 import { overScriptedHttp } from '#tests/helpers/scripted-github.ts';
 import { inWorld } from '#tests/helpers/world-services.ts';
+
+/**
+ * The address GitHub Pages serves the fake's and the scripted repository at.
+ */
+const PAGES_URL = 'https://acme.github.io/widgets/';
+
+/**
+ * The contents of the draft release's one asset.
+ */
+const TARBALL = 'the packed widgets';
 
 /**
  * The draft release the fake and the scripted GitHub hold.
@@ -54,9 +64,15 @@ const DEPLOYMENT: Deployment = {
  * What the fake and the scripted GitHub hold, so both answer every case of the contract.
  */
 const KNOWN_FACTS: GitHubFacts = {
+  asset: Option.some({
+    contents: TARBALL,
+    name: 'acme-widgets-1.3.0.tgz',
+    release: DRAFT.id,
+  }),
   defaultBranch: Option.some('main'),
   deployment: Option.some(DEPLOYMENT),
   draft: Option.some(DRAFT),
+  pagesUrl: Option.some(PAGES_URL),
   tag: Option.some({
     commit: RELEASED_COMMIT,
     name: '@acme/widgets@1.2.0',
@@ -67,9 +83,11 @@ const KNOWN_FACTS: GitHubFacts = {
  * Nothing known ahead of the live repository: its contract runs the cases that need no facts.
  */
 const NO_FACTS: GitHubFacts = {
+  asset: Option.none(),
   defaultBranch: Option.none(),
   deployment: Option.none(),
   draft: Option.none(),
+  pagesUrl: Option.none(),
   tag: Option.none(),
 };
 
@@ -77,8 +95,12 @@ const NO_FACTS: GitHubFacts = {
  * What the scripted repository holds: the same facts as the fake's world.
  */
 const SCRIPTED: ScriptedRepository = {
+  assetContents: {
+    [DRAFT.id * 100]: TARBALL,
+  },
   defaultBranch: 'main',
   deployments: [DEPLOYMENT],
+  pagesUrl: PAGES_URL,
   releases: [DRAFT],
   tags: {
     '@acme/widgets@1.2.0': RELEASED_COMMIT,
@@ -119,8 +141,12 @@ describe('the GitHub reads contract', () => {
         const world = yield* makeWorld((empty) => {
           return {
             ...empty,
+            assetContents: {
+              [`${DRAFT.id}/acme-widgets-1.3.0.tgz`]: TARBALL,
+            },
             defaultBranch: SCRIPTED.defaultBranch,
             deployments: SCRIPTED.deployments,
+            pagesUrl: PAGES_URL,
             releases: SCRIPTED.releases,
             tags: SCRIPTED.tags,
           };

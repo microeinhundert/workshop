@@ -10,8 +10,17 @@ import { releaseBody, SCRIPTED_REPOSITORY } from '#tests/helpers/scripted-github
  * What the scripted repository holds: the default branch, tags by name with their commits, Releases and Deployments.
  */
 export interface ScriptedRepository {
+  /**
+   * The contents of release assets by the asset's id (`<release id> * 100 + <index>`, as {@link releaseBody} numbers
+   * them); none where a case downloads no asset.
+   */
+  readonly assetContents?: { readonly [Id in string]: string };
   readonly defaultBranch: string;
   readonly deployments: readonly Deployment[];
+  /**
+   * The address GitHub Pages serves the repository at; none for a repository without Pages.
+   */
+  readonly pagesUrl?: string;
   readonly releases: readonly GitHubRelease[];
   readonly tags: { readonly [Name in string]: string };
 }
@@ -102,6 +111,66 @@ const statusesAnswer = (repository: ScriptedRepository, path: string) => {
 };
 
 /**
+ * GitHub's answer to a read of the repository's Pages site.
+ */
+const pagesAnswer = (repository: ScriptedRepository) => {
+  return Option.match(Option.fromUndefinedOr(repository.pagesUrl), {
+    onNone: notFound,
+    onSome: (url) => {
+      return jsonResponse(200, {
+        html_url: url,
+      });
+    },
+  });
+};
+
+/**
+ * GitHub's answer to a read of one Release, by its id.
+ */
+const releaseAnswer = (repository: ScriptedRepository, path: string) => {
+  const release = Array.findFirst(repository.releases, (candidate) => {
+    return path === `/releases/${candidate.id}`;
+  });
+
+  return Option.match(release, {
+    onNone: notFound,
+    onSome: (found) => {
+      return jsonResponse(200, releaseBody(found));
+    },
+  });
+};
+
+/**
+ * GitHub's answer to a download of a release asset's bytes, by the asset's id.
+ */
+const assetAnswer = (repository: ScriptedRepository, path: string) => {
+  const id = pipe(path, String.replace('/releases/assets/', ''));
+
+  return Option.match(Record.get(repository.assetContents ?? {}, id), {
+    onNone: notFound,
+    onSome: (contents) => {
+      return new Response(contents, {
+        headers: {
+          'content-type': 'application/octet-stream',
+        },
+        status: 200,
+      });
+    },
+  });
+};
+
+/**
+ * GitHub's answer to a read under one Release: an asset's bytes, or the Release.
+ */
+const oneReleaseAnswer = (repository: ScriptedRepository, path: string) => {
+  if (pipe(path, String.startsWith('/releases/assets/'))) {
+    return assetAnswer(repository, path);
+  }
+
+  return releaseAnswer(repository, path);
+};
+
+/**
  * GitHub's answer to a read of the repository, 404 for anything it does not hold.
  */
 const answerRead = (repository: ScriptedRepository, url: URL) => {
@@ -117,12 +186,19 @@ const answerRead = (repository: ScriptedRepository, url: URL) => {
     return tagAnswer(repository, path);
   }
 
+  if (pipe(path, String.startsWith('/releases/'))) {
+    return oneReleaseAnswer(repository, path);
+  }
+
   return Match.value(path).pipe(
     Match.when('/releases', () => {
       return jsonResponse(200, Array.map(pageOf(url, repository.releases), releaseBody));
     }),
     Match.when('/deployments', () => {
       return deploymentsAnswer(repository, url);
+    }),
+    Match.when('/pages', () => {
+      return pagesAnswer(repository);
     }),
     Match.orElse(() => {
       return statusesAnswer(repository, path);

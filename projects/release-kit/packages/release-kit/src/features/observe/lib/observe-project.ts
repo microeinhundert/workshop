@@ -1,8 +1,9 @@
-import { Array, Effect, Option, Record, SemVer, Tuple } from 'effect';
+import { Array, Effect, Record, Tuple } from 'effect';
 
 import type { ReleaseConfig, Target } from '#src/features/config/model/release-config.ts';
+import { observeSites } from '#src/features/observe/lib/observe-site.ts';
+import { manifestVersion, READ_CONCURRENCY, tagFact, wellFormedVersion } from '#src/features/observe/lib/observed-facts.ts';
 import { deployedEnvironments, deploymentOf, isOpen } from '#src/features/observe/model/deployments.ts';
-import { TargetUnversioned, VersionMalformed } from '#src/features/observe/model/observe-failures.ts';
 import type { ObservedNpmTarget, ObservedState, ObservedVersion } from '#src/features/observe/model/observed-state.ts';
 import { recordsRejection } from '#src/features/observe/model/rejection.ts';
 import { releaseTag } from '#src/features/plan/model/release-tag.ts';
@@ -11,14 +12,7 @@ import type { Workspace } from '#src/features/workspaces/model/package-manifest.
 import { Git } from '#src/shared/api/git.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import { Npm } from '#src/shared/api/npm.ts';
-import type { Deployment, TagRef } from '#src/shared/model/github-records.ts';
-
-/**
- * How many reads each fan-out of `observe` has in flight at once. The fan-outs nest (the npm targets, then each
- * target's versions, then each version's registry, release and tag reads), so this bounds each level, and what is in
- * flight across all of them is bounded by the product of the levels, not by this number.
- */
-const READ_CONCURRENCY = 4;
+import type { Deployment } from '#src/shared/model/github-records.ts';
 
 /**
  * The Deployments of the Project's `release` and `dispatch` lanes, newest first within each lane.
@@ -47,32 +41,6 @@ export const rejectionRecorded = Effect.fn('rejectionRecorded')(function* (confi
 
   return recordsRejection(deployments, workspace, version);
 });
-
-/**
- * The version a target's manifest declares, which its release is of.
- */
-const manifestVersion = (target: Target, workspace: Workspace) => {
-  return Effect.fromOption(Option.fromUndefinedOr(workspace.manifest.version)).pipe(
-    Effect.mapError(() => {
-      return TargetUnversioned.make({
-        fix: `Give ${workspace.name}'s manifest (${workspace.folder}/package.json) a \`version\`, such as \`0.1.0\`.`,
-        message: `The ${target.kind} target ${workspace.name} has no \`version\` in its manifest, so release-kit cannot tell which release to make.`,
-      });
-    }),
-  );
-};
-
-/**
- * A release's tag as observed: its name, and the commit it points at where it exists.
- */
-const tagFact = (name: string, found: Option.Option<TagRef>) => {
-  return {
-    commit: Option.map(found, (tag) => {
-      return tag.commit;
-    }),
-    name,
-  };
-};
 
 /**
  * A version of a target's workspace and the tag its release is under.
@@ -173,23 +141,6 @@ const observeRegistry = Effect.fn('observeRegistry')(function* (workspace: strin
 });
 
 /**
- * A version read from one source of a target, failing as {@link VersionMalformed} where it is no semver version, so
- * that what orders versions by semver precedence (the plan, `approve`) only ever sees well-formed ones.
- */
-export const wellFormedVersion = (workspace: string, source: string) => {
-  return (version: string) => {
-    return Effect.fromResult(SemVer.parse(version)).pipe(
-      Effect.mapError((malformed) => {
-        return VersionMalformed.make({
-          fix: `Correct ${version} where it was read (a manifest's \`version\`, a dist-tag with \`npm dist-tag add\`, or the payload of a lane Deployment), then rerun.`,
-          message: `${workspace} has the version ${version} in ${source}, which is no semver version (${malformed.message}), so release-kit cannot order it against the target's other versions.`,
-        });
-      }),
-    );
-  };
-};
-
-/**
  * Checks every version observed of an npm target ({@link wellFormedVersion}): its manifest's, the registry's
  * published ones, its dist-tags' and its lane Deployments'.
  */
@@ -260,7 +211,7 @@ const observeNpmTarget = Effect.fn('observeNpmTarget')(function* (target: Target
 
 /**
  * One Project's durable state, read in one snapshot through the platform services: the commit checked out, the
- * repository's default branch and each npm target's release facts, read with bounded concurrency.
+ * repository's default branch and each npm and Pages target's release facts, read with bounded concurrency.
  */
 export const observeProject = Effect.fn('observeProject')(function* (config: ReleaseConfig, targets: readonly TargetWorkspace[]) {
   const git = yield* Git;
@@ -283,9 +234,12 @@ export const observeProject = Effect.fn('observeProject')(function* (config: Rel
     },
   );
 
+  const sites = yield* observeSites(targets, deployments);
+
   const state: ObservedState = {
     commit,
     defaultBranch,
+    sites,
     targets: observed,
   };
 

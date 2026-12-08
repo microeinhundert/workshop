@@ -15,7 +15,7 @@ import { githubReleaseStep } from '#src/features/steps/lib/github-release-step.t
 import { moveLanes, supersede } from '#src/features/steps/lib/lane-step.ts';
 import { deleteDrafts, sweepRejected } from '#src/features/steps/lib/rejection-sweep.ts';
 import { tagStep } from '#src/features/steps/lib/tag-step.ts';
-import type { Artifact } from '#src/features/steps/model/artifact.ts';
+import { type Artifact, type BuiltArtifact, builtOf } from '#src/features/steps/model/artifact.ts';
 import { type FollowerToCome, type ReleaseOutcome, runSummary } from '#src/features/steps/model/run-summary.ts';
 import { ArtifactMismatch, ArtifactMissing } from '#src/features/steps/model/step-failures.ts';
 import { changelogEntry } from '#src/features/workspaces/api/changelog-entry.ts';
@@ -88,9 +88,13 @@ export const buildStage = Effect.fn('buildStage')(function* (configFlag: string,
  * The artifact the build stage made for a planned release. One of the release's target and version built from another
  * commit than the one the run releases is refused, since a wrong artifact must never ship.
  */
-export const artifactFor = (artifacts: readonly Artifact[], release: PlannedRelease): Effect.Effect<Artifact, ArtifactMismatch | ArtifactMissing> => {
-  const found = Array.findFirst(artifacts, (artifact) => {
-    return artifact.workspace === release.workspace && artifact.version === release.version;
+export const artifactFor = (artifacts: readonly BuiltArtifact[], release: PlannedRelease): Effect.Effect<Artifact, ArtifactMismatch | ArtifactMissing> => {
+  const found = Array.findFirst(artifacts, (artifact): artifact is Artifact => {
+    if (artifact.kind !== release.kind) {
+      return false;
+    }
+
+    return builtOf(artifact, release);
   });
 
   if (Option.isNone(found)) {
@@ -145,8 +149,17 @@ export const tagAndDraft = Effect.fn('tagAndDraft')(function* ({ root, targets }
   const folder = yield* releaseFolder(root, targets, release);
   const body = yield* changelogEntry(folder, release.version);
 
+  const path = yield* Path.Path;
+
   yield* tagStep(release);
-  yield* githubReleaseStep(release, artifact, body);
+  yield* githubReleaseStep(
+    release,
+    {
+      file: artifact.tarball.file,
+      name: path.basename(artifact.tarball.file),
+    },
+    body,
+  );
 });
 
 /**

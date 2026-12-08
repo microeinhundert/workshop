@@ -60,6 +60,8 @@ export const scopedPlan = (plan: ReleasePlan, scope: JobScope): ReleasePlan => {
     rejected: Array.filter(kept),
     releases: Array.filter(kept),
     signOffs: Array.filter(kept),
+    siteDeploys: Array.filter(kept),
+    siteReleases: Array.filter(kept),
     superseded: Array.filter(kept),
   });
 };

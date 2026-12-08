@@ -1,7 +1,7 @@
-import { Array, Effect, FileSystem, Order, Path, Schema } from 'effect';
+import { Array, Effect, FileSystem, Order, Path, Schema, String } from 'effect';
 import { Digest } from 'effect/crypto';
 
-import { type Artifact, type ArtifactFile, ArtifactFileSchema } from '#src/features/steps/model/artifact.ts';
+import { type ArtifactFile, ArtifactFileSchema, type BuiltArtifact, NpmArtifactFileSchema } from '#src/features/steps/model/artifact.ts';
 import { ArtifactMismatch } from '#src/features/steps/model/step-failures.ts';
 
 /**
@@ -13,6 +13,11 @@ const decodeArtifactFile = Schema.decodeEffect(Schema.fromJsonString(ArtifactFil
  * Writes an `artifact.json`.
  */
 const encodeArtifactFile = Schema.encodeEffect(Schema.fromJsonString(ArtifactFileSchema));
+
+/**
+ * Whether an `artifact.json` describes an npm tarball rather than a site's.
+ */
+const isNpmArtifactFile = Schema.is(NpmArtifactFileSchema);
 
 /**
  * The name of an artifact's own file.
@@ -49,13 +54,26 @@ const digestOf = Effect.fn('digestOf')(function* (file: string) {
 });
 
 /**
- * Copies an artifact's tarball into its own folder under `out`, returning the folder and the tarball's file name.
+ * The file an artifact's build made: an npm tarball, or a site's tarball.
  */
-const copyTarball = Effect.fn('copyTarball')(function* (out: string, artifact: Artifact) {
+const builtFile = (artifact: BuiltArtifact) => {
+  if (artifact.kind !== 'npm') {
+    return artifact.site.file;
+  }
+
+  return artifact.tarball.file;
+};
+
+/**
+ * Copies an artifact's file into its own folder under `out`, named after the file without its extension, returning
+ * the folder and the file's name.
+ */
+const copyBuiltFile = Effect.fn('copyBuiltFile')(function* (out: string, artifact: BuiltArtifact) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const name = path.basename(artifact.tarball.file);
-  const folder = path.join(out, path.basename(name, '.tgz'));
+  const file = builtFile(artifact);
+  const name = path.basename(file);
+  const folder = path.join(out, String.replace(name, /\.(?:tgz|tar\.gz)$/u, ''));
 
   yield* Effect.mapError(
     fileSystem.makeDirectory(folder, {
@@ -64,7 +82,7 @@ const copyTarball = Effect.fn('copyTarball')(function* (out: string, artifact: A
     unreadable(folder),
   );
 
-  yield* Effect.mapError(fileSystem.copyFile(artifact.tarball.file, path.join(folder, name)), unreadable(artifact.tarball.file));
+  yield* Effect.mapError(fileSystem.copyFile(file, path.join(folder, name)), unreadable(file));
 
   return {
     folder,
@@ -73,19 +91,27 @@ const copyTarball = Effect.fn('copyTarball')(function* (out: string, artifact: A
 });
 
 /**
- * Writes an artifact into its own folder under `out`: its tarball copied there, and beside it the `artifact.json`
- * naming the target, the version, the commit and the tarball's content digest, which the reusable workflow uploads as
- * one artifact. Returns the folder.
+ * The `artifact.json` of an artifact whose file is the given name in its folder.
  */
-export const writeArtifact = Effect.fn('writeArtifact')(function* (out: string, artifact: Artifact) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const { folder, name } = yield* copyTarball(out, artifact);
-  const file = path.join(folder, ARTIFACT_JSON);
+const artifactFileOf = (artifact: BuiltArtifact, name: string, digest: string): ArtifactFile => {
+  if (artifact.kind !== 'npm') {
+    return {
+      commit: artifact.commit,
+      digest,
+      site: {
+        file: name,
+      },
+      target: {
+        kind: artifact.kind,
+        workspace: artifact.workspace,
+      },
+      version: artifact.version,
+    };
+  }
 
-  const written: ArtifactFile = {
+  return {
     commit: artifact.commit,
-    digest: yield* digestOf(path.join(folder, name)),
+    digest,
     tarball: {
       ...artifact.tarball,
       file: name,
@@ -96,8 +122,20 @@ export const writeArtifact = Effect.fn('writeArtifact')(function* (out: string, 
     },
     version: artifact.version,
   };
+};
 
-  const text = yield* Effect.mapError(encodeArtifactFile(written), unreadable(file));
+/**
+ * Writes an artifact into its own folder under `out`: its file copied there, and beside it the `artifact.json` naming
+ * the target, the version, the commit and the file's content digest, which the reusable workflow uploads as one
+ * artifact. Returns the folder.
+ */
+export const writeArtifact = Effect.fn('writeArtifact')(function* (out: string, artifact: BuiltArtifact) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const { folder, name } = yield* copyBuiltFile(out, artifact);
+  const file = path.join(folder, ARTIFACT_JSON);
+  const digest = yield* digestOf(path.join(folder, name));
+  const text = yield* Effect.mapError(encodeArtifactFile(artifactFileOf(artifact, name, digest)), unreadable(file));
 
   yield* Effect.mapError(fileSystem.writeFileString(file, `${text}\n`), unreadable(file));
 
@@ -120,13 +158,52 @@ const readArtifactFile = Effect.fn('readArtifactFile')(
 );
 
 /**
- * The artifact a folder holds, its tarball checked against the digest its `artifact.json` names.
+ * The artifact an `artifact.json` names, its file in the given folder.
+ */
+const artifactOf = (read: ArtifactFile, file: string): BuiltArtifact => {
+  if (isNpmArtifactFile(read)) {
+    return {
+      commit: read.commit,
+      kind: read.target.kind,
+      tarball: {
+        ...read.tarball,
+        file,
+      },
+      version: read.version,
+      workspace: read.target.workspace,
+    };
+  }
+
+  return {
+    commit: read.commit,
+    kind: 'pages',
+    site: {
+      file,
+    },
+    version: read.version,
+    workspace: read.target.workspace,
+  };
+};
+
+/**
+ * The name of the file an `artifact.json` describes.
+ */
+const describedFile = (read: ArtifactFile) => {
+  if (isNpmArtifactFile(read)) {
+    return read.tarball.file;
+  }
+
+  return read.site.file;
+};
+
+/**
+ * The artifact a folder holds, its file checked against the digest its `artifact.json` names.
  */
 const readArtifact = Effect.fn('readArtifact')(function* (folder: string) {
   const path = yield* Path.Path;
   const read = yield* readArtifactFile(path.join(folder, ARTIFACT_JSON));
-  const tarball = path.join(folder, path.basename(read.tarball.file));
-  const digest = yield* digestOf(tarball);
+  const file = path.join(folder, path.basename(describedFile(read)));
+  const digest = yield* digestOf(file);
 
   if (digest !== read.digest) {
     return yield* ArtifactMismatch.make({
@@ -135,18 +212,7 @@ const readArtifact = Effect.fn('readArtifact')(function* (folder: string) {
     });
   }
 
-  const artifact: Artifact = {
-    commit: read.commit,
-    kind: read.target.kind,
-    tarball: {
-      ...read.tarball,
-      file: tarball,
-    },
-    version: read.version,
-    workspace: read.target.workspace,
-  };
-
-  return artifact;
+  return artifactOf(read, file);
 });
 
 /**

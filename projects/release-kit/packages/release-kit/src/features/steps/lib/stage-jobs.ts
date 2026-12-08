@@ -10,7 +10,8 @@ import type { PlannedRelease } from '#src/features/plan/model/release-plan.ts';
 import { moveLanes } from '#src/features/steps/lib/lane-step.ts';
 import { deleteDrafts } from '#src/features/steps/lib/rejection-sweep.ts';
 import { artifactFor, deployStep, followersToCome, publishedReleases, type ReleasedProject, settleMade, siblingConfigs, tagAndDraft } from '#src/features/steps/lib/release-stages.ts';
-import type { Artifact } from '#src/features/steps/model/artifact.ts';
+import { releaseSites } from '#src/features/steps/lib/site-jobs.ts';
+import type { Artifact, BuiltArtifact } from '#src/features/steps/model/artifact.ts';
 import { type JobScope, scopedPlan, type StageRun } from '#src/features/steps/model/job-scope.ts';
 import { type ReleaseOutcome, runSummary } from '#src/features/steps/model/run-summary.ts';
 import { Npm } from '#src/shared/api/npm.ts';
@@ -56,7 +57,7 @@ const stageOrRehearse = (config: ReleaseConfig, event: ReleaseEvent, release: Pl
  * it staged, which the workflow attests. The reusable workflow runs it inside the target × lane's concurrency group,
  * with the job's OIDC token and npm secret.
  */
-export const publishJob = Effect.fn('publishJob')(function* ({ configFlag, event }: StageRun, artifacts: readonly Artifact[], scope: JobScope) {
+export const publishJob = Effect.fn('publishJob')(function* ({ configFlag, event }: StageRun, artifacts: readonly BuiltArtifact[], scope: JobScope) {
   const { config, plan } = yield* observedProjectPlan(configFlag, event);
 
   const published = yield* eachRelease(scopedPlan(plan, scope).releases, (release) => {
@@ -75,7 +76,7 @@ export const publishJob = Effect.fn('publishJob')(function* ({ configFlag, event
  * What follows a release's `Publish` in the release job: its `Tag` and `GitHubRelease` from its artifact, or for a
  * version npm freed on a rejection the deletion of any draft left on its tag, which needs no artifact.
  */
-const tagOrSweep = (project: ReleasedProject, artifacts: readonly Artifact[], release: PlannedRelease) => {
+const tagOrSweep = (project: ReleasedProject, artifacts: readonly BuiltArtifact[], release: PlannedRelease) => {
   return (publish: PublishOutcome) => {
     if (publish !== 'refused') {
       return Effect.flatMap(artifactFor(artifacts, release), (artifact) => {
@@ -91,7 +92,7 @@ const tagOrSweep = (project: ReleasedProject, artifacts: readonly Artifact[], re
  * The `Tag` and `GitHubRelease` steps of a planned release after its `Publish`, which the job reads back first rather
  * than writes: a version npm freed on a rejection loses any draft left on its tag instead, and asks for no artifact.
  */
-const releaseAfterPublish = Effect.fn('releaseAfterPublish')(function* (project: ReleasedProject, artifacts: readonly Artifact[], release: PlannedRelease) {
+const releaseAfterPublish = Effect.fn('releaseAfterPublish')(function* (project: ReleasedProject, artifacts: readonly BuiltArtifact[], release: PlannedRelease) {
   const publish: PublishOutcome = yield* probeNpm(project.config, release);
 
   yield* tagOrSweep(project, artifacts, release)(publish);
@@ -115,10 +116,10 @@ const dryRunNotice = Effect.fn('dryRunNotice')(function* (job: string) {
 
 /**
  * The `release` job: records the rejection a manual run's `reject` input names, observes and plans the Project afresh,
- * then runs the `Tag` and `GitHubRelease` steps of each planned release the publish jobs staged, and writes the run's
- * summary. A dry run does nothing.
+ * then runs the `Tag` and `GitHubRelease` steps of each planned release the publish jobs staged and of each Pages site
+ * it releases ({@link releaseSites}), and writes the run's summary. A dry run does nothing.
  */
-export const releaseJob = Effect.fn('releaseJob')(function* ({ configFlag, event }: StageRun, artifacts: readonly Artifact[]) {
+export const releaseJob = Effect.fn('releaseJob')(function* ({ configFlag, event }: StageRun, artifacts: readonly BuiltArtifact[]) {
   if (isDryRun(event)) {
     return yield* dryRunNotice('release');
   }
@@ -131,6 +132,8 @@ export const releaseJob = Effect.fn('releaseJob')(function* ({ configFlag, event
   const outcomes = yield* eachRelease(project.plan.releases, (release) => {
     return releaseAfterPublish(project, artifacts, release);
   });
+
+  yield* releaseSites(project, artifacts);
 
   const following = followersToCome(siblings, publishedReleases(project.plan, outcomes));
 

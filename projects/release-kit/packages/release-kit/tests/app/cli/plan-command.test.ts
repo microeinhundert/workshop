@@ -20,12 +20,12 @@ layer(NodeServices.layer, {
       const run = yield* runPlan(path.join(root, 'release.config.ts'), JOB_ENV);
 
       assert.strictEqual(run.exit._tag, 'Success');
-      assert.deepStrictEqual(run.lines, ['{"approved":[],"awaitingApproval":[],"deploys":[],"drift":[],"notices":[],"project":"widgets","rejected":[],"releases":[],"signOffs":[],"superseded":[]}']);
+      assert.deepStrictEqual(run.lines, ['{"approved":[],"awaitingApproval":[],"deploys":[],"drift":[],"notices":[],"project":"widgets","rejected":[],"releases":[],"signOffs":[],"siteDeploys":[],"siteReleases":[],"superseded":[]}']);
       assert.deepStrictEqual(run.report, {
         annotations: [],
         notices: [],
         outputs: {
-          plan: '{"approved":[],"awaitingApproval":[],"deploys":[],"drift":[],"notices":[],"project":"widgets","rejected":[],"releases":[],"signOffs":[],"superseded":[]}',
+          plan: '{"approved":[],"awaitingApproval":[],"deploys":[],"drift":[],"notices":[],"project":"widgets","rejected":[],"releases":[],"signOffs":[],"siteDeploys":[],"siteReleases":[],"superseded":[]}',
         },
         summary:
           '## Release plan of widgets\n\nNothing to release.\n\n### Approval\n\n- `next` of `@acme/widgets`: a manual run signs it off (`release-kit deploy`)\n- `prod` of `@acme/widgets`: npm two-factor approval of the staged publish (`release-kit approve`)\n- `staging` of `@acme/widgets`: no approval\n',
@@ -119,7 +119,7 @@ layer(NodeServices.layer, {
       });
 
       assert.strictEqual(run.exit._tag, 'Success');
-      assert.deepStrictEqual(run.lines, ['{"approved":[],"awaitingApproval":[],"deploys":[],"drift":[],"notices":[],"project":"widgets","rejected":[],"releases":[],"signOffs":[],"superseded":[]}']);
+      assert.deepStrictEqual(run.lines, ['{"approved":[],"awaitingApproval":[],"deploys":[],"drift":[],"notices":[],"project":"widgets","rejected":[],"releases":[],"signOffs":[],"siteDeploys":[],"siteReleases":[],"superseded":[]}']);
       assert.deepStrictEqual(run.report.notices, ['release-kit could not tell whether `@acme/widgets` changed since its last release: git found no checkout.']);
     });
   });

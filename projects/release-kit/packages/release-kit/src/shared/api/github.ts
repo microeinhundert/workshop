@@ -62,6 +62,10 @@ export interface GitHubPort {
    */
   readonly dispatchWorkflow: (dispatch: WorkflowDispatch) => Effect.Effect<void, GitHubRequestFailed>;
   /**
+   * The bytes of a release's asset of a name (`GET /releases/assets/{id}`), a Pages site build a deployment unpacks.
+   */
+  readonly downloadAsset: (release: number, name: string) => Effect.Effect<Uint8Array, GitHubRequestFailed>;
+  /**
    * Turns on immutable releases for the repository (`PUT /immutable-releases`); an admin's token only.
    */
   readonly enableImmutableReleases: Effect.Effect<void, GitHubRequestFailed>;
@@ -77,6 +81,11 @@ export interface GitHubPort {
    * The open pull requests from a branch of the repository (`GET /pulls?head=<owner>:<branch>&state=open`).
    */
   readonly openPullRequests: (head: string) => Effect.Effect<readonly PullRequest[], GitHubRequestFailed>;
+  /**
+   * The address the repository's GitHub Pages site is served at (`GET /pages`, its `html_url`), whose path is the base
+   * path a site is built under; fails where the repository has no Pages site.
+   */
+  readonly pagesUrl: Effect.Effect<string, GitHubRequestFailed>;
   /**
    * Publishes a draft GitHub Release (`PATCH /releases/{id}` with `draft: false`), `make_latest` explicit.
    */

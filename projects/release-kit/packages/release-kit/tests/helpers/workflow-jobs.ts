@@ -1,14 +1,16 @@
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Array, ConfigProvider, Effect, Option, Predicate, Struct } from 'effect';
+import { Array, ConfigProvider, Effect, Option, Predicate, Ref, Struct } from 'effect';
 
 import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { readArtifacts, writeArtifact } from '#src/features/steps/api/artifact-files.ts';
 import { buildJob } from '#src/features/steps/lib/job-runs.ts';
+import { siteDeployedJob, siteJob } from '#src/features/steps/lib/site-jobs.ts';
 import { deployJob, publishJob, releaseJob } from '#src/features/steps/lib/stage-jobs.ts';
 import type { Artifact } from '#src/features/steps/model/artifact.ts';
 import type { JobScope, StageRun } from '#src/features/steps/model/job-scope.ts';
 import { fakeGitHub } from '#tests/helpers/fake-github.ts';
-import { type FakeWorld, runExit } from '#tests/helpers/fake-world.ts';
+import { siteFiles } from '#tests/helpers/fake-site.ts';
+import { type FakeWorld, runExit, type World } from '#tests/helpers/fake-world.ts';
 import { jobEnv, startRun } from '#tests/helpers/release-scenario.ts';
 import { inWorld, type PortOverrides, withWorldPlatforms } from '#tests/helpers/world-services.ts';
 
@@ -55,8 +57,30 @@ interface JobFolders {
 }
 
 /**
+ * The `pages` job of a run: release-kit unpacks the site build it deploys into a folder, `actions/deploy-pages` makes
+ * GitHub Pages serve that folder's files, then release-kit marks the Deployment successful.
+ */
+const pagesJob = Effect.fn('pagesJob')(function* (world: FakeWorld, run: StageRun, out: string) {
+  const deploys = yield* siteJob(run, EVERY_TARGET, out);
+
+  if (!deploys) {
+    return;
+  }
+
+  const files = yield* siteFiles(out);
+
+  yield* Ref.update(world.state, (state): World => {
+    return Struct.assign(state, {
+      pages: Option.some(files),
+    });
+  });
+
+  yield* siteDeployedJob(run, EVERY_TARGET);
+});
+
+/**
  * The jobs of a run after the build, each reading the artifacts downloaded from the build: publish and deploy inside
- * the target's concurrency group, the GitHub Release between them. The publish job sees the platforms through the
+ * the target's concurrency group, the GitHub Release between them, then the Pages deployment. The publish job sees the platforms through the
  * read-only jobs' replacements.
  */
 const laterJobs = Effect.fn('laterJobs')(function* (world: FakeWorld, run: StageRun, { out, readOnly }: JobFolders) {
@@ -65,6 +89,7 @@ const laterJobs = Effect.fn('laterJobs')(function* (world: FakeWorld, run: Stage
   yield* world.group.withPermits(1)(publishJob(run, downloaded, EVERY_TARGET).pipe(withWorldPlatforms(world, readOnly)));
   yield* releaseJob(run, downloaded);
   yield* world.group.withPermits(1)(deployJob(run, EVERY_TARGET));
+  yield* pagesJob(world, run, `${out}-site`);
 });
 
 /**

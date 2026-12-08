@@ -5,6 +5,7 @@ import { AssetAlreadyExists, GitHubRequestFailed, TagAlreadyExists } from '#src/
 import type { AssetUpload, GitHubRelease, PullRequest, PullRequestDraft, PullRequestText, ReleaseDraft, TagRef } from '#src/shared/model/github-records.ts';
 import { fakeApproval } from '#tests/helpers/fake-approval.ts';
 import { fakeSettings } from '#tests/helpers/fake-settings.ts';
+import { fakePagesGitHub } from '#tests/helpers/fake-site.ts';
 import { type FakeWorld, leaves, nextId, readWorld, type World, writeWorld, type Written } from '#tests/helpers/fake-world.ts';
 
 /**
@@ -235,13 +236,14 @@ const fakePullRequests = (world: FakeWorld): Pick<GitHubPort, 'createPullRequest
 
 /**
  * GitHub over the world: pull requests, tags, Releases (a second draft on a tag is accepted, as GitHub does), Deployments
- * (newest first, with `auto_inactive`), workflow runs and manual runs.
+ * (newest first, with `auto_inactive`), workflow runs, manual runs and the Pages configuration.
  */
 export const fakeGitHub = (world: FakeWorld): GitHubPort => {
   return {
     ...fakeApproval(world),
     ...fakePullRequests(world),
     ...fakeSettings(world),
+    ...fakePagesGitHub(world),
     createRelease: (draft) => {
       return writeWorld(world, createRelease(draft));
     },

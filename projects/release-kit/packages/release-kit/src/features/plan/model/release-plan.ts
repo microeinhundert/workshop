@@ -6,11 +6,12 @@ import type { ObservedNpmTarget, ObservedState, ObservedVersion } from '#src/fea
 import { requireRequestedDeploy } from '#src/features/plan/model/deploy-request.ts';
 import { laneDrift } from '#src/features/plan/model/lane-drift.ts';
 import { intendedVersion } from '#src/features/plan/model/lane-history.ts';
-import { DriftSchema, LaneDeploySchema, type LaneSettled } from '#src/features/plan/model/lane-moves.ts';
+import { DriftSchema, LaneDeploySchema, type LaneSettled, SiteDeploySchema } from '#src/features/plan/model/lane-moves.ts';
 import { promotions } from '#src/features/plan/model/lane-promotions.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { releasesVersions, requireObservedLane, type StagingLane } from '#src/features/plan/model/release-lanes.ts';
+import { NO_SITES, planSites, SiteReleaseSchema, withSites } from '#src/features/plan/model/site-plan.ts';
 import { decideVersion, VersionDecision } from '#src/features/plan/model/version-decision.ts';
 import { VersionOrder } from '#src/features/plan/model/version-order.ts';
 import { NPM_RELEASE_STEPS, StepSchema } from '#src/features/steps/model/step.ts';
@@ -71,7 +72,8 @@ export type LaneRelease = typeof LaneReleaseSchema.Type;
  * Release published without the latest badge), those rejected with a draft GitHub Release left (which the run
  * deletes), the lane deployments it makes by moving a dist-tag (`deploys`: promotions along an `after` chain into a
  * lane without approval, and a manual run's promotion or rollback), the promotions awaiting a manual run's sign-off
- * (`signOffs`, whose Deployment it keeps `pending`), the drift it corrects, and the notices a person should read.
+ * (`signOffs`, whose Deployment it keeps `pending`), the drift it corrects, the Pages sites it releases and deploys
+ * (`siteReleases`, `siteDeploys`), and the notices a person should read.
  */
 export const ReleasePlanSchema = Schema.Struct({
   approved: Schema.Array(LaneReleaseSchema),
@@ -83,6 +85,8 @@ export const ReleasePlanSchema = Schema.Struct({
   rejected: Schema.Array(LaneReleaseSchema),
   releases: Schema.Array(PlannedReleaseSchema),
   signOffs: Schema.Array(LaneDeploySchema),
+  siteDeploys: Schema.Array(SiteDeploySchema),
+  siteReleases: Schema.Array(SiteReleaseSchema),
   superseded: Schema.Array(LaneReleaseSchema),
 });
 
@@ -100,7 +104,7 @@ export const emptyPlan = (config: ReleaseConfig): ReleasePlan => {
     awaitingApproval: [],
     deploys: [],
     drift: [],
-    notices: [],
+    ...NO_SITES,
     project: config.name,
     rejected: [],
     releases: [],
@@ -358,7 +362,7 @@ const planLanes = (config: ReleaseConfig) => {
  * each npm target's untagged manifest version into its release lane and settles the versions made before (awaiting
  * approval, approved, superseded or rejected); a manual run's `target`, `version` and `lane` inputs deploy that
  * release ({@link requireRequestedDeploy}, refused before planning where it is invalid); then every plan promotes along the
- * `after` chains and corrects every lane's drift.
+ * `after` chains and corrects every lane's drift. The Pages targets are planned alongside ({@link planSites}).
  */
 export const planReleases = (config: ReleaseConfig, state: ObservedState, event: ReleaseEvent): ReleasePlan => {
   const released = releasesVersions(config, event, state.defaultBranch) ? Array.reduce(state.targets, emptyPlan(config), planTarget(config, state)) : emptyPlan(config);
@@ -369,5 +373,5 @@ export const planReleases = (config: ReleaseConfig, state: ObservedState, event:
     deploys: Array.appendAll(Option.toArray(requested)),
   });
 
-  return Array.reduce(state.targets, withRequested, planLanes(config));
+  return Array.reduce(state.targets, withSites(withRequested, planSites(config, state, event)), planLanes(config));
 };

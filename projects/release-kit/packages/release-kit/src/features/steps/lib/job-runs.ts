@@ -5,6 +5,7 @@ import { runEvent } from '#src/features/plan/api/run-event.ts';
 import { observedProjectPlan, projectPlan } from '#src/features/plan/lib/project-plan.ts';
 import { writeArtifact } from '#src/features/steps/api/artifact-files.ts';
 import { buildRelease } from '#src/features/steps/lib/release-stages.ts';
+import { buildSites } from '#src/features/steps/lib/site-jobs.ts';
 import type { StageRun } from '#src/features/steps/model/job-scope.ts';
 
 /**
@@ -44,18 +45,29 @@ export const planJob = Effect.fn('planJob')(function* (configFlag: string) {
 });
 
 /**
- * The `build` job: observes and plans the Project, builds each planned release's artifact once, with no lane in scope,
+ * The `build` job: observes and plans the Project, builds each planned release's artifact and each Pages site it
+ * releases once, with no lane in scope (a dry run's build assembles the sites too),
  * and writes each with its `artifact.json` into the folder the reusable workflow uploads. Returns the folders written.
  */
 export const buildJob = Effect.fn('buildJob')(function* ({ configFlag, event }: StageRun, out: string) {
   const { plan, root, targets } = yield* observedProjectPlan(configFlag, event);
 
-  return yield* Effect.forEach(
+  const tarballs = yield* Effect.forEach(
     plan.releases,
     (release) => {
-      return Effect.flatMap(buildRelease(root, targets, release), (artifact) => {
-        return writeArtifact(out, artifact);
-      });
+      return buildRelease(root, targets, release);
+    },
+    {
+      concurrency: 1,
+    },
+  );
+
+  const sites = yield* buildSites(root, targets, plan);
+
+  return yield* Effect.forEach(
+    [...tarballs, ...sites],
+    (artifact) => {
+      return writeArtifact(out, artifact);
     },
     {
       concurrency: 1,

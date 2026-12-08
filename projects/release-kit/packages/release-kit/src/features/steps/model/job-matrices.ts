@@ -18,10 +18,15 @@ export type MatrixEntry = typeof MatrixEntrySchema.Type;
 /**
  * What the plan job hands the later jobs of the reusable workflow: the target × lane entries the publish jobs run for
  * (the plan's releases), those the deploy jobs run for (the releases, the versions made before and the lane moves),
- * and whether the run releases anything, which starts the build and release jobs. An empty matrix skips its job.
+ * and whether the run releases anything, npm package or Pages site, which starts the build and release jobs. An empty
+ * matrix skips its job.
  */
 export interface JobMatrices {
   readonly deploy: readonly MatrixEntry[];
+  /**
+   * The entries the `pages` jobs run for: the plan's site deployments.
+   */
+  readonly pages: readonly MatrixEntry[];
   readonly publish: readonly MatrixEntry[];
   readonly releases: boolean;
 }
@@ -71,7 +76,8 @@ const entriesOf = (lists: readonly (readonly InLane[])[]) => {
 export const jobMatrices = (plan: ReleasePlan): JobMatrices => {
   return {
     deploy: entriesOf([plan.releases, plan.awaitingApproval, plan.approved, plan.superseded, plan.rejected, plan.deploys, plan.signOffs, plan.drift]),
+    pages: entriesOf([plan.siteDeploys]),
     publish: entriesOf([plan.releases]),
-    releases: Array.isReadonlyArrayNonEmpty(plan.releases),
+    releases: Array.isReadonlyArrayNonEmpty(plan.releases) || Array.isReadonlyArrayNonEmpty(plan.siteReleases),
   };
 };

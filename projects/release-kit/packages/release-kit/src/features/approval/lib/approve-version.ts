@@ -4,7 +4,7 @@ import { approvalRelease, publishedOnNpm } from '#src/features/approval/lib/appr
 import { ApprovalRefused } from '#src/features/approval/model/approval-failures.ts';
 import type { VersionReference } from '#src/features/approval/model/version-reference.ts';
 import { laneDistTag, type ReleaseConfig } from '#src/features/config/model/release-config.ts';
-import { wellFormedVersion } from '#src/features/observe/lib/observe-project.ts';
+import { wellFormedVersion } from '#src/features/observe/lib/observed-facts.ts';
 import { laneEnvironment } from '#src/features/observe/model/deployments.ts';
 import { intendedVersion } from '#src/features/plan/model/lane-history.ts';
 import { npmTargetOf } from '#src/features/plan/model/release-lanes.ts';

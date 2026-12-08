@@ -77,6 +77,11 @@ interface WorldCounters {
  */
 export interface World {
   /**
+   * The contents of the files GitHub Releases carry, by `<release id>/<asset name>`: what uploading the asset read from
+   * its file, and what downloading it gives back.
+   */
+  readonly assetContents: { readonly [Asset in string]: string };
+  /**
    * The branches runs pushed, by name, each with the checkout it holds.
    */
   readonly branches: { readonly [Name in string]: WorldBranch };
@@ -115,6 +120,14 @@ export interface World {
    */
   readonly latest: Option.Option<number>;
   /**
+   * The files GitHub Pages serves, by path relative to the site's root; none before a site was deployed.
+   */
+  readonly pages: Option.Option<{ readonly [Path in string]: string }>;
+  /**
+   * The address GitHub Pages serves the repository's site at.
+   */
+  readonly pagesUrl: string;
+  /**
    * Changesets' own pre mode, where the checkout has a `.changeset/pre.json`.
    */
   readonly preState: Option.Option<ChangesetsPreState>;
@@ -137,6 +150,10 @@ export interface World {
    * The repository's settings; a Deployment to an environment it lacks creates the environment, accepting any ref.
    */
   readonly settings: WorldSettings;
+  /**
+   * The Pages sites built, each as `<workspace>@<version> under <base path>`, which write nothing.
+   */
+  readonly siteBuilds: readonly string[];
   readonly tags: { readonly [Name in string]: string };
   /**
    * The files of each commit that a case reads through git, by the commit's id, each file's text by its path relative
@@ -171,6 +188,7 @@ export const RELEASED_COMMIT = 'c0ffee0000000000000000000000000000000001';
  * A world on {@link RELEASED_COMMIT} with `main` as the default branch and nothing in it.
  */
 const EMPTY_WORLD: World = {
+  assetContents: {},
   branches: {},
   changesets: [],
   checkoutRoot: Option.none(),
@@ -187,6 +205,8 @@ const EMPTY_WORLD: World = {
   distTags: {},
   history: [],
   latest: Option.none(),
+  pages: Option.none(),
+  pagesUrl: 'https://acme.github.io/widgets/',
   preState: Option.none(),
   pullRequests: [],
   registry: {},
@@ -201,6 +221,7 @@ const EMPTY_WORLD: World = {
     viewer: 41,
     visibility: 'private',
   },
+  siteBuilds: [],
   tags: {},
   trees: {},
   workspaces: {},
@@ -228,7 +249,7 @@ export const makeWorld = Effect.fn('makeWorld')(function* (seed: (empty: World) 
  * The durable facts of a world, what a run leaves for the next: the pending changesets, the workspaces' versions, the
  * branches pushed and the open pull requests, tags, Releases (and which is the latest), Deployments, manual runs
  * started, the registry's versions and dist-tags (by status, dist-tag and commit, not by the integrity a rebuild changes or the stage
- * id), and the repository's settings. Counters, cut-offs, runs and runner reports are not facts.
+ * id), the site GitHub Pages serves, and the repository's settings. Counters, cut-offs, runs and runner reports are not facts.
  */
 export const worldFacts = (world: World) => {
   return {
@@ -238,6 +259,7 @@ export const worldFacts = (world: World) => {
     dispatches: world.dispatches,
     distTags: world.distTags,
     latest: world.latest,
+    pages: world.pages,
     pullRequests: world.pullRequests,
     registry: Record.map(world.registry, (versions) => {
       return Record.map(versions, Struct.pick(['distTag', 'gitHead', 'status']));

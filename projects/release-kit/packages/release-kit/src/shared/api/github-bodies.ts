@@ -36,6 +36,7 @@ const TagObjectBodySchema = Schema.Struct({
 const ReleaseBodySchema = Schema.Struct({
   assets: Schema.Array(
     Schema.Struct({
+      id: Schema.Int,
       name: Schema.NonEmptyString,
     }),
   ),
@@ -84,6 +85,14 @@ const AssetBodySchema = Schema.Struct({
 });
 
 /**
+ * The repository's GitHub Pages site as the REST API answers it, of which release-kit reads the address it is served
+ * at.
+ */
+const PagesBodySchema = Schema.Struct({
+  html_url: Schema.NonEmptyString,
+});
+
+/**
  * The body of `POST /releases`, `make_latest` always explicit.
  */
 const CreateReleaseBodySchema = Schema.Struct({
@@ -128,6 +137,11 @@ export const decodeRelease = HttpClientResponse.schemaBodyJson(ReleaseBodySchema
  * Reads a page of releases.
  */
 export const decodeReleases = HttpClientResponse.schemaBodyJson(Schema.Array(ReleaseBodySchema));
+
+/**
+ * Reads the GitHub Pages site.
+ */
+export const decodePages = HttpClientResponse.schemaBodyJson(PagesBodySchema);
 
 /**
  * Reads a Deployment.

@@ -18,6 +18,7 @@ describe('Job matrices', () => {
     {
       matrices: {
         deploy: [],
+        pages: [],
         publish: [],
         releases: false,
       },
@@ -36,6 +37,7 @@ describe('Job matrices', () => {
             target: '@acme/widgets',
           },
         ],
+        pages: [],
         publish: [
           {
             lane: 'next',
@@ -67,6 +69,7 @@ describe('Job matrices', () => {
             target: '@acme/widgets',
           },
         ],
+        pages: [],
         publish: [],
         releases: false,
       },
@@ -83,6 +86,71 @@ describe('Job matrices', () => {
         ],
       },
       title: 'deploy where versions made before settle or a lane moves, publishing nothing',
+    },
+    {
+      matrices: {
+        deploy: [],
+        pages: [
+          {
+            lane: 'prod',
+            target: '@acme/site',
+          },
+        ],
+        publish: [],
+        releases: true,
+      },
+      plan: {
+        ...planOf(),
+        siteDeploys: [
+          {
+            lane: 'prod',
+            prerelease: false,
+            signOff: false,
+            tag: 'site@1.3.0',
+            version: '1.3.0',
+            workspace: '@acme/site',
+          },
+        ],
+        siteReleases: [
+          {
+            commit: 'c0ffee0000000000000000000000000000000001',
+            lane: 'prod',
+            prerelease: false,
+            tag: 'site@1.3.0',
+            version: '1.3.0',
+            workspace: '@acme/site',
+          },
+        ],
+      },
+      title: 'build and release a Pages site and deploy it in its own pages job, publishing nothing',
+    },
+    {
+      matrices: {
+        deploy: [],
+        pages: [
+          {
+            lane: 'prod',
+            target: '@acme/site',
+          },
+        ],
+        publish: [],
+        releases: false,
+      },
+      plan: {
+        ...planOf(),
+        siteDeploys: [
+          {
+            from: '1.4.0',
+            lane: 'prod',
+            prerelease: false,
+            signOff: false,
+            tag: 'site@1.3.0',
+            version: '1.3.0',
+            workspace: '@acme/site',
+          },
+        ],
+      },
+      title: 'roll a Pages site back in the pages job alone, building nothing',
     },
   ])('$title', ({ matrices, plan }) => {
     assert.deepStrictEqual(jobMatrices(plan), matrices);

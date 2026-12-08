@@ -1,16 +1,20 @@
-import { Array, Effect, Function, Option, Path, Predicate } from 'effect';
+import { Array, Effect, Function, Option, Predicate } from 'effect';
 
 import type { PlannedRelease } from '#src/features/plan/model/release-plan.ts';
-import type { Artifact } from '#src/features/steps/model/artifact.ts';
 import { ReleaseConflict } from '#src/features/steps/model/step-failures.ts';
 import { GitHub } from '#src/shared/api/github.ts';
-import type { GitHubRelease } from '#src/shared/model/github-records.ts';
+import type { AssetUpload, GitHubRelease } from '#src/shared/model/github-records.ts';
+
+/**
+ * What the `GitHubRelease` step reads of a release: its target, version, commit, tag and prerelease flag.
+ */
+export type ReleasedVersion = Pick<PlannedRelease, 'commit' | 'prerelease' | 'tag' | 'version' | 'workspace'>;
 
 /**
  * Whether the GitHub Release found on the tag is this release's: it is when its prerelease flag is the release's; one
  * that says otherwise fails naming both.
  */
-const matchRelease = (release: PlannedRelease, found: GitHubRelease) => {
+const matchRelease = (release: ReleasedVersion, found: GitHubRelease) => {
   if (found.prerelease === release.prerelease) {
     return Effect.succeed(found);
   }
@@ -27,7 +31,7 @@ const matchRelease = (release: PlannedRelease, found: GitHubRelease) => {
  * The one GitHub Release on the release's tag, none where it has none. GitHub accepts a second draft on a tag, which
  * the concurrency group keeps release-kit from making; two or more mean someone else made one, and fail naming them.
  */
-const onlyRelease = (release: PlannedRelease, found: readonly GitHubRelease[]) => {
+const onlyRelease = (release: ReleasedVersion, found: readonly GitHubRelease[]) => {
   if (Predicate.isTupleOfAtLeast(found, 2)) {
     const ids = Array.join(
       Array.map(found, (candidate) => {
@@ -48,38 +52,32 @@ const onlyRelease = (release: PlannedRelease, found: readonly GitHubRelease[]) =
 };
 
 /**
- * The release's tarball attached to its GitHub Release. Probe: an asset of the tarball's name, done when there (a
- * rebuild's tarball may differ in its digest, so the name is what is compared). Action: upload it; an asset uploaded
+ * The release's built file attached to its GitHub Release. Probe: an asset of the file's name, done when there (a
+ * rebuild's file may differ in its digest, so the name is what is compared). Action: upload it; an asset uploaded
  * meanwhile counts as done.
  */
-const attachTarball = Effect.fn('attachTarball')(function* (found: GitHubRelease, artifact: Artifact) {
+const attachAsset = Effect.fn('attachAsset')(function* (found: GitHubRelease, upload: AssetUpload) {
   const gitHub = yield* GitHub;
-  const path = yield* Path.Path;
-  const name = path.basename(artifact.tarball.file);
 
   const attached = Array.some(found.assets, (asset) => {
-    return asset.name === name;
+    return asset.name === upload.name;
   });
 
   if (attached) {
     return;
   }
 
-  yield* gitHub
-    .uploadAsset(found.id, {
-      file: artifact.tarball.file,
-      name,
-    })
-    .pipe(Effect.catchTag('AssetAlreadyExists', Function.constant(Effect.void)));
+  yield* gitHub.uploadAsset(found.id, upload).pipe(Effect.catchTag('AssetAlreadyExists', Function.constant(Effect.void)));
 });
 
 /**
  * The `GitHubRelease` step: one draft GitHub Release on the tag, its body the version's changelog entry, `make_latest`
- * explicitly false, the prerelease flag set for a prerelease, and the tarball attached. Probe: the releases on the tag,
+ * explicitly false, the prerelease flag set for a prerelease, and the built file attached (an npm tarball, a site's
+ * tarball). Probe: the releases on the tag,
  * drafts included; two or more fail ({@link onlyRelease}). GitHub accepts a second draft on the same tag, so probe and
  * action run inside the target's concurrency group, which the reusable workflow holds.
  */
-export const githubReleaseStep = Effect.fn('githubReleaseStep')(function* (release: PlannedRelease, artifact: Artifact, body: string) {
+export const githubReleaseStep = Effect.fn('githubReleaseStep')(function* (release: ReleasedVersion, upload: AssetUpload, body: string) {
   const gitHub = yield* GitHub;
   const found = yield* gitHub.releases(release.tag);
   const only = yield* onlyRelease(release, found);
@@ -101,5 +99,7 @@ export const githubReleaseStep = Effect.fn('githubReleaseStep')(function* (relea
     },
   });
 
-  yield* attachTarball(existing, artifact);
+  yield* attachAsset(existing, upload);
+
+  return existing;
 });

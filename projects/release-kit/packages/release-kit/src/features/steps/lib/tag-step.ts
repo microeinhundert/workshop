@@ -7,10 +7,15 @@ import { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import type { TagRef } from '#src/shared/model/github-records.ts';
 
 /**
+ * What the `Tag` step reads of a release: its tag and the commit it is released from.
+ */
+type TaggedRelease = Pick<PlannedRelease, 'commit' | 'tag'>;
+
+/**
  * Whether the tag found is this release's: on the released commit it is done, on another it is a final failure naming
  * both, since a tag means "handled".
  */
-const matchTag = (release: PlannedRelease, found: TagRef) => {
+const matchTag = (release: TaggedRelease, found: TagRef) => {
   if (found.commit === release.commit) {
     return Effect.void;
   }
@@ -26,7 +31,7 @@ const matchTag = (release: PlannedRelease, found: TagRef) => {
 /**
  * The tag once creating it said it is there: read it again and compare.
  */
-const reprobe = Effect.fn('tagStep.reprobe')(function* (release: PlannedRelease) {
+const reprobe = Effect.fn('tagStep.reprobe')(function* (release: TaggedRelease) {
   const gitHub = yield* GitHub;
   const found = yield* gitHub.tag(release.tag);
 
@@ -44,7 +49,7 @@ const reprobe = Effect.fn('tagStep.reprobe')(function* (release: PlannedRelease)
  * The `Tag` step: the release's tag on the released commit, made by release-kit itself. Probe: the tag, done when it
  * points at the commit. Action: create it; a tag made by another run meanwhile is compared like the probe's.
  */
-export const tagStep = Effect.fn('tagStep')(function* (release: PlannedRelease) {
+export const tagStep = Effect.fn('tagStep')(function* (release: TaggedRelease) {
   const gitHub = yield* GitHub;
   const found = yield* gitHub.tag(release.tag);
 

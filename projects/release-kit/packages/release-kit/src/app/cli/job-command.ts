@@ -10,6 +10,7 @@ import { isDryRun, type ReleaseEvent } from '#src/features/plan/model/release-ev
 import { type ReleasePlan, ReleasePlanSchema } from '#src/features/plan/model/release-plan.ts';
 import { readArtifacts } from '#src/features/steps/api/artifact-files.ts';
 import { buildJob, jobRun, planJob } from '#src/features/steps/lib/job-runs.ts';
+import { siteDeployedJob, siteJob } from '#src/features/steps/lib/site-jobs.ts';
 import { deployJob, publishJob, releaseJob } from '#src/features/steps/lib/stage-jobs.ts';
 import type { Artifact } from '#src/features/steps/model/artifact.ts';
 import { jobMatrices, MatrixEntrySchema } from '#src/features/steps/model/job-matrices.ts';
@@ -40,23 +41,26 @@ const scopeFlags = {
 };
 
 /**
- * Sets the outputs that start or skip the later jobs: the `publish` and `deploy` matrices, `releases` and `dry-run`.
+ * Sets the outputs that start or skip the later jobs: the `publish`, `deploy` and `pages` matrices, `releases` and
+ * `dry-run`.
  */
 const matrixOutputs = Effect.fn('matrixOutputs')(function* (planned: ReleasePlan, event: ReleaseEvent) {
   const runner = yield* Runner;
   const matrices = jobMatrices(planned);
   const publish = yield* encodeMatrix(matrices.publish).pipe(Effect.orDie);
   const deploy = yield* encodeMatrix(matrices.deploy).pipe(Effect.orDie);
+  const pages = yield* encodeMatrix(matrices.pages).pipe(Effect.orDie);
 
   yield* runner.output('publish', publish);
   yield* runner.output('deploy', deploy);
+  yield* runner.output('pages', pages);
   yield* runner.output('releases', String(matrices.releases));
   yield* runner.output('dry-run', String(isDryRun(event)));
 });
 
 /**
- * The plan job: prints the plan's JSON and sets the outputs the later jobs start from: `plan`, the `publish` and
- * `deploy` matrices, `releases` (whether the build and release jobs run), `dry-run` and `verify`, the workflow whose
+ * The plan job: prints the plan's JSON and sets the outputs the later jobs start from: `plan`, the `publish`, `deploy`
+ * and `pages` matrices, `releases` (whether the build and release jobs run), `dry-run` and `verify`, the workflow whose
  * success on the commit a release requires. The summary also says how each lane is approved, and the run warns of each
  * setting that drifted from what `setup` makes.
  */
@@ -178,6 +182,42 @@ const deployJobCommand = Command.make(
 ).pipe(Command.withDescription("Record the Deployments and move the lanes of the job's target and lane"));
 
 /**
+ * `job site`: the first half of the `pages` job of a target × lane, unpacking the site build it deploys into `--out`
+ * and setting the `deploy` output, `true` where it did, which starts the workflow's Pages steps.
+ */
+const siteJobCommand = Command.make(
+  'site',
+  {
+    config: configFlag,
+    out: Flag.String('out').pipe(Flag.withDescription('The folder to unpack the site into, which the workflow hands to GitHub Pages')),
+    ...scopeFlags,
+  },
+  Effect.fn('jobSite')(function* (flags) {
+    const runner = yield* Runner;
+    const run = yield* jobRun(flags.config);
+    const deploys = yield* siteJob(run, scopeOf(flags), flags.out);
+
+    yield* runner.output('deploy', String(deploys));
+  }),
+).pipe(Command.withDescription("Unpack the site build the job's target and lane deploy, from its GitHub Release, for GitHub Pages"));
+
+/**
+ * `job site-deployed`: the second half of the `pages` job, once GitHub Pages serves the site.
+ */
+const siteDeployedJobCommand = Command.make(
+  'site-deployed',
+  {
+    config: configFlag,
+    ...scopeFlags,
+  },
+  Effect.fn('jobSiteDeployed')(function* (flags) {
+    const run = yield* jobRun(flags.config);
+
+    yield* siteDeployedJob(run, scopeOf(flags));
+  }),
+).pipe(Command.withDescription("Mark the Deployment of the site the job's target and lane deployed successful"));
+
+/**
  * A job of the reusable workflow: it refuses to run under a reusable workflow of another release-kit version
  * ({@link withWorkflowVersion}), and digests each artifact's tarball with Web Crypto, the digest its `artifact.json` names.
  */
@@ -190,6 +230,6 @@ const asJob = <const Name extends string, Input, ContextInput, Failure, Requirem
  * maintainer runs none of them.
  */
 export const jobCommand = Command.make('job').pipe(
-  Command.withDescription('The jobs of the reusable workflow: plan, build, publish, release and deploy'),
-  Command.withSubcommands([asJob(planJobCommand), asJob(buildJobCommand), asJob(publishJobCommand), asJob(releaseJobCommand), asJob(deployJobCommand)]),
+  Command.withDescription('The jobs of the reusable workflow: plan, build, publish, release, deploy and the Pages deployment'),
+  Command.withSubcommands([asJob(planJobCommand), asJob(buildJobCommand), asJob(publishJobCommand), asJob(releaseJobCommand), asJob(deployJobCommand), asJob(siteJobCommand), asJob(siteDeployedJobCommand)]),
 );

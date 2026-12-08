@@ -12,6 +12,25 @@ const STEP_FAILURE_FIELDS = {
 };
 
 /**
+ * A Pages deployment of a version whose GitHub Release carries no site build: one released before release-kit built
+ * Pages sites, or one whose release was never finished. Actionable: a rollback deploys a release's asset and never
+ * rebuilds, so the version cannot be deployed.
+ */
+export class SiteAssetMissing extends Schema.TaggedError<
+  SiteAssetMissing,
+  {
+    readonly brand: unique symbol;
+  }
+>()('SiteAssetMissing', STEP_FAILURE_FIELDS) {
+  /**
+   * What the command line prints: the version, then the fix.
+   */
+  override get [CliError.userMessage]() {
+    return withFixLine(this);
+  }
+}
+
+/**
  * The release's tag already exists on another commit than the one the run releases. Final: a tag means "handled".
  */
 export class TagConflict extends Schema.TaggedError<

@@ -1,5 +1,5 @@
 import { NodeServices } from '@effect/platform-node';
-import { assert, layer } from '@effect/vitest';
+import { assert, describe, layer } from '@effect/vitest';
 import { ConfigProvider, Effect, Path, Record, Ref, type Schema } from 'effect';
 import { Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
@@ -39,10 +39,10 @@ const repositoryWith = Effect.fn('repositoryWith')(function* (config: Schema.Jso
 });
 
 /**
- * Runs `release-kit job plan --config <file>` in a job of `acme/widgets` with the given environment, against an empty
- * world, and returns what it printed and reported, or its failure.
+ * Runs `release-kit job <stage> --config <file>` and the given further arguments in a job of `acme/widgets` with the
+ * given environment, against an empty world, and returns what it printed and reported, or its failure.
  */
-const runJobPlan = Effect.fn('runJobPlan')(function* (env: { readonly [key: string]: string }) {
+const runJob = Effect.fn('runJob')(function* (stage: string, env: { readonly [key: string]: string }, more: readonly string[] = []) {
   const path = yield* Path.Path;
   const root = yield* repositoryWith(VALID_CONFIG);
   const report = yield* emptyReport;
@@ -55,7 +55,7 @@ const runJobPlan = Effect.fn('runJobPlan')(function* (env: { readonly [key: stri
     },
   });
 
-  const exit = yield* releaseKit(['job', 'plan', '--config', path.join(root, 'release.config.ts')]).pipe(
+  const exit = yield* releaseKit(['job', stage, '--config', path.join(root, 'release.config.ts'), ...more]).pipe(
     Effect.provideService(Runner, recordedRunner(report)),
     Effect.provideServiceEffect(Changesets, Changesets.make),
     withWorldPlatforms(world),
@@ -69,6 +69,13 @@ const runJobPlan = Effect.fn('runJobPlan')(function* (env: { readonly [key: stri
     report: yield* Ref.get(report),
   };
 });
+
+/**
+ * Runs `release-kit job plan` ({@link runJob}).
+ */
+const runJobPlan = (env: { readonly [key: string]: string }) => {
+  return runJob('plan', env);
+};
 
 /**
  * A push to `main`.
@@ -89,13 +96,14 @@ const MANUAL_RUN = {
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
   buildPerTest: true,
-})('release-kit job plan', (it) => {
+})('release-kit job', (it) => {
   it.effect("sets the plan and the later jobs' matrices as the job's outputs", () => {
     return Effect.gen(function* () {
       const run = yield* runJobPlan(PUSH);
 
       assert.strictEqual(run.exit._tag, 'Success');
-      assert.sameMembers(Record.keys(run.report.outputs), ['deploy', 'dry-run', 'plan', 'publish', 'releases', 'verify']);
+      assert.sameMembers(Record.keys(run.report.outputs), ['deploy', 'dry-run', 'pages', 'plan', 'publish', 'releases', 'verify']);
+      assert.strictEqual(run.report.outputs.pages, '[]');
       assert.strictEqual(run.report.outputs.publish, '[{"lane":"prod","target":"@acme/widgets"}]');
       assert.strictEqual(run.report.outputs.deploy, '[{"lane":"prod","target":"@acme/widgets"}]');
       assert.strictEqual(run.report.outputs.releases, 'true');
@@ -178,6 +186,47 @@ layer(NodeServices.layer, {
       });
 
       assert.strictEqual(run.exit._tag, 'Success');
+    });
+  });
+
+  describe('job site', () => {
+    it.effect('skips the Pages steps where its target and lane deploy no site', () => {
+      return Effect.gen(function* () {
+        const run = yield* runJob('site', PUSH, ['--target', '@acme/widgets', '--lane', 'prod', '--out', 'site']);
+
+        assert.strictEqual(run.exit._tag, 'Success');
+        assert.deepStrictEqual(run.report.outputs, {
+          deploy: 'false',
+        });
+      });
+    });
+
+    it.effect('deploys nothing in a dry run, saying so', () => {
+      return Effect.gen(function* () {
+        const run = yield* runJob(
+          'site',
+          {
+            ...MANUAL_RUN,
+            RELEASE_KIT_DRY_RUN: 'true',
+          },
+          ['--out', 'site'],
+        );
+
+        assert.strictEqual(run.exit._tag, 'Success');
+        assert.deepStrictEqual(run.report.outputs, {
+          deploy: 'false',
+        });
+        assert.deepStrictEqual(run.report.notices, ['A dry run writes nothing: the pages job did nothing.']);
+      });
+    });
+
+    it.effect('marks no Deployment where the job deployed no site', () => {
+      return Effect.gen(function* () {
+        const run = yield* runJob('site-deployed', PUSH, ['--target', '@acme/widgets', '--lane', 'prod']);
+
+        assert.strictEqual(run.exit._tag, 'Success');
+        assert.deepStrictEqual(run.report.outputs, {});
+      });
     });
   });
 });

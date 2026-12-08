@@ -69,6 +69,7 @@ export const stateWith = (...targets: readonly ObservedNpmTarget[]): ObservedSta
   return {
     commit: RELEASED_COMMIT,
     defaultBranch: 'main',
+    sites: [],
     targets,
   };
 };
@@ -200,6 +201,8 @@ export const planOf = (...releases: readonly PlannedRelease[]): ReleasePlan => {
     rejected: [],
     releases,
     signOffs: [],
+    siteDeploys: [],
+    siteReleases: [],
     superseded: [],
   };
 };

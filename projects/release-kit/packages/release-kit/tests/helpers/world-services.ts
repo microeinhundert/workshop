@@ -1,14 +1,16 @@
-import { Effect, Function, Option, Record, Ref, Struct } from 'effect';
+import { Effect, FileSystem, Function, Option, Path, Record, Ref, Struct } from 'effect';
 
 import { Changesets } from '#src/shared/api/changesets.ts';
 import { Git, type GitPort } from '#src/shared/api/git.ts';
 import { GitHub, type GitHubPort } from '#src/shared/api/github.ts';
 import { Npm, type NpmPort } from '#src/shared/api/npm.ts';
 import { Runner } from '#src/shared/api/runner.ts';
+import { Site } from '#src/shared/api/site.ts';
 import { fakeChangesets } from '#tests/helpers/fake-changesets.ts';
 import { fakeGit } from '#tests/helpers/fake-git.ts';
 import { fakeGitHub } from '#tests/helpers/fake-github.ts';
 import { worldNpm } from '#tests/helpers/fake-npm.ts';
+import { fakeSite, keepingAssetContents } from '#tests/helpers/fake-site.ts';
 import type { FakeWorld, RunnerReport, World } from '#tests/helpers/fake-world.ts';
 import { reportingRunner } from '#tests/helpers/recorded-runner.ts';
 
@@ -65,19 +67,33 @@ const withOverrides = <Port extends object>(port: Port, replaced: Partial<Port> 
 };
 
 /**
- * Runs an effect with the world's GitHub, npm and git (with the case's overrides), for a case that provides its own
- * runner and Changesets: a command run in-process, or the check over a checkout's own `.changeset/`.
+ * The world's GitHub, whose release assets keep the uploaded file's contents for a later download.
+ */
+const worldGitHub = (world: FakeWorld, fileSystem: FileSystem.FileSystem): GitHubPort => {
+  const gitHub = fakeGitHub(world);
+
+  return Struct.assign(gitHub, {
+    uploadAsset: keepingAssetContents(world, fileSystem, gitHub.uploadAsset),
+  });
+};
+
+/**
+ * Runs an effect with the world's GitHub, npm, git and Pages site build (with the case's overrides), for a case that
+ * provides its own runner and Changesets: a command run in-process, or the check over a checkout's own `.changeset/`.
  */
 export const withWorldPlatforms = (world: FakeWorld, overrides: PortOverrides = {}) => {
-  return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
-    return Effect.flatMap(worldNpm(world), (npm) => {
-      return effect.pipe(
-        Effect.provideService(GitHub, GitHub.of(withOverrides(fakeGitHub(world), overrides.github))),
-        Effect.provideService(Npm, Npm.of(withOverrides(npm, overrides.npm))),
-        Effect.provideService(Git, Git.of(withOverrides(fakeGit(world), overrides.git))),
-      );
-    });
-  };
+  return Effect.fnUntraced(function* <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) {
+    const npm = yield* worldNpm(world);
+    const fileSystem = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+
+    return yield* effect.pipe(
+      Effect.provideService(GitHub, GitHub.of(withOverrides(worldGitHub(world, fileSystem), overrides.github))),
+      Effect.provideService(Npm, Npm.of(withOverrides(npm, overrides.npm))),
+      Effect.provideService(Git, Git.of(withOverrides(fakeGit(world), overrides.git))),
+      Effect.provideService(Site, Site.of(fakeSite(world, fileSystem, path))),
+    );
+  });
 };
 
 /**

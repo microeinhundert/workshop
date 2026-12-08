@@ -25,8 +25,9 @@ export const REPOSITORY_URL = `https://api.github.com/repos/${SCRIPTED_REPOSITOR
  */
 export const releaseBody = (release: GitHubRelease) => {
   return {
-    assets: Array.map(release.assets, (asset) => {
+    assets: Array.map(release.assets, (asset, index) => {
       return {
+        id: release.id * 100 + index,
         name: asset.name,
       };
     }),

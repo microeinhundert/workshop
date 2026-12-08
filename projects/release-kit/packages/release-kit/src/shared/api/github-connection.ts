@@ -47,6 +47,17 @@ const addressedTo = (apiUrl: string) => {
 };
 
 /**
+ * A request that accepts the REST API's JSON, unless it names what it accepts itself (a release asset's bytes).
+ */
+const acceptingJson = (request: HttpClientRequest.HttpClientRequest) => {
+  if (Headers.has(request.headers, 'accept')) {
+    return request;
+  }
+
+  return HttpClientRequest.setHeader(request, 'accept', 'application/vnd.github+json');
+};
+
+/**
  * A request with the token as its bearer, where there is one; the token is read once, at the first request.
  */
 const signedWith = (token: Effect.Effect<Option.Option<Redacted.Redacted>>) => {
@@ -170,8 +181,8 @@ export const gitHubConnection = (settings: ConnectionSettings): GitHubConnection
     HttpClient.mapRequest(
       flow(
         addressedTo(settings.apiUrl),
+        acceptingJson,
         HttpClientRequest.setHeaders({
-          accept: 'application/vnd.github+json',
           'user-agent': 'release-kit',
           'x-github-api-version': API_VERSION,
         }),

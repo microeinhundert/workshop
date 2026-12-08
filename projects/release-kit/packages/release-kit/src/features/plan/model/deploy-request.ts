@@ -1,12 +1,14 @@
 import { Array, Function, Option, pipe, Predicate, Record, Result } from 'effect';
 
-import type { Lane, ReleaseConfig } from '#src/features/config/model/release-config.ts';
+import type { Lane, PagesTarget, ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { laneEnvironment } from '#src/features/observe/model/deployments.ts';
-import type { ObservedNpmTarget, ObservedState } from '#src/features/observe/model/observed-state.ts';
+import type { ObservedNpmTarget, ObservedSite, ObservedState } from '#src/features/observe/model/observed-state.ts';
 import { intendedVersion, onceCurrent, rejectedIn } from '#src/features/plan/model/lane-history.ts';
-import { isDeployedLane, laneDeploy, type LaneDeploy, npmLane, type NpmLane } from '#src/features/plan/model/lane-moves.ts';
+import { isDeployedLane, laneDeploy, type LaneDeploy, npmLane, type NpmLane, type SiteDeploy } from '#src/features/plan/model/lane-moves.ts';
+import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import { type ReleaseEvent, ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
-import { acceptingLanes, carries, npmTargetOf } from '#src/features/plan/model/release-lanes.ts';
+import { acceptingLanes, carries, npmTargetOf, pagesTargetOf } from '#src/features/plan/model/release-lanes.ts';
+import { releaseTag } from '#src/features/plan/model/release-tag.ts';
 
 /**
  * A deployment a manual run or `release-kit deploy` asks for: a version of a target into a lane.
@@ -135,10 +137,133 @@ export const requireDeploy = (config: ReleaseConfig, state: ObservedState, reque
 };
 
 /**
- * The deployment a manual run's `deploy` asks for ({@link requireDeploy}), none for any other run; never beside a
- * `reject` input.
+ * A requested lane as a Pages target carries it, with what release-kit observed of the target.
  */
-export const requireRequestedDeploy = (config: ReleaseConfig, state: ObservedState, event: ReleaseEvent): Result.Result<Option.Option<LaneDeploy>, readonly string[]> => {
+interface SiteCandidate {
+  readonly lane: Lane;
+  readonly name: string;
+  readonly observed: ObservedSite;
+  readonly target: PagesTarget;
+}
+
+/**
+ * The Pages target a request names, carrying its lane, with what release-kit observed of it.
+ */
+const requireSiteTarget = (config: ReleaseConfig, state: ObservedState, request: DeployRequest) => {
+  return (declared: Lane): Result.Result<SiteCandidate, readonly string[]> => {
+    const target = Option.filter(pagesTargetOf(config, request.target), (found) => {
+      return carries(found, request.lane, declared);
+    });
+
+    const observed = Array.findFirst(state.sites, (candidate) => {
+      return candidate.workspace === request.target;
+    });
+
+    if (Option.isNone(target) || Option.isNone(observed)) {
+      return Result.fail([`\`target\` names \`${request.target}\`, a Pages target of ${config.name} that does not carry the \`${request.lane}\` lane`]);
+    }
+
+    return Result.succeed({
+      lane: declared,
+      name: request.lane,
+      observed: observed.value,
+      target: target.value,
+    });
+  };
+};
+
+/**
+ * The problems of deploying a version of a Pages target into a lane: the lane rejected it, or it was never current on
+ * the lane the requested one follows. Whether its GitHub Release carries a site build is read when it deploys, since
+ * only the manifest's version's release is observed.
+ */
+const siteProblems = (config: ReleaseConfig, candidate: SiteCandidate, version: string): readonly string[] => {
+  const { observed } = candidate;
+
+  const history = {
+    environment: laneEnvironment(config.name, candidate.name),
+    workspace: observed.workspace,
+  };
+
+  const rejected = rejectedIn(observed.deployments, history, version) ? [`${observed.workspace} ${version} was rejected for \`${candidate.name}\`, so it is never deployed there`] : [];
+
+  const chain = Option.match(Option.fromUndefinedOr(candidate.lane.after), {
+    onNone: Function.constant([]),
+    onSome: (after) => {
+      const previous = {
+        environment: laneEnvironment(config.name, after),
+        workspace: observed.workspace,
+      };
+
+      if (onceCurrent(observed.deployments, previous, version)) {
+        return [];
+      }
+
+      return [`${observed.workspace} ${version} was never current on \`${after}\`, the lane \`${candidate.name}\` follows, so it cannot skip that lane's approval`];
+    },
+  });
+
+  return [...rejected, ...chain];
+};
+
+/**
+ * The deployment of a version of a Pages target a request asks for, none where the lane already intends it.
+ */
+const siteDeployOf = (config: ReleaseConfig, candidate: SiteCandidate, version: string): Option.Option<SiteDeploy> => {
+  const intended = intendedVersion(candidate.observed.deployments, {
+    environment: laneEnvironment(config.name, candidate.name),
+    workspace: candidate.observed.workspace,
+  });
+
+  if (Option.contains(intended, version)) {
+    return Option.none();
+  }
+
+  const replaced = Option.match(intended, {
+    onNone: Function.constant({}),
+    onSome: (from) => {
+      return {
+        from,
+      };
+    },
+  });
+
+  return Option.some({
+    ...replaced,
+    lane: candidate.name,
+    prerelease: Option.isSome(preTagOf(version)),
+    signOff: false,
+    tag: releaseTag(candidate.target, version),
+    version,
+    workspace: candidate.observed.workspace,
+  });
+};
+
+/**
+ * Checks a deploy request of a Pages target against the configuration and the observed state: the lane is declared,
+ * fed by releases or manual runs and carried by the target, which the lane did not reject the version for, and (in a
+ * chain) the version was once current on the lane before. The deployment it makes, none where the lane already
+ * intends the version; the problems where it is refused.
+ */
+const requireSiteDeploy = (config: ReleaseConfig, state: ObservedState, request: DeployRequest): Result.Result<Option.Option<SiteDeploy>, readonly string[]> => {
+  return pipe(
+    requireDeployLane(config, request),
+    Result.flatMap(requireSiteTarget(config, state, request)),
+    Result.flatMap((candidate) => {
+      return Array.match(siteProblems(config, candidate, request.version), {
+        onEmpty: () => {
+          return Result.succeed(siteDeployOf(config, candidate, request.version));
+        },
+        onNonEmpty: Result.fail,
+      });
+    }),
+  );
+};
+
+/**
+ * The deploy request of a manual run, none for any other run; refused beside a `reject` input.
+ */
+const requireRequest = (event: ReleaseEvent): Result.Result<Option.Option<DeployRequest>, readonly string[]> => {
   if (!ReleaseEventSchema.guards.dispatch(event) || Predicate.isUndefined(event.deploy)) {
     return Result.succeed(Option.none());
   }
@@ -147,10 +272,48 @@ export const requireRequestedDeploy = (config: ReleaseConfig, state: ObservedSta
     return Result.fail(['a manual run either records a rejection (`reject`) or deploys (`target`, `version`, `lane`), not both']);
   }
 
-  return requireDeploy(config, state, {
-    lane: event.deploy.lane,
-    target: event.deploy.version.workspace,
-    version: event.deploy.version.version,
+  return Result.succeed(
+    Option.some({
+      lane: event.deploy.lane,
+      target: event.deploy.version.workspace,
+      version: event.deploy.version.version,
+    }),
+  );
+};
+
+/**
+ * Whether a request names a Pages target of the configuration, whose deployments {@link requireRequestedSiteDeploy}
+ * checks.
+ */
+const namesSite = (config: ReleaseConfig, request: DeployRequest) => {
+  return Option.isSome(pagesTargetOf(config, request.target));
+};
+
+/**
+ * The deployment a manual run's `deploy` asks for of an npm target ({@link requireDeploy}), none for any other run or
+ * a request of a Pages target; never beside a `reject` input.
+ */
+export const requireRequestedDeploy = (config: ReleaseConfig, state: ObservedState, event: ReleaseEvent): Result.Result<Option.Option<LaneDeploy>, readonly string[]> => {
+  return Result.flatMap(requireRequest(event), (request) => {
+    if (Option.isNone(request) || namesSite(config, request.value)) {
+      return Result.succeed(Option.none());
+    }
+
+    return requireDeploy(config, state, request.value);
+  });
+};
+
+/**
+ * The deployment a manual run's `deploy` asks for of a Pages target ({@link requireSiteDeploy}), none for any other run
+ * or a request of an npm target.
+ */
+export const requireRequestedSiteDeploy = (config: ReleaseConfig, state: ObservedState, event: ReleaseEvent): Result.Result<Option.Option<SiteDeploy>, readonly string[]> => {
+  return Result.flatMap(requireRequest(event), (request) => {
+    if (Option.isNone(request) || !namesSite(config, request.value)) {
+      return Result.succeed(Option.none());
+    }
+
+    return requireSiteDeploy(config, state, request.value);
   });
 };
 
@@ -180,14 +343,23 @@ const describeEvent = (event: ReleaseEvent) => {
 
 /**
  * The problems of the event that started a run: no lane accepts it ({@link acceptingLanes}), or the manual run's
- * deploy inputs are refused ({@link requireRequestedDeploy}). None where the run may plan.
+ * deploy inputs are refused ({@link requireRequestedDeploy}, {@link requireRequestedSiteDeploy}). None where the run may plan.
  */
 export const eventProblems = (config: ReleaseConfig, state: ObservedState, event: ReleaseEvent): readonly string[] => {
   if (Array.isReadonlyArrayEmpty(acceptingLanes(config, event, state.defaultBranch))) {
     return [`no lane of ${config.name} accepts ${describeEvent(event)}`];
   }
 
-  return Result.match(requireRequestedDeploy(config, state, event), {
+  const problems = Result.match(requireRequestedDeploy(config, state, event), {
+    onFailure: Function.identity,
+    onSuccess: Function.constant([]),
+  });
+
+  if (Array.isReadonlyArrayNonEmpty(problems)) {
+    return problems;
+  }
+
+  return Result.match(requireRequestedSiteDeploy(config, state, event), {
     onFailure: Function.identity,
     onSuccess: Function.constant([]),
   });
