@@ -139,7 +139,7 @@ export const requireDeploy = (config: ReleaseConfig, state: ObservedState, reque
  * `reject` input.
  */
 export const requireRequestedDeploy = (config: ReleaseConfig, state: ObservedState, event: ReleaseEvent): Result.Result<Option.Option<LaneDeploy>, readonly string[]> => {
-  if (!Predicate.isTagged(event, 'dispatch') || Predicate.isUndefined(event.deploy)) {
+  if (!ReleaseEventSchema.guards.dispatch(event) || Predicate.isUndefined(event.deploy)) {
     return Result.succeed(Option.none());
   }
 

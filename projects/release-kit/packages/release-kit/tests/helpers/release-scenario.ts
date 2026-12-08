@@ -9,7 +9,7 @@ import type { Deployment } from '#src/shared/model/github-records.ts';
 import { pointedDistTag } from '#tests/helpers/fake-npm.ts';
 import { type FakeWorld, type RegistryEntry, runExit, type World, worldFacts } from '#tests/helpers/fake-world.ts';
 import { configModuleText } from '#tests/helpers/release-config-files.ts';
-import { inWorld } from '#tests/helpers/world-services.ts';
+import { inWorld, type PortOverrides } from '#tests/helpers/world-services.ts';
 
 /**
  * A Project of one npm target, `@acme/widgets`, tagged `widgets@<version>`, with one `prod` lane fed by releases and
@@ -165,12 +165,13 @@ export const workflowRunOn = (event: ReleaseEvent) => {
 
 /**
  * Runs an effect as a maintainer's command on their machine against the world: the platform services are the world's
- * fakes, standing for the maintainer's npm and `gh` logins, and no job environment is set beyond the repository.
+ * fakes (with the case's overrides), standing for the maintainer's npm and `gh` logins, and no job environment is set
+ * beyond the repository.
  */
-export const onMaintainersMachine = (world: FakeWorld) => {
+export const onMaintainersMachine = (world: FakeWorld, overrides: PortOverrides = {}) => {
   return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
     return effect.pipe(
-      inWorld(world, 'maintainer'),
+      inWorld(world, 'maintainer', overrides),
       Effect.provideService(
         ConfigProvider.ConfigProvider,
         ConfigProvider.fromEnv({

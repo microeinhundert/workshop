@@ -1,6 +1,6 @@
 import { Array, Option, Predicate } from 'effect';
 
-import { isOpen } from '#src/features/observe/model/deployments.ts';
+import { isOpen, newestState } from '#src/features/observe/model/deployments.ts';
 import { recordsRejection } from '#src/features/observe/model/rejection.ts';
 import type { Deployment } from '#src/shared/model/github-records.ts';
 
@@ -52,11 +52,19 @@ const ofVersion = (deployments: readonly Deployment[], lane: LaneOfTarget, versi
 };
 
 /**
- * Whether a Deployment of a version in a lane is finished, whatever became of it (succeeded, superseded, rejected or
- * failed), so that a promotion never deploys it there again; an open one is a deployment still to finish.
+ * Whether a Deployment failed without a recorded rejection: a dist-tag move that did not go through, which a later run
+ * deploys afresh.
+ */
+const failedPlainly = (deployment: Deployment) => {
+  return Option.contains(newestState(deployment), 'failure') && !recordsRejection([deployment], deployment.payload.target, deployment.payload.version);
+};
+
+/**
+ * Whether a Deployment of a version in a lane is finished (succeeded, superseded or rejected), so that a promotion
+ * never deploys it there again; an open one is a deployment still to finish, and a plain failure one to try again.
  */
 export const finishedIn = (deployments: readonly Deployment[], lane: LaneOfTarget, version: string) => {
-  return Array.some(ofVersion(deployments, lane, version), Predicate.not(isOpen));
+  return Array.some(ofVersion(deployments, lane, version), Predicate.and(Predicate.not(isOpen), Predicate.not(failedPlainly)));
 };
 
 /**

@@ -152,6 +152,29 @@ layer(NodeServices.layer)('Release stages: drift and rollback', (it) => {
     });
   });
 
+  it.effect('leaves a rollback cut off after its dist-tag moved to its rerun, a push run in between reporting it', () => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* releasedWorld(['1.2.0', '1.3.0']);
+      yield* cutOffAfter(world, 3);
+      yield* deployRunOf('prod', '1.2.0')(world, configFile, 'run-rollback');
+      yield* uncut(world);
+
+      yield* workflowRun(world, configFile, 'run-push');
+      const between = yield* distTagsOf(world);
+      const summary = yield* summaryOf(world, 'run-push');
+      const rerun = yield* deployRunOf('prod', '1.2.0')(world, configFile, 'run-rollback');
+      const history = yield* laneHistory(world, 'prod');
+
+      assert.deepStrictEqual(between, {
+        latest: '1.2.0',
+      });
+      assert.include(summary, 'The `prod` lane of @acme/widgets has an unfinished Deployment of 1.2.0, so its dist-tag `latest` is left at 1.2.0');
+      assert.notInclude(summary, '### Drift');
+      assert.isTrue(Exit.isSuccess(rerun));
+      assert.deepStrictEqual(Array.last(history), Option.some(['1.2.0', 'success']));
+    });
+  });
+
   it.effect('refuses a manual run deploying a version the registry never published, writing nothing', () => {
     return Effect.gen(function* () {
       const { configFile, world } = yield* releasedWorld(['1.2.0', '1.3.0']);

@@ -1,9 +1,10 @@
-import { Array, Function, Option, Record, Result } from 'effect';
+import { Array, Function, Option, pipe, Record, Result } from 'effect';
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
+import { newestState } from '#src/features/observe/model/deployments.ts';
 import type { ObservedNpmTarget } from '#src/features/observe/model/observed-state.ts';
-import { intendedVersion } from '#src/features/plan/model/lane-history.ts';
-import { type Drift, type LaneSettled, type NpmLane, npmLanes, settlesIn } from '#src/features/plan/model/lane-moves.ts';
+import { intendedVersion, openDeployment } from '#src/features/plan/model/lane-history.ts';
+import { type Drift, DriftSchema, type LaneSettled, type NpmLane, npmLanes, settlesIn } from '#src/features/plan/model/lane-moves.ts';
 import { npmTargetOf } from '#src/features/plan/model/release-lanes.ts';
 
 /**
@@ -23,54 +24,77 @@ const NO_DRIFT: LaneDrift = {
 };
 
 /**
- * A notice of a lane whose dist-tag release-kit leaves alone, since it never guesses: what is wrong, then how a
- * maintainer deploys the release the lane should run.
+ * How a maintainer deploys the release a lane should run.
  */
-const leftAlone = (observed: ObservedNpmTarget, lane: NpmLane, problem: string): LaneDrift => {
-  const fix = `deploy the release it should run with a manual run of the release workflow (\`target\` ${observed.workspace}, \`version\`, \`lane\` ${lane.name}) or \`release-kit deploy\``;
+const deployFix = (lane: NpmLane) => {
+  return `deploy the release it should run with a manual run of the release workflow (\`target\` ${lane.target.workspace}, \`version\`, \`lane\` ${lane.name}) or \`release-kit deploy\``;
+};
 
+/**
+ * A notice of a lane whose dist-tag release-kit leaves alone, since it never guesses: what is wrong, then what clears
+ * it.
+ */
+const leftAlone = (lane: NpmLane, notice: string): LaneDrift => {
   return {
     drift: [],
-    notices: [`The \`${lane.name}\` lane of ${observed.workspace} ${problem}: ${fix}.`],
+    notices: [`The \`${lane.name}\` lane of ${lane.target.workspace} ${notice}.`],
   };
+};
+
+/**
+ * The version the dist-tag carrying a lane points at where a Deployment of it in the lane is still `in_progress`, the
+ * state a deployment is in while it moves the dist-tag: one cut off after the move, which its rerun finishes, so no
+ * other run moves the dist-tag back. A `pending` Deployment (staged, or awaiting a sign-off) never moved it.
+ */
+const unfinishedAt = (observed: ObservedNpmTarget, lane: NpmLane, current: Option.Option<string>) => {
+  return Option.filter(current, (version) => {
+    return pipe(openDeployment(observed.deployments, lane.history, version), Option.flatMap(newestState), Option.contains('in_progress'));
+  });
 };
 
 /**
  * The correction of a lane whose dist-tag points elsewhere than its intended release, or nowhere.
  */
 const correction = (lane: NpmLane, intended: string, current: Option.Option<string>): Drift => {
-  const drift: Drift = {
+  const pointed = Option.match(current, {
+    onNone: Function.constant({}),
+    onSome: (version) => {
+      return {
+        current: version,
+      };
+    },
+  });
+
+  return DriftSchema.make({
+    ...pointed,
     distTag: lane.distTag,
     intended,
     lane: lane.name,
     workspace: lane.target.workspace,
-  };
-
-  return Option.match(current, {
-    onNone: Function.constant(drift),
-    onSome: (version) => {
-      return {
-        ...drift,
-        current: version,
-      };
-    },
   });
 };
 
 /**
  * The drift of a lane with an intended release: none where the dist-tag points at it; a correction where it points
- * elsewhere or nowhere; only a notice where the intended version left the registry.
+ * elsewhere or nowhere; only a notice where the intended version left the registry, or where the dist-tag points at a
+ * version whose Deployment in the lane is unfinished ({@link unfinishedAt}).
  */
 const driftFrom = (observed: ObservedNpmTarget, lane: NpmLane) => {
   return (intended: string): LaneDrift => {
     const current = Record.get(observed.distTags, lane.distTag);
 
     if (!Array.contains(observed.published, intended)) {
-      return leftAlone(observed, lane, `intends ${intended}, which is no longer on the registry, so its dist-tag \`${lane.distTag}\` is left as it is`);
+      return leftAlone(lane, `intends ${intended}, which is no longer on the registry, so its dist-tag \`${lane.distTag}\` is left as it is: ${deployFix(lane)}`);
     }
 
     if (Option.contains(current, intended)) {
       return NO_DRIFT;
+    }
+
+    const unfinished = unfinishedAt(observed, lane, current);
+
+    if (Option.isSome(unfinished)) {
+      return leftAlone(lane, `has an unfinished Deployment of ${unfinished.value}, so its dist-tag \`${lane.distTag}\` is left at ${unfinished.value}: rerun the run that started it to finish it, or ${deployFix(lane)}`);
     }
 
     return {
@@ -90,7 +114,7 @@ const driftOf = (observed: ObservedNpmTarget, lane: NpmLane): LaneDrift => {
       return Option.match(Record.get(observed.distTags, lane.distTag), {
         onNone: Function.constant(NO_DRIFT),
         onSome: (version) => {
-          return leftAlone(observed, lane, `has no intended release (no successful Deployment), so its dist-tag \`${lane.distTag}\` is left at ${version}`);
+          return leftAlone(lane, `has no intended release (no successful Deployment), so its dist-tag \`${lane.distTag}\` is left at ${version}: ${deployFix(lane)}`);
         },
       });
     },

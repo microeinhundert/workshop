@@ -1,8 +1,8 @@
-import { Array, Effect, Option } from 'effect';
+import { Array, Effect, Option, Record, SemVer, Tuple } from 'effect';
 
 import type { ReleaseConfig, Target } from '#src/features/config/model/release-config.ts';
 import { deployedEnvironments, deploymentOf, isOpen } from '#src/features/observe/model/deployments.ts';
-import { TargetUnversioned } from '#src/features/observe/model/observe-failures.ts';
+import { TargetUnversioned, VersionMalformed } from '#src/features/observe/model/observe-failures.ts';
 import type { ObservedNpmTarget, ObservedState, ObservedVersion } from '#src/features/observe/model/observed-state.ts';
 import { recordsRejection } from '#src/features/observe/model/rejection.ts';
 import { releaseTag } from '#src/features/plan/model/release-tag.ts';
@@ -173,6 +173,55 @@ const observeRegistry = Effect.fn('observeRegistry')(function* (workspace: strin
 });
 
 /**
+ * A version read from one source of a target, failing as {@link VersionMalformed} where it is no semver version, so
+ * that the plan, which orders versions by semver precedence, only ever sees well-formed ones.
+ */
+const wellFormedVersion = (workspace: string, source: string) => {
+  return (version: string) => {
+    return Effect.fromResult(SemVer.parse(version)).pipe(
+      Effect.mapError((malformed) => {
+        return VersionMalformed.make({
+          fix: `Correct ${version} where it was read (a manifest's \`version\`, a dist-tag with \`npm dist-tag add\`, or the payload of a lane Deployment), then rerun.`,
+          message: `${workspace} has the version ${version} in ${source}, which is no semver version (${malformed.message}), so release-kit cannot order it against the target's other versions.`,
+        });
+      }),
+    );
+  };
+};
+
+/**
+ * Checks every version observed of an npm target ({@link wellFormedVersion}): its manifest's, the registry's
+ * published ones, its dist-tags' and its lane Deployments'.
+ */
+const wellFormedVersions = Effect.fn('wellFormedVersions')(function* (observed: ObservedNpmTarget) {
+  const sources = Tuple.make(
+    Tuple.make('its manifest', [observed.version]),
+    Tuple.make('the registry', observed.published),
+    Tuple.make('its dist-tags', Record.values(observed.distTags)),
+    Tuple.make(
+      'its lane Deployments',
+      Array.map(observed.deployments, (deployment) => {
+        return deployment.payload.version;
+      }),
+    ),
+  );
+
+  yield* Effect.forEach(
+    sources,
+    ([source, versions]) => {
+      return Effect.forEach(versions, wellFormedVersion(observed.workspace, source), {
+        concurrency: 1,
+        discard: true,
+      });
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
+});
+
+/**
  * An npm target's release facts at its manifest's version and at each earlier version ({@link observeEarlier}), its
  * dist-tags and its Deployments in the Project's lanes.
  */
@@ -203,6 +252,8 @@ const observeNpmTarget = Effect.fn('observeNpmTarget')(function* (target: Target
     published: registry.published,
     workspace: workspace.name,
   };
+
+  yield* wellFormedVersions(observed);
 
   return observed;
 });

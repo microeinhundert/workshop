@@ -21,15 +21,6 @@ const historyOf = (config: ReleaseConfig, release: LaneRelease): LaneOfTarget =>
 };
 
 /**
- * A release's Deployments in its lane, newest first.
- */
-const laneDeployments = Effect.fn('laneDeployments')((config: ReleaseConfig, release: LaneRelease) => {
-  return GitHub.use((gitHub) => {
-    return gitHub.deployments(laneEnvironment(config.name, release.lane));
-  });
-});
-
-/**
  * Creates a Deployment of a release in its lane on its tag, its payload naming the target, the version, this run and
  * the npm handle.
  */
@@ -79,13 +70,15 @@ export const moveDistTag = Effect.fn('moveDistTag')(function* (workspace: string
 
 /**
  * The `Deploy` step of a promotion or rollback on npm: the lane's Deployment of the release `in_progress`, the dist-tag
- * moved, then the Deployment `success`, which makes the release the lane's intended one. Probe: an open Deployment of
+ * moved, then the Deployment `success`, which makes the release the lane's intended one; where the dist-tag cannot be
+ * moved, the Deployment `failure` with the reason, so that a person sees it, and a later run deploys afresh. Probe: an open Deployment of
  * the version in the lane (one awaiting its sign-off, or one a cut-off run left) is gone on with, else a new one is
  * made, since a rollback deploys a version whose earlier Deployment there is finished. Only the lane moves: no GitHub
  * Release, latest badge or deprecation changes.
  */
 export const deployToLane = Effect.fn('deployToLane')(function* (config: ReleaseConfig, deploy: LaneDeploy) {
-  const deployments = yield* laneDeployments(config, deploy);
+  const gitHub = yield* GitHub;
+  const deployments = yield* gitHub.deployments(laneEnvironment(config.name, deploy.lane));
   const open = openDeployment(deployments, historyOf(config, deploy), deploy.version);
 
   const deployment = yield* Option.match(open, {
@@ -99,7 +92,11 @@ export const deployToLane = Effect.fn('deployToLane')(function* (config: Release
     yield* addStatus(deployment, 'in_progress', `Moving the dist-tag ${deploy.distTag} to ${deploy.version}.`);
   }
 
-  yield* moveDistTag(deploy.workspace, deploy.version, deploy.distTag);
+  yield* moveDistTag(deploy.workspace, deploy.version, deploy.distTag).pipe(
+    Effect.tapError((failure) => {
+      return addStatus(deployment, 'failure', `Moving the dist-tag ${deploy.distTag} to ${deploy.version} failed: ${failure.message}`);
+    }),
+  );
   yield* addStatus(deployment, 'success', `Deployed to ${deploy.lane} under the dist-tag ${deploy.distTag}.`);
 });
 
@@ -116,7 +113,8 @@ export const signOffDescription = (deploy: LaneDeploy) => {
  * of the version in the lane, and its newest status.
  */
 export const awaitSignOff = Effect.fn('awaitSignOff')(function* (config: ReleaseConfig, deploy: LaneDeploy) {
-  const deployments = yield* laneDeployments(config, deploy);
+  const gitHub = yield* GitHub;
+  const deployments = yield* gitHub.deployments(laneEnvironment(config.name, deploy.lane));
   const found = newestDeployment(deployments, historyOf(config, deploy), deploy.version);
 
   const deployment = yield* Option.match(found, {
@@ -163,8 +161,9 @@ const publishQuietly = Effect.fn('publishQuietly')(function* (release: LaneRelea
  * moved back. Probe: the drafts on the tag and the Deployment's newest status.
  */
 export const supersede = Effect.fn('supersede')(function* (config: ReleaseConfig, release: LaneRelease) {
+  const gitHub = yield* GitHub;
   yield* publishQuietly(release);
-  const deployments = yield* laneDeployments(config, release);
+  const deployments = yield* gitHub.deployments(laneEnvironment(config.name, release.lane));
   const found = newestDeployment(deployments, historyOf(config, release), release.version);
 
   if (Option.isSome(found) && !Option.contains(newestState(found.value), 'inactive')) {

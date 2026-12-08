@@ -109,7 +109,7 @@ export const acceptingLanes = (config: ReleaseConfig, event: ReleaseEvent, defau
 export const releasesVersions = (config: ReleaseConfig, event: ReleaseEvent, defaultBranch: string) => {
   const releaseLanes = lanesWhere(config, isSource('release'));
 
-  if (Predicate.isTagged(event, 'dispatch') && Predicate.isNotUndefined(event.deploy)) {
+  if (ReleaseEventSchema.guards.dispatch(event) && Predicate.isNotUndefined(event.deploy)) {
     return false;
   }
 

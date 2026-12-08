@@ -103,6 +103,34 @@ describe('Release plan: promotions and late approvals', () => {
       title: 'promotes a version approved in this run along the chain into a lane without approval, in the same run',
     },
     {
+      config: CHAINED_UNGATED,
+      event: PUSH_TO_MAIN,
+      plan: {
+        ...planOf(),
+        deploys: [
+          {
+            distTag: 'stable',
+            from: '1.2.0',
+            lane: 'prod',
+            prerelease: false,
+            tag: 'widgets@1.3.0',
+            version: '1.3.0',
+            workspace: '@acme/widgets',
+          },
+        ],
+      },
+      state: stateWith(
+        released(
+          {
+            latest: '1.3.0',
+            stable: '1.2.0',
+          },
+          [inProd(11, '1.3.0', ['failure', 'in_progress']), inStaging(9, '1.3.0', ['success']), inProd(3, '1.2.0', ['success'])],
+        ),
+      ),
+      title: 'promotes again where the move of an earlier promotion failed',
+    },
+    {
       config: CHAINED,
       event: PUSH_TO_MAIN,
       plan: planOf(),

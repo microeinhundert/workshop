@@ -4,7 +4,8 @@ import { Array, Effect, Exit, Option } from 'effect';
 import { Command } from 'effect/cli';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
-import { refusalTag } from '#tests/helpers/approval-scenario.ts';
+import { NpmCommandFailed } from '#src/shared/model/npm-failures.ts';
+import { failureTag, refusalTag } from '#tests/helpers/approval-scenario.ts';
 import { distTagsOf, laneHistory, releasedWorld } from '#tests/helpers/lane-scenario.ts';
 import { factsOf, onMaintainersMachine, workflowRun } from '#tests/helpers/release-scenario.ts';
 
@@ -53,6 +54,49 @@ layer(NodeServices.layer)('release-kit deploy', (it) => {
         latest: '1.2.0',
       });
       assert.deepStrictEqual(Array.last(history), Option.some(['1.2.0', 'success']));
+    });
+  });
+
+  it.effect('marks the Deployment failed, with the reason, when the dist-tag cannot be moved, and deploys on the next try', () => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* releasedWorld(['1.2.0', '1.3.0']);
+      const args = ['--config', configFile, '--lane', 'prod', '@acme/widgets@1.2.0'];
+
+      const exit = yield* deploy(args).pipe(
+        onMaintainersMachine(world, {
+          npm: {
+            addDistTag: () => {
+              return Effect.fail(
+                NpmCommandFailed.make({
+                  fix: 'Log in to npm with `npm login`.',
+                  message: 'npm refused the dist-tag: you are not logged in.',
+                }),
+              );
+            },
+          },
+        }),
+      );
+
+      const facts = yield* factsOf(world);
+      const failed = Array.last(facts.deployments);
+      const retried = yield* deploy(args).pipe(onMaintainersMachine(world));
+      const history = yield* laneHistory(world, 'prod');
+
+      assert.deepStrictEqual(failureTag(exit), Option.some('NpmCommandFailed'));
+      assert.deepStrictEqual(
+        Option.flatMap(failed, (deployment) => {
+          return Array.head(deployment.statuses);
+        }),
+        Option.some({
+          description: 'Moving the dist-tag latest to 1.2.0 failed: npm refused the dist-tag: you are not logged in.',
+          state: 'failure',
+        }),
+      );
+      assert.isTrue(Exit.isSuccess(retried));
+      assert.deepStrictEqual(Array.takeRight(history, 2), [
+        ['1.2.0', 'failure'],
+        ['1.2.0', 'success'],
+      ]);
     });
   });
 

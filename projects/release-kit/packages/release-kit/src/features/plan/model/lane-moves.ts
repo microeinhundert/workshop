@@ -140,22 +140,22 @@ export const effectiveIntended = (observed: ObservedNpmTarget, lane: NpmLane, se
  * A deployment of a version of a target to one of its lanes, replacing the lane's intended release where it has one.
  */
 export const laneDeploy = (lane: NpmLane, version: string, from: Option.Option<string>): LaneDeploy => {
-  const deploy: LaneDeploy = {
+  const replaced = Option.match(from, {
+    onNone: Function.constant({}),
+    onSome: (intended) => {
+      return {
+        from: intended,
+      };
+    },
+  });
+
+  return LaneDeploySchema.make({
+    ...replaced,
     distTag: lane.distTag,
     lane: lane.name,
     prerelease: Option.isSome(preTagOf(version)),
     tag: releaseTag(lane.target, version),
     version,
     workspace: lane.target.workspace,
-  };
-
-  return Option.match(from, {
-    onNone: Function.constant(deploy),
-    onSome: (intended) => {
-      return {
-        ...deploy,
-        from: intended,
-      };
-    },
   });
 };
