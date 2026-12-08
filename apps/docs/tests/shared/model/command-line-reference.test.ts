@@ -102,7 +102,7 @@ describe('command-line-reference', () => {
         const page = Array.join(
           [
             'Run `demo-kit plan --config release.config.ts` or `npx demo-kit job build --out dist 1.0.0 --help`.',
-            '`demo-kit is not installed.` is a message, not a command; `release-kit plan --nope` is another tool.',
+            '`demo-kit is not installed.` is a message, not a command; `other-kit plan --nope` is another tool.',
             '```console\n$ npx demo-kit plan --config=release.config.ts\nplanned\n```',
           ],
           '\n\n',
