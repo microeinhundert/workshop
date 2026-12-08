@@ -90,20 +90,21 @@ export class BflImageGenerator implements ImageGenerator, KeyVerifier {
   readonly retryingClient: HttpClient.HttpClient.With<BflError, Scope.Scope>;
 
   /**
-   * Downloads a result image from a validated delivery URL, enforcing the type and size limits.
+   * Downloads a result image from a validated delivery URL, enforcing the type and size limits. A refusal of the
+   * delivery host reads as an expired result only once the generation, of the given age, outlived the delivery window.
    */
   readonly download = Effect.fn('BflImageGenerator.download')(
     {
       self: this,
     },
-    function* (value: string | undefined) {
+    function* (value: string | undefined, age: Duration.Duration) {
       const url = yield* domain(() => {
         return requireResultUrl(value);
       });
 
       const response = yield* this.retryingClient.get(url);
 
-      return yield* downloadOutcome(response);
+      return yield* downloadOutcome(age)(response);
     },
     withDeadline(DOWNLOAD_DEADLINE),
   );

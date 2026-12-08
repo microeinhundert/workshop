@@ -62,7 +62,7 @@ export const pictureNote = (image: typeof ResultCardImageSchema.Type) => {
       return activeNote(image.status);
     }),
     Match.when('ready', Function.constant('Preview not included')),
-    Match.when('failed', () => {
+    Match.whenOr('failed', 'unknown', () => {
       return failureNote(image.status, Option.fromUndefinedOr(image.error));
     }),
     Match.orElse(Function.constant('Not available')),

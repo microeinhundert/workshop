@@ -1,14 +1,17 @@
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { answerAlways, answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
-import { Effect } from 'effect';
+import { answerAlways, answerNext, recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { Duration, Effect, Option } from 'effect';
+import { TestClock } from 'effect/testing';
 
+import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
 import { BflError, BflResultExpired } from '#src/shared/model/bfl-failures.ts';
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
-import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
+import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { submitted } from '#tests/helpers/application-scenarios.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
+import { beforeFirstWrite } from '#tests/helpers/write-hooks.ts';
 
 /**
  * Download of a result whose delivery URL expired.
@@ -20,6 +23,13 @@ const expiredDownload = () => {
       reason: BflResultExpired.make(),
     }),
   );
+};
+
+/**
+ * Matches the save that records a generation as rejected.
+ */
+const isRejection = (record: GenerationRecord) => {
+  return record.status === 'Rejected';
 };
 
 layer(applicationLayer, {
@@ -54,6 +64,65 @@ layer(applicationLayer, {
       });
 
       yield* expectSubmissions(2);
+    });
+  });
+
+  it.effect('judges a refused download by the age of the generation on the clock', () => {
+    return Effect.gen(function* () {
+      const applicationFixture = yield* ApplicationFixture;
+      const { app, ref } = yield* submitted;
+      yield* TestClock.adjust(Duration.minutes(3));
+
+      yield* app.poll(ref);
+
+      const [call] = recordedCalls(applicationFixture.generator.download);
+      assert.deepStrictEqual(call?.[1], Duration.minutes(3));
+    });
+  });
+
+  it.effect('does not ask BFL again about a generation already recorded as expired', () => {
+    return Effect.gen(function* () {
+      const applicationFixture = yield* ApplicationFixture;
+      const { app, ref } = yield* submitted;
+      answerNext(applicationFixture.generator.download, expiredDownload);
+      yield* app.poll(ref);
+
+      const polled = yield* app.poll(ref);
+
+      assert.strictEqual(polled.status, 'Rejected');
+      assert.lengthOf(recordedCalls(applicationFixture.generator.poll), 1);
+    });
+  });
+
+  it.effect('keeps a result another poll stored while the expiry was being recorded', () => {
+    return Effect.gen(function* () {
+      const applicationFixture = yield* ApplicationFixture;
+      const { app, ref } = yield* submitted;
+      answerNext(applicationFixture.generator.download, expiredDownload);
+
+      const concurrentPoll = yield* detached((studio) => {
+        return studio.poll(ref);
+      });
+
+      beforeFirstWrite(
+        {
+          operation: applicationFixture.ports.generations.unfinishedSaves,
+          write: applicationFixture.ports.generations.repository.saveUnfinished,
+        },
+        isRejection,
+        concurrentPoll,
+      );
+
+      const polled = yield* app.poll(ref);
+
+      const stored = yield* applicationFixture.ports.generations.get(ref);
+      assert.strictEqual(polled.status, 'Ready');
+      assertSome(
+        Option.map(stored, (record) => {
+          return record.status;
+        }),
+        'Ready',
+      );
     });
   });
 });

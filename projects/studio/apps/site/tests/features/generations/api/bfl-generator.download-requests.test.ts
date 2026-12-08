@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { firstRequest, respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
 import { recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
-import { Array, Effect } from 'effect';
+import { Array, Duration, Effect } from 'effect';
 
 import { generatorWith, unavailableOnce } from '#tests/helpers/bfl-adapter.ts';
 import { imageResponse } from '#tests/helpers/bfl-api.ts';
@@ -24,7 +24,7 @@ const tinyImage = () => {
 const downloadOptions = Effect.gen(function* () {
   const fetch = respondWith(tinyImage);
   const generator = yield* generatorWith(fetch);
-  yield* generator.download(RESULT_URL);
+  yield* generator.download(RESULT_URL, Duration.zero);
 
   return firstRequest(fetch).init ?? {};
 });
@@ -52,7 +52,7 @@ describe('BFL download requests', () => {
     return Effect.gen(function* () {
       const generator = yield* generatorWith(fetch);
 
-      yield* generator.download(RESULT_URL);
+      yield* generator.download(RESULT_URL, Duration.zero);
 
       assert.lengthOf(recordedCalls(fetch), 2);
     });
