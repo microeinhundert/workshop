@@ -26,6 +26,11 @@
       "reason": "harness-kit's release workflow, named after the project."
     },
     {
+      "file": ".github/workflows/release-kit.yml",
+      "projects": ["release-kit"],
+      "reason": "release-kit's reusable release workflow, named after the project; it reads release-kit's version from the package's manifest at its own ref."
+    },
+    {
       "file": ".github/workflows/release-kit-check.yml",
       "projects": ["release-kit"],
       "reason": "release-kit's repository-wide pull request check, named after the project."
