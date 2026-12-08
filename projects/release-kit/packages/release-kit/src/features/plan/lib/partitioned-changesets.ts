@@ -117,10 +117,11 @@ export const bumpsOf = (changesets: (typeof Changesets)['Service'], root: string
 
 /**
  * The changesets a Project's release pull request consumes, read from the repository's shared `.changeset/`, with the
- * repository's root: its own and every empty one, as a request to version them, in its prerelease train while one runs.
- * The plan refuses, naming each problem, Changesets' own pre mode (`.changeset/pre.json`), what makes the shared folder
- * ambiguous across every Project of the repository (a changeset spanning two Projects or naming a package none ships, a
- * workspace in two Projects, a duplicate name) and a dependent bump of its changesets that leaves its targets.
+ * repository's root, its workspaces and every pending changeset: its own and every empty one, as a request to version
+ * them, in its prerelease train while one runs. The plan refuses, naming each problem, Changesets' own pre mode
+ * (`.changeset/pre.json`), what makes the shared folder ambiguous across every Project of the repository (a changeset
+ * spanning two Projects or naming a package none ships, a workspace in two Projects, a duplicate name) and a dependent
+ * bump of its changesets that leaves its targets.
  */
 export const partitionedChangesets = Effect.fn('partitionedChangesets')(function* (loaded: LoadedConfig) {
   const changesets = yield* Changesets;
@@ -138,6 +139,8 @@ export const partitionedChangesets = Effect.fn('partitionedChangesets')(function
 
   return {
     ...request,
+    pending,
     root,
+    workspaces,
   };
 });

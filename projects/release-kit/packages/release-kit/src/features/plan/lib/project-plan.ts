@@ -1,5 +1,6 @@
 import { Array, Effect, Function } from 'effect';
 
+import { feedingNotices } from '#src/features/check/lib/feeding-notices.ts';
 import { loadReleaseConfig } from '#src/features/config/lib/config-loading.ts';
 import { observeProject } from '#src/features/observe/lib/observe-project.ts';
 import { partitionedChangesets } from '#src/features/plan/lib/partitioned-changesets.ts';
@@ -14,16 +15,20 @@ import { currentRepository } from '#src/shared/lib/current-repository.ts';
 /**
  * The release plan of the Project whose configuration `--config` names: the configuration is loaded and checked, each
  * target's workspace found (an npm target's manifest must name the repository), the repository's shared `.changeset/`
- * partitioned across its Projects (refusing what makes it ambiguous), and the plan derived from the state observed.
- * The command line has no live GitHub or npm service yet, so it observes nothing and the plan is empty; every failure
- * comes before anything runs.
+ * partitioned across its Projects (refusing what makes it ambiguous), a notice written for each target whose feeding
+ * workspaces changed since its last release with no pending changeset covering it, and the plan derived from the state
+ * observed. The command line has no live GitHub or npm service yet, so it observes nothing and the plan is empty; every
+ * failure comes before anything runs.
  */
 export const projectPlan = Effect.fn('projectPlan')(function* (configFlag: string) {
   const loaded = yield* loadReleaseConfig(configFlag);
   const repository = yield* currentRepository;
 
   yield* targetWorkspaces(loaded.file, loaded.config, repository);
-  yield* partitionedChangesets(loaded);
+
+  const partitioned = yield* partitionedChangesets(loaded);
+
+  yield* feedingNotices(loaded, partitioned);
 
   return emptyPlan(loaded.config);
 });

@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
 import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { ConfigProvider, Effect, Path, Ref, type Schema } from 'effect';
 import { Command } from 'effect/cli';
@@ -8,6 +9,8 @@ import { TestConsole } from 'effect/testing';
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
 import { Changesets } from '#src/shared/api/changesets.ts';
 import { Runner } from '#src/shared/api/runner.ts';
+import { committedRepository } from '#tests/helpers/changesets-repository.ts';
+import { commitChange, EMPTY_CHANGESET } from '#tests/helpers/checked-repository.ts';
 import { emptyReport, recordedRunner } from '#tests/helpers/recorded-runner.ts';
 import { configModuleText, VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
 import { twoProjects } from '#tests/helpers/two-projects.ts';
@@ -37,6 +40,29 @@ const repositoryWith = Effect.fn('repositoryWith')(function* (config: Schema.Jso
   };
 
   return yield* temporaryDirectory(files).pipe(Effect.orDie);
+});
+
+/**
+ * A git repository of the widgets package with its release configuration at its root, released at 1.0.0: the commit
+ * tagged `widgets@1.0.0`, the configuration's tag template.
+ */
+const releasedRepository = Effect.fn('releasedRepository')(function* () {
+  const root = yield* committedRepository({
+    'package.json': {
+      name: '@acme/widgets',
+      repository: {
+        type: 'git',
+        url: 'git+https://github.com/acme/widgets.git',
+      },
+      version: '1.0.0',
+    },
+    'release.config.ts': yield* configModuleText(VALID_CONFIG),
+    'src/index.ts': 'export const widget = 1;\n',
+  });
+
+  yield* git(root, ['tag', 'widgets@1.0.0']);
+
+  return root;
 });
 
 /**
@@ -90,11 +116,46 @@ layer(NodeServices.layer, {
       assert.strictEqual(run.exit._tag, 'Success');
       assert.deepStrictEqual(run.lines, ['{"awaitingApproval":[],"notices":[],"project":"widgets","releases":[]}']);
       assert.deepStrictEqual(run.report, {
+        notices: [],
         outputs: {
           plan: '{"awaitingApproval":[],"notices":[],"project":"widgets","releases":[]}',
         },
         summary: '## Release plan of widgets\n\nNothing to release.\n',
       });
+    });
+  });
+
+  it.effect('writes a notice naming each target whose feeding workspaces changed since its last release tag with no pending changeset', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const root = yield* releasedRepository();
+
+      yield* commitChange(root, {
+        'src/index.ts': 'export const widget = 2;\n',
+      });
+
+      const run = yield* runPlan(path.join(root, 'release.config.ts'), JOB_ENV);
+
+      assert.strictEqual(run.exit._tag, 'Success');
+      assert.deepStrictEqual(run.report.notices, ['`@acme/widgets` of the Project `widgets` changed since widgets@1.0.0 with no pending changeset covering it (src/index.ts): add a changeset naming it, or an empty one if the change should release nothing']);
+    });
+  });
+
+  it.effect('writes no notice where a pending changeset covers the change, or nothing changed since the release tag', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const covered = yield* releasedRepository();
+      const unchanged = yield* releasedRepository();
+
+      yield* commitChange(covered, {
+        '.changeset/quiet-owls.md': EMPTY_CHANGESET,
+        'src/index.ts': 'export const widget = 2;\n',
+      });
+
+      const coveredRun = yield* runPlan(path.join(covered, 'release.config.ts'), JOB_ENV);
+      const unchangedRun = yield* runPlan(path.join(unchanged, 'release.config.ts'), JOB_ENV);
+
+      assert.deepStrictEqual([coveredRun.report.notices, unchangedRun.report.notices], [[], []]);
     });
   });
 

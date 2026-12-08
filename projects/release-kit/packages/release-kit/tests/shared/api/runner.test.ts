@@ -2,6 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { ConfigProvider, Effect, FileSystem, Path } from 'effect';
+import { TestConsole } from 'effect/testing';
 
 import { Runner } from '#src/shared/api/runner.ts';
 
@@ -16,7 +17,10 @@ const withRunner = <Value, Failure>(env: { readonly [key: string]: string }, use
   return use.pipe(Effect.provideServiceEffect(Runner, Runner.make), Effect.provideService(ConfigProvider.ConfigProvider, provider));
 };
 
-layer(NodeServices.layer)('Runner', (it) => {
+// A test console per case, so each reads only what its own run printed.
+layer(NodeServices.layer, {
+  buildPerTest: true,
+})('Runner', (it) => {
   it.effect('appends a multiline output to the file GITHUB_OUTPUT names and the summary to GITHUB_STEP_SUMMARY', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
@@ -76,6 +80,23 @@ layer(NodeServices.layer)('Runner', (it) => {
         yield* runner.summary('## Release plan\n');
       }),
     );
+  });
+
+  it.effect('writes a notice as a workflow command on standard error, its line breaks and percent signs escaped', () => {
+    return Effect.gen(function* () {
+      yield* withRunner(
+        {},
+        Effect.gen(function* () {
+          const runner = yield* Runner;
+
+          yield* runner.notice('100% of\nwidgets');
+        }),
+      );
+
+      const errors = yield* TestConsole.errorLines;
+
+      assert.deepStrictEqual(errors, ['::notice title=release-kit::100%25 of%0Awidgets']);
+    });
   });
 
   it.effect('fails naming the file it could not write', () => {

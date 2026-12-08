@@ -1,16 +1,15 @@
 import { Array, Effect, Function, Path } from 'effect';
 
+import { checkedTargets } from '#src/features/check/lib/checked-targets.ts';
 import { changesSince } from '#src/features/check/lib/feeding-changes.ts';
 import { CheckFailed } from '#src/features/check/model/check-failures.ts';
-import { type CheckedTarget, uncoveredProblem, uncoveredTargets } from '#src/features/check/model/feeding-coverage.ts';
+import { uncoveredProblem, uncoveredTargets } from '#src/features/check/model/feeding-coverage.ts';
 import type { LoadedConfig } from '#src/features/config/lib/config-loading.ts';
 import { bumpsOf, projectVersioning, versionRequest } from '#src/features/plan/lib/partitioned-changesets.ts';
 import { projectWorkspaces, repositoryConfigs } from '#src/features/plan/lib/repository-projects.ts';
 import { bumpProblems, partitionProblems, type ProjectWorkspaces } from '#src/features/plan/model/changeset-partition.ts';
 import { folderRepository } from '#src/features/workspaces/api/workspace-manifests.ts';
-import { workspaceOf } from '#src/features/workspaces/lib/target-workspaces.ts';
 import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
-import { feedingWorkspaces } from '#src/features/workspaces/model/workspace-graph.ts';
 import { Changesets } from '#src/shared/api/changesets.ts';
 import type { PendingChangeset } from '#src/shared/model/changeset.ts';
 
@@ -46,32 +45,6 @@ const checkedRepository = Effect.fn('checkedRepository')(function* (folder: stri
 
   return repository;
 });
-
-/**
- * The targets of a Project's configuration as the feeding-workspace check sees them; a target whose workspace the
- * repository does not have fails, naming it.
- */
-const checkedTargets = (workspaces: readonly Workspace[]) => {
-  return (loaded: LoadedConfig) => {
-    return Effect.forEach(
-      loaded.config.targets,
-      (target) => {
-        return Effect.map(workspaceOf(workspaces, target), (): CheckedTarget => {
-          return {
-            feeding: feedingWorkspaces(workspaces, target),
-            follows: target.follows ?? [],
-            ignore: target.ignore ?? [],
-            project: loaded.config.name,
-            workspace: target.workspace,
-          };
-        });
-      },
-      {
-        concurrency: 1,
-      },
-    );
-  };
-};
 
 /**
  * The dependent bumps across Projects that versioning each Project's changesets would make, one message each.

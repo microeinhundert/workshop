@@ -48,6 +48,7 @@ export const fakeGit = (world: FakeWorld): GitPort => {
  * A run's report before it reported anything.
  */
 const EMPTY_REPORT: RunnerReport = {
+  notices: [],
   outputs: {},
   summary: '',
 };
@@ -66,30 +67,38 @@ const reported = (run: string, change: (current: RunnerReport) => RunnerReport) 
 };
 
 /**
- * The runner of one run over the world: its outputs and summary go to the world's report of that run. Reports are not
- * writes: a run is never cut off by one.
+ * Changes the world's report of one run.
+ */
+const report = (world: FakeWorld, run: string, change: (current: RunnerReport) => RunnerReport) => {
+  return Ref.update(world.state, reported(run, change));
+};
+
+/**
+ * The runner of one run over the world: its notices, outputs and summary go to the world's report of that run. Reports
+ * are not writes: a run is never cut off by one.
  */
 export const fakeRunner = (world: FakeWorld, run: string) => {
   return Runner.of({
+    notice: (message) => {
+      return report(world, run, (current) => {
+        return Struct.assign(current, {
+          notices: [...current.notices, message],
+        });
+      });
+    },
     output: (name, value) => {
-      return Ref.update(
-        world.state,
-        reported(run, (current) => {
-          return Struct.assign(current, {
-            outputs: Record.set(current.outputs, name, value),
-          });
-        }),
-      );
+      return report(world, run, (current) => {
+        return Struct.assign(current, {
+          outputs: Record.set(current.outputs, name, value),
+        });
+      });
     },
     summary: (markdown) => {
-      return Ref.update(
-        world.state,
-        reported(run, (current) => {
-          return Struct.assign(current, {
-            summary: String.concat(current.summary, markdown),
-          });
-        }),
-      );
+      return report(world, run, (current) => {
+        return Struct.assign(current, {
+          summary: String.concat(current.summary, markdown),
+        });
+      });
     },
   });
 };

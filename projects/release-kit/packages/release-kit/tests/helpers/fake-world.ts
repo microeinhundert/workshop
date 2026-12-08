@@ -17,9 +17,10 @@ export interface RegistryEntry {
 }
 
 /**
- * What one run reported to its runner: its job outputs by name and its job summary.
+ * What one run reported to its runner: its notices, its job outputs by name and its job summary.
  */
 export interface RunnerReport {
+  readonly notices: readonly string[];
   readonly outputs: { readonly [Name in string]: string };
   readonly summary: string;
 }

@@ -3,19 +3,35 @@ import { Ref, String } from 'effect';
 import { Runner } from '#src/shared/api/runner.ts';
 
 /**
- * What a run reported to its runner: its job outputs by name and its job summary.
+ * What a run reported to its runner: its notices, its job outputs by name and its job summary.
  */
 export interface RunnerReport {
+  readonly notices: readonly string[];
   readonly outputs: { readonly [Name in string]: string };
   readonly summary: string;
 }
 
 /**
- * A runner over the given state, which records every output and summary a run writes, for the case to read back. The
+ * Records a notice in the report, after those before it.
+ */
+const recordNotice = (report: Ref.Ref<RunnerReport>) => {
+  return (message: string) => {
+    return Ref.update(report, (current) => {
+      return {
+        ...current,
+        notices: [...current.notices, message],
+      };
+    });
+  };
+};
+
+/**
+ * A runner over the given state, which records every notice, output and summary a run writes, for the case to read back. The
  * fake world of later scenario tests takes this place.
  */
 export const recordedRunner = (report: Ref.Ref<RunnerReport>) => {
   return Runner.of({
+    notice: recordNotice(report),
     output: (name, value) => {
       return Ref.update(report, (current) => {
         return {
@@ -42,6 +58,7 @@ export const recordedRunner = (report: Ref.Ref<RunnerReport>) => {
  * A fresh, empty runner report.
  */
 export const emptyReport = Ref.make<RunnerReport>({
+  notices: [],
   outputs: {},
   summary: '',
 });
