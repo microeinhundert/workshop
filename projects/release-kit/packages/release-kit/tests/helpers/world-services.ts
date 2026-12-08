@@ -11,19 +11,8 @@ import { fakeGit } from '#tests/helpers/fake-git.ts';
 import { fakeGitHub } from '#tests/helpers/fake-github.ts';
 import { worldNpm } from '#tests/helpers/fake-npm.ts';
 import { fakeSite, keepingAssetContents, writingAssetContents } from '#tests/helpers/fake-site.ts';
-import type { FakeWorld, RunnerReport, World } from '#tests/helpers/fake-world.ts';
-import { reportingRunner } from '#tests/helpers/recorded-runner.ts';
-
-/**
- * A run's report before it reported anything.
- */
-const EMPTY_REPORT: RunnerReport = {
-  annotations: [],
-  notices: [],
-  outputs: {},
-  summary: '',
-  warnings: [],
-};
+import type { FakeWorld, World } from '#tests/helpers/fake-world.ts';
+import { EMPTY_REPORT, reportingRunner, type RunnerReport } from '#tests/helpers/recorded-runner.ts';
 
 /**
  * The world with one run's report changed.

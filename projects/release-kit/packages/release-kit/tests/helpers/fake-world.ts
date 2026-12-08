@@ -1,10 +1,10 @@
 import { Deferred, Effect, Fiber, Function, Option, Record, Ref, Result, Semaphore, Struct, Tuple } from 'effect';
 
-import type { Annotation } from '#src/shared/model/annotation.ts';
 import type { ChangesetsPreState, PendingChangeset } from '#src/shared/model/changeset.ts';
 import type { Deployment, GitHubRelease, PullRequest, WorkflowDispatch } from '#src/shared/model/github-records.ts';
 import type { Environment, Visibility } from '#src/shared/model/github-settings.ts';
 import type { StageId } from '#src/shared/model/npm-records.ts';
+import type { RunnerReport } from '#tests/helpers/recorded-runner.ts';
 
 /**
  * A version as the fake registry holds it: staged or published, the dist-tag it was staged under, the commit it was
@@ -16,17 +16,6 @@ export interface RegistryEntry {
   readonly integrity: string;
   readonly stageId: StageId;
   readonly status: 'published' | 'staged';
-}
-
-/**
- * What one run reported to its runner: its notices and annotations, its job outputs by name and its job summary.
- */
-export interface RunnerReport {
-  readonly annotations: readonly Annotation[];
-  readonly notices: readonly string[];
-  readonly outputs: { readonly [Name in string]: string };
-  readonly summary: string;
-  readonly warnings: readonly string[];
 }
 
 /**

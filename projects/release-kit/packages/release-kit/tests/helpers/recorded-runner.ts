@@ -15,6 +15,17 @@ export interface RunnerReport {
 }
 
 /**
+ * A run's report before it reported anything.
+ */
+export const EMPTY_REPORT: RunnerReport = {
+  annotations: [],
+  notices: [],
+  outputs: {},
+  summary: '',
+  warnings: [],
+};
+
+/**
  * A change of a runner report.
  */
 type ReportChange = (current: RunnerReport) => RunnerReport;
@@ -120,10 +131,4 @@ export const recordedRunner = (report: Ref.Ref<RunnerReport>) => {
 /**
  * A fresh, empty runner report.
  */
-export const emptyReport = Ref.make<RunnerReport>({
-  annotations: [],
-  notices: [],
-  outputs: {},
-  summary: '',
-  warnings: [],
-});
+export const emptyReport = Ref.make(EMPTY_REPORT);
