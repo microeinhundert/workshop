@@ -13,3 +13,8 @@
     align-items: start;
   }
 }
+
+.column {
+  display: grid;
+  gap: var(--space-8);
+}

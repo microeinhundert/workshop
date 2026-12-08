@@ -66,11 +66,11 @@ describe('Image selection', () => {
     assert.deepStrictEqual(pressedSelection([FIRST], images, 2), [FIRST]);
   });
 
-  it('starts selecting with nothing selected, and ends it, and keeps selected what a deletion could not delete', () => {
+  it('starts selecting with nothing selected, and ends it, and keeps selected what a deletion did not delete, those it could not delete and those it never addressed', () => {
     assert.deepStrictEqual(toggledSelecting(Option.none()), Option.some([]));
     assert.deepStrictEqual(toggledSelecting(Option.some([FIRST])), Option.none());
-    assert.deepStrictEqual(remainingSelection([]), Option.none());
-    assert.deepStrictEqual(remainingSelection([SECOND]), Option.some([SECOND]));
+    assert.deepStrictEqual(remainingSelection([FIRST, SECOND], [FIRST, SECOND]), Option.none());
+    assert.deepStrictEqual(remainingSelection([FIRST, SECOND, THIRD], [FIRST]), Option.some([SECOND, THIRD]));
   });
 
   it('counts the selection in words', () => {

@@ -37,15 +37,20 @@ const FORMATS = LookupTable.make<FormatName, Intl.DateTimeFormatOptions>({
 const formatters = MutableHashMap.empty<string, Intl.DateTimeFormat>();
 
 /**
- * The formatter of a format in a zone, built the first time it is asked for.
+ * The formatter of a format in a zone (UTC while none is known), built the first time it is asked for.
  */
-const formatterOf = (name: FormatName, zone: string) => {
-  const key = `${name}|${zone}`;
+const formatterOf = (name: FormatName, zone: Option.Option<DateTime.TimeZone>) => {
+  const zoneId = Option.match(zone, {
+    onNone: Function.constant(SERVER_ZONE),
+    onSome: DateTime.zoneToString,
+  });
+
+  const key = `${name}|${zoneId}`;
 
   return Option.getOrElse(MutableHashMap.get(formatters, key), () => {
     const built = new Intl.DateTimeFormat('en-US', {
       ...FORMATS.get(name),
-      timeZone: zone,
+      timeZone: zoneId,
     });
 
     MutableHashMap.set(formatters, key, built);
@@ -58,8 +63,8 @@ const formatterOf = (name: FormatName, zone: string) => {
  * The day something was made in the viewer's zone, or in UTC while that zone is not known, which is how the server
  * renders it.
  */
-export const localDay = (created: DateTime.Utc, zone: Option.Option<string>) => {
-  return DateTime.formatIntl(created, formatterOf('day', Option.getOrElse(zone, Function.constant(SERVER_ZONE))));
+export const localDay = (created: DateTime.Utc, zone: Option.Option<DateTime.TimeZone>) => {
+  return DateTime.formatIntl(created, formatterOf('day', zone));
 };
 
 /**
@@ -73,6 +78,6 @@ export const creationDay = (created: DateTime.Utc) => {
  * The moment something was made, its day and time of day, in the viewer's zone, naming the zone; in UTC while that zone
  * is not known.
  */
-export const localMoment = (created: DateTime.Utc, zone: Option.Option<string>) => {
-  return DateTime.formatIntl(created, formatterOf('moment', Option.getOrElse(zone, Function.constant(SERVER_ZONE))));
+export const localMoment = (created: DateTime.Utc, zone: Option.Option<DateTime.TimeZone>) => {
+  return DateTime.formatIntl(created, formatterOf('moment', zone));
 };

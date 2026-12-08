@@ -201,10 +201,11 @@ export class EncryptedCredentialVault implements CredentialVault {
   });
 
   /**
-   * Reports whether an encrypted key is saved, without decrypting it.
+   * Reports whether a key is saved that still decrypts, so a key the worker can no longer read shows as not connected, as
+   * every generation already treats it.
    */
   get configured() {
-    return this.readSealed().pipe(Effect.map(Option.isSome));
+    return this.get.pipe(Effect.map(Option.isSome));
   }
 
   /**

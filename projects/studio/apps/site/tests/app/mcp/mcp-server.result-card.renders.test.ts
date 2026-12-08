@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Cause, Deferred, Duration, Effect, ErrorReporter, Fiber, Layer, MutableRef, Predicate } from 'effect';
+import { Array, Deferred, Duration, Effect, Fiber, Layer, MutableRef, Predicate } from 'effect';
 
 import { MAX_CARD_PREVIEW_TOTAL_BYTES } from '#src/features/results/model/result-card-budget.ts';
 import { MAX_PERMIT_IO } from '#src/shared/api/image-codec-permit.ts';
@@ -9,6 +9,7 @@ import { forgetPreviews } from '#tests/helpers/forgotten-previews.ts';
 import { IMAGE_WORK_TIMEOUT } from '#tests/helpers/image-work-timeout.ts';
 import { LARGE_GROUP, largeReadyGroup } from '#tests/helpers/large-ready-group.ts';
 import { probedPreviews } from '#tests/helpers/probed-previews.ts';
+import { recordingReporter, reportedDefectCauses } from '#tests/helpers/reported-defects.ts';
 import { resultCardOf } from '#tests/helpers/result-card-meta.ts';
 
 /**
@@ -42,13 +43,7 @@ const base64Length = (bytes: number) => {
  */
 const groupWithForgottenTiles = Effect.gen(function* () {
   const { layer, probe } = yield* probedPreviews;
-  const reported = MutableRef.make<readonly Cause.Cause<unknown>[]>([]);
-
-  const reporter = ErrorReporter.layer([
-    ErrorReporter.make(({ cause }) => {
-      MutableRef.update(reported, Array.append(cause));
-    }),
-  ]);
+  const { layer: reporter, reported } = yield* recordingReporter;
 
   const { fixture, groupRef } = yield* largeReadyGroup({
     replacements: Layer.merge(layer, reporter),
@@ -86,7 +81,7 @@ describe(
             return Predicate.isUndefined(mime) && Predicate.isUndefined(preview);
           }),
         );
-        assert.isTrue(Array.some(MutableRef.get(reported), Cause.hasDies));
+        assert.isNotEmpty(reportedDefectCauses(reported));
       });
     });
 

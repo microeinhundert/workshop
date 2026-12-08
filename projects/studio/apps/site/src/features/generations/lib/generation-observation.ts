@@ -1,10 +1,11 @@
-import { type Duration, Effect, Option } from 'effect';
+import { DateTime, type Duration, Effect, Function, Option } from 'effect';
 
 import { loadSavedBflKey } from '#src/features/connections/lib/saved-bfl-key.ts';
-import { saveLiveRecord } from '#src/features/generations/lib/live-records.ts';
+import { saveLiveRecord, saveUnfinishedRecord } from '#src/features/generations/lib/live-records.ts';
 import { resultDescriptor, type StoredResult } from '#src/features/generations/lib/stored-result.ts';
 import { DerivedFileSchema } from '#src/features/generations/model/derived-file.ts';
 import { type GenerationEvents, GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
+import { isGenerationFailed } from '#src/features/generations/model/generation-status.ts';
 import type { Generation } from '#src/features/generations/model/generation.ts';
 import type { Generator } from '#src/features/generations/model/image-generator.ts';
 import { POLL_REQUEST_TIMEOUT } from '#src/features/generations/model/polling-policy.ts';
@@ -38,11 +39,45 @@ interface ProviderCheck {
 }
 
 /**
+ * Saves the generation as rejected because its result expired before it was fetched, which releases its draft. A
+ * generation another poll finished meanwhile keeps its stored result: the generation as observed is returned instead.
+ */
+const recordExpiry = Effect.fn('Generations.recordExpiry')(function* (generation: Generation) {
+  const expired = generation.expired();
+
+  // The download is interruptible; the recorded outcome finishes despite a disconnect.
+  const isKept = yield* Effect.uninterruptible(saveUnfinishedRecord(expired));
+
+  if (isKept) {
+    return generation;
+  }
+
+  return expired;
+});
+
+/**
+ * How long ago the generation was created, read from the clock: the age a refused download is judged by.
+ */
+const ageOf = Effect.fn('Generations.ageOf')(function* (generation: Generation) {
+  const now = yield* DateTime.now;
+
+  return DateTime.distance(generation.created, now);
+});
+
+/**
  * Downloads the finished image from BFL and stores it together with the generation record that points at it, unless
- * the generation was deleted meanwhile.
+ * the generation was deleted meanwhile. A result whose delivery expired is recorded as such instead (`Generation.expired`).
  */
 const storeResult = Effect.fn('Generations.storeResult')(function* (services: ObservationServices, generation: Generation, sample: string | undefined) {
-  const image = yield* services.generator.download(sample);
+  const age = yield* ageOf(generation);
+
+  const fetched = yield* services.generator.download(sample, age).pipe(Effect.asSome, Effect.catchReason('BflError', 'BflResultExpired', Function.constant(Effect.succeedNone)));
+
+  if (Option.isNone(fetched)) {
+    return yield* recordExpiry(generation);
+  }
+
+  const image = fetched.value;
   const downloaded = generation.downloaded(sample ?? '');
 
   // The download above is interruptible; storing the image with the record that points at it finishes despite a disconnect.
@@ -77,13 +112,13 @@ const observeProvider = Effect.fn('Generations.observeProvider')(function* (serv
 });
 
 /**
- * Polls BFL for a generation without a stored result and saves the outcome; once the result is ready it is announced,
+ * Polls BFL for a generation without a stored result and saves the outcome, unless it already ended without an image (a failed generation, such as one whose result expired, is final and keeps its record); once the result is ready it is announced,
  * its previews are prepared and it is described.
  */
 const refreshFromProvider = Effect.fn('Generations.refreshFromProvider')(function* (services: ObservationServices, generation: Generation, timeout: Duration.Duration) {
   const { pollingUrl } = generation;
 
-  if (!isPresentText(pollingUrl)) {
+  if (!isPresentText(pollingUrl) || isGenerationFailed(generation.status)) {
     return generation;
   }
 

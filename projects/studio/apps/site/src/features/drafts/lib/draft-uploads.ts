@@ -2,7 +2,7 @@ import { Effect } from 'effect';
 
 import type { ImageNames } from '#src/features/drafts/model/image-names.ts';
 import type { Images } from '#src/features/drafts/model/image-store.ts';
-import { ignoreLogged } from '#src/shared/lib/logged-failures.ts';
+import { ignoreCauseLogged } from '#src/shared/lib/logged-failures.ts';
 import type { DraftId, ImageId } from '#src/shared/model/identifiers.ts';
 
 /**
@@ -16,21 +16,18 @@ export interface UploadServices {
 
 /**
  * Removes one upload with its previews unless a draft, a live generation or a claim of the draft without a record names
- * it. A failure to look or to remove leaves the upload stored and is logged: keeping an upload is the safe answer when
+ * it. A failure to look or to remove, a defect included, leaves the upload stored and is logged with the draft and image ids: keeping an upload is the safe answer when
  * it is unknown whether anything names it.
  */
-const releaseUpload = Effect.fnUntraced(
-  function* (services: UploadServices, draftId: DraftId, imageId: ImageId) {
-    const isNamed = yield* services.names.isNamed(draftId, imageId);
+const releaseUpload = Effect.fnUntraced(function* (services: UploadServices, draftId: DraftId, imageId: ImageId) {
+  const isNamed = yield* services.names.isNamed(draftId, imageId);
 
-    if (isNamed) {
-      return;
-    }
+  if (isNamed) {
+    return;
+  }
 
-    yield* services.images.remove(imageId);
-  },
-  ignoreLogged(Effect.logWarning('upload_release_failed')),
-);
+  yield* services.images.remove(imageId);
+});
 
 /**
  * Builds the operation that removes the uploads a draft dropped, one at a time, each only once nothing names it. The
@@ -43,7 +40,16 @@ export const releaseUploads = (services: UploadServices) => {
     yield* Effect.forEach(
       imageIds,
       (imageId) => {
-        return releaseUpload(services, draftId, imageId);
+        return releaseUpload(services, draftId, imageId).pipe(
+          ignoreCauseLogged(
+            Effect.logWarning('upload_release_failed').pipe(
+              Effect.annotateLogs({
+                draftId,
+                imageId,
+              }),
+            ),
+          ),
+        );
       },
       {
         concurrency: 1,

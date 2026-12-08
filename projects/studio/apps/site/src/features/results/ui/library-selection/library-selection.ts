@@ -31,7 +31,7 @@ export class DownloadImages extends Command.Service<DownloadImages>()('@microein
         return downloadImages(generations).pipe(
           Effect.provideService(HttpClient.HttpClient, httpClient),
           Effect.map((failed) => {
-            return LibrarySelectionMessage.FinishedDownload({
+            return LibrarySelectionMessage.CompletedDownloadImages({
               failed,
             });
           }),
@@ -76,8 +76,11 @@ export class DeleteImages extends Command.Service<DeleteImages>()('@microeinhund
           },
         ).pipe(
           Effect.map((outcomes) => {
-            return LibrarySelectionMessage.FinishedDelete({
-              failed: Array.getSomes(outcomes),
+            const failed = Array.getSomes(outcomes);
+
+            return LibrarySelectionMessage.CompletedDeleteImages({
+              deleted: Array.difference(Array.map(generations, generationKey), failed),
+              failed,
             });
           }),
         );
@@ -139,9 +142,42 @@ export const LibrarySelectionNoDeps = Html.component({
       return $.evolve({
         isBusy: true,
         notice: Option.none(),
-      }).run(
-        DownloadImages.make({
-          generations: $.props.generations,
+      })
+        .emit(
+          LibrarySelectionEvents.ChangedBusy({
+            isBusy: true,
+          }),
+        )
+        .run(
+          DownloadImages.make({
+            generations: $.props.generations,
+          }),
+        );
+    },
+    CompletedDeleteImages: ($, { deleted, failed }) => {
+      return $.evolve({
+        isBusy: false,
+        isDeleting: false,
+        notice: unfinishedNotice(failed.length, 'deleted'),
+      })
+        .emit(
+          LibrarySelectionEvents.ChangedBusy({
+            isBusy: false,
+          }),
+        )
+        .emit(
+          LibrarySelectionEvents.Deleted({
+            deleted,
+          }),
+        );
+    },
+    CompletedDownloadImages: ($, { failed }) => {
+      return $.evolve({
+        isBusy: false,
+        notice: unfinishedNotice(failed.length, 'downloaded'),
+      }).emit(
+        LibrarySelectionEvents.ChangedBusy({
+          isBusy: false,
         }),
       );
     },
@@ -153,28 +189,17 @@ export const LibrarySelectionNoDeps = Html.component({
       return $.evolve({
         isBusy: true,
         notice: Option.none(),
-      }).run(
-        DeleteImages.make({
-          generations: $.props.generations,
-        }),
-      );
-    },
-    FinishedDelete: ($, { failed }) => {
-      return $.evolve({
-        isBusy: false,
-        isDeleting: false,
-        notice: unfinishedNotice(failed.length, 'deleted'),
-      }).emit(
-        LibrarySelectionEvents.Deleted({
-          failed,
-        }),
-      );
-    },
-    FinishedDownload: ($, { failed }) => {
-      return $.evolve({
-        isBusy: false,
-        notice: unfinishedNotice(failed.length, 'downloaded'),
-      });
+      })
+        .emit(
+          LibrarySelectionEvents.ChangedBusy({
+            isBusy: true,
+          }),
+        )
+        .run(
+          DeleteImages.make({
+            generations: $.props.generations,
+          }),
+        );
     },
     KeptImages: ($) => {
       if ($.model.isBusy) {

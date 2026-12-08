@@ -9,7 +9,7 @@ import { generationKey, imageGeneration, imageKey } from '#src/features/results/
 import { shownFavorite } from '#src/features/results/ui/library-viewer-images/library-viewer-images-actions.ts';
 import { LibraryViewerImagesContent } from '#src/features/results/ui/library-viewer-images/library-viewer-images-content.ts';
 import { LibraryViewerImagesEvents, LibraryViewerImagesMessage, LibraryViewerImagesModel, LibraryViewerImagesProps } from '#src/features/results/ui/library-viewer-images/library-viewer-images-messages.ts';
-import { actionsOf, FRESH_ACTIONS, isSubject, neighbourOf, restoredViewerImages, shownImage, shownReadyImage, VIEWER_KEYS } from '#src/features/results/ui/library-viewer-images/library-viewer-images-state.ts';
+import { actionsOf, FRESH_ACTIONS, isRepeatingShown, isSubject, neighbourOf, restoredViewerImages, shownImage, shownReadyImage, VIEWER_KEYS } from '#src/features/results/ui/library-viewer-images/library-viewer-images-state.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
 import type { ImageKey } from '#src/shared/model/image-key.ts';
@@ -94,18 +94,18 @@ export const LibraryViewerImagesNoDeps = Html.component({
     };
   },
   subscriptions: ($) => {
-    return [$.props.open && !$.props.isDeleting && !$.model.isRepeating && HtmlSubscription.shortcuts(VIEWER_KEYS)];
+    return [$.props.open && !$.props.isDeleting && !$.props.isPlaceholder && !isRepeatingShown($.model, $.props) && HtmlSubscription.shortcuts(VIEWER_KEYS)];
   },
   update: {
     ClickedConfirmDelete: ($) => {
       return $.emit(LibraryViewerImagesEvents.ConfirmedDelete());
     },
     ClickedConfirmRepeat: ($) => {
-      if (!$.model.isRepeating) {
-        return $.model;
-      }
+      const subject = Option.filter(shownImage($.props), (image) => {
+        return $.model.isRepeating && isSubject($.model, imageKey(image));
+      });
 
-      return Option.match(shownImage($.props), {
+      return Option.match(subject, {
         onNone: Function.constant($.model),
         onSome: (image) => {
           return $.evolve({

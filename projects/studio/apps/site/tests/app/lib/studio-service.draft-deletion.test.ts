@@ -1,13 +1,16 @@
 import { assert, layer } from '@effect/vitest';
 import { answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
-import { Array, Effect, Exit, Option, Ref } from 'effect';
+import { Array, Duration, Effect, Exit, Option, Ref } from 'effect';
+import { TestClock } from 'effect/testing';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
-import { type CompositionRepository, Compositions } from '#src/features/drafts/model/composition-repository.ts';
+import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import type { DraftId, ImageId } from '#src/shared/model/identifiers.ts';
-import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
+import { OperationError, type StudioFailure } from '#src/shared/model/studio-failures.ts';
+import { generationRef } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
+import { beforeFirstChange } from '#tests/helpers/before-first-change.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 
 /**
@@ -31,22 +34,6 @@ const isStored = Effect.fn('isStored')(function* (id: ImageId) {
   const found = yield* ports.images.get(id);
 
   return Option.isSome(found);
-});
-
-/**
- * A draft repository that runs another request before its first change or discard, which falls between a request's
- * preparation and its write to the draft.
- */
-const beforeWrite = Effect.fnUntraced(function* <Requirements>(compositions: CompositionRepository, other: Effect.Effect<unknown, StudioFailure, Requirements>) {
-  const context = yield* Effect.context<Requirements>();
-  const once = yield* other.pipe(Effect.provideContext(context), Effect.cached);
-
-  return Compositions.of({
-    ...compositions,
-    change: (id, change) => {
-      return Effect.andThen(once, compositions.change(id, change));
-    },
-  });
 });
 
 layer(applicationLayer, {
@@ -177,6 +164,113 @@ layer(applicationLayer, {
     });
   });
 
+  it.effect('deletes a draft once a claim without a record is a minute old, and refuses it before', () => {
+    return Effect.gen(function* () {
+      const { app, draft, ref } = yield* prepared;
+      const { ports } = yield* ApplicationFixture;
+
+      answerNext(ports.generations.claims, () => {
+        return Effect.fail(
+          OperationError.make({
+            message: 'Storage unavailable',
+          }),
+        );
+      });
+      yield* Effect.flip(app.generate(ref));
+
+      const early = yield* Effect.flip(
+        app.deleteDraft({
+          draftId: draft.id,
+        }),
+      );
+
+      yield* TestClock.adjust(Duration.minutes(1));
+
+      const deleted = yield* app.deleteDraft({
+        draftId: draft.id,
+      });
+
+      assert.strictEqual(early._tag, 'ValidationError');
+      assert.isTrue(deleted.deleted);
+    });
+  });
+
+  it.effect('refuses a draft a group submission claimed before its group record exists', () => {
+    return Effect.gen(function* () {
+      const { app, draft } = yield* prepared;
+      const { ports } = yield* ApplicationFixture;
+
+      const deleting = yield* detached((studio) => {
+        return studio
+          .deleteDraft({
+            draftId: draft.id,
+          })
+          .pipe(Effect.exit);
+      });
+
+      const attempt = yield* Ref.make<Exit.Exit<unknown, StudioFailure>>(Exit.void);
+
+      answerNext(ports.generations.claims, (record) => {
+        return deleting.pipe(
+          Effect.tap((exit) => {
+            return Ref.set(attempt, exit);
+          }),
+          Effect.andThen(ports.generations.repository.claim(record)),
+        );
+      });
+
+      yield* app.submitGroup({
+        ...generationRef(draft.id, 'group-request'),
+        count: 1,
+      });
+
+      const deletion = yield* Ref.get(attempt);
+
+      const state = yield* app.draftState({
+        draftId: draft.id,
+      });
+
+      assert.isTrue(Exit.isFailure(deletion));
+      assert.strictEqual(state.id, draft.id);
+    });
+  });
+
+  it.effect('deletes a draft once a group claim that never got its record is a minute old', () => {
+    return Effect.gen(function* () {
+      const { app, draft } = yield* prepared;
+      const { ports } = yield* ApplicationFixture;
+
+      answerNext(ports.generations.claims, () => {
+        return Effect.fail(
+          OperationError.make({
+            message: 'Storage unavailable',
+          }),
+        );
+      });
+      yield* Effect.flip(
+        app.submitGroup({
+          ...generationRef(draft.id, 'group-request'),
+          count: 1,
+        }),
+      );
+
+      const early = yield* Effect.flip(
+        app.deleteDraft({
+          draftId: draft.id,
+        }),
+      );
+
+      yield* TestClock.adjust(Duration.minutes(1));
+
+      const deleted = yield* app.deleteDraft({
+        draftId: draft.id,
+      });
+
+      assert.strictEqual(early._tag, 'ValidationError');
+      assert.isTrue(deleted.deleted);
+    });
+  });
+
   it.effect('leaves a submission that finds its draft deleted unpaid', () => {
     return Effect.gen(function* () {
       const { app, draft, ref } = yield* prepared;
@@ -188,10 +282,12 @@ layer(applicationLayer, {
         });
       });
 
-      const compositions = yield* beforeWrite(ports.compositions, deleting);
-      const exit = yield* app.generate(ref).pipe(Effect.provideService(Compositions, compositions), Effect.exit);
+      const injected = yield* beforeFirstChange(ports.compositions, deleting);
+      const refusal = yield* app.generate(ref).pipe(Effect.provideService(Compositions, injected.compositions), Effect.flip);
+      const outcome = yield* Ref.get(injected.outcome);
 
-      assert.isTrue(Exit.isFailure(exit));
+      assert.isTrue(Option.exists(outcome, Exit.isSuccess));
+      assert.strictEqual(refusal._tag, 'NotFoundError');
       yield* expectSubmissions(0);
     });
   });

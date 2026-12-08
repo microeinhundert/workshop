@@ -1,5 +1,5 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Array, Option, Schema, Struct } from 'effect';
+import { Array, type DateTime, Option, Schema, Struct } from 'effect';
 
 import { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
 import { GenerationStatusSchema, isGenerationPending, isGenerationReady } from '#src/features/generations/model/generation-status.ts';
@@ -52,7 +52,7 @@ const momentLabel = (moment: string) => {
  * The image a single listing card shows, its day and moment told in the viewer's zone, or in UTC while that is not
  * known.
  */
-export const cardImageIn = (zone: Option.Option<string>) => {
+export const cardImageIn = (zone: Option.Option<DateTime.TimeZone>) => {
   return (card: typeof SingleCardSchema.Type): ViewerImage => {
     return {
       day: Option.some(localDay(card.created, zone)),
@@ -108,7 +108,7 @@ const groupUrl = (info: typeof ResultInfoSchema.Type) => {
  * The image a result page shows: the finished generation its details describe, titled by the day it was made in the viewer's zone,
  * or in UTC while that is not known, with the page of its group when it has one.
  */
-export const infoImageIn = (zone: Option.Option<string>) => {
+export const infoImageIn = (zone: Option.Option<DateTime.TimeZone>) => {
   return (info: typeof ResultInfoSchema.Type): ViewerImage => {
     return {
       day: Option.some(localDay(info.created, zone)),
@@ -126,7 +126,7 @@ export const infoImageIn = (zone: Option.Option<string>) => {
 /**
  * The title of a result's page: the moment its image was made, in the viewer's zone, or in UTC while that is not known.
  */
-export const resultTitle = (info: typeof ResultInfoSchema.Type, zone: Option.Option<string>) => {
+export const resultTitle = (info: typeof ResultInfoSchema.Type, zone: Option.Option<DateTime.TimeZone>) => {
   return momentLabel(localMoment(info.created, zone));
 };
 

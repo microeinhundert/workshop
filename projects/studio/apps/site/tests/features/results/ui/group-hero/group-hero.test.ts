@@ -4,10 +4,11 @@ import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
-import { Array, Effect, Predicate, Struct } from 'effect';
+import { Array, DateTime, Effect, Option, Predicate, Struct } from 'effect';
 
 import { STAND_IN_GROUP } from '#src/pages/groups/group-page/group-page-stand-in.ts';
 import { EMPTY_GROUP, HeroHost, type HeroHostProps, heroOf, LOADED_GROUP } from '#tests/helpers/group-hero-host.ts';
+import { NEW_YORK } from '#tests/helpers/viewer-zone.ts';
 
 import styles from '#src/features/results/ui/group-hero/group-hero.module.css';
 
@@ -46,6 +47,20 @@ layer(TestHost.layer())('Group hero', (it) => {
         summary: '2 images · 2 ready · 2k resolution',
         title: 'Mar 4, 2026',
       });
+    });
+  });
+
+  it.effect('titles the group by the day it was made in the viewer’s zone once it is known', () => {
+    return Effect.gen(function* () {
+      const evening = {
+        ...LOADED_GROUP,
+        created: DateTime.makeUnsafe('2026-03-04T02:00:00.000Z'),
+      };
+
+      const inUtc = yield* renderedHero(heroOf(evening));
+      const inNewYork = yield* renderedHero(heroOf(evening, false, Option.some(NEW_YORK)));
+
+      assert.deepStrictEqual([shownHero(inUtc).title, shownHero(inNewYork).title], ['Mar 4, 2026', 'Mar 3, 2026']);
     });
   });
 

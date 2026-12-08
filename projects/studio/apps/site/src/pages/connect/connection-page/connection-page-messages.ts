@@ -27,6 +27,7 @@ export const ConnectionPageMessage = UiSchema.TaggedEnum({
   SucceededDisconnect: {
     state: ConnectionStateSchema,
   },
+  SucceededErase: {},
 });
 
 /**

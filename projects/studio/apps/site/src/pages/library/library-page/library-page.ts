@@ -1,6 +1,6 @@
-import { Command, Component, Head } from '@effect/ui';
+import { Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Effect, Function, Number, Option, Predicate, Struct } from 'effect';
+import { Number, Option, Predicate, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { ListFavorites, ListImages } from '#src/features/generations/client/listing-queries.ts';
@@ -12,38 +12,16 @@ import { closingTile, keyAt, openedViewer, openerOf, openingTile, viewerPlace, v
 import { imageGridState } from '#src/features/results/ui/image-grid/image-grid-state.ts';
 import { LibraryImages, type LibraryImagesProps, libraryImagesProps } from '#src/features/results/ui/library-images/library-images.ts';
 import { replacedImage } from '#src/features/results/ui/replaced-image/replaced-image.ts';
-import { searchedLibrary } from '#src/pages/library/library-page/library-page-commands.ts';
+import { RetryLibrary, searchedLibrary } from '#src/pages/library/library-page/library-page-commands.ts';
 import { LibraryPageHeader, type LibraryPageHeaderOptions } from '#src/pages/library/library-page/library-page-header.ts';
 import { LibraryPageMessage, LibraryPageModel, LibraryPageProps, openedAt, replacedWith, resolvedZone, submittedSearch } from '#src/pages/library/library-page/library-page-messages.ts';
 import { LibraryPageSelection } from '#src/pages/library/library-page/library-page-selection.ts';
 import { LibraryPageViewer } from '#src/pages/library/library-page/library-page-viewer.ts';
-import { viewerZone } from '#src/shared/client/viewer-zone.ts';
-import { isSameLibraryQuery, type LibraryQuery, LibraryQuerySchema, libraryStart } from '#src/shared/model/library-query.ts';
+import { knownZone, viewerZone } from '#src/shared/client/viewer-zone.ts';
+import { isSameLibraryQuery, type LibraryQuery } from '#src/shared/model/library-query.ts';
 import { namedImage } from '#src/shared/model/routes/studio-route.ts';
 import { ANSWERS_AFTER, isListingTransition, JOINED_ENTER } from '#src/shared/ui/listing-answers.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
-
-/**
- * Loads the library's listing again, for the "Try again" of a failed listing: it does nothing itself, and its run marks
- * the entry of the listing the library query shows stale, the favorites or every image, which refetches it.
- */
-export class RetryLibrary extends Command.Service<RetryLibrary>()('@microeinhundert/studio-site/pages/library/library-page/library-page/RetryLibrary', {
-  args: LibraryQuerySchema,
-  invalidates: (query) => {
-    return [
-      shownListing(query, {
-        favorites: ListFavorites.entry(libraryStart(query)),
-        images: ListImages.entry(libraryStart(query)),
-      }),
-    ];
-  },
-  mode: 'queue',
-}) {
-  /**
-   * The command, which needs nothing: its invalidation does the work.
-   */
-  static readonly layer = this.toLayer(Function.constant(Effect.void));
-}
 
 /**
  * The library query the page's route names: its search but the image its viewer shows.
@@ -64,12 +42,13 @@ const isHeldFromOtherQuery = (listing: LibraryListing, props: typeof LibraryPage
  * The options of the page's header: the listing it counts and the query it labels, whether the page selects images, and
  * the messages the search field and the Select button send.
  */
-const headerOf = (libraryImages: LibraryImagesProps, query: LibraryQuery, isSelecting: boolean): LibraryPageHeaderOptions<typeof LibraryPageMessage.Type> => {
+const headerOf = (libraryImages: LibraryImagesProps, query: LibraryQuery, model: typeof LibraryPageModel.Type): LibraryPageHeaderOptions<typeof LibraryPageMessage.Type> => {
   return {
     onSearch: submittedSearch,
     onSelect: LibraryPageMessage.ToggledSelecting(),
     props: {
-      isSelecting,
+      isSelecting: Option.isSome(model.selection),
+      isSelectionBusy: model.isSelectionBusy,
       libraryImages,
       query,
     },
@@ -114,6 +93,7 @@ export const LibraryPageNoDeps = Html.component({
   restore: (model) => {
     return LibraryPageModel.make({
       ...model,
+      isSelectionBusy: false,
       listed: 'never',
       opener: Option.none(),
       selection: Option.none(),
@@ -126,6 +106,7 @@ export const LibraryPageNoDeps = Html.component({
   init: ($) => {
     return {
       heldQuery: libraryQuery($.props),
+      isSelectionBusy: false,
       listed: 'never',
       opener: Option.none(),
       opening: 0,
@@ -146,6 +127,11 @@ export const LibraryPageNoDeps = Html.component({
     return [viewerZone(resolvedZone), ...replaced];
   },
   update: {
+    ChangedBusySelected: ($, { isBusy }) => {
+      return $.evolve({
+        isSelectionBusy: isBusy,
+      });
+    },
     ChangedImages: ($) => {
       const listing = shownListing(libraryQuery($.props), $.queries);
 
@@ -188,9 +174,11 @@ export const LibraryPageNoDeps = Html.component({
         opener: Option.none(),
       });
     },
-    DeletedSelected: ($, { failed }) => {
+    DeletedSelected: ($, { deleted }) => {
       return $.evolve({
-        selection: remainingSelection(failed),
+        selection: Option.flatMap($.model.selection, (selection) => {
+          return remainingSelection(selection, deleted);
+        }),
       });
     },
     EndedSelected: ($) => {
@@ -238,9 +226,7 @@ export const LibraryPageNoDeps = Html.component({
       }).run(namedImage($.props.route, undefined));
     },
     ResolvedZone: ($, { zone }) => {
-      return $.evolve({
-        zone: Option.some(zone),
-      });
+      return $.evolve(knownZone(zone));
     },
     ShowedViewer: ($, { index }) => {
       const key = keyAt(listedImages(shownListing(libraryQuery($.props), $.queries), $.model.zone), index);
@@ -258,6 +244,10 @@ export const LibraryPageNoDeps = Html.component({
       return $.run(searchedLibrary($.props.route, search));
     },
     ToggledSelecting: ($) => {
+      if ($.model.isSelectionBusy) {
+        return $.model;
+      }
+
       return $.evolve({
         selection: toggledSelecting($.model.selection),
       });
@@ -290,7 +280,7 @@ export const LibraryPageNoDeps = Html.component({
           },
         }),
       ],
-      heading: [LibraryPageHeader(h, headerOf(libraryImages, query, Option.isSome(model.selection)))],
+      heading: [LibraryPageHeader(h, headerOf(libraryImages, query, model))],
     });
   },
 });

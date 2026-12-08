@@ -105,8 +105,9 @@ export const toggledSelecting = (selection: Option.Option<readonly ImageKey[]>):
 };
 
 /**
- * The selection a deletion leaves: the images it could not delete, none once it deleted them all.
+ * The selection a deletion leaves: every selected image it did not delete, whether it failed or was never addressed
+ * (it is not on the page shown), none once nothing is left.
  */
-export const remainingSelection = (failed: readonly ImageKey[]): Option.Option<readonly ImageKey[]> => {
-  return Option.liftPredicate(failed, Array.isReadonlyArrayNonEmpty);
+export const remainingSelection = (selection: readonly ImageKey[], deleted: readonly ImageKey[]): Option.Option<readonly ImageKey[]> => {
+  return Option.liftPredicate(Array.difference(selection, deleted), Array.isReadonlyArrayNonEmpty);
 };

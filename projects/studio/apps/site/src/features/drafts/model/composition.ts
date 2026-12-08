@@ -274,12 +274,13 @@ export class Composition extends Schema.Class<
   }
 
   /**
-   * Records the request id of the generation or generation group submitted from this draft, and when an individual
-   * generation claimed it; a group's claim carries no time, since it holds nothing back.
+   * Records the request id of the generation or generation group submitted from this draft, and when it claimed the
+   * draft: an individual generation's and a group's claim both carry their time, which bounds a claim that never got
+   * its record.
    */
-  markSubmitted(requestId: RequestId, claimedAt: Option.Option<DateTime.Utc>, now: DateTime.Utc) {
+  markSubmitted(requestId: RequestId, now: DateTime.Utc) {
     return replaceFields(Composition, this, {
-      claimedAt,
+      claimedAt: Option.some(now),
       lastJob: requestId,
       updated: now,
     });

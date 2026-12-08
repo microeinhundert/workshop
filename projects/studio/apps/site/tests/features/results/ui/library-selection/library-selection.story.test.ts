@@ -13,6 +13,11 @@ import { generationRef } from '#tests/helpers/addresses.ts';
 const SELECTED = [generationRef('draft', 'first'), generationRef('draft', 'second')];
 
 /**
+ * The key of the first of {@link SELECTED}.
+ */
+const FIRST_KEY = ImageKeySchema.make('draft-first');
+
+/**
  * The key of the second of {@link SELECTED}.
  */
 const SECOND_KEY = ImageKeySchema.make('draft-second');
@@ -34,6 +39,11 @@ describe('Library selection story', () => {
 
         story
           .send(LibrarySelectionMessage.ClickedDownload())
+          .emitted(
+            LibrarySelectionEvents.ChangedBusy({
+              isBusy: true,
+            }),
+          )
           .expectExact(
             DownloadImages.make({
               generations: SELECTED,
@@ -48,12 +58,18 @@ describe('Library selection story', () => {
 
         assert.isTrue(story.model.isBusy);
 
-        story.resolve(
-          DownloadImages,
-          LibrarySelectionMessage.FinishedDownload({
-            failed: [SECOND_KEY],
-          }),
-        );
+        story
+          .resolve(
+            DownloadImages,
+            LibrarySelectionMessage.CompletedDownloadImages({
+              failed: [SECOND_KEY],
+            }),
+          )
+          .emitted(
+            LibrarySelectionEvents.ChangedBusy({
+              isBusy: false,
+            }),
+          );
 
         assert.deepStrictEqual([story.model.isBusy, story.model.notice], [false, Option.some('1 image could not be downloaded.')]);
       });
@@ -86,6 +102,11 @@ describe('Library selection story', () => {
         story
           .send(LibrarySelectionMessage.ClickedDelete())
           .send(LibrarySelectionMessage.ConfirmedDelete())
+          .emitted(
+            LibrarySelectionEvents.ChangedBusy({
+              isBusy: true,
+            }),
+          )
           .expectExact(
             DeleteImages.make({
               generations: SELECTED,
@@ -98,13 +119,19 @@ describe('Library selection story', () => {
         story
           .resolve(
             DeleteImages,
-            LibrarySelectionMessage.FinishedDelete({
+            LibrarySelectionMessage.CompletedDeleteImages({
+              deleted: [FIRST_KEY, SECOND_KEY],
               failed: [],
             }),
           )
           .emitted(
+            LibrarySelectionEvents.ChangedBusy({
+              isBusy: false,
+            }),
+          )
+          .emitted(
             LibrarySelectionEvents.Deleted({
-              failed: [],
+              deleted: [FIRST_KEY, SECOND_KEY],
             }),
           );
       });
@@ -117,15 +144,26 @@ describe('Library selection story', () => {
         story
           .send(LibrarySelectionMessage.ClickedDelete())
           .send(LibrarySelectionMessage.ConfirmedDelete())
+          .emitted(
+            LibrarySelectionEvents.ChangedBusy({
+              isBusy: true,
+            }),
+          )
           .resolve(
             DeleteImages,
-            LibrarySelectionMessage.FinishedDelete({
+            LibrarySelectionMessage.CompletedDeleteImages({
+              deleted: [FIRST_KEY],
               failed: [SECOND_KEY],
             }),
           )
           .emitted(
+            LibrarySelectionEvents.ChangedBusy({
+              isBusy: false,
+            }),
+          )
+          .emitted(
             LibrarySelectionEvents.Deleted({
-              failed: [SECOND_KEY],
+              deleted: [FIRST_KEY],
             }),
           );
 
@@ -150,11 +188,21 @@ describe('Library selection story', () => {
 
       story
         .send(LibrarySelectionMessage.ClickedDownload())
+        .emitted(
+          LibrarySelectionEvents.ChangedBusy({
+            isBusy: true,
+          }),
+        )
         .send(LibrarySelectionMessage.ClickedDone())
         .resolve(
           DownloadImages,
-          LibrarySelectionMessage.FinishedDownload({
+          LibrarySelectionMessage.CompletedDownloadImages({
             failed: [],
+          }),
+        )
+        .emitted(
+          LibrarySelectionEvents.ChangedBusy({
+            isBusy: false,
           }),
         )
         .send(LibrarySelectionMessage.ClickedDone())

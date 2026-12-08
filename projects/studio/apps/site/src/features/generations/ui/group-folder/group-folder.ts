@@ -5,7 +5,7 @@ import { type Enter, Motion } from '@microeinhundert/studio-ui/shared/ui/motion/
 import { PreviewImage } from '@microeinhundert/studio-ui/shared/ui/preview-image/preview-image.ts';
 import { Spinner } from '@microeinhundert/studio-ui/shared/ui/spinner/spinner.ts';
 import { ThinkingAura } from '@microeinhundert/studio-ui/shared/ui/thinking-aura/thinking-aura.ts';
-import { Option } from 'effect';
+import { type DateTime, Option } from 'effect';
 
 import { groupTitle } from '#src/features/generations/model/group-display.ts';
 import { folderKey, folderName, folderSummary, isFolderGenerating, stackDepth } from '#src/features/generations/model/group-folder.ts';
@@ -21,14 +21,15 @@ import styles from '#src/features/generations/ui/group-folder/group-folder.modul
 type GroupCard = typeof GroupCardSchema.Type;
 
 /**
- * Props of {@link GroupFolder}: the group it opens, how it enters, its place in the listing and whether it stands in
- * for a group while the listing loads.
+ * Props of {@link GroupFolder}: the group it opens, how it enters, its place in the listing, whether it stands in
+ * for a group while the listing loads, and the viewer's zone its day is told in (UTC while that is not known).
  */
 export interface GroupFolderProps {
   readonly card: GroupCard;
   readonly enter: Enter;
   readonly index: number;
   readonly isPlaceholder: boolean;
+  readonly zone: Option.Option<DateTime.TimeZone>;
 }
 
 /**
@@ -136,7 +137,7 @@ const GroupFolderStack = <Msg>(h: Html.H<Msg>, options: GroupFolderStackOptions)
  * as the separate words the folder's name holds (WCAG 2.5.3, Label in Name).
  */
 const GroupFolderLabel = <Msg>(h: Html.H<Msg>, options: GroupFolderOptions) => {
-  const { card, isPlaceholder } = options.props;
+  const { card, isPlaceholder, zone } = options.props;
 
   const leaf = {
     props: {
@@ -144,7 +145,9 @@ const GroupFolderLabel = <Msg>(h: Html.H<Msg>, options: GroupFolderOptions) => {
     },
   };
 
-  return h.span.class(styles.label).children(h.strong.children(LoadingText(h, leaf).children(groupTitle(card))), ' ', h.span.class(styles.summary).children(isFolderGenerating(card) ? [Spinner(h)] : [], LoadingText(h, leaf).children(folderSummary(card))));
+  return h.span
+    .class(styles.label)
+    .children(h.strong.children(LoadingText(h, leaf).children(groupTitle(card))), ' ', h.span.class(styles.summary).children(isFolderGenerating(card) ? [Spinner(h)] : [], LoadingText(h, leaf).children(folderSummary(card, zone))));
 };
 
 /**
@@ -153,12 +156,12 @@ const GroupFolderLabel = <Msg>(h: Html.H<Msg>, options: GroupFolderOptions) => {
  * name.
  */
 export const GroupFolder = <Msg>(h: Html.H<Msg>, options: GroupFolderOptions) => {
-  const { card, enter, index, isPlaceholder } = options.props;
+  const { card, enter, index, isPlaceholder, zone } = options.props;
 
   return h.a
     .key(folderKey(card))
     .attrs({
-      'aria-label': isPlaceholder ? undefined : folderName(card),
+      'aria-label': isPlaceholder ? undefined : folderName(card, zone),
       href: isPlaceholder ? undefined : card.viewUrl,
     })
     .class(styles.folder)

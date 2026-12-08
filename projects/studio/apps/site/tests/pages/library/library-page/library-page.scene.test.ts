@@ -68,6 +68,7 @@ describe('Library page scene', () => {
               heldQuery: {
                 filter: 'favorites',
               },
+              isSelectionBusy: false,
               listed: 'once',
               opener: Option.none(),
               opening: 0,
@@ -194,6 +195,7 @@ describe('Library page scene', () => {
           save(
             {
               heldQuery: {},
+              isSelectionBusy: false,
               listed: 'again',
               opener: Option.some({
                 image: ImageKeySchema.make('a'),

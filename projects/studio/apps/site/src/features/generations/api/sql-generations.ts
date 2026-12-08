@@ -215,7 +215,8 @@ export class SqlGenerations implements GenerationRepository {
   );
 
   /**
-   * The outcome of a save the stored tombstone refused, carrying that tombstone.
+   * The outcome of a save the stored record refused, carrying that record: the tombstone of a deleted generation, or
+   * the finished generation a save of an unfinished one left as it was.
    */
   readonly refusal = Effect.fn('SqlGenerations.refusal')(
     {
@@ -223,13 +224,40 @@ export class SqlGenerations implements GenerationRepository {
     },
     function* (ref: GenerationRef) {
       const stored = yield* this.get(ref);
-      const tombstone = yield* Effect.fromOption(stored);
+      const record = yield* Effect.fromOption(stored);
+
+      if (record.status !== 'Deleted') {
+        return SAVE_OUTCOME.Kept({
+          stored: record,
+        });
+      }
 
       return SAVE_OUTCOME.Deleted({
-        tombstone,
+        tombstone: record,
       });
     },
     Effect.mapError(failure),
+  );
+
+  /**
+   * Inserts the record or replaces the stored one where the condition holds, reporting whether a row was written.
+   */
+  readonly upsert = Effect.fn('SqlGenerations.upsert')(
+    {
+      self: this,
+    },
+    function* (generation: GenerationRecord, condition: Fragment) {
+      const row = yield* recordRow(this.userId, generation);
+
+      const written = yield* this.sql`INSERT INTO generations ${this.sql.insert(row)}
+        ON CONFLICT (user_id, draft_id, request_id) DO UPDATE SET kind = excluded.kind, status = excluded.status, body = excluded.body,
+          is_listed = CASE WHEN generations.group_id IS NULL THEN excluded.is_listed ELSE 0 END,
+          favorited_at = CASE WHEN excluded.status = 'Deleted' THEN NULL ELSE generations.favorited_at END
+        WHERE ${condition}
+        RETURNING request_id`;
+
+      return Array.isReadonlyArrayNonEmpty(written);
+    },
   );
 
   /**
@@ -243,16 +271,29 @@ export class SqlGenerations implements GenerationRepository {
       self: this,
     },
     function* (generation: GenerationRecord) {
-      const row = yield* recordRow(this.userId, generation);
+      const written = yield* this.upsert(generation, this.sql`generations.status <> 'Deleted' OR excluded.status = 'Deleted'`);
 
-      const written = yield* this.sql`INSERT INTO generations ${this.sql.insert(row)}
-        ON CONFLICT (user_id, draft_id, request_id) DO UPDATE SET kind = excluded.kind, status = excluded.status, body = excluded.body,
-          is_listed = CASE WHEN generations.group_id IS NULL THEN excluded.is_listed ELSE 0 END,
-          favorited_at = CASE WHEN excluded.status = 'Deleted' THEN NULL ELSE generations.favorited_at END
-        WHERE generations.status <> 'Deleted' OR excluded.status = 'Deleted'
-        RETURNING request_id`;
+      if (written) {
+        return WRITTEN;
+      }
 
-      if (Array.isReadonlyArrayNonEmpty(written)) {
+      return yield* this.refusal(generation.ref);
+    },
+    Effect.mapError(failure),
+  );
+
+  /**
+   * Writes a record like `save`, but only over a stored record that is still unfinished: one that is `Ready` is kept
+   * and reported, as a deletion tombstone is, so a late outcome cannot replace a result that was stored meanwhile.
+   */
+  readonly saveUnfinished = Effect.fn('SqlGenerations.saveUnfinished')(
+    {
+      self: this,
+    },
+    function* (generation: GenerationRecord) {
+      const written = yield* this.upsert(generation, this.sql`generations.status NOT IN ('Deleted', 'Ready')`);
+
+      if (written) {
         return WRITTEN;
       }
 

@@ -4,6 +4,7 @@ import { Array, Option } from 'effect';
 import { pageCount, pageImages } from '#src/features/results/model/library-images.ts';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 import { groupCard, imageCard } from '#tests/helpers/listing-cards.ts';
+import { NEW_YORK } from '#tests/helpers/viewer-zone.ts';
 
 describe('Library images', () => {
   it('shows the single images of a page in its order, leaving out group cards', () => {
@@ -35,7 +36,7 @@ describe('Library images', () => {
         nextCursor: Option.none(),
         previousCursor: Option.none(),
       },
-      Option.some('America/New_York'),
+      Option.some(NEW_YORK),
     );
 
     assert.deepStrictEqual(

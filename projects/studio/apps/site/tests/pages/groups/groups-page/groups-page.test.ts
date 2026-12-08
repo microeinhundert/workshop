@@ -4,11 +4,12 @@ import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
-import { Effect } from 'effect';
+import { Effect, Layer } from 'effect';
 
 import { groupsPageAnswering, NEWEST, NO_GROUPS, ONE_GROUP } from '#tests/helpers/groups-page-fixtures.ts';
+import { viewerInUtc } from '#tests/helpers/viewer-zone.ts';
 
-layer(TestHost.layer())('Groups page', (it) => {
+layer(viewerInUtc.pipe(Layer.provideMerge(TestHost.layer())))('Groups page', (it) => {
   it.effect('passes every accessibility check, loading, loaded and empty', () => {
     return Effect.gen(function* () {
       const loading = yield* ssr(groupsPageAnswering(Effect.never), NEWEST);

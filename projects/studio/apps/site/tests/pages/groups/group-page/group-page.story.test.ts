@@ -5,15 +5,17 @@ import { BUSY, failedFor, IDLE } from '@microeinhundert/studio-ui/shared/model/m
 import { Effect, Option, Schema } from 'effect';
 
 import { GroupStatus } from '#src/features/generations/client/group-queries.ts';
-import { GroupPageEvents, GroupPageMessage, GroupPageModel } from '#src/pages/groups/group-page/group-page-messages.ts';
+import { GroupPageEvents, GroupPageMessage, GroupPageModel, resolvedZone } from '#src/pages/groups/group-page/group-page-messages.ts';
 import { GENERATING_GROUP } from '#src/pages/groups/group-page/group-page-queries.ts';
 import { DeleteGroup, GroupPageNoDeps, RefreshGroup } from '#src/pages/groups/group-page/group-page.ts';
+import { VIEWER_ZONE_SUBSCRIPTION } from '#src/shared/client/viewer-zone.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { group } from '#tests/helpers/group-states.ts';
 import { patchedImage } from '#tests/helpers/patched-image.ts';
+import { NEW_YORK } from '#tests/helpers/viewer-zone.ts';
 
 /**
  * The group the page addresses.
@@ -59,6 +61,16 @@ const FAILED_LOOKUP = GroupPageEvents.FailedLookup({
 });
 
 describe('Group page', () => {
+  it.effect('keeps the viewer’s time zone once the browser tells it', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(GroupPageNoDeps, PAGE);
+
+      story.keepPending('saved').subscription(VIEWER_ZONE_SUBSCRIPTION, resolvedZone(NEW_YORK));
+
+      assert.deepStrictEqual(story.model.zone, Option.some(NEW_YORK));
+    });
+  });
+
   it.effect('issues nothing on "Try again" while the failed group loads again', () => {
     return Effect.gen(function* () {
       const story = yield* Story.make(GroupPageNoDeps, PAGE);
@@ -136,7 +148,7 @@ describe('Group page', () => {
 
       story.loaded('saved', GENERATING).subscription(FOUND_GENERATING, GroupPageMessage.FoundGroupGenerating()).keepPending('progress');
 
-      assert.deepStrictEqual([story.model.isFollowing, story.subscriptions], [true, []]);
+      assert.deepStrictEqual([story.model.isFollowing, story.subscriptions], [true, [VIEWER_ZONE_SUBSCRIPTION]]);
     });
   });
 
@@ -285,6 +297,7 @@ describe('Group page', () => {
             }),
             opening: 2,
             shownAt: Option.some(1),
+            zone: Option.some(NEW_YORK),
           },
           PAGE,
         ),
@@ -297,6 +310,7 @@ describe('Group page', () => {
         opener: Option.none(),
         opening: 2,
         shownAt: Option.some(1),
+        zone: Option.some(NEW_YORK),
       });
     });
   });

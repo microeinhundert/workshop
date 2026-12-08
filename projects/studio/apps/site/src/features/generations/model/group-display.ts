@@ -1,10 +1,10 @@
-import { Array, Option } from 'effect';
+import { Array, type DateTime, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { isGenerationReady } from '#src/features/generations/model/generation-status.ts';
 import type { GroupItemSchema, GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import { countedNoun } from '#src/shared/lib/counted-noun.ts';
-import { creationDay } from '#src/shared/model/creation-day.ts';
+import { localDay } from '#src/shared/model/creation-day.ts';
 
 /**
  * A generation group's state.
@@ -96,10 +96,10 @@ export const groupTitle = (group: Pick<GroupFacts, 'count' | 'counts'>) => {
 };
 
 /**
- * The day a group was made, as its page and its folder read it.
+ * The day a group was made, as its page and its folder read it, in the viewer's zone, or in UTC while that is not known.
  */
-export const groupDay = (group: Pick<GroupFacts, 'created'>) => {
-  return creationDay(group.created);
+export const groupDay = (group: Pick<GroupFacts, 'created'>, zone: Option.Option<DateTime.TimeZone>) => {
+  return localDay(group.created, zone);
 };
 
 /**

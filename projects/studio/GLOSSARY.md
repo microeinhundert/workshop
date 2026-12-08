@@ -32,6 +32,14 @@ _Avoid_: Input image, source photo, attachment
 A new paid generation of a finished generation's saved input under its own request ID; it joins the original's group, or forms a new group with a standalone original.
 _Avoid_: Retry, rerun, regenerate, duplicate
 
+**Upload**:
+A photo file a user put on a draft card, stored once under a fresh image ID (with its previews) and named by the drafts and generations that hold that ID. It is kept while anything names it and removed with its last name; it is never overwritten.
+_Avoid_: Attachment, file, source photo
+
+**Erasure**:
+The user's one confirmed action, "Delete my data", that removes everything the Studio stores for them: drafts, generations, uploads and previews, snapshot choices and collections, and the saved key. It refuses while a generation started in the last five minutes may still be running, and it does not cancel or refund a BFL job.
+_Avoid_: Reset, wipe, account deletion
+
 **Upload slot**:
 The photo a draft card asks the user to upload from the card itself: the scene or the person while the draft's next stage is its upload, or a reference the model asked for under its key and purpose. The card's upload control is the one way a photo file reaches the Studio.
 _Avoid_: Attachment button, file input, file picker

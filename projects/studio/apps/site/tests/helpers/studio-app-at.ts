@@ -5,6 +5,7 @@ import { Context, Effect, Layer } from 'effect';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { recordingClipboard } from '#tests/helpers/clipboard-fixture.ts';
 import { studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
+import { viewerInUtc } from '#tests/helpers/viewer-zone.ts';
 
 /**
  * What a test reads of the in-memory history its Router runs on: the URLs of its entries, which its pages wrote.
@@ -30,6 +31,7 @@ export const studioAppWith = <Client, Failure, Needs>(url: string, client: Layer
     }),
     client,
     recordingClipboard,
+    viewerInUtc,
   ).pipe(Layer.provideMerge(TestHost.layer()));
 };
 
@@ -56,6 +58,7 @@ export const studioAppRecording = (url: string) => {
         }),
         studioClientLayer,
         recordingClipboard,
+        viewerInUtc,
         Layer.succeed(AddressHistory, history),
       ).pipe(Layer.provideMerge(TestHost.layer()));
     }),

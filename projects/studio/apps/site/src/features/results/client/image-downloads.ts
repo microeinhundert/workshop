@@ -1,5 +1,5 @@
 import { HtmlFiles } from '@effect/ui/html';
-import { Array, Effect } from 'effect';
+import { Array, Duration, Effect } from 'effect';
 import { HttpClient, HttpClientResponse } from 'effect/http';
 
 import { downloadFileName } from '#src/features/results/model/image-selection.ts';
@@ -12,6 +12,12 @@ import { FileRoute } from '#src/shared/model/routes/file-route.ts';
  * The type a download that told none is saved as.
  */
 const UNKNOWN_TYPE = 'application/octet-stream';
+
+/**
+ * How long one image may take to be read and handed over: a download that stalls past it counts as one that failed, so
+ * it cannot keep the selection busy for good.
+ */
+const DOWNLOAD_TIMEOUT = Duration.seconds(60);
 
 /**
  * Asks the browser to save the original of a generation: it reads its download from the Worker and hands the bytes
@@ -47,6 +53,7 @@ export const downloadImages = (generations: readonly GenerationRef[]) => {
     generations,
     (generation) => {
       return downloadImage(generation).pipe(
+        Effect.timeout(DOWNLOAD_TIMEOUT),
         Effect.as(Array.empty<ImageKey>()),
         Effect.orElseSucceed(() => {
           return [generationKey(generation)];

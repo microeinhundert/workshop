@@ -24,30 +24,35 @@ export const LibrarySelectionModel = Schema.Struct({
 
 /**
  * What happens in the selection: the person asked to download the images or to delete them, kept them instead of
- * deleting, confirmed the deletion or is done, and the download or the deletion ended, with the images it could not
- * save or delete.
+ * deleting, confirmed the deletion or is done, and the download or the deletion completed, with the images it could not
+ * save or delete (and those it deleted).
  */
 export const LibrarySelectionMessage = UiSchema.TaggedEnum({
   ClickedDelete: {},
   ClickedDone: {},
   ClickedDownload: {},
+  CompletedDeleteImages: {
+    deleted: ImageKeysSchema,
+    failed: ImageKeysSchema,
+  },
+  CompletedDownloadImages: {
+    failed: ImageKeysSchema,
+  },
   ConfirmedDelete: {},
-  FinishedDelete: {
-    failed: ImageKeysSchema,
-  },
-  FinishedDownload: {
-    failed: ImageKeysSchema,
-  },
   KeptImages: {},
 });
 
 /**
- * What the selection tells the page that holds it: that the person ended selecting, and that a deletion ended, with
- * the images it could not delete, which stay selected.
+ * What the selection tells the page that holds it: that a download or a deletion started or ended, which the page
+ * must not cut off by unmounting the selection, that a deletion ended with the images it deleted (the others stay
+ * selected), and that the person ended selecting.
  */
 export const LibrarySelectionEvents = UiSchema.TaggedEnum({
+  ChangedBusy: {
+    isBusy: Schema.Boolean,
+  },
   Deleted: {
-    failed: ImageKeysSchema,
+    deleted: ImageKeysSchema,
   },
   Ended: {},
 });

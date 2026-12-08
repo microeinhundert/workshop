@@ -13,10 +13,11 @@ import styles from '#src/pages/library/library-page/library-page-header.module.c
 
 /**
  * Props of {@link LibraryPageHeader}: the library query it lists, whose filter it labels and whose search it shows, its
- * listing, whose count it states, and whether the page selects images, which its Select button marks as pressed.
+ * listing, whose count it states, and whether the page selects images, which its Select button marks as pressed, and whether a download or a deletion of them runs, which turns it off.
  */
 export interface LibraryPageHeaderProps {
   readonly isSelecting: boolean;
+  readonly isSelectionBusy: boolean;
   readonly libraryImages: LibraryImagesProps;
   readonly query: LibraryQuery;
 }
@@ -47,6 +48,8 @@ const LibraryPageSelectButton = <Msg>(h: Html.H<Msg>, options: LibraryPageHeader
   return Button(h, {
     onPress: options.onSelect,
     props: {
+      disabled: options.props.isSelectionBusy,
+      focusableWhenDisabled: true,
       type: 'button',
       variant: 'secondary',
     },

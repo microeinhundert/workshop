@@ -1,4 +1,4 @@
-sha256:8590642d9d0478ef94e2a9298e0a60b2adbb0f2bd1fadae31b4acb4aee961b42
+sha256:895e92e9983320e3d8937c18160a14f16851b7a15b24b4e86859b147152afbb2
 Skip to content
 Connection
 
@@ -15,6 +15,11 @@ API key
 Encrypted on the server. Never shared in your conversation.
 
 Connect BFL
+Delete my data
+
+Remove everything Studio stores for you: drafts, images, uploaded photos, snapshot choices and your saved key.
+
+Delete everything
 Get your key and connect it
 01
 Get your API key

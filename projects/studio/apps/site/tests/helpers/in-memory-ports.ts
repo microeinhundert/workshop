@@ -21,6 +21,7 @@ import { SqlSnapshotChoices } from '#src/features/snapshots/api/sql-snapshot-cho
 import { SqlSnapshotCollections } from '#src/features/snapshots/api/sql-snapshot-collections.ts';
 import type { RecordDatabase } from '#src/shared/api/database/record-database.ts';
 import { UserStorage } from '#src/shared/api/r2-user-storage.ts';
+import { SqlUserErasure } from '#src/shared/api/sql-user-erasure.ts';
 import type { Dimensions, ImageBytes } from '#src/shared/model/images.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
 import type { StoredAsset } from '#src/shared/model/stored-asset.ts';
@@ -119,6 +120,7 @@ export interface Ports {
   readonly chatImages: ChatImages;
   readonly compositions: CompositionRepository;
   readonly credentials: CredentialVault;
+  readonly erasure: SqlUserErasure;
   readonly faceMask: ScriptedFaceMask;
   readonly favorites: SqlGenerationFavorites;
   readonly generations: ScriptedGenerations;
@@ -297,6 +299,7 @@ export const createPorts = (bytes: Uint8Array, database: RecordDatabase): Ports 
     chatImages: createChatImages(bytes),
     compositions: new SqlCompositions(records),
     credentials: createCredentials(),
+    erasure: new SqlUserErasure(records, storage),
     faceMask: createFaceMask(),
     favorites: new SqlGenerationFavorites(records),
     generations: scriptedGenerations(records),

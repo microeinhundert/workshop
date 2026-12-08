@@ -31,7 +31,7 @@ export interface SubmissionInput {
  * Port to the image provider: submits a generation, polls its status and downloads the finished image.
  */
 export interface ImageGenerator {
-  readonly download: (url: string | undefined) => Operation<ImageBytes>;
+  readonly download: (url: string | undefined, age: Duration.Duration) => Operation<ImageBytes>;
   readonly poll: (url: BflPollingUrl, key: Redacted.Redacted, timeout?: Duration.Duration) => Operation<ProviderObservation>;
   readonly submit: (input: SubmissionInput, key: Redacted.Redacted) => Operation<ProviderSubmission>;
 }

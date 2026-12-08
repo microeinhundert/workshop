@@ -41,6 +41,9 @@ export const studioRpcHandlers = StudioRpcs.toLayer({
   Disconnect: (payload) => {
     return asViewer(view(LINKED_VIEWS.disconnect, payload));
   },
+  EraseAllData: (payload) => {
+    return asViewer(view(LINKED_VIEWS.eraseAll, payload));
+  },
   Favorite: (address) => {
     return asViewer(view(LINKED_VIEWS.favorite, address));
   },

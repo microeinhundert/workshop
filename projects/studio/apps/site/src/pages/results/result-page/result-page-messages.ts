@@ -1,5 +1,5 @@
 import { UiSchema } from '@effect/ui';
-import { Schema } from 'effect';
+import { type DateTime, Schema } from 'effect';
 
 import { ViewerZoneSchema } from '#src/shared/client/viewer-zone.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
@@ -13,7 +13,7 @@ export const ResultPageMessage = UiSchema.TaggedEnum({
   ClickedRetry: {},
   DeletedImageViewer: {},
   ResolvedZone: {
-    zone: Schema.String,
+    zone: Schema.TimeZone,
   },
 });
 
@@ -47,7 +47,7 @@ export const ResultPageModel = Schema.Struct({
 /**
  * The page's message for the viewer's time zone, as the browser told it.
  */
-export const resolvedZone = (zone: string) => {
+export const resolvedZone = (zone: DateTime.TimeZone) => {
   return ResultPageMessage.ResolvedZone({
     zone,
   });

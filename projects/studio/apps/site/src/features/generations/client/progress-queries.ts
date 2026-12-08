@@ -2,7 +2,7 @@ import { Query } from '@effect/ui';
 
 import { PollOutcomeSchema } from '#src/features/generations/model/generation-views.ts';
 import { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
-import { GENERATIONS_TAG } from '#src/shared/client/rpc/query-tags.ts';
+import { GENERATIONS_TAG, USER_DATA_TAG } from '#src/shared/client/rpc/query-tags.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { CallFailureSchema } from '#src/shared/model/call-failure.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
@@ -31,12 +31,13 @@ export class GroupProgress extends Query.StreamService<GroupProgress>()('@microe
 }
 
 /**
- * The live progress of the generation its arguments address: the outcome of each poll, until the generation settles.
+ * The live progress of the generation its arguments address: the outcome of each poll, until the generation settles. Only erasing all the user's data invalidates it (`USER_DATA_TAG`).
  */
 export class GenerationProgress extends Query.StreamService<GenerationProgress>()('@microeinhundert/studio-site/features/generations/client/progress-queries/GenerationProgress', {
   args: GenerationRefSchema,
   error: CallFailureSchema,
   success: PollOutcomeSchema,
+  tags: [USER_DATA_TAG],
 }) {
   /**
    * The stream answered by the Studio RPC client.

@@ -4,7 +4,7 @@ import { Html } from '@effect/ui/html';
 import { HtmlScene } from '@effect/ui/html/testing';
 import { describe, it } from '@effect/vitest';
 import { Motion } from '@microeinhundert/studio-ui/shared/ui/motion/motion.ts';
-import { Effect, Function, Schema } from 'effect';
+import { Effect, Function, Option, Schema } from 'effect';
 
 import { GroupFolder } from '#src/features/generations/ui/group-folder/group-folder.ts';
 import { COVERED } from '#tests/helpers/group-folder-fixtures.ts';
@@ -32,6 +32,7 @@ const FolderHost = Html.component({
           enter: h.props.enter,
           index: 1,
           isPlaceholder: false,
+          zone: Option.none(),
         },
       }),
     );

@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
 import { Placeholder, type Shown } from '@microeinhundert/studio-ui/shared/ui/placeholder/placeholder.ts';
-import { Data, Function, type Option, Result } from 'effect';
+import { Data, type DateTime, Function, type Option, Result } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
@@ -37,7 +37,7 @@ const RESULT_PAGE_CONTENT = Data.taggedEnum<ResultPageContentProps>();
  * The page's props for its query of the result, its image named in the viewer's zone, or in UTC while that is not known. A refetch that fails keeps the result held, so only a query that
  * never held one shows its failure.
  */
-export const resultPageContentProps = (info: AsyncResult.AsyncResult<typeof ResultInfoSchema.Type, CallFailure>, zone: Option.Option<string>): ResultPageContentProps => {
+export const resultPageContentProps = (info: AsyncResult.AsyncResult<typeof ResultInfoSchema.Type, CallFailure>, zone: Option.Option<DateTime.TimeZone>): ResultPageContentProps => {
   return Result.match(requireShownResult(AsyncResult.map(info, infoImageIn(zone)), STAND_IN_IMAGE), {
     onFailure: (message) => {
       return RESULT_PAGE_CONTENT.Failed({

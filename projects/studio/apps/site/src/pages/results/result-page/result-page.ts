@@ -7,7 +7,7 @@ import { ResultInfo } from '#src/features/results/client/result-queries.ts';
 import { resultTitle } from '#src/features/results/model/viewer-image.ts';
 import { ResultPageContent, resultPageContentProps } from '#src/pages/results/result-page/result-page-content.ts';
 import { resolvedZone, ResultPageEvents, ResultPageMessage, ResultPageModel, ResultPageProps } from '#src/pages/results/result-page/result-page-messages.ts';
-import { viewerZone } from '#src/shared/client/viewer-zone.ts';
+import { knownZone, viewerZone } from '#src/shared/client/viewer-zone.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { lookupFailure } from '#src/shared/model/lookup-failure.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
@@ -101,9 +101,7 @@ export const ResultPageNoDeps = Html.component({
       return $.emit(ResultPageEvents.RequestedLibrary());
     },
     ResolvedZone: ($, { zone }) => {
-      return $.evolve({
-        zone: Option.some(zone),
-      });
+      return $.evolve(knownZone(zone));
     },
   },
   view: (h, model) => {

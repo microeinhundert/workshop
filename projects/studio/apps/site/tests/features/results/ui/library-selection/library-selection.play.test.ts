@@ -36,11 +36,11 @@ const answered = Command.map((message: typeof LibrarySelectionMessage.Type) => {
       ClickedDelete: Function.constant('clicked'),
       ClickedDone: Function.constant('clicked'),
       ClickedDownload: Function.constant('clicked'),
-      ConfirmedDelete: Function.constant('clicked'),
-      FinishedDelete: ({ failed }) => {
-        return `deleted, failed ${Array.join(failed, ',')}`;
+      CompletedDeleteImages: ({ deleted, failed }) => {
+        return `deleted ${Array.join(deleted, ',')}, failed ${Array.join(failed, ',')}`;
       },
-      FinishedDownload: Function.constant('downloaded'),
+      CompletedDownloadImages: Function.constant('downloaded'),
+      ConfirmedDelete: Function.constant('clicked'),
       KeptImages: Function.constant('clicked'),
     }),
   });
@@ -115,7 +115,7 @@ describe('Library selection play', () => {
 
         yield* play.click('Delete images');
 
-        yield* play.expect(HtmlLocator.role('status')).toHaveText('deleted, failed draft-missing');
+        yield* play.expect(HtmlLocator.role('status')).toHaveText(`deleted ${ref.draftId}-${ref.requestId}, failed draft-missing`);
         yield* play.expect(Locator.testId('images')).toHaveText('0 images');
       });
     });

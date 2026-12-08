@@ -39,9 +39,14 @@ export const LibraryPageSelection = (h: Html.H<typeof LibraryPageMessage.Type>, 
       return [
         LibrarySelection(h, {
           onEmit: {
-            Deleted: ({ failed }) => {
+            ChangedBusy: ({ isBusy }) => {
+              return LibraryPageMessage.ChangedBusySelected({
+                isBusy,
+              });
+            },
+            Deleted: ({ deleted }) => {
               return LibraryPageMessage.DeletedSelected({
-                failed,
+                deleted,
               });
             },
             Ended: () => {

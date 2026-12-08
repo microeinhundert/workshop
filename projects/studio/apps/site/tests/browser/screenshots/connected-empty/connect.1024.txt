@@ -1,4 +1,4 @@
-sha256:60603bce3cb1e4311ee75291561989ee95443aee80641b2d458acfc57e31c23f
+sha256:720c9def166cf17f52d17a5719dd5390d4cc3218c01df3583c185f2dfe097c90
 Skip to content
 Connection
 
@@ -17,6 +17,11 @@ Encrypted on the server. Never shared in your conversation.
 Update connection
 A key is securely saved.
 Remove saved key
+Delete my data
+
+Remove everything Studio stores for you: drafts, images, uploaded photos, snapshot choices and your saved key.
+
+Delete everything
 Your key is set
 
 Return to your ChatGPT conversation to continue.

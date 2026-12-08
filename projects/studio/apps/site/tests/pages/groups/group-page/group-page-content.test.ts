@@ -92,6 +92,7 @@ const ContentHost = Html.component({
             opener: Option.none(),
             selection: Option.none(),
           },
+          zone: Option.none(),
         },
       }),
       h.output.children(model.reported),

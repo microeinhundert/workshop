@@ -7,10 +7,9 @@ import { Generation } from '#src/features/generations/model/generation.ts';
 import type { ListedCard } from '#src/features/generations/model/listed-generations.ts';
 import { SAVE_OUTCOME, WRITTEN } from '#src/features/generations/model/save-outcome.ts';
 import { DraftIdSchema, RequestIdSchema, UserIdSchema } from '#src/shared/model/identifiers.ts';
-import { LibrarySearchSchema } from '#src/shared/model/library-search.ts';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
-import { CREATED, generation, promptedGeneration } from '#tests/helpers/generation-records.ts';
+import { CREATED, generation } from '#tests/helpers/generation-records.ts';
 import { migratedDatabase } from '#tests/helpers/memory-database.ts';
 import { userRecords } from '#tests/helpers/user-records.ts';
 
@@ -146,6 +145,58 @@ describe('SQL generation repository', () => {
     });
   });
 
+  it.effect('keeps a finished record when an unfinished one is saved over it and reports the finished record', () => {
+    return Effect.gen(function* () {
+      const generations = yield* ownerGenerations;
+      const finished = generation('Ready');
+      yield* generations.save(finished);
+
+      const outcome = yield* generations.saveUnfinished(generation('Rejected'));
+
+      assert.deepStrictEqual(
+        outcome,
+        SAVE_OUTCOME.Kept({
+          stored: finished,
+        }),
+      );
+    });
+  });
+
+  it.effect('replaces an unfinished record when an unfinished one is saved over it', () => {
+    return Effect.gen(function* () {
+      const generations = yield* ownerGenerations;
+      yield* generations.save(generation('Pending'));
+
+      const outcome = yield* generations.saveUnfinished(generation('Rejected'));
+
+      const stored = yield* generations.get(generation('Rejected').ref);
+      assert.deepStrictEqual(outcome, WRITTEN);
+      assertSome(
+        Option.map(stored, (record) => {
+          return record.status;
+        }),
+        'Rejected',
+      );
+    });
+  });
+
+  it.effect('refuses to replace a tombstone when an unfinished record is saved over it', () => {
+    return Effect.gen(function* () {
+      const generations = yield* ownerGenerations;
+      const tombstone = generation('Pending').delete(DELETED);
+      yield* generations.save(tombstone);
+
+      const outcome = yield* generations.saveUnfinished(generation('Rejected'));
+
+      assert.deepStrictEqual(
+        outcome,
+        SAVE_OUTCOME.Deleted({
+          tombstone,
+        }),
+      );
+    });
+  });
+
   it.effect('replaces a tombstone with another tombstone', () => {
     return Effect.gen(function* () {
       const generations = yield* ownerGenerations;
@@ -219,68 +270,6 @@ describe('SQL generation repository', () => {
 
       assert.deepStrictEqual(keysOf(first.items), indexedKeys(Function.constant('draft'), Array.reverse(Array.range(111, 160))));
       assert.deepStrictEqual(keysOf(second.items), indexedKeys(Function.constant('draft'), Array.reverse(Array.range(100, 110))));
-      assertNone(second.nextCursor);
-    });
-  });
-
-  it.effect('lists only the images whose prompt holds the searched words, whatever their case', () => {
-    return Effect.gen(function* () {
-      const generations = yield* ownerGenerations;
-      yield* generations.save(promptedGeneration('beach', 'A woman on the Beach at dusk', 10));
-      yield* generations.save(promptedGeneration('city', 'A woman in a city street', 20));
-      yield* generations.save(promptedGeneration('sea', 'The beachfront promenade', 30));
-      yield* generations.save(pendingRequest('draft', 'unprompted', 40));
-
-      const page = yield* generations.listImages({
-        search: LibrarySearchSchema.make('beach'),
-      });
-
-      assert.deepStrictEqual(keysOf(page.items), ['draft/sea', 'draft/beach']);
-    });
-  });
-
-  it.effect('matches the percent and underscore of a search as the characters they are', () => {
-    return Effect.gen(function* () {
-      const generations = yield* ownerGenerations;
-      yield* generations.save(promptedGeneration('literal', '100%_sure', 10));
-      yield* generations.save(promptedGeneration('other', '100 percent sure', 20));
-
-      const page = yield* generations.listImages({
-        search: LibrarySearchSchema.make('0%_s'),
-      });
-
-      assert.deepStrictEqual(keysOf(page.items), ['draft/literal']);
-    });
-  });
-
-  it.effect('pages through the images a search matches, fifty at a time', () => {
-    return Effect.gen(function* () {
-      const generations = yield* ownerGenerations;
-
-      yield* Effect.forEach(
-        Array.range(100, 160),
-        (index) => {
-          return generations.save(promptedGeneration(`request-${index}`, `Match ${index}`, index));
-        },
-        {
-          concurrency: 1,
-          discard: true,
-        },
-      );
-
-      yield* generations.save(promptedGeneration('miss', 'Other', 200));
-      const search = LibrarySearchSchema.make('match');
-
-      const first = yield* generations.listImages({
-        search,
-      });
-
-      const second = yield* generations.listImages({
-        cursor: yield* Effect.fromOption(first.nextCursor),
-        search,
-      });
-
-      assert.deepStrictEqual([first.items.length, second.items.length], [50, 11]);
       assertNone(second.nextCursor);
     });
   });

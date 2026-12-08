@@ -171,6 +171,7 @@ describe('Groups page scene', () => {
           {
             isPolling: true,
             listed: 'again',
+            zone: Option.none(),
           },
           NEWEST,
         ),
@@ -179,6 +180,7 @@ describe('Groups page scene', () => {
       assert.deepStrictEqual(saved, {
         isPolling: false,
         listed: 'never',
+        zone: Option.none(),
       });
 
       const scene = yield* groupsScene;
