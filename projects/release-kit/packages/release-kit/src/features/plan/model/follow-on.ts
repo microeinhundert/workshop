@@ -5,6 +5,7 @@ import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
 import { feedingWorkspaces } from '#src/features/workspaces/model/workspace-graph.ts';
 import type { PendingChangeset } from '#src/shared/model/changeset.ts';
+import type { GitHubRelease } from '#src/shared/model/github-records.ts';
 
 /**
  * The targets of the given Projects.
@@ -82,19 +83,11 @@ export const followsProblems = (project: ReleaseConfig, others: readonly Release
 };
 
 /**
- * What tells whether a GitHub Release is final: whether it is a draft and whether GitHub marks it a prerelease.
- */
-export interface ReleaseFlags {
-  readonly draft: boolean;
-  readonly prerelease: boolean;
-}
-
-/**
  * Whether a followed release starts a follow-on: its GitHub Release is published (a release awaiting approval stays a
  * draft, a rejected one loses it) and is no prerelease, and its version is stable (a snapshot's or a prerelease's
  * version has a pre tag).
  */
-export const isFollowable = (release: ReleaseFlags, version: string) => {
+export const isFollowable = (release: Pick<GitHubRelease, 'draft' | 'prerelease'>, version: string) => {
   if (release.draft || release.prerelease) {
     return false;
   }
