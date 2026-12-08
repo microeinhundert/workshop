@@ -7,9 +7,10 @@ name: release-kit
 #
 #   plan -> release-pr                        (a push to the default branch: version the pending changesets)
 #        -> verify -> build -> publish -> release -> deploy
+#                                                  -> pages   (a Pages target's site, from its GitHub Release asset)
 #
 # A job with nothing to do is skipped: the plan job's outputs say whether the run releases anything (build, verify,
-# release), and its `publish` and `deploy` matrices hold one entry per target x lane, empty where nothing moves.
+# release), and its `publish`, `deploy` and `pages` matrices hold one entry per target x lane, empty where nothing moves.
 #
 # Permissions are `{}` here and each job asks for what it needs; only publish and deploy get an OIDC token and the
 # npm secret, and build reads only. One concurrency group per Project x target x lane serialises the jobs that write a
@@ -100,6 +101,7 @@ jobs:
     outputs:
       deploy: ${{ steps.plan.outputs.deploy }}
       dry-run: ${{ steps.plan.outputs.dry-run }}
+      pages: ${{ steps.plan.outputs.pages }}
       plan: ${{ steps.plan.outputs.plan }}
       publish: ${{ steps.plan.outputs.publish }}
       releases: ${{ steps.plan.outputs.releases }}
@@ -235,6 +237,8 @@ jobs:
       # which only adds releases to its plan: it builds a spare artifact, never misses one.
       contents: read
       deployments: read
+      # Reads the address GitHub Pages serves the site at, whose path a Pages target's site is built under.
+      pages: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -380,3 +384,62 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           TARGET: ${{ matrix.target }}
         run: npx --no-install release-kit job deploy --config "$CONFIG" --target "$TARGET" --lane "$LANE"
+
+  # A Pages target's site, deployed from the site build its GitHub Release carries, never rebuilt: release-kit records
+  # the lane's Deployment and unpacks the asset, the Pages actions hand it to GitHub Pages, then release-kit marks the
+  # Deployment successful. A target carries one lane on Pages, so one leg deploys at most one site.
+  pages:
+    name: Deploy ${{ matrix.target }} to ${{ matrix.lane }} on GitHub Pages
+    needs: [plan, release]
+    if: ${{ !failure() && !cancelled() && needs.plan.outputs.pages != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.pages) }}
+    concurrency:
+      group: release-kit-${{ github.repository }}-${{ inputs.config }}-${{ matrix.target }}-${{ matrix.lane }}
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy-pages.outputs.page_url }}
+    permissions:
+      # Reads the GitHub Release asset; records the lane Deployment; deploys to GitHub Pages with the OIDC token.
+      contents: read
+      deployments: write
+      id-token: write
+      pages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - *release-kit-version
+      - *setup-node
+      - *install
+      - name: Unpack the site build
+        id: site
+        env:
+          CONFIG: ${{ inputs.config }}
+          GITHUB_TOKEN: ${{ github.token }}
+          LANE: ${{ matrix.lane }}
+          TARGET: ${{ matrix.target }}
+        run: npx --no-install release-kit job site --config "$CONFIG" --target "$TARGET" --lane "$LANE" --out "$RUNNER_TEMP/site"
+      - name: Upload the site for GitHub Pages
+        if: steps.site.outputs.deploy == 'true'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ${{ runner.temp }}/site
+      - name: Deploy to GitHub Pages
+        id: deploy-pages
+        if: steps.site.outputs.deploy == 'true'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Mark the Deployment successful
+        if: steps.site.outputs.deploy == 'true'
+        env:
+          CONFIG: ${{ inputs.config }}
+          GITHUB_TOKEN: ${{ github.token }}
+          LANE: ${{ matrix.lane }}
+          TARGET: ${{ matrix.target }}
+        run: npx --no-install release-kit job site-deployed --config "$CONFIG" --target "$TARGET" --lane "$LANE"
