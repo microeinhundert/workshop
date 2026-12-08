@@ -64,6 +64,7 @@ const LIBRARY_IMAGES = Data.taggedEnum<LibraryImagesProps>();
 const STILL: ImageGridState = {
   enter: 'none',
   opener: Option.none(),
+  selection: Option.none(),
 };
 
 /**

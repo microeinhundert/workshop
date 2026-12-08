@@ -5,6 +5,7 @@ import { AsyncResult } from 'effect/reactivity';
 
 import { ListFavorites, ListImages } from '#src/features/generations/client/listing-queries.ts';
 import { libraryLabel } from '#src/features/generations/model/library-display.ts';
+import { pressedSelection, remainingSelection, toggledSelecting } from '#src/features/results/model/image-selection.ts';
 import { pageImages } from '#src/features/results/model/library-images.ts';
 import { type LibraryListing, listedImages, settledPage, shownListing, startUnder } from '#src/features/results/model/library-listings.ts';
 import { closingTile, keyAt, openedViewer, openerOf, openingTile, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
@@ -14,6 +15,7 @@ import { replacedImage } from '#src/features/results/ui/replaced-image/replaced-
 import { searchedLibrary } from '#src/pages/library/library-page/library-page-commands.ts';
 import { LibraryPageHeader, type LibraryPageHeaderOptions } from '#src/pages/library/library-page/library-page-header.ts';
 import { LibraryPageMessage, LibraryPageModel, LibraryPageProps, openedAt, replacedWith, resolvedZone, submittedSearch } from '#src/pages/library/library-page/library-page-messages.ts';
+import { LibraryPageSelection } from '#src/pages/library/library-page/library-page-selection.ts';
 import { LibraryPageViewer } from '#src/pages/library/library-page/library-page-viewer.ts';
 import { viewerZone } from '#src/shared/client/viewer-zone.ts';
 import { isSameLibraryQuery, type LibraryQuery, LibraryQuerySchema, libraryStart } from '#src/shared/model/library-query.ts';
@@ -59,13 +61,15 @@ const isHeldFromOtherQuery = (listing: LibraryListing, props: typeof LibraryPage
 };
 
 /**
- * The options of the page's header: the listing it counts and the query it labels, and the message the search field
- * sends.
+ * The options of the page's header: the listing it counts and the query it labels, whether the page selects images, and
+ * the messages the search field and the Select button send.
  */
-const headerOf = (libraryImages: LibraryImagesProps, query: LibraryQuery): LibraryPageHeaderOptions<typeof LibraryPageMessage.Type> => {
+const headerOf = (libraryImages: LibraryImagesProps, query: LibraryQuery, isSelecting: boolean): LibraryPageHeaderOptions<typeof LibraryPageMessage.Type> => {
   return {
     onSearch: submittedSearch,
+    onSelect: LibraryPageMessage.ToggledSelecting(),
     props: {
+      isSelecting,
       libraryImages,
       query,
     },
@@ -112,6 +116,7 @@ export const LibraryPageNoDeps = Html.component({
       ...model,
       listed: 'never',
       opener: Option.none(),
+      selection: Option.none(),
     });
   },
 }).make({
@@ -124,6 +129,7 @@ export const LibraryPageNoDeps = Html.component({
       listed: 'never',
       opener: Option.none(),
       opening: 0,
+      selection: Option.none(),
       shownAt: Option.none(),
       zone: Option.none(),
     };
@@ -182,11 +188,29 @@ export const LibraryPageNoDeps = Html.component({
         opener: Option.none(),
       });
     },
+    DeletedSelected: ($, { failed }) => {
+      return $.evolve({
+        selection: remainingSelection(failed),
+      });
+    },
+    EndedSelected: ($) => {
+      return $.evolve({
+        selection: Option.none(),
+      });
+    },
     OpenedImage: ($, { index }) => {
       const listing = shownListing(libraryQuery($.props), $.queries);
 
       if (isHeldFromOtherQuery(listing, $.props, $.model)) {
         return $.model;
+      }
+
+      if (Option.isSome($.model.selection)) {
+        return $.evolve({
+          selection: Option.map($.model.selection, (selection) => {
+            return pressedSelection(selection, listedImages(listing, $.model.zone), index);
+          }),
+        });
       }
 
       return Option.match(keyAt(listedImages(listing, $.model.zone), index), {
@@ -233,6 +257,11 @@ export const LibraryPageNoDeps = Html.component({
     SubmittedSearch: ($, { search }) => {
       return $.run(searchedLibrary($.props.route, search));
     },
+    ToggledSelecting: ($) => {
+      return $.evolve({
+        selection: toggledSelecting($.model.selection),
+      });
+    },
   },
   view: (h, model) => {
     const query = libraryQuery(h.props);
@@ -245,7 +274,13 @@ export const LibraryPageNoDeps = Html.component({
           onRetry: LibraryPageMessage.ClickedRetry(),
           props: {
             listing: libraryImages,
-            state: imageGridState(JOINED_ENTER.get(model.listed), openerOf(model)),
+            state: imageGridState(JOINED_ENTER.get(model.listed), openerOf(model), model.selection),
+          },
+        }),
+        ...LibraryPageSelection(h, {
+          props: {
+            libraryImages,
+            selection: model.selection,
           },
         }),
         LibraryPageViewer(h, {
@@ -255,7 +290,7 @@ export const LibraryPageNoDeps = Html.component({
           },
         }),
       ],
-      heading: [LibraryPageHeader(h, headerOf(libraryImages, query))],
+      heading: [LibraryPageHeader(h, headerOf(libraryImages, query, Option.isSome(model.selection)))],
     });
   },
 });

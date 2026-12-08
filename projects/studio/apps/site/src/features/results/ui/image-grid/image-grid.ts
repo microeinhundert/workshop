@@ -100,6 +100,15 @@ const entryKey = (entry: GridEntry) => {
 };
 
 /**
+ * Whether the entry's image is selected, none while the grid does not select images.
+ */
+const selectedIn = (state: ImageGridState, entry: GridEntry) => {
+  return Option.map(state.selection, (selection) => {
+    return Array.contains(selection, entryKey(entry));
+  });
+};
+
+/**
  * The cell the section keeps drawn: the opener's tile, when the section holds it, under the opening it was kept for.
  */
 const keptTile = (section: ImageSection, opener: Option.Option<Opener>): Option.Option<VirtualGridKeep> => {
@@ -139,6 +148,7 @@ const ImageGridTiles = <Msg>(h: Html.H<Msg>, options: ImageGridSectionOptions<Ms
           returnsFocus: Option.exists(state.opener, (opener) => {
             return opener.image === entryKey(entry);
           }),
+          selected: selectedIn(state, entry),
           sizes: TILE_GRID_SIZES.get(props.layout),
         },
       });

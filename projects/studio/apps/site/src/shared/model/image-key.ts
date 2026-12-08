@@ -10,3 +10,8 @@ export const ImageKeySchema = Schema.NonEmptyString.pipe(Schema.brand('ImageKey'
  * The key of an image, branded by {@link ImageKeySchema}.
  */
 export type ImageKey = typeof ImageKeySchema.Type;
+
+/**
+ * The keys of several images, as a selection of them holds them.
+ */
+export const ImageKeysSchema = Schema.Array(ImageKeySchema);

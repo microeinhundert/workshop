@@ -1,4 +1,5 @@
 import type { Html } from '@effect/ui/html';
+import { Option } from 'effect';
 
 import { openerOf, type ViewerPlace } from '#src/features/results/model/viewer-place.ts';
 import { imageGridState } from '#src/features/results/ui/image-grid/image-grid-state.ts';
@@ -61,7 +62,7 @@ const GroupPageBodyContent = (h: Html.H<typeof GroupPageMessage.Type>, options: 
     onRetry: GroupPageMessage.ClickedRetry(),
     props: {
       content,
-      state: imageGridState('none', openerOf(model)),
+      state: imageGridState('none', openerOf(model), Option.none()),
     },
   });
 };

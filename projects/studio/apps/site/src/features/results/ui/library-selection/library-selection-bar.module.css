@@ -1,0 +1,45 @@
+/**
+ * The bar floats over the foot of the page, centred above the dock, as wide as its content and no wider than the page
+ * between its gutters, so it covers no tile beside it. The delete dialog it holds opens in the top layer, which this
+ * position does not touch.
+ */
+.bar {
+  position: fixed;
+  z-index: var(--layer-topbar);
+  inset: auto auto calc(var(--space-gutter-bottom) + var(--space-16)) 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(100% - var(--space-gutter-left) - var(--space-gutter-right));
+}
+
+/**
+ * The bar is a glass pill like the controls of the head: the count first, then the actions, wrapping on a narrow
+ * screen.
+ */
+.pill {
+  padding: var(--space-2) var(--space-3);
+  border: var(--glass-border);
+  border-radius: var(--radius-pill);
+  background: var(--glass-background);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: var(--glass-shadow);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.summary {
+  padding-inline: var(--space-2);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+}
+
+/**
+ * What a download or a deletion could not finish, quieter than the count and in the danger colour.
+ */
+.notice {
+  color: var(--color-danger);
+  font-size: var(--font-size-small);
+}

@@ -42,7 +42,16 @@ describe('Library page scene', () => {
       return Effect.gen(function* () {
         const scene = yield* libraryScene();
 
-        scene.keepPending('images').expect(STATUS).toHaveText('Loading images').expect(BUSY).toExist().expect(Locator.tag('button')).toHaveCount(24).expect(Locator.tag('img')).toBeAbsent();
+        scene
+          .keepPending('images')
+          .expect(STATUS)
+          .toHaveText('Loading images')
+          .expect(BUSY)
+          .toExist()
+          .expect(Locator.inside(BUSY, Locator.tag('button')))
+          .toHaveCount(24)
+          .expect(Locator.tag('img'))
+          .toBeAbsent();
       });
     });
 
@@ -62,6 +71,7 @@ describe('Library page scene', () => {
               listed: 'once',
               opener: Option.none(),
               opening: 0,
+              selection: Option.none(),
               shownAt: Option.none(),
               zone: Option.none(),
             }),
@@ -190,6 +200,7 @@ describe('Library page scene', () => {
                 isClosing: true,
               }),
               opening: 0,
+              selection: Option.none(),
               shownAt: Option.some(0),
               zone: Option.none(),
             },

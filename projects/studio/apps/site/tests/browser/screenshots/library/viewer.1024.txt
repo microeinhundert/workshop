@@ -1,4 +1,4 @@
-sha256:7c771da783d1596f1004876ea85c2d2d8923b85a052244dd3bdda1a06cf1b259
+sha256:861a7f0445afb3180f450f7233e1ad3181a79f45514c5294b5a3dff09c9eb050
 Skip to content
 Library
 
@@ -7,6 +7,7 @@ Every image you composed, newest first.
 4 images
 
 Search prompts
+Select
 All
 Favorites
 Nov 28, 2026

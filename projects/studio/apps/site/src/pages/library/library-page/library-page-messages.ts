@@ -3,7 +3,7 @@ import { Schema } from 'effect';
 
 import { OpenerTileSchema } from '#src/features/results/model/viewer-place.ts';
 import { ViewerZoneSchema } from '#src/shared/client/viewer-zone.ts';
-import { type ImageKey, ImageKeySchema } from '#src/shared/model/image-key.ts';
+import { type ImageKey, ImageKeySchema, ImageKeysSchema } from '#src/shared/model/image-key.ts';
 import { LibraryQuerySchema } from '#src/shared/model/library-query.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { ListingAnswersSchema } from '#src/shared/ui/listing-answers.ts';
@@ -11,13 +11,17 @@ import { ListingAnswersSchema } from '#src/shared/ui/listing-answers.ts';
 /**
  * What the library page is told: the listing query of its filter wrote a result, an image of the page was opened in
  * the viewer at its position, the image its address names left the settled listing for the image that took its place,
- * or none, the viewer was moved to the image at another position, the viewer asked to close and its close played out, the browser told the viewer's time zone, the search field was submitted with the words typed into it, and "Try again" was pressed after the listing failed. A settled page after the first one swaps in under a view transition, so an image that left the listing fades
+ * or none, the viewer was moved to the image at another position, the viewer asked to close and its close played out, the browser told the viewer's time zone, the search field was submitted with the words typed into it, and "Try again" was pressed after the listing failed, "Select" was pressed, which starts selecting images or ends it, the selection's bar said that selecting is done, and it deleted the selected images, with those it could not delete. A settled page after the first one swaps in under a view transition, so an image that left the listing fades
  * out while the others glide to their new places; the browser host skips it under reduced motion.
  */
 export const LibraryPageMessage = UiSchema.TaggedEnum({
   ChangedImages: {},
   ClickedRetry: {},
   ClosedViewer: {},
+  DeletedSelected: {
+    failed: ImageKeysSchema,
+  },
+  EndedSelected: {},
   OpenedImage: {
     index: Schema.Int,
   },
@@ -34,6 +38,7 @@ export const LibraryPageMessage = UiSchema.TaggedEnum({
   SubmittedSearch: {
     search: Schema.String,
   },
+  ToggledSelecting: {},
 });
 
 /**
@@ -57,7 +62,7 @@ export const LibraryPageProps = Schema.Struct({
  * query's page loads is told apart from one on the page the query names, and the position the viewer last showed an
  * image at (`shownAt`), never a copy of it: the address names the image, and the image whose tile opened the viewer
  * (`opener`, with whether the viewer is closing), which the grid keeps drawn until the viewer's close has played out so its close gives focus back to that tile, and how
- * many times the viewer opened, moved to another image or was asked to close (`opening`), which makes each of them a new request to keep that tile in range, and the viewer's time zone (`zone`), which the dates and day sections are told in once the browser knows it. The images of the first page shown are simply
+ * many times the viewer opened, moved to another image or was asked to close (`opening`), which makes each of them a new request to keep that tile in range, the keys of the images selected while the page selects images (`selection`, none while it does not), and the viewer's time zone (`zone`), which the dates and day sections are told in once the browser knows it. The images of the first page shown are simply
  * there; an image that joins a later one rises into place. A closed viewer keeps its position, so it shows its images
  * while its close plays out, and the neighbour of an image that left the listing takes its place.
  */
@@ -66,6 +71,7 @@ export const LibraryPageModel = Schema.Struct({
   listed: ListingAnswersSchema,
   opener: Schema.Option(OpenerTileSchema),
   opening: Schema.Int,
+  selection: Schema.Option(ImageKeysSchema),
   shownAt: Schema.Option(Schema.Int),
   zone: ViewerZoneSchema,
 });

@@ -1,5 +1,6 @@
 import { Component, Mount } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
+import { CheckIcon } from '@microeinhundert/studio-icons/shared/ui/check.ts';
 import { StarIcon } from '@microeinhundert/studio-icons/shared/ui/star.ts';
 import { IMAGE_SHEEN } from '@microeinhundert/studio-ui/shared/ui/loading/loading.ts';
 import { type Enter, Motion } from '@microeinhundert/studio-ui/shared/ui/motion/motion.ts';
@@ -17,7 +18,8 @@ import styles from '#src/features/results/ui/image-tile/image-tile.module.css';
 
 /**
  * Props of {@link ImageTile}: how it enters, the image, its place in the grid, how eagerly its preview loads, whether
- * the viewer over the grid gives focus back to it as it closes and the widths the grid draws it at.
+ * the viewer over the grid gives focus back to it as it closes, the widths the grid draws it at and, while the grid
+ * selects images, whether this one is selected (none while it does not).
  */
 export interface ImageTileProps {
   readonly enter: Enter;
@@ -28,6 +30,7 @@ export interface ImageTileProps {
    * Whether the viewer over the grid gives focus back to it as it closes.
    */
   readonly returnsFocus: boolean;
+  readonly selected: Option.Option<boolean>;
   readonly sizes: string;
 }
 
@@ -131,14 +134,36 @@ const ImageTileState = <Msg>(h: Html.H<Msg>, options: ImageTileStateOptions) => 
 };
 
 /**
- * What the tile shows: the image's preview, its state overlay and, on a favorite, the star. A preview that could not be
- * loaded shows the crossed-out picture unlabelled, since the tile is named by its own label.
+ * Options of {@link ImageTileMark}.
  */
-const ImageTileContent = <Msg>(h: Html.H<Msg>, options: ImageTileContentOptions) => {
-  const { props } = options;
-  const { image } = props;
+interface ImageTileMarkOptions {
+  /**
+   * Whether the image is selected, none while the grid does not select images.
+   */
+  readonly props: Option.Option<boolean>;
+}
 
-  const picture = Option.match(image.imageUrl, {
+/**
+ * The mark of a tile in a grid that selects images: an empty circle, filled with a check once the image is selected;
+ * none while the grid does not select.
+ */
+const ImageTileMark = <Msg>(h: Html.H<Msg>, options: ImageTileMarkOptions) => {
+  return Option.match(options.props, {
+    onNone: Function.constant([]),
+    onSome: (isSelected) => {
+      return [h.span.class(styles.mark, isSelected && styles.marked).children(...(isSelected ? [CheckIcon(h)] : []))];
+    },
+  });
+};
+
+/**
+ * The tile's preview, once its image has one. A preview that could not be loaded shows the crossed-out picture
+ * unlabelled, since the tile is named by its own label.
+ */
+const ImageTilePicture = <Msg>(h: Html.H<Msg>, options: ImageTileContentOptions) => {
+  const { props } = options;
+
+  return Option.match(props.image.imageUrl, {
     onNone: Function.constant([]),
     onSome: (src) => {
       return [
@@ -157,13 +182,25 @@ const ImageTileContent = <Msg>(h: Html.H<Msg>, options: ImageTileContentOptions)
       ];
     },
   });
+};
+
+/**
+ * What the tile shows: the image's preview, its state overlay, on a favorite the star and, while the grid selects
+ * images, its mark.
+ */
+const ImageTileContent = <Msg>(h: Html.H<Msg>, options: ImageTileContentOptions) => {
+  const { props } = options;
+  const { image } = props;
 
   return [
-    ...picture,
+    ...ImageTilePicture(h, options),
     ...ImageTileState(h, {
       props: image,
     }),
     ...(isFavorite(image.favorite) ? [h.span.class(styles.star).children(StarIcon(h))] : []),
+    ...ImageTileMark(h, {
+      props: props.selected,
+    }),
   ];
 };
 
@@ -198,8 +235,33 @@ const ImageTileTarget = <Msg>(h: Html.H<Msg>, options: ImageTileTargetOptions<Ms
 };
 
 /**
+ * The motion of a tile: it enters as the grid says and glides to its place at its index.
+ */
+const tileMotion = (props: ImageTileProps) => {
+  return Motion.Animate({
+    enter: props.enter,
+    isLeaving: false,
+    layout: String(props.index),
+  }).pipe(
+    Mount.map(() => {
+      return Component.noop;
+    }),
+  );
+};
+
+/**
+ * The attributes of a tile in a grid that selects images, which makes it a checkbox; none while the grid does not select.
+ */
+const selectionAttrs = (selected: Option.Option<boolean>) => {
+  return {
+    'aria-checked': Option.getOrUndefined(Option.map(selected, String)),
+    role: Option.isSome(selected) ? 'checkbox' : undefined,
+  };
+};
+
+/**
  * One image of a grid as a tile: its preview, with an overlay while it generates or once it failed and a star on a
- * favorite, named after the image and marked with its state. It enters as `enter` says, glides to its new place
+ * favorite and, while its grid selects images, a mark that says whether it is selected, named after the image and marked with its state. It enters as `enter` says, glides to its new place
  * when the grid reflows and carries a view transition name of its own (`image-<imageKey>`), so a page that swaps its
  * listing under a view transition fades out only the images that left.
  */
@@ -217,20 +279,11 @@ export const ImageTile = <Msg>(h: Html.H<Msg>, options: ImageTileOptions<Msg>) =
       'data-final-focus': props.returnsFocus ? VIEWER_ID : undefined,
       'data-state': imageState(image),
     })
+    .attrs(selectionAttrs(props.selected))
     .class(styles.tile, imageState(image) === 'ready' && IMAGE_SHEEN)
     .style({
       viewTransitionName: `image-${imageKey(image)}`,
     })
-    .onMount(
-      Motion.Animate({
-        enter: props.enter,
-        isLeaving: false,
-        layout: String(props.index),
-      }).pipe(
-        Mount.map(() => {
-          return Component.noop;
-        }),
-      ),
-    )
+    .onMount(tileMotion(props))
     .children(ImageTileContent(h, options));
 };
