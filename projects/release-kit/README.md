@@ -11,3 +11,4 @@
 - [`AGENTS.md`](AGENTS.md): the agent instructions for release-kit, with the package's layout.
 - [`GLOSSARY.md`](GLOSSARY.md): its terms.
 - [`docs/adr/`](docs/adr/): its decisions, 0020 to 0027.
+- [`tooling/models/`](tooling/models/README.md): the TLA+ model of its step protocol.

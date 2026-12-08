@@ -22,7 +22,7 @@ Read this before adding to the package; each later ticket of spec #1280 has its 
 - **Platform services**: `src/shared/api/<service>.ts`, one `Context.Service` each with its live implementation as `make` (`Runner` is the first: job outputs and summary; `GitHub`, `Npm`, `Git` and `Changesets` follow). Their failures sit in `src/shared/model/<service>-failures.ts` as branded `Schema.TaggedError` classes with a `fix`.
 - **Fakes and the world**: `tests/helpers/`: one in-memory world shared by every service's fake; until it exists, `tests/helpers/recorded-runner.ts` is the Runner's test double.
 - **CLI subcommands**: `src/app/cli/<name>-command.ts`, listed in `src/app/cli/release-kit-command.ts`; a command wires a `features/<slice>/lib/` function, takes `--config` (`config-flag.ts`) and writes its failure with `withFixReport` (`failure-report.ts`). Its tests run the command tree in-process (`tests/app/cli/plan-command.test.ts`).
-- **The TLA+ model**: `tooling/models/` (ticket #1282).
+- **The TLA+ model** of the step protocol sits beside the package, in this folder's [`tooling/models/`](tooling/models/README.md) (#1282); a change to how steps probe, write or retry is checked against it.
 
 ## Domain
 
