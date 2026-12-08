@@ -1,0 +1,147 @@
+import { NodeServices } from '@effect/platform-node';
+import { describe, layer } from '@effect/vitest';
+import { Config, Effect, Function, Layer, Option } from 'effect';
+import { HttpClientRequest } from 'effect/http';
+
+import { GitHub } from '#src/shared/api/github.ts';
+import type { Deployment, GitHubRelease } from '#src/shared/model/github-records.ts';
+import { makeWorld, RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
+import { gitHubAnswering, type ScriptedRepository } from '#tests/helpers/github-answering.ts';
+import { LIVE_PLATFORM, liveContractsRun } from '#tests/helpers/live-contracts.ts';
+import { type GitHubFacts, gitHubReadContract } from '#tests/helpers/platform-contracts.ts';
+import { overScriptedHttp } from '#tests/helpers/scripted-github.ts';
+import { inWorld } from '#tests/helpers/world-services.ts';
+
+/**
+ * The draft release the fake and the scripted GitHub hold.
+ */
+const DRAFT: GitHubRelease = {
+  assets: [
+    {
+      name: 'acme-widgets-1.3.0.tgz',
+    },
+  ],
+  body: 'Widgets 1.3.0',
+  draft: true,
+  id: 7,
+  name: '@acme/widgets@1.3.0',
+  prerelease: false,
+  tag: '@acme/widgets@1.3.0',
+};
+
+/**
+ * The Deployment the fake and the scripted GitHub hold.
+ */
+const DEPLOYMENT: Deployment = {
+  environment: 'widgets/stable',
+  id: 11,
+  payload: {
+    target: 'widgets',
+    version: '1.3.0',
+  },
+  ref: '@acme/widgets@1.3.0',
+  statuses: [
+    {
+      description: 'Approved',
+      state: 'success',
+    },
+  ],
+};
+
+/**
+ * What the fake and the scripted GitHub hold, so both answer every case of the contract.
+ */
+const KNOWN_FACTS: GitHubFacts = {
+  defaultBranch: Option.some('main'),
+  deployment: Option.some(DEPLOYMENT),
+  draft: Option.some(DRAFT),
+  tag: Option.some({
+    commit: RELEASED_COMMIT,
+    name: '@acme/widgets@1.2.0',
+  }),
+};
+
+/**
+ * Nothing known ahead of the live repository: its contract runs the cases that need no facts.
+ */
+const NO_FACTS: GitHubFacts = {
+  defaultBranch: Option.none(),
+  deployment: Option.none(),
+  draft: Option.none(),
+  tag: Option.none(),
+};
+
+/**
+ * What the scripted repository holds: the same facts as the fake's world.
+ */
+const SCRIPTED: ScriptedRepository = {
+  defaultBranch: 'main',
+  deployments: [DEPLOYMENT],
+  releases: [DRAFT],
+  tags: {
+    '@acme/widgets@1.2.0': RELEASED_COMMIT,
+  },
+};
+
+/**
+ * The read that tells whether the live repository answers: `GITHUB_REPOSITORY` read with the run's token, where it has
+ * one, on `GITHUB_API_URL`; none where the run names no repository.
+ */
+const repositoryProbe = Effect.gen(function* () {
+  const repository = yield* Config.option(Config.String('GITHUB_REPOSITORY'));
+  const token = yield* Config.option(Config.Redacted('GITHUB_TOKEN'));
+  const apiUrl = yield* Config.String('GITHUB_API_URL').pipe(Config.withDefault('https://api.github.com'));
+
+  return Option.map(repository, (name) => {
+    const request = HttpClientRequest.get(`${apiUrl}/repos/${name}`);
+
+    return Option.match(token, {
+      onNone: Function.constant(request),
+      onSome: (bearer) => {
+        return HttpClientRequest.bearerToken(request, bearer);
+      },
+    });
+  });
+});
+
+/**
+ * Whether the contract runs against the live repository too: an opted-in run without a network, behind a proxy that
+ * refuses GitHub, or without the credentials a private repository needs skips it.
+ */
+const live = await liveContractsRun(repositoryProbe);
+
+describe('the GitHub reads contract', () => {
+  layer(NodeServices.layer)('on the fake', (it) => {
+    it.effect.each(gitHubReadContract(KNOWN_FACTS))('$title', ({ check }) => {
+      return Effect.gen(function* () {
+        const world = yield* makeWorld((empty) => {
+          return {
+            ...empty,
+            defaultBranch: SCRIPTED.defaultBranch,
+            deployments: SCRIPTED.deployments,
+            releases: SCRIPTED.releases,
+            tags: SCRIPTED.tags,
+          };
+        });
+
+        yield* inWorld(world, 'contract')(check);
+      });
+    });
+  });
+
+  layer(NodeServices.layer)('on the live service over scripted HTTP', (it) => {
+    it.effect.each(gitHubReadContract(KNOWN_FACTS))('$title', ({ check }) => {
+      return overScriptedHttp(gitHubAnswering(SCRIPTED))(check);
+    });
+  });
+
+  describe.runIf(live)('on the live service against GITHUB_REPOSITORY, opted in with RELEASE_KIT_LIVE_CONTRACTS=1', () => {
+    layer(Layer.provideMerge(GitHub.layer, LIVE_PLATFORM), {
+      excludeTestServices: true,
+    })('reads only', (it) => {
+      it.effect.each(gitHubReadContract(NO_FACTS))('$title', ({ check }) => {
+        return check;
+      });
+    });
+  });
+});
