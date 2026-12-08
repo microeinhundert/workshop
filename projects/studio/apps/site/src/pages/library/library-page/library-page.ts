@@ -9,10 +9,11 @@ import { pageImages } from '#src/features/results/model/library-images.ts';
 import { type LibraryListing, listedImages, settledPage, shownListing, startUnder } from '#src/features/results/model/library-listings.ts';
 import { closingTile, keyAt, openedViewer, openerOf, openingTile, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
 import { imageGridState } from '#src/features/results/ui/image-grid/image-grid-state.ts';
-import { LibraryImages, libraryImagesProps } from '#src/features/results/ui/library-images/library-images.ts';
+import { LibraryImages, type LibraryImagesProps, libraryImagesProps } from '#src/features/results/ui/library-images/library-images.ts';
 import { replacedImage } from '#src/features/results/ui/replaced-image/replaced-image.ts';
-import { LibraryPageHeader } from '#src/pages/library/library-page/library-page-header.ts';
-import { LibraryPageMessage, LibraryPageModel, LibraryPageProps, openedAt, replacedWith, resolvedZone } from '#src/pages/library/library-page/library-page-messages.ts';
+import { searchedLibrary } from '#src/pages/library/library-page/library-page-commands.ts';
+import { LibraryPageHeader, type LibraryPageHeaderOptions } from '#src/pages/library/library-page/library-page-header.ts';
+import { LibraryPageMessage, LibraryPageModel, LibraryPageProps, openedAt, replacedWith, resolvedZone, submittedSearch } from '#src/pages/library/library-page/library-page-messages.ts';
 import { LibraryPageViewer } from '#src/pages/library/library-page/library-page-viewer.ts';
 import { viewerZone } from '#src/shared/client/viewer-zone.ts';
 import { isSameLibraryQuery, type LibraryQuery, LibraryQuerySchema, libraryStart } from '#src/shared/model/library-query.ts';
@@ -55,6 +56,20 @@ const libraryQuery = (props: typeof LibraryPageProps.Type): LibraryQuery => {
  */
 const isHeldFromOtherQuery = (listing: LibraryListing, props: typeof LibraryPageProps.Type, model: typeof LibraryPageModel.Type) => {
   return listing.waiting && !isSameLibraryQuery(model.heldQuery, libraryQuery(props));
+};
+
+/**
+ * The options of the page's header: the listing it counts and the query it labels, and the message the search field
+ * sends.
+ */
+const headerOf = (libraryImages: LibraryImagesProps, query: LibraryQuery): LibraryPageHeaderOptions<typeof LibraryPageMessage.Type> => {
+  return {
+    onSearch: submittedSearch,
+    props: {
+      libraryImages,
+      query,
+    },
+  };
 };
 
 /**
@@ -215,10 +230,12 @@ export const LibraryPageNoDeps = Html.component({
         shownAt: Option.some(index),
       }).run(namedImage($.props.route, key.value));
     },
+    SubmittedSearch: ($, { search }) => {
+      return $.run(searchedLibrary($.props.route, search));
+    },
   },
   view: (h, model) => {
     const query = libraryQuery(h.props);
-
     const libraryImages = libraryImagesProps(shownListing(query, h.queries), query, model.zone);
 
     return PageShell(h, {
@@ -238,14 +255,7 @@ export const LibraryPageNoDeps = Html.component({
           },
         }),
       ],
-      heading: [
-        LibraryPageHeader(h, {
-          props: {
-            filter: query.filter,
-            libraryImages,
-          },
-        }),
-      ],
+      heading: [LibraryPageHeader(h, headerOf(libraryImages, query))],
     });
   },
 });

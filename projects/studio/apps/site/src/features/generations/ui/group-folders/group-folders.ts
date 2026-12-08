@@ -258,7 +258,7 @@ const GroupFoldersEmptyState = <Msg>(h: Html.H<Msg>, options: GroupFoldersEmptyS
     action: [
       ButtonLink(h, {
         props: {
-          href: libraryPageHref(undefined),
+          href: libraryPageHref({}),
           variant: 'secondary',
         },
       }).children('Open library'),

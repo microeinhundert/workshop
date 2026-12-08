@@ -13,7 +13,7 @@ import { LibraryImagesEmptyState } from '#src/features/results/ui/library-images
 import { STAND_IN_PAGE } from '#src/features/results/ui/library-images/library-images-stand-in.ts';
 import type { ViewerStageProps } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
 import type { StreamFailure } from '#src/shared/model/call-failure.ts';
-import { type LibraryQuery, libraryStart } from '#src/shared/model/library-query.ts';
+import { type LibraryQuery, libraryQueryAt, libraryStart } from '#src/shared/model/library-query.ts';
 import { ListingContent } from '#src/shared/ui/listing-content/listing-content.ts';
 import { libraryPageHref } from '#src/shared/ui/listing-pages.ts';
 import { ListingPagination } from '#src/shared/ui/listing-pagination/listing-pagination.ts';
@@ -229,7 +229,7 @@ const LibraryImagesGrid = <Msg>(h: Html.H<Msg>, options: LibraryImagesGridOption
     ListingPagination(h, {
       props: {
         hrefAfter: (cursor) => {
-          return libraryPageHref(query.filter, cursor);
+          return libraryPageHref(libraryQueryAt(query, cursor));
         },
         next: shown.value.nextCursor,
         start: libraryStart(query),
@@ -282,7 +282,7 @@ const LibraryImagesEmpty = <Msg>(h: Html.H<Msg>, options: LibraryImagesEmptyOpti
     ),
     PageInset(h, PAGE_INSET.full).children(
       LibraryImagesEmptyState(h, {
-        props: query.filter,
+        props: query,
       }),
     ),
   ];

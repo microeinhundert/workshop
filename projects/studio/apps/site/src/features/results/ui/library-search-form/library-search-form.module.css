@@ -1,0 +1,33 @@
+/**
+ * The search takes the room the page's controls leave beside the filter switch, and gives it back on a narrow screen
+ * before the controls wrap.
+ */
+.search {
+  flex: 1 1 8rem;
+  min-width: 0;
+  max-width: 16rem;
+}
+
+/**
+ * The field is a glass pill like the filter switch beside it, so the two read as one control; the icon of its well
+ * sits inside its start.
+ */
+.field {
+  min-height: var(--size-control);
+  border: var(--glass-border);
+  border-radius: var(--radius-pill);
+  background: var(--glass-background);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: var(--glass-shadow);
+  font-size: var(--font-size-body-large);
+}
+
+.field:hover,
+.field:focus {
+  background: var(--glass-background);
+  border: var(--glass-border);
+}
+
+.field:focus-visible {
+  outline: var(--size-border) solid var(--color-line-strong);
+}

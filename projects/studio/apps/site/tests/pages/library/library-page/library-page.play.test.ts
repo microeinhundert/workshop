@@ -6,8 +6,10 @@ import { assert, describe, layer } from '@effect/vitest';
 import { Effect } from 'effect';
 
 import { cardImage } from '#src/features/results/model/viewer-image.ts';
+import { LibrarySearchSchema } from '#src/shared/model/library-search.ts';
+import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 import { FACTS, heading, link, pageLayer, READY_TILE, STATUS } from '#tests/helpers/library-page-fixtures.ts';
-import { libraryPageAnswering, newest, ONE_IMAGE, TWO_IMAGES } from '#tests/helpers/library-page-scenes.ts';
+import { libraryAt, libraryPageAnswering, newest, ONE_IMAGE, TWO_IMAGES } from '#tests/helpers/library-page-scenes.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
 import { settledRuns } from '#tests/helpers/settled-runs.ts';
 import { AddressHistory, studioAppRecording } from '#tests/helpers/studio-app-at.ts';
@@ -32,6 +34,25 @@ const VIEWER = HtmlLocator.role('dialog', {
  * The viewer's slide of the first image, the second of {@link TWO_IMAGES}.
  */
 const FIRST_SLIDE = Locator.attr('id', 'slide-draft-first');
+
+/**
+ * The props of the library page on the second page of the favorites.
+ */
+const SECOND_PAGE_OF_FAVORITES = libraryAt({
+  cursor: ListingCursorSchema.make('older'),
+  filter: 'favorites',
+  search: LibrarySearchSchema.make('red coat'),
+});
+
+/**
+ * The field of the words the library searches for.
+ */
+const SEARCH_FIELD = Locator.attr('name', 'search');
+
+/**
+ * The form of the search.
+ */
+const SEARCH_FORM = HtmlLocator.role('search');
 
 /**
  * The tiles of the ready images.
@@ -89,6 +110,43 @@ describe('Library page play', () => {
         const addressHistory = yield* AddressHistory;
 
         assert.deepStrictEqual(addressHistory.entries(), ['/library?filter=favorites&image=draft-first']);
+      });
+    });
+  });
+
+  layer(studioAppRecording('/library?cursor=older&filter=favorites&search=red%20coat'))('search', (it) => {
+    it.effect('writes the words in the search field into its address, back at the newest images and keeping the filter', () => {
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(libraryPageAnswering(Effect.succeed(ONE_IMAGE)), SECOND_PAGE_OF_FAVORITES);
+
+        yield* play.expect(SEARCH_FIELD).toHaveValue('red coat');
+        yield* play.submit(SEARCH_FORM);
+        yield* settledRuns(play.root.pending);
+
+        const addressHistory = yield* AddressHistory;
+
+        assert.deepStrictEqual(addressHistory.entries(), ['/library?cursor=older&filter=favorites&search=red%20coat', '/library?search=red%20coat&filter=favorites']);
+      });
+    });
+  });
+
+  layer(studioAppRecording('/library?cursor=older&filter=favorites'))('empty search', (it) => {
+    it.effect('leaves the search out of its address when the search field is empty', () => {
+      return Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(
+          libraryPageAnswering(Effect.succeed(ONE_IMAGE)),
+          libraryAt({
+            cursor: ListingCursorSchema.make('older'),
+            filter: 'favorites',
+          }),
+        );
+
+        yield* play.submit(SEARCH_FORM);
+        yield* settledRuns(play.root.pending);
+
+        const addressHistory = yield* AddressHistory;
+
+        assert.deepStrictEqual(addressHistory.entries(), ['/library?cursor=older&filter=favorites', '/library?filter=favorites']);
       });
     });
   });

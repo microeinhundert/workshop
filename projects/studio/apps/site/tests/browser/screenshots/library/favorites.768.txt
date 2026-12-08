@@ -1,4 +1,4 @@
-sha256:f64dee2292557a37c1c402117649742da24f49cd906454528c0fcc8ea8d1d9e9
+sha256:951ae817154a7f3191957586f9bcf5f22088275167893c01a5eb10287eb9c787
 Skip to content
 Favorites
 
@@ -6,6 +6,7 @@ The images you starred.
 
 1 image
 
+Search prompts
 All
 Favorites
 Nov 28, 2026

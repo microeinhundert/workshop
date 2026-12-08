@@ -1,4 +1,4 @@
-sha256:554b539bbcab9116c8a77ed2f0772aca31d63e48c3a7790b80832f7855cd38fa
+sha256:9538e65d6ec06041cf3e99ffb17ad5cff1b0c1507f13a1b57153caf6211486a3
 Skip to content
 Library
 
@@ -6,6 +6,7 @@ Every image you composed, newest first.
 
 0 images
 
+Search prompts
 All
 Favorites
 Your library starts here

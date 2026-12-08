@@ -10,6 +10,7 @@ import type { LibraryPageProps } from '#src/pages/library/library-page/library-p
 import { LibraryPageNoDeps, RetryLibrary } from '#src/pages/library/library-page/library-page.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 import type { LibraryFilter } from '#src/shared/model/library-filter.ts';
+import { LibrarySearchSchema } from '#src/shared/model/library-search.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import type { OperationError } from '#src/shared/model/studio-failures.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
@@ -117,4 +118,22 @@ export const libraryScene = (filter?: LibraryFilter, image?: string) => {
   return Effect.map(HtmlScene.make(LibraryPageNoDeps, newest(filter, image)), (scene) => {
     return withStandInTiles(scene, 24);
   });
+};
+
+/**
+ * A scene of the library page for the newest images whose prompt holds the given words, with the motion of its 24
+ * stand-in tiles acknowledged.
+ */
+export const searchedLibraryScene = (search: string) => {
+  return Effect.map(
+    HtmlScene.make(
+      LibraryPageNoDeps,
+      libraryAt({
+        search: LibrarySearchSchema.make(search),
+      }),
+    ),
+    (scene) => {
+      return withStandInTiles(scene, 24);
+    },
+  );
 };

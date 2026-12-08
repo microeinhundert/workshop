@@ -84,7 +84,7 @@ describe('Groups page scene', () => {
             name: 'Open library',
           }),
         )
-        .toHaveAttribute('href', libraryPageHref(undefined))
+        .toHaveAttribute('href', libraryPageHref({}))
         .expect(FACTS)
         .toHaveText('0 groups');
     });

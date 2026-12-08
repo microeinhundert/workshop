@@ -4,6 +4,8 @@ import type { SqlClient } from 'effect/sql/SqlClient';
 import { listingCursor, ListingPositionSchema, requireListingPosition } from '#src/features/generations/api/listing-cursor.ts';
 import { generationCard, groupCard, type ListedCard, ListedGenerationSchema, ListedGroupSchema } from '#src/features/generations/model/listed-generations.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
+import type { LibraryStart } from '#src/shared/model/library-query.ts';
+import { LibrarySearchSchema } from '#src/shared/model/library-search.ts';
 import type { ListingStart } from '#src/shared/model/listing-start.ts';
 import type { Page } from '#src/shared/model/operation.ts';
 
@@ -30,6 +32,28 @@ export const rowsAfter = (sql: SqlClient, timeColumn: string, after: typeof List
   return Option.toArray(
     Option.map(after, (position) => {
       return sql`(${sql(timeColumn)}, draft_id, request_id) < (${position.time}, ${position.draftId}, ${position.requestId})`;
+    }),
+  );
+};
+
+/**
+ * Where a library listing continues and the words the prompts it lists must hold: a listing's position, and the search,
+ * if any.
+ */
+export const LibraryRowsRequestSchema = Schema.Struct({
+  after: ListingAfterSchema,
+  search: Schema.Option(LibrarySearchSchema),
+});
+
+/**
+ * The condition that keeps the rows whose prompt holds the searched words, whatever their case: none without a search.
+ * The words are a bound parameter, and `instr` compares them as plain text, so a `%` or `_` in them matches itself and
+ * the words need no escaping, which a `LIKE` pattern would (and which D1 limits to 50 bytes).
+ */
+export const rowsMatching = (sql: SqlClient, search: typeof LibraryRowsRequestSchema.Encoded.search) => {
+  return Option.toArray(
+    Option.map(search, (words) => {
+      return sql`instr(lower(json_extract(body, '$.input.prompt')), lower(${words})) > 0`;
     }),
   );
 };
@@ -106,5 +130,18 @@ export const pageOf = Effect.fnUntraced(function* (rows: readonly ListingRow[]) 
 export const listingAfter = (start: ListingStart) => {
   return domain(() => {
     return requireListingPosition(start.cursor);
+  });
+};
+
+/**
+ * The request of a library listing from where its page starts: the stored position it continues after, or none at the
+ * listing's start, and the words the prompts must hold, if any.
+ */
+export const libraryRowsRequest = (start: LibraryStart) => {
+  return Effect.map(listingAfter(start), (after) => {
+    return {
+      after,
+      search: Option.fromUndefinedOr(start.search),
+    };
   });
 };

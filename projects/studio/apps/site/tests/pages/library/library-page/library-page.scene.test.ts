@@ -13,7 +13,7 @@ import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { libraryPageHref } from '#src/shared/ui/listing-pages.ts';
 import { FACTS, heading, link, READY_TILE, replacing, STATUS } from '#tests/helpers/library-page-fixtures.ts';
-import { libraryAt, libraryScene, newest, NO_IMAGES, ONE_IMAGE, placedTile, TWO_IMAGES } from '#tests/helpers/library-page-scenes.ts';
+import { libraryAt, libraryScene, newest, NO_IMAGES, ONE_IMAGE, placedTile, searchedLibraryScene, TWO_IMAGES } from '#tests/helpers/library-page-scenes.ts';
 import { patchedImage } from '#tests/helpers/patched-image.ts';
 
 /**
@@ -25,6 +25,11 @@ const OLDER = ListingCursorSchema.make('older');
  * The listing's region while it loads.
  */
 const BUSY = Locator.attr('aria-busy', 'true');
+
+/**
+ * The field of the words the library searches for.
+ */
+const SEARCH_FIELD = Locator.attr('name', 'search');
 
 /**
  * The tile of the first image, the second of {@link TWO_IMAGES}.
@@ -79,7 +84,23 @@ describe('Library page scene', () => {
       return Effect.gen(function* () {
         const scene = yield* libraryScene('favorites');
 
-        scene.loaded('favorites', NO_IMAGES).expect(heading('No favorites yet')).toExist().expect(link('Show all images')).toHaveAttribute('href', libraryPageHref(undefined));
+        scene.loaded('favorites', NO_IMAGES).expect(heading('No favorites yet')).toExist().expect(link('Show all images')).toHaveAttribute('href', libraryPageHref({}));
+      });
+    });
+
+    it.effect('shows the words it searches for in its search field', () => {
+      return Effect.gen(function* () {
+        const scene = yield* searchedLibraryScene('red coat');
+
+        scene.loaded('images', ONE_IMAGE).expectMount(placedTile('none', 0)).expect(SEARCH_FIELD).toHaveValue('red coat');
+      });
+    });
+
+    it.effect('tells a search no image matches, and leads back to every image', () => {
+      return Effect.gen(function* () {
+        const scene = yield* searchedLibraryScene('red coat');
+
+        scene.loaded('images', NO_IMAGES).expect(heading('No matching images')).toExist().expect(link('Clear search')).toHaveAttribute('href', libraryPageHref({}));
       });
     });
 
@@ -94,7 +115,13 @@ describe('Library page scene', () => {
           })
           .expectMount(placedTile('none', 0))
           .expect(link('Older'))
-          .toHaveAttribute('href', libraryPageHref('favorites', OLDER));
+          .toHaveAttribute(
+            'href',
+            libraryPageHref({
+              cursor: OLDER,
+              filter: 'favorites',
+            }),
+          );
       });
     });
 

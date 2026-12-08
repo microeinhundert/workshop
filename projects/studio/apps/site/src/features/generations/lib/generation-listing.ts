@@ -1,6 +1,7 @@
 import { Effect } from 'effect';
 
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
+import type { LibraryStart } from '#src/shared/model/library-query.ts';
 import type { ListingStart } from '#src/shared/model/listing-start.ts';
 
 /**
@@ -18,9 +19,9 @@ const list = Effect.fn('Generations.list')(function* (start: ListingStart) {
 
 /**
  * Lists every live individual generation across all drafts from where the page starts, newest first, group members
- * included and group records left out, each with its favorite state.
+ * included and group records left out, each with its favorite state, narrowed to the prompts that hold the searched words.
  */
-const listImages = Effect.fn('Generations.listImages')(function* (start: ListingStart) {
+const listImages = Effect.fn('Generations.listImages')(function* (start: LibraryStart) {
   const generations = yield* Generations;
   const page = yield* generations.listImages(start);
 
