@@ -21,6 +21,10 @@ node_modules
 # Scratch output of model checks (the formal-verification skill).
 *.out
 
+# The probe folders the lint tests of `@microeinhundert/oxlint-config` write and remove (`tests/helpers/wrapper-lint.ts`):
+# hidden, so the package's type check never lists them, and ignored, so its lint never walks into them while they exist.
+/packages/oxlint-config/tests/.lint-probe-*/
+
 # Local specs and notes, not committed.
 .scratch/
 
