@@ -23,7 +23,12 @@ The clone is throwaway: never put it inside the repository checkout.
   git -C <scratchpad>/<name> sparse-checkout set <dirs>
   ```
 
-  Set only the directories you need (list the top level first with `git -C <scratchpad>/<name> ls-tree --name-only HEAD`), and search the checkout with `grep`. Cite the file and commit, not the website URL.
+  Set only the directories you need (list the top level first with `git -C <scratchpad>/<name> ls-tree --name-only HEAD`, which reads trees only), and search the checkout with `grep`. Cite the file and commit, not the website URL.
+
+  The clone holds no file contents (`blob:none`); git fetches them when it needs them, and in a large repository such as `github/docs` some commands fetch them one by one, a request each, for minutes without output (one `git sparse-checkout add` and one `git grep HEAD` stalled past 200 s). Keep to the commands that fetch a whole checkout at once or nothing at all:
+  - Name every directory in one `sparse-checkout set`, as deep as the question allows (`content/rest/actions`, not `content`); to widen it later, run `set` again with the whole list rather than `add`.
+  - Search and read the checked-out files with `grep` and the file tools, never with `git grep <rev>`, `git show <rev>:<path>`, `git log -p` or `git blame`, each of which fetches the blobs it reads lazily.
+  - Run the clone and the `set` in the background with their output in a file, and read the file: a stall then shows as a log that stops growing, not as a tool call that times out.
 
 - **A site without a source repository** (for example `github.blog`) cannot be read this way. Say so in the findings, and mark each claim that rests on a search snippet as such.
 - **Widening the allowlist** of the environment is a setting a person changes; an agent cannot.
