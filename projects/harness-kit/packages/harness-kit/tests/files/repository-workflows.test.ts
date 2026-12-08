@@ -37,10 +37,10 @@ const ciTaskFor = (task: string) => {
 };
 
 /**
- * An action a step uses: a reference to another repository's action, pinned to a full commit, or this repository's own
- * workflow.
+ * An action a step uses: a reference to another repository's action, pinned to a full commit, this repository's own
+ * workflow, or a container image at its version.
  */
-const PINNED_ACTION = /^(?:[\w.-]+\/[\w./-]+@[0-9a-f]{40}|\.\/\.github\/workflows\/[\w.-]+\.yml)$/u;
+const PINNED_ACTION = /^(?:[\w.-]+\/[\w./-]+@[0-9a-f]{40}|\.\/\.github\/workflows\/[\w.-]+\.yml|docker:\/\/[\w./-]+:\d[\w.-]*)$/u;
 
 /**
  * Every action or reusable workflow a workflow's jobs and steps use.
@@ -137,66 +137,90 @@ const restoresSavedKey = (saved: readonly string[], field: string, key: string) 
   return Array.contains(saved, key);
 };
 
-layer(NodeServices.layer)('The harness-kit release workflow', (it) => {
-  it.effect('plans every push to main, so the push that fixes a failed release releases the version still untagged, and no other workflow releases the kit', () => {
+/**
+ * The jobs a job's `needs:` names, written as one name or as a list.
+ */
+const jobNeeds = (jobText: string): readonly string[] => {
+  return pipe(
+    lineGroups(jobText, /\n {4}needs: \[?(?<needs>[\w, -]+)\]?\n/u),
+    Option.flatMapNullishOr(({ needs }) => {
+      return needs;
+    }),
+    Option.map(String.split(',')),
+    Option.getOrElse(Array.empty<string>),
+    Array.map(String.trim),
+  );
+};
+
+/**
+ * The jobs a job runs after, directly or through the jobs it needs.
+ */
+const jobAncestors = (workflow: string, name: string): readonly string[] => {
+  const needs = jobNeeds(job(workflow, name));
+
+  return Array.dedupe([
+    ...needs,
+    ...Array.flatMap(needs, (need) => {
+      return jobAncestors(workflow, need);
+    }),
+  ]);
+};
+
+/**
+ * Whether a job is skipped when the push run of the workflow it stands in for already succeeded for the commit.
+ */
+const skippedOnReuse = (jobText: string) => {
+  return String.includes(jobText, ".outputs.conclusion != 'success'");
+};
+
+/**
+ * Whether a job runs after a job that is skipped when an earlier run already succeeded.
+ */
+const followsSkippedJob = (workflow: string, name: string) => {
+  return Array.some(jobAncestors(workflow, name), (ancestor) => {
+    return skippedOnReuse(job(workflow, ancestor));
+  });
+};
+
+/**
+ * The jobs of a workflow that run after a job skipped for an earlier successful run, named with their workflow.
+ */
+const reuseFollowers = ([file, workflow]: readonly [file: string, workflow: string]) => {
+  return Array.filterMap(jobNames(workflow), (name) => {
+    if (!followsSkippedJob(workflow, name)) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed(Tuple.make(`${file} ${name}`, job(workflow, name)));
+  });
+};
+
+/**
+ * The condition that keeps a job from being skipped after a skipped job: it checks the status itself.
+ */
+const STATUS_CHECK = 'if: ${{ !failure() && !cancelled()';
+
+layer(NodeServices.layer)("The repository's workflows", (it) => {
+  it.effect('pin every action they use to a full commit, and a container image to its version', () => {
     return Effect.gen(function* () {
-      const release = yield* workflowText('harness-kit-release.yml');
       const workflows = yield* workflowTexts();
 
-      const others = Array.filterMap(workflows, ([file, text]) => {
-        if (file === 'harness-kit-release.yml' || !pipe(text, String.includes('harness-kit@'))) {
-          return Result.failVoid;
-        }
+      const unpinned = Array.flatMap(workflows, ([file, text]) => {
+        return Array.filterMap(usedActions(text), (action) => {
+          if (PINNED_ACTION.test(action)) {
+            return Result.failVoid;
+          }
 
-        return Result.succeed(file);
+          return Result.succeed(`${file}: ${action}`);
+        });
       });
 
-      assert.include(release, '\n  push:\n    branches: [main]\n  workflow_dispatch:\n');
-      assert.deepStrictEqual(others, []);
-    });
-  });
-
-  it.effect('verifies the commit with the CI workflow and checks the tag against the package version before it packs', () => {
-    return Effect.gen(function* () {
-      const release = yield* workflowText('harness-kit-release.yml');
-      const pack = job(release, 'package');
-
-      assert.include(job(release, 'ci-run'), 'uses: ./.github/workflows/push-run.yml');
-      assert.include(job(release, 'ci-run'), 'workflow: ci.yml');
-      assert.include(job(release, 'verify'), 'uses: ./.github/workflows/ci.yml');
-      assert.include(job(release, 'verify'), "needs.ci-run.outputs.conclusion != 'success'");
-      assert.include(pipe(pack, String.split('npm pack'), Array.headNonEmpty), 'check-release-tag.ts');
-      assert.include(pack, 'npm publish --dry-run');
-    });
-  });
-
-  it.effect('runs as a dry run, everything but the version pull request and the publish, by hand, and never for a pull request', () => {
-    return Effect.gen(function* () {
-      const release = yield* workflowText('harness-kit-release.yml');
-
-      assert.include(release, '\n  workflow_dispatch:\n');
-      assert.notInclude(release, 'pull_request:');
-      assert.include(job(release, 'ci-run'), "if: needs.plan.outputs.release == 'true' || github.event_name == 'workflow_dispatch'");
-      assert.include(job(release, 'verify'), "if: (needs.plan.outputs.release == 'true' || github.event_name == 'workflow_dispatch') && ");
-      assert.match(job(release, 'package'), /if: \$\{\{ !failure\(\) && !cancelled\(\) && \(needs\.plan\.outputs\.release == 'true' \|\| github\.event_name == 'workflow_dispatch'\) \}\}/u);
-    });
-  });
-
-  it.effect('grants no permission at the top and pins every action it uses to a full commit', () => {
-    return Effect.gen(function* () {
-      const release = yield* workflowText('harness-kit-release.yml');
-
-      const unpinned = Array.filter(usedActions(release), (action) => {
-        return !PINNED_ACTION.test(action);
-      });
-
-      assert.include(release, '\npermissions: {}\n');
-      assert.isNotEmpty(usedActions(release));
+      assert.isNotEmpty(workflows);
       assert.deepStrictEqual(unpinned, []);
     });
   });
 
-  it.effect('and every other workflow that calls CI grant every permission CI’s jobs ask for, since a workflow CI is called from gives it no more than it grants', () => {
+  it.effect('that call CI grant every permission CI’s jobs ask for, since a workflow CI is called from gives it no more than it grants', () => {
     return Effect.gen(function* () {
       const workflows = yield* workflowTexts();
       const ci = yield* workflowText('ci.yml');
@@ -227,12 +251,12 @@ layer(NodeServices.layer)('The harness-kit release workflow', (it) => {
         });
       });
 
-      assert.include(Array.map(callers, Tuple.get(0)), 'harness-kit-release.yml verify');
+      assert.isNotEmpty(callers);
       assert.deepStrictEqual(Array.dedupe(missing), []);
     });
   });
 
-  it.effect('and CI run every task the root `check` script runs, the root format check included, and its suites with coverage', () => {
+  it.effect('include a CI that runs every task the root `check` script runs, the root format check included, and its suites with coverage', () => {
     return Effect.gen(function* () {
       const check = yield* rootCheckScript;
       const ci = yield* workflowText('ci.yml');
@@ -245,7 +269,7 @@ layer(NodeServices.layer)('The harness-kit release workflow', (it) => {
     });
   });
 
-  it.effect('and every other workflow restore only cache keys a workflow saves', () => {
+  it.effect('restore only cache keys a workflow saves', () => {
     return Effect.gen(function* () {
       const workflows = yield* workflowTexts();
 
@@ -265,6 +289,25 @@ layer(NodeServices.layer)('The harness-kit release workflow', (it) => {
 
       assert.isNotEmpty(saved);
       assert.deepStrictEqual(unmatched, []);
+    });
+  });
+
+  it.effect('run each job that follows a verification skipped for an earlier successful run, since GitHub skips a job after a skipped one unless its condition checks the status itself', () => {
+    return Effect.gen(function* () {
+      const workflows = yield* workflowTexts();
+
+      const followers = Array.flatMap(workflows, reuseFollowers);
+
+      const unchecked = Array.filterMap(followers, ([follower, followerJob]) => {
+        if (String.includes(followerJob, STATUS_CHECK)) {
+          return Result.failVoid;
+        }
+
+        return Result.succeed(follower);
+      });
+
+      assert.isNotEmpty(followers);
+      assert.deepStrictEqual(unchecked, []);
     });
   });
 });

@@ -7,8 +7,8 @@
       "description": "Bundles the bin and every subpath export into dist/ in one `vp pack` run, so they share one copy of Effect, with each export's type declarations beside its bundle."
     },
     "lint": {
-      "description": "Lints the package with its type-aware rules, which read the kit's types, imported by its name, from the declarations the build writes into dist/.",
-      "dependsOn": ["$TURBO_EXTENDS$", "build"]
+      "description": "Lints the package with its type-aware rules, which read the kit's types, imported by its name, from the declarations the build writes into dist/, and release-kit's, which release.config.ts imports, from release-kit's dist/.",
+      "dependsOn": ["$TURBO_EXTENDS$", "build", "@microeinhundert/release-kit#build"]
     },
     "test": {
       "description": "Runs every suite, including those that run the bundled bin and load the bundled entries from dist/.",

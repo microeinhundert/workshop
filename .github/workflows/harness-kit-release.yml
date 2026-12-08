@@ -1,281 +1,58 @@
 name: harness-kit release
 
-# Versions and releases harness-kit with Changesets (ADRs 0013 and 0017). Every push to main is planned first, so the
-# push that fixes a release CI failed releases the version that is still untagged (#1178); a plan with nothing to do
-# runs nothing else:
-# - while changesets are pending, `version` applies them on the branch changeset-release/main (the manifest's version,
-#   the lockfile and CHANGELOG.md) and opens or updates its pull request; merging that pull request is the release;
-# - once none is pending and no harness-kit@<version> tag names the manifest's version, CI's run for the commit verifies
-#   it (the release runs CI itself when that run did not succeed), the kit is built and packed, the tarball is staged on
-#   the npm registry as @microeinhundert/harness-kit from the `npm` environment (`npm stage publish`, ADR 0018: npm keeps
-#   the version private until a maintainer approves it with two-factor authentication; the NPM_TOKEN secret, a
-#   stage-only token, until a trusted publisher stages instead), and the commit is tagged harness-kit@<version> with a
-#   GitHub release carrying the version's changelog entry and the tarball. The run's summary names the staged version
-#   and how to approve it.
-# A manual run is a dry run of the release: verify, build, pack and `npm publish --dry-run`, on any branch, with no
-# version pull request, staging or release. Pull requests run nothing here, like CI. Other projects release on their own.
+# Releases harness-kit through release-kit's reusable workflow (projects/harness-kit/docs/adr/0028, the kit's README,
+# "Releasing"): its Project is the kit's release.config.ts, and every job builds release-kit's command line and the kit
+# before it runs. A push to main versions the pending changesets in harness-kit's release pull request, or releases the
+# version its merge left: CI verifies the commit, the kit is packed with the README written for npm, staged on npm for a
+# maintainer's two-factor approval and tagged harness-kit@<version> with a draft GitHub Release. A manual run deploys a
+# version (`target`, `version`, `lane`), records a rejection made on npmjs.com (`reject`) or rehearses the release,
+# writing nothing (`dry-run`).
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      target:
+        description: The package to deploy, with `version` into `lane`.
+        type: string
+        default: ''
+      version:
+        description: The version of `target` to deploy into `lane`.
+        type: string
+        default: ''
+      lane:
+        description: The lane to deploy `target`'s `version` into.
+        type: string
+        default: ''
+      reject:
+        description: A `<package>@<version>` rejected on npmjs.com, recorded before the run plans; alone.
+        type: string
+        default: ''
+      dry-run:
+        description: Plan, verify, build and rehearse the publish, writing nothing.
+        type: boolean
+        default: false
 
-permissions: {}
-
-concurrency:
-  group: harness-kit-release-${{ github.ref }}
-  cancel-in-progress: false
-
-env:
-  TURBO_TELEMETRY_DISABLED: '1'
+# The ceiling of the reusable workflow's jobs, each of which asks for less.
+permissions:
+  actions: write
+  attestations: write
+  contents: write
+  deployments: write
+  id-token: write
+  pages: write
+  pull-requests: write
 
 jobs:
-  plan:
-    name: Plan
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    outputs:
-      pending: ${{ steps.plan.outputs.pending }}
-      release: ${{ steps.plan.outputs.release }}
-      tag: ${{ steps.plan.outputs.tag }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          cache: npm
-          cache-dependency-path: package-lock.json
-      # The Changesets CLI, without the root `prepare` script's build of the kit.
-      - name: Install dependencies
-        run: npm ci --ignore-scripts
-      # The manifest's `version` is the one source of the version, and its tag says whether it was released. A changeset
-      # is pending when Changesets' own release plan holds a release: one that names only a workspace Changesets never
-      # versions (no `version`, or private) is never consumed, so its file must not keep the plan pending (#1261). Only a
-      # push applies changesets; a manual run is a dry run, and `changeset status` fails on a branch that changed
-      # packages without one.
-      - name: Plan the release
-        id: plan
-        run: |
-          tag="harness-kit@$(node -p "require('./projects/harness-kit/packages/harness-kit/package.json').version")"
-          pending=false
-          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
-            npx changeset status --output "$RUNNER_TEMP/release-plan.json"
-            pending="$(RELEASE_PLAN="$RUNNER_TEMP/release-plan.json" node projects/harness-kit/packages/harness-kit/tooling/release/pending-release.ts)"
-          fi
-          release=false
-          if [[ "$pending" == false ]] && ! git rev-parse --quiet --verify "refs/tags/$tag" > /dev/null; then
-            release=true
-          fi
-          echo "Pending changesets: $pending; $tag released: $([[ "$release" == true ]] && echo no || echo yes)"
-          { echo "tag=$tag"; echo "pending=$pending"; echo "release=$release"; } >> "$GITHUB_OUTPUT"
-
-  version:
-    name: Version pull request
-    needs: plan
-    if: github.event_name == 'push' && needs.plan.outputs.pending == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      # The commit of changeset-release/main.
-      contents: write
-      # Its pull request.
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          cache: npm
-          cache-dependency-path: package-lock.json
-      # The Changesets CLI and the formatter, without the root `prepare` script's build of the kit.
-      - name: Install dependencies
-        run: npm ci --ignore-scripts
-      - name: Apply the changesets
-        run: |
-          npx changeset version
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          (cd projects/harness-kit/packages/harness-kit && npx vp fmt CHANGELOG.md package.json)
-      # The branch is rewritten from main on every run, so it always holds exactly the pending changesets applied.
-      - name: Push the version and open or update its pull request
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          version="$(node -p "require('./projects/harness-kit/packages/harness-kit/package.json').version")"
-          title="Version harness-kit $version"
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git switch --create changeset-release/main
-          git add --all
-          git commit --message "$title"
-          git push --force origin HEAD:changeset-release/main
-          {
-            echo "Merging this pull request releases harness-kit $version to npm. It applies the pending changesets:"
-            echo
-            awk -v heading="## $version" '$0 == heading { found = 1; next } found && /^## / { exit } found' projects/harness-kit/packages/harness-kit/CHANGELOG.md
-          } > "$RUNNER_TEMP/body.md"
-          number="$(gh api "repos/$GH_REPO/pulls?head=${GH_REPO%%/*}:changeset-release/main&state=open" --jq '.[0].number // empty')"
-          if [[ -n "$number" ]]; then
-            gh api --method PATCH "repos/$GH_REPO/pulls/$number" -f title="$title" -F body=@"$RUNNER_TEMP/body.md" > /dev/null
-          else
-            gh api --method POST "repos/$GH_REPO/pulls" -f title="$title" -f head=changeset-release/main -f base=main -F body=@"$RUNNER_TEMP/body.md" > /dev/null
-          fi
-
-  # The push that releases also starts CI for the same commit, so the release waits for that run and runs CI itself only
-  # when it did not succeed, or when no push to main ran it, as for a dry run on another branch.
-  ci-run:
-    name: Find CI's run
-    needs: plan
-    if: needs.plan.outputs.release == 'true' || github.event_name == 'workflow_dispatch'
-    uses: ./.github/workflows/push-run.yml
-    permissions:
-      actions: read
+  release:
+    name: Release
+    uses: ./.github/workflows/release-kit.yml
     with:
-      workflow: ci.yml
-
-  verify:
-    name: Verify
-    needs: [plan, ci-run]
-    if: (needs.plan.outputs.release == 'true' || github.event_name == 'workflow_dispatch') && needs.ci-run.outputs.conclusion != 'success'
-    uses: ./.github/workflows/ci.yml
-    permissions:
-      contents: read
-      # CI's tracker checks read the states of the issues the packages' documents cite.
-      issues: read
-
-  package:
-    name: Package
-    needs: [plan, ci-run, verify]
-    if: ${{ !failure() && !cancelled() && (needs.plan.outputs.release == 'true' || github.event_name == 'workflow_dispatch') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    outputs:
-      tarball: ${{ steps.pack.outputs.tarball }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          cache: npm
-          cache-dependency-path: package-lock.json
-      # Installing runs the root `prepare` script, which builds the kit; the build below is then a cache hit.
-      - name: Install dependencies
-        run: npm ci
-      - name: Require the tag to match the package version
-        env:
-          RELEASE_TAG: ${{ needs.plan.outputs.tag }}
-        run: node projects/harness-kit/packages/harness-kit/tooling/release/check-release-tag.ts
-      - name: Build harness-kit
-        run: npx turbo run build --filter=@microeinhundert/harness-kit --output-logs=new-only --ui=stream
-      # npm shows the package's README.md on its page: the tarball carries the one written for npm, since the
-      # contributors' README links into docs/ and src/, which the package does not ship.
-      - name: Pack harness-kit
-        id: pack
-        working-directory: projects/harness-kit/packages/harness-kit
-        run: |
-          cp tooling/pack/npm-readme.md README.md
-          mkdir "$RUNNER_TEMP/release"
-          tarball="$(npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP/release" | tail -n 1)"
-          echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
-      # Runs everything `npm publish` does short of the upload: it reads the tarball and the registry it would publish to.
-      - name: Check the publish
-        env:
-          TARBALL: ${{ steps.pack.outputs.tarball }}
-        run: npm publish --dry-run "$RUNNER_TEMP/release/$TARBALL"
-      - name: Upload the tarball
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: harness-kit-package
-          path: ${{ runner.temp }}/release
-          if-no-files-found: error
-          retention-days: 7
-
-  publish:
-    name: Publish
-    needs: [plan, package]
-    # Checks the status itself, like `package`: `verify` is skipped when CI's run already succeeded, and GitHub skips
-    # every job after a skipped one whose condition does not.
-    if: ${{ !failure() && !cancelled() && github.event_name == 'push' && needs.plan.outputs.release == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    # The environment a trusted publisher on npm names: its protection rules (reviewers, the branch it accepts) gate
-    # every staging, and its secrets hold NPM_TOKEN, a stage-only token, while no trusted publisher stages.
-    environment:
-      name: npm
-      url: https://www.npmjs.com/package/@microeinhundert/harness-kit
-    permissions:
-      # The tag and the release.
-      contents: write
-      # The OIDC token npm trades for a short-lived token that stages (trusted publishing), and the provenance it attests
-      # where the repository is public.
-      id-token: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      # Writes an .npmrc that authenticates to the npm registry with NODE_AUTH_TOKEN, which npm uses only when trusted
-      # publishing does not answer.
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          registry-url: https://registry.npmjs.org
-      - name: Require an npm that can stage
-        run: |
-          required=11.15.0
-          current="$(npm --version)"
-          if [[ "$(printf '%s\n' "$required" "$current" | sort --version-sort | head -n 1)" != "$required" ]]; then
-            echo "::error::npm $current cannot stage a version (npm stage publish), which needs $required or later"
-            exit 1
-          fi
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: harness-kit-package
-          path: release
-      # Stages the version, which npm keeps private until a maintainer approves it with two-factor authentication; the
-      # summary says how. A prerelease goes under the `next` dist-tag, so `latest`, what a bare install gets, stays the
-      # newest release.
-      - name: Stage the version on npm
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          TAG: ${{ needs.plan.outputs.tag }}
-          TARBALL: ${{ needs.package.outputs.tarball }}
-        run: |
-          options=()
-          [[ "${TAG#harness-kit@}" == *-* ]] && options+=(--tag next)
-          # `./` makes it a file: npm reads a bare `release/<name>` as a GitHub repository and fetches it with git.
-          npm stage publish "./release/$TARBALL" "${options[@]}" > "$RUNNER_TEMP/staged.txt"
-          cat "$RUNNER_TEMP/staged.txt"
-          # npm prints `+ <name>@<version> (staged with id <id>)`.
-          stage_id="$(sed -n 's/.*(staged with id \(.*\))$/\1/p' "$RUNNER_TEMP/staged.txt")"
-          {
-            echo "### ${TAG#harness-kit@} is staged on npm and waits for approval"
-            echo
-            echo "npm publishes it once a maintainer approves it with two-factor authentication: on npmjs.com, or with \`npm stage approve ${stage_id:-<id>}\` (\`npm stage list @microeinhundert/harness-kit\` lists the staged versions)."
-          } >> "$GITHUB_STEP_SUMMARY"
-      # Tags the released commit once the version is staged, so a later push does not stage it again. The notes say how to
-      # install the version, which works once it is approved, then its entry in the kit's changelog; the release leaves
-      # the repository's latest release, the Site's, as it is.
-      - name: Tag the commit and create the GitHub release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ needs.plan.outputs.tag }}
-        run: |
-          version="${TAG#harness-kit@}"
-          {
-            echo "Install with \`npm install --save-dev @microeinhundert/harness-kit@$version\` ([npm](https://www.npmjs.com/package/@microeinhundert/harness-kit/v/$version))."
-            echo
-            awk -v heading="## $version" '$0 == heading { found = 1; next } found && /^## / { exit } found' projects/harness-kit/packages/harness-kit/CHANGELOG.md
-          } > "$RUNNER_TEMP/notes.md"
-          options=(--target "$GITHUB_SHA" --notes-file "$RUNNER_TEMP/notes.md" --title "$TAG" --latest=false)
-          [[ "$version" == *-* ]] && options+=(--prerelease)
-          (cd release && sha256sum -- * > SHA256SUMS)
-          gh release create "$TAG" release/* "${options[@]}"
+      config: projects/harness-kit/packages/harness-kit/release.config.ts
+      setup: npx turbo run build --filter=@microeinhundert/release-kit --filter=@microeinhundert/harness-kit
+      target: ${{ inputs.target }}
+      version: ${{ inputs.version }}
+      lane: ${{ inputs.lane }}
+      reject: ${{ inputs.reject }}
+      dry-run: ${{ inputs.dry-run || false }}
+    secrets: inherit

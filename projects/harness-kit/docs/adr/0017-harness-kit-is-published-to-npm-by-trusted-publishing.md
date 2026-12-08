@@ -1,6 +1,6 @@
 # harness-kit is published to the npm registry by trusted publishing, versioned with Changesets from 1.0.0
 
-- Status: accepted, its publish amended by [0018](0018-harness-kit-releases-are-staged-and-approved.md) (each version is staged and a maintainer approves it with two-factor authentication)
+- Status: accepted, its publish amended by [0018](0018-harness-kit-releases-are-staged-and-approved.md) (each version is staged and a maintainer approves it with two-factor authentication); its workflow, tags and release superseded by [0028](0028-harness-kit-is-released-by-release-kit.md) (release-kit releases the kit)
 - Date: 2026-12-03
 - Issues: #1160, #1162; supersedes the registry and the versioning of [0013](0013-harness-kit-is-published-from-the-monorepo.md)
 
