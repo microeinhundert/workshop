@@ -6,7 +6,7 @@ The terms of the repository itself: how its projects and the code they share are
 
 **Project**:
 A product the repository holds, with every workspace, document and agent instruction of its own in one folder, `projects/<project>/`, named short and kebab-case. A project reaches another only through a package dependency its manifest declares.
-_Avoid_: App, product folder, sub-repository
+_Avoid_: App, product folder, sub-repository; a release-kit **Project**, which is what one release configuration declares (the docs deploy is one that spans every project here)
 
 **Shared package**:
 A workspace outside every project folder, in the root `packages/` or `apps/`: stack-level (configuration presets, Effect helpers, test helpers, architecture lint, the repository checks, the docs shell) or used by at least two projects. It depends on no project, and its name never starts with a project's.

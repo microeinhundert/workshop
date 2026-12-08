@@ -1,0 +1,13 @@
+# release-kit
+
+`@microeinhundert/release-kit`: releases a Project's targets (npm packages, a Pages site, later Workers and container images) into its lanes from GitHub Actions, driven by one `release.config.ts` per Project. It plans every run from durable state (changesets, manifests, tags, registries, GitHub Releases and Deployments), acts through steps that check before they write, and stores no state of its own. It names no project of this repository: the code is general and the configuration says what to release. The design is spec #1280; the package's own README is [`packages/release-kit/README.md`](packages/release-kit/README.md).
+
+## Workspaces
+
+- The package, `@microeinhundert/release-kit` (command line plus a library that exports only `defineConfig` and the configuration types), sits in [`packages/release-kit/`](packages/release-kit/).
+
+## Knowledge
+
+- [`AGENTS.md`](AGENTS.md): the agent instructions for release-kit, with the package's layout.
+- [`GLOSSARY.md`](GLOSSARY.md): its terms.
+- [`docs/adr/`](docs/adr/): its decisions, 0020 to 0027.

@@ -12,7 +12,7 @@ const KEBAB_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
  */
 export const ProjectNameSchema = Schema.String.check(Schema.isPattern(KEBAB_NAME)).annotate({
   description: "The Project's name, kebab-case; it names the release pull request's branch and the Deployment environments (`<name>/<lane>`).",
-  examples: ['harness-kit'],
+  examples: ['widgets'],
 });
 
 /**
@@ -88,7 +88,7 @@ const TARGET_FIELDS = {
   tag: Schema.String.check(Schema.isPattern(/\{version\}/u))
     .annotate({
       description: "The tag template of the target's releases, holding `{version}`; `<package name>@<version>` when absent.",
-      examples: ['harness-kit@{version}'],
+      examples: ['widgets@{version}'],
     })
     .pipe(Schema.optionalKey),
   workspace: Schema.NonEmptyString.annotate({

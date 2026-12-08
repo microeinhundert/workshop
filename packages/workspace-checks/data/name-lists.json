@@ -42,8 +42,13 @@
     },
     {
       "file": "GLOSSARY-MAP.md",
-      "projects": ["harness-kit", "studio"],
+      "projects": ["harness-kit", "release-kit", "studio"],
       "reason": "The glossary map is the one index of the contexts, one per project."
+    },
+    {
+      "file": "GLOSSARY.md",
+      "projects": ["release-kit"],
+      "reason": "The repository's glossary warns that release-kit's Project is not a project of this repository, the one term both contexts define."
     },
     {
       "file": "harness.config.ts",
@@ -52,7 +57,7 @@
     },
     {
       "file": "package-lock.json",
-      "projects": ["harness-kit", "studio"],
+      "projects": ["harness-kit", "release-kit", "studio"],
       "reason": "The lockfile names every workspace."
     },
     {
@@ -148,16 +153,20 @@
         "reason": "The docs contribution's tests assert the links its pages make to this repository on GitHub."
       },
       {
-        "file": "projects/harness-kit/packages/harness-kit/package.json",
-        "reason": "The kit's published manifest names the repository it is published from (`repository.url`) and its issues (`bugs`)."
-      },
-      {
         "file": "projects/harness-kit/packages/harness-kit/README.md",
         "reason": "The kit's release steps name the repository npm's trusted publisher must name."
       },
       {
+        "file": "projects/harness-kit/packages/harness-kit/package.json",
+        "reason": "The kit's published manifest names the repository it is published from (`repository.url`) and its issues (`bugs`)."
+      },
+      {
         "file": "projects/harness-kit/packages/harness-kit/tests/tooling/pack/package-entries.test.ts",
         "reason": "The kit's manifest test asserts the repository and issues URLs npm shows."
+      },
+      {
+        "file": "projects/release-kit/packages/release-kit/package.json",
+        "reason": "release-kit's manifest names the repository it is published from (`repository.url`), which npm's trusted publishing and provenance need."
       }
     ]
   },
