@@ -120,4 +120,48 @@ layer(NodeServices.layer, {
       assert.include(failure.message, missing);
     });
   });
+
+  it.effect('writes an annotation to standard error as a workflow command in a GitHub Actions job', () => {
+    return Effect.gen(function* () {
+      yield* withRunner(
+        {
+          GITHUB_ACTIONS: 'true',
+        },
+        Effect.gen(function* () {
+          const runner = yield* Runner;
+
+          yield* runner.annotate({
+            level: 'error',
+            message: 'Grant the job `contents: write`.',
+            title: 'release-kit: action needed',
+          });
+        }),
+      );
+
+      const lines = yield* TestConsole.errorLines;
+
+      assert.deepStrictEqual(lines, ['::error title=release-kit%3A action needed::Grant the job `contents: write`.']);
+    });
+  });
+
+  it.effect('writes no annotation outside a job, where the command line prints the failure itself', () => {
+    return Effect.gen(function* () {
+      yield* withRunner(
+        {},
+        Effect.gen(function* () {
+          const runner = yield* Runner;
+
+          yield* runner.annotate({
+            level: 'error',
+            message: 'Grant the job `contents: write`.',
+            title: 'release-kit: action needed',
+          });
+        }),
+      );
+
+      const lines = yield* TestConsole.errorLines;
+
+      assert.deepStrictEqual(lines, []);
+    });
+  });
 });

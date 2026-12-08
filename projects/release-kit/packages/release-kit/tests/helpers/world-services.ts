@@ -1,4 +1,4 @@
-import { Effect, Function, Option, Record, Ref, Result, String, Struct } from 'effect';
+import { Effect, Function, Option, Record, Ref, Result, Struct } from 'effect';
 
 import { Changesets } from '#src/shared/api/changesets.ts';
 import { Git, type GitPort } from '#src/shared/api/git.ts';
@@ -9,6 +9,7 @@ import { fakeChangesets } from '#tests/helpers/fake-changesets.ts';
 import { fakeGitHub } from '#tests/helpers/fake-github.ts';
 import { worldNpm } from '#tests/helpers/fake-npm.ts';
 import { type FakeWorld, leaves, readWorld, type RunnerReport, type World, type WorldBranch, writeWorld } from '#tests/helpers/fake-world.ts';
+import { reportingRunner } from '#tests/helpers/recorded-runner.ts';
 
 /**
  * Pushes the world's checkout as a branch made on top of its commit, replacing the branch's earlier push.
@@ -48,6 +49,7 @@ export const fakeGit = (world: FakeWorld): GitPort => {
  * A run's report before it reported anything.
  */
 const EMPTY_REPORT: RunnerReport = {
+  annotations: [],
   notices: [],
   outputs: {},
   summary: '',
@@ -67,39 +69,12 @@ const reported = (run: string, change: (current: RunnerReport) => RunnerReport) 
 };
 
 /**
- * Changes the world's report of one run.
- */
-const report = (world: FakeWorld, run: string, change: (current: RunnerReport) => RunnerReport) => {
-  return Ref.update(world.state, reported(run, change));
-};
-
-/**
- * The runner of one run over the world: its notices, outputs and summary go to the world's report of that run. Reports
- * are not writes: a run is never cut off by one.
+ * The runner of one run over the world: its notices, annotations, outputs and summary go to the world's report of that run.
+ * Reports are not writes: a run is never cut off by one.
  */
 export const fakeRunner = (world: FakeWorld, run: string) => {
-  return Runner.of({
-    notice: (message) => {
-      return report(world, run, (current) => {
-        return Struct.assign(current, {
-          notices: [...current.notices, message],
-        });
-      });
-    },
-    output: (name, value) => {
-      return report(world, run, (current) => {
-        return Struct.assign(current, {
-          outputs: Record.set(current.outputs, name, value),
-        });
-      });
-    },
-    summary: (markdown) => {
-      return report(world, run, (current) => {
-        return Struct.assign(current, {
-          summary: String.concat(current.summary, markdown),
-        });
-      });
-    },
+  return reportingRunner((change) => {
+    return Ref.update(world.state, reported(run, change));
   });
 };
 

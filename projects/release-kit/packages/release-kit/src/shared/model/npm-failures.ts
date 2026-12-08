@@ -23,6 +23,26 @@ export class NpmCommandFailed extends Schema.TaggedError<
 }
 
 /**
+ * The registry did not answer now: the network, a server error or 429. Transient: the live layer retries the read or
+ * command on a bounded schedule, and once the tries are spent it fails as `NpmCommandFailed`.
+ */
+export class NpmUnavailable extends Schema.TaggedError<
+  NpmUnavailable,
+  {
+    readonly brand: unique symbol;
+  }
+>()('NpmUnavailable', {
+  message: Schema.NonEmptyString,
+}) {
+  /**
+   * What the command line prints, should it ever pass the retries: what failed.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
  * Staging a version found it already on the registry, staged or published by another run between the probe and the
  * write; the step reads it again and compares.
  */

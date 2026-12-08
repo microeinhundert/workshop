@@ -1,5 +1,6 @@
 import { Deferred, Effect, Fiber, Function, Option, Record, Ref, Result, Semaphore, Struct, Tuple } from 'effect';
 
+import type { Annotation } from '#src/shared/model/annotation.ts';
 import type { ChangesetsPreState, PendingChangeset } from '#src/shared/model/changeset.ts';
 import type { Deployment, GitHubRelease, PullRequest, WorkflowDispatch } from '#src/shared/model/github-records.ts';
 import type { StageId } from '#src/shared/model/npm-records.ts';
@@ -17,9 +18,10 @@ export interface RegistryEntry {
 }
 
 /**
- * What one run reported to its runner: its notices, its job outputs by name and its job summary.
+ * What one run reported to its runner: its notices and annotations, its job outputs by name and its job summary.
  */
 export interface RunnerReport {
+  readonly annotations: readonly Annotation[];
   readonly notices: readonly string[];
   readonly outputs: { readonly [Name in string]: string };
   readonly summary: string;
@@ -81,6 +83,10 @@ export interface World {
    */
   readonly dispatches: readonly WorkflowDispatch[];
   /**
+   * The registry's dist-tags of each package: each tag with the published version it points at.
+   */
+  readonly distTags: { readonly [Name in string]: { readonly [Tag in string]: string } };
+  /**
    * The id of the release GitHub shows as the repository's latest, none before one claims it.
    */
   readonly latest: Option.Option<number>;
@@ -140,6 +146,7 @@ const EMPTY_WORLD: World = {
   defaultBranch: 'main',
   deployments: [],
   dispatches: [],
+  distTags: {},
   latest: Option.none(),
   preState: Option.none(),
   pullRequests: [],
@@ -181,6 +188,7 @@ export const worldFacts = (world: World) => {
     changesets: world.changesets,
     deployments: world.deployments,
     dispatches: world.dispatches,
+    distTags: world.distTags,
     latest: world.latest,
     pullRequests: world.pullRequests,
     registry: Record.map(world.registry, (versions) => {

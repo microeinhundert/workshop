@@ -1,56 +1,102 @@
-import { Ref, String } from 'effect';
+import { Array, type Effect, Record, Ref, String, Struct } from 'effect';
 
 import { Runner } from '#src/shared/api/runner.ts';
+import type { Annotation } from '#src/shared/model/annotation.ts';
 
 /**
- * What a run reported to its runner: its notices, its job outputs by name and its job summary.
+ * What a run reported to its runner: its notices and annotations, its job outputs by name and its job summary.
  */
 export interface RunnerReport {
+  readonly annotations: readonly Annotation[];
   readonly notices: readonly string[];
   readonly outputs: { readonly [Name in string]: string };
   readonly summary: string;
 }
 
 /**
- * Records a notice in the report, after those before it.
+ * A change of a runner report.
  */
-const recordNotice = (report: Ref.Ref<RunnerReport>) => {
-  return (message: string) => {
-    return Ref.update(report, (current) => {
-      return {
-        ...current,
-        notices: [...current.notices, message],
-      };
+type ReportChange = (current: RunnerReport) => RunnerReport;
+
+/**
+ * The report with an annotation added.
+ */
+const annotated = (annotation: Annotation): ReportChange => {
+  return (current) => {
+    return Struct.evolve(current, {
+      annotations: (annotations) => {
+        return Array.append(annotations, annotation);
+      },
     });
   };
 };
 
 /**
- * A runner over the given state, which records every notice, output and summary a run writes, for the case to read back. The
- * fake world of later scenario tests takes this place.
+ * The report with a notice added, after those before it.
  */
-export const recordedRunner = (report: Ref.Ref<RunnerReport>) => {
+const noticed = (message: string): ReportChange => {
+  return (current) => {
+    return Struct.evolve(current, {
+      notices: (notices) => {
+        return Array.append(notices, message);
+      },
+    });
+  };
+};
+
+/**
+ * The report with a job output set.
+ */
+const withOutput = (name: string, value: string): ReportChange => {
+  return (current) => {
+    return Struct.evolve(current, {
+      outputs: (outputs) => {
+        return Record.set(outputs, name, value);
+      },
+    });
+  };
+};
+
+/**
+ * The report with Markdown added to its summary.
+ */
+const summarized = (markdown: string): ReportChange => {
+  return (current) => {
+    return Struct.evolve(current, {
+      summary: (summary) => {
+        return String.concat(summary, markdown);
+      },
+    });
+  };
+};
+
+/**
+ * A runner that hands each notice, annotation, output and summary a run writes to `update` as a change of its report.
+ */
+export const reportingRunner = (update: (change: ReportChange) => Effect.Effect<void>) => {
   return Runner.of({
-    notice: recordNotice(report),
+    notice: (message) => {
+      return update(noticed(message));
+    },
+    annotate: (annotation) => {
+      return update(annotated(annotation));
+    },
     output: (name, value) => {
-      return Ref.update(report, (current) => {
-        return {
-          ...current,
-          outputs: {
-            ...current.outputs,
-            [name]: value,
-          },
-        };
-      });
+      return update(withOutput(name, value));
     },
     summary: (markdown) => {
-      return Ref.update(report, (current) => {
-        return {
-          ...current,
-          summary: String.concat(current.summary, markdown),
-        };
-      });
+      return update(summarized(markdown));
     },
+  });
+};
+
+/**
+ * A runner over the given state, which records every annotation, output and summary a run writes, for the case to read
+ * back. The fake world of later scenario tests takes this place.
+ */
+export const recordedRunner = (report: Ref.Ref<RunnerReport>) => {
+  return reportingRunner((change) => {
+    return Ref.update(report, change);
   });
 };
 
@@ -58,6 +104,7 @@ export const recordedRunner = (report: Ref.Ref<RunnerReport>) => {
  * A fresh, empty runner report.
  */
 export const emptyReport = Ref.make<RunnerReport>({
+  annotations: [],
   notices: [],
   outputs: {},
   summary: '',

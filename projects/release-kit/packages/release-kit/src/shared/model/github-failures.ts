@@ -24,6 +24,26 @@ export class GitHubRequestFailed extends Schema.TaggedError<
 }
 
 /**
+ * GitHub did not answer now: the network, a server error, 429 or a spent rate limit. Transient: the live layer retries
+ * the request on a bounded schedule, and once the tries are spent it fails as `GitHubRequestFailed`.
+ */
+export class GitHubUnavailable extends Schema.TaggedError<
+  GitHubUnavailable,
+  {
+    readonly brand: unique symbol;
+  }
+>()('GitHubUnavailable', {
+  message: Schema.NonEmptyString,
+}) {
+  /**
+   * What the command line prints, should it ever pass the retries: what failed.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
  * Creating a tag found it already there, made by another run between the probe and the write; the step reads it
  * again and compares.
  */
