@@ -6,7 +6,7 @@ import { approveStage, rejectStage, stagedPublishes } from '#src/shared/api/npm-
 import { checkNpmFloor } from '#src/shared/api/npm-cli.ts';
 import { packWithCommit } from '#src/shared/api/npm-packing.ts';
 import { DEFAULT_REGISTRY, distTagsOf, publishedOf, registryConnection } from '#src/shared/api/npm-registry.ts';
-import { addDistTag, type NpmContext, registryVersion, stagePublish } from '#src/shared/api/npm-staging.ts';
+import { addDistTag, type NpmContext, publishDryRun, registryVersion, stagePublish } from '#src/shared/api/npm-staging.ts';
 import { setVariable } from '#src/shared/api/set-variable.ts';
 import type { NpmCommandFailed, VersionAlreadyExists } from '#src/shared/model/npm-failures.ts';
 import type { RegistryVersion, StagedPublish, StagedVersion, StageId, Tarball } from '#src/shared/model/npm-records.ts';
@@ -31,9 +31,14 @@ export interface NpmPort {
    */
   readonly distTags: (name: string) => Effect.Effect<{ readonly [Tag in string]: string }, NpmCommandFailed>;
   /**
-   * Packs the workspace in a folder (`npm pack`) into a tarball, recording the commit it was packed from.
+   * Packs the workspace in a folder (`npm pack`) into a tarball, recording the commit it was packed from, with the
+   * README written for npm (relative to the folder) in the place of the workspace's where the target names one.
    */
-  readonly pack: (folder: string) => Effect.Effect<Tarball, NpmCommandFailed>;
+  readonly pack: (folder: string, readme: Option.Option<string>) => Effect.Effect<Tarball, NpmCommandFailed>;
+  /**
+   * Rehearses publishing a tarball under a dist-tag (`npm publish --dry-run`), sending nothing to the registry.
+   */
+  readonly publishDryRun: (tarball: Tarball, distTag: string) => Effect.Effect<void, NpmCommandFailed>;
   /**
    * Every version of a package the registry has published (the packument's `versions`), staged ones left out; none for
    * a package it does not know.
@@ -72,6 +77,7 @@ const npmOverCli = (context: NpmContext, fileSystem: FileSystem.FileSystem, path
       path,
       spawner: context.spawner,
     }),
+    publishDryRun: publishDryRun(context),
     published: publishedOf(context.registry),
     rejectStage: rejectStage(context),
     stagedPublishes: stagedPublishes(context),

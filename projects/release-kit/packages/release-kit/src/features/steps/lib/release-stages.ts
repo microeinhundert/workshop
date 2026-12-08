@@ -17,26 +17,53 @@ import { deleteDrafts, sweepRejected } from '#src/features/steps/lib/rejection-s
 import { tagStep } from '#src/features/steps/lib/tag-step.ts';
 import type { Artifact } from '#src/features/steps/model/artifact.ts';
 import { type FollowerToCome, type ReleaseOutcome, runSummary } from '#src/features/steps/model/run-summary.ts';
-import { ArtifactMissing } from '#src/features/steps/model/step-failures.ts';
+import { ArtifactMismatch, ArtifactMissing } from '#src/features/steps/model/step-failures.ts';
 import { changelogEntry } from '#src/features/workspaces/api/changelog-entry.ts';
 import type { TargetWorkspace } from '#src/features/workspaces/lib/target-workspaces.ts';
 import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
 import { Runner } from '#src/shared/api/runner.ts';
 
 /**
- * The folder of a planned release's workspace, absolute.
+ * A planned release's target with its workspace.
  */
-const releaseFolder = Effect.fn('releaseFolder')(function* (root: string, targets: readonly TargetWorkspace[], release: PlannedRelease) {
-  const path = yield* Path.Path;
-
+const releaseTarget = Effect.fn('releaseTarget')(function* (targets: readonly TargetWorkspace[], release: PlannedRelease) {
   const found = Array.findFirst(targets, ({ target }) => {
     return target.kind === release.kind && target.workspace === release.workspace;
   });
 
   // The plan only holds releases of the configuration's targets, which `targets` resolved one by one.
-  const { workspace } = yield* Effect.fromOption(found).pipe(Effect.orDie);
+  return yield* Effect.fromOption(found).pipe(Effect.orDie);
+});
+
+/**
+ * The folder of a planned release's workspace, absolute.
+ */
+const releaseFolder = Effect.fn('releaseFolder')(function* (root: string, targets: readonly TargetWorkspace[], release: PlannedRelease) {
+  const path = yield* Path.Path;
+  const { workspace } = yield* releaseTarget(targets, release);
 
   return path.join(root, workspace.folder);
+});
+
+/**
+ * The README written for npm a target names, none for a target of another kind or one that names none.
+ */
+const npmReadme = ({ target }: TargetWorkspace) => {
+  if (target.kind !== 'npm') {
+    return Option.none<string>();
+  }
+
+  return Option.fromUndefinedOr(target.readme);
+};
+
+/**
+ * The `Build` step of a planned release: its artifact, built once with no lane in scope.
+ */
+export const buildRelease = Effect.fn('buildRelease')(function* (root: string, targets: readonly TargetWorkspace[], release: PlannedRelease) {
+  const folder = yield* releaseFolder(root, targets, release);
+  const target = yield* releaseTarget(targets, release);
+
+  return yield* buildNpm(release, folder, npmReadme(target));
 });
 
 /**
@@ -49,9 +76,7 @@ export const buildStage = Effect.fn('buildStage')(function* (configFlag: string,
   return yield* Effect.forEach(
     plan.releases,
     (release) => {
-      return Effect.flatMap(releaseFolder(root, targets, release), (folder) => {
-        return buildNpm(release, folder);
-      });
+      return buildRelease(root, targets, release);
     },
     {
       concurrency: 1,
@@ -60,32 +85,40 @@ export const buildStage = Effect.fn('buildStage')(function* (configFlag: string,
 });
 
 /**
- * The artifact the build stage made for a planned release, from the same commit.
+ * The artifact the build stage made for a planned release. One of the release's target and version built from another
+ * commit than the one the run releases is refused, since a wrong artifact must never ship.
  */
-const artifactFor = (artifacts: readonly Artifact[], release: PlannedRelease) => {
+export const artifactFor = (artifacts: readonly Artifact[], release: PlannedRelease) => {
   const found = Array.findFirst(artifacts, (artifact) => {
-    if (artifact.commit !== release.commit) {
-      return false;
-    }
-
     return artifact.workspace === release.workspace && artifact.version === release.version;
   });
 
-  return Effect.fromOption(found).pipe(
-    Effect.mapError(() => {
-      return ArtifactMissing.make({
+  if (Option.isNone(found)) {
+    return Effect.fail(
+      ArtifactMissing.make({
         fix: 'Rerun the whole workflow, so that its build stage builds the release the release stage plans.',
         message: `The build stage made no artifact of ${release.workspace} ${release.version} from commit ${release.commit}.`,
-      });
-    }),
-  );
+      }),
+    );
+  }
+
+  if (found.value.commit !== release.commit) {
+    return Effect.fail(
+      ArtifactMismatch.make({
+        fix: 'Rerun the whole workflow, so that its build stage builds the release from the commit the run releases.',
+        message: `The artifact of ${release.workspace} ${release.version} was built from commit ${found.value.commit}, but the run releases commit ${release.commit}.`,
+      }),
+    );
+  }
+
+  return Effect.succeed(found.value);
 };
 
 /**
  * The `Deploy` step after a release's `Publish`: a version only staged awaits approval, one already published (approved
  * before this run got here) is finished.
  */
-const deployStep = (config: ReleaseConfig, release: PlannedRelease, publish: RegisteredOutcome) => {
+export const deployStep = (config: ReleaseConfig, release: PlannedRelease, publish: RegisteredOutcome) => {
   if (publish !== 'published') {
     return awaitApproval(config, release);
   }
@@ -97,7 +130,7 @@ const deployStep = (config: ReleaseConfig, release: PlannedRelease, publish: Reg
  * The Project a stage releases: its configuration and the file it was loaded from, the repository root and workspaces,
  * and each target with its workspace.
  */
-interface ReleasedProject {
+export interface ReleasedProject {
   readonly config: ReleaseConfig;
   readonly file: string;
   readonly root: string;
@@ -108,7 +141,7 @@ interface ReleasedProject {
 /**
  * The `Tag` and `GitHubRelease` steps of a release, its body the version's changelog entry.
  */
-const tagAndDraft = Effect.fn('tagAndDraft')(function* ({ root, targets }: ReleasedProject, release: PlannedRelease, artifact: Artifact) {
+export const tagAndDraft = Effect.fn('tagAndDraft')(function* ({ root, targets }: ReleasedProject, release: PlannedRelease, artifact: Artifact) {
   const folder = yield* releaseFolder(root, targets, release);
   const body = yield* changelogEntry(folder, release.version);
 
@@ -171,7 +204,7 @@ const settleApprovals = Effect.fn('settleApprovals')(function* (config: ReleaseC
  * The `Deploy` step of the versions made before: their approvals ({@link settleApprovals}), then each approved after a
  * newer release became its lane's intended one is superseded, each rejected one loses the draft left on its tag.
  */
-const settleMade = Effect.fn('settleMade')(function* (config: ReleaseConfig, plan: ReleasePlan) {
+export const settleMade = Effect.fn('settleMade')(function* (config: ReleaseConfig, plan: ReleasePlan) {
   yield* settleApprovals(config, plan);
 
   yield* Effect.forEach(
@@ -195,7 +228,7 @@ const settleMade = Effect.fn('settleMade')(function* (config: ReleaseConfig, pla
  * The stable releases whose GitHub Release the run published: those npm had published by the time their `Publish`
  * step ran, and those the plan found approved; each version once, whichever lanes it reached.
  */
-const publishedReleases = (plan: ReleasePlan, outcomes: readonly ReleaseOutcome[]): readonly LaneRelease[] => {
+export const publishedReleases = (plan: ReleasePlan, outcomes: readonly ReleaseOutcome[]): readonly LaneRelease[] => {
   const published = Array.filterMap(outcomes, ({ publish, release }) => {
     if (publish !== 'published') {
       return Result.failVoid;
@@ -221,7 +254,7 @@ const publishedReleases = (plan: ReleasePlan, outcomes: readonly ReleaseOutcome[
  * valid Project) is named in a notice and left out rather than failing a release. Listing the configuration files can
  * still fail the run (`WorkspaceNotFound`, a workspace folder that cannot be read), before any write.
  */
-const siblingConfigs = Effect.fn('siblingConfigs')(function* (project: ReleasedProject) {
+export const siblingConfigs = Effect.fn('siblingConfigs')(function* (project: ReleasedProject) {
   const runner = yield* Runner;
   const { broken, loaded } = yield* otherConfigs(project.root, project.workspaces, project.file);
 
@@ -242,7 +275,7 @@ const siblingConfigs = Effect.fn('siblingConfigs')(function* (project: ReleasedP
 /**
  * The targets of the repository's other Projects that follow the releases the run published.
  */
-const followersToCome = (others: readonly ReleaseConfig[], published: readonly LaneRelease[]) => {
+export const followersToCome = (others: readonly ReleaseConfig[], published: readonly LaneRelease[]) => {
   return Array.flatMap(published, (release) => {
     return Array.map(followers(others, release.workspace), (follower): FollowerToCome => {
       return {

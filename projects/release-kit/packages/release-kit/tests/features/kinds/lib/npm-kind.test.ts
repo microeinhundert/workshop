@@ -33,6 +33,7 @@ const RELEASE: PlannedRelease = {
  */
 const ARTIFACT: Artifact = {
   commit: RELEASED_COMMIT,
+  kind: 'npm',
   tarball: {
     file: '/build/acme-widgets-1.3.0.tgz',
     gitHead: RELEASED_COMMIT,

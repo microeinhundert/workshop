@@ -279,9 +279,26 @@ const packInWorld = (world: FakeWorld, fileSystem: FileSystem.FileSystem, path: 
   return Effect.fnUntraced(function* (folder: string) {
     const text = yield* fileSystem.readFileString(path.join(folder, 'package.json')).pipe(Effect.orDie);
     const manifest = yield* decodeManifest(text).pipe(Effect.orDie);
+    const tarball = yield* Ref.modify(world.state, packed(folder, path, manifest));
 
-    return yield* Ref.modify(world.state, packed(folder, path, manifest));
+    // The tarball's contents differ per pack, as its integrity does, so that its digest tells one build from another.
+    yield* fileSystem.writeFileString(tarball.file, `${tarball.name}@${tarball.version} ${tarball.integrity}`).pipe(Effect.orDie);
+
+    return tarball;
   });
+};
+
+/**
+ * Records a dry run of publishing a tarball, which writes nothing to the registry.
+ */
+const rehearse = (world: FakeWorld) => {
+  return (tarball: Tarball, distTag: string) => {
+    return Ref.update(world.state, (state) => {
+      return Struct.assign(state, {
+        rehearsals: Array.append(state.rehearsals, `${tarball.name}@${tarball.version} ${distTag}`),
+      });
+    });
+  };
 };
 
 /**
@@ -302,6 +319,7 @@ export const fakeNpm = (world: FakeWorld, fileSystem: FileSystem.FileSystem, pat
       return readWorld(world, distTagsNamed(name));
     },
     pack: packInWorld(world, fileSystem, path),
+    publishDryRun: rehearse(world),
     published: (name) => {
       return readWorld(world, publishedVersions(name));
     },

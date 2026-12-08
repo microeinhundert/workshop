@@ -109,6 +109,10 @@ export interface World {
    */
   readonly pullRequests: readonly PullRequest[];
   readonly registry: { readonly [Name in string]: { readonly [Version in string]: RegistryEntry } };
+  /**
+   * The dry runs of publishing (`npm publish --dry-run`), each as `<name>@<version> <dist-tag>`, which write nothing.
+   */
+  readonly rehearsals: readonly string[];
   readonly releases: readonly GitHubRelease[];
   readonly reports: { readonly [Run in string]: RunnerReport };
   /**
@@ -168,6 +172,7 @@ const EMPTY_WORLD: World = {
   preState: Option.none(),
   pullRequests: [],
   registry: {},
+  rehearsals: [],
   releases: [],
   reports: {},
   runs: {},

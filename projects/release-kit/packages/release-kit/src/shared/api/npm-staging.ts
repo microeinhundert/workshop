@@ -236,6 +236,24 @@ export const stagePublish = (context: NpmContext) => {
 };
 
 /**
+ * Rehearses publishing a tarball under a dist-tag (`npm publish <file> --tag <dist-tag> --dry-run`), which runs every
+ * check of a publish and sends nothing to the registry: a manual dry run's `Publish` step.
+ */
+export const publishDryRun = (context: NpmContext) => {
+  return Effect.fn('Npm.publishDryRun')(function* (tarball: Tarball, distTag: string) {
+    const doing = `rehearsing the publish of ${tarball.name}@${tarball.version}`;
+
+    yield* npmAttempt(context, ['publish', tarball.file, '--tag', distTag, '--dry-run'], (ended) => {
+      if (!succeeded(ended)) {
+        return Effect.fail(failedRun(doing, ended, 'Make `npm publish --dry-run` of the tarball succeed (its manifest, files and dist-tag), then run the dry run again.'));
+      }
+
+      return Effect.void;
+    });
+  });
+};
+
+/**
  * The fix of a dist-tag move npm refused for its credentials: the trusted publisher's "Allow npm dist-tag" setting.
  */
 export const DIST_TAG_FIX =

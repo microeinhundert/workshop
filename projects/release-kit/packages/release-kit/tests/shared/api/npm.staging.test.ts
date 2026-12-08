@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertExitSuccess, assertSome } from '@effect/vitest/utils';
-import { Array, Duration, Effect, Exit, Function, Option, pipe, String } from 'effect';
+import { Array, Duration, Effect, Exit, Function, Option, pipe, String, Struct } from 'effect';
 
 import { NpmCommandFailed, VersionAlreadyExists } from '#src/shared/model/npm-failures.ts';
 import { type StagedVersion, StageIdSchema, type Tarball } from '#src/shared/model/npm-records.ts';
@@ -46,6 +46,49 @@ layer(NodeServices.layer)('npm over its command line: staged publishes', (it) =>
         stageId: StageIdSchema.make('6f1c2a3e-0000-4000-8000-000000000001'),
       });
       assert.deepStrictEqual(linesStarting(run.lines, 'npm stage'), ['npm stage publish /work/widgets/acme-widgets-1.3.0.tgz --tag latest --json']);
+    });
+  });
+
+  it.effect('rehearses a publish with `npm publish --dry-run` under an explicit dist-tag, staging nothing', () => {
+    return Effect.gen(function* () {
+      const run = yield* overScriptedNpm(
+        withNpmVersion(() => {
+          return printing('+ @acme/widgets@1.3.0\n');
+        }),
+        emptyRegistry(),
+        (npm) => {
+          return npm.publishDryRun(TARBALL, 'latest');
+        },
+      );
+
+      assertExitSuccess(run.exit, undefined);
+      assert.deepStrictEqual(linesStarting(run.lines, 'npm publish'), ['npm publish /work/widgets/acme-widgets-1.3.0.tgz --tag latest --dry-run']);
+      assert.deepStrictEqual(linesStarting(run.lines, 'npm stage'), []);
+    });
+  });
+
+  it.effect('fails a dry run npm refuses, with its fix', () => {
+    return Effect.gen(function* () {
+      const run = yield* overScriptedNpm(
+        withNpmVersion(() => {
+          return failing('npm error code EBADENGINE\nnpm error the package is broken\n');
+        }),
+        emptyRegistry(),
+        (npm) => {
+          return npm.publishDryRun(TARBALL, 'latest');
+        },
+      );
+
+      const failure = Exit.findErrorOption(run.exit);
+
+      assertSome(Option.map(failure, Struct.get('_tag')), 'NpmCommandFailed');
+      assert.include(
+        Option.match(failure, {
+          onNone: Function.constant(''),
+          onSome: Struct.get('message'),
+        }),
+        'rehearsing the publish of @acme/widgets@1.3.0',
+      );
     });
   });
 

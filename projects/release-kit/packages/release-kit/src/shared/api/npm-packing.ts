@@ -1,4 +1,4 @@
-import { Array, Effect, type FileSystem, Option, type Path, Record, Schema, String } from 'effect';
+import { Array, Effect, type FileSystem, Function, Option, type Path, Record, Schema, String } from 'effect';
 
 import { failedRun, retryingNpm, runCommand, type Spawner, succeeded } from '#src/shared/api/npm-cli.ts';
 import { NpmCommandFailed } from '#src/shared/model/npm-failures.ts';
@@ -99,12 +99,89 @@ const npmPack = Effect.fnUntraced(function* (packing: Packing, folder: string, g
 });
 
 /**
+ * The failure of a README written for npm that packing cannot read or put in place.
+ */
+const readmeFailed = (file: string) => {
+  return (error: { readonly message: string }) => {
+    return NpmCommandFailed.make({
+      fix: `Write the README for npm at ${file} (the target's \`readme\`, relative to its workspace), or remove \`readme\` from the target, then rerun the job.`,
+      message: `release-kit could not put the README written for npm in place from ${file}: ${error.message}.`,
+    });
+  };
+};
+
+/**
+ * The workspace's `README.md` as it is, none where it has none.
+ */
+const keptReadme = (fileSystem: FileSystem.FileSystem, file: string) => {
+  return Effect.flatMap(fileSystem.exists(file), (exists) => {
+    if (!exists) {
+      return Effect.succeedNone;
+    }
+
+    return Effect.asSome(fileSystem.readFileString(file));
+  });
+};
+
+/**
+ * Puts the README written for npm (`source`) in the place of the workspace's (`target`): the workspace's as it was.
+ */
+const swapReadme = Effect.fnUntraced(function* (fileSystem: FileSystem.FileSystem, source: string, target: string) {
+  const text = yield* fileSystem.readFileString(source);
+  const kept = yield* keptReadme(fileSystem, target);
+
+  yield* fileSystem.writeFileString(target, text);
+
+  return kept;
+});
+
+/**
+ * Puts the workspace's own README back, or removes the one packing put where it had none.
+ */
+const restoreReadme = (fileSystem: FileSystem.FileSystem, target: string) => {
+  return (kept: Option.Option<string>) => {
+    return Option.match(kept, {
+      onNone: () => {
+        return fileSystem.remove(target, {
+          force: true,
+        });
+      },
+      onSome: (text) => {
+        return fileSystem.writeFileString(target, text);
+      },
+    }).pipe(Effect.orDie);
+  };
+};
+
+/**
+ * Runs an effect (packing) with the README written for npm in the place of the workspace's `README.md`, where the
+ * target names one (`readme`, relative to the workspace's folder), so that the package page does not link into files
+ * the package does not ship. The workspace's own README is put back afterwards, whatever happens, and one the workspace
+ * did not have is removed.
+ */
+export const withNpmReadme = (fileSystem: FileSystem.FileSystem, path: Path.Path) => {
+  return (folder: string, readme: Option.Option<string>) => {
+    return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
+      if (Option.isNone(readme)) {
+        return effect;
+      }
+
+      const target = path.join(folder, 'README.md');
+      const swapped = Effect.mapError(swapReadme(fileSystem, path.join(folder, readme.value), target), readmeFailed(readme.value));
+
+      return Effect.acquireUseRelease(swapped, Function.constant(effect), restoreReadme(fileSystem, target));
+    };
+  };
+};
+
+/**
  * Packs the workspace in a folder with the commit stamped into its manifest as `gitHead`, which the registry keeps for
  * a version published from a tarball, where npm records none itself: a rerun tells a rebuild of the same commit from
- * other contents by it. The manifest is restored afterwards, whatever happens.
+ * other contents by it, and with the README written for npm where the target names one ({@link withNpmReadme}). The
+ * manifest is restored afterwards, whatever happens.
  */
 export const packWithCommit = (packing: Packing) => {
-  return Effect.fn('Npm.pack')(function* (folder: string) {
+  return Effect.fn('Npm.pack')(function* (folder: string, readme: Option.Option<string>) {
     const file = packing.path.join(folder, 'package.json');
     const gitHead = yield* commitOf(packing, folder);
     const original = yield* Effect.mapError(packing.fileSystem.readFileString(file), manifestFailed(file));
@@ -114,7 +191,7 @@ export const packWithCommit = (packing: Packing) => {
     return yield* Effect.acquireUseRelease(
       Effect.mapError(packing.fileSystem.writeFileString(file, stamped), manifestFailed(file)),
       () => {
-        return npmPack(packing, folder, gitHead);
+        return withNpmReadme(packing.fileSystem, packing.path)(folder, readme)(npmPack(packing, folder, gitHead));
       },
       () => {
         return Effect.orDie(packing.fileSystem.writeFileString(file, original));

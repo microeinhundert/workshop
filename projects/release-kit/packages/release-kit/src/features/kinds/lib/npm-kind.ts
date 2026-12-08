@@ -12,15 +12,17 @@ import { NpmCommandFailed } from '#src/shared/model/npm-failures.ts';
 import type { RegistryVersion } from '#src/shared/model/npm-records.ts';
 
 /**
- * The `Build` step of an npm target: packs the workspace in the given folder into the release's artifact. A build has
- * no durable fact to probe; the release stage uses this artifact and never rebuilds.
+ * The `Build` step of an npm target: packs the workspace in the given folder into the release's artifact, with the
+ * README written for npm where the target names one (`readme`, relative to the folder). A build has no durable fact to
+ * probe; the later stages use this artifact and never rebuild.
  */
-export const buildNpm = Effect.fn('buildNpm')(function* (release: PlannedRelease, folder: string) {
+export const buildNpm = Effect.fn('buildNpm')(function* (release: PlannedRelease, folder: string, readme: Option.Option<string>) {
   const npm = yield* Npm;
-  const tarball = yield* npm.pack(folder);
+  const tarball = yield* npm.pack(folder, readme);
 
   const artifact: Artifact = {
     commit: release.commit,
+    kind: 'npm',
     tarball,
     version: release.version,
     workspace: release.workspace,
