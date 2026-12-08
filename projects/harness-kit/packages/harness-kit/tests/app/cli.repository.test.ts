@@ -70,6 +70,8 @@ const verifierRuns = Effect.fnUntraced(function* (commands: readonly string[]) {
 
 layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt(REPOSITORY, 'main')])), {
   buildPerTest: true,
+  // A live clock, since the hook runs the configuration's Policies against real time.
+  excludeTestServices: true,
 })("The repository's own configuration", (it) => {
   it.effect('lets the verifier run the checks, read-only git commands and node -v', () => {
     return Effect.gen(function* () {
