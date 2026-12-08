@@ -81,6 +81,7 @@ layer(NodeServices.layer, {
         environments: [
           {
             name: 'widgets/prod',
+            preventSelfReview: false,
             refMode: 'custom',
             refs: [
               {
@@ -95,6 +96,7 @@ layer(NodeServices.layer, {
               },
             ],
             reviewers: [],
+            waitTimer: 0,
           },
           bareEnvironment('widgets/pr-4'),
           bareEnvironment('gadgets/pr-5'),

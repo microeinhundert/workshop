@@ -1,4 +1,4 @@
-import { Array, Effect, Function, Option, Schema } from 'effect';
+import { Array, Effect, Function, Option, pipe, Schema } from 'effect';
 import { HttpClientRequest, HttpClientResponse } from 'effect/http';
 
 import type { GitHubConnection } from '#src/shared/api/github-connection.ts';
@@ -31,6 +31,7 @@ const EnvironmentBodySchema = Schema.Struct({
   name: Schema.NonEmptyString,
   protection_rules: Schema.Array(
     Schema.Struct({
+      prevent_self_review: Schema.Boolean.pipe(Schema.optionalKey),
       reviewers: Schema.Array(
         Schema.Struct({
           reviewer: Schema.Struct({
@@ -40,6 +41,7 @@ const EnvironmentBodySchema = Schema.Struct({
         }),
       ).pipe(Schema.optionalKey),
       type: Schema.String,
+      wait_timer: Schema.Int.pipe(Schema.optionalKey),
     }),
   ).pipe(Schema.optionalKey),
 });
@@ -75,12 +77,15 @@ const decodeRefPolicies = HttpClientResponse.schemaBodyJson(
 );
 
 /**
- * Sets the body of `PUT /environments/{name}`.
+ * Sets the body of `PUT /environments/{name}`, every field of it: the API's description does not say that a field left
+ * out keeps its value, so the wait timer and self-review rule go back as they are.
  */
 const encodeEnvironment = HttpClientRequest.schemaBodyJson(
   Schema.Struct({
     deployment_branch_policy: BranchPolicyBodySchema,
+    prevent_self_review: Schema.Boolean,
     reviewers: Schema.Array(ReviewerSchema),
+    wait_timer: Schema.Int,
   }),
 );
 
@@ -115,6 +120,19 @@ const refModeOf = (body: EnvironmentBody): RefMode => {
     onNone: Function.constant('any'),
     onSome: policyMode,
   });
+};
+
+/**
+ * The minutes an environment holds a job before it runs, from its protection rules; none without a wait timer.
+ */
+const waitTimerOf = (body: EnvironmentBody) => {
+  return pipe(
+    body.protection_rules ?? [],
+    Array.findFirst((rule) => {
+      return Option.fromUndefinedOr(rule.wait_timer);
+    }),
+    Option.getOrElse(Function.constant(0)),
+  );
 };
 
 /**
@@ -171,9 +189,13 @@ const withRefs = Effect.fnUntraced(function* (connection: GitHubConnection, repo
 
   const environment: Environment = {
     name: body.name,
+    preventSelfReview: Array.some(body.protection_rules ?? [], (rule) => {
+      return rule.prevent_self_review === true;
+    }),
     refMode,
     refs: [],
     reviewers: reviewersOf(body),
+    waitTimer: waitTimerOf(body),
   };
 
   if (refMode !== 'custom') {
@@ -234,7 +256,9 @@ export const putEnvironment = (connection: GitHubConnection) => {
     const request = yield* HttpClientRequest.put(environmentUrl(repository, name)).pipe(
       encodeEnvironment({
         deployment_branch_policy: branchPolicyOf(protection),
+        prevent_self_review: protection.preventSelfReview,
         reviewers: protection.reviewers,
+        wait_timer: protection.waitTimer,
       }),
       Effect.orDie,
     );

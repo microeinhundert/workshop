@@ -66,6 +66,7 @@ export const MIXED: ReleaseConfigInput = {
 export const SET_UP: readonly Environment[] = [
   {
     name: 'widgets/beta',
+    preventSelfReview: false,
     refMode: 'custom',
     refs: [
       {
@@ -80,15 +81,19 @@ export const SET_UP: readonly Environment[] = [
       },
     ],
     reviewers: [],
+    waitTimer: 0,
   },
   {
     name: 'widgets/hotfix',
+    preventSelfReview: false,
     refMode: 'any',
     refs: [],
     reviewers: [],
+    waitTimer: 0,
   },
   {
     name: 'widgets/next',
+    preventSelfReview: false,
     refMode: 'custom',
     refs: [
       {
@@ -98,9 +103,11 @@ export const SET_UP: readonly Environment[] = [
       },
     ],
     reviewers: [],
+    waitTimer: 0,
   },
   {
     name: 'widgets/prod',
+    preventSelfReview: false,
     refMode: 'custom',
     refs: [
       {
@@ -125,6 +132,7 @@ export const SET_UP: readonly Environment[] = [
         type: 'User',
       },
     ],
+    waitTimer: 0,
   },
 ];
 

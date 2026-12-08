@@ -51,14 +51,17 @@ export const RefModeSchema = Schema.Literals(['any', 'custom', 'protected']);
 export type RefMode = typeof RefModeSchema.Type;
 
 /**
- * A GitHub environment of the repository: its name, its required reviewers, which refs it accepts, and its custom ref
- * policies (none unless the mode is `custom`).
+ * A GitHub environment of the repository: its name, its required reviewers and whether they may approve their own
+ * runs, the minutes it holds a job before it runs, which refs it accepts, and its custom ref policies (none unless the
+ * mode is `custom`).
  */
 export const EnvironmentSchema = Schema.Struct({
   name: Schema.NonEmptyString,
+  preventSelfReview: Schema.Boolean,
   refMode: RefModeSchema,
   refs: Schema.Array(StoredRefPolicySchema),
   reviewers: Schema.Array(ReviewerSchema),
+  waitTimer: Schema.Int,
 });
 
 /**
@@ -67,12 +70,15 @@ export const EnvironmentSchema = Schema.Struct({
 export type Environment = typeof EnvironmentSchema.Type;
 
 /**
- * What creating or updating an environment sends (`PUT /environments/{name}`): its reviewers, and whether it accepts
- * only the refs of its custom policies (`custom`) or any ref (`any`).
+ * What creating or updating an environment sends (`PUT /environments/{name}`): its reviewers, whether it accepts only
+ * the refs of its custom policies (`custom`) or any ref (`any`), and the rules `setup` does not manage, sent back as
+ * they are since the API's description does not say that a field left out keeps its value.
  */
 export interface EnvironmentProtection {
+  readonly preventSelfReview: boolean;
   readonly refMode: Exclude<RefMode, 'protected'>;
   readonly reviewers: readonly Reviewer[];
+  readonly waitTimer: number;
 }
 
 /**

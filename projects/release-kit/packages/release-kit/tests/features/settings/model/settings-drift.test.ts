@@ -38,8 +38,10 @@ describe('Settings drift', () => {
         environments: changed('widgets/beta', (environment) => {
           return {
             ...environment,
+            preventSelfReview: false,
             refMode: 'any',
             refs: [],
+            waitTimer: 0,
           };
         }),
       },
@@ -52,8 +54,10 @@ describe('Settings drift', () => {
         environments: changed('widgets/next', (environment) => {
           return {
             ...environment,
+            preventSelfReview: false,
             refMode: 'protected',
             refs: [],
+            waitTimer: 0,
           };
         }),
       },
@@ -90,6 +94,7 @@ describe('Settings drift', () => {
         environments: changed('widgets/hotfix', (environment) => {
           return {
             ...environment,
+            preventSelfReview: false,
             refMode: 'custom',
             refs: [
               {
@@ -98,6 +103,7 @@ describe('Settings drift', () => {
                 type: 'branch',
               },
             ],
+            waitTimer: 0,
           };
         }),
       },

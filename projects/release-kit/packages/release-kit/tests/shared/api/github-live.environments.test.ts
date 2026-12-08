@@ -39,6 +39,7 @@ layer(NodeServices.layer)('GitHub over REST: environments', (it) => {
               name: 'widgets/prod',
               protection_rules: [
                 {
+                  prevent_self_review: true,
                   reviewers: [
                     {
                       reviewer: {
@@ -51,6 +52,7 @@ layer(NodeServices.layer)('GitHub over REST: environments', (it) => {
                 },
                 {
                   type: 'wait_timer',
+                  wait_timer: 30,
                 },
               ],
             },
@@ -78,6 +80,7 @@ layer(NodeServices.layer)('GitHub over REST: environments', (it) => {
       assert.deepStrictEqual(environments, [
         {
           name: 'widgets/prod',
+          preventSelfReview: true,
           refMode: 'custom',
           refs: [
             {
@@ -97,25 +100,30 @@ layer(NodeServices.layer)('GitHub over REST: environments', (it) => {
               type: 'User',
             },
           ],
+          waitTimer: 30,
         },
         {
           name: 'widgets/pr-3',
+          preventSelfReview: false,
           refMode: 'any',
           refs: [],
           reviewers: [],
+          waitTimer: 0,
         },
         {
           name: 'github-pages',
+          preventSelfReview: false,
           refMode: 'protected',
           refs: [],
           reviewers: [],
+          waitTimer: 0,
         },
       ]);
       assert.deepStrictEqual(sentAddresses(fetch), [`GET ${REPOSITORY_URL}/environments`, `GET ${PROD_URL}/deployment-branch-policies`]);
     });
   });
 
-  it.effect('sets an environment’s reviewers and custom refs, or lets it accept any ref', () => {
+  it.effect('sets an environment’s reviewers and custom refs, or lets it accept any ref, sending back its wait timer and self-review rule', () => {
     return Effect.gen(function* () {
       const fetch = respondWith(() => {
         return jsonResponse(200, {
@@ -126,6 +134,7 @@ layer(NodeServices.layer)('GitHub over REST: environments', (it) => {
       yield* withGitHub((gitHub) => {
         return Effect.andThen(
           gitHub.putEnvironment('widgets/prod', {
+            preventSelfReview: true,
             refMode: 'custom',
             reviewers: [
               {
@@ -133,10 +142,13 @@ layer(NodeServices.layer)('GitHub over REST: environments', (it) => {
                 type: 'User',
               },
             ],
+            waitTimer: 30,
           }),
           gitHub.putEnvironment('widgets/prod', {
+            preventSelfReview: false,
             refMode: 'any',
             reviewers: [],
+            waitTimer: 0,
           }),
         );
       }).pipe(overScriptedHttp(fetch));
@@ -153,16 +165,20 @@ layer(NodeServices.layer)('GitHub over REST: environments', (it) => {
           custom_branch_policies: true,
           protected_branches: false,
         },
+        prevent_self_review: true,
         reviewers: [
           {
             id: 41,
             type: 'User',
           },
         ],
+        wait_timer: 30,
       });
       assert.deepStrictEqual(anyBody, {
         deployment_branch_policy: null,
+        prevent_self_review: false,
         reviewers: [],
+        wait_timer: 0,
       });
     });
   });

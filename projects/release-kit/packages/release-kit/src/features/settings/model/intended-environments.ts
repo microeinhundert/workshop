@@ -192,15 +192,24 @@ export const customRefs = (environment: Environment): readonly StoredRefPolicy[]
 
 /**
  * The protection `setup` gives an environment with the given reviewers: custom refs where it names refs, any ref
- * otherwise.
+ * otherwise, and the wait timer and self-review rule it has, which `setup` leaves as they are.
  */
-export const intendedProtection = (intended: IntendedEnvironment, reviewers: readonly Reviewer[]): EnvironmentProtection => {
+export const intendedProtection = (intended: IntendedEnvironment, reviewers: readonly Reviewer[], actual: Option.Option<Environment>): EnvironmentProtection => {
   return {
+    preventSelfReview: Option.exists(actual, (environment) => {
+      return environment.preventSelfReview;
+    }),
     refMode: Option.match(intended.refs, {
       onNone: Function.constant('any'),
       onSome: Function.constant('custom'),
     }),
     reviewers,
+    waitTimer: Option.match(actual, {
+      onNone: Function.constant(0),
+      onSome: (environment) => {
+        return environment.waitTimer;
+      },
+    }),
   };
 };
 

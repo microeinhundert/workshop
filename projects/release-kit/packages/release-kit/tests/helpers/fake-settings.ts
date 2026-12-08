@@ -69,9 +69,11 @@ export const withEnvironment = (state: World, name: string): World => {
   return withEnvironments(state, (environments) => {
     return Array.append(environments, {
       name,
+      preventSelfReview: false,
       refMode: 'any',
       refs: [],
       reviewers: [],
+      waitTimer: 0,
     });
   });
 };
@@ -99,9 +101,11 @@ const putEnvironment = (name: string, protection: EnvironmentProtection) => {
       return leaves(
         replaced(created, {
           name,
+          preventSelfReview: protection.preventSelfReview,
           refMode: protection.refMode,
           refs: keptRefs(current, protection),
           reviewers: protection.reviewers,
+          waitTimer: protection.waitTimer,
         }),
       );
     });

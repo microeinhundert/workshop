@@ -97,7 +97,7 @@ const settleEnvironment = (environments: readonly Environment[]) => {
     const gitHub = yield* GitHub;
     const actual = environmentNamed(environments, intended.name);
     const reviewers = yield* reviewersOf(intended, actual);
-    const protection = intendedProtection(intended, reviewers);
+    const protection = intendedProtection(intended, reviewers, actual);
     const differs = protectionDiffers(actual, protection);
 
     if (differs) {

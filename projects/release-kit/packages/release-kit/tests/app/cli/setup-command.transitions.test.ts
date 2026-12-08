@@ -66,6 +66,7 @@ layer(NodeServices.layer, {
         withEnvironments([
           {
             name: 'widgets/hotfix',
+            preventSelfReview: false,
             refMode: 'custom',
             refs: [
               {
@@ -75,6 +76,7 @@ layer(NodeServices.layer, {
               },
             ],
             reviewers: [],
+            waitTimer: 0,
           },
         ]),
       );
@@ -85,9 +87,11 @@ layer(NodeServices.layer, {
       assert.isTrue(Exit.isSuccess(exit));
       assert.deepStrictEqual(named(settings.environments, 'widgets/hotfix').pipe(Option.getOrThrow), {
         name: 'widgets/hotfix',
+        preventSelfReview: false,
         refMode: 'any',
         refs: [],
         reviewers: [],
+        waitTimer: 0,
       });
     });
   });
@@ -101,6 +105,7 @@ layer(NodeServices.layer, {
         withEnvironments([
           {
             name: 'widgets/prod',
+            preventSelfReview: false,
             refMode: 'any',
             refs: [],
             reviewers: [
@@ -109,6 +114,7 @@ layer(NodeServices.layer, {
                 type: 'Team',
               },
             ],
+            waitTimer: 0,
           },
         ]),
       );
@@ -129,6 +135,33 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('keeps the wait timer and self-review rule of an environment whose protection it changes', () => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* releasedWorld(['1.2.0']);
+
+      yield* seed(
+        world,
+        withEnvironments([
+          {
+            name: 'widgets/prod',
+            preventSelfReview: true,
+            refMode: 'any',
+            refs: [],
+            reviewers: [],
+            waitTimer: 30,
+          },
+        ]),
+      );
+
+      const exit = yield* setup(world, configFile);
+      const settings = yield* settingsOf(world);
+      const prod = named(settings.environments, 'widgets/prod').pipe(Option.getOrThrow);
+
+      assert.isTrue(Exit.isSuccess(exit));
+      assert.deepStrictEqual([prod.refMode, prod.waitTimer, prod.preventSelfReview], ['custom', 30, true]);
+    });
+  });
+
   it.effect('makes an environment that accepted the protected branches accept only custom refs, over the policies GitHub kept hidden', () => {
     return Effect.gen(function* () {
       const { configFile, world } = yield* releasedWorld(['1.2.0']);
@@ -138,6 +171,7 @@ layer(NodeServices.layer, {
         withEnvironments([
           {
             name: 'widgets/prod',
+            preventSelfReview: false,
             refMode: 'protected',
             refs: [
               {
@@ -152,6 +186,7 @@ layer(NodeServices.layer, {
               },
             ],
             reviewers: [],
+            waitTimer: 0,
           },
         ]),
       );
@@ -162,6 +197,7 @@ layer(NodeServices.layer, {
       assert.isTrue(Exit.isSuccess(exit));
       assert.deepStrictEqual(named(settings.environments, 'widgets/prod').pipe(Option.getOrThrow), {
         name: 'widgets/prod',
+        preventSelfReview: false,
         refMode: 'custom',
         refs: [
           {
@@ -176,6 +212,7 @@ layer(NodeServices.layer, {
           },
         ],
         reviewers: [],
+        waitTimer: 0,
       });
     });
   });

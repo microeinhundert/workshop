@@ -26,9 +26,11 @@ export const setup = (world: FakeWorld, configFile: string) => {
 export const bareEnvironment = (name: string): Environment => {
   return {
     name,
+    preventSelfReview: false,
     refMode: 'any',
     refs: [],
     reviewers: [],
+    waitTimer: 0,
   };
 };
 
