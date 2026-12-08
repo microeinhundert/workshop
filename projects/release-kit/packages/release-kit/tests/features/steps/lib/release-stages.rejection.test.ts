@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Exit, Option, Record, Struct } from 'effect';
 
 import { REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
-import { DispatchEventSchema } from '#src/features/plan/model/release-event.ts';
+import { ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import type { Deployment, GitHubRelease } from '#src/shared/model/github-records.ts';
 import { failureTag, registryStatus, stagedWorld } from '#tests/helpers/approval-scenario.ts';
 import { makeWorld, RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
@@ -13,7 +13,7 @@ import { approveOnNpm, factsOf, REJECTED_DEPLOYMENT, rejectOnNpm, summaryOf, wid
  * A manual run of the release workflow on `main` whose `reject` input names `@acme/widgets` 1.3.0.
  */
 const rejectingRun = workflowRunOn(
-  DispatchEventSchema.make({
+  ReleaseEventSchema.cases.dispatch.make({
     branch: 'main',
     reject: {
       version: '1.3.0',

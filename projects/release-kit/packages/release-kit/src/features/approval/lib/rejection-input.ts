@@ -1,8 +1,9 @@
-import { Effect, Option, Predicate } from 'effect';
+import { Effect, Option } from 'effect';
 
 import { approvalRelease } from '#src/features/approval/lib/approval-release.ts';
 import { ApprovalRefused } from '#src/features/approval/model/approval-failures.ts';
-import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
+import type { VersionReference } from '#src/features/approval/model/version-reference.ts';
+import { type ReleaseEvent, ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import { recordRejection } from '#src/features/steps/lib/deploy-step.ts';
 import { Npm } from '#src/shared/api/npm.ts';
 
@@ -10,11 +11,14 @@ import { Npm } from '#src/shared/api/npm.ts';
  * The reference a manual run's `reject` input names, none for a push or a manual run without it.
  */
 const rejectionInput = (event: ReleaseEvent) => {
-  if (!Predicate.isTagged(event, 'dispatch')) {
-    return Option.none();
-  }
-
-  return Option.fromUndefinedOr(event.reject);
+  return ReleaseEventSchema.match(event, {
+    dispatch: ({ reject }) => {
+      return Option.fromUndefinedOr(reject);
+    },
+    push: () => {
+      return Option.none<VersionReference>();
+    },
+  });
 };
 
 /**

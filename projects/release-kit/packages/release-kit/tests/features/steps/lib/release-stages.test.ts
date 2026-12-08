@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Exit, Function, Option, Struct } from 'effect';
 
-import { PushEventSchema } from '#src/features/plan/model/release-event.ts';
+import { ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import { makeWorld, RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
 import { cutOffAfter, factsOf, REJECTED_DEPLOYMENT, summaryOf, uncut, WIDGETS_CONFIG, WIDGETS_ENTRY, widgetsRepository, workflowRun, workflowRunOn, writesOf } from '#tests/helpers/release-scenario.ts';
 
@@ -168,7 +168,7 @@ layer(NodeServices.layer)('Release stages', (it) => {
       const world = yield* makeWorld();
 
       const pushToFeature = workflowRunOn(
-        PushEventSchema.make({
+        ReleaseEventSchema.cases.push.make({
           branch: 'feature',
         }),
       );
