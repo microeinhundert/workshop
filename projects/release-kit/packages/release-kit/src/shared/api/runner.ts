@@ -35,6 +35,23 @@ const appendTo = (fileSystem: FileSystem.FileSystem, variable: Option.Option<str
 };
 
 /**
+ * Writes an annotation of a level that fails nothing as GitHub Actions' workflow command on standard error, which the
+ * runner reads as it reads standard output, so that standard output stays the command's own (the plan's JSON); inside
+ * a job and outside one alike.
+ */
+const commandOf = (level: 'notice' | 'warning') => {
+  return (message: string) => {
+    return Console.error(
+      workflowCommand({
+        level,
+        message,
+        title: 'release-kit',
+      }),
+    );
+  };
+};
+
+/**
  * GitHub Actions' runner: outputs go to the file `GITHUB_OUTPUT` names and the summary to the one `GITHUB_STEP_SUMMARY`
  * names, annotations to standard error as workflow commands where `GITHUB_ACTIONS` is `true`; outside a job all three
  * are skipped, and the command's standard output and its printed failure are all there is.
@@ -63,15 +80,7 @@ const make = Effect.gen(function* () {
      * standard error, which the runner reads as it reads standard output, so that standard output stays the command's
      * own (the plan's JSON).
      */
-    notice: (message: string) => {
-      return Console.error(
-        workflowCommand({
-          level: 'notice',
-          message,
-          title: 'release-kit',
-        }),
-      );
-    },
+    notice: commandOf('notice'),
     /**
      * Sets the job output of the given name, such as the plan's JSON for the `plan` job.
      */
@@ -82,6 +91,11 @@ const make = Effect.gen(function* () {
      * Appends Markdown to the job summary.
      */
     summary: appendTo(fileSystem, summaryFile),
+    /**
+     * Writes a warning, an annotation of the job that fails nothing but asks a person to act, as GitHub Actions'
+     * `::warning::` workflow command on standard error, inside a job and outside one alike, as a notice is.
+     */
+    warning: commandOf('warning'),
   };
 });
 

@@ -4,13 +4,14 @@ import { Runner } from '#src/shared/api/runner.ts';
 import type { Annotation } from '#src/shared/model/annotation.ts';
 
 /**
- * What a run reported to its runner: its notices and annotations, its job outputs by name and its job summary.
+ * What a run reported to its runner: its notices, warnings and annotations, its job outputs by name and its job summary.
  */
 export interface RunnerReport {
   readonly annotations: readonly Annotation[];
   readonly notices: readonly string[];
   readonly outputs: { readonly [Name in string]: string };
   readonly summary: string;
+  readonly warnings: readonly string[];
 }
 
 /**
@@ -45,6 +46,19 @@ const noticed = (message: string): ReportChange => {
 };
 
 /**
+ * The report with a warning added, after those before it.
+ */
+const warned = (message: string): ReportChange => {
+  return (current) => {
+    return Struct.evolve(current, {
+      warnings: (warnings) => {
+        return Array.append(warnings, message);
+      },
+    });
+  };
+};
+
+/**
  * The report with a job output set.
  */
 const withOutput = (name: string, value: string): ReportChange => {
@@ -71,7 +85,7 @@ const summarized = (markdown: string): ReportChange => {
 };
 
 /**
- * A runner that hands each notice, annotation, output and summary a run writes to `update` as a change of its report.
+ * A runner that hands each notice, warning, annotation, output and summary a run writes to `update` as a change of its report.
  */
 export const reportingRunner = (update: (change: ReportChange) => Effect.Effect<void>) => {
   return Runner.of({
@@ -86,6 +100,9 @@ export const reportingRunner = (update: (change: ReportChange) => Effect.Effect<
     },
     summary: (markdown) => {
       return update(summarized(markdown));
+    },
+    warning: (message) => {
+      return update(warned(message));
     },
   });
 };
@@ -108,4 +125,5 @@ export const emptyReport = Ref.make<RunnerReport>({
   notices: [],
   outputs: {},
   summary: '',
+  warnings: [],
 });

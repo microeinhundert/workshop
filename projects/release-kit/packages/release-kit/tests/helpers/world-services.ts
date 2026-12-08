@@ -20,6 +20,7 @@ const EMPTY_REPORT: RunnerReport = {
   notices: [],
   outputs: {},
   summary: '',
+  warnings: [],
 };
 
 /**

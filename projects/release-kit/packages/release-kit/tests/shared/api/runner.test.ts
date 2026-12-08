@@ -99,6 +99,23 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('writes a warning as a workflow command on standard error, outside a job too', () => {
+    return Effect.gen(function* () {
+      yield* withRunner(
+        {},
+        Effect.gen(function* () {
+          const runner = yield* Runner;
+
+          yield* runner.warning('immutable releases are off');
+        }),
+      );
+
+      const errors = yield* TestConsole.errorLines;
+
+      assert.deepStrictEqual(errors, ['::warning title=release-kit::immutable releases are off']);
+    });
+  });
+
   it.effect('fails naming the file it could not write', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
