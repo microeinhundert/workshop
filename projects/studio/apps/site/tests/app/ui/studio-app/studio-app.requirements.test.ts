@@ -1,6 +1,7 @@
 import type { Component, Router } from '@effect/ui';
 import { describe, expectTypeOf, it } from '@effect/vitest';
 import type { Clipboard } from '@microeinhundert/studio-ui/shared/ui/clipboard/clipboard.ts';
+import type { DateTime } from 'effect';
 
 import type { StudioApp } from '#src/app/ui/studio-app/studio-app.ts';
 import type { ConnectionPage } from '#src/pages/connect/connection-page/connection-page.ts';
@@ -27,10 +28,10 @@ type PatchesSearch = Router.PatchSearch | ViewsImages;
 describe('Studio app requirements', () => {
   it('leaves each page with the services the entry provides, and the root with the routing services too', () => {
     expectTypeOf<Component.Requirements<typeof ConnectionPage>>().toEqualTypeOf<StudioRpcClient>();
-    expectTypeOf<Component.Requirements<typeof GroupPage>>().toEqualTypeOf<PatchesSearch>();
-    expectTypeOf<Component.Requirements<typeof GroupsPage>>().toEqualTypeOf<StudioRpcClient>();
-    expectTypeOf<Component.Requirements<typeof LibraryPage>>().toEqualTypeOf<PatchesSearch>();
-    expectTypeOf<Component.Requirements<typeof ResultPage>>().toEqualTypeOf<ViewsImages>();
-    expectTypeOf<Component.Requirements<typeof StudioApp>>().toEqualTypeOf<Clipboard | Router.Load | Router.PatchSearch | Router.Push | Router.Router | StudioRpcClient>();
+    expectTypeOf<Component.Requirements<typeof GroupPage>>().toEqualTypeOf<DateTime.CurrentTimeZone | PatchesSearch>();
+    expectTypeOf<Component.Requirements<typeof GroupsPage>>().toEqualTypeOf<DateTime.CurrentTimeZone | StudioRpcClient>();
+    expectTypeOf<Component.Requirements<typeof LibraryPage>>().toEqualTypeOf<DateTime.CurrentTimeZone | PatchesSearch>();
+    expectTypeOf<Component.Requirements<typeof ResultPage>>().toEqualTypeOf<DateTime.CurrentTimeZone | ViewsImages>();
+    expectTypeOf<Component.Requirements<typeof StudioApp>>().toEqualTypeOf<Clipboard | DateTime.CurrentTimeZone | Router.Load | Router.PatchSearch | Router.Push | Router.Router | StudioRpcClient>();
   });
 });

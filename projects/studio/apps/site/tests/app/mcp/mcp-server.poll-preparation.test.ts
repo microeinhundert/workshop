@@ -1,8 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Cause, Effect, ErrorReporter, Layer, MutableRef } from 'effect';
+import { Array, Cause, Effect, Layer, MutableRef } from 'effect';
 
 import { IMAGE_WORK_TIMEOUT } from '#tests/helpers/image-work-timeout.ts';
 import { probedPreviews } from '#tests/helpers/probed-previews.ts';
+import { recordingReporter } from '#tests/helpers/reported-defects.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
 describe(
@@ -14,13 +15,7 @@ describe(
     it.live('answers a poll that finds the image ready when preparing its previews crashes, and reports the defect', () => {
       return Effect.gen(function* () {
         const { layer, probe } = yield* probedPreviews;
-        const reported = MutableRef.make<readonly Cause.Cause<unknown>[]>([]);
-
-        const reporter = ErrorReporter.layer([
-          ErrorReporter.make(({ cause }) => {
-            MutableRef.update(reported, Array.append(cause));
-          }),
-        ]);
+        const { layer: reporter, reported } = yield* recordingReporter;
 
         const fixture = yield* studio({
           replacements: Layer.merge(layer, reporter),

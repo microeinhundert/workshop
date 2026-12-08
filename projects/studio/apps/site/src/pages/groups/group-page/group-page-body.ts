@@ -62,6 +62,7 @@ const GroupPageBodyContent = (h: Html.H<typeof GroupPageMessage.Type>, options: 
     props: {
       content,
       state: imageGridState('none', openerOf(model)),
+      zone: model.zone,
     },
   });
 };

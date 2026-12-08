@@ -4,11 +4,13 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
 import { ResultInfo } from '#src/features/results/client/result-queries.ts';
-import { ResultPageEvents, ResultPageMessage } from '#src/pages/results/result-page/result-page-messages.ts';
+import { resolvedZone, ResultPageEvents, ResultPageMessage } from '#src/pages/results/result-page/result-page-messages.ts';
 import { ResultPageNoDeps, RetryResult } from '#src/pages/results/result-page/result-page.ts';
+import { VIEWER_ZONE_SUBSCRIPTION } from '#src/shared/client/viewer-zone.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { finishedResult } from '#tests/helpers/page-views.ts';
+import { NEW_YORK } from '#tests/helpers/viewer-zone.ts';
 
 /**
  * The result the page addresses.
@@ -82,13 +84,9 @@ describe('Result page', () => {
     return Effect.gen(function* () {
       const story = yield* Story.make(ResultPageNoDeps, PAGE);
 
-      story.keepPending('info').send(
-        ResultPageMessage.ResolvedZone({
-          zone: 'Asia/Tokyo',
-        }),
-      );
+      story.keepPending('info').subscription(VIEWER_ZONE_SUBSCRIPTION, resolvedZone(NEW_YORK));
 
-      assert.deepStrictEqual(story.model.zone, Option.some('Asia/Tokyo'));
+      assert.deepStrictEqual(story.model.zone, Option.some(NEW_YORK));
     });
   });
 

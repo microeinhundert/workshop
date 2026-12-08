@@ -1,6 +1,6 @@
 import { Array, Option } from 'effect';
 
-import { imageState, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { imageKey, imageState, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { LibraryViewerImagesMessage, type LibraryViewerImagesModel, type LibraryViewerImagesProps } from '#src/features/results/ui/library-viewer-images/library-viewer-images-messages.ts';
 import type { ImageKey } from '#src/shared/model/image-key.ts';
 
@@ -55,6 +55,16 @@ export const restoredViewerImages = (model: LibraryViewerImagesModel): LibraryVi
  */
 export const shownImage = (props: typeof LibraryViewerImagesProps.Type): Option.Option<ViewerImage> => {
   return Array.get(props.images, props.shown);
+};
+
+/**
+ * Whether the repeat dialog of the image on screen is open: the Model's repeat is the dialog's of its subject only, so
+ * the image on screen changing leaves it closed.
+ */
+export const isRepeatingShown = (model: LibraryViewerImagesModel, props: typeof LibraryViewerImagesProps.Type) => {
+  return Option.exists(shownImage(props), (image) => {
+    return actionsOf(model, imageKey(image)).isRepeating;
+  });
 };
 
 /**

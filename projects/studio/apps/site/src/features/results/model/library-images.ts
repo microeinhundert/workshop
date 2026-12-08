@@ -1,4 +1,4 @@
-import { Array, Filter, Option, pipe, Result } from 'effect';
+import { Array, type DateTime, Filter, Option, pipe, Result } from 'effect';
 
 import { listingCount } from '#src/features/generations/model/listing-display.ts';
 import { GenerationCardSchema, type ListingPage } from '#src/features/generations/model/listing-views.ts';
@@ -10,7 +10,7 @@ import { countedNoun } from '#src/shared/lib/counted-noun.ts';
  * told in the viewer's zone, or in UTC while that is not known; a group card shows no image of its own, since its
  * members are listed on their own.
  */
-export const pageImages = (page: ListingPage, zone: Option.Option<string>): readonly ViewerImage[] => {
+export const pageImages = (page: ListingPage, zone: Option.Option<DateTime.TimeZone>): readonly ViewerImage[] => {
   return Array.filterMap(page.generations, (card) => {
     return pipe(card, Filter.fromPredicate(GenerationCardSchema.guards.single), Result.map(cardImageIn(zone)));
   });

@@ -1,7 +1,7 @@
 import { type Route, Router } from '@effect/ui';
 import { HtmlServer } from '@effect/ui/html';
 import { Clipboard } from '@microeinhundert/studio-ui/shared/ui/clipboard/clipboard.ts';
-import { Array, Duration, Effect, Function, Layer, Option, Predicate, String, Struct } from 'effect';
+import { Array, DateTime, Duration, Effect, Function, Layer, Option, Predicate, String, Struct } from 'effect';
 import { HttpServerResponse, Url, UrlParams } from 'effect/http';
 
 import { hydrateHref, stylesheetHref } from '#src/app/http/asset-urls.ts';
@@ -232,6 +232,8 @@ export const renderEffectUiPage = Effect.fnUntraced(function* (page: EffectUiPag
       }),
       inProcessRpcClient.pipe(Layer.provide(openedUserData)),
       Clipboard.layerBrowser,
+      // Only the pages' ViewerZone Subscription needs it, and Subscriptions never run on the server; UTC is how the server tells dates.
+      DateTime.layerCurrentZoneOffset(0),
     ]),
   );
 

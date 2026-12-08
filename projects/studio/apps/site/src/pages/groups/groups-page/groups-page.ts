@@ -1,14 +1,15 @@
 import { Command, Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Effect, Function, Schema } from 'effect';
+import { Effect, Function, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { pollGroups } from '#src/features/generations/client/group-polls.ts';
 import { ListGroups } from '#src/features/generations/client/listing-queries.ts';
 import { GroupFolders, GroupFoldersCount, groupFoldersProps } from '#src/features/generations/ui/group-folders/group-folders.ts';
-import { GroupsPageMessage, GroupsPageModel } from '#src/pages/groups/groups-page/groups-page-messages.ts';
+import { GroupsPageMessage, GroupsPageModel, resolvedZone } from '#src/pages/groups/groups-page/groups-page-messages.ts';
 import { followingGroups, generatingGroups } from '#src/pages/groups/groups-page/groups-page-queries.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
+import { knownZone, viewerZone } from '#src/shared/client/viewer-zone.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { ListingStartSchema } from '#src/shared/model/listing-start.ts';
 import { ANSWERS_AFTER, isListingTransition, JOINED_ENTER } from '#src/shared/ui/listing-answers.ts';
@@ -100,10 +101,11 @@ export const GroupsPageNoDeps = Html.component({
     return {
       isPolling: false,
       listed: 'never',
+      zone: Option.none(),
     };
   },
   subscriptions: ($) => {
-    return followingGroups($.queries.groups, GroupsPageMessage.TickedGroupsFollow());
+    return [viewerZone(resolvedZone), ...followingGroups($.queries.groups, GroupsPageMessage.TickedGroupsFollow())];
   },
   update: {
     ChangedGroups: ($) => {
@@ -133,6 +135,9 @@ export const GroupsPageNoDeps = Html.component({
         isPolling: false,
       });
     },
+    ResolvedZone: ($, { zone }) => {
+      return $.evolve(knownZone(zone));
+    },
     TickedGroupsFollow: ($) => {
       const groups = generatingGroups($.queries.groups);
 
@@ -151,7 +156,11 @@ export const GroupsPageNoDeps = Html.component({
     },
   },
   view: (h, model) => {
-    const groupFolders = groupFoldersProps(h.queries.groups, h.props.start, JOINED_ENTER.get(model.listed));
+    const groupFolders = groupFoldersProps(h.queries.groups, {
+      enter: JOINED_ENTER.get(model.listed),
+      start: h.props.start,
+      zone: model.zone,
+    });
 
     return PageShell(h, {
       content: GroupFolders(h, {

@@ -4,13 +4,15 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
 import { ListGroups } from '#src/features/generations/client/listing-queries.ts';
-import { GroupsPageMessage } from '#src/pages/groups/groups-page/groups-page-messages.ts';
+import { GroupsPageMessage, resolvedZone } from '#src/pages/groups/groups-page/groups-page-messages.ts';
 import { FOLLOWING_GROUPS } from '#src/pages/groups/groups-page/groups-page-queries.ts';
 import { GroupsPageNoDeps, PollGroups, RetryGroups } from '#src/pages/groups/groups-page/groups-page.ts';
+import { VIEWER_ZONE_SUBSCRIPTION } from '#src/shared/client/viewer-zone.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { NEWEST, ONE_GROUP } from '#tests/helpers/groups-page-fixtures.ts';
 import { groupCard } from '#tests/helpers/listing-cards.ts';
+import { NEW_YORK } from '#tests/helpers/viewer-zone.ts';
 
 /**
  * The failure of the listing.
@@ -33,6 +35,16 @@ const ONE_GENERATING = {
 const FOLLOWING = Subscription.keyOf(FOLLOWING_GROUPS, []);
 
 describe('Groups page story', () => {
+  it.effect('keeps the viewer’s time zone once the browser tells it', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(GroupsPageNoDeps, NEWEST);
+
+      story.keepPending('groups').subscription(VIEWER_ZONE_SUBSCRIPTION, resolvedZone(NEW_YORK));
+
+      assert.deepStrictEqual(story.model.zone, Option.some(NEW_YORK));
+    });
+  });
+
   it.effect('follows the groups of its page while one generates, and none once all settled', () => {
     return Effect.gen(function* () {
       const generating = yield* Story.make(GroupsPageNoDeps, NEWEST);
@@ -41,7 +53,7 @@ describe('Groups page story', () => {
       generating.loaded('groups', ONE_GENERATING);
       settled.loaded('groups', ONE_GROUP);
 
-      assert.deepStrictEqual([generating.subscriptions, settled.subscriptions], [[FOLLOWING], []]);
+      assert.deepStrictEqual([generating.subscriptions, settled.subscriptions], [[VIEWER_ZONE_SUBSCRIPTION, FOLLOWING], [VIEWER_ZONE_SUBSCRIPTION]]);
     });
   });
 
@@ -100,7 +112,7 @@ describe('Groups page story', () => {
 
       story.loaded('groups', ONE_GENERATING).loadFailed('groups', FAILURE);
 
-      assert.deepStrictEqual(story.subscriptions, []);
+      assert.deepStrictEqual(story.subscriptions, [VIEWER_ZONE_SUBSCRIPTION]);
     });
   });
 

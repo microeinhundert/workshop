@@ -105,6 +105,40 @@ describe('Library viewer images story', () => {
     });
   });
 
+  it.effect('listen for the viewer keys while open, and not on the stand-in of a page that loads or while its dialog is open', () => {
+    return Effect.gen(function* () {
+      const open = yield* Story.make(LibraryViewerImagesNoDeps, VIEWING_FIRST);
+
+      const loading = yield* Story.make(LibraryViewerImagesNoDeps, {
+        ...VIEWING_FIRST,
+        isPlaceholder: true,
+      });
+
+      const repeating = yield* Story.make(LibraryViewerImagesNoDeps, VIEWING_FIRST);
+      repeating.send(LibraryViewerImagesMessage.RequestedRepeatDetails());
+
+      assert.deepStrictEqual([open.subscriptions.length, loading.subscriptions.length, repeating.subscriptions.length], [1, 0, 0]);
+    });
+  });
+
+  it.effect('listen for the viewer keys again once the image on screen is another than the one whose repeat dialog was open', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(LibraryViewerImagesNoDeps, VIEWING_FIRST);
+
+      story.send(LibraryViewerImagesMessage.RequestedRepeatDetails());
+      assert.lengthOf(story.subscriptions, 0);
+
+      story.props({
+        ...VIEWING_FIRST,
+        shown: 0,
+      });
+
+      assert.lengthOf(story.subscriptions, 1);
+
+      story.send(LibraryViewerImagesMessage.ClickedConfirmRepeat()).expectNone();
+    });
+  });
+
   it.effect('hand the deletion of the image on screen up to the viewer', () => {
     return Effect.gen(function* () {
       const story = yield* Story.make(LibraryViewerImagesNoDeps, VIEWING_FIRST);

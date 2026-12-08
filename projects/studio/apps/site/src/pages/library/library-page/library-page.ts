@@ -14,7 +14,7 @@ import { replacedImage } from '#src/features/results/ui/replaced-image/replaced-
 import { LibraryPageHeader } from '#src/pages/library/library-page/library-page-header.ts';
 import { LibraryPageMessage, LibraryPageModel, LibraryPageProps, openedAt, replacedWith, resolvedZone } from '#src/pages/library/library-page/library-page-messages.ts';
 import { LibraryPageViewer } from '#src/pages/library/library-page/library-page-viewer.ts';
-import { viewerZone } from '#src/shared/client/viewer-zone.ts';
+import { knownZone, viewerZone } from '#src/shared/client/viewer-zone.ts';
 import { isSameLibraryQuery, type LibraryQuery, LibraryQuerySchema, libraryStart } from '#src/shared/model/library-query.ts';
 import { namedImage } from '#src/shared/model/routes/studio-route.ts';
 import { ANSWERS_AFTER, isListingTransition, JOINED_ENTER } from '#src/shared/ui/listing-answers.ts';
@@ -199,9 +199,7 @@ export const LibraryPageNoDeps = Html.component({
       }).run(namedImage($.props.route, undefined));
     },
     ResolvedZone: ($, { zone }) => {
-      return $.evolve({
-        zone: Option.some(zone),
-      });
+      return $.evolve(knownZone(zone));
     },
     ShowedViewer: ($, { index }) => {
       const key = keyAt(listedImages(shownListing(libraryQuery($.props), $.queries), $.model.zone), index);
