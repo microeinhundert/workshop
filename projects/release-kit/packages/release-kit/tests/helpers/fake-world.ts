@@ -3,6 +3,7 @@ import { Deferred, Effect, Fiber, Function, Option, Record, Ref, Result, Semapho
 import type { Annotation } from '#src/shared/model/annotation.ts';
 import type { ChangesetsPreState, PendingChangeset } from '#src/shared/model/changeset.ts';
 import type { Deployment, GitHubRelease, PullRequest, WorkflowDispatch } from '#src/shared/model/github-records.ts';
+import type { Environment, Visibility } from '#src/shared/model/github-settings.ts';
 import type { StageId } from '#src/shared/model/npm-records.ts';
 
 /**
@@ -25,6 +26,7 @@ export interface RunnerReport {
   readonly notices: readonly string[];
   readonly outputs: { readonly [Name in string]: string };
   readonly summary: string;
+  readonly warnings: readonly string[];
 }
 
 /**
@@ -44,6 +46,18 @@ export interface WorldBranch {
   readonly message: string;
   readonly parent: string;
   readonly workspaces: { readonly [Name in string]: WorldWorkspace };
+}
+
+/**
+ * The repository's settings an admin manages: its environments, whether its releases are immutable, the names of the
+ * secrets its jobs can read, who can see it, and the GitHub id of the person whose token release-kit runs with.
+ */
+export interface WorldSettings {
+  readonly environments: readonly Environment[];
+  readonly immutableReleases: boolean;
+  readonly secrets: readonly string[];
+  readonly viewer: number;
+  readonly visibility: Visibility;
 }
 
 /**
@@ -119,6 +133,10 @@ export interface World {
    * The workflow file each workflow run ran, by run id.
    */
   readonly runs: { readonly [Run in string]: string };
+  /**
+   * The repository's settings; a Deployment to an environment it lacks creates the environment, accepting any ref.
+   */
+  readonly settings: WorldSettings;
   readonly tags: { readonly [Name in string]: string };
   /**
    * The files of each commit that a case reads through git, by the commit's id, each file's text by its path relative
@@ -176,6 +194,13 @@ const EMPTY_WORLD: World = {
   releases: [],
   reports: {},
   runs: {},
+  settings: {
+    environments: [],
+    immutableReleases: false,
+    secrets: [],
+    viewer: 41,
+    visibility: 'private',
+  },
   tags: {},
   trees: {},
   workspaces: {},
@@ -203,7 +228,7 @@ export const makeWorld = Effect.fn('makeWorld')(function* (seed: (empty: World) 
  * The durable facts of a world, what a run leaves for the next: the pending changesets, the workspaces' versions, the
  * branches pushed and the open pull requests, tags, Releases (and which is the latest), Deployments, manual runs
  * started, the registry's versions and dist-tags (by status, dist-tag and commit, not by the integrity a rebuild changes or the stage
- * id). Counters, cut-offs, runs and runner reports are not facts.
+ * id), and the repository's settings. Counters, cut-offs, runs and runner reports are not facts.
  */
 export const worldFacts = (world: World) => {
   return {
@@ -218,6 +243,7 @@ export const worldFacts = (world: World) => {
       return Record.map(versions, Struct.pick(['distTag', 'gitHead', 'status']));
     }),
     releases: world.releases,
+    settings: world.settings,
     tags: world.tags,
     workspaces: world.workspaces,
   };

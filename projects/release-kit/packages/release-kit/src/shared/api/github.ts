@@ -8,12 +8,17 @@ import { gitHubOverRest } from '#src/shared/api/github-live.ts';
 import { setVariable } from '#src/shared/api/set-variable.ts';
 import type { AssetAlreadyExists, GitHubRequestFailed, TagAlreadyExists } from '#src/shared/model/github-failures.ts';
 import type { AssetUpload, Deployment, DeploymentRequest, DeploymentStatus, GitHubRelease, PullRequest, PullRequestDraft, PullRequestText, ReleaseAsset, ReleaseDraft, ReleasePublication, TagRef, WorkflowDispatch } from '#src/shared/model/github-records.ts';
+import type { Environment, EnvironmentProtection, RefPolicy, Reviewer, Visibility } from '#src/shared/model/github-settings.ts';
 
 /**
  * What release-kit reads and writes on the GitHub repository it releases from, each operation one REST call or a
  * listing of them (drafts are found by listing, since GitHub's lookup by tag sees published releases only).
  */
 export interface GitHubPort {
+  /**
+   * Adds a ref an environment with custom ref policies accepts (`POST /environments/{name}/deployment-branch-policies`).
+   */
+  readonly addRefPolicy: (environment: string, policy: RefPolicy) => Effect.Effect<void, GitHubRequestFailed>;
   /**
    * Creates a Deployment with no status yet (`POST /deployments`, `auto_merge: false`, `required_contexts: []`).
    */
@@ -41,6 +46,10 @@ export interface GitHubPort {
    */
   readonly defaultBranch: Effect.Effect<string, GitHubRequestFailed>;
   /**
+   * Deletes an environment with its Deployments (`DELETE /environments/{name}`); an admin's token only.
+   */
+  readonly deleteEnvironment: (name: string) => Effect.Effect<void, GitHubRequestFailed>;
+  /**
    * Deletes a GitHub Release, keeping its tag (`DELETE /releases/{id}`).
    */
   readonly deleteRelease: (release: number) => Effect.Effect<void, GitHubRequestFailed>;
@@ -53,6 +62,18 @@ export interface GitHubPort {
    */
   readonly dispatchWorkflow: (dispatch: WorkflowDispatch) => Effect.Effect<void, GitHubRequestFailed>;
   /**
+   * Turns on immutable releases for the repository (`PUT /immutable-releases`); an admin's token only.
+   */
+  readonly enableImmutableReleases: Effect.Effect<void, GitHubRequestFailed>;
+  /**
+   * The repository's environments, each with its required reviewers and the refs it accepts.
+   */
+  readonly environments: Effect.Effect<readonly Environment[], GitHubRequestFailed>;
+  /**
+   * Whether the repository's releases are immutable once published (`GET /immutable-releases`, 404 where they are not).
+   */
+  readonly immutableReleases: Effect.Effect<boolean, GitHubRequestFailed>;
+  /**
    * The open pull requests from a branch of the repository (`GET /pulls?head=<owner>:<branch>&state=open`).
    */
   readonly openPullRequests: (head: string) => Effect.Effect<readonly PullRequest[], GitHubRequestFailed>;
@@ -61,14 +82,27 @@ export interface GitHubPort {
    */
   readonly publishRelease: (release: number, publication: ReleasePublication) => Effect.Effect<GitHubRelease, GitHubRequestFailed>;
   /**
+   * Creates an environment or sets its reviewers and whether it accepts only its custom ref policies
+   * (`PUT /environments/{name}`); an admin's token only.
+   */
+  readonly putEnvironment: (name: string, protection: EnvironmentProtection) => Effect.Effect<void, GitHubRequestFailed>;
+  /**
    * The GitHub Releases on a tag, drafts included.
    */
   readonly releases: (tag: string) => Effect.Effect<readonly GitHubRelease[], GitHubRequestFailed>;
+  /**
+   * Removes a ref policy of an environment by its id (`DELETE /environments/{name}/deployment-branch-policies/{id}`).
+   */
+  readonly removeRefPolicy: (environment: string, policy: number) => Effect.Effect<void, GitHubRequestFailed>;
   /**
    * The workflow file a run of the repository ran (`GET /actions/runs/{id}`, its `path`), such as
    * `.github/workflows/widgets-release.yml`.
    */
   readonly runWorkflow: (run: string) => Effect.Effect<string, GitHubRequestFailed>;
+  /**
+   * The names of the Actions secrets the repository's jobs can read: its own and its organization's shared with it.
+   */
+  readonly secretNames: Effect.Effect<readonly string[], GitHubRequestFailed>;
   /**
    * The tag of the given name, none where the repository lacks it.
    */
@@ -81,6 +115,14 @@ export interface GitHubPort {
    * Uploads a file to a release; fails `AssetAlreadyExists` where the release has an asset of that name.
    */
   readonly uploadAsset: (release: number, upload: AssetUpload) => Effect.Effect<ReleaseAsset, AssetAlreadyExists | GitHubRequestFailed>;
+  /**
+   * The person the token belongs to (`GET /user`), as a reviewer.
+   */
+  readonly viewer: Effect.Effect<Reviewer, GitHubRequestFailed>;
+  /**
+   * Who can see the repository.
+   */
+  readonly visibility: Effect.Effect<Visibility, GitHubRequestFailed>;
 }
 
 /**

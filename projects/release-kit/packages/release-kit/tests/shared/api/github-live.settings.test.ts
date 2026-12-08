@@ -1,0 +1,108 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
+import { Array, Effect, pipe, String } from 'effect';
+
+import { jsonResponse } from '#tests/helpers/json-response.ts';
+import { overScriptedHttp, refusal, REPOSITORY_URL, withGitHub } from '#tests/helpers/scripted-github.ts';
+import { noContent, sentAddresses } from '#tests/helpers/scripted-settings.ts';
+
+layer(NodeServices.layer)('GitHub over REST: settings', (it) => {
+  it.effect('reads immutable releases as on where GitHub says enabled, off where it answers 404, and turns them on', () => {
+    return Effect.gen(function* () {
+      const enabled = respondWith(() => {
+        return jsonResponse(200, {
+          enabled: true,
+          enforced_by_owner: false,
+        });
+      });
+
+      const on = yield* withGitHub((gitHub) => {
+        return gitHub.immutableReleases;
+      }).pipe(overScriptedHttp(enabled));
+
+      const off = yield* withGitHub((gitHub) => {
+        return gitHub.immutableReleases;
+      }).pipe(overScriptedHttp(refusal(404, 'Not Found')));
+
+      const turned = noContent();
+
+      yield* withGitHub((gitHub) => {
+        return gitHub.enableImmutableReleases;
+      }).pipe(overScriptedHttp(turned));
+
+      assert.isTrue(on);
+      assert.isFalse(off);
+      assert.deepStrictEqual(sentAddresses(enabled), [`GET ${REPOSITORY_URL}/immutable-releases`]);
+      assert.deepStrictEqual(sentAddresses(turned), [`PUT ${REPOSITORY_URL}/immutable-releases`]);
+    });
+  });
+
+  it.effect('names the repository’s secrets and its organization’s shared with it, once each', () => {
+    return Effect.gen(function* () {
+      const fetch = respondWith((url) => {
+        const names = pipe(url, String.includes('/organization-secrets')) ? ['NPM_TOKEN', 'SHARED'] : ['NPM_TOKEN'];
+
+        return jsonResponse(200, {
+          secrets: Array.map(names, (name) => {
+            return {
+              name,
+            };
+          }),
+          total_count: names.length,
+        });
+      });
+
+      const secrets = yield* withGitHub((gitHub) => {
+        return gitHub.secretNames;
+      }).pipe(overScriptedHttp(fetch));
+
+      assert.deepStrictEqual(secrets, ['NPM_TOKEN', 'SHARED']);
+      assert.deepStrictEqual(sentAddresses(fetch), [`GET ${REPOSITORY_URL}/actions/secrets`, `GET ${REPOSITORY_URL}/actions/organization-secrets`]);
+    });
+  });
+
+  it.effect('reads the repository’s visibility and the token’s person', () => {
+    return Effect.gen(function* () {
+      const fetch = respondWith((url) => {
+        if (pipe(url, String.endsWith('/user'))) {
+          return jsonResponse(200, {
+            id: 41,
+            login: 'octocat',
+          });
+        }
+
+        return jsonResponse(200, {
+          default_branch: 'main',
+          visibility: 'public',
+        });
+      });
+
+      const read = yield* withGitHub((gitHub) => {
+        return Effect.all([gitHub.visibility, gitHub.viewer], {
+          concurrency: 1,
+        });
+      }).pipe(overScriptedHttp(fetch));
+
+      assert.deepStrictEqual(read, [
+        'public',
+        {
+          id: 41,
+          type: 'User',
+        },
+      ]);
+      assert.deepStrictEqual(sentAddresses(fetch), [`GET ${REPOSITORY_URL}`, 'GET https://api.github.com/user']);
+    });
+  });
+
+  it.effect('names the admin permission a refused write needs', () => {
+    return Effect.gen(function* () {
+      const failure = yield* withGitHub((gitHub) => {
+        return gitHub.enableImmutableReleases;
+      }).pipe(overScriptedHttp(refusal(403, 'Must have admin rights to Repository.')), Effect.flip);
+
+      assert.strictEqual(failure.message, 'GitHub answered 403: Must have admin rights to Repository., turning on immutable releases.');
+      assert.include(failure.fix, '`administration: write`');
+    });
+  });
+});

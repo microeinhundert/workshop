@@ -1,0 +1,87 @@
+import { Schema } from 'effect';
+
+/**
+ * A ref an environment accepts deployments from: a branch or a tag name pattern (`*` for any text but `/`), as GitHub's
+ * deployment branch policies hold it.
+ */
+export const RefPolicySchema = Schema.Struct({
+  name: Schema.NonEmptyString,
+  type: Schema.Literals(['branch', 'tag']),
+});
+
+/**
+ * A ref policy.
+ */
+export type RefPolicy = typeof RefPolicySchema.Type;
+
+/**
+ * A ref policy as GitHub stores it, with the id that deletes it.
+ */
+export const StoredRefPolicySchema = Schema.Struct({
+  ...RefPolicySchema.fields,
+  id: Schema.Int,
+});
+
+/**
+ * A stored ref policy.
+ */
+export type StoredRefPolicy = typeof StoredRefPolicySchema.Type;
+
+/**
+ * A person or team that reviews the jobs naming an environment, by GitHub's id.
+ */
+export const ReviewerSchema = Schema.Struct({
+  id: Schema.Int,
+  type: Schema.Literals(['Team', 'User']),
+});
+
+/**
+ * A reviewer.
+ */
+export type Reviewer = typeof ReviewerSchema.Type;
+
+/**
+ * Which refs an environment accepts: any ref, the protected branches only, or the refs of its custom policies.
+ */
+export const RefModeSchema = Schema.Literals(['any', 'custom', 'protected']);
+
+/**
+ * A ref mode.
+ */
+export type RefMode = typeof RefModeSchema.Type;
+
+/**
+ * A GitHub environment of the repository: its name, its required reviewers, which refs it accepts, and its custom ref
+ * policies (none unless the mode is `custom`).
+ */
+export const EnvironmentSchema = Schema.Struct({
+  name: Schema.NonEmptyString,
+  refMode: RefModeSchema,
+  refs: Schema.Array(StoredRefPolicySchema),
+  reviewers: Schema.Array(ReviewerSchema),
+});
+
+/**
+ * An environment.
+ */
+export type Environment = typeof EnvironmentSchema.Type;
+
+/**
+ * What creating or updating an environment sends (`PUT /environments/{name}`): its reviewers, and whether it accepts
+ * only the refs of its custom policies (`custom`) or any ref (`any`).
+ */
+export interface EnvironmentProtection {
+  readonly refMode: Exclude<RefMode, 'protected'>;
+  readonly reviewers: readonly Reviewer[];
+}
+
+/**
+ * Who can see the repository, which decides whether its environments can have required reviewers off GitHub
+ * Enterprise (public repositories only).
+ */
+export const VisibilitySchema = Schema.Literals(['internal', 'private', 'public']);
+
+/**
+ * A repository's visibility.
+ */
+export type Visibility = typeof VisibilitySchema.Type;

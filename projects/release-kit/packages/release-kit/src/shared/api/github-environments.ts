@@ -1,0 +1,276 @@
+import { Array, Effect, Function, Option, Schema } from 'effect';
+import { HttpClientRequest, HttpClientResponse } from 'effect/http';
+
+import type { GitHubConnection } from '#src/shared/api/github-connection.ts';
+import { listing, readCall } from '#src/shared/api/github-reads.ts';
+import { repositoryUrl } from '#src/shared/api/github-rest.ts';
+import { ADMINISTRATION_WRITE, sendWrite } from '#src/shared/api/github-settings.ts';
+import { type Environment, type EnvironmentProtection, type RefMode, type RefPolicy, RefPolicySchema, type Reviewer, ReviewerSchema } from '#src/shared/model/github-settings.ts';
+
+/**
+ * The permission of a fine-grained token that reads environments and their ref policies.
+ */
+const ENVIRONMENTS_READ = 'actions: read';
+
+/**
+ * An environment's ref policy setting as the REST API holds it: none for any ref.
+ */
+const BranchPolicyBodySchema = Schema.NullOr(
+  Schema.Struct({
+    custom_branch_policies: Schema.Boolean,
+    protected_branches: Schema.Boolean,
+  }),
+);
+
+/**
+ * An environment as `GET /environments` lists it: its name, its protection rules (reviewers among them) and its ref
+ * policy setting.
+ */
+const EnvironmentBodySchema = Schema.Struct({
+  deployment_branch_policy: BranchPolicyBodySchema.pipe(Schema.optionalKey),
+  name: Schema.NonEmptyString,
+  protection_rules: Schema.Array(
+    Schema.Struct({
+      reviewers: Schema.Array(
+        Schema.Struct({
+          reviewer: Schema.Struct({
+            id: Schema.Int,
+          }),
+          type: ReviewerSchema.fields.type,
+        }),
+      ).pipe(Schema.optionalKey),
+      type: Schema.String,
+    }),
+  ).pipe(Schema.optionalKey),
+});
+
+/**
+ * An environment as the REST API lists it.
+ */
+type EnvironmentBody = typeof EnvironmentBodySchema.Type;
+
+/**
+ * A page of `GET /environments`.
+ */
+const decodeEnvironments = HttpClientResponse.schemaBodyJson(
+  Schema.Struct({
+    environments: Schema.Array(EnvironmentBodySchema),
+  }),
+);
+
+/**
+ * A page of `GET /environments/{name}/deployment-branch-policies`; a policy made before tags could be named is a
+ * branch's.
+ */
+const decodeRefPolicies = HttpClientResponse.schemaBodyJson(
+  Schema.Struct({
+    branch_policies: Schema.Array(
+      Schema.Struct({
+        id: Schema.Int,
+        name: Schema.NonEmptyString,
+        type: RefPolicySchema.fields.type.pipe(Schema.optionalKey),
+      }),
+    ),
+  }),
+);
+
+/**
+ * Sets the body of `PUT /environments/{name}`.
+ */
+const encodeEnvironment = HttpClientRequest.schemaBodyJson(
+  Schema.Struct({
+    deployment_branch_policy: BranchPolicyBodySchema,
+    reviewers: Schema.Array(ReviewerSchema),
+  }),
+);
+
+/**
+ * Sets the body of `POST /environments/{name}/deployment-branch-policies`.
+ */
+const encodeRefPolicy = HttpClientRequest.schemaBodyJson(RefPolicySchema);
+
+/**
+ * The REST address of an environment, its name's slashes encoded.
+ */
+const environmentUrl = (repository: string, name: string) => {
+  return `${repository}/environments/${encodeURIComponent(name)}`;
+};
+
+/**
+ * Which refs an environment with a ref policy setting accepts: its custom policies' or the protected branches.
+ */
+const policyMode = (policy: { readonly custom_branch_policies: boolean }): RefMode => {
+  if (!policy.custom_branch_policies) {
+    return 'protected';
+  }
+
+  return 'custom';
+};
+
+/**
+ * Which refs an environment accepts, by its ref policy setting.
+ */
+const refModeOf = (body: EnvironmentBody): RefMode => {
+  return Option.match(Option.fromNullishOr(body.deployment_branch_policy), {
+    onNone: Function.constant('any'),
+    onSome: policyMode,
+  });
+};
+
+/**
+ * An environment's required reviewers, from its protection rules.
+ */
+const reviewersOf = (body: EnvironmentBody): readonly Reviewer[] => {
+  return Array.flatMap(body.protection_rules ?? [], (rule) => {
+    return Array.map(rule.reviewers ?? [], (entry) => {
+      return {
+        id: entry.reviewer.id,
+        type: entry.type,
+      };
+    });
+  });
+};
+
+/**
+ * An environment with the refs of its custom policies, read where its mode is `custom`.
+ */
+const withRefs = Effect.fnUntraced(function* (connection: GitHubConnection, repository: string, body: EnvironmentBody) {
+  const refMode = refModeOf(body);
+
+  const environment: Environment = {
+    name: body.name,
+    refMode,
+    refs: [],
+    reviewers: reviewersOf(body),
+  };
+
+  if (refMode !== 'custom') {
+    return environment;
+  }
+
+  const call = readCall(`${environmentUrl(repository, body.name)}/deployment-branch-policies`, `listing the ref policies of ${body.name}`, ENVIRONMENTS_READ);
+
+  const policies = yield* listing(connection, call, (response) => {
+    return Effect.map(decodeRefPolicies(response), (page) => {
+      return page.branch_policies;
+    });
+  });
+
+  return {
+    ...environment,
+    refs: Array.map(policies, (policy) => {
+      return {
+        id: policy.id,
+        name: policy.name,
+        type: policy.type ?? 'branch',
+      };
+    }),
+  };
+});
+
+/**
+ * The repository's environments, each with its reviewers and the refs it accepts.
+ */
+export const environmentsOf = Effect.fnUntraced(function* (connection: GitHubConnection) {
+  const repository = yield* repositoryUrl(connection);
+  const call = readCall(`${repository}/environments`, "listing the repository's environments", ENVIRONMENTS_READ);
+
+  const listed = yield* listing(connection, call, (response) => {
+    return Effect.map(decodeEnvironments(response), (page) => {
+      return page.environments;
+    });
+  });
+
+  return yield* Effect.forEach(
+    listed,
+    (body) => {
+      return withRefs(connection, repository, body);
+    },
+    {
+      concurrency: 1,
+    },
+  );
+});
+
+/**
+ * The ref policy setting of a protection: custom policies, or none for any ref.
+ */
+const branchPolicyOf = (protection: EnvironmentProtection): typeof BranchPolicyBodySchema.Type => {
+  if (protection.refMode !== 'custom') {
+    return null;
+  }
+
+  return {
+    custom_branch_policies: true,
+    protected_branches: false,
+  };
+};
+
+/**
+ * Creates an environment or sets its reviewers and ref policy setting.
+ */
+export const putEnvironment = (connection: GitHubConnection) => {
+  return Effect.fn('GitHub.putEnvironment')(function* (name: string, protection: EnvironmentProtection) {
+    const repository = yield* repositoryUrl(connection);
+
+    const request = yield* HttpClientRequest.put(environmentUrl(repository, name)).pipe(
+      encodeEnvironment({
+        deployment_branch_policy: branchPolicyOf(protection),
+        reviewers: protection.reviewers,
+      }),
+      Effect.orDie,
+    );
+
+    yield* sendWrite(connection, {
+      doing: `setting up the environment ${name}`,
+      permission: ADMINISTRATION_WRITE,
+      request,
+    });
+  });
+};
+
+/**
+ * Adds a ref an environment with custom ref policies accepts.
+ */
+export const addRefPolicy = (connection: GitHubConnection) => {
+  return Effect.fn('GitHub.addRefPolicy')(function* (environment: string, policy: RefPolicy) {
+    const repository = yield* repositoryUrl(connection);
+    const request = yield* HttpClientRequest.post(`${environmentUrl(repository, environment)}/deployment-branch-policies`).pipe(encodeRefPolicy(policy), Effect.orDie);
+
+    yield* sendWrite(connection, {
+      doing: `adding the ${policy.type} ${policy.name} to ${environment}`,
+      permission: ADMINISTRATION_WRITE,
+      request,
+    });
+  });
+};
+
+/**
+ * Removes a ref policy of an environment by its id.
+ */
+export const removeRefPolicy = (connection: GitHubConnection) => {
+  return Effect.fn('GitHub.removeRefPolicy')(function* (environment: string, policy: number) {
+    const repository = yield* repositoryUrl(connection);
+
+    yield* sendWrite(connection, {
+      doing: `removing ref policy ${policy} of ${environment}`,
+      permission: ADMINISTRATION_WRITE,
+      request: HttpClientRequest.delete(`${environmentUrl(repository, environment)}/deployment-branch-policies/${policy}`),
+    });
+  });
+};
+
+/**
+ * Deletes an environment.
+ */
+export const deleteEnvironment = (connection: GitHubConnection) => {
+  return Effect.fn('GitHub.deleteEnvironment')(function* (name: string) {
+    const repository = yield* repositoryUrl(connection);
+
+    yield* sendWrite(connection, {
+      doing: `deleting the environment ${name}`,
+      permission: ADMINISTRATION_WRITE,
+      request: HttpClientRequest.delete(environmentUrl(repository, name)),
+    });
+  });
+};

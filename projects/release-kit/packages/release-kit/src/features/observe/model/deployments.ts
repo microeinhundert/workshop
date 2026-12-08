@@ -62,6 +62,14 @@ export const isOpen = (deployment: Deployment) => {
 };
 
 /**
+ * Whether a Deployment is active: still open ({@link isOpen}) or deployed, its newest status `success`; a torn-down,
+ * superseded or failed one is not.
+ */
+export const isActive = (deployment: Deployment) => {
+  return isOpen(deployment) || Option.contains(newestState(deployment), 'success');
+};
+
+/**
  * The Deployment of a target's version among the given ones, the newest where there are several.
  */
 export const deploymentOf = (deployments: readonly Deployment[], workspace: string, version: string) => {

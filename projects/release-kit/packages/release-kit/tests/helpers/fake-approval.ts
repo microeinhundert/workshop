@@ -3,14 +3,15 @@ import { Array, Effect, Option, Record, Result, Struct } from 'effect';
 import type { GitHubPort } from '#src/shared/api/github.ts';
 import { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import type { Deployment, DeploymentRequest, DeploymentStatus, GitHubRelease, ReleasePublication, WorkflowDispatch } from '#src/shared/model/github-records.ts';
+import { withEnvironment } from '#tests/helpers/fake-settings.ts';
 import { type FakeWorld, leaves, nextId, readWorld, type World, writeWorld, type Written } from '#tests/helpers/fake-world.ts';
 
 /**
- * Creates a Deployment in the world, with no status yet.
+ * Creates a Deployment in the world, with no status yet, and its environment where the world lacks it, as GitHub does.
  */
 const createDeployment = (request: DeploymentRequest) => {
   return (state: World) => {
-    const numbered = nextId(state);
+    const numbered = nextId(withEnvironment(state, request.environment));
 
     const deployment: Deployment = {
       environment: request.environment,
