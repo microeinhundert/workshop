@@ -102,6 +102,8 @@ jobs:
       # needs `contents: write`; the plan job writes nothing with it.
       contents: write
       deployments: read
+      # Reads whether GitHub Pages is on and builds from GitHub Actions, which the plan's settings warnings check.
+      pages: read
     outputs:
       deploy: ${{ steps.plan.outputs.deploy }}
       dry-run: ${{ steps.plan.outputs.dry-run }}
