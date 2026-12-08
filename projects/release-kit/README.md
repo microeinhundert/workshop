@@ -6,6 +6,10 @@
 
 - The package, `@microeinhundert/release-kit` (command line plus a library that exports only `defineConfig` and the configuration types), sits in [`packages/release-kit/`](packages/release-kit/).
 
+## Releases
+
+release-kit releases itself: its Project is the package's [`release.config.ts`](packages/release-kit/release.config.ts) (one npm target, tagged `release-kit@<version>`, staged on npm for a maintainer's two-factor approval), run by its thin workflow `.github/workflows/release-kit-release.yml` on every push to `main`. A change to what the package does for its users adds a changeset naming `@microeinhundert/release-kit`; release-kit's own release pull request versions it. The package README's "Releasing release-kit" has the steps and the version scheme.
+
 ## Knowledge
 
 - [`AGENTS.md`](AGENTS.md): the agent instructions for release-kit, with the package's layout.
