@@ -22,6 +22,7 @@ import folder from '#src/features/generations/ui/group-folder/group-folder.modul
 const TWO_GROUPS: ListingPage = {
   generations: [groupCard('first'), groupCard('second', 2)],
   nextCursor: Option.none(),
+  previousCursor: Option.none(),
 };
 
 /**
@@ -30,6 +31,7 @@ const TWO_GROUPS: ListingPage = {
 const NO_GROUPS: ListingPage = {
   generations: [],
   nextCursor: Option.none(),
+  previousCursor: Option.none(),
 };
 
 /**

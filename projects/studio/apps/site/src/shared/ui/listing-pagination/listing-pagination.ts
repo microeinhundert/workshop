@@ -12,11 +12,12 @@ import styles from '#src/shared/ui/listing-pagination/listing-pagination.module.
 
 /**
  * Props of {@link ListingPagination}: the address of the listing's page after a cursor or, without one, of its newest
- * page, the cursor of the next page, if any, and where the shown page starts.
+ * page, the cursors of the next, older page and of the previous, newer page, if any, and where the shown page starts.
  */
 export interface ListingPaginationProps {
   readonly hrefAfter: (cursor?: ListingCursor) => string;
   readonly next: Option.Option<ListingCursor>;
+  readonly previous: Option.Option<ListingCursor>;
   readonly start: ListingStart;
 }
 
@@ -74,6 +75,26 @@ const newestLink = <Msg>(h: Html.H<Msg>, options: ListingPaginationOptions) => {
 };
 
 /**
+ * The link back to newer entries, when some precede the page.
+ */
+const newerLink = <Msg>(h: Html.H<Msg>, options: ListingPaginationOptions) => {
+  const { props } = options;
+
+  return Option.match(props.previous, {
+    onNone: Function.constant([]),
+    onSome: (cursor) => {
+      return [
+        ListingPaginationLink(h, {
+          props: {
+            href: props.hrefAfter(cursor),
+          },
+        }).children(ChevronLeftIcon(h), 'Newer'),
+      ];
+    },
+  });
+};
+
+/**
  * The link on to older entries, when more follow.
  */
 const olderLink = <Msg>(h: Html.H<Msg>, options: ListingPaginationOptions) => {
@@ -97,8 +118,8 @@ const olderLink = <Msg>(h: Html.H<Msg>, options: ListingPaginationOptions) => {
 
 /**
  * The paging links under a listing, as glass pills pointing the way they page: back to the newest entries when the page
- * starts later, and on to older entries when more follow.
+ * starts later, back to newer entries when some precede it, and on to older entries when more follow.
  */
 export const ListingPagination = <Msg>(h: Html.H<Msg>, options: ListingPaginationOptions) => {
-  return PageInset(h, PAGE_INSET.full).children(h.div.class(styles.pagination).children(...newestLink(h, options), ...olderLink(h, options)));
+  return PageInset(h, PAGE_INSET.full).children(h.div.class(styles.pagination).children(...newestLink(h, options), ...newerLink(h, options), ...olderLink(h, options)));
 };

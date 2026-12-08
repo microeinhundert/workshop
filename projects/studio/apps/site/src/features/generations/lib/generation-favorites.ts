@@ -6,19 +6,20 @@ import { requireMarkedFavorite, requireUnmarkedFavorite } from '#src/features/ge
 import { GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
-import type { ListingStart } from '#src/shared/model/listing-start.ts';
+import type { LibraryStart } from '#src/shared/model/library-query.ts';
 
 /**
  * Lists the favorites across all drafts for the library's favorites filter from where the page starts, newest favorite
  * first, group members included.
  */
-const listFavorites = Effect.fn('Generations.listFavorites')(function* (start: ListingStart) {
+const listFavorites = Effect.fn('Generations.listFavorites')(function* (start: LibraryStart) {
   const favorites = yield* Favorites;
   const page = yield* favorites.list(start);
 
   return {
     generations: page.items,
     nextCursor: page.nextCursor,
+    previousCursor: page.previousCursor,
   };
 });
 

@@ -13,7 +13,7 @@ import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { libraryPageHref } from '#src/shared/ui/listing-pages.ts';
 import { FACTS, heading, link, READY_TILE, replacing, STATUS } from '#tests/helpers/library-page-fixtures.ts';
-import { libraryAt, libraryScene, newest, NO_IMAGES, ONE_IMAGE, placedTile, TWO_IMAGES } from '#tests/helpers/library-page-scenes.ts';
+import { libraryAt, libraryScene, newest, NO_IMAGES, ONE_IMAGE, placedTile, searchedLibraryScene, TWO_IMAGES } from '#tests/helpers/library-page-scenes.ts';
 import { patchedImage } from '#tests/helpers/patched-image.ts';
 
 /**
@@ -27,6 +27,11 @@ const OLDER = ListingCursorSchema.make('older');
 const BUSY = Locator.attr('aria-busy', 'true');
 
 /**
+ * The field of the words the library searches for.
+ */
+const SEARCH_FIELD = Locator.attr('name', 'search');
+
+/**
  * The tile of the first image, the second of {@link TWO_IMAGES}.
  */
 const FIRST_TILE = Locator.attr('href', '/results/draft/first');
@@ -37,7 +42,16 @@ describe('Library page scene', () => {
       return Effect.gen(function* () {
         const scene = yield* libraryScene();
 
-        scene.keepPending('images').expect(STATUS).toHaveText('Loading images').expect(BUSY).toExist().expect(Locator.tag('button')).toHaveCount(24).expect(Locator.tag('img')).toBeAbsent();
+        scene
+          .keepPending('images')
+          .expect(STATUS)
+          .toHaveText('Loading images')
+          .expect(BUSY)
+          .toExist()
+          .expect(Locator.inside(BUSY, Locator.tag('button')))
+          .toHaveCount(24)
+          .expect(Locator.tag('img'))
+          .toBeAbsent();
       });
     });
 
@@ -54,9 +68,11 @@ describe('Library page scene', () => {
               heldQuery: {
                 filter: 'favorites',
               },
+              isSelectionBusy: false,
               listed: 'once',
               opener: Option.none(),
               opening: 0,
+              selection: Option.none(),
               shownAt: Option.none(),
               zone: Option.none(),
             }),
@@ -79,7 +95,23 @@ describe('Library page scene', () => {
       return Effect.gen(function* () {
         const scene = yield* libraryScene('favorites');
 
-        scene.loaded('favorites', NO_IMAGES).expect(heading('No favorites yet')).toExist().expect(link('Show all images')).toHaveAttribute('href', libraryPageHref(undefined));
+        scene.loaded('favorites', NO_IMAGES).expect(heading('No favorites yet')).toExist().expect(link('Show all images')).toHaveAttribute('href', libraryPageHref({}));
+      });
+    });
+
+    it.effect('shows the words it searches for in its search field', () => {
+      return Effect.gen(function* () {
+        const scene = yield* searchedLibraryScene('red coat');
+
+        scene.loaded('images', ONE_IMAGE).expectMount(placedTile('none', 0)).expect(SEARCH_FIELD).toHaveValue('red coat');
+      });
+    });
+
+    it.effect('tells a search no image matches, and leads back to every image', () => {
+      return Effect.gen(function* () {
+        const scene = yield* searchedLibraryScene('red coat');
+
+        scene.loaded('images', NO_IMAGES).expect(heading('No matching images')).toExist().expect(link('Clear search')).toHaveAttribute('href', libraryPageHref({}));
       });
     });
 
@@ -94,7 +126,13 @@ describe('Library page scene', () => {
           })
           .expectMount(placedTile('none', 0))
           .expect(link('Older'))
-          .toHaveAttribute('href', libraryPageHref('favorites', OLDER));
+          .toHaveAttribute(
+            'href',
+            libraryPageHref({
+              cursor: OLDER,
+              filter: 'favorites',
+            }),
+          );
       });
     });
 
@@ -157,12 +195,14 @@ describe('Library page scene', () => {
           save(
             {
               heldQuery: {},
+              isSelectionBusy: false,
               listed: 'again',
               opener: Option.some({
                 image: ImageKeySchema.make('a'),
                 isClosing: true,
               }),
               opening: 0,
+              selection: Option.none(),
               shownAt: Option.some(0),
               zone: Option.none(),
             },

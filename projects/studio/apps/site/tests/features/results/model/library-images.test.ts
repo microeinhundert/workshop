@@ -12,6 +12,7 @@ describe('Library images', () => {
       {
         generations: [imageCard('later'), groupCard('group'), imageCard('earlier')],
         nextCursor: Option.none(),
+        previousCursor: Option.none(),
       },
       Option.none(),
     );
@@ -33,6 +34,7 @@ describe('Library images', () => {
           }),
         ],
         nextCursor: Option.none(),
+        previousCursor: Option.none(),
       },
       Option.some(NEW_YORK),
     );
@@ -50,6 +52,7 @@ describe('Library images', () => {
       pageCount({
         generations: [imageCard('a'), imageCard('b')],
         nextCursor: Option.none(),
+        previousCursor: Option.none(),
       }),
       '2 images',
     );
@@ -60,6 +63,7 @@ describe('Library images', () => {
       pageCount({
         generations: [imageCard('a')],
         nextCursor: Option.some(ListingCursorSchema.make('next')),
+        previousCursor: Option.none(),
       }),
       '1 image · more below',
     );

@@ -14,4 +14,5 @@ export type Operation<Success> = Effect.Effect<Success, StudioFailure>;
 export interface Page<Item> {
   readonly items: readonly Item[];
   readonly nextCursor: Option.Option<ListingCursor>;
+  readonly previousCursor: Option.Option<ListingCursor>;
 }

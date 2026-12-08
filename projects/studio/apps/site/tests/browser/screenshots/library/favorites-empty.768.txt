@@ -1,4 +1,4 @@
-sha256:0422624730e4a156ddb94452d7e43534f0d5744d3b77715e74c3c707a8009af2
+sha256:f4d8fd977c9f91758e00eaac7c1a8189dd251210d2b9421c600a20c0f5f00fd8
 Skip to content
 Favorites
 
@@ -6,6 +6,8 @@ The images you starred.
 
 0 images
 
+Search prompts
+Select
 All
 Favorites
 No favorites yet

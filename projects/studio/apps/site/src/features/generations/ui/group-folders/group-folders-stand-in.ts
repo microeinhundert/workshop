@@ -37,4 +37,5 @@ const standInGroup = (index: number): typeof GroupCardSchema.Type => {
 export const STAND_IN_PAGE = Placeholder.make(ListingPageSchema, {
   generations: Array.makeBy(3, standInGroup),
   nextCursor: Option.none(),
+  previousCursor: Option.none(),
 });

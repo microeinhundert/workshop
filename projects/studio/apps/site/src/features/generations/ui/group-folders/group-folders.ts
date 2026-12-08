@@ -261,6 +261,7 @@ const GroupFoldersGrid = <Msg>(h: Html.H<Msg>, options: GroupFoldersGridOptions)
       props: {
         hrefAfter: groupsPageHref,
         next: shown.value.nextCursor,
+        previous: shown.value.previousCursor,
         start,
       },
     }),
@@ -275,7 +276,7 @@ const GroupFoldersEmptyState = <Msg>(h: Html.H<Msg>, options: GroupFoldersEmptyS
     action: [
       ButtonLink(h, {
         props: {
-          href: libraryPageHref(undefined),
+          href: libraryPageHref({}),
           variant: 'secondary',
         },
       }).children('Open library'),

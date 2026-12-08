@@ -27,6 +27,7 @@ const FAILURE = OperationError.make({
 const ONE_GENERATING = {
   generations: [groupCard('generating', 2), groupCard('ready')],
   nextCursor: Option.none(),
+  previousCursor: Option.none(),
 };
 
 /**

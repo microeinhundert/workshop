@@ -10,9 +10,10 @@ import type { GroupMembership } from '#src/features/generations/model/group-memb
 import type { ListedCard } from '#src/features/generations/model/listed-generations.ts';
 import type { RecordDatabase } from '#src/shared/api/database/record-database.ts';
 import { DraftIdSchema, RequestIdSchema, type UserId, UserIdSchema } from '#src/shared/model/identifiers.ts';
+import { LibrarySearchSchema } from '#src/shared/model/library-search.ts';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
-import { CREATED, emptyGroup, generation } from '#tests/helpers/generation-records.ts';
+import { CREATED, emptyGroup, generation, promptedGeneration } from '#tests/helpers/generation-records.ts';
 import { migratedDatabase } from '#tests/helpers/memory-database.ts';
 import { userRecords } from '#tests/helpers/user-records.ts';
 
@@ -193,6 +194,59 @@ describe('SQL generation favorites', () => {
 
       assert.deepStrictEqual(keysOf(page.items), ['b/tie', 'a/tie', 'a/member', 'a/first']);
       assertNone(page.nextCursor);
+    });
+  });
+
+  it.effect('lists only the favorites whose prompt holds the searched words', () => {
+    return Effect.gen(function* () {
+      const { favorites, generations } = yield* ownerRepositories;
+      const beach = promptedGeneration('beach', 'A woman on the beach');
+      const city = promptedGeneration('city', 'A woman in a city street');
+      const unstarred = promptedGeneration('unstarred', 'Another beach');
+      yield* Effect.forEach([beach, city, unstarred], generations.save, {
+        concurrency: 1,
+        discard: true,
+      });
+      yield* favorites.favorite(beach.ref, FAVORITED);
+      yield* favorites.favorite(city.ref, FAVORITED);
+
+      const page = yield* favorites.list({
+        search: LibrarySearchSchema.make('BEACH'),
+      });
+
+      assert.deepStrictEqual(keysOf(page.items), ['draft/beach']);
+    });
+  });
+
+  it.effect('pages the favorites back to newer ones with the cursor of the page that follows them', () => {
+    return Effect.gen(function* () {
+      const { favorites, generations } = yield* ownerRepositories;
+
+      yield* Effect.forEach(
+        Array.range(100, 160),
+        Effect.fnUntraced(function* (index) {
+          const record = readyRequest('draft', `request-${index}`);
+          yield* generations.save(record);
+          yield* favorites.favorite(record.ref, DateTime.addDuration(FAVORITED, Duration.minutes(index)));
+        }),
+        {
+          concurrency: 1,
+          discard: true,
+        },
+      );
+
+      const first = yield* favorites.list({});
+
+      const second = yield* favorites.list({
+        cursor: yield* Effect.fromOption(first.nextCursor),
+      });
+
+      const back = yield* favorites.list({
+        cursor: yield* Effect.fromOption(second.previousCursor),
+      });
+
+      assert.deepStrictEqual(keysOf(back.items), keysOf(first.items));
+      assertNone(back.previousCursor);
     });
   });
 

@@ -1,0 +1,31 @@
+@value tablet from '#breakpoints';
+
+/**
+ * The Select button keeps the width its content gives it beside the search field, which takes the room that is left.
+ */
+.toggle {
+  flex: none;
+}
+
+/**
+ * While the page selects images the button is filled with the accent, as the mark of a selected tile is.
+ */
+.toggle[aria-pressed='true'] {
+  background: var(--color-accent);
+  color: var(--color-on-light);
+}
+
+/**
+ * On a phone the button shows its check alone, which is the room the search field needs: the label is clipped to
+ * nothing like visually hidden words, so it stays the button's name.
+ */
+@media tablet {
+  .label {
+    position: absolute;
+    width: var(--size-border);
+    height: var(--size-border);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

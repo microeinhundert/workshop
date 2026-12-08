@@ -14,15 +14,29 @@ export const ListingPositionSchema = Schema.Struct({
 });
 
 /**
- * Where a listing continues, as {@link ListingPositionSchema} decodes it.
+ * Which way a listing continues from its position: towards newer entries, left out for the default, towards older ones.
  */
-type ListingPosition = typeof ListingPositionSchema.Type;
+export const ListingDirectionSchema = Schema.Literal('newer');
 
 /**
- * The position a listing cursor carries: the position the next page continues after, as base64url JSON text, so
- * clients pass it back without reading it.
+ * Where a listing page starts: next to a position, towards older entries after it or, with a direction, towards newer
+ * entries before it.
  */
-const CursorPositionSchema = Schema.toType(ListingCursorSchema).pipe(Schema.decodeTo(Schema.StringFromBase64Url.pipe(Schema.decodeTo(Schema.fromJsonString(ListingPositionSchema)))));
+export const ListingFromSchema = Schema.Struct({
+  ...ListingPositionSchema.fields,
+  direction: Schema.optionalKey(ListingDirectionSchema),
+});
+
+/**
+ * Where a listing page starts, as {@link ListingFromSchema} decodes it.
+ */
+type ListingFrom = typeof ListingFromSchema.Type;
+
+/**
+ * The start a listing cursor carries: the position the page continues from and the way it goes, as base64url JSON
+ * text, so clients pass it back without reading it.
+ */
+const CursorPositionSchema = Schema.toType(ListingCursorSchema).pipe(Schema.decodeTo(Schema.StringFromBase64Url.pipe(Schema.decodeTo(Schema.fromJsonString(ListingFromSchema)))));
 
 /**
  * Decodes a listing cursor into its position.
@@ -30,15 +44,15 @@ const CursorPositionSchema = Schema.toType(ListingCursorSchema).pipe(Schema.deco
 const decodeCursor = Schema.decodeResult(CursorPositionSchema);
 
 /**
- * Encodes a position as the cursor of the page that continues after it.
+ * Encodes a start as the cursor of the page that continues from it.
  */
 export const listingCursor = Schema.encodeEffect(CursorPositionSchema);
 
 /**
- * Parses a listing cursor into the position it continues after; an absent cursor starts the listing, and a cursor
+ * Parses a listing cursor into the start it continues from; an absent cursor starts the listing, and a cursor
  * Studio did not issue fails validation.
  */
-export const requireListingPosition = (cursor: ListingCursor | undefined): Result.Result<Option.Option<ListingPosition>, ValidationError> => {
+export const requireListingPosition = (cursor: ListingCursor | undefined): Result.Result<Option.Option<ListingFrom>, ValidationError> => {
   return Option.match(Option.fromUndefinedOr(cursor), {
     onNone: Function.constant(Result.succeedNone),
     onSome: (text) => {

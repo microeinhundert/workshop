@@ -6,8 +6,9 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
 import { ListFavorites, ListImages } from '#src/features/generations/client/listing-queries.ts';
+import { RetryLibrary } from '#src/pages/library/library-page/library-page-commands.ts';
 import { LibraryPageMessage, resolvedZone } from '#src/pages/library/library-page/library-page-messages.ts';
-import { LibraryPageNoDeps, RetryLibrary } from '#src/pages/library/library-page/library-page.ts';
+import { LibraryPageNoDeps } from '#src/pages/library/library-page/library-page.ts';
 import { VIEWER_ZONE_SUBSCRIPTION } from '#src/shared/client/viewer-zone.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
@@ -35,6 +36,36 @@ describe('Library page viewer story', () => {
         .send(LibraryPageMessage.ClickedRetry());
 
       assert.deepStrictEqual(story.pending, []);
+    });
+  });
+
+  it.effect('keeps selecting while a download or a deletion runs, so Select cannot cut it off', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(LibraryPageNoDeps, newest());
+
+      story.keepPending('images').send(LibraryPageMessage.ToggledSelecting());
+
+      assert.deepStrictEqual(story.model.selection, Option.some([]));
+
+      story
+        .send(
+          LibraryPageMessage.ChangedBusySelected({
+            isBusy: true,
+          }),
+        )
+        .send(LibraryPageMessage.ToggledSelecting());
+
+      assert.deepStrictEqual(story.model.selection, Option.some([]));
+
+      story.send(
+        LibraryPageMessage.ChangedBusySelected({
+          isBusy: false,
+        }),
+      );
+
+      story.send(LibraryPageMessage.ToggledSelecting());
+
+      assert.deepStrictEqual(story.model.selection, Option.none());
     });
   });
 

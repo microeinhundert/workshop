@@ -75,3 +75,37 @@
   text-align: center;
   text-shadow: 0 1px 6px var(--color-shadow);
 }
+
+/**
+ * The mark of a tile in a grid that selects images: an empty round lens in the tile's top right corner, filled with the
+ * accent and holding a check once the image is selected, which also rings the tile.
+ */
+.mark {
+  position: absolute;
+  inset: var(--space-2) var(--space-2) auto auto;
+  display: grid;
+  place-items: center;
+  width: var(--size-icon-large);
+  height: var(--size-icon-large);
+  border: var(--size-border) solid var(--color-line-strong);
+  border-radius: var(--radius-round);
+  background: var(--control-background);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: var(--control-shadow);
+}
+
+.marked {
+  border-color: transparent;
+  background: var(--color-accent);
+  color: var(--color-on-light);
+}
+
+.mark svg {
+  width: var(--size-icon-small);
+  height: var(--size-icon-small);
+}
+
+.tile[aria-checked='true'] {
+  outline: var(--size-focus-ring) solid var(--color-accent);
+  outline-offset: calc(-1 * var(--size-focus-ring));
+}

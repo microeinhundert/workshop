@@ -3,6 +3,7 @@ import { Array, Effect, Layer, Option } from 'effect';
 
 import { ListFavorites, ListGroups, ListImages } from '#src/features/generations/client/listing-queries.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
+import { LibrarySearchSchema } from '#src/shared/model/library-search.ts';
 import { completed, requestedGroup } from '#tests/helpers/application-scenarios.ts';
 import { studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
 
@@ -23,6 +24,34 @@ layer(queriesLayer, {
 
       assert.lengthOf(page.generations, 2);
       assert.isTrue(Option.isNone(page.nextCursor));
+    });
+  });
+
+  it.effect('lists no image whose prompt lacks the searched words', () => {
+    return Effect.gen(function* () {
+      yield* requestedGroup(2);
+      const listImages = yield* ListImages;
+
+      const page = yield* listImages({
+        search: LibrarySearchSchema.make('no prompt holds these words'),
+      });
+
+      assert.lengthOf(page.generations, 0);
+    });
+  });
+
+  it.effect('lists no favorite whose prompt lacks the searched words', () => {
+    return Effect.gen(function* () {
+      const { ref } = yield* completed;
+      const studioRpcClient = yield* StudioRpcClient;
+      const listFavorites = yield* ListFavorites;
+      yield* studioRpcClient.Favorite(ref);
+
+      const page = yield* listFavorites({
+        search: LibrarySearchSchema.make('no prompt holds these words'),
+      });
+
+      assert.lengthOf(page.generations, 0);
     });
   });
 

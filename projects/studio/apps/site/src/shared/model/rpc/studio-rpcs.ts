@@ -23,6 +23,7 @@ import {
 import { SnapshotDetailRequestSchema } from '#src/features/snapshots/model/snapshot-detail-request.ts';
 import { ErasureSchema } from '#src/shared/model/erasure-view.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { LibraryStartSchema } from '#src/shared/model/library-query.ts';
 import { ListingStartSchema } from '#src/shared/model/listing-start.ts';
 import { STUDIO_FAILURES } from '#src/shared/model/rpc/rpc-failure-options.ts';
 import {
@@ -38,21 +39,22 @@ import {
 
 /**
  * One page of the favorites, newest favorite first, from the cursor of its payload or from the newest favorite when
- * the payload has none.
+ * the payload has none, only of those whose prompt holds the words of its payload's search, if it has one.
  */
 export const ListFavorites = Rpc.make('ListFavorites', {
   ...STUDIO_FAILURES,
-  payload: ListingStartSchema,
+  payload: LibraryStartSchema,
   success: ListingPageSchema,
 });
 
 /**
  * One page of every live image, group members included and group records left out, newest first, from the cursor of
- * its payload or from the newest image when the payload has none.
+ * its payload or from the newest image when the payload has none, only of those whose prompt holds the words of its
+ * payload's search, if it has one.
  */
 export const ListImages = Rpc.make('ListImages', {
   ...STUDIO_FAILURES,
-  payload: ListingStartSchema,
+  payload: LibraryStartSchema,
   success: ListingPageSchema,
 });
 

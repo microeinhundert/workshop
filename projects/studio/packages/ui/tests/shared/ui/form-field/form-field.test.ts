@@ -117,6 +117,29 @@ layer(TestHost.layer())('Form field', (it) => {
     });
   });
 
+  it.effect('keeps a hidden label for assistive technology and draws it nowhere', () => {
+    return Effect.gen(function* () {
+      const view = yield* renderedView((h) => {
+        return h.div.children(
+          FormField(h, {
+            control: (field) => {
+              return field.control(h.input).class(FORM_FIELD_CONTROL).attr('name', 'name');
+            },
+            props: {
+              id: FormFieldIdSchema.make('name'),
+              label: 'Name',
+              labelHidden: true,
+            },
+          }),
+        );
+      });
+
+      const label = view.querySelector('label');
+
+      assert.deepStrictEqual([label?.getAttribute('for'), label?.textContent, pipe(label?.className ?? '', String.includes('hidden'))], ['name', 'Name', true]);
+    });
+  });
+
   it.effect('draws no icon well while it has no icon', () => {
     return Effect.gen(function* () {
       const view = yield* nameField(false);

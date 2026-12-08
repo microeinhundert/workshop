@@ -43,6 +43,7 @@ export const READY_GROUP: ListingPage['generations'][number] = {
 export const ONE_GROUP: ListingPage = {
   generations: [READY_GROUP],
   nextCursor: Option.none(),
+  previousCursor: Option.none(),
 };
 
 /**
@@ -51,6 +52,7 @@ export const ONE_GROUP: ListingPage = {
 export const NO_GROUPS: ListingPage = {
   generations: [],
   nextCursor: Option.none(),
+  previousCursor: Option.none(),
 };
 
 /**

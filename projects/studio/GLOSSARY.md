@@ -17,11 +17,11 @@ A set of generations of one draft that share the composition the group saved, sh
 _Avoid_: Batch, bulk, set, collection
 
 **Library**:
-The user's private page of every image they made, newest first and sectioned by day, optionally narrowed to their favorites; it is one listing of the Site, beside the groups page.
+The user's private page of every image they made, newest first and sectioned by day, optionally narrowed to their favorites and to the images whose prompt holds the words they search for; it is one listing of the Site, beside the groups page. Its **Select** mode marks several ready images of the page shown, which the bar of the selection downloads one after the other or deletes after a confirmation.
 _Avoid_: Gallery, collection, generations page
 
 **Listing**:
-A list of generations read page by page, newest first: the library, the favorites, the groups and a draft's history. Each page starts at the newest entry or after a cursor (its start), and the cursor of the next page continues it.
+A list of generations read page by page, newest first: the library, the favorites, the groups and a draft's history. Each page starts at the newest entry or after a cursor (its start), and the cursor of the next page continues it towards older entries while the cursor of the previous page continues it towards newer ones, which the page shows as its Older and Newer links.
 _Avoid_: Gallery, feed, collection
 
 **Reference image**:
