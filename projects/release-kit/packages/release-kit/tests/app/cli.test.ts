@@ -5,6 +5,7 @@ import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/sha
 import { Duration, Effect, Path, pipe, Predicate, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
+import manifest from '#package.json' with { type: 'json' };
 import { configModuleText, VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
 
 /**
@@ -218,7 +219,7 @@ layer(NodeServices.layer, {
 
         assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(1));
         assert.strictEqual(run.stdout, '');
-        assert.include(run.stderr, 'release-kit 0.0.0 runs under the reusable workflow of release-kit 9.9.9');
+        assert.include(run.stderr, `release-kit ${manifest.version} runs under the reusable workflow of release-kit 9.9.9`);
         assert.include(run.stderr, '\nFix: ');
       });
     },
@@ -233,7 +234,7 @@ layer(NodeServices.layer, {
 
         const run = yield* planIn(module, false, {
           env: {
-            RELEASE_KIT_WORKFLOW_VERSION: '0.0.0',
+            RELEASE_KIT_WORKFLOW_VERSION: manifest.version,
           },
         });
 

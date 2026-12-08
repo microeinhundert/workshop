@@ -17,6 +17,13 @@ export const FILE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
+    // A release configuration at a package's root is loaded as its module's default export, as Vite loads its own.
+    files: ['release.config.ts'],
+    rules: {
+      'import/no-default-export': 'off',
+    },
+  },
+  {
     files: ['tests/**/*.test.ts'],
     rules: {
       // A suite groups its cases in one describe callback; each case stays bounded by complexity and depth.
