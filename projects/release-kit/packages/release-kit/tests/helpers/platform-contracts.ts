@@ -1,6 +1,6 @@
 import { assert } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
-import { Array, Effect, Exit, Option, Record, String } from 'effect';
+import { Array, Effect, Option, Record, String } from 'effect';
 
 import { Git } from '#src/shared/api/git.ts';
 import { GitHub } from '#src/shared/api/github.ts';
@@ -359,12 +359,12 @@ export const GIT_READ_CONTRACT: readonly GitCase[] = [
   {
     check: Effect.fnUntraced(function* (facts: GitFacts) {
       const git = yield* Git;
-      const tag = yield* Effect.exit(git.nearestTag(facts.outside, 'widgets@*'));
-      const base = yield* Effect.exit(git.mergeBase(facts.outside, 'widgets@1.0.0'));
-      const changed = yield* Effect.exit(git.changedPaths(facts.outside, facts.released));
-      const file = yield* Effect.exit(git.fileAt(facts.outside, 'HEAD', 'CHANGELOG.md'));
+      const tag = yield* git.nearestTag(facts.outside, 'widgets@*').pipe(Effect.flip, Effect.orDie);
+      const base = yield* git.mergeBase(facts.outside, 'widgets@1.0.0').pipe(Effect.flip, Effect.orDie);
+      const changed = yield* git.changedPaths(facts.outside, facts.released).pipe(Effect.flip, Effect.orDie);
+      const file = yield* git.fileAt(facts.outside, 'HEAD', 'CHANGELOG.md').pipe(Effect.flip, Effect.orDie);
 
-      assert.deepStrictEqual([Exit.isFailure(tag), Exit.isFailure(base), Exit.isFailure(changed), Exit.isFailure(file)], [true, true, true, true]);
+      assert.deepStrictEqual([tag._tag, base._tag, changed._tag, file._tag], ['GitCommandFailed', 'GitCommandFailed', 'GitCommandFailed', 'GitCommandFailed']);
     }),
     title: 'fails every history read outside a checkout, so that no folder git cannot read reads as one without a tag',
   },
