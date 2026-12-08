@@ -37,7 +37,7 @@ const hasFailed: Predicate.Predicate<GenerationRecord> = ({ status }) => {
 const isReplaceable: Predicate.Predicate<GenerationRecord> = pipe(Predicate.not(isSingleGeneration), Predicate.or(isDeleted), Predicate.or(hasFailed));
 
 /**
- * Whether a claim without a record still holds the draft: an individual generation claimed it less than `CLAIM_GRACE` ago.
+ * Whether a claim without a record still holds the draft: a submission, individual or group, claimed it less than `CLAIM_GRACE` ago.
  * Draft deletion judges an unrecorded claim by the same bound.
  */
 export const isRecentClaim = ({ claimedAt }: Composition, now: DateTime.Utc) => {
@@ -47,8 +47,8 @@ export const isRecentClaim = ({ claimedAt }: Composition, now: DateTime.Utc) => 
 };
 
 /**
- * Whether the draft's named request still stands: by its record, or, while it has none, by how recently an individual
- * generation claimed the draft.
+ * Whether the draft's named request still stands: by its record, or, while it has none, by how recently a submission claimed the
+ * draft.
  */
 const isStanding = (named: Option.Option<GenerationRecord>, composition: Composition, now: DateTime.Utc) => {
   return Option.match(named, {
@@ -63,11 +63,10 @@ const isStanding = (named: Option.Option<GenerationRecord>, composition: Composi
  * The claim a submission, individual or group, lays on its draft: it supersedes the request the draft names once that
  * request no longer stands.
  */
-const submissionClaim = Effect.fnUntraced(function* (composition: Composition, ref: GenerationRef, isIndividual: boolean) {
+const submissionClaim = Effect.fnUntraced(function* (composition: Composition, ref: GenerationRef) {
   const { lastJob } = composition;
 
   const claim: SubmissionClaim = {
-    isIndividual,
     requestId: ref.requestId,
     supersedes: Option.none(),
   };
@@ -102,7 +101,7 @@ const submissionClaim = Effect.fnUntraced(function* (composition: Composition, r
  * it is written.
  */
 export const loadClaimableDraft = Effect.fn('Generations.loadClaimableDraft')(function* (composition: Composition, ref: GenerationRef) {
-  const claim = yield* submissionClaim(composition, ref, false);
+  const claim = yield* submissionClaim(composition, ref);
 
   yield* domain(() => {
     return requireUnclaimed(composition, claim);
@@ -114,7 +113,7 @@ export const loadClaimableDraft = Effect.fn('Generations.loadClaimableDraft')(fu
  * written, so a request that claimed it meanwhile is seen, and refusing it when the draft no longer holds an upload the
  * composition names: a draft that dropped an upload may have it removed, so no request is claimed that names one.
  */
-export const claimDraft = Effect.fn('Generations.claimDraft')(function* (ref: GenerationRef, isIndividual: boolean, prepared: Composition) {
+export const claimDraft = Effect.fn('Generations.claimDraft')(function* (ref: GenerationRef, prepared: Composition) {
   const compositions = yield* Compositions;
 
   yield* compositions.change(
@@ -124,7 +123,7 @@ export const claimDraft = Effect.fn('Generations.claimDraft')(function* (ref: Ge
         return requireHeldImages(composition, prepared);
       });
 
-      const claim = yield* submissionClaim(composition, ref, isIndividual);
+      const claim = yield* submissionClaim(composition, ref);
       const now = yield* DateTime.now;
 
       return yield* domain(() => {

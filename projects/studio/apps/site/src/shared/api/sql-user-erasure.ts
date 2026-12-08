@@ -1,4 +1,4 @@
-import { Array, DateTime, Effect } from 'effect';
+import { Array, DateTime, Effect, Schema } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 
 import type { RecordDatabase } from '#src/shared/api/database/record-database.ts';
@@ -19,6 +19,18 @@ export const ERASED_TABLES = ['generations', 'preview_dimensions', 'credentials'
  * draft to claim.
  */
 export const ERASED_RECORD_TABLES = ['drafts', ...ERASED_TABLES];
+
+/**
+ * The row the first statement of the batch answers: whether the user has recent work.
+ */
+const BlockedSchema = Schema.Struct({
+  blocked: Schema.Finite,
+});
+
+/**
+ * Decodes the rows the first statement of the batch answers.
+ */
+const decodeBlocked = Schema.decodeUnknownEffect(Schema.Array(BlockedSchema));
 
 /**
  * Erases one user's data from the database and the R2 bucket. Every deletion of the records is guarded by the same
@@ -42,8 +54,8 @@ export class SqlUserErasure implements UserErasure {
   readonly userId: UserId;
 
   /**
-   * Deletes the user's drafts and every row of the other tables in one atomic batch, each statement only while the
-   * user has no recent work.
+   * Answers whether the user has recent work, as the first statement of the batch read it. When it does, no statement
+   * of the batch deleted anything; when it does not, they all ran.
    */
   readonly eraseRecords = Effect.fn('SqlUserErasure.eraseRecords')(
     {
@@ -56,29 +68,16 @@ export class SqlUserErasure implements UserErasure {
         return this.sql`DELETE FROM ${this.sql(table)} WHERE user_id = ${this.userId} AND ${guard}`;
       });
 
-      yield* this.database.atomically(deletions);
+      const results = yield* this.database.atomically([this.sql`SELECT ${this.recentWork(since)} AS blocked`, ...deletions]);
+      const first = yield* Effect.fromOption(Array.head(results));
+      const rows = yield* decodeBlocked(first);
+
+      return Array.some(rows, ({ blocked }) => {
+        return blocked === 1;
+      });
     },
     Effect.mapError(failure),
   );
-
-  /**
-   * Answers whether the user still has a row in `drafts` or any of `ERASED_TABLES`, which says that the batch did not
-   * go through, or that the user stored something since.
-   */
-  readonly hasRecords = Effect.gen(
-    {
-      self: this,
-    },
-    function* () {
-      const present = Array.map(ERASED_RECORD_TABLES, (table) => {
-        return this.sql`EXISTS (SELECT 1 FROM ${this.sql(table)} WHERE user_id = ${this.userId})`;
-      });
-
-      const found = yield* this.sql`SELECT 1 AS found WHERE ${this.sql.or(present)}`;
-
-      return !Array.isReadonlyArrayEmpty(found);
-    },
-  ).pipe(Effect.mapError(failure), Effect.withSpan('SqlUserErasure.hasRecords'));
 
   /**
    * Erases the data of the given user's database and storage.
@@ -98,7 +97,7 @@ export class SqlUserErasure implements UserErasure {
 
     return this.sql`(EXISTS (SELECT 1 FROM generations WHERE user_id = ${this.userId} AND status <> 'Deleted' AND created > ${from})
       OR EXISTS (SELECT 1 FROM drafts AS claimed WHERE claimed.user_id = ${this.userId}
-        AND json_extract(claimed.body, '$.lastJob') IS NOT NULL AND (json_extract(claimed.body, '$.claimedAt') IS NULL OR json_extract(claimed.body, '$.claimedAt') > ${from})
+        AND json_extract(claimed.body, '$.lastJob') IS NOT NULL AND json_extract(claimed.body, '$.claimedAt') > ${from}
         AND NOT EXISTS (SELECT 1 FROM generations AS recorded WHERE recorded.user_id = claimed.user_id AND recorded.draft_id = claimed.id
           AND recorded.request_id = json_extract(claimed.body, '$.lastJob'))))`;
   }

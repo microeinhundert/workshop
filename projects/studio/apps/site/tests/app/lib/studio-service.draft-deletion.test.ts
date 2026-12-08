@@ -235,6 +235,42 @@ layer(applicationLayer, {
     });
   });
 
+  it.effect('deletes a draft once a group claim that never got its record is a minute old', () => {
+    return Effect.gen(function* () {
+      const { app, draft } = yield* prepared;
+      const { ports } = yield* ApplicationFixture;
+
+      answerNext(ports.generations.claims, () => {
+        return Effect.fail(
+          OperationError.make({
+            message: 'Storage unavailable',
+          }),
+        );
+      });
+      yield* Effect.flip(
+        app.submitGroup({
+          ...generationRef(draft.id, 'group-request'),
+          count: 1,
+        }),
+      );
+
+      const early = yield* Effect.flip(
+        app.deleteDraft({
+          draftId: draft.id,
+        }),
+      );
+
+      yield* TestClock.adjust(Duration.minutes(1));
+
+      const deleted = yield* app.deleteDraft({
+        draftId: draft.id,
+      });
+
+      assert.strictEqual(early._tag, 'ValidationError');
+      assert.isTrue(deleted.deleted);
+    });
+  });
+
   it.effect('leaves a submission that finds its draft deleted unpaid', () => {
     return Effect.gen(function* () {
       const { app, draft, ref } = yield* prepared;
@@ -250,7 +286,7 @@ layer(applicationLayer, {
       const refusal = yield* app.generate(ref).pipe(Effect.provideService(Compositions, injected.compositions), Effect.flip);
       const outcome = yield* Ref.get(injected.outcome);
 
-      assert.isTrue(Exit.isSuccess(outcome));
+      assert.isTrue(Option.exists(outcome, Exit.isSuccess));
       assert.strictEqual(refusal._tag, 'NotFoundError');
       yield* expectSubmissions(0);
     });

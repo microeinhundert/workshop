@@ -5,9 +5,9 @@ import type { Statement } from 'effect/sql/Statement';
 
 /**
  * Runs statements as one atomic unit: all of them apply, or none does. D1 runs them as one batch, a SQLite file in one
- * transaction.
+ * transaction. They answer the rows of each statement, in the order of the statements.
  */
-export type AtomicStatements = (statements: readonly Statement<unknown>[]) => Effect.Effect<unknown, SqlError>;
+export type AtomicStatements = (statements: readonly Statement<unknown>[]) => Effect.Effect<readonly (readonly unknown[])[], SqlError>;
 
 /**
  * The database records are written through: the SQL client every statement runs on, and the atomic runner for a write

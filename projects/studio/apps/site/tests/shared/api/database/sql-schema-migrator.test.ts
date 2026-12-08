@@ -50,7 +50,6 @@ const migratorWith = Effect.fn('migratorWith')(function* (migrations: readonly M
             },
             {
               concurrency: 1,
-              discard: true,
             },
           ),
         );

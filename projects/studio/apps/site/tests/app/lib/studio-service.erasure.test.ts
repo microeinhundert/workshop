@@ -5,7 +5,7 @@ import { TestClock } from 'effect/testing';
 
 import { UserStorage } from '#src/shared/api/r2-user-storage.ts';
 import { SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';
-import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
+import { OperationError, type StudioFailure } from '#src/shared/model/studio-failures.ts';
 import { Erasure, type UserErasure } from '#src/shared/model/user-erasure.ts';
 import { generationRef, OWNER } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
@@ -86,7 +86,7 @@ const afterRecords = Effect.fnUntraced(function* <Requirements>(erasure: UserEra
   return Erasure.of({
     ...erasure,
     eraseRecords: (since) => {
-      return Effect.andThen(erasure.eraseRecords(since), other.pipe(Effect.provideContext(context)));
+      return Effect.tap(erasure.eraseRecords(since), other.pipe(Effect.provideContext(context)));
     },
   });
 });
@@ -268,6 +268,52 @@ layer(applicationLayer, {
 
       assert.isTrue(Exit.isFailure(erasure));
       assert.strictEqual(state.id, draft.id);
+    });
+  });
+
+  it.effect('erases once a group claim that never got its record is older than the grace', () => {
+    return Effect.gen(function* () {
+      const { app, draft } = yield* prepared;
+      const { ports } = yield* ApplicationFixture;
+
+      answerNext(ports.generations.claims, () => {
+        return Effect.fail(
+          OperationError.make({
+            message: 'Storage unavailable',
+          }),
+        );
+      });
+      yield* Effect.flip(
+        app.submitGroup({
+          ...generationRef(draft.id, 'group-request'),
+          count: 1,
+        }),
+      );
+
+      const early = yield* Effect.flip(app.eraseAll());
+      yield* TestClock.adjust(AFTER_FENCE);
+      const erased = yield* app.eraseAll();
+
+      assert.strictEqual(early._tag, 'ValidationError');
+      assert.isTrue(erased.erased);
+    });
+  });
+
+  it.effect('reports an erasure although a draft was created right after the records went', () => {
+    return Effect.gen(function* () {
+      const { app } = yield* populated;
+      const { ports } = yield* ApplicationFixture;
+
+      const creating = yield* detached((studio) => {
+        return studio.create();
+      });
+
+      const erasure = yield* afterRecords(ports.erasure, creating);
+      const erased = yield* app.eraseAll().pipe(Effect.provideService(Erasure, erasure));
+
+      const drafts = yield* rowsOf('drafts');
+      assert.isTrue(erased.erased);
+      assert.strictEqual(drafts, 1);
     });
   });
 

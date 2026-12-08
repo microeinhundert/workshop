@@ -13,14 +13,10 @@ export interface UserErasure {
   /**
    * Deletes every record of the user in one atomic batch (drafts, generations, preview dimensions, favorites and groups
    * with them, the snapshot choices and collections, and the saved key), each statement only while the user has no work
-   * that started since the given time and may still be paid for or recorded. When there is such work, nothing is deleted.
+   * that started since the given time and may still be paid for or recorded. Answers whether the user had such work as
+   * the batch found it: when it did, nothing was deleted, and when it did not, everything was.
    */
-  readonly eraseRecords: (since: DateTime.Utc) => Operation<void>;
-  /**
-   * Answers whether the user still has any record: after `eraseRecords` that says the batch deleted nothing, because
-   * the user had recent work, or that the user stored something since.
-   */
-  readonly hasRecords: Operation<boolean>;
+  readonly eraseRecords: (since: DateTime.Utc) => Operation<boolean>;
 }
 
 /**

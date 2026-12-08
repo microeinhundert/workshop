@@ -187,7 +187,7 @@ layer(applicationLayer, {
       const refusal = yield* app.generate(ref).pipe(Effect.provideService(Compositions, injected.compositions), Effect.flip);
       const outcome = yield* Ref.get(injected.outcome);
 
-      assert.isTrue(Exit.isSuccess(outcome));
+      assert.isTrue(Option.exists(outcome, Exit.isSuccess));
       assert.strictEqual(refusal._tag, 'ValidationError');
       yield* expectSubmissions(0);
     });

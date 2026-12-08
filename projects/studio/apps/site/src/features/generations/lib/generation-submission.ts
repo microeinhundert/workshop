@@ -106,7 +106,7 @@ const prepare = Effect.fn('Generations.prepare')(function* (services: Submission
  */
 const claimFor = Effect.fn('Generations.claimFor')(function* (request: SubmissionRequest) {
   if (Predicate.isUndefined(request.member)) {
-    yield* claimDraft(request.ref, true, request.composition);
+    yield* claimDraft(request.ref, request.composition);
 
     return claimIn(undefined);
   }

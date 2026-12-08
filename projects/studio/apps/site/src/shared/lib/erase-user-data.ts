@@ -10,7 +10,8 @@ import { Erasure } from '#src/shared/model/user-erasure.ts';
  * favorite, snapshot choice and collection, and the saved key. The records go first, in one atomic batch that deletes
  * nothing while the user has work that started within the grace period (`UserErasure.eraseRecords`), so a submission
  * that could still be paid for and recorded keeps its data, and one that comes after the batch finds no draft to claim.
- * Whether it went through is judged on the rows afterwards (`hasRecords`: any record left refuses), never on the recent work as it is by then, which may have been deleted meanwhile; the files follow only once it passed. Each step
+ * The batch answers whether it found recent work, as its own first statement read it, so a refusal means that nothing
+ * was deleted, and the files follow only once the records went. Each step
  * succeeds when repeated, so an erasure that stopped halfway is finished by running it again. Files of work the user
  * starts while the erasure runs may be removed with the rest.
  */
@@ -19,11 +20,10 @@ export const eraseUserData = Effect.fn('Erasure.eraseUserData')(function* () {
   const now = yield* DateTime.now;
   const since = DateTime.subtractDuration(now, ERASURE_GRACE);
 
-  yield* erasure.eraseRecords(since);
-  const hasRecords = yield* erasure.hasRecords;
+  const isBlocked = yield* erasure.eraseRecords(since);
 
   yield* domain(() => {
-    return requireErasable(!hasRecords);
+    return requireErasable(!isBlocked);
   });
   yield* erasure.eraseFiles;
 

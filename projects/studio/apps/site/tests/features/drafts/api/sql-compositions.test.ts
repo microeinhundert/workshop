@@ -33,7 +33,6 @@ const REQUEST = RequestIdSchema.make('request');
  * The claim of that request on a draft, superseding none.
  */
 const CLAIM = {
-  isIndividual: true,
   requestId: REQUEST,
   supersedes: Option.none(),
 };
@@ -42,7 +41,6 @@ const CLAIM = {
  * The claim of another request on a draft, superseding none.
  */
 const ANOTHER_CLAIM = {
-  isIndividual: true,
   requestId: RequestIdSchema.make('another-request'),
   supersedes: Option.none(),
 };

@@ -26,7 +26,6 @@ export const memoryDatabase = Effect.gen(function* () {
     return sql.withTransaction(
       Effect.forEach(statements, Function.identity, {
         concurrency: 1,
-        discard: true,
       }),
     );
   };

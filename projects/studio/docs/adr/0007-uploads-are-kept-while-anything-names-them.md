@@ -30,7 +30,7 @@ An upload is removed by the operation that dropped its last name, and only then.
 - **Erasure** ("Delete my data") deletes the records in one atomic batch whose every statement is guarded by "no recent
   work" (a generation or an unrecorded claim within the grace period), drafts first, so a draft created or claimed while
   it runs is either deleted with the rest or keeps everything in place, and none can be claimed afterwards without a new
-  draft. Whether it went through is decided on the rows afterwards (any record left refuses, never a second look at the recent work, which may have been deleted meanwhile) and a refusal leaves the files; a group's claim stores no claim time, so an unrecorded one counts as recent; the user's storage prefix is cleared last. Every
+  draft. The batch's own first statement says whether recent work blocked it, so a refusal means that nothing was deleted and a draft created afterwards does not make a finished erasure refuse; a group's claim records its time like an individual's, so one that never got its record stops blocking after the grace; the user's storage prefix is cleared last. Every
   step succeeds when repeated. The model is `tooling/models/Erasure.tla`.
 
 ## Consequences

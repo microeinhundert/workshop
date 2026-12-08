@@ -115,42 +115,55 @@ it.effect('erases the owner’s records and files and leaves another user’s', 
   });
 });
 
-it.effect('deletes nothing while a generation that was not deleted started since the given time, and still reports records', () => {
+it.effect('deletes nothing while a generation that was not deleted started since the given time, and reports it was blocked', () => {
   return Effect.gen(function* () {
     const { database, erasure } = yield* twoUsers;
 
     yield* database.sql`INSERT INTO generations (user_id, draft_id, request_id, kind, status, is_listed, created, body) VALUES (${OWNER}, 'draft-1', 'request-1', 'generation', 'Pending', 1, '2026-01-01T12:00:00.000Z', '{}')`;
 
-    yield* erasure.eraseRecords(SINCE);
+    const blocked = yield* erasure.eraseRecords(SINCE);
 
     const drafts = yield* database.sql`SELECT user_id FROM drafts WHERE user_id = ${OWNER}`;
-    const remaining = yield* erasure.hasRecords;
     assert.strictEqual(drafts.length, 1);
-    assert.isTrue(remaining);
+    assert.isTrue(blocked);
   });
 });
 
-it.effect('deletes nothing while a draft is claimed by a request without a record and without a claim time, as a group claims', () => {
+it.effect('deletes nothing while a draft is claimed by a request without a record since the given time', () => {
   return Effect.gen(function* () {
     const { database, erasure } = yield* twoUsers;
 
-    yield* database.sql`UPDATE drafts SET body = json_set(body, '$.lastJob', 'group-request') WHERE user_id = ${OWNER}`;
+    yield* database.sql`UPDATE drafts SET body = json_set(body, '$.lastJob', 'group-request', '$.claimedAt', '2026-01-01T12:00:00.000Z') WHERE user_id = ${OWNER}`;
 
-    yield* erasure.eraseRecords(SINCE);
+    const blocked = yield* erasure.eraseRecords(SINCE);
 
     const drafts = yield* database.sql`SELECT user_id FROM drafts WHERE user_id = ${OWNER}`;
+    assert.isTrue(blocked);
     assert.strictEqual(drafts.length, 1);
   });
 });
 
-it.effect('deletes the records of a user with no recent work, and then reports none', () => {
+it.effect('deletes a draft whose claim without a record is older than the given time, or carries no time', () => {
+  return Effect.gen(function* () {
+    const { database, erasure } = yield* twoUsers;
+
+    yield* database.sql`UPDATE drafts SET body = json_set(body, '$.lastJob', 'abandoned-request') WHERE user_id = ${OWNER}`;
+
+    const blocked = yield* erasure.eraseRecords(SINCE);
+
+    const drafts = yield* database.sql`SELECT user_id FROM drafts WHERE user_id = ${OWNER}`;
+    assert.isFalse(blocked);
+    assert.strictEqual(drafts.length, 0);
+  });
+});
+
+it.effect('deletes the records of a user with no recent work, and reports it was not blocked', () => {
   return Effect.gen(function* () {
     const { erasure } = yield* twoUsers;
 
-    yield* erasure.eraseRecords(SINCE);
-    const remaining = yield* erasure.hasRecords;
+    const blocked = yield* erasure.eraseRecords(SINCE);
 
-    assert.isFalse(remaining);
+    assert.isFalse(blocked);
   });
 });
 

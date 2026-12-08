@@ -58,7 +58,7 @@ const requireLiveGroup = (found: Option.Option<GenerationRecord>) => {
  * claimed because the request ended between the two.
  */
 const claimBoth = Effect.fn('Generations.claimBoth')(function* (ref: GenerationRef, candidate: GenerationGroup, composition: Composition) {
-  yield* claimDraft(ref, false, composition);
+  yield* claimDraft(ref, composition);
   const generations = yield* Generations;
   yield* generations.claim(candidate);
 }, Effect.uninterruptible);
