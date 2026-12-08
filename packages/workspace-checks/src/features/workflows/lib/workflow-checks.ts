@@ -1,5 +1,5 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Array, Boolean, Function, Option, pipe, Predicate, Record, Result, String, Tuple } from 'effect';
+import { Array, Boolean, Function, Option, pipe, Record, Result, String, Tuple } from 'effect';
 
 import type { NamedWorkflow, Permissions, Workflow, WorkflowJob, WorkflowStep } from '#src/features/workflows/model/workflow.ts';
 
@@ -101,10 +101,15 @@ const cacheSteps = (workflows: readonly NamedWorkflow[], action: 'restore' | 'sa
 };
 
 /**
- * The text of a step's input, when it has one and it is text.
+ * The text of a cache step's input, when it has one.
  */
-const textInput = (step: WorkflowStep, input: string): Option.Option<string> => {
-  return pipe(Option.fromNullishOr(step.with), Option.flatMap(Record.get(input)), Option.filter(Predicate.isString));
+const textInput = (step: WorkflowStep, input: 'key' | 'restore-keys'): Option.Option<string> => {
+  return pipe(
+    Option.fromNullishOr(step.with),
+    Option.flatMapNullishOr((inputs) => {
+      return inputs[input];
+    }),
+  );
 };
 
 /**

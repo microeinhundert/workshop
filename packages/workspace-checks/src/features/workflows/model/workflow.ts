@@ -12,12 +12,21 @@ export const PermissionsSchema = Schema.Record(Schema.String, Schema.Literals(['
 export type Permissions = typeof PermissionsSchema.Type;
 
 /**
+ * The inputs a step passes its action, as far as the checks read them: a cache step's `key:` and `restore-keys:`, as
+ * text.
+ */
+const StepInputsSchema = Schema.Struct({
+  key: Schema.optionalKey(Schema.String),
+  'restore-keys': Schema.optionalKey(Schema.String),
+});
+
+/**
  * A step, as far as the checks read it: the action it uses, the command it runs and the inputs it passes the action.
  */
 const StepSchema = Schema.Struct({
   run: Schema.optionalKey(Schema.String),
   uses: Schema.optionalKey(Schema.String),
-  with: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
+  with: Schema.optionalKey(StepInputsSchema),
 });
 
 /**

@@ -16,7 +16,6 @@ const save = (key: string): WorkflowStep => {
     uses: `actions/cache/save@${COMMIT}`,
     with: {
       key,
-      path: '.turbo/cache',
     },
   };
 };
@@ -29,7 +28,6 @@ const restore = (key: string, restoreKeys: string): WorkflowStep => {
     uses: `actions/cache/restore@${COMMIT}`,
     with: {
       key,
-      path: '.turbo/cache',
       'restore-keys': restoreKeys,
     },
   };

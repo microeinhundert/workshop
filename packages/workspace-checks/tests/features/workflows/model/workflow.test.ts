@@ -30,8 +30,9 @@ describe('decodeWorkflow', () => {
     return Effect.gen(function* () {
       const notYaml = yield* Effect.flip(decodeWorkflow('on: [push'));
       const unknownLevel = yield* Effect.flip(decodeWorkflow('jobs:\n  test:\n    permissions:\n      contents: admin\n'));
+      const numericKey = yield* Effect.flip(decodeWorkflow('jobs:\n  test:\n    steps:\n      - uses: actions/cache/restore@v4\n        with:\n          key: 42\n'));
 
-      assert.deepStrictEqual([notYaml._tag, unknownLevel._tag], ['EncodingError', 'SchemaError']);
+      assert.deepStrictEqual([notYaml._tag, unknownLevel._tag, numericKey._tag], ['EncodingError', 'SchemaError', 'SchemaError']);
     });
   });
 });
