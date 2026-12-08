@@ -155,6 +155,15 @@ const approved: StageDecision = (versions, version, entry) => {
 };
 
 /**
+ * A world's dist-tags of a package with one tag pointed at a version.
+ */
+export const pointedDistTag = (state: World, name: string, distTag: string, version: string) => {
+  const tags = Option.getOrElse(Record.get(state.distTags, name), Record.empty<string, string>);
+
+  return Record.set(state.distTags, name, Record.set(tags, distTag, version));
+};
+
+/**
  * Rejecting a staged publish: its version is freed.
  */
 const rejected: StageDecision = (versions, version) => {
@@ -176,10 +185,16 @@ const decideStage = (stageId: StageId, decision: StageDecision) => {
         );
       },
       onSome: ({ entry, name, version, versions }) => {
+        const decided = decision(versions, version, entry);
+        const published = Option.exists(Record.get(decided, version), (after) => {
+          return after.status === 'published';
+        });
+
         return Result.succeed(
           leaves(
             Struct.assign(state, {
-              registry: Record.set(state.registry, name, decision(versions, version, entry)),
+              distTags: published ? pointedDistTag(state, name, entry.distTag, version) : state.distTags,
+              registry: Record.set(state.registry, name, decided),
             }),
           ),
         );
@@ -235,12 +250,10 @@ const pointDistTag = (name: string, version: string, distTag: string) => {
       );
     }
 
-    const tags = Option.getOrElse(Record.get(state.distTags, name), Record.empty<string, string>);
-
     return Result.succeed(
       leaves(
         Struct.assign(state, {
-          distTags: Record.set(state.distTags, name, Record.set(tags, distTag, version)),
+          distTags: pointedDistTag(state, name, distTag, version),
         }),
       ),
     );
@@ -271,7 +284,8 @@ const packInWorld = (world: FakeWorld, fileSystem: FileSystem.FileSystem, path: 
 /**
  * npm over the world: `pack` reads the workspace's real manifest and gives every tarball its own integrity, recording
  * the world's commit as its `gitHead`; the registry refuses a version it holds; approving a staged publish publishes
- * it, rejecting it frees the version.
+ * it under the dist-tag it was staged with, rejecting it frees the version; a dist-tag moves only to a published
+ * version.
  */
 export const fakeNpm = (world: FakeWorld, fileSystem: FileSystem.FileSystem, path: Path.Path): NpmPort => {
   return {

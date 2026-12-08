@@ -8,12 +8,15 @@ import { recordRejection } from '#src/features/steps/lib/deploy-step.ts';
 import { Npm } from '#src/shared/api/npm.ts';
 
 /**
- * The reference a manual run's `reject` input names, none for a push or a manual run without it.
+ * The reference a manual run's `reject` input names, none for a push, a pull request or a manual run without it.
  */
 const rejectionInput = (event: ReleaseEvent) => {
   return ReleaseEventSchema.match(event, {
     dispatch: ({ reject }) => {
       return Option.fromUndefinedOr(reject);
+    },
+    pull_request: () => {
+      return Option.none<VersionReference>();
     },
     push: () => {
       return Option.none<VersionReference>();

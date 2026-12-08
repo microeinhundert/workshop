@@ -4,11 +4,13 @@ import type { ReleaseConfig } from '#src/features/config/model/release-config.ts
 import { isOpen } from '#src/features/observe/model/deployments.ts';
 import type { ObservedVersion } from '#src/features/observe/model/observed-state.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
+import { VersionOrder } from '#src/features/plan/model/version-order.ts';
 import { type RegistryVersion, tarballName } from '#src/shared/model/npm-records.ts';
 
 /**
  * What the plan does about one observed version of an npm target: release it, list it as awaiting approval, finish
- * its approval, delete the draft left on its rejection, or note something a person should read.
+ * its approval, record a late approval as superseded, delete the draft left on its rejection, or note something a
+ * person should read.
  */
 export type VersionDecision = Data.TaggedEnum<{
   readonly Approved: {
@@ -24,6 +26,9 @@ export type VersionDecision = Data.TaggedEnum<{
     readonly [Key in never]: never;
   };
   readonly Release: {
+    readonly [Key in never]: never;
+  };
+  readonly Superseded: {
     readonly [Key in never]: never;
   };
 }>;
@@ -43,6 +48,10 @@ export interface DecidedVersion {
    * rejected Deployment.
    */
   readonly current: boolean;
+  /**
+   * The intended release of the version's lane: the version of its newest Deployment there that succeeded.
+   */
+  readonly intended: Option.Option<string>;
   readonly observed: ObservedVersion;
   readonly workspace: string;
 }
@@ -87,15 +96,31 @@ const unfinished = (version: DecidedVersion) => {
 };
 
 /**
- * The decisions for a version published on the registry: its approval is finished while a draft or an open
- * Deployment is left; one with neither (released before Deployments were recorded) is left alone.
+ * Whether a version is older than its lane's intended release, so that its approval came too late to move the lane.
  */
-const decidePublished = (observed: ObservedVersion): readonly VersionDecision[] => {
-  if (drafted(observed) || Option.exists(observed.deployment, isOpen)) {
-    return [VersionDecision.Approved()];
+const olderThanIntended = ({ intended, observed }: DecidedVersion) => {
+  return Option.exists(intended, (version) => {
+    return VersionOrder(observed.version, version) < 0;
+  });
+};
+
+/**
+ * The decisions for a version published on the registry: its approval is finished while a draft or an open
+ * Deployment is left, unless it is older than the lane's intended release, which a late approval never moves back, so
+ * it is recorded as superseded; one with neither (released before Deployments were recorded) is left alone.
+ */
+const decidePublished = (version: DecidedVersion): readonly VersionDecision[] => {
+  const { observed } = version;
+
+  if (!drafted(observed) && !Option.exists(observed.deployment, isOpen)) {
+    return [];
   }
 
-  return [];
+  if (olderThanIntended(version)) {
+    return [VersionDecision.Superseded()];
+  }
+
+  return [VersionDecision.Approved()];
 };
 
 /**
@@ -108,7 +133,7 @@ const decideRegistered = (version: DecidedVersion, registry: RegistryVersion): r
   }
 
   if (registry.status !== 'staged') {
-    return decidePublished(version.observed);
+    return decidePublished(version);
   }
 
   return [VersionDecision.AwaitingApproval()];

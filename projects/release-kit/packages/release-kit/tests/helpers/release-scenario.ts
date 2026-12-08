@@ -1,11 +1,12 @@
 import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { ConfigProvider, Effect, FileSystem, Function, Option, Path, pipe, Record, Ref, type Schema, String } from 'effect';
+import { ConfigProvider, Effect, FileSystem, Function, Option, Path, pipe, Record, Ref, type Schema, String, Struct } from 'effect';
 
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
 import { REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
 import { type ReleaseEvent, ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import { buildStage, releaseStage } from '#src/features/steps/lib/release-stages.ts';
 import type { Deployment } from '#src/shared/model/github-records.ts';
+import { pointedDistTag } from '#tests/helpers/fake-npm.ts';
 import { type FakeWorld, type RegistryEntry, runExit, type World, worldFacts } from '#tests/helpers/fake-world.ts';
 import { configModuleText } from '#tests/helpers/release-config-files.ts';
 import { inWorld } from '#tests/helpers/world-services.ts';
@@ -204,15 +205,23 @@ const decideOnNpm = (world: FakeWorld, version: string, decision: (entry: Regist
       }),
     );
 
+    const published = Option.exists(Record.get(decided, version), (entry) => {
+      return entry.status === 'published';
+    });
+
+    const distTag = pipe(Record.get(versions, version), Option.map(Struct.get('distTag')));
+
     return {
       ...state,
+      distTags: published && Option.isSome(distTag) ? pointedDistTag(state, '@acme/widgets', distTag.value, version) : state.distTags,
       registry: Record.set(state.registry, '@acme/widgets', decided),
     };
   });
 };
 
 /**
- * A maintainer approves a staged version of `@acme/widgets` on npmjs.com: the registry publishes it.
+ * A maintainer approves a staged version of `@acme/widgets` on npmjs.com: the registry publishes it and points the
+ * dist-tag it was staged under at it.
  */
 export const approveOnNpm = (world: FakeWorld, version: string) => {
   return decideOnNpm(world, version, (entry) => {

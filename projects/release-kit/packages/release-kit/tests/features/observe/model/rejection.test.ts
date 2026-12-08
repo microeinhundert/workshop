@@ -1,17 +1,27 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Struct } from 'effect';
 
-import { recordsRejection, releaseEnvironments } from '#src/features/observe/model/rejection.ts';
+import { deployedEnvironments } from '#src/features/observe/model/deployments.ts';
+import { recordsRejection } from '#src/features/observe/model/rejection.ts';
 import type { Deployment } from '#src/shared/model/github-records.ts';
 import { decodedConfig, VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
 import { REJECTED_DEPLOYMENT } from '#tests/helpers/release-scenario.ts';
 
 describe('Rejection', () => {
-  it.effect('reads rejections from the environments of the lanes fed by releases only, by name', () => {
+  it.effect('reads rejections from the environments of the lanes fed by releases and manual runs, never snapshot lanes, by name', () => {
     return Effect.gen(function* () {
-      const config = yield* decodedConfig(VALID_CONFIG);
+      const config = yield* decodedConfig(
+        Struct.assign(VALID_CONFIG, {
+          lanes: Struct.assign(VALID_CONFIG.lanes, {
+            hotfix: {
+              approval: true,
+              source: 'dispatch',
+            },
+          }),
+        }),
+      );
 
-      assert.deepStrictEqual(releaseEnvironments(config), ['widgets/next', 'widgets/prod']);
+      assert.deepStrictEqual(deployedEnvironments(config), ['widgets/hotfix', 'widgets/next', 'widgets/prod']);
     });
   });
 

@@ -191,7 +191,7 @@ export const makeWorld = Effect.fn('makeWorld')(function* (seed: (empty: World) 
 /**
  * The durable facts of a world, what a run leaves for the next: the pending changesets, the workspaces' versions, the
  * branches pushed and the open pull requests, tags, Releases (and which is the latest), Deployments, manual runs
- * started, the registry's versions (by status, dist-tag and commit, not by the integrity a rebuild changes or the stage
+ * started, the registry's versions and dist-tags (by status, dist-tag and commit, not by the integrity a rebuild changes or the stage
  * id). Counters, cut-offs, runs and runner reports are not facts.
  */
 export const worldFacts = (world: World) => {

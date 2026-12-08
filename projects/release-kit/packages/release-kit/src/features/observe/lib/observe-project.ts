@@ -1,10 +1,10 @@
 import { Array, Effect, Option } from 'effect';
 
 import type { ReleaseConfig, Target } from '#src/features/config/model/release-config.ts';
-import { deploymentOf, isOpen } from '#src/features/observe/model/deployments.ts';
+import { deployedEnvironments, deploymentOf, isOpen } from '#src/features/observe/model/deployments.ts';
 import { TargetUnversioned } from '#src/features/observe/model/observe-failures.ts';
 import type { ObservedNpmTarget, ObservedState, ObservedVersion } from '#src/features/observe/model/observed-state.ts';
-import { recordsRejection, releaseEnvironments } from '#src/features/observe/model/rejection.ts';
+import { recordsRejection } from '#src/features/observe/model/rejection.ts';
 import { releaseTag } from '#src/features/plan/model/release-tag.ts';
 import type { TargetWorkspace } from '#src/features/workspaces/lib/target-workspaces.ts';
 import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
@@ -21,13 +21,13 @@ import type { Deployment, TagRef } from '#src/shared/model/github-records.ts';
 const READ_CONCURRENCY = 4;
 
 /**
- * The Deployments of the Project's `release` lanes, newest first within each lane.
+ * The Deployments of the Project's `release` and `dispatch` lanes, newest first within each lane.
  */
 const releaseDeployments = Effect.fn('releaseDeployments')(function* (config: ReleaseConfig) {
   const gitHub = yield* GitHub;
 
   const deployments = yield* Effect.forEach(
-    releaseEnvironments(config),
+    deployedEnvironments(config),
     (environment) => {
       return gitHub.deployments(environment);
     },
@@ -40,7 +40,7 @@ const releaseDeployments = Effect.fn('releaseDeployments')(function* (config: Re
 });
 
 /**
- * Whether a Deployment of one of the Project's `release` lanes records a target's version as rejected.
+ * Whether a Deployment of one of the Project's lanes records a target's version as rejected.
  */
 export const rejectionRecorded = Effect.fn('rejectionRecorded')(function* (config: ReleaseConfig, workspace: string, version: string) {
   const deployments = yield* releaseDeployments(config);
@@ -156,7 +156,8 @@ const observeEarlier = (workspace: string, version: string, deployments: readonl
 };
 
 /**
- * An npm target's release facts at its manifest's version, and at each earlier version ({@link observeEarlier}).
+ * An npm target's release facts at its manifest's version and at each earlier version ({@link observeEarlier}), its
+ * dist-tags and its Deployments in the Project's lanes.
  */
 const observeNpmTarget = Effect.fn('observeNpmTarget')(function* (target: Target, workspace: Workspace, deployments: readonly Deployment[]) {
   const npm = yield* Npm;
@@ -172,13 +173,26 @@ const observeNpmTarget = Effect.fn('observeNpmTarget')(function* (target: Target
   );
 
   const earlier = yield* observeEarlier(workspace.name, version, deployments);
-  const published = yield* npm.published(workspace.name);
+
+  const registry = yield* Effect.all(
+    {
+      distTags: npm.distTags(workspace.name),
+      published: npm.published(workspace.name),
+    },
+    {
+      concurrency: READ_CONCURRENCY,
+    },
+  );
 
   const observed: ObservedNpmTarget = {
     ...current,
+    deployments: Array.filter(deployments, (deployment) => {
+      return deployment.payload.target === workspace.name;
+    }),
+    distTags: registry.distTags,
     earlier,
     kind: 'npm',
-    published,
+    published: registry.published,
     workspace: workspace.name,
   };
 

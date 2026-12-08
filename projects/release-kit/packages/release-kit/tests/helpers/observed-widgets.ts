@@ -12,6 +12,8 @@ import { RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
  */
 export const UNRELEASED: ObservedNpmTarget = {
   deployment: Option.none(),
+  deployments: [],
+  distTags: {},
   earlier: [],
   kind: 'npm',
   published: ['1.2.0'],
@@ -163,6 +165,8 @@ const NEWER_RELEASE: GitHubRelease = {
 export const releasedNewer = (...earlier: readonly ObservedVersion[]): ObservedNpmTarget => {
   return {
     deployment: Option.none(),
+    deployments: [],
+    distTags: {},
     earlier,
     kind: 'npm',
     published: ['1.2.0', '1.4.0'],
@@ -189,9 +193,13 @@ export const planOf = (...releases: readonly PlannedRelease[]): ReleasePlan => {
   return {
     approved: [],
     awaitingApproval: [],
+    deploys: [],
+    drift: [],
     notices: [],
     project: 'widgets',
     rejected: [],
     releases,
+    signOffs: [],
+    superseded: [],
   };
 };

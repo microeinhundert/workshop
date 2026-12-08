@@ -1,5 +1,6 @@
-import { Array, Function, Option } from 'effect';
+import { Array, Function, Option, pipe, Record, Result, String } from 'effect';
 
+import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import type { Deployment, DeploymentStatus } from '#src/shared/model/github-records.ts';
 
 /**
@@ -7,6 +8,24 @@ import type { Deployment, DeploymentStatus } from '#src/shared/model/github-reco
  */
 export const laneEnvironment = (project: string, lane: string) => {
   return `${project}/${lane}`;
+};
+
+/**
+ * The Deployment environments of a Project's lanes that record Deployments, `release` and `dispatch` ones
+ * (`<project>/<lane>`), by name; snapshot lanes record theirs per lane instance.
+ */
+export const deployedEnvironments = (config: ReleaseConfig) => {
+  return pipe(
+    Record.toEntries(config.lanes),
+    Array.filterMap(([name, lane]) => {
+      if (lane.source !== 'release' && lane.source !== 'dispatch') {
+        return Result.failVoid;
+      }
+
+      return Result.succeed(laneEnvironment(config.name, name));
+    }),
+    Array.sort(String.Order),
+  );
 };
 
 /**

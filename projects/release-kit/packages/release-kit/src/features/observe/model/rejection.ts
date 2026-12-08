@@ -1,7 +1,5 @@
-import { Array, pipe, Record, Result, String } from 'effect';
+import { Array, String } from 'effect';
 
-import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
-import { laneEnvironment } from '#src/features/observe/model/deployments.ts';
 import type { Deployment, DeploymentStatus } from '#src/shared/model/github-records.ts';
 
 /**
@@ -9,24 +7,6 @@ import type { Deployment, DeploymentStatus } from '#src/shared/model/github-reco
  * rerun retries.
  */
 export const REJECTION_MARKER = 'release-kit: rejected';
-
-/**
- * The Deployment environments of a Project's `release` lanes (`<project>/<lane>`), where a version's rejection is
- * recorded.
- */
-export const releaseEnvironments = (config: ReleaseConfig) => {
-  return pipe(
-    Record.toEntries(config.lanes),
-    Array.filterMap(([name, lane]) => {
-      if (lane.source !== 'release') {
-        return Result.failVoid;
-      }
-
-      return Result.succeed(laneEnvironment(config.name, name));
-    }),
-    Array.sort(String.Order),
-  );
-};
 
 /**
  * Whether a Deployment status records a rejection: a `failure` carrying the marker.

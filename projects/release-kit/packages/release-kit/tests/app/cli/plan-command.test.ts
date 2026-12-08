@@ -104,12 +104,12 @@ layer(NodeServices.layer, {
       const run = yield* runPlan(path.join(root, 'release.config.ts'), JOB_ENV);
 
       assert.strictEqual(run.exit._tag, 'Success');
-      assert.deepStrictEqual(run.lines, ['{"approved":[],"awaitingApproval":[],"notices":[],"project":"widgets","rejected":[],"releases":[]}']);
+      assert.deepStrictEqual(run.lines, ['{"approved":[],"awaitingApproval":[],"deploys":[],"drift":[],"notices":[],"project":"widgets","rejected":[],"releases":[],"signOffs":[],"superseded":[]}']);
       assert.deepStrictEqual(run.report, {
         annotations: [],
         notices: [],
         outputs: {
-          plan: '{"approved":[],"awaitingApproval":[],"notices":[],"project":"widgets","rejected":[],"releases":[]}',
+          plan: '{"approved":[],"awaitingApproval":[],"deploys":[],"drift":[],"notices":[],"project":"widgets","rejected":[],"releases":[],"signOffs":[],"superseded":[]}',
         },
         summary: '## Release plan of widgets\n\nNothing to release.\n',
       });
@@ -195,7 +195,7 @@ layer(NodeServices.layer, {
       });
 
       assert.strictEqual(run.exit._tag, 'Success');
-      assert.deepStrictEqual(run.lines, ['{"approved":[],"awaitingApproval":[],"notices":[],"project":"widgets","rejected":[],"releases":[]}']);
+      assert.deepStrictEqual(run.lines, ['{"approved":[],"awaitingApproval":[],"deploys":[],"drift":[],"notices":[],"project":"widgets","rejected":[],"releases":[],"signOffs":[],"superseded":[]}']);
       assert.deepStrictEqual(run.report.notices, ['release-kit could not tell whether `@acme/widgets` changed since its last release: git found no checkout.']);
     });
   });

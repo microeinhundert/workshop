@@ -1,16 +1,118 @@
 import { Array, Function, Option, pipe, Predicate, Record, Result, String } from 'effect';
 
-import { type Lane, laneDistTag, type NpmTarget, type ReleaseConfig } from '#src/features/config/model/release-config.ts';
+import { type Lane, type LaneSource, laneDistTag, type NpmTarget, type ReleaseConfig, type Target } from '#src/features/config/model/release-config.ts';
 import type { ObservedNpmTarget } from '#src/features/observe/model/observed-state.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
+import { type ReleaseEvent, ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 
 /**
- * Whether a target carries a lane: its `lanes` allow-list names it, or it has none.
+ * The dist-tag npm installs by default, which a stable version's first lane carries it under.
  */
-const carries = (target: NpmTarget, lane: string) => {
+const LATEST = 'latest';
+
+/**
+ * Whether a target carries a lane: its `lanes` allow-list names it; with none, every lane but a `pull_request` one,
+ * which npm and Pages decline by default (a preview would wait on two-factor approval, or need a host Pages lacks).
+ */
+export const carries = (target: Target, name: string, lane: Lane) => {
   return Option.match(Option.fromUndefinedOr(target.lanes), {
-    onNone: Function.constTrue,
-    onSome: Array.contains(lane),
+    onNone: () => {
+      return lane.source !== 'pull_request';
+    },
+    onSome: Array.contains(name),
+  });
+};
+
+/**
+ * The lanes of a configuration whose source passes a test, by name.
+ */
+const lanesWhere = (config: ReleaseConfig, test: (source: LaneSource) => boolean) => {
+  return pipe(
+    Record.toEntries(config.lanes),
+    Array.filterMap(([name, lane]) => {
+      if (!test(lane.source)) {
+        return Result.failVoid;
+      }
+
+      return Result.succeed(name);
+    }),
+    Array.sort(String.Order),
+  );
+};
+
+/**
+ * Whether a lane source is the given literal one.
+ */
+const isSource = (literal: 'dispatch' | 'pull_request' | 'release') => {
+  return (source: LaneSource) => {
+    return source === literal;
+  };
+};
+
+/**
+ * Whether a lane source is a `push` naming a branch.
+ */
+const pushesTo = (branch: string) => {
+  return (source: LaneSource) => {
+    return Predicate.isObject(source) && Array.contains(source.push.branches, branch);
+  };
+};
+
+/**
+ * The lanes a manual run starts: the lane its `deploy` names where it is declared, else its `dispatch` lanes and, on
+ * the default branch, the `release` lanes.
+ */
+const dispatchLanes = (config: ReleaseConfig, branch: string, lane: Option.Option<string>, defaultBranch: string) => {
+  return Option.match(lane, {
+    onNone: () => {
+      const releases = branch === defaultBranch ? lanesWhere(config, isSource('release')) : [];
+
+      return Array.sort(Array.appendAll(lanesWhere(config, isSource('dispatch')), releases), String.Order);
+    },
+    onSome: (name) => {
+      return Record.has(config.lanes, name) ? [name] : [];
+    },
+  });
+};
+
+/**
+ * The lanes an event starts, by name: a push to the default branch the `release` lanes, and any push the `push` lanes
+ * naming its branch; a pull request the `pull_request` lanes; a manual run {@link dispatchLanes}. None where no lane
+ * accepts the event, which the plan refuses.
+ */
+export const acceptingLanes = (config: ReleaseConfig, event: ReleaseEvent, defaultBranch: string): readonly string[] => {
+  return ReleaseEventSchema.match(event, {
+    dispatch: ({ branch, deploy }) => {
+      const lane = Option.map(Option.fromUndefinedOr(deploy), (input) => {
+        return input.lane;
+      });
+
+      return dispatchLanes(config, branch, lane, defaultBranch);
+    },
+    pull_request: () => {
+      return lanesWhere(config, isSource('pull_request'));
+    },
+    push: ({ branch }) => {
+      const releases = branch === defaultBranch ? lanesWhere(config, isSource('release')) : [];
+
+      return Array.sort(Array.appendAll(releases, lanesWhere(config, pushesTo(branch))), String.Order);
+    },
+  });
+};
+
+/**
+ * Whether an event releases the Project's versioned targets: it starts the `release` lanes, a push to the default
+ * branch or a manual run there that deploys nothing.
+ */
+export const releasesVersions = (config: ReleaseConfig, event: ReleaseEvent, defaultBranch: string) => {
+  const releaseLanes = lanesWhere(config, isSource('release'));
+
+  if (event._tag === 'dispatch' && Predicate.isNotUndefined(event.deploy)) {
+    return false;
+  }
+
+  return Array.some(acceptingLanes(config, event, defaultBranch), (lane) => {
+    return Array.contains(releaseLanes, lane);
   });
 };
 
@@ -22,14 +124,14 @@ const startsChain = (lane: Lane) => {
 };
 
 /**
- * The lanes that receive a target's stable versions first: `release` lanes that start an `after` chain and that the
+ * The lanes that may receive a target's stable versions first: `release` lanes that start an `after` chain and that the
  * target carries, by name.
  */
 const firstReleaseLanes = (config: ReleaseConfig, target: NpmTarget) => {
   return pipe(
     Record.toEntries(config.lanes),
     Array.filterMap(([name, lane]) => {
-      if (!startsChain(lane) || !carries(target, name)) {
+      if (!startsChain(lane) || !carries(target, name, lane)) {
         return Result.failVoid;
       }
 
@@ -48,35 +150,81 @@ export interface StagingLane {
 }
 
 /**
+ * A lane of a target with the dist-tag that carries it.
+ */
+const stagingLane = (target: NpmTarget, lane: string): StagingLane => {
+  return {
+    distTag: laneDistTag(target, lane),
+    lane,
+  };
+};
+
+/**
+ * The lane a target's stable version is staged into: of its {@link firstReleaseLanes}, the one it carries under
+ * `latest`, else the only one; never one picked by its name, so a lane left from a prerelease train does not take the
+ * stable versions. Where there are several and none under `latest`, the notice that says so; none where there is no
+ * lane at all.
+ */
+const requireStableLane = (config: ReleaseConfig, target: NpmTarget, version: string): Result.Result<StagingLane, readonly string[]> => {
+  const heads = firstReleaseLanes(config, target);
+
+  const latest = Array.findFirst(heads, (lane) => {
+    return laneDistTag(target, lane) === LATEST;
+  });
+
+  if (Option.isSome(latest)) {
+    return Result.succeed(stagingLane(target, latest.value));
+  }
+
+  return Array.match(heads, {
+    onEmpty: () => {
+      return Result.fail([]);
+    },
+    onNonEmpty: ([only, ...others]) => {
+      if (Array.isReadonlyArrayEmpty(others)) {
+        return Result.succeed(stagingLane(target, only));
+      }
+
+      return Result.fail([
+        `${target.workspace} ${version} is a stable version, but the target carries several \`release\` lanes that start a chain (${Array.join(heads, ', ')}) and none under \`latest\`, so release-kit cannot tell which one it goes to: carry one of them under \`latest\` (\`distTags\`), chain the others after it, or take them out of the target’s \`lanes\`.`,
+      ]);
+    },
+  });
+};
+
+/**
  * The lane an npm target's version is staged into, with the dist-tag that carries it ({@link laneDistTag}): a
- * prerelease's is the `release` lane named after its pre tag, which a prerelease train declares; a stable version's the
- * first of {@link firstReleaseLanes}. Where there is none, the notices that say why (none for a stable version of a
- * target that carries no release lane).
+ * prerelease's is the `release` lane named after its pre tag, which a prerelease train declares; a stable version's
+ * {@link requireStableLane}. Where there is none, the notices that say why (none for a stable version of a target that
+ * carries no release lane).
  */
 const requireReleaseLane = (config: ReleaseConfig, target: NpmTarget, version: string): Result.Result<StagingLane, readonly string[]> => {
   return Option.match(preTagOf(version), {
     onNone: () => {
-      return Result.fromOption(Array.head(firstReleaseLanes(config, target)), Function.constant([])).pipe(
-        Result.map((lane) => {
-          return {
-            distTag: laneDistTag(target, lane),
-            lane,
-          };
-        }),
-      );
+      return requireStableLane(config, target, version);
     },
     onSome: (tag) => {
-      const declared = Option.exists(Record.get(config.lanes, tag), startsChain);
+      const declared = Record.get(config.lanes, tag).pipe(
+        Option.filter((lane) => {
+          return startsChain(lane) && carries(target, tag, lane);
+        }),
+      );
 
-      if (!declared || !carries(target, tag)) {
+      if (Option.isNone(declared)) {
         return Result.fail([`${target.workspace} ${version} is a prerelease of \`${tag}\`, but the target carries no \`release\` lane named \`${tag}\`, so it is not released.`]);
       }
 
-      return Result.succeed({
-        distTag: laneDistTag(target, tag),
-        lane: tag,
-      });
+      return Result.succeed(stagingLane(target, tag));
     },
+  });
+};
+
+/**
+ * The configuration's npm target of a workspace, none where it has none.
+ */
+export const npmTargetOf = (config: ReleaseConfig, workspace: string) => {
+  return Array.findFirst(config.targets, (candidate): candidate is NpmTarget => {
+    return candidate.kind === 'npm' && candidate.workspace === workspace;
   });
 };
 
@@ -84,14 +232,8 @@ const requireReleaseLane = (config: ReleaseConfig, target: NpmTarget, version: s
  * The release lane of the configuration's npm target for an observed one ({@link requireReleaseLane}).
  */
 export const requireObservedLane = (config: ReleaseConfig, observed: Pick<ObservedNpmTarget, 'version' | 'workspace'>) => {
-  const target = Array.findFirst(config.targets, (candidate): candidate is NpmTarget => {
-    return candidate.kind === 'npm' && candidate.workspace === observed.workspace;
-  });
-
-  return Option.match(target, {
-    onNone: () => {
-      return Result.fail([]);
-    },
+  return Option.match(npmTargetOf(config, observed.workspace), {
+    onNone: Function.constant(Result.fail([])),
     onSome: (found) => {
       return requireReleaseLane(config, found, observed.version);
     },

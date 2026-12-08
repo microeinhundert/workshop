@@ -29,10 +29,13 @@ export type ObservedVersion = typeof ObservedVersionSchema.Type;
 /**
  * An npm target's durable state: its manifest's version as {@link ObservedVersionSchema} reads it, `earlier`, the other
  * versions whose Deployment is still open (awaiting approval or being finished) or rejected, which a newer version
- * never blocks, and every version the registry has published of the package.
+ * never blocks, every version the registry has published of the package, its dist-tags (each lane's current release)
+ * and its Deployments in the Project's lanes, newest first within each lane (each lane's intended release and history).
  */
 export const ObservedNpmTargetSchema = Schema.Struct({
   ...ObservedVersionSchema.fields,
+  deployments: Schema.Array(DeploymentSchema),
+  distTags: Schema.Record(Schema.String, Schema.NonEmptyString),
   earlier: Schema.Array(ObservedVersionSchema),
   kind: NpmTargetSchema.fields.kind,
   published: Schema.Array(Schema.NonEmptyString),

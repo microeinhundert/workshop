@@ -3,16 +3,41 @@ import { Schema } from 'effect';
 import { VersionReferenceSchema } from '#src/features/approval/model/version-reference.ts';
 
 /**
- * What started a run, the planner's third input: a `push` to a branch, which releases the Project's versioned targets
- * when the branch is the default one, or a manual run (`dispatch`) on a branch, which releases as a push to it does.
- * A manual run's `reject` input, a `<package>@<version>` reference, records the rejection of a version a maintainer
- * rejected on npmjs.com, which the run records before it plans. Pull requests and the inputs of other lanes join with
- * the lanes that take them.
+ * A manual run's deployment of a published release to a lane, from its `target`, `version` and `lane` inputs: the
+ * version of the target as a `<package>@<version>` reference, and the lane. It is a promotion along the lane's `after`
+ * chain, a rollback, or the sign-off of a promotion awaiting it.
+ */
+export const LaneDeployInputSchema = Schema.Struct({
+  lane: Schema.NonEmptyString,
+  version: VersionReferenceSchema,
+});
+
+/**
+ * A manual run's deployment.
+ */
+export type LaneDeployInput = typeof LaneDeployInputSchema.Type;
+
+/**
+ * What started a run, the planner's third input:
+ *
+ * - `push` to a branch, which releases the Project's versioned targets into its `release` lanes when the branch is the
+ *   default one, and starts the `push` lanes naming the branch;
+ * - `dispatch`, a manual run on a branch, which releases as a push to it does and starts the `dispatch` lanes. Its
+ *   `reject` input, a `<package>@<version>` reference, records the rejection of a version a maintainer rejected on
+ *   npmjs.com, which the run records before it plans; its `deploy` ({@link LaneDeployInputSchema}) deploys a release
+ *   to the lane it names, and releases nothing else;
+ * - `pull_request`, a pull request opened, pushed to or reopened, by its number and head branch, which starts the
+ *   `pull_request` lanes.
  */
 export const ReleaseEventSchema = Schema.TaggedUnion({
   dispatch: {
     branch: Schema.NonEmptyString,
+    deploy: LaneDeployInputSchema.pipe(Schema.optionalKey),
     reject: VersionReferenceSchema.pipe(Schema.optionalKey),
+  },
+  pull_request: {
+    branch: Schema.NonEmptyString,
+    number: Schema.Int,
   },
   push: {
     branch: Schema.NonEmptyString,
