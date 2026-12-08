@@ -159,7 +159,7 @@ layer(NodeServices.layer)('Fake Changesets', (it) => {
     });
   });
 
-  it.effect("leaves a train's changesets under pre/ alone within the train, as Changesets does", () => {
+  it.effect("applies a train's changesets under pre/ when asked to, leaving them out being release-kit's work", () => {
     return Effect.gen(function* () {
       const world = yield* widgetsWorld('1.3.0-beta.0');
       yield* Ref.update(world.state, (state) => {
@@ -171,8 +171,8 @@ layer(NodeServices.layer)('Fake Changesets', (it) => {
       const versioned = yield* versionAll(world, Option.some('beta'));
 
       const state = yield* Ref.get(world.state);
-      assert.deepStrictEqual(versioned, []);
-      assert.deepStrictEqual(state.workspaces['@acme/widgets']?.version, '1.3.0-beta.0');
+      assert.deepStrictEqual(Array.map(versioned, Struct.get('newVersion')), ['1.3.0-beta.1']);
+      assert.deepStrictEqual(state.workspaces['@acme/widgets']?.version, '1.3.0-beta.1');
       assert.deepStrictEqual(Array.map(state.changesets, Struct.get('id')), ['pre/flat-widgets']);
     });
   });
