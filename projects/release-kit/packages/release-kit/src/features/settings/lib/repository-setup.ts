@@ -3,7 +3,7 @@ import { Array, Effect, Function, Option, type Predicate, Result } from 'effect'
 import { loadReleaseConfig } from '#src/features/config/lib/config-loading.ts';
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { isActive } from '#src/features/observe/model/deployments.ts';
-import { customRefs, environmentNamed, environmentSetUp, type IntendedEnvironment, intendedEnvironments, intendedProtection, isLaneInstance, protectionDiffers, requiredSecrets } from '#src/features/settings/model/intended-environments.ts';
+import { environmentNamed, environmentSetUp, type IntendedEnvironment, intendedEnvironments, intendedProtection, isCustom, isLaneInstance, protectionDiffers, requiredSecrets } from '#src/features/settings/model/intended-environments.ts';
 import { refChanges } from '#src/features/settings/model/ref-policies.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import type { Environment, Reviewer } from '#src/shared/model/github-settings.ts';
@@ -36,17 +36,35 @@ const reviewersOf = Effect.fnUntraced(function* (intended: IntendedEnvironment, 
 });
 
 /**
- * Adds and removes an environment's ref policies so that it accepts the refs `setup` intends; whether it changed any.
+ * The ref policies an environment held as it was read where it accepted only those, and otherwise as GitHub holds them
+ * now that it does: GitHub keeps the policies of an environment that accepts the protected branches, hidden from its
+ * listing.
+ */
+const storedRefs = Effect.fnUntraced(function* (name: string, actual: Option.Option<Environment>) {
+  const gitHub = yield* GitHub;
+  const custom = Option.filter(actual, isCustom);
+
+  if (Option.isSome(custom)) {
+    return custom.value.refs;
+  }
+
+  return yield* gitHub.refPolicies(name);
+});
+
+/**
+ * Adds and removes the ref policies of an environment that accepts only those, after its protection was set, so that
+ * it accepts the refs `setup` intends; whether it changed any. An environment that accepts any ref has none to settle,
+ * since GitHub dropped its policies with the change.
  */
 const settleRefs = Effect.fnUntraced(function* (intended: IntendedEnvironment, actual: Option.Option<Environment>) {
   const gitHub = yield* GitHub;
 
-  const stored = Option.match(actual, {
-    onNone: Array.empty,
-    onSome: customRefs,
-  });
+  if (Option.isNone(intended.refs)) {
+    return false;
+  }
 
-  const changes = refChanges(Option.getOrElse(intended.refs, Array.empty), stored);
+  const stored = yield* storedRefs(intended.name, actual);
+  const changes = refChanges(intended.refs.value, stored);
 
   yield* Effect.forEach(
     changes.add,

@@ -2,12 +2,32 @@ import type { FileSystem } from 'effect';
 
 import { createDeployment, createDeploymentStatus, deleteRelease, dispatchWorkflow, publishRelease, runWorkflow } from '#src/shared/api/github-approval.ts';
 import type { GitHubConnection } from '#src/shared/api/github-connection.ts';
-import { addRefPolicy, deleteEnvironment, environmentsOf, putEnvironment, removeRefPolicy } from '#src/shared/api/github-environments.ts';
+import { addRefPolicy, deleteEnvironment, environmentsOf, putEnvironment, refPoliciesOf, removeRefPolicy } from '#src/shared/api/github-environments.ts';
 import { createPullRequest, openPullRequests, updatePullRequest } from '#src/shared/api/github-pulls.ts';
 import { defaultBranch, deploymentsOf, releasesOn, tagNamed } from '#src/shared/api/github-reads.ts';
 import { enableImmutableReleases, immutableReleasesOf, secretNamesOf, viewerOf, visibilityOf } from '#src/shared/api/github-settings.ts';
 import { createRelease, createTag, uploadAsset } from '#src/shared/api/github-writes.ts';
 import type { GitHubPort } from '#src/shared/api/github.ts';
+
+/**
+ * The repository's settings over GitHub's REST API: its environments with their ref policies and reviewers, immutable
+ * releases, the secrets' names, the visibility and the token's person.
+ */
+const settingsOverRest = (connection: GitHubConnection) => {
+  return {
+    addRefPolicy: addRefPolicy(connection),
+    deleteEnvironment: deleteEnvironment(connection),
+    enableImmutableReleases: enableImmutableReleases(connection),
+    environments: environmentsOf(connection),
+    immutableReleases: immutableReleasesOf(connection),
+    putEnvironment: putEnvironment(connection),
+    refPolicies: refPoliciesOf(connection),
+    removeRefPolicy: removeRefPolicy(connection),
+    secretNames: secretNamesOf(connection),
+    viewer: viewerOf(connection),
+    visibility: visibilityOf(connection),
+  };
+};
 
 /**
  * GitHub over its REST API with the connection's token. Every operation names what it was doing and the permission it
@@ -16,31 +36,22 @@ import type { GitHubPort } from '#src/shared/api/github.ts';
  */
 export const gitHubOverRest = (connection: GitHubConnection, fileSystem: FileSystem.FileSystem): GitHubPort => {
   return {
-    addRefPolicy: addRefPolicy(connection),
+    ...settingsOverRest(connection),
     createDeployment: createDeployment(connection),
     createDeploymentStatus: createDeploymentStatus(connection),
     createPullRequest: createPullRequest(connection),
     createRelease: createRelease(connection),
     createTag: createTag(connection),
     defaultBranch: defaultBranch(connection),
-    deleteEnvironment: deleteEnvironment(connection),
     deleteRelease: deleteRelease(connection),
     deployments: deploymentsOf(connection),
     dispatchWorkflow: dispatchWorkflow(connection),
-    enableImmutableReleases: enableImmutableReleases(connection),
-    environments: environmentsOf(connection),
-    immutableReleases: immutableReleasesOf(connection),
     openPullRequests: openPullRequests(connection),
     publishRelease: publishRelease(connection),
-    putEnvironment: putEnvironment(connection),
     releases: releasesOn(connection),
-    removeRefPolicy: removeRefPolicy(connection),
     runWorkflow: runWorkflow(connection),
-    secretNames: secretNamesOf(connection),
     tag: tagNamed(connection),
     updatePullRequest: updatePullRequest(connection),
     uploadAsset: uploadAsset(connection, fileSystem),
-    viewer: viewerOf(connection),
-    visibility: visibilityOf(connection),
   };
 };

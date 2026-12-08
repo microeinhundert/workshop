@@ -1,29 +1,13 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Exit, Ref, Struct } from 'effect';
-import { Command } from 'effect/cli';
+import { Array, Effect, Exit, Struct } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
 import type { Deployment } from '#src/shared/model/github-records.ts';
-import type { Environment } from '#src/shared/model/github-settings.ts';
-import type { FakeWorld, World, WorldSettings } from '#tests/helpers/fake-world.ts';
+import type { World, WorldSettings } from '#tests/helpers/fake-world.ts';
 import { releasedWorld } from '#tests/helpers/lane-scenario.ts';
-import { factsOf, onMaintainersMachine, WIDGETS_CONFIG, writesOf } from '#tests/helpers/release-scenario.ts';
-
-/**
- * release-kit's command tree, run on the given arguments.
- */
-const releaseKit = Command.runWith(releaseKitCommand, {
-  version: '0.0.0',
-});
-
-/**
- * `setup --config <file>` through the command tree, on an admin's machine against the world.
- */
-const setup = (world: FakeWorld, configFile: string) => {
-  return releaseKit(['setup', '--config', configFile]).pipe(onMaintainersMachine(world));
-};
+import { factsOf, WIDGETS_CONFIG, writesOf } from '#tests/helpers/release-scenario.ts';
+import { bareEnvironment, seed, settingsOf, setup } from '#tests/helpers/setup-scenario.ts';
 
 /**
  * A Deployment of a pull request's lane instance whose newest status is the given one.
@@ -47,34 +31,6 @@ const instanceDeployment = (environment: string, id: number, state: 'inactive' |
     ],
   };
 };
-
-/**
- * An environment accepting any ref with no reviewers, as a Deployment creates it.
- */
-const bareEnvironment = (name: string): Environment => {
-  return {
-    name,
-    refMode: 'any',
-    refs: [],
-    reviewers: [],
-  };
-};
-
-/**
- * Changes the world's settings and Deployments, as an admin or earlier runs left them.
- */
-const seed = (world: FakeWorld, change: (state: World) => World) => {
-  return Ref.update(world.state, change);
-};
-
-/**
- * The world's settings now.
- */
-const settingsOf = Effect.fnUntraced(function* (world: FakeWorld) {
-  const facts = yield* factsOf(world);
-
-  return facts.settings;
-});
 
 /**
  * Pull requests' lane instances: `widgets/pr-3` torn down, `widgets/pr-4` still deployed and another Project's

@@ -8,7 +8,7 @@ import { gitHubOverRest } from '#src/shared/api/github-live.ts';
 import { setVariable } from '#src/shared/api/set-variable.ts';
 import type { AssetAlreadyExists, GitHubRequestFailed, TagAlreadyExists } from '#src/shared/model/github-failures.ts';
 import type { AssetUpload, Deployment, DeploymentRequest, DeploymentStatus, GitHubRelease, PullRequest, PullRequestDraft, PullRequestText, ReleaseAsset, ReleaseDraft, ReleasePublication, TagRef, WorkflowDispatch } from '#src/shared/model/github-records.ts';
-import type { Environment, EnvironmentProtection, RefPolicy, Reviewer, Visibility } from '#src/shared/model/github-settings.ts';
+import type { Environment, EnvironmentProtection, RefPolicy, Reviewer, StoredRefPolicy, Visibility } from '#src/shared/model/github-settings.ts';
 
 /**
  * What release-kit reads and writes on the GitHub repository it releases from, each operation one REST call or a
@@ -86,6 +86,11 @@ export interface GitHubPort {
    * (`PUT /environments/{name}`); an admin's token only.
    */
   readonly putEnvironment: (name: string, protection: EnvironmentProtection) => Effect.Effect<void, GitHubRequestFailed>;
+  /**
+   * The custom ref policies an environment holds (`GET /environments/{name}/deployment-branch-policies`), also those
+   * GitHub keeps while the environment accepts the protected branches.
+   */
+  readonly refPolicies: (environment: string) => Effect.Effect<readonly StoredRefPolicy[], GitHubRequestFailed>;
   /**
    * The GitHub Releases on a tag, drafts included.
    */

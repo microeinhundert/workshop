@@ -95,6 +95,35 @@ layer(NodeServices.layer)('GitHub over REST: settings', (it) => {
     });
   });
 
+  it.effect('lists the ref policies an environment holds', () => {
+    return Effect.gen(function* () {
+      const fetch = respondWith(() => {
+        return jsonResponse(200, {
+          branch_policies: [
+            {
+              id: 4,
+              name: 'main',
+            },
+          ],
+          total_count: 1,
+        });
+      });
+
+      const refs = yield* withGitHub((gitHub) => {
+        return gitHub.refPolicies('widgets/prod');
+      }).pipe(overScriptedHttp(fetch));
+
+      assert.deepStrictEqual(refs, [
+        {
+          id: 4,
+          name: 'main',
+          type: 'branch',
+        },
+      ]);
+      assert.deepStrictEqual(sentAddresses(fetch), [`GET ${REPOSITORY_URL}/environments/widgets%2Fprod/deployment-branch-policies`]);
+    });
+  });
+
   it.effect('names the admin permission a refused write needs', () => {
     return Effect.gen(function* () {
       const failure = yield* withGitHub((gitHub) => {

@@ -5,7 +5,7 @@ import type { GitHubConnection } from '#src/shared/api/github-connection.ts';
 import { listing, readCall } from '#src/shared/api/github-reads.ts';
 import { repositoryUrl } from '#src/shared/api/github-rest.ts';
 import { ADMINISTRATION_WRITE, sendWrite } from '#src/shared/api/github-settings.ts';
-import { type Environment, type EnvironmentProtection, type RefMode, type RefPolicy, RefPolicySchema, type Reviewer, ReviewerSchema } from '#src/shared/model/github-settings.ts';
+import { type Environment, type EnvironmentProtection, type RefMode, type RefPolicy, RefPolicySchema, type Reviewer, ReviewerSchema, type StoredRefPolicy } from '#src/shared/model/github-settings.ts';
 
 /**
  * The permission of a fine-grained token that reads environments and their ref policies.
@@ -132,6 +132,38 @@ const reviewersOf = (body: EnvironmentBody): readonly Reviewer[] => {
 };
 
 /**
+ * The custom ref policies an environment holds.
+ */
+const policiesOf = Effect.fnUntraced(function* (connection: GitHubConnection, repository: string, environment: string) {
+  const call = readCall(`${environmentUrl(repository, environment)}/deployment-branch-policies`, `listing the ref policies of ${environment}`, ENVIRONMENTS_READ);
+
+  const policies = yield* listing(connection, call, (response) => {
+    return Effect.map(decodeRefPolicies(response), (page) => {
+      return page.branch_policies;
+    });
+  });
+
+  return Array.map(policies, (policy): StoredRefPolicy => {
+    return {
+      id: policy.id,
+      name: policy.name,
+      type: policy.type ?? 'branch',
+    };
+  });
+});
+
+/**
+ * The custom ref policies of an environment of the repository.
+ */
+export const refPoliciesOf = (connection: GitHubConnection) => {
+  return Effect.fn('GitHub.refPolicies')(function* (environment: string) {
+    const repository = yield* repositoryUrl(connection);
+
+    return yield* policiesOf(connection, repository, environment);
+  });
+};
+
+/**
  * An environment with the refs of its custom policies, read where its mode is `custom`.
  */
 const withRefs = Effect.fnUntraced(function* (connection: GitHubConnection, repository: string, body: EnvironmentBody) {
@@ -148,23 +180,9 @@ const withRefs = Effect.fnUntraced(function* (connection: GitHubConnection, repo
     return environment;
   }
 
-  const call = readCall(`${environmentUrl(repository, body.name)}/deployment-branch-policies`, `listing the ref policies of ${body.name}`, ENVIRONMENTS_READ);
-
-  const policies = yield* listing(connection, call, (response) => {
-    return Effect.map(decodeRefPolicies(response), (page) => {
-      return page.branch_policies;
-    });
-  });
-
   return {
     ...environment,
-    refs: Array.map(policies, (policy) => {
-      return {
-        id: policy.id,
-        name: policy.name,
-        type: policy.type ?? 'branch',
-      };
-    }),
+    refs: yield* policiesOf(connection, repository, body.name),
   };
 });
 

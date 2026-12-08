@@ -1,5 +1,6 @@
 import { Array, Result, Struct } from 'effect';
 
+import { customRefs } from '#src/features/settings/model/intended-environments.ts';
 import type { GitHubPort } from '#src/shared/api/github.ts';
 import { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import type { Environment, EnvironmentProtection, RefPolicy, Reviewer } from '#src/shared/model/github-settings.ts';
@@ -76,7 +77,8 @@ export const withEnvironment = (state: World, name: string): World => {
 };
 
 /**
- * The refs an environment keeps under a new protection: none unless it accepts only its custom refs.
+ * The refs an environment keeps under a new protection: none where it accepts any ref, as GitHub drops its custom
+ * policies; GitHub keeps them hidden while it accepts the protected branches.
  */
 const keptRefs = (current: Environment, protection: EnvironmentProtection) => {
   if (protection.refMode !== 'custom') {
@@ -222,9 +224,34 @@ const immutableOn = (state: World) => {
 };
 
 /**
+ * The ref policies an environment holds, those GitHub keeps hidden included; none where it lacks the environment.
+ */
+const heldRefs = (name: string) => {
+  return (state: World) => {
+    return Result.match(requireEnvironment(state, name), {
+      onFailure: Array.empty,
+      onSuccess: (found) => {
+        return found.refs;
+      },
+    });
+  };
+};
+
+/**
+ * GitHub's environments over the world, with their reviewers and the refs they accept.
+ */
+const listedEnvironments = (state: World) => {
+  return Array.map(state.settings.environments, (environment) => {
+    return Struct.assign(environment, {
+      refs: customRefs(environment),
+    });
+  });
+};
+
+/**
  * GitHub's environments over the world, with their reviewers and ref policies.
  */
-const fakeEnvironments = (world: FakeWorld): Pick<GitHubPort, 'addRefPolicy' | 'deleteEnvironment' | 'environments' | 'putEnvironment' | 'removeRefPolicy'> => {
+const fakeEnvironments = (world: FakeWorld): Pick<GitHubPort, 'addRefPolicy' | 'deleteEnvironment' | 'environments' | 'putEnvironment' | 'refPolicies' | 'removeRefPolicy'> => {
   return {
     addRefPolicy: (environment, policy) => {
       return writeWorld(world, addRefPolicy(environment, policy));
@@ -232,11 +259,12 @@ const fakeEnvironments = (world: FakeWorld): Pick<GitHubPort, 'addRefPolicy' | '
     deleteEnvironment: (name) => {
       return writeWorld(world, deleteEnvironment(name));
     },
-    environments: readWorld(world, (state) => {
-      return state.settings.environments;
-    }),
+    environments: readWorld(world, listedEnvironments),
     putEnvironment: (name, protection) => {
       return writeWorld(world, putEnvironment(name, protection));
+    },
+    refPolicies: (environment) => {
+      return readWorld(world, heldRefs(environment));
     },
     removeRefPolicy: (environment, id) => {
       return writeWorld(world, removeRefPolicy(environment, id));
@@ -248,7 +276,9 @@ const fakeEnvironments = (world: FakeWorld): Pick<GitHubPort, 'addRefPolicy' | '
  * GitHub's repository settings over the world: environments (with their reviewers and ref policies), immutable
  * releases, the secrets' names, the repository's visibility and the token's person.
  */
-export const fakeSettings = (world: FakeWorld): Pick<GitHubPort, 'addRefPolicy' | 'deleteEnvironment' | 'enableImmutableReleases' | 'environments' | 'immutableReleases' | 'putEnvironment' | 'removeRefPolicy' | 'secretNames' | 'viewer' | 'visibility'> => {
+export const fakeSettings = (
+  world: FakeWorld,
+): Pick<GitHubPort, 'addRefPolicy' | 'deleteEnvironment' | 'enableImmutableReleases' | 'environments' | 'immutableReleases' | 'putEnvironment' | 'refPolicies' | 'removeRefPolicy' | 'secretNames' | 'viewer' | 'visibility'> => {
   return {
     ...fakeEnvironments(world),
     enableImmutableReleases: writeWorld(world, (state) => {

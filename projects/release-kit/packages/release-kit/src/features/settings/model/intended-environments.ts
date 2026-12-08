@@ -173,10 +173,17 @@ export const environmentNamed = (environments: readonly Environment[], name: str
 };
 
 /**
+ * Whether an environment accepts only the refs of its custom policies.
+ */
+export const isCustom = (environment: Environment) => {
+  return environment.refMode === 'custom';
+};
+
+/**
  * The refs of an environment's custom policies, none unless it accepts only those.
  */
 export const customRefs = (environment: Environment): readonly StoredRefPolicy[] => {
-  if (environment.refMode !== 'custom') {
+  if (!isCustom(environment)) {
     return [];
   }
 
