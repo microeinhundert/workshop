@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Exit, Struct } from 'effect';
+import { Array, Effect, Exit, Function, Option, Struct } from 'effect';
 
 import { ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import { makeWorld, RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
@@ -117,11 +117,9 @@ layer(NodeServices.layer)('Release stages', (it) => {
     });
   });
 
-  it.effect('ends two concurrent runs in the same world as one', () => {
+  it.effect('ends two concurrent runs in the same world as the one that took the concurrency group first, alone', () => {
     return Effect.gen(function* () {
       const configFile = yield* widgetsRepository('1.3.0');
-      const single = yield* makeWorld();
-      yield* workflowRun(single, configFile, 'run-1');
       const world = yield* makeWorld();
 
       const exits = yield* Effect.all([workflowRun(world, configFile, 'run-1'), workflowRun(world, configFile, 'run-2')], {
@@ -129,8 +127,16 @@ layer(NodeServices.layer)('Release stages', (it) => {
       });
 
       const concurrent = yield* factsOf(world);
+
+      const staging = Array.map(concurrent.deployments, (deployment) => {
+        return deployment.payload.run;
+      });
+
+      const single = yield* makeWorld();
+      yield* workflowRun(single, configFile, Option.getOrElse(Array.head(staging), Function.constant('run-1')));
       const alone = yield* factsOf(single);
       assert.deepStrictEqual(Array.map(exits, Exit.isSuccess), [true, true]);
+      assert.include(['run-1', 'run-2'], Array.join(staging, ','));
       assert.deepStrictEqual(concurrent, alone);
     });
   });
