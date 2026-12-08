@@ -1,36 +1,26 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
-import { Array, Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
+
+import manifest from '#package.json' with { type: 'json' };
+import release from '#release.config.ts';
+import turbo from '#turbo.json' with { type: 'json' };
 
 /**
- * The workflow that checks and deploys the docs, below the repository's root.
+ * The workflow that releases the docs, below the repository's root.
  */
 const WORKFLOW = '.github/workflows/docs.yml';
 
 /**
- * The paths a trigger of the workflow lists, from its key (`push:`) to the next blank-free key.
+ * The text of a file below the repository's root.
  */
-const triggerPaths = (workflow: string, trigger: string) => {
-  return pipe(
-    workflow,
-    String.match(new RegExp(`\\n  ${trigger}:\\n(?<body>(?:    .*\\n)+)`, 'u')),
-    Option.flatMapNullishOr((match) => {
-      return match.groups?.body;
-    }),
-    Option.getOrElse(Function.constant('')),
-  );
-};
-
-/**
- * The text of the workflow.
- */
-const workflowText = Effect.gen(function* () {
+const repositoryText = Effect.fnUntraced(function* (relative: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const root = yield* workspaceRoot(import.meta.dirname);
 
-  return yield* fileSystem.readFileString(path.join(root, WORKFLOW));
+  return yield* fileSystem.readFileString(path.join(root, relative));
 });
 
 /**
@@ -40,51 +30,54 @@ const projectNames = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const root = yield* workspaceRoot(import.meta.dirname);
-  const entries = yield* fileSystem.readDirectory(path.join(root, 'projects'));
 
-  return entries;
+  return yield* fileSystem.readDirectory(path.join(root, 'projects'));
 });
 
-layer(NodeServices.layer)('The docs workflow', (it) => {
-  it.effect('builds and checks the docs on a push to main that touches the shell, a project or a shared package, or by hand, and never for a pull request', () => {
-    return Effect.gen(function* () {
-      const workflow = yield* workflowText;
-      const paths = triggerPaths(workflow, 'push');
+/**
+ * The docs' one target: the site the shell assembles.
+ */
+const site = Option.getOrThrow(Array.head(release.targets));
 
-      assert.include(paths, '- apps/docs/**');
-      assert.include(paths, '- projects/**');
-      assert.include(paths, '- packages/**');
-      assert.include(paths, '- GLOSSARY.md');
-      assert.include(paths, '- package-lock.json');
-      assert.include(paths, '- .github/workflows/docs.yml');
-      assert.include(paths, 'branches: [main]');
+layer(NodeServices.layer)('The docs release', (it) => {
+  it.effect('runs on every push to main and by hand, and never for a pull request', () => {
+    return Effect.gen(function* () {
+      const workflow = yield* repositoryText(WORKFLOW);
+
+      assert.include(workflow, '\n  push:\n    branches: [main]\n');
       assert.include(workflow, '\n  workflow_dispatch:\n');
       assert.notInclude(workflow, 'pull_request');
+      assert.notInclude(workflow, 'paths:');
     });
   });
 
-  it.effect('builds and tests through the task runner for the shell and its dependents, which read the base path, then assembles what they built', () => {
+  it.effect('calls the reusable release workflow with the shell’s release configuration', () => {
     return Effect.gen(function* () {
-      const workflow = yield* workflowText;
+      const workflow = yield* repositoryText(WORKFLOW);
 
-      assert.include(workflow, 'npx turbo run build test --filter=...@microeinhundert/docs');
-      assert.include(workflow, 'npm run -s assemble --prefix apps/docs --');
+      assert.include(workflow, '\n      config: apps/docs/release.config.ts\n');
+      assert.match(workflow, /\n {4}uses: \.\/\.github\/workflows\/[\w-]+\.yml\n/u);
     });
   });
 
-  it.effect('reads the base path from the Pages configuration in the job that builds', () => {
-    return Effect.gen(function* () {
-      const workflow = yield* workflowText;
-      const build = pipe(workflow, String.split('\n  deploy:\n'), Array.headNonEmpty);
+  it('releases the shell as one Pages site that its dependents feed and that follows the packages they document', () => {
+    assert.strictEqual(release.targets.length, 1);
+    assert.strictEqual(site.kind, 'pages');
+    assert.strictEqual(site.workspace, manifest.name);
+    assert.isTrue(site.includeDependents);
+    assert.isNotEmpty(site.follows);
+  });
 
-      assert.include(build, 'actions/configure-pages@');
-      assert.include(build, String.concat('DOCS_BASE_PATH: $', '{{ steps.pages.outputs.base_path }}'));
-    });
+  it('builds the shell and its dependents under the base path Pages serves the site at, then assembles them into the folder the release packs', () => {
+    assert.strictEqual(site.buildTask, 'site');
+    assert.include(manifest.scripts.site, 'DOCS_BASE_PATH="$PAGES_BASE_PATH" turbo run build --filter=...@microeinhundert/docs');
+    assert.include(manifest.scripts.site, `DOCS_BASE_PATH="$PAGES_BASE_PATH" node src/app/cli.ts ${site.outputDirectory}`);
+    assert.deepStrictEqual(turbo.tasks.site.env, ['PAGES_BASE_PATH']);
   });
 
   it.effect('names no project of the repository', () => {
     return Effect.gen(function* () {
-      const workflow = yield* workflowText;
+      const workflow = yield* repositoryText(WORKFLOW);
       const projects = yield* projectNames;
 
       const named = Array.filter(projects, (project) => {
@@ -92,16 +85,6 @@ layer(NodeServices.layer)('The docs workflow', (it) => {
       });
 
       assert.deepStrictEqual(named, []);
-    });
-  });
-
-  it.effect('deploys only from main', () => {
-    return Effect.gen(function* () {
-      const workflow = yield* workflowText;
-      const deploy = pipe(workflow, String.split('\n  deploy:\n'), Array.get(1), Option.getOrElse(Function.constant('')));
-
-      assert.include(deploy, "if: github.ref == 'refs/heads/main'");
-      assert.include(deploy, 'actions/deploy-pages@');
     });
   });
 });

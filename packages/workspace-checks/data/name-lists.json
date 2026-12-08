@@ -21,6 +21,11 @@
       "reason": "The generated hook settings run the harness kit's bin, which the root consumes for its own hooks."
     },
     {
+      "file": ".github/workflows/docs.yml",
+      "projects": ["release-kit"],
+      "reason": "The docs release's thin workflow: it calls release-kit's reusable workflow and builds release-kit's command line before each job."
+    },
+    {
       "file": ".github/workflows/harness-kit-release.yml",
       "projects": ["harness-kit", "release-kit"],
       "reason": "harness-kit's release workflow, named after the project; it calls release-kit's reusable workflow with harness-kit's release configuration and builds release-kit's command line before each job."
@@ -64,6 +69,16 @@
       "file": "GLOSSARY.md",
       "projects": ["release-kit"],
       "reason": "The repository's glossary warns that release-kit's Project is not a project of this repository, the one term both contexts define."
+    },
+    {
+      "file": "apps/docs/README.md",
+      "projects": ["release-kit"],
+      "reason": "The docs shell is released by release-kit: its README names the tool, its reusable workflow and its setup command where it says how the site is deployed."
+    },
+    {
+      "file": "apps/docs/release.config.ts",
+      "projects": ["harness-kit", "release-kit"],
+      "reason": "The docs release's configuration, read by release-kit: its Pages target follows the packages the site documents, by their package names."
     },
     {
       "file": "harness.config.ts",

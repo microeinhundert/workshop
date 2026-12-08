@@ -1,92 +1,59 @@
 name: Docs
 
-# Runs only for main: on a push to it that changes the docs shell, a project or a shared package, and when started by
-# hand. Pull requests and other branches run nothing here. It builds and checks the docs shell (apps/docs) and every docs
-# app of a project (projects/*/apps/docs), assembles their sub-sites into one deployment and deploys it to GitHub Pages
-# from main. Pages must serve this repository from GitHub Actions (Settings, Pages, Source: GitHub Actions); see
-# apps/docs/README.md. The workflow names no project: turbo finds the docs apps through the shell's dependents, and the
-# shell's assembler finds their built sites by folder.
+# Releases the docs site through the reusable release workflow (apps/docs/README.md, "Deploying to GitHub Pages"): its
+# Project is the docs shell's release.config.ts, one GitHub Pages site that every project's docs app feeds. A push to
+# main versions the pending changesets in the docs' release pull request, or releases the version its merge left: CI
+# verifies the commit, the build job builds the shell's dependents under the base path Pages serves the site at and
+# assembles them (the shell's `site` task), the site is attached to the version's GitHub Release and deployed from it in
+# the github-pages environment. A manual run redeploys a released version (`target`, `version`, `lane`) or rehearses the
+# release, writing nothing (`dry-run`). Pages must serve this repository from GitHub Actions (Settings, Pages, Source:
+# GitHub Actions). The workflow names no project: the shell finds the docs apps through its dependents.
 on:
   push:
     branches: [main]
-    paths:
-      - apps/docs/**
-      - projects/**
-      - packages/**
-      - GLOSSARY.md
-      - package-lock.json
-      - .github/workflows/docs.yml
   workflow_dispatch:
+    inputs:
+      target:
+        description: The package to deploy, with `version` into `lane`.
+        type: string
+        default: ''
+      version:
+        description: The version of `target` to deploy into `lane`.
+        type: string
+        default: ''
+      lane:
+        description: The lane to deploy `target`'s `version` into.
+        type: string
+        default: ''
+      reject:
+        description: A `<package>@<version>` rejected on npmjs.com, recorded before the run plans; alone.
+        type: string
+        default: ''
+      dry-run:
+        description: Plan, verify, build and rehearse the publish, writing nothing.
+        type: boolean
+        default: false
 
-permissions: {}
-
-# One deployment at a time, and a deployment that has started finishes: a newer push waits for it.
-concurrency:
-  group: docs-${{ github.ref }}
-  cancel-in-progress: false
-
-env:
-  TURBO_TELEMETRY_DISABLED: '1'
+# The ceiling of the reusable workflow's jobs, each of which asks for less.
+permissions:
+  actions: write
+  attestations: write
+  contents: write
+  deployments: write
+  id-token: write
+  pages: write
+  pull-requests: write
 
 jobs:
-  build:
-    name: Build
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      pages: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          cache: npm
-          cache-dependency-path: package-lock.json
-      - name: Install dependencies
-        run: npm ci
-      # The accessibility suite runs axe on every built page in Playwright's Chromium, in the light and the dark theme.
-      - name: Install the browser
-        run: npx playwright install --with-deps --only-shell chromium
-        working-directory: apps/docs
-      # Every link and asset of the sub-sites starts with the base path Pages serves the deployment under (a repository's
-      # name, or nothing for a custom domain); the build reads it from this configuration, nowhere else.
-      - name: Read the Pages configuration
-        id: pages
-        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-      # `...@microeinhundert/docs` selects the shell and every package that depends on it, the docs apps of the projects.
-      # Their suites include the ones that serve a built sub-site below the base path, as Pages serves it, and those that
-      # fail when a page names something the project's code does not have, an example does not type-check, a link leads to
-      # no page or heading, or axe finds a violation. The build and the suites read the base path, so they run here; the
-      # format check, lint and the type check do not, and CI runs them for the same commit.
-      - name: Build and test the sites
-        env:
-          DOCS_BASE_PATH: ${{ steps.pages.outputs.base_path }}
-        run: npx turbo run build test --filter=...@microeinhundert/docs --output-logs=new-only --ui=stream
-      - name: Assemble the sites
-        env:
-          DOCS_BASE_PATH: ${{ steps.pages.outputs.base_path }}
-        run: npm run -s assemble --prefix apps/docs -- "$GITHUB_WORKSPACE/_site"
-      - name: Upload the sites for Pages
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        with:
-          path: _site
-
-  deploy:
-    name: Deploy
-    if: github.ref == 'refs/heads/main'
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to Pages
-        id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+  release:
+    name: Release
+    uses: ./.github/workflows/release-kit.yml
+    with:
+      config: apps/docs/release.config.ts
+      setup: npx turbo run build --filter=@microeinhundert/release-kit
+      target: ${{ inputs.target }}
+      version: ${{ inputs.version }}
+      lane: ${{ inputs.lane }}
+      reject: ${{ inputs.reject }}
+      dry-run: ${{ inputs.dry-run || false }}
+    secrets: inherit
