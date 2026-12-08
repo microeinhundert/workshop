@@ -6,7 +6,7 @@ import { Array, Duration, Effect, Exit, Function, Option, pipe, String } from 'e
 import { NpmCommandFailed, VersionAlreadyExists } from '#src/shared/model/npm-failures.ts';
 import { type StagedVersion, StageIdSchema, type Tarball } from '#src/shared/model/npm-records.ts';
 import { emptyRegistry, linesStarting, overScriptedNpm, withNpmVersion } from '#tests/helpers/scripted-npm.ts';
-import { failing, HANGING, printing } from '#tests/helpers/scripted-processes.ts';
+import { failing, HANGING, printing, signalled } from '#tests/helpers/scripted-processes.ts';
 
 /**
  * The commit the cases release.
@@ -148,6 +148,32 @@ layer(NodeServices.layer)('npm over its command line: staged publishes', (it) =>
       );
 
       assertExitSuccess(run.exit, Option.none());
+    });
+  });
+
+  it.effect('fails an approve a signal ended with a rerun fix, not an install fix', () => {
+    return Effect.gen(function* () {
+      const run = yield* overScriptedNpm(
+        withNpmVersion((line) => {
+          if (pipe(line, String.startsWith('npm stage approve'))) {
+            return signalled('SIGKILL');
+          }
+
+          return printing('');
+        }),
+        emptyRegistry(),
+        (npm) => {
+          return npm.approveStage(STAGE_ID);
+        },
+      );
+
+      assertSome(
+        Exit.findErrorOption(run.exit),
+        NpmCommandFailed.make({
+          fix: 'Run the command again.',
+          message: '`npm stage approve 6f1c2a3e-0000-4000-8000-000000000001` was ended by SIGKILL before it finished.',
+        }),
+      );
     });
   });
 

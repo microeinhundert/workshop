@@ -1,4 +1,4 @@
-import { Array, Clock, Data, Effect, Function, Match, Option, Predicate, Ref, Sink, Stream, String } from 'effect';
+import { Array, Clock, Data, Effect, Function, Match, Option, PlatformError, Predicate, Ref, Sink, Stream, String } from 'effect';
 import { type ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 /**
@@ -108,6 +108,25 @@ const streamOf = (text: string) => {
 };
 
 /**
+ * The exit code a scripted process reports: as Node's handle does, it fails with a `PlatformError` where a signal ended
+ * the process, since there is no code to read.
+ */
+const exitCodeOf = (answer: ProcessAnswer) => {
+  if (Predicate.isUndefined(answer.signal)) {
+    return Effect.succeed(ChildProcessSpawner.ExitCode(answer.exitCode));
+  }
+
+  return Effect.fail(
+    PlatformError.systemError({
+      _tag: 'Unknown',
+      description: `Process interrupted due to receipt of signal: '${answer.signal}'`,
+      method: 'exitCode',
+      module: 'ChildProcess',
+    }),
+  );
+};
+
+/**
  * The handle of a process that has ended as the answer says.
  */
 const endedHandle = (answer: ProcessAnswer) => {
@@ -124,7 +143,7 @@ const endedHandle = (answer: ProcessAnswer) => {
 
   return ChildProcessSpawner.makeHandle({
     all: streamOf(String.concat(answer.stdout, answer.stderr)),
-    exitCode: answer.hangs === true ? Effect.never : Effect.succeed(exitCode),
+    exitCode: answer.hangs === true ? Effect.never : exitCodeOf(answer),
     exitStatus: answer.hangs === true ? Effect.never : Effect.succeed(ended),
     getInputFd: Function.constant(Sink.drain),
     getOutputFd: Function.constant(Stream.empty),
