@@ -75,6 +75,14 @@ it.effect('an existence check on a path that cannot be looked at answers false, 
   });
 });
 
+it.effect('an existence check on a path that is not the kind of entry looked for (a link that loops) answers false', () => {
+  return Effect.gen(function* () {
+    const found = yield* Effect.fail(failure('BadResource')).pipe(existsWhenReadable);
+
+    assert.isFalse(found);
+  });
+});
+
 it.effect('an existence check that fails for any other reason is a defect, not a missing path', () => {
   return Effect.gen(function* () {
     const exit = yield* Effect.fail(

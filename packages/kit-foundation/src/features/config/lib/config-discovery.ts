@@ -1,19 +1,26 @@
-import { Array, Effect, FileSystem, Option, Path } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Path } from 'effect';
 
 import { ConfigInvalid, ConfigNotFound, ConfigUnloadable } from '#src/features/config/model/config-failures.ts';
 import { configFileNames, type KitTool } from '#src/features/config/model/kit-tool.ts';
 
 /**
- * Whether a file exists; one that cannot be looked at (a folder without permission) fails, naming the file.
+ * Whether a file exists, false where the path cannot be looked at or is not the kind of entry looked for
+ * (`PermissionDenied`, `BadResource`), as `test -e` reads it; any other failure (an I/O or unknown error) fails,
+ * naming the file and the failure's reason.
  */
 const exists = Effect.fn('exists')(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
 
   return yield* fileSystem.exists(file).pipe(
+    Effect.catchReasons('PlatformError', {
+      BadResource: Function.constant(Effect.succeed(false)),
+      NotFound: Function.constant(Effect.succeed(false)),
+      PermissionDenied: Function.constant(Effect.succeed(false)),
+    }),
     Effect.mapError((error) => {
       return ConfigUnloadable.make({
         files: [file],
-        fix: `Make ${file} and the folders above it readable by the user running the tool.`,
+        fix: `Clear the ${error.reason._tag} failure the file system reported for ${file}, then run the tool again.`,
         message: `Whether ${file} exists could not be told: ${error.message}.`,
       });
     }),
