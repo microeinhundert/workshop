@@ -1,9 +1,9 @@
 import { Option, Order, Result, SemVer } from 'effect';
 
 /**
- * A version string parsed as semver, none where it is malformed.
+ * A version string parsed as semver (`SemVer.parse` of `effect`), none where it is malformed.
  */
-const parsed = (version: string) => {
+export const parsedVersion = (version: string) => {
   return Result.getSuccess(SemVer.parse(version));
 };
 
@@ -14,4 +14,4 @@ const parsed = (version: string) => {
  * itself, both failing `VersionMalformed` on any other. So the order of a malformed one, first, never decides
  * anything.
  */
-export const VersionOrder: Order.Order<string> = Order.mapInput(Option.makeOrder(SemVer.Order), parsed);
+export const VersionOrder: Order.Order<string> = Order.mapInput(Option.makeOrder(SemVer.Order), parsedVersion);

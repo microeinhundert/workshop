@@ -1,7 +1,8 @@
-import { Array, Function, Option, pipe, Predicate, Result, SemVer } from 'effect';
+import { Array, Function, Option, pipe, Predicate } from 'effect';
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import type { ObservedState } from '#src/features/observe/model/observed-state.ts';
+import { parsedVersion } from '#src/features/plan/model/version-order.ts';
 import type { ChangesetsPreState } from '#src/shared/model/changeset.ts';
 
 /**
@@ -10,7 +11,7 @@ import type { ChangesetsPreState } from '#src/shared/model/changeset.ts';
  */
 export const preTagOf = (version: string): Option.Option<string> => {
   return pipe(
-    Result.getSuccess(SemVer.parse(version)),
+    parsedVersion(version),
     Option.flatMap(({ prerelease }) => {
       return Array.head(prerelease);
     }),
