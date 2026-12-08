@@ -5,13 +5,14 @@ import { Command } from 'effect/cli';
 import { Digest } from 'effect/crypto';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
+import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
 import { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import { NpmCommandFailed } from '#src/shared/model/npm-failures.ts';
 import { failureTag, refusalTag } from '#tests/helpers/approval-scenario.ts';
 import { fakeGitHub } from '#tests/helpers/fake-github.ts';
 import { makeWorld } from '#tests/helpers/fake-world.ts';
 import { distTagsOf, laneHistory, releasedWorld } from '#tests/helpers/lane-scenario.ts';
-import { factsOf, onMaintainersMachine, PUSH_TO_MAIN, workflowRun } from '#tests/helpers/release-scenario.ts';
+import { factsOf, onMaintainersMachine, PUSH_TO_MAIN, WIDGETS_CONFIG, workflowRun } from '#tests/helpers/release-scenario.ts';
 import { checkoutSite, siteRepository } from '#tests/helpers/site-scenario.ts';
 import { jobsRunOn } from '#tests/helpers/workflow-jobs.ts';
 
@@ -27,6 +28,25 @@ const releaseKit = Command.runWith(releaseKitCommand, {
  */
 const deploy = (args: readonly string[]) => {
   return releaseKit(Array.prepend(args, 'deploy'));
+};
+
+/**
+ * `widgets` with `@acme/widgets` staged into `staging` (approved on npm under the `staging` dist-tag) and promoted to
+ * `prod` (under `latest`), which waits for a sign-off.
+ */
+const CHAINED: ReleaseConfigInput = {
+  ...WIDGETS_CONFIG,
+  lanes: {
+    prod: {
+      after: 'staging',
+      approval: true,
+      source: 'release',
+    },
+    staging: {
+      approval: true,
+      source: 'release',
+    },
+  },
 };
 
 layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('release-kit deploy', (it) => {
@@ -102,6 +122,36 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('release-kit deplo
       assert.deepStrictEqual(Array.takeRight(history, 2), [
         ['1.2.0', 'failure'],
         ['1.2.0', 'success'],
+      ]);
+    });
+  });
+
+  it.effect('shows a promotion’s sign-off as pending again on the next run after its dist-tag move failed', () => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* releasedWorld(['1.2.0'], CHAINED);
+
+      const exit = yield* deploy(['--config', configFile, '--lane', 'prod', '@acme/widgets@1.2.0']).pipe(
+        onMaintainersMachine(world, {
+          npm: {
+            addDistTag: Function.constant(
+              Effect.fail(
+                NpmCommandFailed.make({
+                  fix: 'Log in to npm with `npm login`.',
+                  message: 'npm refused the dist-tag: you are not logged in.',
+                }),
+              ),
+            ),
+          },
+        }),
+      );
+
+      yield* workflowRun(world, configFile, 'run-after');
+      const history = yield* laneHistory(world, 'prod');
+
+      assert.deepStrictEqual(failureTag(exit), Option.some('NpmCommandFailed'));
+      assert.deepStrictEqual(history, [
+        ['1.2.0', 'failure'],
+        ['1.2.0', 'pending'],
       ]);
     });
   });

@@ -128,12 +128,13 @@ export const signOffDescription = (deploy: LaneDeploy) => {
 /**
  * The `Deploy` step of a promotion into a lane with approval, where environment reviewers are not available: the run
  * stops before the lane, its Deployment `pending` and naming the manual run that is the sign-off. Probe: a Deployment
- * of the version in the lane, and its newest status.
+ * of the version in the lane still open, and its newest status; a new one where the last was finished or failed (a
+ * sign-off whose dist-tag move failed awaits the next sign-off on a fresh Deployment).
  */
 export const awaitSignOff = Effect.fn('awaitSignOff')(function* (config: ReleaseConfig, deploy: LaneDeploy) {
   const gitHub = yield* GitHub;
   const deployments = yield* gitHub.deployments(laneEnvironment(config.name, deploy.lane));
-  const found = newestDeployment(deployments, historyOf(config, deploy), deploy.version);
+  const found = openDeployment(deployments, historyOf(config, deploy), deploy.version);
 
   const deployment = yield* Option.match(found, {
     onNone: () => {
