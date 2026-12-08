@@ -1,6 +1,6 @@
 import { assert } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
-import { Array, Effect, FileSystem, Option, Path, pipe, Schema, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Path, pipe, Schema, String } from 'effect';
 
 import { GitHub } from '#src/shared/api/github.ts';
 import type { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
@@ -237,8 +237,39 @@ const environmentCases = (settings: WorldSettings): readonly GitHubCase[] => {
 };
 
 /**
+ * The case of the known names of the secrets a repository's jobs can read.
+ */
+const secretNamesCase = (secrets: readonly string[]): GitHubCase => {
+  return {
+    check: Effect.gen(function* () {
+      const gitHub = yield* GitHub;
+      const names = yield* gitHub.secretNames;
+
+      assert.deepStrictEqual(names, secrets);
+    }),
+    title: "reads the names of the secrets the repository's jobs can read",
+  };
+};
+
+/**
+ * The case of a settings read the token may not make: the secrets' names, which a job's workflow token may not list.
+ * GitHub answers 403, and the read fails with `GitHubRequestFailed`, the failure the settings check
+ * (`settings-check.ts`) leaves out of its check as unread rather than ending the command with.
+ */
+export const REFUSED_SECRETS_CASE: GitHubCase = {
+  check: Effect.gen(function* () {
+    const gitHub = yield* GitHub;
+    const refused = yield* gitHub.secretNames.pipe(Effect.flip, Effect.orDie);
+
+    assert.strictEqual(refused._tag, 'GitHubRequestFailed');
+    assert.match(refused.message, /^GitHub answered 403\b/u);
+  }),
+  title: 'fails a read of the secrets the token may not list with the refusal the settings check leaves out',
+};
+
+/**
  * The cases of a repository's other known settings: immutable releases, how GitHub Pages builds the site and the
- * secrets' names.
+ * secrets' names, or the refusal of a token that may not list them.
  */
 const repositorySettingsCases = (settings: WorldSettings): readonly GitHubCase[] => {
   return [
@@ -252,15 +283,10 @@ const repositorySettingsCases = (settings: WorldSettings): readonly GitHubCase[]
       }),
       title: 'reads whether immutable releases are on and how GitHub Pages builds the site',
     },
-    {
-      check: Effect.gen(function* () {
-        const gitHub = yield* GitHub;
-        const names = yield* gitHub.secretNames;
-
-        assert.deepStrictEqual(names, settings.secrets);
-      }),
-      title: "reads the names of the secrets the repository's jobs can read",
-    },
+    Option.match(settings.secrets, {
+      onNone: Function.constant(REFUSED_SECRETS_CASE),
+      onSome: secretNamesCase,
+    }),
   ];
 };
 

@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Exit, Struct } from 'effect';
+import { Array, Effect, Exit, Option, Struct } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import type { Deployment } from '#src/shared/model/github-records.ts';
@@ -152,7 +152,7 @@ layer(NodeServices.layer, {
           ...state,
           settings: {
             ...state.settings,
-            secrets: ['NPM_TOKEN'],
+            secrets: Option.some(['NPM_TOKEN']),
             visibility: 'public',
           },
         };

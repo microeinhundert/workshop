@@ -48,7 +48,11 @@ export interface WorldSettings {
    * How GitHub Pages builds the repository's site, none where it has no Pages site.
    */
   readonly pages: Option.Option<PagesSource>;
-  readonly secrets: readonly string[];
+  /**
+   * The names of the secrets the repository's jobs can read, none where the token may not list them, as a job's
+   * workflow token may not: GitHub answers 403.
+   */
+  readonly secrets: Option.Option<readonly string[]>;
   readonly viewer: number;
   readonly visibility: Visibility;
 }
@@ -216,7 +220,7 @@ const EMPTY_WORLD: World = {
     environments: [],
     immutableReleases: false,
     pages: Option.some('workflow'),
-    secrets: [],
+    secrets: Option.some([]),
     viewer: 41,
     visibility: 'private',
   },

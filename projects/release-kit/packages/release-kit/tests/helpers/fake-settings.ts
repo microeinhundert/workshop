@@ -1,4 +1,4 @@
-import { Array, Result, Struct } from 'effect';
+import { Array, Effect, Result, Struct } from 'effect';
 
 import { customRefs } from '#src/features/settings/model/intended-environments.ts';
 import type { GitHubPort } from '#src/shared/api/github.ts';
@@ -277,6 +277,18 @@ const fakeEnvironments = (world: FakeWorld): Pick<GitHubPort, 'addRefPolicy' | '
 };
 
 /**
+ * The names of the secrets the world's token may list, failing as GitHub refuses a token that may not: 403.
+ */
+const requireSecretNames = (state: World) => {
+  return Result.fromOption(state.settings.secrets, () => {
+    return GitHubRequestFailed.make({
+      fix: "Grant the workflow token `secrets: read` in the job's `permissions`, and check that `GITHUB_REPOSITORY` names the repository.",
+      message: "GitHub answered 403: Resource not accessible by integration, listing the repository's secrets.",
+    });
+  });
+};
+
+/**
  * GitHub's repository settings over the world: environments (with their reviewers and ref policies), immutable
  * releases, how GitHub Pages builds the site, the secrets' names, the repository's visibility and the token's person.
  */
@@ -294,9 +306,7 @@ export const fakeSettings = (
     pagesSource: readWorld(world, (state) => {
       return state.settings.pages;
     }),
-    secretNames: readWorld(world, (state) => {
-      return state.settings.secrets;
-    }),
+    secretNames: Effect.flatMap(readWorld(world, requireSecretNames), Effect.fromResult),
     viewer: readWorld(world, (state): Reviewer => {
       return {
         id: state.settings.viewer,

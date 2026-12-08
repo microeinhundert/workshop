@@ -134,6 +134,27 @@ const secretsAnswer = (names: readonly string[], url: URL) => {
 };
 
 /**
+ * GitHub's answer to a read the token may not make, as it answers a job's workflow token.
+ */
+const refusedAnswer = () => {
+  return jsonResponse(403, {
+    message: 'Resource not accessible by integration',
+  });
+};
+
+/**
+ * GitHub's answer to a listing of the repository's own secrets: their names, or 403 to a token that may not list them.
+ */
+const listedSecretsAnswer = (secrets: Option.Option<readonly string[]>, url: URL) => {
+  return Option.match(secrets, {
+    onNone: refusedAnswer,
+    onSome: (names) => {
+      return secretsAnswer(names, url);
+    },
+  });
+};
+
+/**
  * GitHub's answer to a read of the repository's settings, 404 for one it does not hold or a repository scripted
  * without settings.
  */
@@ -153,7 +174,7 @@ export const settingsAnswer = (scripted: undefined | WorldSettings, path: string
           return immutableAnswer(settings.immutableReleases);
         }),
         Match.when('/actions/secrets', () => {
-          return secretsAnswer(settings.secrets, url);
+          return listedSecretsAnswer(settings.secrets, url);
         }),
         Match.when('/actions/organization-secrets', () => {
           return secretsAnswer([], url);
