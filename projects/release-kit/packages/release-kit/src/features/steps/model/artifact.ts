@@ -22,7 +22,7 @@ export type Artifact = typeof ArtifactSchema.Type;
 /**
  * An artifact's `artifact.json`, written beside its file by the build stage and read by every later job of the
  * reusable workflow: the target, the version, the commit it was built from and the content digest of its file
- * (`sha256:<hex>`), which publish and deploy check before they use it, and the tarball's record, its file named
+ * (`sha256:<hex>`), which the publish and release jobs check before they use it, and the tarball's record, its file named
  * relative to the folder.
  */
 export const ArtifactFileSchema = Schema.Struct({

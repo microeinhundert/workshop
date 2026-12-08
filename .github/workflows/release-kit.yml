@@ -13,7 +13,19 @@ name: release-kit
 #
 # Permissions are `{}` here and each job asks for what it needs; only publish and deploy get an OIDC token and the
 # npm secret, and build reads only. One concurrency group per Project x target x lane serialises the jobs that write a
-# lane (publish and deploy); plan and release-pr share one group per Project.
+# lane (publish and deploy); plan and release-pr share one group per Project, and build and release one per Project,
+# so two runs never tag and draft at once.
+#
+# The jobs agree on what to do because each re-plans and each step probes before it writes:
+# - Plan, release and deploy see draft GitHub Releases (listing them needs `contents: write`), on which the versions
+#   awaiting approval, approved, superseded and rejected depend, so the deploy matrix holds every lane they settle.
+# - Build and publish read only and see no drafts. Without them a plan only adds releases (a drafted version whose
+#   tarball sits on its draft looks unfinished), never drops one, and those extra releases are harmless: build makes a
+#   spare artifact, and publish probes the registry first and asks for an artifact only for a version the registry
+#   lacks.
+# - A missing artifact fails only where it is needed: a publish leg whose version is already on the registry, or a
+#   release whose version npm freed on a rejection, needs none. So "Re-run failed jobs", which keeps the plan job's
+#   outputs while every job re-plans, ends as a fresh run does, and a leg with nothing to do succeeds quietly.
 #
 # The command line is the repository's own `@microeinhundert/release-kit`, installed by `npm ci` (and built by the
 # `setup` input where it is a workspace of the repository). The jobs read release-kit's version at this workflow's own
@@ -81,8 +93,9 @@ jobs:
       group: release-kit-${{ github.repository }}-${{ inputs.config }}
       cancel-in-progress: false
     permissions:
-      # The checkout, its tags and the GitHub Releases and Deployments the plan observes.
-      contents: read
+      # The checkout, its tags and the GitHub Releases and Deployments the plan observes. Listing draft GitHub Releases
+      # needs `contents: write`; the plan job writes nothing with it.
+      contents: write
       deployments: read
     outputs:
       deploy: ${{ steps.plan.outputs.deploy }}
@@ -214,8 +227,12 @@ jobs:
     if: needs.plan.outputs.releases == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    concurrency:
+      group: release-kit-${{ github.repository }}-${{ inputs.config }}-release
+      cancel-in-progress: false
     permissions:
-      # Builds from the checkout and observes the registry and GitHub; writes nothing.
+      # Builds from the checkout and observes the registry and GitHub; writes nothing. It sees no draft GitHub Release,
+      # which only adds releases to its plan: it builds a spare artifact, never misses one.
       contents: read
       deployments: read
     steps:
@@ -236,7 +253,9 @@ jobs:
         with:
           name: release-kit-artifacts
           path: ${{ runner.temp }}/artifacts
-          if-no-files-found: error
+          # A build whose own plan releases nothing (another run released it meanwhile) uploads nothing; the later
+          # jobs then need no artifact.
+          if-no-files-found: ignore
           retention-days: 7
 
   publish:
@@ -253,9 +272,10 @@ jobs:
       group: release-kit-${{ github.repository }}-${{ inputs.config }}-${{ matrix.target }}-${{ matrix.lane }}
       cancel-in-progress: false
     permissions:
+      # Observes like build, seeing no draft GitHub Release, which only adds releases its probes find on the registry.
       contents: read
       deployments: read
-      # Trusted publishing and the attestations of each artifact.json.
+      # Trusted publishing and the attestations of the artifact.json of each version the leg staged.
       id-token: write
       attestations: write
     steps:
@@ -266,13 +286,16 @@ jobs:
       - *release-kit-version
       - *setup-node
       - *install
+      # A build that uploaded nothing leaves nothing to download; a job that needs an artifact then fails naming it.
       - &download
         name: Download the artifacts
+        continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-kit-artifacts
           path: ${{ runner.temp }}/artifacts
       - name: Publish
+        id: publish
         env:
           CONFIG: ${{ inputs.config }}
           GITHUB_TOKEN: ${{ github.token }}
@@ -280,15 +303,16 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           TARGET: ${{ matrix.target }}
         run: npx --no-install release-kit job publish --config "$CONFIG" --artifacts "$RUNNER_TEMP/artifacts" --target "$TARGET" --lane "$LANE"
-      # Attestations need a public repository or GitHub Enterprise Cloud: where the plan has none, the step fails and a
-      # notice says so, and the release goes on.
+      # Attests the artifact.json of each version this leg staged (none in a dry run or a rerun). Attestations need a
+      # public repository or GitHub Enterprise Cloud: where the plan has none, the step fails and a notice says so, and
+      # the release goes on.
       - name: Attest the artifacts
         id: attest
-        if: needs.plan.outputs.dry-run != 'true'
+        if: steps.publish.outputs.attest != ''
         continue-on-error: true
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-path: ${{ runner.temp }}/artifacts/*/artifact.json
+          subject-path: ${{ steps.publish.outputs.attest }}
       - name: Say why nothing was attested
         if: steps.attest.outcome == 'failure'
         run: >-
@@ -300,6 +324,9 @@ jobs:
     if: ${{ !failure() && !cancelled() && needs.plan.outputs.releases == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    concurrency:
+      group: release-kit-${{ github.repository }}-${{ inputs.config }}-release
+      cancel-in-progress: false
     permissions:
       # Tags each release and drafts its GitHub Release; reads the Deployments.
       contents: write

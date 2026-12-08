@@ -82,8 +82,8 @@ export class ArtifactMissing extends Schema.TaggedError<
 
 /**
  * An artifact that is not what the release needs: its file's digest differs from the one its `artifact.json` names, its
- * `artifact.json` cannot be read, or it was built from another commit than the one the run releases. Publish and deploy
- * refuse it, since a wrong artifact must never ship.
+ * `artifact.json` cannot be read, or it was built from another commit than the one the run releases. The publish and
+ * release jobs refuse it, since a wrong artifact must never ship.
  */
 export class ArtifactMismatch extends Schema.TaggedError<
   ArtifactMismatch,
