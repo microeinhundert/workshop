@@ -5,7 +5,7 @@ import { decodePages, decodeRelease } from '#src/shared/api/github-bodies.ts';
 import type { GitHubConnection } from '#src/shared/api/github-connection.ts';
 import { readCall } from '#src/shared/api/github-reads.ts';
 import { exchange, type GitHubCall, onSuccess, refusedBy, repositoryUrl, unreadable } from '#src/shared/api/github-rest.ts';
-import { GitHubRequestFailed, GitHubUnavailable } from '#src/shared/model/github-failures.ts';
+import { GitHubAnswerBroken, GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import type { PagesSource } from '#src/shared/model/github-settings.ts';
 
 /**
@@ -130,7 +130,7 @@ const followingRedirects = (connection: GitHubConnection): GitHubConnection => {
 const streamedTo = (fileSystem: FileSystem.FileSystem, call: GitHubCall, file: string) => {
   return (response: HttpClientResponse.HttpClientResponse) => {
     const bytes = Stream.mapError(response.stream, (error) => {
-      return GitHubUnavailable.make({
+      return GitHubAnswerBroken.make({
         message: `GitHub broke off its answer, ${call.doing}: ${error.message}.`,
       });
     });

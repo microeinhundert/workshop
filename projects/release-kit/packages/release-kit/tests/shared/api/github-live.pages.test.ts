@@ -151,6 +151,8 @@ layer(NodeServices.layer)('GitHub over REST: Pages', (it) => {
       assert.strictEqual(failure._tag, 'GitHubRequestFailed');
       assert.strictEqual(Schema.is(GitHubRequestFailed)(failure) ? failure.fix : '', 'Rerun the job once GitHub answers again.');
       assert.include(failure.message, `GitHub broke off its answer, downloading ${SITE} from GitHub Release 7`);
+      assert.notInclude(failure.message, 'tries');
+      assert.include(failure.message, 'release-kit did not try it again, since GitHub had begun its answer');
     });
   });
 });

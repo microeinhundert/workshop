@@ -213,6 +213,8 @@ layer(NodeServices.layer)('GitHub over REST: the retry protocol', (it) => {
 
       assert.strictEqual(failure._tag, 'GitHubRequestFailed');
       assert.include(failure.fix, 'Rerun the job');
+      assert.notInclude(failure.message, 'tries');
+      assert.include(failure.message, 'release-kit did not try it again, since GitHub had begun its answer');
     });
   });
 

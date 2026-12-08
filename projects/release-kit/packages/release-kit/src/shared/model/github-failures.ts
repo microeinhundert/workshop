@@ -44,6 +44,26 @@ export class GitHubUnavailable extends Schema.TaggedError<
 }
 
 /**
+ * GitHub began its answer but broke it off or did not finish it in time. Not tried again: the live layer fails it at
+ * once as `GitHubRequestFailed`, whose fix is a rerun.
+ */
+export class GitHubAnswerBroken extends Schema.TaggedError<
+  GitHubAnswerBroken,
+  {
+    readonly brand: unique symbol;
+  }
+>()('GitHubAnswerBroken', {
+  message: Schema.NonEmptyString,
+}) {
+  /**
+   * What the command line prints, should it ever pass the live layer: what failed.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
  * Creating a tag found it already there, made by another run between the probe and the write; the step reads it
  * again and compares.
  */

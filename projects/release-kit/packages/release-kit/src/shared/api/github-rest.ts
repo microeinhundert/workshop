@@ -3,7 +3,7 @@ import { Headers, type HttpClient, type HttpClientRequest, HttpClientResponse } 
 
 import type { GitHubConnection, RunPlace } from '#src/shared/api/github-connection.ts';
 import { answerOfStatusFailure, REQUEST_TIMEOUT, TRANSIENT_TRIES } from '#src/shared/api/transient-retry.ts';
-import { GitHubRequestFailed, GitHubUnavailable } from '#src/shared/model/github-failures.ts';
+import { GitHubAnswerBroken, GitHubRequestFailed, GitHubUnavailable } from '#src/shared/model/github-failures.ts';
 import { gitHubStatusClass } from '#src/shared/model/platform-failure-class.ts';
 
 /**
@@ -181,10 +181,23 @@ const unanswered = (failure: GitHubUnavailable, retried: boolean) => {
 };
 
 /**
+ * The failure of an answer GitHub began and did not finish: not tried again, whatever the request, since the answer
+ * time is spent or the answer was cut; a rerun clears it.
+ */
+const brokenOff = (failure: GitHubAnswerBroken) => {
+  const said = pipe(failure.message, String.replace(/\.$/u, ''));
+
+  return GitHubRequestFailed.make({
+    fix: 'Rerun the job once GitHub answers again.',
+    message: `${said}; release-kit did not try it again, since GitHub had begun its answer.`,
+  });
+};
+
+/**
  * Sends a request on a client and reads its answer with `read` within the call's answer time (30 seconds where it
  * names none); a GitHub that did not answer, or did not finish its answer, cannot answer now.
  */
-const sendAndRead = Effect.fnUntraced(function* <Value, Failure>(client: HttpClient.HttpClient, call: GitHubCall, read: (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<Value, Failure | GitHubUnavailable>) {
+const sendAndRead = Effect.fnUntraced(function* <Value, Failure>(client: HttpClient.HttpClient, call: GitHubCall, read: (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<Value, Failure | GitHubAnswerBroken | GitHubUnavailable>) {
   const response = yield* client.execute(call.request).pipe(
     // An answer that outlasted the retries (a 5xx, a 429, a spent rate limit) is read as the refusal it is.
     answerOfStatusFailure,
@@ -202,7 +215,7 @@ const sendAndRead = Effect.fnUntraced(function* <Value, Failure>(client: HttpCli
       duration: answerTime,
       orElse: () => {
         return Effect.fail(
-          GitHubUnavailable.make({
+          GitHubAnswerBroken.make({
             message: `GitHub did not finish its answer within ${Duration.toSeconds(answerTime)} seconds, ${call.doing}.`,
           }),
         );
@@ -219,7 +232,7 @@ const sendAndRead = Effect.fnUntraced(function* <Value, Failure>(client: HttpCli
  * names none; a download gets 10 minutes), or one GitHub breaks off midway, is not retried: it fails at once as one
  * that needs a rerun. Any other refusal fails at once with its fix.
  */
-export const exchange = <Value, Failure>(connection: GitHubConnection, call: GitHubCall, read: (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<Value, Failure | GitHubUnavailable>) => {
+export const exchange = <Value, Failure>(connection: GitHubConnection, call: GitHubCall, read: (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<Value, Failure | GitHubAnswerBroken | GitHubUnavailable>) => {
   const retried = isRetried(call.request);
   const client = retried ? connection.retrying : connection.once;
 
@@ -227,6 +240,9 @@ export const exchange = <Value, Failure>(connection: GitHubConnection, call: Git
     Effect.provideService(RefusalPlace, connection.place),
     Effect.catchIf(Schema.is(GitHubUnavailable), (failure) => {
       return Effect.fail(unanswered(failure, retried));
+    }),
+    Effect.catchIf(Schema.is(GitHubAnswerBroken), (failure) => {
+      return failure.pipe(brokenOff, Effect.fail);
     }),
   );
 };

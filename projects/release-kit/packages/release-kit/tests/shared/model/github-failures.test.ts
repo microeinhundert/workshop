@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { CliError } from 'effect/cli';
 
-import { AssetAlreadyExists, GitHubRequestFailed, GitHubUnavailable, TagAlreadyExists } from '#src/shared/model/github-failures.ts';
+import { AssetAlreadyExists, GitHubAnswerBroken, GitHubRequestFailed, GitHubUnavailable, TagAlreadyExists } from '#src/shared/model/github-failures.ts';
 import { FIXABLE, FIXABLE_PRINTED, type PrintedFailure } from '#tests/helpers/printed-failures.ts';
 
 describe('GitHub failures', () => {
@@ -31,6 +31,13 @@ describe('GitHub failures', () => {
       }),
       printed: 'The remote could not be reached.',
       title: 'GitHubUnavailable',
+    },
+    {
+      failure: GitHubAnswerBroken.make({
+        message: 'GitHub broke off its answer.',
+      }),
+      printed: 'GitHub broke off its answer.',
+      title: 'GitHubAnswerBroken',
     },
   ])('prints $title as the command line shows it', ({ failure, printed }) => {
     assert.strictEqual(failure[CliError.userMessage], printed);
