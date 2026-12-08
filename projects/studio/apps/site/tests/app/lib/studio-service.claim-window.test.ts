@@ -78,6 +78,35 @@ layer(applicationLayer, {
     });
   });
 
+  it.effect('refuses an individual request while a group claim without a record is a minute old, and accepts it after', () => {
+    return Effect.gen(function* () {
+      const { app, draft } = yield* prepared;
+      const { ports } = yield* ApplicationFixture;
+      const next = generationRef(draft.id, 'request-2');
+
+      answerNext(ports.generations.claims, () => {
+        return Effect.fail(
+          OperationError.make({
+            message: 'Storage unavailable',
+          }),
+        );
+      });
+      yield* Effect.flip(
+        app.submitGroup({
+          ...generationRef(draft.id, 'group-request'),
+          count: 1,
+        }),
+      );
+
+      const early = yield* Effect.flip(app.generate(next));
+      yield* TestClock.adjust(Duration.minutes(1));
+      yield* app.generate(next);
+
+      assert.strictEqual(early._tag, 'ValidationError');
+      yield* expectSubmissions(1);
+    });
+  });
+
   it.effect('accepts a generation that overlaps a new group', () => {
     return Effect.gen(function* () {
       const { app, draft, ref } = yield* prepared;

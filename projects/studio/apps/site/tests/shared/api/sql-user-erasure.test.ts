@@ -1,11 +1,13 @@
-import { assert, it } from '@effect/vitest';
-import { Array, DateTime, Effect, MutableHashMap, Schema, String } from 'effect';
+import { assert, describe, it } from '@effect/vitest';
+import { Array, DateTime, Effect, Function, MutableHashMap, Schema, String } from 'effect';
 
 import { SqlCompositions } from '#src/features/drafts/api/sql-compositions.ts';
 import { SqlSnapshotCollections } from '#src/features/snapshots/api/sql-snapshot-collections.ts';
 import { UserStorage } from '#src/shared/api/r2-user-storage.ts';
 import { ERASED_RECORD_TABLES, ERASED_TABLES, SqlUserErasure } from '#src/shared/api/sql-user-erasure.ts';
+import { eraseUserData } from '#src/shared/lib/erase-user-data.ts';
 import { SnapshotCollectionIdSchema, UserIdSchema } from '#src/shared/model/identifiers.ts';
+import { Erasure } from '#src/shared/model/user-erasure.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
 import { draft } from '#tests/helpers/complete-draft.ts';
 import { MemoryBucket } from '#tests/helpers/memory-bucket.ts';
@@ -24,6 +26,23 @@ const BYTES = {
   data: new Uint8Array(1),
   mime: 'image/png',
 };
+
+/**
+ * How many rows the owner has in each table the erasure deletes from, in the order of `ERASED_RECORD_TABLES`.
+ */
+const rowCounts = Effect.fn('rowCounts')(function* (sql: Effect.Success<typeof migratedDatabase>['sql']) {
+  return yield* Effect.forEach(
+    ERASED_RECORD_TABLES,
+    (table) => {
+      return Effect.map(sql`SELECT 1 FROM ${sql(table)} WHERE user_id = ${OWNER}`, (rows) => {
+        return rows.length;
+      });
+    },
+    {
+      concurrency: 1,
+    },
+  );
+});
 
 /**
  * The time since which work counts as recent.
@@ -121,11 +140,17 @@ it.effect('deletes nothing while a generation that was not deleted started since
 
     yield* database.sql`INSERT INTO generations (user_id, draft_id, request_id, kind, status, is_listed, created, body) VALUES (${OWNER}, 'draft-1', 'request-1', 'generation', 'Pending', 1, '2026-01-01T12:00:00.000Z', '{}')`;
 
+    const before = yield* rowCounts(database.sql);
     const blocked = yield* erasure.eraseRecords(SINCE);
+    const after = yield* rowCounts(database.sql);
 
-    const drafts = yield* database.sql`SELECT user_id FROM drafts WHERE user_id = ${OWNER}`;
-    assert.strictEqual(drafts.length, 1);
     assert.isTrue(blocked);
+    assert.deepStrictEqual(after, before);
+    assert.isTrue(
+      Array.some(after, (count) => {
+        return count > 0;
+      }),
+    );
   });
 });
 
@@ -135,25 +160,31 @@ it.effect('deletes nothing while a draft is claimed by a request without a recor
 
     yield* database.sql`UPDATE drafts SET body = json_set(body, '$.lastJob', 'group-request', '$.claimedAt', '2026-01-01T12:00:00.000Z') WHERE user_id = ${OWNER}`;
 
+    const before = yield* rowCounts(database.sql);
     const blocked = yield* erasure.eraseRecords(SINCE);
+    const after = yield* rowCounts(database.sql);
 
-    const drafts = yield* database.sql`SELECT user_id FROM drafts WHERE user_id = ${OWNER}`;
     assert.isTrue(blocked);
-    assert.strictEqual(drafts.length, 1);
+    assert.deepStrictEqual(after, before);
+    assert.isTrue(
+      Array.some(after, (count) => {
+        return count > 0;
+      }),
+    );
   });
 });
 
-it.effect('deletes a draft whose claim without a record is older than the given time, or carries no time', () => {
+it.effect('deletes the records of a user whose claim without a record is older than the given time', () => {
   return Effect.gen(function* () {
     const { database, erasure } = yield* twoUsers;
 
-    yield* database.sql`UPDATE drafts SET body = json_set(body, '$.lastJob', 'abandoned-request') WHERE user_id = ${OWNER}`;
+    yield* database.sql`UPDATE drafts SET body = json_set(body, '$.lastJob', 'abandoned-request', '$.claimedAt', '2025-12-31T12:00:00.000Z') WHERE user_id = ${OWNER}`;
 
     const blocked = yield* erasure.eraseRecords(SINCE);
+    const after = yield* rowCounts(database.sql);
 
-    const drafts = yield* database.sql`SELECT user_id FROM drafts WHERE user_id = ${OWNER}`;
     assert.isFalse(blocked);
-    assert.strictEqual(drafts.length, 0);
+    assert.deepStrictEqual(after, Array.map(ERASED_RECORD_TABLES, Function.constant(0)));
   });
 });
 
@@ -170,5 +201,69 @@ it.effect('deletes the records of a user with no recent work, and reports it was
 it.effect('deletes the drafts first, so a request after the batch finds no draft to claim', () => {
   return Effect.sync(() => {
     assert.strictEqual(ERASED_RECORD_TABLES[0], 'drafts');
+  });
+});
+
+/**
+ * The erasure of the owner on a database whose batch answers the first statement with the given rows, as a database
+ * that answers something else than the guard's single bit would.
+ */
+const erasureAnswering = Effect.fn('erasureAnswering')(function* (answer: readonly unknown[]) {
+  const { bucket, database } = yield* twoUsers;
+  const records = userRecords(database, OWNER);
+
+  const answering = {
+    ...records,
+    database: {
+      ...records.database,
+      atomically: (statements: Parameters<typeof database.atomically>[0]) => {
+        return Effect.map(database.atomically(statements), (results) => {
+          return [answer, ...Array.drop(results, 1)];
+        });
+      },
+    },
+  };
+
+  return {
+    bucket,
+    database,
+    erasure: new SqlUserErasure(answering, new UserStorage(bucket, OWNER)),
+  };
+});
+
+/**
+ * Asserts that an erasure whose batch answers its first statement with the given rows fails and clears no files.
+ */
+const expectFailsClosed = Effect.fn('expectFailsClosed')(function* (answer: readonly unknown[]) {
+  const { bucket, erasure } = yield* erasureAnswering(answer);
+
+  const failure = yield* eraseUserData().pipe(Effect.provideService(Erasure, erasure), Effect.flip);
+
+  assert.strictEqual(failure._tag, 'OperationError');
+  assert.strictEqual(MutableHashMap.size(bucket.objects), 2);
+});
+
+describe('An unexpected answer of the batch', () => {
+  it.effect('fails the erasure and clears no files for no row', () => {
+    return expectFailsClosed([]);
+  });
+
+  it.effect('fails the erasure and clears no files for a value that is not a bit', () => {
+    return expectFailsClosed([
+      {
+        blocked: 2,
+      },
+    ]);
+  });
+
+  it.effect('fails the erasure and clears no files for two rows', () => {
+    return expectFailsClosed([
+      {
+        blocked: 0,
+      },
+      {
+        blocked: 0,
+      },
+    ]);
   });
 });

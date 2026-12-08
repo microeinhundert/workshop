@@ -21,16 +21,17 @@ export const ERASED_TABLES = ['generations', 'preview_dimensions', 'credentials'
 export const ERASED_RECORD_TABLES = ['drafts', ...ERASED_TABLES];
 
 /**
- * The row the first statement of the batch answers: whether the user has recent work.
+ * The one row the first statement of the batch answers, a single bit: whether the user has recent work. Anything else
+ * fails the erasure, so it never clears files on an answer it does not understand.
  */
 const BlockedSchema = Schema.Struct({
-  blocked: Schema.Finite,
+  blocked: Schema.BooleanFromBit,
 });
 
 /**
  * Decodes the rows the first statement of the batch answers.
  */
-const decodeBlocked = Schema.decodeUnknownEffect(Schema.Array(BlockedSchema));
+const decodeBlocked = Schema.decodeUnknownEffect(Schema.Tuple([BlockedSchema]));
 
 /**
  * Erases one user's data from the database and the R2 bucket. Every deletion of the records is guarded by the same
@@ -69,12 +70,9 @@ export class SqlUserErasure implements UserErasure {
       });
 
       const results = yield* this.database.atomically([this.sql`SELECT ${this.recentWork(since)} AS blocked`, ...deletions]);
-      const first = yield* Effect.fromOption(Array.head(results));
-      const rows = yield* decodeBlocked(first);
+      const [{ blocked }] = yield* decodeBlocked(results[0]);
 
-      return Array.some(rows, ({ blocked }) => {
-        return blocked === 1;
-      });
+      return blocked;
     },
     Effect.mapError(failure),
   );
