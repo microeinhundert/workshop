@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Function, Order, Path, pipe, String, Tuple } from 'effect';
+import { Array, Effect, FileSystem, Order, Path, pipe, String } from 'effect';
 
 import { type LoadedConfig, loadReleaseConfig } from '#src/features/config/lib/config-loading.ts';
 import type { ProjectWorkspaces } from '#src/features/plan/model/changeset-partition.ts';
@@ -125,11 +125,11 @@ export const otherConfigs = Effect.fn('otherConfigs')(function* (root: string, w
     },
   );
 
-  const partitioned = Array.partition(results, Function.identity);
+  const [loaded, broken] = Array.separate(results);
 
   return {
-    broken: Tuple.get(partitioned, 1),
-    loaded: Tuple.get(partitioned, 0),
+    broken,
+    loaded,
   };
 });
 

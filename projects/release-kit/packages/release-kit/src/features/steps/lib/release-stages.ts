@@ -217,8 +217,9 @@ const publishedReleases = (plan: ReleasePlan, outcomes: readonly ReleaseOutcome[
 
 /**
  * The repository's other Projects, whose targets may follow this one's releases, loaded before the run writes anything.
- * Their followers only inform the summary, so a configuration that cannot be loaded is named in a notice and left out
- * rather than failing a release.
+ * Their followers only inform the summary, so a configuration found but not loaded (it does not import, or declares no
+ * valid Project) is named in a notice and left out rather than failing a release. Listing the configuration files can
+ * still fail the run (`WorkspaceNotFound`, a workspace folder that cannot be read), before any write.
  */
 const siblingConfigs = Effect.fn('siblingConfigs')(function* (project: ReleasedProject) {
   const runner = yield* Runner;
