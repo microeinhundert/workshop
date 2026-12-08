@@ -6,8 +6,8 @@ import { measureProviderCall } from '#src/shared/lib/call-metrics.ts';
  */
 export const measuredGenerator = (generator: ImageGenerator): ImageGenerator => {
   return {
-    download: (url) => {
-      return measureProviderCall('download', generator.download(url));
+    download: (url, age) => {
+      return measureProviderCall('download', generator.download(url, age));
     },
     poll: (url, key, timeout) => {
       return measureProviderCall('poll', generator.poll(url, key, timeout));

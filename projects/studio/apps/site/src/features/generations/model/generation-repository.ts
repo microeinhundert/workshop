@@ -24,6 +24,10 @@ export interface GenerationRepository {
   readonly listGroups: (start: ListingStart) => Operation<Page<ListedCard>>;
   readonly listImages: (start: ListingStart) => Operation<Page<ListedCard>>;
   readonly save: (value: GenerationRecord) => Operation<SaveOutcome>;
+  /**
+   * Saves a record like `save`, but also refuses to replace a finished (`Ready`) record and reports it.
+   */
+  readonly saveUnfinished: (value: GenerationRecord) => Operation<SaveOutcome>;
 }
 
 /**

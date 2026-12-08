@@ -3,7 +3,7 @@ import { assertSome } from '@effect/vitest/utils';
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { withFreshMetrics } from '@microeinhundert/test-kit/features/logs/lib/metric-registry.ts';
 import { counted } from '@microeinhundert/test-kit/features/logs/lib/metrics.ts';
-import { Effect, Redacted, Tuple } from 'effect';
+import { Duration, Effect, Redacted, Tuple } from 'effect';
 
 import { DEFAULT_RESOLUTION } from '#src/features/drafts/model/resolution.ts';
 import { measuredGenerator } from '#src/features/generations/lib/measured-generator.ts';
@@ -35,7 +35,7 @@ const REJECTING_PROVIDER: ImageGenerator = {
  * One call of each operation on the measured image provider, its result discarded.
  */
 const CALLS = LookupTable.make({
-  download: Effect.asVoid(measuredGenerator(REJECTING_PROVIDER).download('https://provider.example/result.png')),
+  download: Effect.asVoid(measuredGenerator(REJECTING_PROVIDER).download('https://provider.example/result.png', Duration.zero)),
   poll: Effect.asVoid(measuredGenerator(REJECTING_PROVIDER).poll(BflPollingUrlSchema.make('https://provider.example/poll'), Redacted.make('key'))),
   submit: Effect.asVoid(
     measuredGenerator(REJECTING_PROVIDER).submit(

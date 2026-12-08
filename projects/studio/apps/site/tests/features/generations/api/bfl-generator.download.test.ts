@@ -1,9 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
 import { type FetchStub, respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
 import { stubClient } from '@microeinhundert/test-kit/features/http/lib/http-client-stub.ts';
-import { Array, Bytes, ByteSize, Cause, Effect, MutableRef } from 'effect';
+import { Array, Bytes, ByteSize, Cause, Duration, Effect, MutableRef } from 'effect';
 
 import { BflImageGenerator } from '#src/features/generations/api/bfl-generator.ts';
+import { RESULT_EXPIRY_AGE } from '#src/features/generations/model/result-delivery.ts';
 import { BflError, BflRequestFailed, BflResultExpired } from '#src/shared/model/bfl-failures.ts';
 import { imageResponse } from '#tests/helpers/bfl-api.ts';
 
@@ -25,19 +26,24 @@ const UNUSED_FETCH = respondWith(() => {
 });
 
 /**
- * Downloads a result through a stub provider.
+ * The age of a generation whose result delivery has not yet expired.
  */
-const download = Effect.fnUntraced(function* (fetch: FetchStub, url: string = RESULT_URL) {
+const FRESH = Duration.minutes(1);
+
+/**
+ * Downloads the result of a generation of the given age through a stub provider.
+ */
+const download = Effect.fnUntraced(function* (fetch: FetchStub, url: string = RESULT_URL, age: Duration.Duration = FRESH) {
   const client = yield* stubClient(fetch.run);
 
-  return yield* new BflImageGenerator(client).download(url);
+  return yield* new BflImageGenerator(client).download(url, age);
 });
 
 /**
  * Downloads a result through a stub provider and returns the typed failure.
  */
-const failedDownload = (fetch: FetchStub, url = RESULT_URL) => {
-  return Effect.flip(download(fetch, url));
+const failedDownload = (fetch: FetchStub, url = RESULT_URL, age: Duration.Duration = FRESH) => {
+  return Effect.flip(download(fetch, url, age));
 };
 
 /**
@@ -157,7 +163,7 @@ describe('BFL result downloads', () => {
     });
   });
 
-  it.effect.each([{ status: 403 }, { status: 404 }, { status: 410 }])('reports a delivery URL the host refuses with $status as an expired result', ({ status }) => {
+  it.effect.each([{ status: 403 }, { status: 404 }, { status: 410 }])('reports a delivery URL the host refuses with $status after the delivery window as an expired result', ({ status }) => {
     const fetch = respondWith(() => {
       return new Response(null, {
         status,
@@ -165,13 +171,27 @@ describe('BFL result downloads', () => {
     });
 
     return Effect.gen(function* () {
-      const failure = yield* failedDownload(fetch);
+      const failure = yield* failedDownload(fetch, RESULT_URL, Duration.sum(RESULT_EXPIRY_AGE, Duration.seconds(1)));
 
       assert.instanceOf(failure.reason, BflResultExpired);
     });
   });
 
-  it.effect('keeps a delivery refusal that is no expiry resumable', () => {
+  it.effect.each([{ status: 403 }, { status: 404 }, { status: 410 }])('keeps a delivery URL the host refuses with $status inside the delivery window resumable', ({ status }) => {
+    const fetch = respondWith(() => {
+      return new Response(null, {
+        status,
+      });
+    });
+
+    return Effect.gen(function* () {
+      const failure = yield* failedDownload(fetch, RESULT_URL, RESULT_EXPIRY_AGE);
+
+      assert.instanceOf(failure.reason, BflRequestFailed);
+    });
+  });
+
+  it.effect('keeps a delivery refusal that is no expiry resumable after the delivery window', () => {
     const fetch = respondWith(() => {
       return new Response(null, {
         status: 400,
@@ -179,7 +199,7 @@ describe('BFL result downloads', () => {
     });
 
     return Effect.gen(function* () {
-      const failure = yield* failedDownload(fetch);
+      const failure = yield* failedDownload(fetch, RESULT_URL, Duration.sum(RESULT_EXPIRY_AGE, Duration.hours(1)));
 
       assert.instanceOf(failure.reason, BflRequestFailed);
     });

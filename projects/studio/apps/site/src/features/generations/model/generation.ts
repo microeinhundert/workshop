@@ -239,6 +239,7 @@ export class Generation extends Schema.Class<
    */
   notSent() {
     return replaceFields(Generation, this, {
+      error: Option.some(NOT_SENT_SUBMISSION),
       message: NOT_SENT_SUBMISSION,
       status: 'Rejected',
     });
@@ -320,6 +321,7 @@ export class Generation extends Schema.Class<
    */
   uncertain() {
     return replaceFields(Generation, this, {
+      error: Option.some(UNCERTAIN_SUBMISSION),
       message: UNCERTAIN_SUBMISSION,
       status: 'Unknown',
     });
