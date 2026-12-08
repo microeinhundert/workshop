@@ -231,10 +231,6 @@
         "reason": "The kit's published manifest names the repository it is published from (`repository.url`) and its issues (`bugs`)."
       },
       {
-        "file": "projects/harness-kit/packages/harness-kit/tests/tooling/pack/package-entries.test.ts",
-        "reason": "The kit's manifest test asserts the repository and issues URLs npm shows."
-      },
-      {
         "file": "projects/release-kit/packages/release-kit/package.json",
         "reason": "release-kit's manifest names the repository it is published from (`repository.url`), which npm's trusted publishing and provenance need."
       }

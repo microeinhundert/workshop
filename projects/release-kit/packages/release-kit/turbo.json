@@ -7,11 +7,10 @@
       "description": "Bundles the bin (`dist/cli.mjs`) and the library (`dist/release-kit.mjs`, with its declarations) in one `vp pack` run; Effect and `@effect/platform-node` stay dependencies, the workspace packages are bundled."
     },
     "test": {
-      "description": "Runs every suite, including those over the repository as it is laid out (`tests/files/`): the thin release workflows, and each release configuration of the repository planned with its shared `.changeset/`, whose configurations import the library from dist/.",
+      "description": "Runs every suite, including those over the repository as it is laid out (`tests/files/`): the repository's Projects, their pending changesets and their tags, read through each release configuration, which imports the library from dist/.",
       "dependsOn": ["$TURBO_EXTENDS$", "build"],
       "inputs": [
         "$TURBO_EXTENDS$",
-        "$TURBO_ROOT$/.github/workflows/**",
         "$TURBO_ROOT$/.changeset/**",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/apps/*/package.json",
@@ -27,7 +26,6 @@
       "dependsOn": ["$TURBO_EXTENDS$", "build"],
       "inputs": [
         "$TURBO_EXTENDS$",
-        "$TURBO_ROOT$/.github/workflows/**",
         "$TURBO_ROOT$/.changeset/**",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/apps/*/package.json",

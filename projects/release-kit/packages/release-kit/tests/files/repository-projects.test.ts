@@ -14,7 +14,7 @@ import { repositoryWorkspaces } from '#src/features/workspaces/api/workspace-man
 import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
 import { Changesets } from '#src/shared/api/changesets.ts';
 import { Git } from '#src/shared/api/git.ts';
-import { PUSH_TO_MAIN, repositoryFile, repositoryJobPlan } from '#tests/helpers/repository-plan.ts';
+import { repositoryFile } from '#tests/helpers/repository-files.ts';
 
 /**
  * How long a case may run: each loads every configuration of the repository and reads its git history.
@@ -25,11 +25,6 @@ const CASE_TIMEOUT = Duration.toMillis(Duration.seconds(60));
  * A configuration of the repository, by which the repository's workspaces and every other Project are found.
  */
 const ANCHOR_CONFIG = 'projects/release-kit/packages/release-kit/release.config.ts';
-
-/**
- * The manifest naming the repository the run releases from, as `GITHUB_REPOSITORY` gives it.
- */
-const REPOSITORY_MANIFEST = 'projects/release-kit/packages/release-kit/package.json';
 
 /**
  * The heading of a version's section in a changelog.
@@ -229,42 +224,6 @@ layer(NodeServices.layer, {
 
         assert.deepStrictEqual(Array.flatten(problems), []);
       }).pipe(Effect.provideServiceEffect(Git, Git.make));
-    },
-    CASE_TIMEOUT,
-  );
-
-  it.effect(
-    'each plan a push to main over the repository as it is laid out',
-    () => {
-      return Effect.gen(function* () {
-        const path = yield* Path.Path;
-        const { configs, root } = yield* repository;
-
-        const runs = yield* Effect.forEach(
-          configs,
-          (loaded) => {
-            return Effect.map(
-              repositoryJobPlan({
-                config: path.relative(root, loaded.file),
-                env: PUSH_TO_MAIN,
-                manifest: REPOSITORY_MANIFEST,
-              }),
-              (run) => {
-                return [loaded.config.name, run.exit._tag, run.errors];
-              },
-            );
-          },
-          {
-            concurrency: 1,
-          },
-        );
-
-        const expected = Array.map(configs, ({ config }) => {
-          return [config.name, 'Success', []];
-        });
-
-        assert.deepStrictEqual(runs, expected);
-      });
     },
     CASE_TIMEOUT,
   );

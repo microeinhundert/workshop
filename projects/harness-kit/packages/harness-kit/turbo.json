@@ -13,7 +13,7 @@
     "test": {
       "description": "Runs every suite, including those that run the bundled bin and load the bundled entries from dist/.",
       "dependsOn": ["$TURBO_EXTENDS$", "build"],
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/harness.config.ts", "$TURBO_ROOT$/.github/workflows/**", "$TURBO_ROOT$/package.json"]
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/harness.config.ts"]
     },
     "test:models": {
       "description": "Model-checks the TLA+ models of tooling/models/ with everystate (about 6 s for each configuration); `test` and `test:coverage` leave these suites out. It reruns only when a model, its test or the build lock the models describe changed.",
@@ -22,7 +22,7 @@
     },
     "test:coverage": {
       "dependsOn": ["$TURBO_EXTENDS$", "build"],
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/harness.config.ts", "$TURBO_ROOT$/.github/workflows/**", "$TURBO_ROOT$/package.json"]
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/harness.config.ts"]
     },
     "typecheck": {
       "description": "Type-checks the package and the repository's own harness.config.ts, which import the kit by its name and so read its types from the declarations the build writes into dist/.",

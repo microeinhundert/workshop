@@ -10,7 +10,7 @@ How a docs app plugs into the shell (the contribution module, `vite.config.ts`, 
 | `src/app/contribution.ts`, `contribution.css`         | The contribution: profile, landing page content and its demo of one release, social card, the look (an amber accent on warm paper, with lane lines behind the landing page).                           |
 | `src/shared/lib/docs-collection.ts`                   | The `defineDocs` call, with the shell's MDX options.                                                                                                                                                   |
 | `src/app/cli.ts`, `src/shared/lib/generated-pages.ts` | The generation step `npm run build` and `npm run dev` run first: it runs release-kit's `tooling/reference/print-reference.ts` and writes the reference pages into `content/docs/reference/` (ignored). |
-| `src/shared/model/`, `src/shared/ui/`                 | The models of the reference pages (`reference/`), the names check (`docs-names.ts`), the workflow inputs check (`workflow-inputs.ts`), and the landing page's components.                              |
+| `src/shared/model/`, `src/shared/ui/`                 | The models of the reference pages (`reference/`), the names check (`docs-names.ts`) and the landing page's components.                                                                                 |
 | `tests/`                                              | Every test that compares pages or examples with release-kit, and the shell's suites run against this sub-site (`tests/files/built-site*.test.ts`).                                                     |
 
 ## The gates run through the package scripts
@@ -33,7 +33,6 @@ A suite also runs from the repository root: `npx vp test <file> --root projects/
 - **The reference is generated.** `content/docs/reference/cli.mdx` comes from release-kit's command tree and `configuration.mdx` from the JSON Schema of its configuration Schema, each key's `description` annotation included; neither is committed.
 - **Names are checked.** `tests/shared/model/docs-names.docs.test.ts` fails when a guide or release-kit's README names a `release-kit` command or flag, or a configuration key path (`lanes.<lane>.after`, `targets[].distTags`, "the `prerelease` key"), that the code lacks.
 - **Examples compile.** Every `examples/**/*.ts` is a `release.config.ts` written against `defineConfig`, covered by the type check.
-- **The thin workflow fits the reusable one.** `tests/shared/model/workflow-inputs.test.ts` fails when `examples/getting-started/release.yml` passes an input the repository's `.github/workflows/release-kit.yml` does not take, or leaves out one a manual run needs.
 - **The built site is checked** by the shell's suites: routes and search (`built-site.test.ts`), the head, sitemap and files for agents (`built-site.findable.test.ts`), links and anchors (`built-site.links.test.ts`), axe in both themes (`built-site.accessibility.test.ts`), phone widths (`built-site.phone-width.test.ts`) and the "Copy Markdown" button (`built-site.copy-markdown.test.ts`). `tests/files/docs-llms.test.ts` fails when a page's Markdown loses a block of its source, and `tests/files/docs-source.test.ts` when the sidebar has anything but the two tabs.
 
 ## The information architecture

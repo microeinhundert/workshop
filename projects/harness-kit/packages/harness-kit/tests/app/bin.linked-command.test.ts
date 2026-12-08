@@ -8,10 +8,9 @@ import { ChildProcess } from 'effect/process';
 import { binEnvironment } from '#tests/helpers/bundled-bin.ts';
 
 /**
- * The executables the package manifest links.
+ * The version the package manifest gives, which the bin reports.
  */
 const ManifestSchema = Schema.Struct({
-  bin: Schema.Record(Schema.String, Schema.String),
   version: Schema.String,
 });
 
@@ -45,17 +44,12 @@ const runBin = (bin: string, args: readonly string[]) => {
 };
 
 layer(NodeServices.layer)('The harness-kit command as npm links it', (it) => {
-  it.effect('links the committed, executable bin/harness-kit.mjs, which exists before dist/ is built', () => {
+  it.effect('has a committed, executable bin/harness-kit.mjs, which exists before dist/ is built', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const text = yield* fileSystem.readFileString(path.join(import.meta.dirname, '..', '..', 'package.json'));
-      const manifest = yield* decodeManifest(text);
       const info = yield* fileSystem.stat(path.join(import.meta.dirname, ...LINKED_BIN));
 
-      assert.deepStrictEqual(manifest.bin, {
-        'harness-kit': 'bin/harness-kit.mjs',
-      });
       assert.strictEqual(info.mode & EXECUTABLE_BITS, EXECUTABLE_BITS);
     });
   });

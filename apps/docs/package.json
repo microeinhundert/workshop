@@ -5,11 +5,8 @@
   "description": "The docs shell: a fumadocs site on React Router and Vite, prerendered to static HTML with a static search index, that every project's docs app builds its sub-site with, and the assembler that serves the sub-sites together on GitHub Pages.",
   "type": "module",
   "imports": {
-    "#package.json": "./package.json",
-    "#release.config.ts": "./release.config.ts",
     "#src/*": "./src/*",
-    "#tests/*": "./tests/*",
-    "#turbo.json": "./turbo.json"
+    "#tests/*": "./tests/*"
   },
   "exports": {
     "./*": "./src/*",
