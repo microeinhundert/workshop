@@ -1,16 +1,28 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Effect, Exit, Layer, Option, Ref, Struct } from 'effect';
+import { Array, Effect, Exit, Layer, Option, Ref, Struct } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import { readArtifacts } from '#src/features/steps/api/artifact-files.ts';
 import { buildStage } from '#src/features/steps/lib/release-stages.ts';
-import { publishJob } from '#src/features/steps/lib/stage-jobs.ts';
+import { publishJob, releaseJob } from '#src/features/steps/lib/stage-jobs.ts';
+import { fakeGitHub } from '#tests/helpers/fake-github.ts';
 import { makeWorld } from '#tests/helpers/fake-world.ts';
-import { approveOnNpm, checkoutVersion, factsOf, PUSH_TO_MAIN, summaryOf, widgetsRepository, workflowRun, writesOf } from '#tests/helpers/release-scenario.ts';
-import { EVERY_TARGET, inJob, jobsRunOn, writeArtifacts } from '#tests/helpers/workflow-jobs.ts';
+import { approveOnNpm, checkoutVersion, factsOf, PUSH_TO_MAIN, rejectOnNpm, summaryOf, widgetsRepository, workflowRun, writesOf } from '#tests/helpers/release-scenario.ts';
+import { staleOnce } from '#tests/helpers/stale-reads.ts';
+import { draftBlind, EVERY_TARGET, inJob, jobsRunOn, writeArtifacts } from '#tests/helpers/workflow-jobs.ts';
+
+/**
+ * The run every job of these cases starts from: a push to `main` of the given configuration.
+ */
+const pushRun = (configFlag: string) => {
+  return {
+    configFlag,
+    event: PUSH_TO_MAIN,
+  };
+};
 
 /**
  * A manual dry run on `main`.
@@ -139,6 +151,74 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('The reusable work
 
       const facts = yield* factsOf(world);
       assert.deepStrictEqual(facts.registry, {});
+    });
+  });
+
+  it.effect('reruns a publish leg that already staged its version without the artifact, which it no longer needs, attesting nothing again', () => {
+    return Effect.gen(function* () {
+      const configFile = yield* widgetsRepository('1.3.0');
+      const world = yield* makeWorld();
+      const out = yield* temporaryDirectory({});
+      const job = inJob(world, 'run-1');
+      const built = yield* job(buildStage(configFile, PUSH_TO_MAIN));
+
+      yield* writeArtifacts(out, built);
+      const downloaded = yield* readArtifacts(out);
+      const first = yield* job(publishJob(pushRun(configFile), downloaded, EVERY_TARGET));
+      const staged = yield* factsOf(world);
+
+      const exit = yield* job(publishJob(pushRun(configFile), [], EVERY_TARGET)).pipe(Effect.exit);
+
+      assert.deepStrictEqual(Array.map(first, Struct.get('version')), ['1.3.0']);
+      assert.deepStrictEqual(Option.map(Exit.findErrorOption(exit), Struct.get('_tag')), Option.none());
+      assert.deepStrictEqual(Exit.getSuccess(exit).pipe(Option.map(Array.length)), Option.some(0));
+      const facts = yield* factsOf(world);
+      assert.deepStrictEqual(facts, staged);
+    });
+  });
+
+  it.effect('deletes the drafts of a version npm freed on a rejection without asking for its artifact', () => {
+    return Effect.gen(function* () {
+      const configFile = yield* widgetsRepository('1.3.0');
+      const world = yield* makeWorld();
+
+      yield* jobsRunOn(PUSH_TO_MAIN)(world, configFile, 'run-1');
+      yield* rejectOnNpm(world, '1.3.0');
+      // The plan reads the tag before the run in flight wrote it, the probe after: the plan still releases the version.
+      const tag = yield* staleOnce(fakeGitHub(world).tag);
+
+      const exit = yield* releaseJob(pushRun(configFile), []).pipe(
+        inJob(world, 'run-2', {
+          github: {
+            tag,
+          },
+        }),
+        Effect.exit,
+      );
+
+      assert.deepStrictEqual(Option.map(Exit.findErrorOption(exit), Struct.get('_tag')), Option.none());
+      const facts = yield* factsOf(world);
+      assert.isFalse(Array.some(facts.releases, Struct.get('draft')));
+    });
+  });
+
+  it.effect('ends as one job ends when the build and publish jobs see no drafts, their token reading only', () => {
+    return Effect.gen(function* () {
+      const configFile = yield* widgetsRepository('1.3.0');
+      const inOneJob = yield* makeWorld();
+      const inJobs = yield* makeWorld();
+
+      yield* workflowRun(inOneJob, configFile, 'run-1');
+      yield* jobsRunOn(PUSH_TO_MAIN, draftBlind(inJobs))(inJobs, configFile, 'run-1');
+      yield* approveOnNpm(inOneJob, '1.3.0');
+      yield* approveOnNpm(inJobs, '1.3.0');
+      yield* workflowRun(inOneJob, configFile, 'run-2');
+      const exit = yield* jobsRunOn(PUSH_TO_MAIN, draftBlind(inJobs))(inJobs, configFile, 'run-2');
+
+      assert.isTrue(Exit.isSuccess(exit));
+      const expected = yield* factsOf(inOneJob);
+      const facts = yield* factsOf(inJobs);
+      assert.deepStrictEqual(facts, expected);
     });
   });
 });

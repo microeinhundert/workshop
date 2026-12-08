@@ -1,10 +1,11 @@
-import { Effect } from 'effect';
+import { Array, Effect, Option } from 'effect';
 
 import { recordRejectionInput } from '#src/features/approval/lib/rejection-input.ts';
+import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { probeNpm, publishNpm } from '#src/features/kinds/lib/npm-kind.ts';
 import type { PublishOutcome } from '#src/features/kinds/model/publish-outcome.ts';
 import { observedProjectPlan } from '#src/features/plan/lib/project-plan.ts';
-import { isDryRun } from '#src/features/plan/model/release-event.ts';
+import { isDryRun, type ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import type { PlannedRelease } from '#src/features/plan/model/release-plan.ts';
 import { moveLanes } from '#src/features/steps/lib/lane-step.ts';
 import { deleteDrafts } from '#src/features/steps/lib/rejection-sweep.ts';
@@ -34,33 +35,52 @@ const rehearsePublish = Effect.fn('rehearsePublish')(function* (release: Planned
 });
 
 /**
+ * The `Publish` step of a release the registry lacks, from its artifact: staged, or in a dry run rehearsed with
+ * `npm publish --dry-run`. The artifact where the step staged it, for the workflow to attest.
+ */
+const stageOrRehearse = (config: ReleaseConfig, event: ReleaseEvent, release: PlannedRelease) => {
+  return (artifact: Artifact) => {
+    if (isDryRun(event)) {
+      return Effect.as(rehearsePublish(release, artifact), Option.none<Artifact>());
+    }
+
+    return Effect.as(publishNpm(config, release, artifact), Option.some(artifact));
+  };
+};
+
+/**
  * The `publish` job of a target × lane: observes and plans the Project afresh, then runs the `Publish` step of each
- * planned release in the job's scope with the artifact the build job made, refusing one that is missing or built from
- * another commit; a dry run rehearses it with `npm publish --dry-run` instead. The reusable workflow runs it inside
- * the target × lane's concurrency group, with the job's OIDC token and npm secret.
+ * planned release in the job's scope. Its probe comes first, so a version the registry already holds (a rerun, a stale
+ * matrix) needs no artifact; one it lacks is staged from the artifact the build job made, refusing one that is missing
+ * or built from another commit, and a dry run rehearses it with `npm publish --dry-run` instead. Returns the artifacts
+ * it staged, which the workflow attests. The reusable workflow runs it inside the target × lane's concurrency group,
+ * with the job's OIDC token and npm secret.
  */
 export const publishJob = Effect.fn('publishJob')(function* ({ configFlag, event }: StageRun, artifacts: readonly Artifact[], scope: JobScope) {
   const { config, plan } = yield* observedProjectPlan(configFlag, event);
 
-  yield* eachRelease(scopedPlan(plan, scope).releases, (release) => {
-    return Effect.flatMap(artifactFor(artifacts, release), (artifact) => {
-      if (isDryRun(event)) {
-        return rehearsePublish(release, artifact);
-      }
-
-      return Effect.asVoid(publishNpm(config, release, artifact));
-    });
+  const published = yield* eachRelease(scopedPlan(plan, scope).releases, (release) => {
+    return probeNpm(config, release).pipe(
+      Effect.as(Option.none<Artifact>()),
+      Effect.catchTag('PublishMissing', () => {
+        return Effect.flatMap(artifactFor(artifacts, release), stageOrRehearse(config, event, release));
+      }),
+    );
   });
+
+  return Array.getSomes(published);
 });
 
 /**
- * What follows a release's `Publish` in the release job: its `Tag` and `GitHubRelease`, or for a version npm freed on a
- * rejection the deletion of any draft left on its tag.
+ * What follows a release's `Publish` in the release job: its `Tag` and `GitHubRelease` from its artifact, or for a
+ * version npm freed on a rejection the deletion of any draft left on its tag, which needs no artifact.
  */
-const tagOrSweep = (project: ReleasedProject, release: PlannedRelease, artifact: Artifact) => {
+const tagOrSweep = (project: ReleasedProject, artifacts: readonly Artifact[], release: PlannedRelease) => {
   return (publish: PublishOutcome) => {
     if (publish !== 'refused') {
-      return tagAndDraft(project, release, artifact);
+      return Effect.flatMap(artifactFor(artifacts, release), (artifact) => {
+        return tagAndDraft(project, release, artifact);
+      });
     }
 
     return deleteDrafts(release);
@@ -68,14 +88,13 @@ const tagOrSweep = (project: ReleasedProject, release: PlannedRelease, artifact:
 };
 
 /**
- * The `Tag` and `GitHubRelease` steps of a planned release after its `Publish`, which the job reads back rather than
- * writes: a version npm freed on a rejection loses any draft left on its tag instead.
+ * The `Tag` and `GitHubRelease` steps of a planned release after its `Publish`, which the job reads back first rather
+ * than writes: a version npm freed on a rejection loses any draft left on its tag instead, and asks for no artifact.
  */
 const releaseAfterPublish = Effect.fn('releaseAfterPublish')(function* (project: ReleasedProject, artifacts: readonly Artifact[], release: PlannedRelease) {
-  const artifact = yield* artifactFor(artifacts, release);
   const publish: PublishOutcome = yield* probeNpm(project.config, release);
 
-  yield* tagOrSweep(project, release, artifact)(publish);
+  yield* tagOrSweep(project, artifacts, release)(publish);
 
   const outcome: ReleaseOutcome = {
     publish,

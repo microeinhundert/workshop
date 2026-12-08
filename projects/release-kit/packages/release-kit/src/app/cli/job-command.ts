@@ -1,4 +1,4 @@
-import { Console, Effect, type Option, Schema } from 'effect';
+import { Array, Console, Effect, type Option, Path, Schema } from 'effect';
 import { Command, Flag } from 'effect/cli';
 import { Digest } from 'effect/crypto';
 
@@ -11,6 +11,7 @@ import { type ReleasePlan, ReleasePlanSchema } from '#src/features/plan/model/re
 import { readArtifacts } from '#src/features/steps/api/artifact-files.ts';
 import { buildJob, jobRun, planJob } from '#src/features/steps/lib/job-runs.ts';
 import { deployJob, publishJob, releaseJob } from '#src/features/steps/lib/stage-jobs.ts';
+import type { Artifact } from '#src/features/steps/model/artifact.ts';
 import { jobMatrices, MatrixEntrySchema } from '#src/features/steps/model/job-matrices.ts';
 import type { JobScope } from '#src/features/steps/model/job-scope.ts';
 import { Runner } from '#src/shared/api/runner.ts';
@@ -110,6 +111,21 @@ const scopeOf = (flags: { readonly lane: Option.Option<string>; readonly target:
 };
 
 /**
+ * Sets the publish job's `attest` output: the `artifact.json` beside each tarball the leg staged, one path a line, for
+ * the workflow to attest; empty where it staged nothing (a rerun, a dry run, another target's artifacts).
+ */
+const attestOutput = Effect.fn('attestOutput')(function* (staged: readonly Artifact[]) {
+  const path = yield* Path.Path;
+  const runner = yield* Runner;
+
+  const files = Array.map(staged, ({ tarball }) => {
+    return path.join(path.dirname(tarball.file), 'artifact.json');
+  });
+
+  yield* runner.output('attest', Array.join(files, '\n'));
+});
+
+/**
  * `job publish`: the publish job of a target × lane.
  */
 const publishJobCommand = Command.make(
@@ -122,8 +138,9 @@ const publishJobCommand = Command.make(
   Effect.fn('jobPublish')(function* (flags) {
     const run = yield* jobRun(flags.config);
     const artifacts = yield* readArtifacts(flags.artifacts);
+    const staged = yield* publishJob(run, artifacts, scopeOf(flags));
 
-    yield* publishJob(run, artifacts, scopeOf(flags));
+    yield* attestOutput(staged);
   }),
 ).pipe(Command.withDescription("Publish the planned releases of the job's target and lane from the build's artifacts"));
 
@@ -162,7 +179,7 @@ const deployJobCommand = Command.make(
 
 /**
  * A job of the reusable workflow: it refuses to run under a reusable workflow of another release-kit version
- * ({@link withWorkflowVersion}), and digests the artifacts' `artifact.json` with Web Crypto.
+ * ({@link withWorkflowVersion}), and digests each artifact's tarball with Web Crypto, the digest its `artifact.json` names.
  */
 const asJob = <const Name extends string, Input, ContextInput, Failure, Requirements>(command: Command.Command<Name, Input, ContextInput, Failure, Requirements>) => {
   return withWorkflowVersion(command).pipe(Command.provide(Digest.layerWebCrypto));
