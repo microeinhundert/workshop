@@ -35,7 +35,7 @@ export const recordRejectionInput = Effect.fn('recordRejectionInput')(function* 
 
   if (Option.isSome(held)) {
     return yield* ApprovalRefused.make({
-      fix: `The \`reject\` input records only a rejection made on npmjs.com. Reject a staged version with \`npx release-kit reject --config ${configFlag} ${input.value}\`; no rejection undoes a published one.`,
+      fix: `The \`reject\` input records only a rejection made on npmjs.com. Reject a staged version with \`npx release-kit reject --config ${configFlag} ${release.workspace}@${release.version}\`; no rejection undoes a published one.`,
       message: `${release.workspace} ${release.version} is ${held.value.status} on npm, so the manual run cannot record it as rejected.`,
     });
   }

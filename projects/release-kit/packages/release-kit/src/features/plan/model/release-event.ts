@@ -1,5 +1,7 @@
 import { Schema } from 'effect';
 
+import { VersionReferenceSchema } from '#src/features/approval/model/version-reference.ts';
+
 /**
  * A push to a branch, which releases the Project's versioned targets when the branch is the default one.
  */
@@ -14,7 +16,7 @@ export const PushEventSchema = Schema.TaggedStruct('push', {
  */
 export const DispatchEventSchema = Schema.TaggedStruct('dispatch', {
   branch: Schema.NonEmptyString,
-  reject: Schema.NonEmptyString.pipe(Schema.optionalKey),
+  reject: VersionReferenceSchema.pipe(Schema.optionalKey),
 });
 
 /**

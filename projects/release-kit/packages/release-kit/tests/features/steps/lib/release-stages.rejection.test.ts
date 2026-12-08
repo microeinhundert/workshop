@@ -15,7 +15,10 @@ import { approveOnNpm, factsOf, REJECTED_DEPLOYMENT, rejectOnNpm, summaryOf, wid
 const rejectingRun = workflowRunOn(
   DispatchEventSchema.make({
     branch: 'main',
-    reject: '@acme/widgets@1.3.0',
+    reject: {
+      version: '1.3.0',
+      workspace: '@acme/widgets',
+    },
   }),
 );
 

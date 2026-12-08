@@ -4,7 +4,7 @@ import { Array, Effect, Exit, Option } from 'effect';
 import { Command } from 'effect/cli';
 
 import { approveCommand } from '#src/app/cli/approve-command.ts';
-import { failureTag, registryStatus, stagedWorld } from '#tests/helpers/approval-scenario.ts';
+import { refusalTag, registryStatus, stagedWorld } from '#tests/helpers/approval-scenario.ts';
 import { approveOnNpm, factsOf, onMaintainersMachine, WIDGETS_WORKFLOW, workflowRun } from '#tests/helpers/release-scenario.ts';
 
 /**
@@ -15,9 +15,10 @@ const approve = Command.runWith(approveCommand, {
 });
 
 /**
- * A reference `approve` refuses, and what is wrong with it.
+ * A reference `approve` refuses, what is wrong with it, and the failure it ends with.
  */
 interface RefusedReference {
+  readonly failure: string;
   readonly reference: string;
   readonly title: string;
 }
@@ -67,25 +68,33 @@ layer(NodeServices.layer)('release-kit approve', (it) => {
 
   it.effect.each<RefusedReference>([
     {
+      failure: 'InvalidValue',
       reference: 'widgets',
-      title: 'names no version',
+      title: 'names no version, as malformed',
     },
     {
+      failure: 'InvalidValue',
+      reference: '@acme/widgets@latest',
+      title: 'names a dist-tag rather than a version, as malformed',
+    },
+    {
+      failure: 'ApprovalRefused',
       reference: '@acme/gadgets@1.0.0',
       title: 'names no npm target of the Project',
     },
     {
+      failure: 'ApprovalRefused',
       reference: '@acme/widgets@9.9.9',
       title: 'names a version that is not staged',
     },
-  ])('refuses a reference that $title', ({ reference }) => {
+  ])('refuses a reference that $title', ({ failure, reference }) => {
     return Effect.gen(function* () {
       const { configFile, world } = yield* stagedWorld();
 
       const exit = yield* approve(['--config', configFile, reference]).pipe(onMaintainersMachine(world));
       const facts = yield* factsOf(world);
 
-      assert.deepStrictEqual(failureTag(exit), Option.some('ApprovalRefused'));
+      assert.deepStrictEqual(refusalTag(exit), Option.some(failure));
       assert.deepStrictEqual(facts.dispatches, []);
     });
   });

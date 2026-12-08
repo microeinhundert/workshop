@@ -1,7 +1,7 @@
 import { Array, Effect, Option, Result } from 'effect';
 
 import { ApprovalRefused } from '#src/features/approval/model/approval-failures.ts';
-import { parseReference, type VersionReference } from '#src/features/approval/model/version-reference.ts';
+import type { VersionReference } from '#src/features/approval/model/version-reference.ts';
 import { loadReleaseConfig } from '#src/features/config/lib/config-loading.ts';
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
@@ -9,20 +9,6 @@ import { requireObservedLane } from '#src/features/plan/model/release-lanes.ts';
 import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
 import { releaseTag } from '#src/features/plan/model/release-tag.ts';
 import { Npm } from '#src/shared/api/npm.ts';
-
-/**
- * The version a reference names, refused where it names none.
- */
-const referencedVersion = (reference: string) => {
-  return Effect.fromOption(parseReference(reference)).pipe(
-    Effect.mapError(() => {
-      return ApprovalRefused.make({
-        fix: 'Name the version as `<package>@<version>`, such as `@acme/widgets@1.3.0`.',
-        message: `\`${reference}\` names no version of a package.`,
-      });
-    }),
-  );
-};
 
 /**
  * A referenced version as it was made in its release lane: its tag and lane, refused where the Project has no npm
@@ -62,13 +48,12 @@ const laneReleaseOf = (config: ReleaseConfig, { version, workspace }: VersionRef
 };
 
 /**
- * The Project whose configuration `--config` names and the version a `<package>@<version>` reference names in it, as
- * it was made in its release lane.
+ * The Project whose configuration `--config` names and the version a reference names in it, as it was made in its
+ * release lane.
  */
-export const approvalRelease = Effect.fn('approvalRelease')(function* (configFlag: string, reference: string) {
+export const approvalRelease = Effect.fn('approvalRelease')(function* (configFlag: string, reference: VersionReference) {
   const { config } = yield* loadReleaseConfig(configFlag);
-  const referenced = yield* referencedVersion(reference);
-  const release = yield* laneReleaseOf(config, referenced);
+  const release = yield* laneReleaseOf(config, reference);
 
   return {
     config,

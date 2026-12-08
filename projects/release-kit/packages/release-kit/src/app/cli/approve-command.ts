@@ -2,6 +2,7 @@ import { Argument, Command } from 'effect/cli';
 
 import { configFlag } from '#src/app/cli/config-flag.ts';
 import { approveVersion } from '#src/features/approval/lib/approve-version.ts';
+import { VersionReferenceSchema } from '#src/features/approval/model/version-reference.ts';
 
 /**
  * `approve <package>@<version>`: run by a maintainer on their machine, with their npm and `gh` logins, it approves the
@@ -13,7 +14,7 @@ export const approveCommand = Command.make(
   'approve',
   {
     config: configFlag,
-    reference: Argument.String('reference').pipe(Argument.withDescription('The version to approve, as <package>@<version>')),
+    reference: Argument.String('reference').pipe(Argument.withSchema(VersionReferenceSchema), Argument.withDescription('The version to approve, as <package>@<version>')),
   },
   (input) => {
     return approveVersion(input.config, input.reference);

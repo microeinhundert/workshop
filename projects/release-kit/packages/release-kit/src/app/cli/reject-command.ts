@@ -2,6 +2,7 @@ import { Argument, Command } from 'effect/cli';
 
 import { configFlag } from '#src/app/cli/config-flag.ts';
 import { rejectVersion } from '#src/features/approval/lib/reject-version.ts';
+import { VersionReferenceSchema } from '#src/features/approval/model/version-reference.ts';
 
 /**
  * `reject <package>@<version>`: run by a maintainer on their machine, with their npm and `gh` logins, it rejects the
@@ -13,7 +14,7 @@ export const rejectCommand = Command.make(
   'reject',
   {
     config: configFlag,
-    reference: Argument.String('reference').pipe(Argument.withDescription('The version to reject, as <package>@<version>')),
+    reference: Argument.String('reference').pipe(Argument.withSchema(VersionReferenceSchema), Argument.withDescription('The version to reject, as <package>@<version>')),
   },
   (input) => {
     return rejectVersion(input.config, input.reference);

@@ -1,4 +1,5 @@
-import { Effect, Exit, Option, pipe, Record, Struct } from 'effect';
+import { Array, Effect, Exit, Option, pipe, Record, Schema, Struct } from 'effect';
+import { CliError } from 'effect/cli';
 
 import { type FakeWorld, makeWorld } from '#tests/helpers/fake-world.ts';
 import { factsOf, widgetsRepository, workflowRun } from '#tests/helpers/release-scenario.ts';
@@ -38,4 +39,28 @@ export const failureTag = <
   exit: Exit.Exit<Value, Failure>,
 ) => {
   return pipe(Exit.findErrorOption(exit), Option.map(Struct.get('_tag')));
+};
+
+/**
+ * The tag of the failure a command ended with, or, where the command line refused its arguments and showed its help,
+ * the tag of the first parse error behind that; none where it succeeded.
+ */
+export const refusalTag = <
+  Value,
+  Failure extends {
+    readonly _tag: string;
+  },
+>(
+  exit: Exit.Exit<Value, Failure>,
+) => {
+  return pipe(
+    Exit.findErrorOption(exit),
+    Option.flatMap((failure) => {
+      if (!Schema.is(CliError.ShowHelp)(failure)) {
+        return Option.some(failure._tag);
+      }
+
+      return Option.map(Array.head(failure.errors), Struct.get('_tag'));
+    }),
+  );
 };

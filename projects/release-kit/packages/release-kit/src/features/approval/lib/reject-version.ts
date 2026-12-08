@@ -2,6 +2,7 @@ import { Effect, Option } from 'effect';
 
 import { approvalRelease, publishedOnNpm } from '#src/features/approval/lib/approval-release.ts';
 import { ApprovalRefused } from '#src/features/approval/model/approval-failures.ts';
+import type { VersionReference } from '#src/features/approval/model/version-reference.ts';
 import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
 import { recordRejection } from '#src/features/steps/lib/deploy-step.ts';
 import { deleteDrafts, stagingOf } from '#src/features/steps/lib/rejection-sweep.ts';
@@ -32,7 +33,7 @@ const rejectStaging = Effect.fn('rejectStaging')(function* (release: LaneRelease
  * ({@link rejectStaging}), records the rejection on its Deployment and deletes its draft GitHub Release. The tag stays,
  * and the version is never staged again.
  */
-export const rejectVersion = Effect.fn('rejectVersion')(function* (configFlag: string, reference: string) {
+export const rejectVersion = Effect.fn('rejectVersion')(function* (configFlag: string, reference: VersionReference) {
   const { config, release } = yield* approvalRelease(configFlag, reference);
 
   yield* rejectStaging(release);
