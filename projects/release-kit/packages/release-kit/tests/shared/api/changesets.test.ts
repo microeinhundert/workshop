@@ -37,7 +37,10 @@ const PENDING: readonly PendingChangeset[] = [
   },
 ];
 
-layer(NodeServices.layer)('Changesets', (it) => {
+// A live clock, since the cases run git and npm, whose timeouts only a real clock fires.
+layer(NodeServices.layer, {
+  excludeTestServices: true,
+})('Changesets', (it) => {
   it.effect('reads every pending changeset of `.changeset/`, an empty one included, leaving its README out', () => {
     return Effect.gen(function* () {
       const root = yield* committedRepository(CHANGESETS_REPOSITORY);

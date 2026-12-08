@@ -17,7 +17,10 @@ const textIn = Effect.fn('textIn')(function* (root: string, file: string) {
   return yield* fileSystem.readFileString(path.join(root, file));
 });
 
-layer(NodeServices.layer)('Changesets versioning', (it) => {
+// A live clock, since the cases run git and npm, whose timeouts only a real clock fires.
+layer(NodeServices.layer, {
+  excludeTestServices: true,
+})('Changesets versioning', (it) => {
   it.effect('versions only the given changesets: manifest, changelog entry, consumed files deleted, others kept', () => {
     return Effect.gen(function* () {
       const root = yield* committedRepository(CHANGESETS_REPOSITORY);

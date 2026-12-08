@@ -16,7 +16,10 @@ const changelogRepository = () => {
   });
 };
 
-layer(NodeServices.layer)("Git's history reads over its command line", (it) => {
+// A live clock, since the cases run git, whose timeout only a real clock fires.
+layer(NodeServices.layer, {
+  excludeTestServices: true,
+})("Git's history reads over its command line", (it) => {
   it.effect("reads a file's text at a revision as written, and none where the revision does not hold it", () => {
     return Effect.gen(function* () {
       const live = yield* Git.make;
