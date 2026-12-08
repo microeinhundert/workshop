@@ -141,6 +141,7 @@ export const releaseJob = Effect.fn('releaseJob')(function* ({ configFlag, event
     runSummary(configFlag, project.plan, {
       followers: following,
       outcomes,
+      sites: project.plan.siteReleases,
     }),
   );
 });

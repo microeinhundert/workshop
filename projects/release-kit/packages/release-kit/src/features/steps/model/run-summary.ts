@@ -1,10 +1,12 @@
 import { Array, Function, Match, Option, Result } from 'effect';
 
 import type { PublishOutcome } from '#src/features/kinds/model/publish-outcome.ts';
+import { siteAssetName } from '#src/features/kinds/model/target-kind.ts';
 import type { Follower } from '#src/features/plan/model/follow-on.ts';
 import type { Drift, LaneDeploy } from '#src/features/plan/model/lane-moves.ts';
-import { awaitingLine } from '#src/features/plan/model/plan-summary.ts';
+import { awaitingLine, signOffLine } from '#src/features/plan/model/plan-summary.ts';
 import type { LaneRelease, PlannedRelease, ReleasePlan } from '#src/features/plan/model/release-plan.ts';
+import type { SiteRelease } from '#src/features/plan/model/site-plan.ts';
 
 /**
  * What the release stage did for one planned release: the release and what its `Publish` step left on the registry.
@@ -69,12 +71,21 @@ export interface FollowerToCome {
 }
 
 /**
- * What the release stage did and found: each release's outcome, and the followers of the releases it published.
+ * What the release stage did and found: each release's outcome, the Pages sites it released, and the followers of the
+ * releases it published.
  */
 export interface StageReport {
   readonly followers: readonly FollowerToCome[];
   readonly outcomes: readonly ReleaseOutcome[];
+  readonly sites: readonly SiteRelease[];
 }
+
+/**
+ * The line of a Pages site the run released: its GitHub Release, published, and the site build attached to it.
+ */
+const siteReleasedLine = (release: SiteRelease) => {
+  return `- ${release.workspace} ${release.version}: released into ${release.lane}; its GitHub Release on ${release.tag} carries ${siteAssetName(release.workspace, release.version)}.`;
+};
 
 /**
  * The line of a follower whose next run adds a follow-on release.
@@ -105,10 +116,11 @@ const supersededLine = (release: LaneRelease) => {
 };
 
 /**
- * The line of a promotion awaiting a manual run's sign-off, naming the run's inputs.
+ * What the release stage did, a line each: each release's outcome, each Pages site it released, each approval it
+ * finished or recorded as superseded, each rejected draft it deleted and each lane deployment it made.
  */
-const signOffLine = (deploy: LaneDeploy) => {
-  return `- ${deploy.workspace} ${deploy.version} to ${deploy.lane}: sign off with a manual run of the release workflow with \`target\` ${deploy.workspace}, \`version\` ${deploy.version} and \`lane\` ${deploy.lane}.`;
+const doneLines = (plan: ReleasePlan, outcomes: readonly ReleaseOutcome[], sites: readonly SiteRelease[]) => {
+  return Array.flatten([Array.map(outcomes, outcomeLine), Array.map(sites, siteReleasedLine), Array.map(plan.approved, approvedLine), Array.map(plan.superseded, supersededLine), Array.map(plan.rejected, sweptLine), Array.map(plan.deploys, deployedLine)]);
 };
 
 /**
@@ -126,16 +138,13 @@ const driftLine = (drift: Drift) => {
 };
 
 /**
- * The run's job summary in Markdown: what the release stage did for each release, each approval it finished or
- * recorded as superseded, each rejected draft it deleted and each lane deployment it made, then every version awaiting
+ * The run's job summary in Markdown: what the release stage did ({@link doneLines}), then every version awaiting
  * approval (those it staged and those the plan found waiting, with the commands that approve and reject it under the
  * Project's configuration file, and the promotions awaiting a manual run's sign-off), the drift it corrected, the
  * followers of the releases it published, then the plan's notices.
  */
-export const runSummary = (configFile: string, plan: ReleasePlan, { followers, outcomes }: StageReport) => {
-  const lines = Array.flatten([Array.map(outcomes, outcomeLine), Array.map(plan.approved, approvedLine), Array.map(plan.superseded, supersededLine), Array.map(plan.rejected, sweptLine), Array.map(plan.deploys, deployedLine)]);
-
-  const done = Array.match(lines, {
+export const runSummary = (configFile: string, plan: ReleasePlan, { followers, outcomes, sites }: StageReport) => {
+  const done = Array.match(doneLines(plan, outcomes, sites), {
     onEmpty: Function.constant('Nothing to release.'),
     onNonEmpty: (items) => {
       return Array.join(items, '\n');

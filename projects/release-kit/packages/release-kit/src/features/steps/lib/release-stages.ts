@@ -332,6 +332,7 @@ export const releaseStage = Effect.fn('releaseStage')(function* (configFlag: str
     runSummary(configFlag, project.plan, {
       followers: following,
       outcomes,
+      sites: [],
     }),
   );
 

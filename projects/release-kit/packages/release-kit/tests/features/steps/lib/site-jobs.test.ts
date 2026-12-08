@@ -4,7 +4,7 @@ import { Array, Cause, Effect, Exit, Layer, Option, Record, Ref, Struct } from '
 import { Digest } from 'effect/crypto';
 
 import { makeWorld, RELEASED_COMMIT, type World } from '#tests/helpers/fake-world.ts';
-import { cutOffAfter, factsOf, PUSH_TO_MAIN, uncut, writesOf } from '#tests/helpers/release-scenario.ts';
+import { cutOffAfter, factsOf, PUSH_TO_MAIN, summaryOf, uncut, writesOf } from '#tests/helpers/release-scenario.ts';
 import { builtPage, checkoutSite, deploySite, SITE_DRY_RUN, siteRepository } from '#tests/helpers/site-scenario.ts';
 import { jobsRunOn } from '#tests/helpers/workflow-jobs.ts';
 
@@ -76,6 +76,19 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('A Pages target re
         }),
         ['site@1.3.0/acme-site-1.3.0-site.tar.gz'],
       );
+    });
+  });
+
+  it.effect('says in the run summary which site it released, with its GitHub Release and asset', () => {
+    return Effect.gen(function* () {
+      const configFile = yield* siteRepository('1.3.0');
+      const world = yield* makeWorld();
+
+      yield* jobsRunOn(PUSH_TO_MAIN)(world, configFile, 'run-1');
+
+      const summary = yield* summaryOf(world, 'run-1');
+      assert.include(summary, '- @acme/site 1.3.0: released into prod; its GitHub Release on site@1.3.0 carries acme-site-1.3.0-site.tar.gz.');
+      assert.notInclude(summary, 'Nothing to release.');
     });
   });
 

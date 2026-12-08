@@ -49,4 +49,56 @@ describe('Release plan summary', () => {
       `}\n`,
     );
   });
+
+  it('summarizes each site release and site deployment, a sign-off awaited with the manual run that gives it', () => {
+    const summary = planSummary('release.config.ts', {
+      ...planOf(),
+      siteDeploys: [
+        {
+          from: '1.2.0',
+          lane: 'prod',
+          prerelease: false,
+          signOff: false,
+          tag: 'site@1.3.0',
+          version: '1.3.0',
+          workspace: '@acme/site',
+        },
+        {
+          lane: 'stable',
+          prerelease: false,
+          signOff: true,
+          tag: 'site@1.3.0',
+          version: '1.3.0',
+          workspace: '@acme/site',
+        },
+      ],
+      siteReleases: [
+        {
+          commit: 'c0ffee0000000000000000000000000000000001',
+          lane: 'prod',
+          prerelease: false,
+          tag: 'site@1.3.0',
+          version: '1.3.0',
+          workspace: '@acme/site',
+        },
+      ],
+    });
+
+    assert.strictEqual(
+      summary,
+      `${unindent`
+        ## Release plan of widgets
+
+        - @acme/site 1.3.0 (pages) into prod, tagged site@1.3.0
+
+        ### Site deployments
+
+        - @acme/site 1.3.0 to prod from site@1.3.0, replacing 1.2.0
+
+        ### Awaiting approval
+
+        - @acme/site 1.3.0 to stable: sign off with a manual run of the release workflow with \`target\` @acme/site, \`version\` 1.3.0 and \`lane\` stable.
+      `}\n`,
+    );
+  });
 });
