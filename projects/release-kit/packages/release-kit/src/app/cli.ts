@@ -5,7 +5,7 @@ import { FetchHttpClient } from 'effect/http';
 
 import manifest from '#package.json' with { type: 'json' };
 import { withFailureAnnotation } from '#src/app/cli/failure-annotation.ts';
-import { withFailureReport } from '#src/app/cli/failure-report.ts';
+import { withFailureReport, withLayerFailureReport } from '#src/app/cli/failure-report.ts';
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
 import { exitingTeardown } from '#src/app/process-exit.ts';
 import { Changesets } from '#src/shared/api/changesets.ts';
@@ -18,7 +18,7 @@ import { Runner } from '#src/shared/api/runner.ts';
  * The command line on Node's arguments, with GitHub Actions' runner and the live platform services (GitHub's REST API
  * and the npm registry over `fetch`, git and npm over their command lines). `Command.run` prints a failure that carries
  * a `CliError.userMessage` (what is wrong and its `Fix:` line), which `withFailureAnnotation` also annotates on the
- * workflow run; `withFailureReport` writes every other failure and defect to standard error. The process ends with 0 or 1 once it has answered, even where the configuration module keeps a
+ * workflow run; `withFailureReport` writes every other failure and defect to standard error, and `withLayerFailureReport` the cause of a layer that could not be built. The process ends with 0 or 1 once it has answered, even where the configuration module keeps a
  * timer running.
  */
 Command.run(releaseKitCommand, {
@@ -27,7 +27,7 @@ Command.run(releaseKitCommand, {
 }).pipe(
   withFailureAnnotation,
   withFailureReport,
-  Effect.provide(Layer.mergeAll(Runner.layer, Changesets.layer, GitHub.layer, Npm.layer, Git.layer).pipe(Layer.provideMerge(Layer.merge(NodeServices.layer, FetchHttpClient.layer)))),
+  Effect.provide(Layer.mergeAll(Runner.layer, Changesets.layer, GitHub.layer, Npm.layer, Git.layer).pipe(Layer.provideMerge(Layer.merge(NodeServices.layer, FetchHttpClient.layer)), withLayerFailureReport)),
   NodeRuntime.runMain({
     disableErrorReporting: true,
     teardown: exitingTeardown(Runtime.defaultTeardown),

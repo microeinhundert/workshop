@@ -1,4 +1,4 @@
-import { Cause, Console, Effect, Predicate, Runtime } from 'effect';
+import { Cause, Console, Effect, Layer, Predicate, Runtime } from 'effect';
 
 /**
  * Whether a cause ended in something other than an interruption.
@@ -26,6 +26,21 @@ const isUnreportedFailure = Predicate.and(isNotInterruptionOnly, isUnreported);
 export const withFailureReport = <Value, Failure, Requirements>(program: Effect.Effect<Value, Failure, Requirements>) => {
   return Effect.tapCause(program, (cause) => {
     if (!isUnreportedFailure(cause)) {
+      return Effect.void;
+    }
+
+    return cause.pipe(Cause.pretty, Console.error);
+  });
+};
+
+/**
+ * Builds the services' layer with the cause of a failed build (a service's `make` that failed) written to standard
+ * error as Effect prints a cause: the layer is built outside {@link withFailureReport}, whose program never starts
+ * then, and `runMain` reports nothing itself.
+ */
+export const withLayerFailureReport = <Services, Failure, Requirements>(layer: Layer.Layer<Services, Failure, Requirements>) => {
+  return Layer.tapCause(layer, (cause) => {
+    if (Cause.hasInterruptsOnly(cause)) {
       return Effect.void;
     }
 

@@ -35,7 +35,7 @@ const WIDGETS_MANIFEST = {
  * `release.config.ts` is the given text, as a job of `acme/widgets` would (outside GitHub Actions unless the case says
  * so); returns its exit code and what it wrote, or fails when it has not ended by {@link RUN_DEADLINE}.
  */
-const planIn = Effect.fn('planIn')(function* (configText: string, inActions: boolean) {
+const planIn = Effect.fn('planIn')(function* (configText: string, inActions: boolean, env: { readonly [Name in string]: string } = {}) {
   const path = yield* Path.Path;
 
   const root = yield* temporaryDirectory({
@@ -54,6 +54,7 @@ const planIn = Effect.fn('planIn')(function* (configText: string, inActions: boo
         GITHUB_REPOSITORY: 'acme/widgets',
         GITHUB_STEP_SUMMARY: undefined,
         NODE_V8_COVERAGE: undefined,
+        ...env,
       },
       extendEnv: true,
       forceKillAfter: Duration.seconds(1),
@@ -75,6 +76,28 @@ layer(NodeServices.layer, {
 
         assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(0));
         assert.strictEqual(run.stdout, '{"approved":[],"awaitingApproval":[],"deploys":[],"drift":[],"notices":[],"project":"widgets","rejected":[],"releases":[],"signOffs":[],"superseded":[]}\n');
+      });
+    },
+    CASE_TIMEOUT,
+  );
+
+  it.effect(
+    'reads a platform variable set but empty as unset, and plans',
+    () => {
+      return Effect.gen(function* () {
+        const module = yield* configModuleText(VALID_CONFIG);
+
+        const run = yield* planIn(module, false, {
+          GITHUB_ACTIONS: '',
+          GITHUB_API_URL: '',
+          GITHUB_OUTPUT: '',
+          GITHUB_STEP_SUMMARY: '',
+          GITHUB_TOKEN: '',
+          npm_config_registry: '',
+        });
+
+        assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(0));
+        assert.include(run.stdout, '"project":"widgets"');
       });
     },
     CASE_TIMEOUT,

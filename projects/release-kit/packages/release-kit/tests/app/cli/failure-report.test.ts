@@ -1,8 +1,21 @@
 import { assert, it } from '@effect/vitest';
-import { Effect, Runtime } from 'effect';
+import { Config, Context, Effect, Layer, Runtime } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import { withFailureReport } from '#src/app/cli/failure-report.ts';
+import { withFailureReport, withLayerFailureReport } from '#src/app/cli/failure-report.ts';
+
+/**
+ * A service whose layer cannot be built, as one whose `make` reads a variable that is not set.
+ */
+class Broken extends Context.Service<Broken>()('@microeinhundert/release-kit/tests/app/cli/failure-report.test/Broken', {
+  make: Effect.map(Config.String('RELEASE_KIT_NEVER_SET'), (value) => {
+    return {
+      value,
+    };
+  }),
+}) {
+  static readonly layer = Layer.effect(this, this.make);
+}
 
 /**
  * A failure as `Command.run` leaves one it has printed: marked as reported.
@@ -41,5 +54,16 @@ it.effect('writes nothing for a success', () => {
     const errors = yield* TestConsole.errorLines;
 
     assert.deepStrictEqual(errors, []);
+  });
+});
+
+it.effect('writes the cause of a layer that cannot be built to standard error, and fails on', () => {
+  return Effect.gen(function* () {
+    const exit = yield* Broken.layer.pipe(withLayerFailureReport, Layer.build, Effect.scoped, Effect.exit);
+    const errors = yield* TestConsole.errorLines;
+
+    assert.strictEqual(exit._tag, 'Failure');
+    assert.lengthOf(errors, 1);
+    assert.include(String(errors[0]), 'RELEASE_KIT_NEVER_SET');
   });
 });

@@ -2,6 +2,7 @@ import { Config, Context, Effect, FileSystem, Function, Layer, Option } from 'ef
 import { HttpClient } from 'effect/http';
 
 import { gitHubOverRest } from '#src/shared/api/github-live.ts';
+import { setVariable } from '#src/shared/api/set-variable.ts';
 import type { AssetAlreadyExists, GitHubRequestFailed, TagAlreadyExists } from '#src/shared/model/github-failures.ts';
 import type { AssetUpload, Deployment, DeploymentRequest, DeploymentStatus, GitHubRelease, PullRequest, PullRequestDraft, PullRequestText, ReleaseAsset, ReleaseDraft, ReleasePublication, TagRef, WorkflowDispatch } from '#src/shared/model/github-records.ts';
 
@@ -88,7 +89,7 @@ const make = Effect.gen(function* () {
   const httpClient = yield* HttpClient.HttpClient;
   const fileSystem = yield* FileSystem.FileSystem;
   const token = yield* Config.option(Config.Redacted('GITHUB_TOKEN'));
-  const apiUrl = yield* Config.option(Config.NonEmptyString('GITHUB_API_URL'));
+  const apiUrl = yield* setVariable('GITHUB_API_URL');
 
   return gitHubOverRest(
     {
