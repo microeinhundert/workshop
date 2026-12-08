@@ -1,12 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertExitSuccess, assertSome } from '@effect/vitest/utils';
-import { Effect, Exit } from 'effect';
+import { Array, Duration, Effect, Exit, Function, Option, pipe, String } from 'effect';
 
 import { NpmCommandFailed, VersionAlreadyExists } from '#src/shared/model/npm-failures.ts';
 import { type StagedVersion, StageIdSchema, type Tarball } from '#src/shared/model/npm-records.ts';
 import { emptyRegistry, linesStarting, overScriptedNpm, withNpmVersion } from '#tests/helpers/scripted-npm.ts';
-import { failing, printing } from '#tests/helpers/scripted-processes.ts';
+import { failing, HANGING, printing } from '#tests/helpers/scripted-processes.ts';
 
 /**
  * The commit the cases release.
@@ -108,6 +108,46 @@ layer(NodeServices.layer)('npm over its command line: staged publishes', (it) =>
 
       assertExitSuccess(run.exit, undefined);
       assert.deepStrictEqual(linesStarting(run.lines, 'npm stage'), ['npm stage approve 6f1c2a3e-0000-4000-8000-000000000001', 'npm stage reject 6f1c2a3e-0000-4000-8000-000000000001']);
+    });
+  });
+
+  it.effect("shares the maintainer's terminal with approve and reject, so npm's 2FA prompt reaches them", () => {
+    return Effect.gen(function* () {
+      const run = yield* overScriptedNpm(withNpmVersion(Function.constant(printing(''))), emptyRegistry(), (npm) => {
+        return Effect.andThen(npm.approveStage(STAGE_ID), npm.rejectStage(STAGE_ID));
+      });
+
+      const staging = Array.filter(run.processes, (process) => {
+        return pipe(process.line, String.startsWith('npm stage'));
+      });
+
+      assertExitSuccess(run.exit, undefined);
+      assert.deepStrictEqual(
+        Array.map(staging, (process) => {
+          return process.inheritsTerminal;
+        }),
+        [true, true],
+      );
+    });
+  });
+
+  it.effect('waits for the maintainer as long as approve takes, without stopping it after five minutes', () => {
+    return Effect.gen(function* () {
+      const run = yield* overScriptedNpm(
+        withNpmVersion((line) => {
+          if (pipe(line, String.startsWith('npm stage approve'))) {
+            return HANGING;
+          }
+
+          return printing('');
+        }),
+        emptyRegistry(),
+        (npm) => {
+          return npm.approveStage(STAGE_ID).pipe(Effect.timeoutOption(Duration.minutes(6)));
+        },
+      );
+
+      assertExitSuccess(run.exit, Option.none());
     });
   });
 

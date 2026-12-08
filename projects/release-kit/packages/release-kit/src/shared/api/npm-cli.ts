@@ -128,6 +128,44 @@ export const runCommand = (spawner: Spawner, line: readonly [string, ...string[]
 };
 
 /**
+ * Runs an npm command in the person's terminal (`stdin`, `stdout` and `stderr` shared), for a command that
+ * asks them something, such as `npm stage approve` and its 2FA (a web-auth link or a one-time password): it runs
+ * as long as the person takes, and npm's own words reach them on the terminal rather than in the answer.
+ */
+export const runInTerminal = Effect.fnUntraced(
+  function* (spawner: Spawner, line: readonly [string, ...string[]]) {
+    const handle = yield* spawner.spawn(
+      ChildProcess.make(Array.headNonEmpty(line), Array.tailNonEmpty(line), {
+        forceKillAfter: NPM_GRACE,
+        stderr: 'inherit',
+        stdin: 'inherit',
+        stdout: 'inherit',
+      }),
+    );
+
+    const exitCode = yield* handle.exitCode;
+
+    const run: NpmRun = {
+      code: Option.none(),
+      exitCode,
+      stderr: '',
+      stdout: '',
+    };
+
+    return run;
+  },
+  Effect.scoped,
+  (effect, _spawner, line) => {
+    return Effect.mapError(effect, (error) => {
+      return NpmCommandFailed.make({
+        fix: `Install ${Array.headNonEmpty(line)}, then run the command again.`,
+        message: `\`${Array.join(line, ' ')}\` could not run: ${error.message}.`,
+      });
+    });
+  },
+);
+
+/**
  * Checks once that the installed npm is the floor's or later (`npm --version`).
  */
 export const checkNpmFloor = Effect.fnUntraced(function* (spawner: Spawner) {

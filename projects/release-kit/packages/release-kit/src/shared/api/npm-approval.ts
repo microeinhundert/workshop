@@ -1,7 +1,8 @@
 import { Array, Effect } from 'effect';
 
-import { failedRun, type NpmRun, succeeded } from '#src/shared/api/npm-cli.ts';
+import { failedRun, runInTerminal, succeeded } from '#src/shared/api/npm-cli.ts';
 import { decodeStageList, npmAttempt, type NpmContext, unreadableOutput } from '#src/shared/api/npm-staging.ts';
+import { NpmCommandFailed } from '#src/shared/model/npm-failures.ts';
 import type { StagedVersion, StageId } from '#src/shared/model/npm-records.ts';
 
 /**
@@ -35,32 +36,38 @@ export const stagedPublishes = (context: NpmContext) => {
 };
 
 /**
- * Ends a stage command on a maintainer's machine: nothing for a success, the failure with the sign-in fix otherwise.
+ * Runs a stage command on a maintainer's machine in their terminal, where npm asks for their 2FA and writes what went
+ * wrong: nothing for a success, the failure with the sign-in fix otherwise. It is not retried, since it asks the person
+ * again.
  */
-const decided = (doing: string) => {
-  return (run: NpmRun) => {
-    if (succeeded(run)) {
-      return Effect.void;
-    }
+const inTerminal = Effect.fnUntraced(function* (context: NpmContext, args: readonly [string, ...string[]], doing: string) {
+  yield* context.floor;
 
-    return Effect.fail(failedRun(doing, run, MAINTAINER_FIX));
-  };
-};
+  const run = yield* runInTerminal(context.spawner, ['npm', ...args]);
+
+  if (!succeeded(run)) {
+    return yield* NpmCommandFailed.make({
+      fix: MAINTAINER_FIX,
+      message: `npm failed ${doing}, exiting with ${run.exitCode}; npm wrote why above.`,
+    });
+  }
+});
 
 /**
- * Approves a staged publish (`npm stage approve <id>`), which publishes the version.
+ * Approves a staged publish (`npm stage approve <id>`), which publishes the version, in the maintainer's terminal.
  */
 export const approveStage = (context: NpmContext) => {
   return Effect.fn('Npm.approveStage')(function* (stageId: StageId) {
-    yield* npmAttempt(context, ['stage', 'approve', stageId], decided(`approving staged publish ${stageId}`));
+    yield* inTerminal(context, ['stage', 'approve', stageId], `approving staged publish ${stageId}`);
   });
 };
 
 /**
- * Rejects a staged publish (`npm stage reject <id>`), which deletes it and frees the version.
+ * Rejects a staged publish (`npm stage reject <id>`), which deletes it and frees the version, in the maintainer's
+ * terminal.
  */
 export const rejectStage = (context: NpmContext) => {
   return Effect.fn('Npm.rejectStage')(function* (stageId: StageId) {
-    yield* npmAttempt(context, ['stage', 'reject', stageId], decided(`rejecting staged publish ${stageId}`));
+    yield* inTerminal(context, ['stage', 'reject', stageId], `rejecting staged publish ${stageId}`);
   });
 };

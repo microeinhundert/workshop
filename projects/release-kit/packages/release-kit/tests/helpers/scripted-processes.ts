@@ -124,7 +124,7 @@ const endedHandle = (answer: ProcessAnswer) => {
 
   return ChildProcessSpawner.makeHandle({
     all: streamOf(String.concat(answer.stdout, answer.stderr)),
-    exitCode: Effect.succeed(exitCode),
+    exitCode: answer.hangs === true ? Effect.never : Effect.succeed(exitCode),
     exitStatus: answer.hangs === true ? Effect.never : Effect.succeed(ended),
     getInputFd: Function.constant(Sink.drain),
     getOutputFd: Function.constant(Stream.empty),
