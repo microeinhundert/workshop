@@ -183,7 +183,7 @@ const withStatuses = Effect.fnUntraced(function* (connection: GitHubConnection, 
 });
 
 /**
- * The Deployments release-kit made, those whose payload names a target and a version, each with its payload.
+ * The Deployments release-kit made, those whose payload names a target, a version, a run and a handle, each with its payload.
  */
 const releaseKitDeployments = (listed: readonly DeploymentBody[]) => {
   return Array.flatMap(listed, (deployment) => {
@@ -198,7 +198,7 @@ const releaseKitDeployments = (listed: readonly DeploymentBody[]) => {
 };
 
 /**
- * The Deployments of an environment that release-kit made (those whose payload names a target and a version), each with
+ * The Deployments of an environment that release-kit made (those whose payload is release-kit's), each with
  * its statuses.
  */
 export const deploymentsOf = (connection: GitHubConnection) => {

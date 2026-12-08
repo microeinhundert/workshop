@@ -1,7 +1,7 @@
 import { Array, Schema } from 'effect';
 import { HttpClientRequest, HttpClientResponse } from 'effect/http';
 
-import { DeploymentStatusSchema, type GitHubRelease } from '#src/shared/model/github-records.ts';
+import { DeploymentPayloadSchema, DeploymentStatusSchema, type GitHubRelease } from '#src/shared/model/github-records.ts';
 
 /**
  * The repository as GitHub describes it, of which release-kit reads the default branch.
@@ -69,14 +69,6 @@ const DeploymentBodySchema = Schema.Struct({
 export type DeploymentBody = typeof DeploymentBodySchema.Type;
 
 /**
- * The payload release-kit gives its Deployments: the target and the version.
- */
-const DeploymentPayloadSchema = Schema.Struct({
-  target: Schema.NonEmptyString,
-  version: Schema.NonEmptyString,
-});
-
-/**
  * A Deployment status as the REST API answers it.
  */
 const StatusBodySchema = Schema.Struct({
@@ -138,6 +130,11 @@ export const decodeRelease = HttpClientResponse.schemaBodyJson(ReleaseBodySchema
 export const decodeReleases = HttpClientResponse.schemaBodyJson(Schema.Array(ReleaseBodySchema));
 
 /**
+ * Reads a Deployment.
+ */
+export const decodeDeployment = HttpClientResponse.schemaBodyJson(DeploymentBodySchema);
+
+/**
  * Reads a page of Deployments.
  */
 export const decodeDeployments = HttpClientResponse.schemaBodyJson(Schema.Array(DeploymentBodySchema));
@@ -153,7 +150,8 @@ export const decodeStatuses = HttpClientResponse.schemaBodyJson(Schema.Array(Sta
 export const decodeAsset = HttpClientResponse.schemaBodyJson(AssetBodySchema);
 
 /**
- * Reads a Deployment's payload as release-kit's, none for a Deployment another tool made.
+ * Reads a Deployment's payload as release-kit's (its target, version, run and handle), none for a Deployment another
+ * tool made.
  */
 export const decodePayload = Schema.decodeUnknownOption(DeploymentPayloadSchema);
 

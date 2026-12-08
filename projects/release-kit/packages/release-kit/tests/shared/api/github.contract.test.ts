@@ -36,7 +36,9 @@ const DEPLOYMENT: Deployment = {
   environment: 'widgets/stable',
   id: 11,
   payload: {
-    target: 'widgets',
+    handle: '@acme/widgets@1.3.0',
+    run: '4242',
+    target: '@acme/widgets',
     version: '1.3.0',
   },
   ref: '@acme/widgets@1.3.0',
