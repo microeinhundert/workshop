@@ -106,7 +106,7 @@ export const immutableReleasesOf = Effect.fnUntraced(function* (connection: GitH
 /**
  * Turns on immutable releases.
  */
-export const enableImmutableReleases = Effect.fnUntraced(function* (connection: GitHubConnection) {
+export const enableImmutableReleases = Effect.fn('GitHub.enableImmutableReleases')(function* (connection: GitHubConnection) {
   const repository = yield* repositoryUrl(connection);
 
   yield* sendWrite(connection, {
