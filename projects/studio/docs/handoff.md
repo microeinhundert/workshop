@@ -18,14 +18,14 @@ _Last updated: 2026-12-08._
 
 ## Ready for an agent
 
-Filed during the last hand-over, each with acceptance boxes and the `ready-for-agent` label (#1556 still `needs-triage`: find out whether a connect failure can follow a sent request before treating it as unsent):
+Filed during the last hand-over, each with acceptance boxes and the `ready-for-agent` label (#1556 and #1579 still `needs-triage`: find out whether a connect failure can follow a sent request before treating it as unsent, and whether the Worker can end a deletion with an interrupt exit):
 
-| Area                                 | Issues                                          |
-| ------------------------------------ | ----------------------------------------------- |
-| Paid-work hardening                  | #1556, #1570, #1571, #1572                      |
-| Site code and test tooling           | #1561, #1562, #1563, #1564, #1568, #1576, #1578 |
-| Browser tests (flaky or slow)        | #1565, #1566, #1573, #1575                      |
-| Shared lint rules (`project:shared`) | #1557, #1559, #1567, #1569, #1577               |
+| Area                                 | Issues                                                 |
+| ------------------------------------ | ------------------------------------------------------ |
+| Paid-work hardening                  | #1556, #1570, #1571, #1572                             |
+| Site code and test tooling           | #1561, #1562, #1563, #1564, #1568, #1576, #1578, #1579 |
+| Browser tests (flaky or slow)        | #1565, #1566, #1573, #1575                             |
+| Shared lint rules (`project:shared`) | #1557, #1559, #1567, #1569, #1577                      |
 
 #1570 (a slow poll can turn a Ready generation back to Pending) is the one that can cost a user a paid image; take it first.
 
