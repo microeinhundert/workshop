@@ -55,6 +55,7 @@ const runPlan = Effect.fn('runPlan')(function* (configFile: string, env: { reado
     Effect.provideService(ConfigProvider.ConfigProvider, provider),
     Effect.exit,
   );
+
   const errors = yield* TestConsole.errorLines;
   const lines = yield* TestConsole.logLines;
   const reported = yield* Ref.get(report);
