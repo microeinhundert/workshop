@@ -26,14 +26,12 @@ export const workspaceOf = (workspaces: readonly Workspace[], target: Target) =>
     return workspace.name === target.workspace;
   });
 
-  return Effect.fromOption(found).pipe(
-    Effect.mapError(() => {
-      return WorkspaceNotFound.make({
-        fix: "Name a workspace of the repository in the target's `workspace`, by its package name, or add the workspace to the root manifest's `workspaces`.",
-        message: `The ${target.kind} target names the workspace \`${target.workspace}\`, which the repository does not have; its workspaces are ${Array.join(names, ', ')}.`,
-      });
-    }),
-  );
+  return Effect.fromOption(found, () => {
+    return WorkspaceNotFound.make({
+      fix: "Name a workspace of the repository in the target's `workspace`, by its package name, or add the workspace to the root manifest's `workspaces`.",
+      message: `The ${target.kind} target names the workspace \`${target.workspace}\`, which the repository does not have; its workspaces are ${Array.join(names, ', ')}.`,
+    });
+  });
 };
 
 /**

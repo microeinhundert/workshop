@@ -83,14 +83,12 @@ const repositoryRoot = Effect.fn('repositoryRoot')(function* (folder: string, ne
 const rootOf = Effect.fn('rootOf')(function* (folder: string) {
   const found = yield* repositoryRoot(folder, Option.none());
 
-  return yield* Effect.fromOption(found).pipe(
-    Effect.mapError(() => {
-      return WorkspaceNotFound.make({
-        fix: `Run release-kit in a repository whose root holds a \`package.json\`, with ${folder} inside it.`,
-        message: `No \`package.json\` was found in ${folder} or any folder above it.`,
-      });
-    }),
-  );
+  return yield* Effect.fromOption(found, () => {
+    return WorkspaceNotFound.make({
+      fix: `Run release-kit in a repository whose root holds a \`package.json\`, with ${folder} inside it.`,
+      message: `No \`package.json\` was found in ${folder} or any folder above it.`,
+    });
+  });
 });
 
 /**

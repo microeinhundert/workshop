@@ -293,14 +293,12 @@ const finishRelease = (root: string, packages: Packages) => {
       return candidate.packageJson.name === release.name;
     });
 
-    const found = yield* Effect.fromOption(workspace).pipe(
-      Effect.mapError(() => {
-        return ChangesetsFailed.make({
-          fix: CHANGESET_FIX,
-          message: `Changesets versioned ${release.name}, which is not a workspace of the repository.`,
-        });
-      }),
-    );
+    const found = yield* Effect.fromOption(workspace, () => {
+      return ChangesetsFailed.make({
+        fix: CHANGESET_FIX,
+        message: `Changesets versioned ${release.name}, which is not a workspace of the repository.`,
+      });
+    });
 
     if (hasVersionScript(found.packageJson)) {
       yield* runVersionScript(release.name, found.dir);

@@ -37,8 +37,7 @@ const laneReleaseOf = (config: ReleaseConfig, { version, workspace }: VersionRef
       workspace,
     };
   }).pipe(
-    Effect.fromOption,
-    Effect.mapError(() => {
+    Effect.fromOption(() => {
       return ApprovalRefused.make({
         fix: `Name a version of one of ${config.name}'s npm targets, released into one of its \`release\` lanes.`,
         message: `${label} is no version ${config.name} stages: the Project has no npm target \`${workspace}\` with a \`release\` lane for it.`,

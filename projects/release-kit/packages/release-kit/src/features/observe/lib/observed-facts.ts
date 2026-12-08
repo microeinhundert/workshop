@@ -16,14 +16,12 @@ export const READ_CONCURRENCY = 4;
  * The version a target's manifest declares, which its release is of.
  */
 export const manifestVersion = (target: Target, workspace: Workspace) => {
-  return Effect.fromOption(Option.fromUndefinedOr(workspace.manifest.version)).pipe(
-    Effect.mapError(() => {
-      return TargetUnversioned.make({
-        fix: `Give ${workspace.name}'s manifest (${workspace.folder}/package.json) a \`version\`, such as \`0.1.0\`.`,
-        message: `The ${target.kind} target ${workspace.name} has no \`version\` in its manifest, so release-kit cannot tell which release to make.`,
-      });
-    }),
-  );
+  return Effect.fromOption(Option.fromUndefinedOr(workspace.manifest.version), () => {
+    return TargetUnversioned.make({
+      fix: `Give ${workspace.name}'s manifest (${workspace.folder}/package.json) a \`version\`, such as \`0.1.0\`.`,
+      message: `The ${target.kind} target ${workspace.name} has no \`version\` in its manifest, so release-kit cannot tell which release to make.`,
+    });
+  });
 };
 
 /**

@@ -221,7 +221,7 @@ export const stagePublish = (context: NpmContext) => {
       return Effect.fail(failedRun(doing, ended, `${CREDENTIALS_FIX} The trusted publisher must allow staged publishing.`));
     });
 
-    const stageId = yield* Effect.mapError(Effect.fromOption(stageIdOf(run.stdout)), () => {
+    const stageId = yield* Effect.fromOption(stageIdOf(run.stdout), () => {
       return unreadableOutput(doing)({
         message: 'no stage id',
       });

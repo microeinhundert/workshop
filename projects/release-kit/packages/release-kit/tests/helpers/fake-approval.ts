@@ -151,14 +151,12 @@ const dispatchWorkflow = (dispatch: WorkflowDispatch) => {
  */
 const runWorkflow = (world: FakeWorld, run: string) => {
   return Effect.flatMap(readWorld(world, Struct.get('runs')), (runs) => {
-    return Effect.fromOption(Record.get(runs, run)).pipe(
-      Effect.mapError(() => {
-        return GitHubRequestFailed.make({
-          fix: 'Name a run of the repository.',
-          message: `The repository has no workflow run ${run}.`,
-        });
-      }),
-    );
+    return Effect.fromOption(Record.get(runs, run), () => {
+      return GitHubRequestFailed.make({
+        fix: 'Name a run of the repository.',
+        message: `The repository has no workflow run ${run}.`,
+      });
+    });
   });
 };
 

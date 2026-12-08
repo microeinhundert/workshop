@@ -43,14 +43,12 @@ const basePath = Effect.fn('basePath')(function* () {
   const gitHub = yield* GitHub;
   const url = yield* gitHub.pagesUrl;
 
-  return yield* Effect.fromOption(pagesBasePath(url)).pipe(
-    Effect.mapError(() => {
-      return SiteCommandFailed.make({
-        fix: "Check the repository's GitHub Pages settings, then rerun the job.",
-        message: `GitHub Pages serves the repository at ${url}, which is no address release-kit can read a base path from.`,
-      });
-    }),
-  );
+  return yield* Effect.fromOption(pagesBasePath(url), () => {
+    return SiteCommandFailed.make({
+      fix: "Check the repository's GitHub Pages settings, then rerun the job.",
+      message: `GitHub Pages serves the repository at ${url}, which is no address release-kit can read a base path from.`,
+    });
+  });
 });
 
 /**
