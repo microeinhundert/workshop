@@ -66,17 +66,12 @@ const refsDrift = (intended: IntendedEnvironment, actual: Environment) => {
 };
 
 /**
- * Whether an environment's reviewers differ from what `setup` gives it, and how.
+ * Whether an environment lacks the reviewers its lane's approval needs. Reviewers a lane does not use are no drift:
+ * `setup` never removes reviewers, which may be there for GitHub Enterprise's reasons it cannot see.
  */
 const reviewersDrift = (intended: IntendedEnvironment, actual: Environment): Option.Option<string> => {
-  const reviewed = Array.isReadonlyArrayNonEmpty(actual.reviewers);
-
-  if (intended.reviewed && !reviewed) {
+  if (intended.reviewed && Array.isReadonlyArrayEmpty(actual.reviewers)) {
     return Option.some(`the environment \`${actual.name}\` has no required reviewers, which its approval needs`);
-  }
-
-  if (!intended.reviewed && reviewed) {
-    return Option.some(`the environment \`${actual.name}\` has required reviewers, which its lane does not use`);
   }
 
   return Option.none();

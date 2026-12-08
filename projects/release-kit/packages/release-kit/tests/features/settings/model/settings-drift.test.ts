@@ -132,8 +132,8 @@ describe('Settings drift', () => {
           };
         }),
       },
-      title: 'warns of reviewers on a lane no reviewer approves',
-      warnings: ['the environment `widgets/beta` has required reviewers, which its lane does not use'],
+      title: 'leaves alone reviewers on a lane no reviewer approves, which setup keeps',
+      warnings: [],
     },
     {
       settings: {

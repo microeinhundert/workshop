@@ -9,8 +9,8 @@ import { GitHub } from '#src/shared/api/github.ts';
 import type { Environment, Reviewer } from '#src/shared/model/github-settings.ts';
 
 /**
- * The reviewers `setup` gives an environment: none where its lane's approval is not the environment's reviewers;
- * otherwise those it has, or else the admin running `setup`.
+ * The reviewers `setup` gives an environment: those it has, never removed; and where it has none and its lane's
+ * approval is the environment's reviewers (which needs reviewers to be available), the admin running `setup`.
  */
 const reviewersOf = Effect.fnUntraced(function* (intended: IntendedEnvironment, actual: Option.Option<Environment>) {
   const gitHub = yield* GitHub;
@@ -22,11 +22,7 @@ const reviewersOf = Effect.fnUntraced(function* (intended: IntendedEnvironment, 
     },
   });
 
-  if (!intended.reviewed) {
-    return Array.empty<Reviewer>();
-  }
-
-  if (Array.isReadonlyArrayNonEmpty(kept)) {
+  if (!intended.reviewed || Array.isReadonlyArrayNonEmpty(kept)) {
     return kept;
   }
 

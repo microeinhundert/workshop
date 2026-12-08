@@ -92,6 +92,43 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('keeps the reviewers an environment has on a private repository, where its lane’s approval is not theirs', () => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* releasedWorld(['1.2.0']);
+
+      yield* seed(
+        world,
+        withEnvironments([
+          {
+            name: 'widgets/prod',
+            refMode: 'any',
+            refs: [],
+            reviewers: [
+              {
+                id: 7,
+                type: 'Team',
+              },
+            ],
+          },
+        ]),
+      );
+
+      const exit = yield* setup(world, configFile);
+      const settings = yield* settingsOf(world);
+
+      assert.isTrue(Exit.isSuccess(exit));
+      const prod = named(settings.environments, 'widgets/prod').pipe(Option.getOrThrow);
+
+      assert.strictEqual(prod.refMode, 'custom');
+      assert.deepStrictEqual(prod.reviewers, [
+        {
+          id: 7,
+          type: 'Team',
+        },
+      ]);
+    });
+  });
+
   it.effect('makes an environment that accepted the protected branches accept only custom refs, over the policies GitHub kept hidden', () => {
     return Effect.gen(function* () {
       const { configFile, world } = yield* releasedWorld(['1.2.0']);
