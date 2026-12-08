@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { assertNone, assertSome } from '@effect/vitest/utils';
+import { assertNone, assertSome, deepStrictEqual } from '@effect/vitest/utils';
 import { respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
 import { iccProfile } from '@microeinhundert/test-kit/features/images/lib/icc-profiles.ts';
 import { exifOrientation, iccSegments, IPTC_RECORD, type JpegSegment, jpegSegments, withJpegSegments, XMP_WITH_GPS } from '@microeinhundert/test-kit/features/images/lib/jpeg-segments.ts';
@@ -239,13 +239,9 @@ describe('Chat image source normalization', () => {
         ),
       );
 
-      assert.deepStrictEqual(
-        failure,
-        AttachmentError.make({
-          message: 'Use a complete, valid still image.',
-          reason: AttachmentImageInvalid.make(),
-        }),
-      );
+      assert.instanceOf(failure, AttachmentError);
+      // The decoder's own error is the failure's cause, which the case does not pin.
+      deepStrictEqual([failure.message, failure.reason], ['Use a complete, valid still image.', AttachmentImageInvalid.make()]);
     });
   });
 });

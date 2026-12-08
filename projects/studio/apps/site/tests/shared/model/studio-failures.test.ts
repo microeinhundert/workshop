@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { Effect, Schema } from 'effect';
 
 import { AttachmentError, AttachmentTooLarge } from '#src/shared/model/attachment-failures.ts';
@@ -38,7 +39,7 @@ describe('Studio failures', () => {
       const received = yield* Schema.decodeEffect(WireFailure)(text);
 
       assert.notMatch(text, /cause|private\.example|secret/u);
-      assert.deepStrictEqual(
+      deepStrictEqual(
         received,
         OperationError.make({
           message: 'Studio could not complete this operation',

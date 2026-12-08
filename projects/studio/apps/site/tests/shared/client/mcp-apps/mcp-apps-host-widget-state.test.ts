@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { Effect, MutableRef, Option } from 'effect';
 
 import { HostRequestFailed } from '#src/shared/client/mcp-apps/mcp-apps-failures.ts';
@@ -61,7 +62,7 @@ describe('Host widget state', () => {
         })(SHARED),
       );
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failure,
         HostRequestFailed.make({
           cause: refusal,

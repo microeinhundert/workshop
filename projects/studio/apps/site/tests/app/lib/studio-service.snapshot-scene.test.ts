@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { LicenceNotPermitted } from '@microeinhundert/studio-image-search/shared/model/snapshot-failures.ts';
 import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
 import { recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
@@ -108,7 +109,7 @@ layer(applicationLayer, {
       const failure = yield* Effect.flip(studio.attachSnapshotScene(sceneOf(draft.id, 'commons:1')));
 
       assert.instanceOf(failure, SnapshotDownloadRefusedError);
-      assert.deepStrictEqual(failure.reason, LicenceNotPermitted.make());
+      deepStrictEqual(failure.reason, LicenceNotPermitted.make());
       assert.include(failure.message, 'commons:1 cannot be used');
       assert.lengthOf(recordedCalls(ports.snapshotFile), 0);
     });

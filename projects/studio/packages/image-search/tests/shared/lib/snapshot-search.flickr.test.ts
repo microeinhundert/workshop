@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { scriptedFetch } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
 import { recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Array, ConfigProvider, Effect, Option, pipe, String } from 'effect';
@@ -41,7 +42,7 @@ layer(NodeServices.layer)('Snapshot search with the Flickr provider', (it) => {
       assert.strictEqual(idsOf(page.snapshots).length, 3);
       assert.strictEqual(recordedCalls(fetch).length, 0);
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         flickrStatusOf(page),
         Option.some(
           ProviderStatusSchema.cases.Failed.make({
@@ -70,7 +71,7 @@ layer(NodeServices.layer)('Snapshot search with the Flickr provider', (it) => {
 
       assert.strictEqual(page.snapshots.length, 3);
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         flickrStatusOf(page),
         Option.some(
           ProviderStatusSchema.cases.Failed.make({
@@ -92,7 +93,7 @@ layer(NodeServices.layer)('Snapshot search with the Flickr provider', (it) => {
 
       assert.strictEqual(page.snapshots.length, 3);
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         flickrStatusOf(page),
         Option.some(
           ProviderStatusSchema.cases.Failed.make({

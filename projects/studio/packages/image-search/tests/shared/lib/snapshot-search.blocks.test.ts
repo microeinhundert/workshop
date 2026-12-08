@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { Array, Duration, Effect, Option, Predicate, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 
@@ -68,7 +69,7 @@ describe('Snapshot search of providers that asked to wait', () => {
       const asked = yield* Ref.get(openverse.searches);
 
       assert.strictEqual(asked.length, 1);
-      assert.deepStrictEqual(
+      deepStrictEqual(
         statusOf(page, 'openverse'),
         Option.some(
           ProviderStatusSchema.cases.Failed.make({

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { assertFailure, assertSuccess } from '@effect/vitest/utils';
+import { assertFailure, assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
 import { ByteSize } from 'effect';
 
 import { MAX_ORIGINAL_BYTES, requireDownloadTarget, SnapshotDownloadOffer, snapshotDownloadOffer } from '#src/shared/model/snapshot-download-target.ts';
@@ -138,7 +138,7 @@ describe('Snapshot download target', () => {
     });
 
     it('offers a smaller variant, with the reason, when the original is unavailable but the rights allow the photograph', () => {
-      assert.deepStrictEqual(
+      deepStrictEqual(
         snapshotDownloadOffer(detailWithoutOriginal(), 'commercial'),
         SnapshotDownloadOffer.cases.VariantOnly.make({
           reason: OriginalUnavailable.make({
@@ -155,7 +155,7 @@ describe('Snapshot download target', () => {
         },
       });
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         snapshotDownloadOffer(detail, 'commercial'),
         SnapshotDownloadOffer.cases.Refused.make({
           reason: LicenceNotPermitted.make(),

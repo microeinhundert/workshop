@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { createRequests, respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
 import { Effect } from 'effect';
 
@@ -29,7 +30,7 @@ describe('Snapshot file addresses', () => {
 
       assert.strictEqual(preview.mediaType, 'image/jpeg');
       assert.instanceOf(original, SnapshotDownloadRefusedError);
-      assert.deepStrictEqual(
+      deepStrictEqual(
         original.reason,
         DownloadUrlRefused.make({
           host: 'thumb.wikimedia.org',
@@ -84,7 +85,7 @@ describe('Snapshot file addresses', () => {
       const failure = yield* Effect.flip(fetchOriginal(fetch, address));
 
       assert.instanceOf(failure, SnapshotDownloadRefusedError);
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failure.reason,
         DownloadUrlRefused.make({
           host,
@@ -129,7 +130,7 @@ describe('Snapshot file addresses', () => {
       const failure = yield* Effect.flip(fetchOriginal(fetch));
 
       assert.instanceOf(failure, SnapshotDownloadRefusedError);
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failure.reason,
         DownloadUrlRefused.make({
           host,

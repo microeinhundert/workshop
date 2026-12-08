@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { neverAnswering, scriptedFetch } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
 import { Duration, Effect, Exit, Fiber, MutableRef, Option, Scope } from 'effect';
 import { TestClock } from 'effect/testing';
@@ -40,7 +41,7 @@ describe('Snapshot file lifecycle', () => {
       const failure = yield* Fiber.join(download);
 
       assert.instanceOf(failure, SnapshotDownloadFailedError);
-      assert.deepStrictEqual(failure.reason, DownloadTransportFailed.make());
+      deepStrictEqual(failure.reason, DownloadTransportFailed.make());
     });
   });
 

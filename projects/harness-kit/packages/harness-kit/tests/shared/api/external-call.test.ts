@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import type { FileTree } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Duration, Effect, Predicate, Schema } from 'effect';
 
@@ -145,7 +146,7 @@ layer(NodeServices.layer, {
         },
       });
 
-      assert.deepStrictEqual(failure, ExternalNotFound.make(callFailure(failure.adapter, 'not found: No issue T-1.')));
+      deepStrictEqual(failure, ExternalNotFound.make(callFailure(failure.adapter, 'not found: No issue T-1.')));
     });
   });
 
@@ -161,7 +162,7 @@ layer(NodeServices.layer, {
         },
       });
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failure,
         ExternalRefused.make({
           ...callFailure(failure.adapter, `refused (${kind}): No.`),
@@ -191,7 +192,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const failure = yield* failureOf(`cat > /dev/null; echo 'jq is not installed' >&2; exit 2`);
 
-      assert.deepStrictEqual(failure, ExternalSetupFailed.make(callFailure(failure.adapter, 'setup failed: jq is not installed')));
+      deepStrictEqual(failure, ExternalSetupFailed.make(callFailure(failure.adapter, 'setup failed: jq is not installed')));
     });
   });
 
@@ -276,7 +277,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const failure = yield* failureOf(`exec sleep 10`, {}, Duration.millis(300));
 
-      assert.deepStrictEqual(failure, ExternalTimedOut.make(callFailure(failure.adapter, 'no answer within 300ms')));
+      deepStrictEqual(failure, ExternalTimedOut.make(callFailure(failure.adapter, 'no answer within 300ms')));
     });
   });
 });

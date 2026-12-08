@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import type { SnapshotDetail } from '@microeinhundert/studio-image-search/shared/model/snapshot-detail.ts';
 import { LicenceNotPermitted } from '@microeinhundert/studio-image-search/shared/model/snapshot-failures.ts';
 import { recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
@@ -113,7 +114,7 @@ layer(applicationLayer, {
       const failure = yield* Effect.flip(studio.attachSnapshotScene(sceneOf(draft.id, 'commons:1')));
 
       assert.instanceOf(failure, SnapshotDownloadRefusedError);
-      assert.deepStrictEqual(failure.reason, DownloadTooLarge.make());
+      deepStrictEqual(failure.reason, DownloadTooLarge.make());
       assert.include(failure.message, 'commons:1');
       assert.include(failure.message, '12 MiB, over the 9 MiB limit');
       assert.include(failure.message, '5000 × 4000 pixels, over the 16-megapixel limit');
@@ -134,7 +135,7 @@ layer(applicationLayer, {
       const failure = yield* Effect.flip(studio.attachSnapshotScene(sceneOf(draft.id, 'commons:1')));
 
       assert.instanceOf(failure, SnapshotDownloadRefusedError);
-      assert.deepStrictEqual(failure.reason, LicenceNotPermitted.make());
+      deepStrictEqual(failure.reason, LicenceNotPermitted.make());
       assert.lengthOf(recordedCalls(ports.snapshotFile), 0);
     });
   });
@@ -157,7 +158,7 @@ layer(applicationLayer, {
       const isReleased = yield* Ref.get(released);
 
       assert.instanceOf(failure, SnapshotDownloadRefusedError);
-      assert.deepStrictEqual(failure.reason, DownloadTooLarge.make());
+      deepStrictEqual(failure.reason, DownloadTooLarge.make());
       assert.isBelow(pulledChunks, 20);
       assert.isTrue(isReleased);
       assert.isUndefined(saved.scene);
@@ -176,7 +177,7 @@ layer(applicationLayer, {
       const pulledChunks = yield* Ref.get(pulled);
 
       assert.instanceOf(failure, SnapshotDownloadRefusedError);
-      assert.deepStrictEqual(failure.reason, DownloadTooLarge.make());
+      deepStrictEqual(failure.reason, DownloadTooLarge.make());
       assert.strictEqual(pulledChunks, 0);
     });
   });
@@ -194,7 +195,7 @@ layer(applicationLayer, {
       const failure = yield* Effect.flip(studio.attachSnapshotScene(sceneOf(draft.id, 'commons:1')));
 
       assert.instanceOf(failure, SnapshotDownloadRefusedError);
-      assert.deepStrictEqual(failure.reason, LicenceNotPermitted.make());
+      deepStrictEqual(failure.reason, LicenceNotPermitted.make());
       assert.lengthOf(recordedCalls(ports.snapshotFile), 0);
     });
   });

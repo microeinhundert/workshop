@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, Option, Path, Schema } from 'effect';
 
@@ -135,7 +136,7 @@ layer(NodeServices.layer)('Config chain', (it) => {
 
       const failure = yield* demoChain(local).pipe(Effect.flip);
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failure,
         ConfigLoosened.make({
           files: [local],
@@ -166,7 +167,7 @@ layer(NodeServices.layer)('Config chain', (it) => {
 
       const failure = yield* demoChain(first).pipe(Effect.flip);
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failure,
         ConfigInvalid.make({
           files: [first, second, first],

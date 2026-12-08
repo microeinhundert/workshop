@@ -76,6 +76,7 @@ export const refusal = (status: number, message: string, headers: { readonly [Na
  * The environment of a job of {@link SCRIPTED_REPOSITORY} with a workflow token.
  */
 export const JOB_ENVIRONMENT = {
+  GITHUB_ACTIONS: 'true',
   GITHUB_REPOSITORY: SCRIPTED_REPOSITORY,
   GITHUB_TOKEN: 'ghs_scripted',
 };

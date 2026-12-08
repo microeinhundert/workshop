@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { respondWith, scriptedFetch } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Effect, Path, pipe, type Schema, String } from 'effect';
@@ -186,7 +187,7 @@ layer(NodeServices.layer)('GitHub over REST: writes', (it) => {
         });
       }).pipe(overScriptedHttp(fetch), Effect.flip);
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failure,
         GitHubRequestFailed.make({
           fix: "Grant the workflow token `contents: write` in the job's `permissions`, and check that `GITHUB_REPOSITORY` names the repository.",

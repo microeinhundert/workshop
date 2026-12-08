@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import type { SnapshotDetail } from '@microeinhundert/studio-image-search/shared/model/snapshot-detail.ts';
 import { LicenceUnknown, OriginalUnavailable, ProviderRestricted } from '@microeinhundert/studio-image-search/shared/model/snapshot-failures.ts';
 import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
@@ -116,7 +117,7 @@ layer(applicationLayer, {
       const failure = yield* Effect.flip(studio.snapshotFile(ORIGINAL));
 
       assert.instanceOf(failure, SnapshotDownloadRefusedError);
-      assert.deepStrictEqual(failure.reason, LicenceUnknown.make());
+      deepStrictEqual(failure.reason, LicenceUnknown.make());
       assert.lengthOf(recordedCalls(ports.snapshotFile), 0);
     });
   });
@@ -132,7 +133,7 @@ layer(applicationLayer, {
       const failure = yield* Effect.flip(studio.snapshotFile(ORIGINAL));
 
       assert.instanceOf(failure, SnapshotDownloadRefusedError);
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failure.reason,
         ProviderRestricted.make({
           restrictions: ['personality'],
@@ -149,7 +150,7 @@ layer(applicationLayer, {
       const failure = yield* Effect.flip(studio.snapshotFile(ORIGINAL));
 
       assert.instanceOf(failure, SnapshotDownloadRefusedError);
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failure.reason,
         OriginalUnavailable.make({
           why: 'not-offered',

@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { failingFileSystem } from '@microeinhundert/test-kit/shared/lib/failing-file-system.ts';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Effect, FileSystem, Option, Path, PlatformError } from 'effect';
@@ -82,7 +83,7 @@ layer(NodeServices.layer)('Config discovery', (it) => {
 
       const failure = yield* configPathIn(DEMO_TOOL, root, Option.some(missing)).pipe(Effect.flip);
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failure,
         ConfigNotFound.make({
           files: [missing],
@@ -139,7 +140,7 @@ layer(NodeServices.layer)('Config discovery', (it) => {
 
       const failure = yield* configPathIn(DEMO_TOOL, root, Option.none()).pipe(Effect.flip);
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failure,
         ConfigNotFound.make({
           files: candidates,
@@ -161,7 +162,7 @@ layer(NodeServices.layer)('Config discovery', (it) => {
 
       const failure = yield* configPathIn(DEMO_TOOL, root, Option.none()).pipe(Effect.flip);
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failure,
         ConfigInvalid.make({
           files: [path.join(root, 'demo.config.ts'), path.join(root, 'demo.config.json')],

@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { MAX_ORIGINAL_BYTES } from '@microeinhundert/studio-image-search/shared/model/snapshot-download-target.ts';
 import { respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
 import { Effect } from 'effect';
@@ -61,7 +62,7 @@ layer(Digest.layerWebCrypto)('Snapshot file source', (it) => {
       );
 
       assert.instanceOf(failure, SnapshotDownloadFailedError);
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failure.reason,
         DownloadHttpFailure.make({
           status: 302,
@@ -83,7 +84,7 @@ layer(Digest.layerWebCrypto)('Snapshot file source', (it) => {
       );
 
       assert.instanceOf(failure, SnapshotDownloadFailedError);
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failure.reason,
         DownloadHttpFailure.make({
           status: 404,
@@ -117,7 +118,7 @@ layer(Digest.layerWebCrypto)('Snapshot file source', (it) => {
       );
 
       assert.instanceOf(failure, SnapshotDownloadRefusedError);
-      assert.deepStrictEqual(failure.reason, DownloadMediaTypeRefused.make());
+      deepStrictEqual(failure.reason, DownloadMediaTypeRefused.make());
     });
   });
 
@@ -153,7 +154,7 @@ layer(Digest.layerWebCrypto)('Snapshot file source', (it) => {
       );
 
       assert.instanceOf(failure, SnapshotDownloadFailedError);
-      assert.deepStrictEqual(failure.reason, DownloadTransportFailed.make());
+      deepStrictEqual(failure.reason, DownloadTransportFailed.make());
     });
   });
 
@@ -168,7 +169,7 @@ layer(Digest.layerWebCrypto)('Snapshot file source', (it) => {
       );
 
       assert.instanceOf(failure, SnapshotDownloadRefusedError);
-      assert.deepStrictEqual(failure.reason, DownloadMediaTypeRefused.make());
+      deepStrictEqual(failure.reason, DownloadMediaTypeRefused.make());
     });
   });
 
@@ -188,7 +189,7 @@ layer(Digest.layerWebCrypto)('Snapshot file source', (it) => {
       );
 
       assert.instanceOf(failure, SnapshotDownloadRefusedError);
-      assert.deepStrictEqual(failure.reason, DownloadTooLarge.make());
+      deepStrictEqual(failure.reason, DownloadTooLarge.make());
     });
   });
 
@@ -203,7 +204,7 @@ layer(Digest.layerWebCrypto)('Snapshot file source', (it) => {
       const failure = yield* Effect.flip(bytesOf(file));
 
       assert.instanceOf(failure, SnapshotDownloadRefusedError);
-      assert.deepStrictEqual(failure.reason, DownloadTooLarge.make());
+      deepStrictEqual(failure.reason, DownloadTooLarge.make());
     });
   });
 });

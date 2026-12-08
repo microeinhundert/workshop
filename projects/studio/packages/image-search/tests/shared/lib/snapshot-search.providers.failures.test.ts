@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { Array, Effect, Option, Predicate, Ref } from 'effect';
 
 import { searchSnapshots } from '#src/shared/lib/snapshot-search.ts';
@@ -33,7 +34,7 @@ describe('Snapshot search over several providers that fail', () => {
       assert.strictEqual(page.snapshots.length, PAGE_TARGET);
       assert.strictEqual(asked.length, 1);
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         Option.map(status, (scan) => {
           return scan.status;
         }),
