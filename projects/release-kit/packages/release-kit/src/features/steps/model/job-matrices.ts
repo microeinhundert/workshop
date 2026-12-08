@@ -1,4 +1,4 @@
-import { Array, Order, pipe, Schema } from 'effect';
+import { Array, Order, pipe, Predicate, Schema, Struct } from 'effect';
 
 import type { ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 
@@ -17,14 +17,15 @@ export type MatrixEntry = typeof MatrixEntrySchema.Type;
 
 /**
  * What the plan job hands the later jobs of the reusable workflow: the target × lane entries the publish jobs run for
- * (the plan's releases), those the deploy jobs run for (the releases, the versions made before and the lane moves),
- * and whether the run releases anything, npm package or Pages site, which starts the build and release jobs. An empty
+ * (the plan's releases), those the deploy jobs run for (the releases, the versions made before and the lane moves, a
+ * Pages site awaiting its sign-off included), and whether the run releases anything, npm package or Pages site, which starts the build and release jobs. An empty
  * matrix skips its job.
  */
 export interface JobMatrices {
   readonly deploy: readonly MatrixEntry[];
   /**
-   * The entries the `pages` jobs run for: the plan's site deployments.
+   * The entries the `pages` jobs run for: the plan's site deployments that await no sign-off. A site awaiting one is
+   * recorded by the deploy job, so that no leg enters the `github-pages` environment without deploying a site.
    */
   readonly pages: readonly MatrixEntry[];
   readonly publish: readonly MatrixEntry[];
@@ -74,9 +75,12 @@ const entriesOf = (lists: readonly (readonly InLane[])[]) => {
  * The matrices of a plan ({@link JobMatrices}).
  */
 export const jobMatrices = (plan: ReleasePlan): JobMatrices => {
+  const siteSignOffs = Array.filter(plan.siteDeploys, Struct.get('signOff'));
+  const siteDeploys = Array.filter(plan.siteDeploys, Predicate.not(Struct.get('signOff')));
+
   return {
-    deploy: entriesOf([plan.releases, plan.awaitingApproval, plan.approved, plan.superseded, plan.rejected, plan.deploys, plan.signOffs, plan.drift]),
-    pages: entriesOf([plan.siteDeploys]),
+    deploy: entriesOf([plan.releases, plan.awaitingApproval, plan.approved, plan.superseded, plan.rejected, plan.deploys, plan.signOffs, plan.drift, siteSignOffs]),
+    pages: entriesOf([siteDeploys]),
     publish: entriesOf([plan.releases]),
     releases: Array.isReadonlyArrayNonEmpty(plan.releases) || Array.isReadonlyArrayNonEmpty(plan.siteReleases),
   };

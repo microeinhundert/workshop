@@ -10,7 +10,7 @@ import type { PlannedRelease } from '#src/features/plan/model/release-plan.ts';
 import { moveLanes } from '#src/features/steps/lib/lane-step.ts';
 import { deleteDrafts } from '#src/features/steps/lib/rejection-sweep.ts';
 import { artifactFor, deployStep, followersToCome, publishedReleases, type ReleasedProject, settleMade, siblingConfigs, tagAndDraft } from '#src/features/steps/lib/release-stages.ts';
-import { releaseSites } from '#src/features/steps/lib/site-jobs.ts';
+import { awaitSiteSignOffs, releaseSites } from '#src/features/steps/lib/site-jobs.ts';
 import type { Artifact, BuiltArtifact } from '#src/features/steps/model/artifact.ts';
 import { type JobScope, scopedPlan, type StageRun } from '#src/features/steps/model/job-scope.ts';
 import { type ReleaseOutcome, runSummary } from '#src/features/steps/model/run-summary.ts';
@@ -149,8 +149,9 @@ export const releaseJob = Effect.fn('releaseJob')(function* ({ configFlag, event
 /**
  * The `deploy` job of a target × lane: observes and plans the Project afresh, then runs the `Deploy` step of each
  * planned release in its scope still unsettled, settles the versions made before (awaiting approval, approved,
- * superseded or rejected) and moves the lanes (promotions, a manual run's deployment, sign-offs awaited, drift
- * corrected). The reusable workflow runs it inside the target × lane's concurrency group. A dry run does nothing.
+ * superseded or rejected), moves the lanes (promotions, a manual run's deployment, sign-offs awaited, drift
+ * corrected) and records each Pages site awaiting its sign-off. The reusable workflow runs it inside the target ×
+ * lane's concurrency group. A dry run does nothing.
  */
 export const deployJob = Effect.fn('deployJob')(function* ({ configFlag, event }: StageRun, scope: JobScope) {
   if (isDryRun(event)) {
@@ -172,4 +173,5 @@ export const deployJob = Effect.fn('deployJob')(function* ({ configFlag, event }
 
   yield* settleMade(config, scoped);
   yield* moveLanes(config, scoped);
+  yield* awaitSiteSignOffs(config, scoped.siteDeploys);
 });

@@ -152,6 +152,33 @@ describe('Job matrices', () => {
       },
       title: 'roll a Pages site back in the pages job alone, building nothing',
     },
+    {
+      matrices: {
+        deploy: [
+          {
+            lane: 'prod',
+            target: '@acme/site',
+          },
+        ],
+        pages: [],
+        publish: [],
+        releases: false,
+      },
+      plan: {
+        ...planOf(),
+        siteDeploys: [
+          {
+            lane: 'prod',
+            prerelease: false,
+            signOff: true,
+            tag: 'site@1.3.0',
+            version: '1.3.0',
+            workspace: '@acme/site',
+          },
+        ],
+      },
+      title: 'record a Pages site awaiting its sign-off in the deploy job, entering no github-pages environment',
+    },
   ])('$title', ({ matrices, plan }) => {
     assert.deepStrictEqual(jobMatrices(plan), matrices);
   });

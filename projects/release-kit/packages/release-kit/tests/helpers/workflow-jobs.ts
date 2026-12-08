@@ -1,12 +1,14 @@
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, ConfigProvider, Effect, Option, Predicate, Ref, Struct } from 'effect';
 
+import { observedProjectPlan } from '#src/features/plan/lib/project-plan.ts';
 import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { readArtifacts, writeArtifact } from '#src/features/steps/api/artifact-files.ts';
 import { buildJob } from '#src/features/steps/lib/job-runs.ts';
 import { siteDeployedJob, siteFailedJob, siteJob } from '#src/features/steps/lib/site-jobs.ts';
 import { deployJob, publishJob, releaseJob } from '#src/features/steps/lib/stage-jobs.ts';
 import type { Artifact } from '#src/features/steps/model/artifact.ts';
+import { type JobMatrices, jobMatrices } from '#src/features/steps/model/job-matrices.ts';
 import type { JobScope, StageRun } from '#src/features/steps/model/job-scope.ts';
 import { SiteCommandFailed } from '#src/shared/model/site-failures.ts';
 import { fakeGitHub } from '#tests/helpers/fake-github.ts';
@@ -50,9 +52,11 @@ export const writeArtifacts = (out: string, artifacts: readonly Artifact[]) => {
 };
 
 /**
- * Where a run's jobs hand the artifacts over, and what the jobs whose token only reads see of the platforms.
+ * Where a run's jobs hand the artifacts over, the matrices the plan job hands them, and what the jobs whose token only
+ * reads see of the platforms.
  */
-interface JobFolders {
+interface JobHandOver {
+  readonly matrices: JobMatrices;
   readonly out: string;
   readonly readOnly: PortOverrides;
 }
@@ -93,16 +97,32 @@ const pagesJob = Effect.fn('pagesJob')(function* (world: FakeWorld, run: StageRu
 
 /**
  * The jobs of a run after the build, each reading the artifacts downloaded from the build: publish and deploy inside
- * the target's concurrency group, the GitHub Release between them, then the Pages deployment. The publish job sees the platforms through the
- * read-only jobs' replacements.
+ * the target's concurrency group, the GitHub Release between them, then the Pages deployment; the deploy and `pages`
+ * jobs run only where the plan job's matrix for them holds an entry, as the reusable workflow skips a job of an empty
+ * matrix. The publish job sees the platforms through the read-only jobs' replacements.
  */
-const laterJobs = Effect.fn('laterJobs')(function* (world: FakeWorld, run: StageRun, { out, readOnly }: JobFolders) {
+const laterJobs = Effect.fn('laterJobs')(function* (world: FakeWorld, run: StageRun, { matrices, out, readOnly }: JobHandOver) {
   const downloaded = yield* readArtifacts(out);
 
   yield* world.group.withPermits(1)(publishJob(run, downloaded, EVERY_TARGET).pipe(withWorldPlatforms(world, readOnly)));
   yield* releaseJob(run, downloaded);
-  yield* world.group.withPermits(1)(deployJob(run, EVERY_TARGET));
-  yield* pagesJob(world, run, `${out}-site`);
+
+  if (Array.isReadonlyArrayNonEmpty(matrices.deploy)) {
+    yield* world.group.withPermits(1)(deployJob(run, EVERY_TARGET));
+  }
+
+  if (Array.isReadonlyArrayNonEmpty(matrices.pages)) {
+    yield* pagesJob(world, run, `${out}-site`);
+  }
+});
+
+/**
+ * The plan job of a run: the matrices it hands the later jobs.
+ */
+const planMatrices = Effect.fn('planMatrices')(function* ({ configFlag, event }: StageRun) {
+  const { plan } = yield* observedProjectPlan(configFlag, event);
+
+  return jobMatrices(plan);
 });
 
 /**
@@ -122,15 +142,19 @@ export const jobsRunOn = (event: ReleaseEvent, readOnly: PortOverrides = {}) => 
       event,
     };
 
-    const jobs = buildJob(stageRun, out).pipe(
-      withWorldPlatforms(world, readOnly),
-      Effect.andThen(
-        laterJobs(world, stageRun, {
-          out,
-          readOnly,
-        }),
-      ),
-    );
+    /**
+     * The plan job, then the build job, then the later jobs the plan's matrices start.
+     */
+    const jobs = Effect.gen(function* () {
+      const matrices = yield* planMatrices(stageRun);
+      yield* buildJob(stageRun, out).pipe(withWorldPlatforms(world, readOnly));
+
+      yield* laterJobs(world, stageRun, {
+        matrices,
+        out,
+        readOnly,
+      });
+    });
 
     return yield* jobs.pipe(inJob(world, run), runExit(world));
   });

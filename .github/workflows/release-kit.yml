@@ -387,7 +387,9 @@ jobs:
 
   # A Pages target's site, deployed from the site build its GitHub Release carries, never rebuilt: release-kit records
   # the lane's Deployment and unpacks the asset, the Pages actions hand it to GitHub Pages, then release-kit marks the
-  # Deployment successful. A target carries one lane on Pages, so one leg deploys at most one site.
+  # Deployment successful. A target carries one lane on Pages, so one leg deploys at most one site. A site awaiting its
+# sign-off gets no leg here (the deploy job records its pending Deployment), so every leg that enters the github-pages
+# environment deploys a site.
   pages:
     name: Deploy ${{ matrix.target }} to ${{ matrix.lane }} on GitHub Pages
     needs: [plan, release]

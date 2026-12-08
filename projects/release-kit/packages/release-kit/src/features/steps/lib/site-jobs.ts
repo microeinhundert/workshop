@@ -97,9 +97,10 @@ const dryRunNotice = Effect.fn('dryRunNotice')(function* (job: string) {
 });
 
 /**
- * Records each site deployment that awaits a sign-off ({@link awaitSiteSignOff}).
+ * Records each site deployment that awaits a sign-off ({@link awaitSiteSignOff}): the deploy job's, so that no `pages`
+ * job enters the `github-pages` environment without deploying a site.
  */
-const awaitSiteSignOffs = Effect.fn('awaitSiteSignOffs')(function* (config: ReleaseConfig, siteDeploys: readonly SiteDeploy[]) {
+export const awaitSiteSignOffs = Effect.fn('awaitSiteSignOffs')(function* (config: ReleaseConfig, siteDeploys: readonly SiteDeploy[]) {
   yield* Effect.forEach(
     Array.filter(siteDeploys, (candidate) => {
       return candidate.signOff;
@@ -126,8 +127,8 @@ const deployedSite = (siteDeploys: readonly SiteDeploy[]) => {
 };
 
 /**
- * The first half of the `pages` job of a target × lane: observes and plans the Project afresh, records each site
- * deployment in its scope that awaits a sign-off, and unpacks the site build of the one it deploys into `out`
+ * The first half of the `pages` job of a target × lane: observes and plans the Project afresh, and unpacks
+ * the site build of the site deployment in its scope that awaits no sign-off into `out`
  * ({@link prepareSiteDeploy}), for the workflow to hand to GitHub Pages. Whether it unpacked one, which starts the
  * workflow's Pages steps; a target carries one lane on Pages, so a matrix entry deploys at most one site. A dry run
  * does nothing.
@@ -141,8 +142,6 @@ export const siteJob = Effect.fn('siteJob')(function* ({ configFlag, event }: St
 
   const { config, plan } = yield* observedProjectPlan(configFlag, event);
   const { siteDeploys } = scopedPlan(plan, scope);
-
-  yield* awaitSiteSignOffs(config, siteDeploys);
 
   return yield* Option.match(deployedSite(siteDeploys), {
     onNone: () => {

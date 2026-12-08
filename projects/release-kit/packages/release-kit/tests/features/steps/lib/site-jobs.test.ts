@@ -5,7 +5,7 @@ import { Digest } from 'effect/crypto';
 
 import { makeWorld, RELEASED_COMMIT, type World } from '#tests/helpers/fake-world.ts';
 import { cutOffAfter, factsOf, PUSH_TO_MAIN, summaryOf, uncut, writesOf } from '#tests/helpers/release-scenario.ts';
-import { builtPage, checkoutSite, deploySite, SITE_DRY_RUN, siteRepository } from '#tests/helpers/site-scenario.ts';
+import { builtPage, checkoutSite, deploySite, SITE_CONFIG, SITE_DRY_RUN, siteRepository } from '#tests/helpers/site-scenario.ts';
 import { jobsRunOn } from '#tests/helpers/workflow-jobs.ts';
 
 /**
@@ -233,6 +233,34 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('A Pages target re
       assert.include(Cause.pretty(Exit.isFailure(exit) ? exit.cause : Cause.empty), 'has no site build');
       const facts = yield* factsOf(world);
       assert.deepStrictEqual(facts, before);
+    });
+  });
+
+  it.effect('records a site awaiting its sign-off as a pending Deployment in the deploy job, deploying nothing to Pages', () => {
+    return Effect.gen(function* () {
+      const configFile = yield* siteRepository('1.3.0', {
+        ...SITE_CONFIG,
+        lanes: {
+          prod: {
+            approval: true,
+            source: 'release',
+          },
+        },
+      });
+
+      const world = yield* makeWorld();
+
+      const exit = yield* jobsRunOn(PUSH_TO_MAIN)(world, configFile, 'run-1');
+
+      assert.isTrue(Exit.isSuccess(exit));
+      const state = yield* Ref.get(world.state);
+      assert.deepStrictEqual(servedPage(state), Option.none());
+      assert.deepStrictEqual(
+        Array.map(state.deployments, (deployment) => {
+          return [deployment.environment, deployment.payload.version, Array.map(deployment.statuses, Struct.get('description'))];
+        }),
+        [['site/prod', '1.3.0', ['Awaiting sign-off: a manual run with target @acme/site, version 1.3.0, lane prod.']]],
+      );
     });
   });
 
