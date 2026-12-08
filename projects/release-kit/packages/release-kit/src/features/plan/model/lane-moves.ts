@@ -1,11 +1,10 @@
 import { Array, Function, Option, pipe, Record, Result, Schema, String } from 'effect';
 
-import { type Lane, laneDistTag, LaneNameSchema, type NpmTarget, type ReleaseConfig } from '#src/features/config/model/release-config.ts';
+import { carries, type Lane, laneDistTag, LaneNameSchema, type NpmTarget, type ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { laneEnvironment } from '#src/features/observe/model/deployments.ts';
 import type { ObservedNpmTarget } from '#src/features/observe/model/observed-state.ts';
 import { intendedVersion, type LaneOfTarget } from '#src/features/plan/model/lane-history.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
-import { carries } from '#src/features/plan/model/release-lanes.ts';
 import { releaseTag } from '#src/features/plan/model/release-tag.ts';
 
 /**

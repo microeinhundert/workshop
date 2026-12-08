@@ -1,7 +1,6 @@
 import { Array, Function, Option, pipe, Predicate, Record, Result, String } from 'effect';
 
-import { type Lane, laneDistTag, type LaneSource, type NpmTarget, type PagesTarget, type ReleaseConfig, type Target } from '#src/features/config/model/release-config.ts';
-import { declinedBy } from '#src/features/kinds/model/target-kind.ts';
+import { carries, type Lane, laneDistTag, type LaneSource, type NpmTarget, type PagesTarget, type ReleaseConfig, type Target } from '#src/features/config/model/release-config.ts';
 import type { ObservedNpmTarget } from '#src/features/observe/model/observed-state.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import { type ReleaseEvent, ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
@@ -10,24 +9,6 @@ import { type ReleaseEvent, ReleaseEventSchema } from '#src/features/plan/model/
  * The dist-tag npm installs by default, which a stable version's first lane carries it under.
  */
 const LATEST = 'latest';
-
-/**
- * Whether a target carries a lane: its `lanes` allow-list names it; with none, every lane but a `pull_request` one,
- * which npm and Pages decline by default (a preview would wait on two-factor approval, or need a host Pages lacks).
- * A lane the target's kind declines ({@link declinedBy}) is never carried.
- */
-export const carries = (target: Target, name: string, lane: Lane) => {
-  if (Option.isSome(declinedBy(target.kind, lane))) {
-    return false;
-  }
-
-  return Option.match(Option.fromUndefinedOr(target.lanes), {
-    onNone: () => {
-      return lane.source !== 'pull_request';
-    },
-    onSome: Array.contains(name),
-  });
-};
 
 /**
  * The lanes of a configuration whose source passes a test, by name.

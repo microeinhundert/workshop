@@ -1,13 +1,13 @@
 import { Array, Function, Option, pipe, Predicate, Record, Result } from 'effect';
 
-import type { Lane, PagesTarget, ReleaseConfig } from '#src/features/config/model/release-config.ts';
+import { carries, type Lane, type PagesTarget, type ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { laneEnvironment } from '#src/features/observe/model/deployments.ts';
 import type { ObservedNpmTarget, ObservedSite, ObservedState } from '#src/features/observe/model/observed-state.ts';
 import { intendedVersion, onceCurrent, rejectedIn } from '#src/features/plan/model/lane-history.ts';
 import { isDeployedLane, laneDeploy, type LaneDeploy, npmLane, type NpmLane, type SiteDeploy } from '#src/features/plan/model/lane-moves.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import { type ReleaseEvent, ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
-import { acceptingLanes, carries, npmTargetOf, pagesTargetOf } from '#src/features/plan/model/release-lanes.ts';
+import { acceptingLanes, npmTargetOf, pagesTargetOf } from '#src/features/plan/model/release-lanes.ts';
 import { releaseTag } from '#src/features/plan/model/release-tag.ts';
 
 /**

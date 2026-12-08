@@ -1,4 +1,6 @@
-import { Option, pipe, Record, Schema } from 'effect';
+import { Array, Option, pipe, Record, Schema } from 'effect';
+
+import { declinedBy } from '#src/features/kinds/model/target-kind.ts';
 
 /**
  * A name that becomes part of branch names, GitHub environments and dist-tags: lowercase words and digits joined by
@@ -133,6 +135,24 @@ export const laneDistTag = (target: NpmTarget, lane: string) => {
       return 'latest';
     }),
   );
+};
+
+/**
+ * Whether a target carries a lane: its `lanes` allow-list names it; with none, every lane but a `pull_request` one,
+ * which npm and Pages decline by default (a preview would wait on two-factor approval, or need a host Pages lacks).
+ * A lane the target's kind declines ({@link declinedBy}) is never carried.
+ */
+export const carries = (target: Target, name: string, lane: Lane) => {
+  if (Option.isSome(declinedBy(target.kind, lane))) {
+    return false;
+  }
+
+  return Option.match(Option.fromUndefinedOr(target.lanes), {
+    onNone: () => {
+      return lane.source !== 'pull_request';
+    },
+    onSome: Array.contains(name),
+  });
 };
 
 /**

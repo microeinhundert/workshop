@@ -1,7 +1,6 @@
 import { Array, Function, Match, pipe, Predicate, Record, Result, String } from 'effect';
 
-import type { Lane, ReleaseConfig, Target } from '#src/features/config/model/release-config.ts';
-import { carries } from '#src/features/plan/model/release-lanes.ts';
+import { carries, type Lane, type ReleaseConfig, type Target } from '#src/features/config/model/release-config.ts';
 
 /**
  * How a release into a target's lane is approved: not at all, by npm's two-factor approval of the staged publish

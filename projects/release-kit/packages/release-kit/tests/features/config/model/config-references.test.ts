@@ -159,6 +159,32 @@ describe('Config references', () => {
     },
     {
       fields: {
+        lanes: {
+          preview: {
+            approval: false,
+            instance: 'pr-{number}',
+            source: 'pull_request',
+          },
+          prod: {
+            approval: true,
+            source: 'release',
+          },
+        },
+        targets: [
+          {
+            distTags: {
+              preview: 'next',
+            },
+            kind: 'npm',
+            workspace: '@acme/widgets',
+          },
+        ],
+      },
+      problem: "`targets[0].distTags` names `preview`, a lane the target does not carry: add it to the target's `lanes` or remove it",
+      title: 'a dist-tag for a pull request lane, which a target without `lanes` does not carry',
+    },
+    {
+      fields: {
         prerelease: 'beta',
       },
       problem: "`prerelease` is `beta`, but `lanes` declares no `beta` lane: declare `beta: { approval: true, source: 'release' }` for the train to deploy to",

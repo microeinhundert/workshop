@@ -1,8 +1,7 @@
 import { Array, Function, Option, pipe, Predicate, Record, Result, String } from 'effect';
 
-import type { Lane, ReleaseConfig } from '#src/features/config/model/release-config.ts';
+import { carries, type Lane, type ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { laneEnvironment } from '#src/features/observe/model/deployments.ts';
-import { carries } from '#src/features/plan/model/release-lanes.ts';
 import { releaseTagPattern } from '#src/features/plan/model/release-tag.ts';
 import { laneApprovals, lanesByName } from '#src/features/settings/model/lane-approvals.ts';
 import { refsText, sortedRefs } from '#src/features/settings/model/ref-policies.ts';

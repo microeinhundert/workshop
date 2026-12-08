@@ -1,6 +1,6 @@
 import { Array, Function, Match, Option, pipe, Predicate, Record, String } from 'effect';
 
-import { type Lane, laneDistTag, type LaneSource, type ReleaseConfig, type Target } from '#src/features/config/model/release-config.ts';
+import { carries, type Lane, laneDistTag, type LaneSource, type ReleaseConfig, type Target } from '#src/features/config/model/release-config.ts';
 import { declinedBy } from '#src/features/kinds/model/target-kind.ts';
 
 /**
@@ -159,14 +159,6 @@ const kindName = (target: Target) => {
 };
 
 /**
- * Whether a target carries the declared lane of the given name: every declared lane, unless its `lanes` allow-list leaves
- * it out.
- */
-const carries = (target: Target, name: string) => {
-  return Predicate.isUndefined(target.lanes) || Array.contains(target.lanes, name);
-};
-
-/**
  * The problems of a target's `lanes` allow-list: a lane it names that `lanes` does not declare.
  */
 const allowListProblems = (lanes: Lanes, target: Target, index: number): readonly string[] => {
@@ -188,17 +180,6 @@ const allowListProblems = (lanes: Lanes, target: Target, index: number): readonl
 };
 
 /**
- * Whether a target deploys a site into a declared lane: it carries the lane, and its kind does not decline it.
- */
-const deploysSite = (target: Target, name: string, lane: Lane) => {
-  if (Option.isSome(declinedBy(target.kind, lane))) {
-    return false;
-  }
-
-  return carries(target, name);
-};
-
-/**
  * The problem of a Pages target that carries more than one lane fed by releases or manual runs: GitHub Pages serves one
  * site per repository, so each such lane would deploy over the others.
  */
@@ -209,7 +190,7 @@ const siteLaneProblems = (lanes: Lanes, target: Target, index: number): readonly
 
   const deployed = pipe(
     Record.filter(lanes, (lane, name) => {
-      return deploysSite(target, name, lane);
+      return carries(target, name, lane);
     }),
     Record.keys,
     Array.sort(String.Order),
@@ -238,15 +219,18 @@ const distTagsOf = (target: Target) => {
  */
 const distTagProblem = (lanes: Lanes, target: Target, index: number) => {
   return (name: string): readonly string[] => {
-    if (!Record.has(lanes, name)) {
-      return [`\`targets[${index}].distTags\` names \`${name}\`, which \`lanes\` does not declare: declare it under \`lanes\` or remove it`];
-    }
+    return Option.match(Record.get(lanes, name), {
+      onNone: () => {
+        return [`\`targets[${index}].distTags\` names \`${name}\`, which \`lanes\` does not declare: declare it under \`lanes\` or remove it`];
+      },
+      onSome: (lane) => {
+        if (carries(target, name, lane)) {
+          return [];
+        }
 
-    if (carries(target, name)) {
-      return [];
-    }
-
-    return [`\`targets[${index}].distTags\` names \`${name}\`, a lane the target does not carry: add it to the target's \`lanes\` or remove it`];
+        return [`\`targets[${index}].distTags\` names \`${name}\`, a lane the target does not carry: add it to the target's \`lanes\` or remove it`];
+      },
+    });
   };
 };
 
@@ -300,9 +284,9 @@ const targetProblems = (config: ReleaseConfig): readonly string[] => {
  * The problems of the npm targets that would carry a prerelease train's lane under `latest` (`prod`'s default, or a
  * `distTags` entry), which a prerelease never takes.
  */
-const latestTrainProblems = (config: ReleaseConfig, prerelease: string): readonly string[] => {
+const latestTrainProblems = (config: ReleaseConfig, prerelease: string, lane: Lane): readonly string[] => {
   return Array.flatMap(config.targets, (target, index) => {
-    if (target.kind !== 'npm' || !carries(target, prerelease)) {
+    if (target.kind !== 'npm' || !carries(target, prerelease, lane)) {
       return [];
     }
 
@@ -327,7 +311,7 @@ const trainLaneProblems = (config: ReleaseConfig, prerelease: string, lane: Lane
     return [`\`prerelease\` is \`${prerelease}\`, whose lane follows \`${lane.after}\`: a train releases into its lane first; remove \`lanes.${prerelease}.after\``];
   }
 
-  return latestTrainProblems(config, prerelease);
+  return latestTrainProblems(config, prerelease, lane);
 };
 
 /**
