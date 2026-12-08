@@ -4,7 +4,7 @@ import { stubClient } from '@microeinhundert/test-kit/features/http/lib/http-cli
 import { Array, Bytes, ByteSize, Cause, Effect, MutableRef } from 'effect';
 
 import { BflImageGenerator } from '#src/features/generations/api/bfl-generator.ts';
-import { BflError } from '#src/shared/model/bfl-failures.ts';
+import { BflError, BflRequestFailed, BflResultExpired } from '#src/shared/model/bfl-failures.ts';
 import { imageResponse } from '#tests/helpers/bfl-api.ts';
 
 /**
@@ -154,6 +154,34 @@ describe('BFL result downloads', () => {
       const failure = yield* failedDownload(UNUSED_FETCH, 'invalid');
 
       assert.instanceOf(failure.cause, Cause.IllegalArgumentError);
+    });
+  });
+
+  it.effect.each([{ status: 403 }, { status: 404 }, { status: 410 }])('reports a delivery URL the host refuses with $status as an expired result', ({ status }) => {
+    const fetch = respondWith(() => {
+      return new Response(null, {
+        status,
+      });
+    });
+
+    return Effect.gen(function* () {
+      const failure = yield* failedDownload(fetch);
+
+      assert.instanceOf(failure.reason, BflResultExpired);
+    });
+  });
+
+  it.effect('keeps a delivery refusal that is no expiry resumable', () => {
+    const fetch = respondWith(() => {
+      return new Response(null, {
+        status: 400,
+      });
+    });
+
+    return Effect.gen(function* () {
+      const failure = yield* failedDownload(fetch);
+
+      assert.instanceOf(failure.reason, BflRequestFailed);
     });
   });
 });

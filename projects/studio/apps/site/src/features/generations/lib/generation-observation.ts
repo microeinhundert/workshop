@@ -1,4 +1,4 @@
-import { type Duration, Effect, Option } from 'effect';
+import { type Duration, Effect, Function, Option, Predicate } from 'effect';
 
 import { loadSavedBflKey } from '#src/features/connections/lib/saved-bfl-key.ts';
 import { saveLiveRecord } from '#src/features/generations/lib/live-records.ts';
@@ -12,6 +12,7 @@ import type { PreviewPreparation } from '#src/features/generations/model/preview
 import { type BflPollingUrl, deliveredSample } from '#src/features/generations/model/provider-outcome.ts';
 import { isPresentText } from '#src/shared/lib/present-text.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
+import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Shown when polling a submitted job finds the BFL key missing, which blocks resuming it.
@@ -38,11 +39,40 @@ interface ProviderCheck {
 }
 
 /**
+ * Whether a failed download found the result's delivery expired.
+ */
+const isResultExpired = (failure: StudioFailure) => {
+  if (!Predicate.isTagged(failure, 'BflError')) {
+    return false;
+  }
+
+  return Predicate.isTagged(failure.reason, 'BflResultExpired');
+};
+
+/**
+ * Saves the generation as rejected because its result expired before it was fetched, which releases its draft.
+ */
+const recordExpiry = Effect.fn('Generations.recordExpiry')(function* (generation: Generation) {
+  const expired = generation.expired();
+
+  // The download is interruptible; the recorded outcome finishes despite a disconnect.
+  yield* Effect.uninterruptible(saveLiveRecord(expired));
+
+  return expired;
+});
+
+/**
  * Downloads the finished image from BFL and stores it together with the generation record that points at it, unless
- * the generation was deleted meanwhile.
+ * the generation was deleted meanwhile. A result whose delivery expired is recorded as such instead (`Generation.expired`).
  */
 const storeResult = Effect.fn('Generations.storeResult')(function* (services: ObservationServices, generation: Generation, sample: string | undefined) {
-  const image = yield* services.generator.download(sample);
+  const fetched = yield* services.generator.download(sample).pipe(Effect.asSome, Effect.catchIf(isResultExpired, Function.constant(Effect.succeedNone)));
+
+  if (Option.isNone(fetched)) {
+    return yield* recordExpiry(generation);
+  }
+
+  const image = fetched.value;
   const downloaded = generation.downloaded(sample ?? '');
 
   // The download above is interruptible; storing the image with the record that points at it finishes despite a disconnect.

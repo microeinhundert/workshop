@@ -30,6 +30,12 @@ const UNCERTAIN_SUBMISSION = 'Submission outcome is uncertain. Do not submit aga
 const NOT_SENT_SUBMISSION = 'Nothing was sent to BFL; submit again.';
 
 /**
+ * Message stored when a finished result could not be fetched before its delivery expired: the image is lost, BFL
+ * charges nothing more for the attempt and the draft may submit again.
+ */
+const RESULT_EXPIRED = 'The result expired before it could be saved; nothing more will be charged for this attempt. Submit again to get a new image.';
+
+/**
  * When the generation was marked a favorite. Its `favorited_at` column is the one place it is stored: the repository
  * reads it into the record, and encoding a record never writes it, so saving a record can neither set, keep nor clear
  * a favorite.
@@ -212,6 +218,18 @@ export class Generation extends Schema.Class<
   downloaded(sourceUrl: string) {
     return replaceFields(Generation, this, {
       resultSourceUrl: sourceUrl,
+    });
+  }
+
+  /**
+   * Records that the finished result could not be fetched before its delivery expired: the generation ends as
+   * rejected with a message saying so, which releases the draft for another request.
+   */
+  expired() {
+    return replaceFields(Generation, this, {
+      error: Option.some(RESULT_EXPIRED),
+      message: RESULT_EXPIRED,
+      status: 'Rejected',
     });
   }
 
