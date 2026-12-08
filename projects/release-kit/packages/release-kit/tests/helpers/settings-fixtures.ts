@@ -1,0 +1,152 @@
+import { Array } from 'effect';
+
+import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
+import type { ObservedSettings } from '#src/features/settings/model/settings-drift.ts';
+import type { Environment } from '#src/shared/model/github-settings.ts';
+
+/**
+ * A Project with an npm target and a Pages site: `prod` fed by releases and approved, `beta` after it and approved,
+ * `next` pushed from `develop`, `hotfix` by manual runs and `preview` by pull requests, which the site carries.
+ */
+export const MIXED: ReleaseConfigInput = {
+  lanes: {
+    beta: {
+      after: 'prod',
+      approval: true,
+      source: 'release',
+    },
+    hotfix: {
+      approval: false,
+      source: 'dispatch',
+    },
+    next: {
+      approval: false,
+      source: {
+        push: {
+          branches: ['develop'],
+        },
+      },
+    },
+    preview: {
+      approval: false,
+      instance: 'preview-{number}',
+      source: 'pull_request',
+    },
+    prod: {
+      approval: true,
+      source: 'release',
+    },
+  },
+  name: 'widgets',
+  targets: [
+    {
+      kind: 'npm',
+      lanes: ['beta', 'hotfix', 'prod'],
+      secrets: {
+        npmToken: 'WIDGETS_NPM',
+      },
+      tag: 'widgets@{version}',
+      workspace: '@acme/widgets',
+    },
+    {
+      kind: 'pages',
+      lanes: ['next', 'preview', 'prod'],
+      outputDirectory: 'dist',
+      workspace: '@acme/site',
+    },
+  ],
+  verify: {
+    workflow: 'ci.yml',
+  },
+};
+
+/**
+ * The environments `setup` makes of {@link MIXED} on a public repository, as GitHub then holds them.
+ */
+export const SET_UP: readonly Environment[] = [
+  {
+    name: 'widgets/beta',
+    refMode: 'custom',
+    refs: [
+      {
+        id: 1,
+        name: 'main',
+        type: 'branch',
+      },
+      {
+        id: 2,
+        name: 'widgets@*',
+        type: 'tag',
+      },
+    ],
+    reviewers: [],
+  },
+  {
+    name: 'widgets/hotfix',
+    refMode: 'any',
+    refs: [],
+    reviewers: [],
+  },
+  {
+    name: 'widgets/next',
+    refMode: 'custom',
+    refs: [
+      {
+        id: 3,
+        name: 'develop',
+        type: 'branch',
+      },
+    ],
+    reviewers: [],
+  },
+  {
+    name: 'widgets/prod',
+    refMode: 'custom',
+    refs: [
+      {
+        id: 4,
+        name: '@acme/site@*',
+        type: 'tag',
+      },
+      {
+        id: 5,
+        name: 'main',
+        type: 'branch',
+      },
+      {
+        id: 6,
+        name: 'widgets@*',
+        type: 'tag',
+      },
+    ],
+    reviewers: [
+      {
+        id: 41,
+        type: 'User',
+      },
+    ],
+  },
+];
+
+/**
+ * The settings of a repository `setup` made {@link MIXED}'s on.
+ */
+export const SETTLED: ObservedSettings = {
+  environments: SET_UP,
+  immutableReleases: true,
+  secrets: ['WIDGETS_NPM'],
+  staleInstances: [],
+};
+
+/**
+ * The given environments, with the one of a name changed.
+ */
+export const changed = (name: string, change: (environment: Environment) => Environment) => {
+  return Array.map(SET_UP, (environment) => {
+    if (environment.name !== name) {
+      return environment;
+    }
+
+    return change(environment);
+  });
+};
