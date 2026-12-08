@@ -203,6 +203,29 @@ layer(NodeServices.layer)('Repository check', (it) => {
     });
   });
 
+  it.effect("fails Changesets' own pre mode, naming the `prerelease` field to start the train with instead", () => {
+    return Effect.gen(function* () {
+      const root = yield* checkedRepository();
+
+      yield* commitChange(root, {
+        '.changeset/pre.json': {
+          changesets: [],
+          initialVersions: {
+            '@acme/widgets': '1.0.0',
+          },
+          mode: 'pre',
+          tag: 'beta',
+        },
+      });
+
+      const exit = yield* checkIn(root);
+      const message = messageOf(exit);
+
+      assert.include(message, "`.changeset/pre.json` puts the whole repository in Changesets' pre mode (tag `beta`)");
+      assert.include(message, "`prerelease: 'beta'`");
+    });
+  });
+
   it.effect('fails two Projects of one name and a workspace in two Projects, naming them', () => {
     return Effect.gen(function* () {
       const root = yield* checkedRepository({}, WIDGETS_PROJECT, {

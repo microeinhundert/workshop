@@ -8,6 +8,7 @@ import type { LoadedConfig } from '#src/features/config/lib/config-loading.ts';
 import { bumpsOf, projectVersioning, versionRequest } from '#src/features/plan/lib/partitioned-changesets.ts';
 import { projectWorkspaces, repositoryConfigs } from '#src/features/plan/lib/repository-projects.ts';
 import { bumpProblems, partitionProblems, type ProjectWorkspaces } from '#src/features/plan/model/changeset-partition.ts';
+import { preJsonProblems } from '#src/features/plan/model/prerelease-train.ts';
 import { folderRepository } from '#src/features/workspaces/api/workspace-manifests.ts';
 import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
 import { Changesets } from '#src/shared/api/changesets.ts';
@@ -70,16 +71,21 @@ const dependentBumpProblems = Effect.fn('dependentBumpProblems')(function* (repo
 });
 
 /**
- * What makes the shared `.changeset/` ambiguous across the repository's Projects; a dependent bump is only asked of
- * Changesets once every changeset names packages one Project ships. Nothing is checked where no Project is configured.
+ * What makes the shared `.changeset/` unusable for the repository's Projects: Changesets' own pre mode
+ * (`.changeset/pre.json`, as `plan` refuses it) and what makes the folder ambiguous across them; a dependent bump is
+ * only asked of Changesets once every changeset names packages one Project ships. Nothing is checked where no Project
+ * is configured.
  */
 const changesetProblems = Effect.fn('changesetProblems')(function* (repository: CheckedRepository) {
+  const changesets = yield* Changesets;
+
   // A repository without a release configuration does not release with release-kit, whatever its changesets name.
   if (!Array.isReadonlyArrayNonEmpty(repository.projects)) {
     return [];
   }
 
-  const partition = partitionProblems(repository.projects, repository.pending);
+  const preState = yield* changesets.preState(repository.root);
+  const partition = [...preJsonProblems(preState), ...partitionProblems(repository.projects, repository.pending)];
 
   if (Array.isReadonlyArrayNonEmpty(partition)) {
     return partition;
@@ -131,8 +137,8 @@ const failOn = (problems: readonly string[]) => {
 
 /**
  * The repository-wide pull request check, run in a folder of the repository against the pull request's base (a commit
- * or ref): over every Project's configuration in the repository, it fails on what makes the shared `.changeset/`
- * ambiguous (a changeset spanning two Projects or naming a package no Project ships, a workspace in two Projects, two
+ * or ref): over every Project's configuration in the repository, it fails on Changesets' own pre mode
+ * (`.changeset/pre.json`), on what makes the shared `.changeset/` ambiguous (a changeset spanning two Projects or naming a package no Project ships, a workspace in two Projects, two
  * Projects of one name, a dependent bump across Projects) and on each target whose feeding workspaces the pull request
  * changed with no pending changeset covering it, what versioning wrote left out. It gives how many Projects and
  * targets it checked.
