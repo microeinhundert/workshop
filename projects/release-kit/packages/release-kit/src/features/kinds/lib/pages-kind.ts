@@ -104,8 +104,8 @@ const siteArtifactFor = (artifacts: readonly BuiltArtifact[], release: SiteRelea
   if (Option.isNone(found)) {
     return Effect.fail(
       ArtifactMissing.make({
-        fix: 'Rerun the whole workflow, so that its build job builds the site the release job plans.',
-        message: `The build job made no site of ${release.workspace} ${release.version} from commit ${release.commit}.`,
+        fix: "Where this job's 'Download the artifacts' step failed, rerun the failed jobs; otherwise rerun the whole workflow, so that its build job builds the site this job plans.",
+        message: `The build job made no site of ${release.workspace} ${release.version} from commit ${release.commit}, or this job could not download it.`,
       }),
     );
   }

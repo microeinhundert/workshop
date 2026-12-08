@@ -3,7 +3,9 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Exit, Function, Option, Struct } from 'effect';
 
 import { ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
+import { artifactFor } from '#src/features/steps/lib/release-stages.ts';
 import { makeWorld, RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
+import { STAGING } from '#tests/helpers/observed-widgets.ts';
 import { cutOffAfter, factsOf, REJECTED_DEPLOYMENT, summaryOf, uncut, WIDGETS_CONFIG, WIDGETS_ENTRY, widgetsRepository, workflowRun, workflowRunOn, writesOf } from '#tests/helpers/release-scenario.ts';
 
 layer(NodeServices.layer)('Release stages', (it) => {
@@ -180,6 +182,16 @@ layer(NodeServices.layer)('Release stages', (it) => {
       assert.deepStrictEqual(message, Option.some("release-kit cannot plan widgets's run: no lane of widgets accepts a push to `feature`."));
       const facts = yield* factsOf(world);
       assert.deepStrictEqual(facts.registry, {});
+    });
+  });
+
+  it.effect('names a failed download beside a build that made nothing where a job finds no artifact of its release', () => {
+    return Effect.gen(function* () {
+      const failure = yield* artifactFor([], STAGING).pipe(Effect.flip);
+
+      assert.strictEqual(failure._tag, 'ArtifactMissing');
+      assert.strictEqual(failure.message, `The build job made no artifact of @acme/widgets 1.3.0 from commit ${RELEASED_COMMIT}, or this job could not download it.`);
+      assert.strictEqual(failure.fix, "Where this job's 'Download the artifacts' step failed, rerun the failed jobs; otherwise rerun the whole workflow, so that its build job builds the release this job plans.");
     });
   });
 });

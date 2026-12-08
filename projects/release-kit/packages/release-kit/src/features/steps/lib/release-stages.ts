@@ -100,8 +100,8 @@ export const artifactFor = (artifacts: readonly BuiltArtifact[], release: Planne
   if (Option.isNone(found)) {
     return Effect.fail(
       ArtifactMissing.make({
-        fix: 'Rerun the whole workflow, so that its build stage builds the release the release stage plans.',
-        message: `The build stage made no artifact of ${release.workspace} ${release.version} from commit ${release.commit}.`,
+        fix: "Where this job's 'Download the artifacts' step failed, rerun the failed jobs; otherwise rerun the whole workflow, so that its build job builds the release this job plans.",
+        message: `The build job made no artifact of ${release.workspace} ${release.version} from commit ${release.commit}, or this job could not download it.`,
       }),
     );
   }
