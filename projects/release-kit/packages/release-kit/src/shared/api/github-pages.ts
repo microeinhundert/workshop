@@ -5,7 +5,7 @@ import { decodePages, decodeRelease } from '#src/shared/api/github-bodies.ts';
 import type { GitHubConnection } from '#src/shared/api/github-connection.ts';
 import { readCall } from '#src/shared/api/github-reads.ts';
 import { exchange, type GitHubCall, onSuccess, refusedBy, repositoryUrl, unreadable } from '#src/shared/api/github-rest.ts';
-import { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
+import { GitHubRequestFailed, GitHubUnavailable } from '#src/shared/model/github-failures.ts';
 import type { PagesSource } from '#src/shared/model/github-settings.ts';
 
 /**
@@ -124,11 +124,18 @@ const followingRedirects = (connection: GitHubConnection): GitHubConnection => {
 };
 
 /**
- * Streams an answer's bytes into a file, failing where GitHub breaks off the answer or the file cannot be written.
+ * Streams an answer's bytes into a file, failing where the file cannot be written; a GitHub that breaks off the answer
+ * midway cannot answer now, which a rerun clears.
  */
 const streamedTo = (fileSystem: FileSystem.FileSystem, call: GitHubCall, file: string) => {
   return (response: HttpClientResponse.HttpClientResponse) => {
-    return Stream.run(Stream.mapError(response.stream, unreadable(call.doing)), fileSystem.sink(file)).pipe(
+    const bytes = Stream.mapError(response.stream, (error) => {
+      return GitHubUnavailable.make({
+        message: `GitHub broke off its answer, ${call.doing}: ${error.message}.`,
+      });
+    });
+
+    return Stream.run(bytes, fileSystem.sink(file)).pipe(
       Effect.catchTag('PlatformError', (error) => {
         return GitHubRequestFailed.make({
           fix: 'Check that the runner can write there, then rerun the job.',

@@ -2,9 +2,10 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { scriptedFetch } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Duration, Effect, Fiber, FileSystem, Option, Path, pipe, String } from 'effect';
+import { Duration, Effect, Fiber, FileSystem, Option, Path, pipe, Schema, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
+import { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import { jsonResponse } from '#tests/helpers/json-response.ts';
 import { overScriptedHttp, releaseBody, releaseOn, REPOSITORY_URL, sentRequest, withGitHub } from '#tests/helpers/scripted-github.ts';
 
@@ -123,6 +124,33 @@ layer(NodeServices.layer)('GitHub over REST: Pages', (it) => {
       const contents = yield* Fiber.join(download);
 
       assert.strictEqual(contents, 'site build');
+    });
+  });
+
+  it.effect('fails a download GitHub breaks off midway as one a rerun clears', () => {
+    return Effect.gen(function* () {
+      const body = new TransformStream<Uint8Array, Uint8Array>();
+      const sending = body.writable.getWriter();
+
+      const fetch = answeringAsset(() => {
+        return new Response(body.readable);
+      });
+
+      const download = yield* downloadedSite().pipe(overScriptedHttp(fetch), Effect.flip, Effect.forkChild);
+
+      yield* Effect.promise(() => {
+        return sending.write(new TextEncoder().encode('site '));
+      });
+
+      yield* Effect.promise(() => {
+        return sending.abort(new Error('connection reset'));
+      });
+
+      const failure = yield* Fiber.join(download);
+
+      assert.strictEqual(failure._tag, 'GitHubRequestFailed');
+      assert.strictEqual(Schema.is(GitHubRequestFailed)(failure) ? failure.fix : '', 'Rerun the job once GitHub answers again.');
+      assert.include(failure.message, `GitHub broke off its answer, downloading ${SITE} from GitHub Release 7`);
     });
   });
 });
