@@ -37,8 +37,8 @@ export const TEST_SETTINGS: NonNullable<UserConfig['test']> = {
     // The bin's entry modules run only in the built bundle, which the bundled-bin tests spawn (`tests/app/cli.test.ts`,
     // `cli.startup.test.ts` and the other `tests/app/cli.*.test.ts`, through `tests/helpers/bundled-bin.ts`), and V8
     // counts no line of the source for them: `bin.ts` checks the environment and loads `cli.ts`, which runs the
-    // program and ends the process through `process-exit.ts`. Left in, they read as untested at 0 %.
-    exclude: ['src/app/bin.ts', 'src/app/cli.ts', 'src/app/process-exit.ts'],
+    // program and ends the process. Left in, they read as untested at 0 %.
+    exclude: ['src/app/bin.ts', 'src/app/cli.ts'],
     include: ['src/**/*.ts'],
     provider: 'v8',
     // A failing suite still prints the coverage table and the thresholds it misses, so one run shows both.
