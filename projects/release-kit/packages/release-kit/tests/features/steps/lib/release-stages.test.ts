@@ -5,8 +5,9 @@ import { Array, Effect, Exit, Function, Option, Struct } from 'effect';
 import { ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import { artifactFor } from '#src/features/steps/lib/release-stages.ts';
 import { makeWorld, RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
+import { meetingPoint } from '#tests/helpers/meeting-point.ts';
 import { STAGING } from '#tests/helpers/observed-widgets.ts';
-import { cutOffAfter, factsOf, REJECTED_DEPLOYMENT, summaryOf, uncut, WIDGETS_CONFIG, WIDGETS_ENTRY, widgetsRepository, workflowRun, workflowRunOn, writesOf } from '#tests/helpers/release-scenario.ts';
+import { cutOffAfter, factsOf, PUSH_TO_MAIN, REJECTED_DEPLOYMENT, summaryOf, uncut, WIDGETS_CONFIG, WIDGETS_ENTRY, widgetsRepository, workflowRun, workflowRunOn, writesOf } from '#tests/helpers/release-scenario.ts';
 
 layer(NodeServices.layer)('Release stages', (it) => {
   it.effect('stages an untagged npm version: tag on the released commit, draft release with the entry and the tarball, awaiting approval', () => {
@@ -124,8 +125,12 @@ layer(NodeServices.layer)('Release stages', (it) => {
     return Effect.gen(function* () {
       const configFile = yield* widgetsRepository('1.3.0');
       const world = yield* makeWorld();
+      // Both runs leave their build stages together and contend for the group; the world lets the other run go at
+      // every read and write, so without the group both would stage (both probe, find nothing and write).
+      const meeting = yield* meetingPoint(2);
+      const contendedRun = workflowRunOn(PUSH_TO_MAIN, meeting.meet);
 
-      const exits = yield* Effect.all([workflowRun(world, configFile, 'run-1'), workflowRun(world, configFile, 'run-2')], {
+      const exits = yield* Effect.all([contendedRun(world, configFile, 'run-1'), contendedRun(world, configFile, 'run-2')], {
         concurrency: 'unbounded',
       });
 

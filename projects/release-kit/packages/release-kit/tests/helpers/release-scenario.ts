@@ -176,23 +176,27 @@ export const JOB_ENV = ConfigProvider.fromEnv({
 });
 
 /**
- * The stages of a workflow run: the build stage, then the release stage inside the target's concurrency group.
+ * The stages of a workflow run: the build stage, the meeting point of concurrent runs, then the release stage inside
+ * the target's concurrency group.
  */
-const stages = Effect.fnUntraced(function* (world: FakeWorld, configFile: string, event: ReleaseEvent) {
-  const artifacts = yield* buildStage(configFile, event);
+const stages = (world: FakeWorld, meeting: Effect.Effect<void>) => {
+  return Effect.fnUntraced(function* (configFile: string, event: ReleaseEvent) {
+    const artifacts = yield* buildStage(configFile, event);
+    yield* meeting;
 
-  return yield* world.group.withPermits(1)(releaseStage(configFile, event, artifacts));
-});
+    return yield* world.group.withPermits(1)(releaseStage(configFile, event, artifacts));
+  });
+};
 
 /**
  * One run of the reusable workflow for an event against the world, as GitHub Actions runs it in a job of
  * `acme/widgets` (the run's id is its name, which a rerun of the run keeps): the build stage, then the release stage
- * inside the target's concurrency group, each observing and planning afresh. Its exit, interrupted where the world cut
- * it off.
+ * inside the target's concurrency group, each observing and planning afresh; concurrent runs given one meeting point
+ * (`meetingPoint`) start their release stages together. Its exit, interrupted where the world cut it off.
  */
-export const workflowRunOn = (event: ReleaseEvent) => {
+export const workflowRunOn = (event: ReleaseEvent, meeting: Effect.Effect<void> = Effect.void) => {
   return (world: FakeWorld, configFile: string, run: string) => {
-    return Effect.andThen(startRun(world, run), stages(world, configFile, event).pipe(inWorld(world, run), Effect.provideService(ConfigProvider.ConfigProvider, jobEnv(run)), runExit(world)));
+    return Effect.andThen(startRun(world, run), stages(world, meeting)(configFile, event).pipe(inWorld(world, run), Effect.provideService(ConfigProvider.ConfigProvider, jobEnv(run)), runExit(world)));
   };
 };
 
