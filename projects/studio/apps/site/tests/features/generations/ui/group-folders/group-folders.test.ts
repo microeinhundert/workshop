@@ -39,8 +39,11 @@ const WAITING = groupFoldersProps(
   AsyncResult.success(TWO_GROUPS, {
     waiting: true,
   }),
-  {},
-  'none',
+  {
+    enter: 'none',
+    start: {},
+    zone: Option.none(),
+  },
 );
 
 /**
@@ -69,7 +72,11 @@ const renderedListing = (props: GroupFoldersProps) => {
 
 layer(TestHost.layer())('Group folders', (it) => {
   it('stands in a page of three groups while the listing loads', () => {
-    const props = groupFoldersProps(AsyncResult.initial(true), {}, 'none');
+    const props = groupFoldersProps(AsyncResult.initial(true), {
+      enter: 'none',
+      start: {},
+      zone: Option.none(),
+    });
 
     assert.isTrue(GROUP_FOLDERS.$is('Listed')(props) && Placeholder.isPlaceholder(props.shown));
   });
@@ -81,8 +88,11 @@ layer(TestHost.layer())('Group folders', (it) => {
           message: 'Studio could not list the groups',
         }),
       ),
-      {},
-      'none',
+      {
+        enter: 'none',
+        start: {},
+        zone: Option.none(),
+      },
     );
 
     assert.deepStrictEqual(
@@ -94,7 +104,11 @@ layer(TestHost.layer())('Group folders', (it) => {
   });
 
   it('shows the empty state for a loaded page without groups, a group that joins it entering as asked', () => {
-    const props = groupFoldersProps(AsyncResult.success(NO_GROUPS), {}, 'rise');
+    const props = groupFoldersProps(AsyncResult.success(NO_GROUPS), {
+      enter: 'rise',
+      start: {},
+      zone: Option.none(),
+    });
 
     assert.deepStrictEqual(
       props,
@@ -109,7 +123,13 @@ layer(TestHost.layer())('Group folders', (it) => {
 
   it.effect('draws one folder per loaded group under the groups count', () => {
     return Effect.gen(function* () {
-      const view = yield* renderedListing(groupFoldersProps(AsyncResult.success(TWO_GROUPS), {}, 'none'));
+      const view = yield* renderedListing(
+        groupFoldersProps(AsyncResult.success(TWO_GROUPS), {
+          enter: 'none',
+          start: {},
+          zone: Option.none(),
+        }),
+      );
 
       assert.strictEqual(view.querySelector('main > p')?.textContent, '2 groups');
       assert.deepStrictEqual(
@@ -123,7 +143,13 @@ layer(TestHost.layer())('Group folders', (it) => {
 
   it.effect('draws three inert stand-in folders and a shimmering count while the listing loads', () => {
     return Effect.gen(function* () {
-      const view = yield* renderedListing(groupFoldersProps(AsyncResult.initial(true), {}, 'none'));
+      const view = yield* renderedListing(
+        groupFoldersProps(AsyncResult.initial(true), {
+          enter: 'none',
+          start: {},
+          zone: Option.none(),
+        }),
+      );
 
       assert.strictEqual(view.querySelectorAll(`[inert] .${folder.folder}:not([href])`).length, 3);
       assert.isNotNull(view.querySelector('main > p > [data-placeholder]'));
@@ -133,7 +159,14 @@ layer(TestHost.layer())('Group folders', (it) => {
   it.effect('keeps the page it held busy but live, unannounced, while the query fetches it again or another, as after "Older"', () => {
     return Effect.gen(function* () {
       const waiting = yield* renderedListing(WAITING);
-      const loaded = yield* renderedListing(groupFoldersProps(AsyncResult.success(TWO_GROUPS), {}, 'none'));
+
+      const loaded = yield* renderedListing(
+        groupFoldersProps(AsyncResult.success(TWO_GROUPS), {
+          enter: 'none',
+          start: {},
+          zone: Option.none(),
+        }),
+      );
 
       assert.strictEqual(waiting.querySelector('main > p')?.textContent, '2 groups');
       assert.strictEqual(waiting.querySelectorAll(`[aria-busy="true"] .${folder.folder}[href]`).length, 2);
@@ -145,10 +178,31 @@ layer(TestHost.layer())('Group folders', (it) => {
 
   it.effect('passes every accessibility check, loading, loaded, waiting and empty', () => {
     return Effect.gen(function* () {
-      const loading = yield* renderedListing(groupFoldersProps(AsyncResult.initial(true), {}, 'none'));
-      const loaded = yield* renderedListing(groupFoldersProps(AsyncResult.success(TWO_GROUPS), {}, 'none'));
+      const loading = yield* renderedListing(
+        groupFoldersProps(AsyncResult.initial(true), {
+          enter: 'none',
+          start: {},
+          zone: Option.none(),
+        }),
+      );
+
+      const loaded = yield* renderedListing(
+        groupFoldersProps(AsyncResult.success(TWO_GROUPS), {
+          enter: 'none',
+          start: {},
+          zone: Option.none(),
+        }),
+      );
+
       const waiting = yield* renderedListing(WAITING);
-      const empty = yield* renderedListing(groupFoldersProps(AsyncResult.success(NO_GROUPS), {}, 'none'));
+
+      const empty = yield* renderedListing(
+        groupFoldersProps(AsyncResult.success(NO_GROUPS), {
+          enter: 'none',
+          start: {},
+          zone: Option.none(),
+        }),
+      );
 
       const violations = [...(yield* accessibilityViolations(loading)), ...(yield* accessibilityViolations(loaded)), ...(yield* accessibilityViolations(waiting)), ...(yield* accessibilityViolations(empty))];
 

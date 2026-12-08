@@ -6,13 +6,15 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
 import { ListFavorites, ListImages } from '#src/features/generations/client/listing-queries.ts';
-import { LibraryPageMessage } from '#src/pages/library/library-page/library-page-messages.ts';
+import { LibraryPageMessage, resolvedZone } from '#src/pages/library/library-page/library-page-messages.ts';
 import { LibraryPageNoDeps, RetryLibrary } from '#src/pages/library/library-page/library-page.ts';
+import { VIEWER_ZONE_SUBSCRIPTION } from '#src/shared/client/viewer-zone.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { replacing } from '#tests/helpers/library-page-fixtures.ts';
 import { newest, NO_IMAGES, ONE_IMAGE, TWO_IMAGES } from '#tests/helpers/library-page-scenes.ts';
 import { patchedImage } from '#tests/helpers/patched-image.ts';
+import { NEW_YORK } from '#tests/helpers/viewer-zone.ts';
 
 /**
  * The failure of a listing.
@@ -40,13 +42,9 @@ describe('Library page viewer story', () => {
     return Effect.gen(function* () {
       const story = yield* Story.make(LibraryPageNoDeps, newest());
 
-      story.keepPending('images').send(
-        LibraryPageMessage.ResolvedZone({
-          zone: 'America/New_York',
-        }),
-      );
+      story.keepPending('images').subscription(VIEWER_ZONE_SUBSCRIPTION, resolvedZone(NEW_YORK));
 
-      assert.deepStrictEqual(story.model.zone, Option.some('America/New_York'));
+      assert.deepStrictEqual(story.model.zone, Option.some(NEW_YORK));
     });
   });
 

@@ -8,6 +8,7 @@ import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
 import { finishedResult } from '#tests/helpers/page-views.ts';
+import { NEW_YORK } from '#tests/helpers/viewer-zone.ts';
 
 describe('Viewer image', () => {
   it('shows a ready card under the moment it was made with its preview, its day and its page', () => {
@@ -105,7 +106,7 @@ describe('Viewer image', () => {
       created: '2026-11-19T02:31:00Z',
     });
 
-    const image = cardImageIn(Option.some('America/New_York'))(card);
+    const image = cardImageIn(Option.some(NEW_YORK))(card);
 
     assertSome(image.day, 'Nov 18, 2026');
     assert.strictEqual(image.label, 'Image from Nov 18, 2026, 9:31 PM EST');
@@ -117,7 +118,7 @@ describe('Viewer image', () => {
       created: DateTime.makeUnsafe('2026-11-19T02:31:00Z'),
     };
 
-    assert.deepStrictEqual([resultTitle(info, Option.some('America/New_York')), resultTitle(info, Option.none())], ['Image from Nov 18, 2026, 9:31 PM EST', 'Image from Nov 19, 2026, 2:31 AM UTC']);
+    assert.deepStrictEqual([resultTitle(info, Option.some(NEW_YORK)), resultTitle(info, Option.none())], ['Image from Nov 18, 2026, 9:31 PM EST', 'Image from Nov 19, 2026, 2:31 AM UTC']);
   });
 
   it('shows a result page image under the day it was made in the viewer’s zone, with its group', () => {
@@ -132,7 +133,7 @@ describe('Viewer image', () => {
       ],
     };
 
-    const image = infoImageIn(Option.some('America/New_York'))(info);
+    const image = infoImageIn(Option.some(NEW_YORK))(info);
 
     assertSome(image.day, 'Nov 18, 2026');
     assertSome(image.group, '/groups/draft/group');

@@ -5,6 +5,7 @@ import { Option, Schema } from 'effect';
 
 import { type GroupItemSchema, GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import { GroupHero } from '#src/features/results/ui/group-hero/group-hero.ts';
+import { ViewerZoneSchema } from '#src/shared/client/viewer-zone.ts';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { counts, group } from '#tests/helpers/group-states.ts';
 
@@ -42,12 +43,13 @@ export const EMPTY_GROUP = group({
 });
 
 /**
- * What the hero is given: its group, whether it stands in for a group still loading and whether it is refreshing.
+ * What the hero is given: its group, whether it stands in for a group still loading, whether it is refreshing and the viewer's zone.
  */
 export const HeroHostProps = Schema.Struct({
   group: GroupStateSchema,
   isPlaceholder: Schema.Boolean,
   isRefreshing: Schema.Boolean,
+  zone: ViewerZoneSchema,
 });
 
 /**
@@ -109,12 +111,13 @@ export const HeroHost = Html.component({
 });
 
 /**
- * The props of a hero of the given group, its stand-in when `isPlaceholder`, that is not refreshing.
+ * The props of a hero of the given group, its stand-in when `isPlaceholder`, that is not refreshing, in the viewer's zone when one is given.
  */
-export const heroOf = (shown: typeof GroupStateSchema.Type, isPlaceholder = false) => {
+export const heroOf = (shown: typeof GroupStateSchema.Type, isPlaceholder = false, zone: typeof ViewerZoneSchema.Type = Option.none()) => {
   return {
     group: shown,
     isPlaceholder,
     isRefreshing: false,
+    zone,
   };
 };

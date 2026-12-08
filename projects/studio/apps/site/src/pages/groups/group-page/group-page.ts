@@ -10,9 +10,10 @@ import { closingTile, keyAt, openingTile, viewerPlace, viewerPosition } from '#s
 import { replacedImage } from '#src/features/results/ui/replaced-image/replaced-image.ts';
 import { GroupPageBody } from '#src/pages/groups/group-page/group-page-body.ts';
 import { groupViewerImages, isStatusRefreshing, settledImages } from '#src/pages/groups/group-page/group-page-content.ts';
-import { GroupPageEvents, GroupPageMessage, GroupPageModel, GroupPageProps, replacedWith } from '#src/pages/groups/group-page/group-page-messages.ts';
+import { GroupPageEvents, GroupPageMessage, GroupPageModel, GroupPageProps, replacedWith, resolvedZone } from '#src/pages/groups/group-page/group-page-messages.ts';
 import { contentOf, failedLookup, generatingGroup } from '#src/pages/groups/group-page/group-page-queries.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
+import { knownZone, viewerZone } from '#src/shared/client/viewer-zone.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { namedImage } from '#src/shared/model/routes/studio-route.ts';
@@ -73,8 +74,7 @@ export class RefreshGroup extends Command.Service<RefreshGroup>()('@microeinhund
  * group generating, follows its progress, deriving what it shows from the two queries on every render, so its Model
  * holds no copy of fetched data; the server renders the saved group alone. Pressing an image opens it in the viewer,
  * whose image is the address's `?image=`, which the page writes into its route's search itself (`namedImage`, a
- * `Router.patchSearch`); "Delete group" asks in an alert dialog before it deletes
- * the group, and a deletion that empties or deletes the group leaves for the groups (`RequestedGroups`); a group it
+ * `Router.patchSearch`); "Delete group" asks in an alert dialog before it deletes the group, and a deletion that empties or deletes the group leaves for the groups (`RequestedGroups`); a group it
  * cannot load reports its failure (`FailedLookup`), which the server answers with.
  */
 export const GroupPageNoDeps = Html.component({
@@ -127,6 +127,7 @@ export const GroupPageNoDeps = Html.component({
       opener: Option.none(),
       opening: 0,
       shownAt: Option.none(),
+      zone: Option.none(),
     };
   },
   subscriptions: ($) => {
@@ -134,7 +135,7 @@ export const GroupPageNoDeps = Html.component({
       return replacedImage(viewerPlace($.props.route.search, $.model), images, replacedWith);
     });
 
-    return [...Option.toArray(replaced), ...generatingGroup($.model, $.queries.saved, GroupPageMessage.FoundGroupGenerating())];
+    return [viewerZone(resolvedZone), ...Option.toArray(replaced), ...generatingGroup($.model, $.queries.saved, GroupPageMessage.FoundGroupGenerating())];
   },
   update: {
     AddedImages: ($) => {
@@ -250,6 +251,9 @@ export const GroupPageNoDeps = Html.component({
         opener: Option.map(closingTile),
         opening: Number.increment,
       }).run(namedImage($.props.route, undefined));
+    },
+    ResolvedZone: ($, { zone }) => {
+      return $.evolve(knownZone(zone));
     },
     ShowedViewer: ($, { index }) => {
       const key = keyAt(groupViewerImages(contentOf($.queries)).images, index);

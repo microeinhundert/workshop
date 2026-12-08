@@ -5,6 +5,7 @@ import { GenerationStatusSchema } from '#src/features/generations/model/generati
 import { groupDay, isLiveMember, previewUrl } from '#src/features/generations/model/group-display.ts';
 import type { GroupItemSchema } from '#src/features/generations/model/group-views.ts';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { NEW_YORK } from '#tests/helpers/viewer-zone.ts';
 
 /**
  * A group member's state.
@@ -66,9 +67,24 @@ describe('Group display', () => {
   describe('Group day', () => {
     it('reads the day a group was made in UTC, late in the evening too', () => {
       assert.strictEqual(
-        groupDay({
-          created: DateTime.makeUnsafe('2026-11-18T23:05:00Z'),
-        }),
+        groupDay(
+          {
+            created: DateTime.makeUnsafe('2026-11-18T23:05:00Z'),
+          },
+          Option.none(),
+        ),
+        'Nov 18, 2026',
+      );
+    });
+
+    it('reads the day in the viewer’s zone once it is known, so an evening in the Americas stays on its own day', () => {
+      assert.strictEqual(
+        groupDay(
+          {
+            created: DateTime.makeUnsafe('2026-11-19T03:05:00Z'),
+          },
+          Option.some(NEW_YORK),
+        ),
         'Nov 18, 2026',
       );
     });

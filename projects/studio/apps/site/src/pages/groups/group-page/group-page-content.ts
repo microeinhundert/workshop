@@ -1,7 +1,7 @@
 import type { Html } from '@effect/ui/html';
 import { LoadingRegion } from '@microeinhundert/studio-ui/shared/ui/loading/loading.ts';
 import { Placeholder, type Shown } from '@microeinhundert/studio-ui/shared/ui/placeholder/placeholder.ts';
-import { Data, Function, Option, Result } from 'effect';
+import { Data, type DateTime, Function, Option, Result } from 'effect';
 import type { AsyncResult } from 'effect/reactivity';
 
 import { acceptsAdditions, isGenerating } from '#src/features/generations/model/group-display.ts';
@@ -145,11 +145,12 @@ export const shownGroup = GROUP_PAGE_CONTENT.$match({
 
 /**
  * Props of {@link GroupPageContent}: the content, and the state of its grid, which says which tile opened the viewer
- * over it.
+ * over it, and the viewer's zone the hero's day is told in.
  */
 export interface GroupPageContentViewProps {
   readonly content: GroupPageContentProps;
   readonly state: ImageGridState;
+  readonly zone: Option.Option<DateTime.TimeZone>;
 }
 
 /**
@@ -189,6 +190,7 @@ export interface GroupPageContentOptions<Msg> {
 interface GroupPageShownOptions<Msg> extends Omit<GroupPageContentOptions<Msg>, 'props'> {
   readonly props: GroupPageShownProps & {
     readonly state: ImageGridState;
+    readonly zone: Option.Option<DateTime.TimeZone>;
   };
 }
 
@@ -274,7 +276,7 @@ const GroupPageImages = <Msg>(h: Html.H<Msg>, options: GroupPageImagesOptions<Ms
  * The hero of the group shown, with its status and controls, and "Add images" while the group takes images.
  */
 const GroupPageHero = <Msg>(h: Html.H<Msg>, options: GroupPageShownOptions<Msg>) => {
-  const { isRefreshing, shown } = options.props;
+  const { isRefreshing, shown, zone } = options.props;
 
   return GroupHero(h, {
     addition: GroupPageAddition(h, {
@@ -287,6 +289,7 @@ const GroupPageHero = <Msg>(h: Html.H<Msg>, options: GroupPageShownOptions<Msg>)
       group: shown.value,
       isPlaceholder: Placeholder.isPlaceholder(shown),
       isRefreshing,
+      zone,
     },
   });
 };
@@ -329,7 +332,7 @@ const GroupPageShown = <Msg>(h: Html.H<Msg>, options: GroupPageShownOptions<Msg>
  * own and reports what its controls ask for; a failure shows its copy as an alert.
  */
 export const GroupPageContent = <Msg>(h: Html.H<Msg>, options: GroupPageContentOptions<Msg>) => {
-  const { content, state } = options.props;
+  const { content, state, zone } = options.props;
 
   return GROUP_PAGE_CONTENT.$match(content, {
     Failed: (failed) => {
@@ -346,6 +349,7 @@ export const GroupPageContent = <Msg>(h: Html.H<Msg>, options: GroupPageContentO
         props: {
           ...shown,
           state,
+          zone,
         },
       });
     },

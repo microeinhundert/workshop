@@ -1,5 +1,5 @@
 import { UiSchema } from '@effect/ui';
-import { Schema } from 'effect';
+import { type DateTime, Schema } from 'effect';
 
 import { OpenerTileSchema } from '#src/features/results/model/viewer-place.ts';
 import { ViewerZoneSchema } from '#src/shared/client/viewer-zone.ts';
@@ -26,7 +26,7 @@ export const LibraryPageMessage = UiSchema.TaggedEnum({
   },
   RequestedCloseViewer: {},
   ResolvedZone: {
-    zone: Schema.String,
+    zone: Schema.TimeZone,
   },
   ShowedViewer: {
     index: Schema.Int,
@@ -79,7 +79,7 @@ export const replacedWith = (image: ImageKey | undefined) => {
 /**
  * The page's message for the viewer's time zone, as the browser told it.
  */
-export const resolvedZone = (zone: string) => {
+export const resolvedZone = (zone: DateTime.TimeZone) => {
   return LibraryPageMessage.ResolvedZone({
     zone,
   });

@@ -1,7 +1,7 @@
 import type { Html } from '@effect/ui/html';
 import { LoadingRegion, LoadingText } from '@microeinhundert/studio-ui/shared/ui/loading/loading.ts';
 import { Placeholder, type Shown } from '@microeinhundert/studio-ui/shared/ui/placeholder/placeholder.ts';
-import { Data, Function, Option, Result } from 'effect';
+import { Data, type DateTime, Function, Option, Result } from 'effect';
 import type { AsyncResult } from 'effect/reactivity';
 
 import { isEmptyListing } from '#src/features/generations/model/listing-display.ts';
@@ -38,7 +38,7 @@ export type LibraryImagesProps = Data.TaggedEnum<{
     readonly isWaiting: boolean;
     readonly query: LibraryQuery;
     readonly shown: Shown<ListingPage>;
-    readonly zone: Option.Option<string>;
+    readonly zone: Option.Option<DateTime.TimeZone>;
   };
 }>;
 
@@ -60,7 +60,7 @@ const NO_VIEWER_IMAGES: Omit<ViewerStageProps, 'shown'> = {
  * The props of the library listing for the listing query's result, the library query of the page it asked for. A refetch
  * that fails keeps the page it held, so only a query that never held one shows its failure.
  */
-export const libraryImagesProps = (result: AsyncResult.AsyncResult<ListingPage, StreamFailure>, query: LibraryQuery, zone: Option.Option<string>): LibraryImagesProps => {
+export const libraryImagesProps = (result: AsyncResult.AsyncResult<ListingPage, StreamFailure>, query: LibraryQuery, zone: Option.Option<DateTime.TimeZone>): LibraryImagesProps => {
   return Result.match(requireShownResult(result, STAND_IN_PAGE), {
     onFailure: (message) => {
       return LIBRARY_IMAGES.Failed({
@@ -171,7 +171,7 @@ interface LibraryImagesGridProps {
   readonly query: LibraryQuery;
   readonly shown: Shown<ListingPage>;
   readonly state: ImageGridState;
-  readonly zone: Option.Option<string>;
+  readonly zone: Option.Option<DateTime.TimeZone>;
 }
 
 /**

@@ -3,10 +3,11 @@
 import { HtmlLocator, HtmlPlay } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { Effect, Number, Ref } from 'effect';
+import { Effect, Layer, Number, Ref } from 'effect';
 
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { BUSY, FACTS, groupsPageAnswering, NEWEST, ONE_GROUP, STATUS } from '#tests/helpers/groups-page-fixtures.ts';
+import { viewerInUtc } from '#tests/helpers/viewer-zone.ts';
 
 /**
  * The link to the ready group.
@@ -30,7 +31,7 @@ const failingOnce = Effect.fnUntraced(function* (attempts: Ref.Ref<number>) {
   return ONE_GROUP;
 });
 
-layer(TestHost.layer())('Groups page play', (it) => {
+layer(viewerInUtc.pipe(Layer.provideMerge(TestHost.layer())))('Groups page play', (it) => {
   it.effect('lists the groups its query answers with, linking to each, under the count and its title', () => {
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(groupsPageAnswering(Effect.succeed(ONE_GROUP)), NEWEST);

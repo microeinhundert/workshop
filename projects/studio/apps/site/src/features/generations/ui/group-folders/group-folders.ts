@@ -4,7 +4,7 @@ import { ButtonLink } from '@microeinhundert/studio-ui/shared/ui/button/button.t
 import { LoadingRegion, LoadingText } from '@microeinhundert/studio-ui/shared/ui/loading/loading.ts';
 import type { Enter } from '@microeinhundert/studio-ui/shared/ui/motion/motion.ts';
 import { Placeholder, type Shown } from '@microeinhundert/studio-ui/shared/ui/placeholder/placeholder.ts';
-import { Array, Data, Function, Result } from 'effect';
+import { Array, Data, type DateTime, Function, Option, Result } from 'effect';
 import type { AsyncResult } from 'effect/reactivity';
 
 import { EMPTY_GROUPS_COPY, groupsCount, pageGroups } from '#src/features/generations/model/group-folders.ts';
@@ -44,6 +44,7 @@ export type GroupFoldersProps = Data.TaggedEnum<{
     readonly isWaiting: boolean;
     readonly shown: Shown<ListingPage>;
     readonly start: ListingStart;
+    readonly zone: Option.Option<DateTime.TimeZone>;
   };
 }>;
 
@@ -53,11 +54,22 @@ export type GroupFoldersProps = Data.TaggedEnum<{
 const GROUP_FOLDERS = Data.taggedEnum<GroupFoldersProps>();
 
 /**
- * The props of the groups listing for the listing query's result, the start of the page it asked for and how a group
- * that joins the listing enters. A refetch that fails keeps the page it held, so only a query that never held one
+ * What the groups listing's props are told besides the query's result: the start of the page it asked for, how a group
+ * that joins the listing enters and the viewer's zone the days of its folders are told in.
+ */
+export interface GroupFoldersPropsOptions {
+  readonly enter: Enter;
+  readonly start: ListingStart;
+  readonly zone: Option.Option<DateTime.TimeZone>;
+}
+
+/**
+ * The props of the groups listing for the listing query's result and the options it is told. A refetch that fails keeps the page it held, so only a query that never held one
  * shows its failure.
  */
-export const groupFoldersProps = (result: AsyncResult.AsyncResult<ListingPage, StreamFailure>, start: ListingStart, enter: Enter): GroupFoldersProps => {
+export const groupFoldersProps = (result: AsyncResult.AsyncResult<ListingPage, StreamFailure>, options: GroupFoldersPropsOptions): GroupFoldersProps => {
+  const { enter, start, zone } = options;
+
   return Result.match(requireShownResult(result, STAND_IN_PAGE), {
     onFailure: (message) => {
       return GROUP_FOLDERS.Failed({
@@ -79,6 +91,7 @@ export const groupFoldersProps = (result: AsyncResult.AsyncResult<ListingPage, S
         isWaiting: result.waiting,
         shown,
         start,
+        zone,
       });
     },
   });
@@ -132,13 +145,14 @@ export const GroupFoldersCount = <Msg>(h: Html.H<Msg>, options: GroupFoldersCoun
 
 /**
  * Props of {@link GroupFoldersGrid}: the page shown, whether it is the page the listing held while the query fetches
- * another, where it starts and how a group that joins it enters.
+ * another, where it starts, how a group that joins it enters and the zone its folders' days are told in.
  */
 interface GroupFoldersGridProps {
   readonly enter: Enter;
   readonly isWaiting: boolean;
   readonly shown: Shown<ListingPage>;
   readonly start: ListingStart;
+  readonly zone: Option.Option<DateTime.TimeZone>;
 }
 
 /**
@@ -149,6 +163,7 @@ interface GroupFoldersTilesProps {
   readonly cards: readonly (typeof GroupCardSchema.Type)[];
   readonly enter: Enter;
   readonly isPlaceholder: boolean;
+  readonly zone: Option.Option<DateTime.TimeZone>;
 }
 
 /**
@@ -185,7 +200,7 @@ interface GroupFoldersEmptyStateOptions {
  * The folder grid of the given groups, each entering as `enter` says, drawn as stand-ins while the page loads.
  */
 const GroupFoldersTiles = <Msg>(h: Html.H<Msg>, options: GroupFoldersTilesOptions) => {
-  const { cards, enter, isPlaceholder } = options.props;
+  const { cards, enter, isPlaceholder, zone } = options.props;
 
   return TileGrid(h, {
     props: {
@@ -199,6 +214,7 @@ const GroupFoldersTiles = <Msg>(h: Html.H<Msg>, options: GroupFoldersTilesOption
           enter,
           index,
           isPlaceholder,
+          zone,
         },
       });
     }),
@@ -209,7 +225,7 @@ const GroupFoldersTiles = <Msg>(h: Html.H<Msg>, options: GroupFoldersTilesOption
  * The loading region around the page's folders: busy while the query refetches, inert and announced while it loads.
  */
 const GroupFoldersRegion = <Msg>(h: Html.H<Msg>, options: GroupFoldersGridOptions) => {
-  const { enter, isWaiting, shown } = options.props;
+  const { enter, isWaiting, shown, zone } = options.props;
   const isPlaceholder = Placeholder.isPlaceholder(shown);
 
   return LoadingRegion(h, {
@@ -224,6 +240,7 @@ const GroupFoldersRegion = <Msg>(h: Html.H<Msg>, options: GroupFoldersGridOption
           cards: pageGroups(shown.value),
           enter,
           isPlaceholder,
+          zone,
         },
       }),
     ],
@@ -303,6 +320,7 @@ const GroupFoldersEmpty = <Msg>(h: Html.H<Msg>, options: GroupFoldersEmptyOption
           isWaiting: false,
           shown: Placeholder.loaded(page),
           start,
+          zone: Option.none(),
         },
       }),
     ),
