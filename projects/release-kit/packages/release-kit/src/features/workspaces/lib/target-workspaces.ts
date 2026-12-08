@@ -1,0 +1,102 @@
+import { Array, Effect, Option, Path, String } from 'effect';
+
+import type { ReleaseConfig, Target } from '#src/features/config/model/release-config.ts';
+import { repositoryWorkspaces } from '#src/features/workspaces/api/workspace-manifests.ts';
+import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
+import { repositorySlug, repositoryUrl } from '#src/features/workspaces/model/repository-slug.ts';
+import { RepositoryMismatch, RepositoryUnnamed, WorkspaceNotFound } from '#src/features/workspaces/model/workspace-failures.ts';
+
+/**
+ * A target with the workspace it ships.
+ */
+export interface TargetWorkspace {
+  readonly target: Target;
+  readonly workspace: Workspace;
+}
+
+/**
+ * The workspace a target names, from the repository's workspaces.
+ */
+const workspaceOf = (workspaces: readonly Workspace[], target: Target) => {
+  const names = Array.map(workspaces, (workspace) => {
+    return workspace.name;
+  });
+
+  const found = Array.findFirst(workspaces, (workspace) => {
+    return workspace.name === target.workspace;
+  });
+
+  return Effect.fromOption(found).pipe(
+    Effect.mapError(() => {
+      return WorkspaceNotFound.make({
+        fix: "Name a workspace of the repository in the target's `workspace`, by its package name, or add the workspace to the root manifest's `workspaces`.",
+        message: `The ${target.kind} target names the workspace \`${target.workspace}\`, which the repository does not have; its workspaces are ${Array.join(names, ', ')}.`,
+      });
+    }),
+  );
+};
+
+/**
+ * Checks that an npm target's manifest names the repository release-kit releases from as its `repository.url`, which
+ * npm's trusted publishing and provenance compare with the repository that publishes, so a missing or other repository
+ * fails here rather than at publishing.
+ */
+const checkRepository = Effect.fn('checkRepository')(function* (manifestFile: string, workspace: Workspace, repository: string) {
+  const fix = `Set \`repository.type\` to \`git\` and \`repository.url\` to \`${repositoryUrl(repository)}\` in ${manifestFile}.`;
+
+  return yield* Option.match(repositorySlug(workspace.manifest.repository), {
+    onNone: () => {
+      return Effect.fail(
+        RepositoryUnnamed.make({
+          fix,
+          message: `The npm target ${workspace.name} names no \`repository.url\` of a GitHub repository in its manifest, which npm's trusted publishing and provenance need to match \`${repository}\`.`,
+        }),
+      );
+    },
+    onSome: (named) => {
+      if (named === String.toLowerCase(repository)) {
+        return Effect.void;
+      }
+
+      return Effect.fail(
+        RepositoryMismatch.make({
+          fix,
+          message: `The npm target ${workspace.name} names the repository \`${named}\` in its manifest's \`repository.url\`, but release-kit releases from \`${repository}\`.`,
+        }),
+      );
+    },
+  });
+});
+
+/**
+ * Each target of a configuration with its workspace, read from the repository the configuration file lies in, in the
+ * order of `targets`. A target whose workspace the repository does not have fails, and so does an npm target whose
+ * manifest does not name the given repository (`owner/name`) as its `repository.url`.
+ */
+export const targetWorkspaces = Effect.fn('targetWorkspaces')(function* (configFile: string, config: ReleaseConfig, repository: string) {
+  const path = yield* Path.Path;
+  const { root, workspaces } = yield* repositoryWorkspaces(configFile);
+
+  return yield* Effect.forEach(
+    config.targets,
+    (target) => {
+      return Effect.gen(function* () {
+        const workspace = yield* workspaceOf(workspaces, target);
+
+        if (target.kind === 'npm') {
+          yield* checkRepository(path.join(root, workspace.folder, 'package.json'), workspace, repository);
+        }
+
+        const resolved: TargetWorkspace = {
+          target,
+          workspace,
+        };
+
+        return resolved;
+      });
+    },
+    {
+      concurrency: 1,
+    },
+  );
+});

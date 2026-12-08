@@ -1,0 +1,170 @@
+import { Schema } from 'effect';
+
+/**
+ * A name that becomes part of branch names, GitHub environments and dist-tags: lowercase words and digits joined by
+ * single hyphens.
+ */
+const KEBAB_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+
+/**
+ * The name of a Project, which names its release pull request's branch (`changeset-release/<name>`), its Deployment
+ * environments (`<name>/<lane>`) and its summaries.
+ */
+export const ProjectNameSchema = Schema.String.check(Schema.isPattern(KEBAB_NAME)).annotate({
+  description: "The Project's name, kebab-case; it names the release pull request's branch and the Deployment environments (`<name>/<lane>`).",
+  examples: ['harness-kit'],
+});
+
+/**
+ * The name of a lane, as `lanes` declares it and a target's `lanes`, `distTags` or a lane's `after` names it.
+ */
+export const LaneNameSchema = Schema.String.check(Schema.isPattern(KEBAB_NAME)).annotate({
+  description: "A lane's name, kebab-case.",
+  examples: ['prod', 'next', 'staging'],
+});
+
+/**
+ * What starts releases into a lane: versioned releases (`release`), snapshots of pushes to branches (`push`), a
+ * snapshot per pull request (`pull_request`) or manual runs only (`dispatch`).
+ */
+export const LaneSourceSchema = Schema.Union([
+  Schema.Literals(['dispatch', 'pull_request', 'release']),
+  Schema.Struct({
+    push: Schema.Struct({
+      branches: Schema.NonEmptyArray(Schema.NonEmptyString),
+    }),
+  }),
+]).annotate({
+  description: 'The one lane source: `release`, `{ push: { branches } }`, `pull_request` or `dispatch`.',
+});
+
+/**
+ * A lane source.
+ */
+export type LaneSource = typeof LaneSourceSchema.Type;
+
+/**
+ * A lane as the configuration declares it:
+ *
+ * - `approval`: whether a deployment to the lane waits for a person's sign-off.
+ * - `source`: the one lane source.
+ * - `after`: for a `release` lane, the `release` lane a release must have been current on before it is promoted here.
+ * - `verify`: for a `push` or `pull_request` lane, run the verify workflow before its snapshots too.
+ * - `instance`: for a `pull_request` lane, the lane instance's name, `{number}` standing for the pull request's.
+ */
+export const LaneSchema = Schema.Struct({
+  after: LaneNameSchema.pipe(Schema.optionalKey),
+  approval: Schema.Boolean,
+  instance: Schema.String.check(Schema.isPattern(/\{number\}/u))
+    .annotate({
+      description: "The lane instance's name for a pull request, holding `{number}`; `pr-{number}` when absent.",
+      examples: ['pr-{number}'],
+    })
+    .pipe(Schema.optionalKey),
+  source: LaneSourceSchema,
+  verify: Schema.Literal(true).pipe(Schema.optionalKey),
+});
+
+/**
+ * A lane.
+ */
+export type Lane = typeof LaneSchema.Type;
+
+/**
+ * The fields every target has, whatever its kind:
+ *
+ * - `workspace`: the package name of the workspace it ships, the one source of its version, path and changelog.
+ * - `tag`: the tag template of its releases, holding `{version}`; Changesets' `<package name>@<version>` when absent.
+ * - `lanes`: the lanes it carries, an allow-list; every lane its kind can carry when absent.
+ * - `ignore`: globs of files of its feeding workspaces whose changes never reach its artifact.
+ * - `includeDependents`: whether the workspaces depending on its own feed it too, for an assembler such as a docs shell.
+ * - `follows`: package names of other Projects' targets whose releases start a follow-on release of this one.
+ */
+const TARGET_FIELDS = {
+  follows: Schema.Array(Schema.NonEmptyString).pipe(Schema.optionalKey),
+  ignore: Schema.Array(Schema.NonEmptyString).pipe(Schema.optionalKey),
+  includeDependents: Schema.Boolean.pipe(Schema.optionalKey),
+  lanes: Schema.NonEmptyArray(LaneNameSchema).pipe(Schema.optionalKey),
+  tag: Schema.String.check(Schema.isPattern(/\{version\}/u))
+    .annotate({
+      description: "The tag template of the target's releases, holding `{version}`; `<package name>@<version>` when absent.",
+      examples: ['harness-kit@{version}'],
+    })
+    .pipe(Schema.optionalKey),
+  workspace: Schema.NonEmptyString.annotate({
+    description: 'The package name of the workspace the target ships.',
+    examples: ['@acme/widgets'],
+  }),
+};
+
+/**
+ * A workspace shipped as an npm package: `readme` names the README written for npm that its tarball carries instead of
+ * the workspace's, `distTags` the dist-tag that carries a lane where it is not the lane's name (`prod` is `latest`), and
+ * `secrets.npmToken` the secret that holds the npm token, `NPM_TOKEN` when absent.
+ */
+export const NpmTargetSchema = Schema.Struct({
+  ...TARGET_FIELDS,
+  distTags: Schema.Record(LaneNameSchema, Schema.NonEmptyString).pipe(Schema.optionalKey),
+  kind: Schema.Literal('npm'),
+  readme: Schema.NonEmptyString.pipe(Schema.optionalKey),
+  secrets: Schema.Struct({
+    npmToken: Schema.NonEmptyString.pipe(Schema.optionalKey),
+  }).pipe(Schema.optionalKey),
+});
+
+/**
+ * A workspace shipped as a GitHub Pages site: `outputDirectory` is the folder of the workspace its build writes the site
+ * into, and `buildTask` the turbo task that builds it, `build` when absent.
+ */
+export const PagesTargetSchema = Schema.Struct({
+  ...TARGET_FIELDS,
+  buildTask: Schema.NonEmptyString.pipe(Schema.optionalKey),
+  kind: Schema.Literal('pages'),
+  outputDirectory: Schema.NonEmptyString,
+});
+
+/**
+ * A target, by its `kind`.
+ */
+export const TargetSchema = Schema.Union([NpmTargetSchema, PagesTargetSchema]);
+
+/**
+ * A target.
+ */
+export type Target = typeof TargetSchema.Type;
+
+/**
+ * A Project's release configuration, the default export of its `release.config.ts`:
+ *
+ * - `name`: the Project's name.
+ * - `targets`: what it ships, each a workspace shipped one way.
+ * - `lanes`: its lanes by name.
+ * - `verify.workflow`: the workflow file whose success on the release commit a release requires.
+ * - `github.latest`: whether its stable `prod` releases claim GitHub's "latest" badge; `false` when absent.
+ * - `prerelease`: the pre tag of its prerelease train, while one runs.
+ */
+export const ReleaseConfigSchema = Schema.Struct({
+  github: Schema.Struct({
+    latest: Schema.Boolean,
+  }).pipe(Schema.optionalKey),
+  lanes: Schema.Record(LaneNameSchema, LaneSchema),
+  name: ProjectNameSchema,
+  prerelease: LaneNameSchema.pipe(Schema.optionalKey),
+  targets: Schema.NonEmptyArray(TargetSchema),
+  verify: Schema.Struct({
+    workflow: Schema.String.check(Schema.isPattern(/\.ya?ml$/u)).annotate({
+      description: 'The file name of the workflow in `.github/workflows/` whose success on the release commit a release requires.',
+      examples: ['ci.yml'],
+    }),
+  }),
+});
+
+/**
+ * A decoded release configuration.
+ */
+export type ReleaseConfig = typeof ReleaseConfigSchema.Type;
+
+/**
+ * A release configuration as it is written.
+ */
+export type ReleaseConfigInput = typeof ReleaseConfigSchema.Encoded;

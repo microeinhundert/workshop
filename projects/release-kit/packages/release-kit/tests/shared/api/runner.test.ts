@@ -1,0 +1,87 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { ConfigProvider, Effect, FileSystem, Path } from 'effect';
+
+import { Runner } from '#src/shared/api/runner.ts';
+
+/**
+ * Runs the given use of GitHub Actions' runner with the given environment.
+ */
+const withRunner = <Value, Failure>(env: { readonly [key: string]: string }, use: Effect.Effect<Value, Failure, Runner>) => {
+  const provider = ConfigProvider.fromEnv({
+    env,
+  });
+
+  return use.pipe(Effect.provideServiceEffect(Runner, Runner.make), Effect.provideService(ConfigProvider.ConfigProvider, provider));
+};
+
+layer(NodeServices.layer)('Runner', (it) => {
+  it.effect('appends a multiline output to the file GITHUB_OUTPUT names and the summary to GITHUB_STEP_SUMMARY', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryDirectory({
+        output: 'earlier=1\n',
+        summary: '',
+      });
+
+      const outputFile = path.join(root, 'output');
+      const summaryFile = path.join(root, 'summary');
+
+      yield* withRunner(
+        {
+          GITHUB_OUTPUT: outputFile,
+          GITHUB_STEP_SUMMARY: summaryFile,
+        },
+        Effect.gen(function* () {
+          const runner = yield* Runner;
+
+          yield* runner.output('plan', '{\n  "releases": []\n}');
+          yield* runner.summary('## Release plan\n');
+        }),
+      );
+
+      const output = yield* fileSystem.readFileString(outputFile);
+      const summary = yield* fileSystem.readFileString(summaryFile);
+
+      assert.strictEqual(output, 'earlier=1\nplan<<RELEASE_KIT_OUTPUT_END\n{\n  "releases": []\n}\nRELEASE_KIT_OUTPUT_END\n');
+      assert.strictEqual(summary, '## Release plan\n');
+    });
+  });
+
+  it.effect('writes nothing outside a job, where neither file is named', () => {
+    return withRunner(
+      {},
+      Effect.gen(function* () {
+        const runner = yield* Runner;
+
+        yield* runner.output('plan', '{}');
+        yield* runner.summary('## Release plan\n');
+      }),
+    );
+  });
+
+  it.effect('fails naming the file it could not write', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const root = yield* temporaryDirectory();
+      const missing = path.join(root, 'missing', 'output');
+
+      const failure = yield* withRunner(
+        {
+          GITHUB_OUTPUT: missing,
+        },
+        Effect.gen(function* () {
+          const runner = yield* Runner;
+
+          yield* runner.output('plan', '{}');
+        }),
+      ).pipe(Effect.flip);
+
+      assert.strictEqual(failure._tag, 'RunnerWriteFailed');
+      assert.include(failure.message, missing);
+    });
+  });
+});

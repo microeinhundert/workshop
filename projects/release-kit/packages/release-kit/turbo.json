@@ -1,0 +1,10 @@
+{
+  "$schema": "../../../../node_modules/turbo/schema.json",
+  "extends": ["//"],
+  "tags": ["tooling"],
+  "tasks": {
+    "build": {
+      "description": "Bundles the bin (`dist/cli.mjs`) and the library (`dist/release-kit.mjs`, with its declarations) in one `vp pack` run; Effect and `@effect/platform-node` stay dependencies, the workspace packages are bundled."
+    }
+  }
+}
