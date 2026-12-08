@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess } from '@microeinhundert/effect-kit';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Duration, Effect, Path, pipe, String } from 'effect';
+import { runProcess, unindent } from '@microeinhundert/effect-kit';
+import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { Duration, Effect, Path, pipe, Predicate, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { configModuleText, VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
@@ -31,23 +31,65 @@ const WIDGETS_MANIFEST = {
 };
 
 /**
+ * A repository with a pending changeset whose `@changesets/read`, as the bin imports it, throws a `TypeError`, as a bug
+ * in Changesets would: `stub/register.mjs` is the module to preload, which points the import at
+ * `stub/throwing-read.mjs`. No real input makes Changesets throw one, since it validates what it reads.
+ */
+const THROWING_CHANGESETS: FileTree = {
+  '.changeset/widgets-fold.md': '---\n"@acme/widgets": minor\n---\n\nWidgets fold flat.\n',
+  'stub/hooks.mjs': unindent`
+    export const resolve = (specifier, context, next) => {
+      if (specifier === '@changesets/read') {
+        return { shortCircuit: true, url: new URL('./throwing-read.mjs', import.meta.url).href };
+      }
+
+      return next(specifier, context);
+    };
+  `,
+  'stub/register.mjs': unindent`
+    import { register } from 'node:module';
+
+    register('./hooks.mjs', import.meta.url);
+  `,
+  'stub/throwing-read.mjs': unindent`
+    export const readChangesets = () => {
+      throw new TypeError('Changesets misread a changeset');
+    };
+
+    export default readChangesets;
+  `,
+};
+
+/**
+ * What a case adds to a run of the bin: environment variables, files of the repository beside its manifest and
+ * configuration, and a module of the repository Node imports before the bin (`--import`).
+ */
+interface BinSetting {
+  readonly env?: { readonly [Name in string]: string };
+  readonly files?: FileTree;
+  readonly preload?: string;
+}
+
+/**
  * Runs the bin from the package's sources, `release-kit plan --config release.config.ts`, in a repository whose
  * `release.config.ts` is the given text, as a job of `acme/widgets` would (outside GitHub Actions unless the case says
- * so, with the environment variables the case adds); returns its exit code and what it wrote, or fails when it has not
- * ended by {@link RUN_DEADLINE}.
+ * so, with what the case adds); returns its exit code and what it wrote, or fails when it has not ended by
+ * {@link RUN_DEADLINE}.
  */
-const planIn = Effect.fn('planIn')(function* (configText: string, inActions: boolean, env: { readonly [Name in string]: string } = {}) {
+const planIn = Effect.fn('planIn')(function* (configText: string, inActions: boolean, { env = {}, files = {}, preload }: BinSetting = {}) {
   const path = yield* Path.Path;
 
   const root = yield* temporaryDirectory({
+    ...files,
     'package.json': WIDGETS_MANIFEST,
     'release.config.ts': configText,
   });
 
   const bin = path.join(import.meta.dirname, '..', '..', 'src', 'app', 'bin.ts');
+  const preloads = Predicate.isUndefined(preload) ? [] : ['--import', path.join(root, preload)];
 
   return yield* runProcess(
-    ChildProcess.make('node', ['--no-warnings', bin, 'plan', '--config', 'release.config.ts'], {
+    ChildProcess.make('node', [...preloads, '--no-warnings', bin, 'plan', '--config', 'release.config.ts'], {
       cwd: root,
       env: {
         GITHUB_ACTIONS: inActions ? 'true' : undefined,
@@ -89,12 +131,14 @@ layer(NodeServices.layer, {
         const module = yield* configModuleText(VALID_CONFIG);
 
         const run = yield* planIn(module, false, {
-          GITHUB_ACTIONS: '',
-          GITHUB_API_URL: '',
-          GITHUB_OUTPUT: '',
-          GITHUB_STEP_SUMMARY: '',
-          GITHUB_TOKEN: '',
-          npm_config_registry: '',
+          env: {
+            GITHUB_ACTIONS: '',
+            GITHUB_API_URL: '',
+            GITHUB_OUTPUT: '',
+            GITHUB_STEP_SUMMARY: '',
+            GITHUB_TOKEN: '',
+            npm_config_registry: '',
+          },
         });
 
         assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(0));
@@ -114,6 +158,27 @@ layer(NodeServices.layer, {
 
         assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(1));
         assert.include(run.stderr, 'the name getter broke');
+      });
+    },
+    CASE_TIMEOUT,
+  );
+
+  it.effect(
+    'writes a bug Changesets throws (a TypeError) to standard error once, with its stack, and ends with 1',
+    () => {
+      return Effect.gen(function* () {
+        const module = yield* configModuleText(VALID_CONFIG);
+
+        const run = yield* planIn(module, false, {
+          files: THROWING_CHANGESETS,
+          preload: 'stub/register.mjs',
+        });
+
+        assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(1));
+        assert.strictEqual(run.stdout, '');
+        assert.strictEqual(String.split(run.stderr, 'TypeError: Changesets misread a changeset').length, 2);
+        assert.include(run.stderr, 'stub/throwing-read.mjs');
+        assert.notInclude(run.stderr, 'Fix:');
       });
     },
     CASE_TIMEOUT,
@@ -146,7 +211,9 @@ layer(NodeServices.layer, {
         const module = yield* configModuleText(VALID_CONFIG);
 
         const run = yield* planIn(module, false, {
-          RELEASE_KIT_WORKFLOW_VERSION: '9.9.9',
+          env: {
+            RELEASE_KIT_WORKFLOW_VERSION: '9.9.9',
+          },
         });
 
         assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(1));
@@ -165,7 +232,9 @@ layer(NodeServices.layer, {
         const module = yield* configModuleText(VALID_CONFIG);
 
         const run = yield* planIn(module, false, {
-          RELEASE_KIT_WORKFLOW_VERSION: '0.0.0',
+          env: {
+            RELEASE_KIT_WORKFLOW_VERSION: '0.0.0',
+          },
         });
 
         assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(0));
@@ -181,7 +250,9 @@ layer(NodeServices.layer, {
         const module = yield* configModuleText(VALID_CONFIG);
 
         const run = yield* planIn(module, false, {
-          RELEASE_KIT_WORKFLOW_VERSION: '',
+          env: {
+            RELEASE_KIT_WORKFLOW_VERSION: '',
+          },
         });
 
         assert.notInclude(run.stderr, 'RELEASE_KIT_WORKFLOW_VERSION');
