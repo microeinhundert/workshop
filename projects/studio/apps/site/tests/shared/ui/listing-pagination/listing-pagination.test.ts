@@ -19,6 +19,11 @@ import styles from '#src/shared/ui/listing-pagination/listing-pagination.module.
 const OLDER = ListingCursorSchema.make('older');
 
 /**
+ * The cursor of the page before the shown one.
+ */
+const NEWER = ListingCursorSchema.make('newer');
+
+/**
  * A page that starts after the newest groups.
  */
 const LATER: ListingStart = {
@@ -28,12 +33,13 @@ const LATER: ListingStart = {
 /**
  * The groups pagination for a page starting at `start` and followed by `next`, as its links' text and addresses.
  */
-const renderedLinks = Effect.fn('renderedLinks')(function* (start: ListingStart, next: Option.Option<typeof OLDER>) {
+const renderedLinks = Effect.fn('renderedLinks')(function* (start: ListingStart, next: Option.Option<typeof OLDER>, previous: Option.Option<typeof NEWER> = Option.none()) {
   const view = yield* renderedView((h) => {
     return ListingPagination(h, {
       props: {
         hrefAfter: groupsPageHref,
         next,
+        previous,
         start,
       },
     });
@@ -64,6 +70,18 @@ layer(TestHost.layer())('Listing pagination', (it) => {
     });
   });
 
+  it.effect('links back to newer entries as well as to the newest, and on to older ones, from a middle page', () => {
+    return Effect.gen(function* () {
+      const links = yield* renderedLinks(LATER, Option.some(OLDER), Option.some(NEWER));
+
+      assert.deepStrictEqual(links, [
+        ['', 'Newest', groupsPageHref()],
+        ['', 'Newer', groupsPageHref(NEWER)],
+        ['more', 'Older', groupsPageHref(OLDER)],
+      ]);
+    });
+  });
+
   it.effect('draws no link on the only page', () => {
     return Effect.gen(function* () {
       const links = yield* renderedLinks({}, Option.none());
@@ -79,6 +97,7 @@ layer(TestHost.layer())('Listing pagination', (it) => {
           props: {
             hrefAfter: groupsPageHref,
             next: Option.some(OLDER),
+            previous: Option.some(NEWER),
             start: LATER,
           },
         });

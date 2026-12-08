@@ -11,6 +11,7 @@ describe('Listing display', () => {
       isEmptyListing({
         generations: [],
         nextCursor: Option.none(),
+        previousCursor: Option.none(),
       }),
     );
   });
@@ -20,6 +21,7 @@ describe('Listing display', () => {
       isEmptyListing({
         generations: [imageCard('job')],
         nextCursor: Option.none(),
+        previousCursor: Option.none(),
       }),
     );
   });
@@ -28,6 +30,7 @@ describe('Listing display', () => {
     const page = {
       generations: [imageCard('job')],
       nextCursor: Option.none(),
+      previousCursor: Option.none(),
     };
 
     assert.strictEqual(listingCount(page, '1 image'), '1 image');
@@ -37,6 +40,7 @@ describe('Listing display', () => {
     const page = {
       generations: [imageCard('job')],
       nextCursor: Option.some(ListingCursorSchema.make('next')),
+      previousCursor: Option.none(),
     };
 
     assert.strictEqual(listingCount(page, '1 image'), '1 image · more below');

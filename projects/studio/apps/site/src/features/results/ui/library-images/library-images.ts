@@ -232,6 +232,7 @@ const LibraryImagesGrid = <Msg>(h: Html.H<Msg>, options: LibraryImagesGridOption
           return libraryPageHref(libraryQueryAt(query, cursor));
         },
         next: shown.value.nextCursor,
+        previous: shown.value.previousCursor,
         start: libraryStart(query),
       },
     }),

@@ -28,6 +28,7 @@ const TWO_GROUPS: ListingPage = {
     },
   ],
   nextCursor: Option.none(),
+  previousCursor: Option.none(),
 };
 
 /**
@@ -98,6 +99,7 @@ describe('Groups page scene', () => {
         .loaded('groups', {
           ...ONE_GROUP,
           nextCursor: Option.some(OLDER),
+          previousCursor: Option.none(),
         })
         .expectMount(placedFolder('none', 0))
         .expect(

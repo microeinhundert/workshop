@@ -21,7 +21,7 @@ The user's private page of every image they made, newest first and sectioned by 
 _Avoid_: Gallery, collection, generations page
 
 **Listing**:
-A list of generations read page by page, newest first: the library, the favorites, the groups and a draft's history. Each page starts at the newest entry or after a cursor (its start), and the cursor of the next page continues it.
+A list of generations read page by page, newest first: the library, the favorites, the groups and a draft's history. Each page starts at the newest entry or after a cursor (its start), and the cursor of the next page continues it towards older entries while the cursor of the previous page continues it towards newer ones, which the page shows as its Older and Newer links.
 _Avoid_: Gallery, feed, collection
 
 **Reference image**:

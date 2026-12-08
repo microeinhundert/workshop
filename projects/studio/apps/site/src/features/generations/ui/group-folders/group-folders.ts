@@ -244,6 +244,7 @@ const GroupFoldersGrid = <Msg>(h: Html.H<Msg>, options: GroupFoldersGridOptions)
       props: {
         hrefAfter: groupsPageHref,
         next: shown.value.nextCursor,
+        previous: shown.value.previousCursor,
         start,
       },
     }),

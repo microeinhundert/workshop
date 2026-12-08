@@ -32,6 +32,7 @@ const TWO_IMAGES: ListingPage = {
     }),
   ],
   nextCursor: Option.none(),
+  previousCursor: Option.none(),
 };
 
 /**
@@ -40,6 +41,7 @@ const TWO_IMAGES: ListingPage = {
 const NO_IMAGES: ListingPage = {
   generations: [],
   nextCursor: Option.none(),
+  previousCursor: Option.none(),
 };
 
 /**

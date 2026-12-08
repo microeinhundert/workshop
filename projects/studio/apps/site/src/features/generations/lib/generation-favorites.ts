@@ -19,6 +19,7 @@ const listFavorites = Effect.fn('Generations.listFavorites')(function* (start: L
   return {
     generations: page.items,
     nextCursor: page.nextCursor,
+    previousCursor: page.previousCursor,
   };
 });
 

@@ -1,7 +1,7 @@
-import { Array, DateTime, Effect, Option, Schema, Struct } from 'effect';
+import { Array, DateTime, Effect, Function, Option, Schema, Struct } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 
-import { listingCursor, ListingPositionSchema, requireListingPosition } from '#src/features/generations/api/listing-cursor.ts';
+import { listingCursor, ListingDirectionSchema, ListingFromSchema, ListingPositionSchema, requireListingPosition } from '#src/features/generations/api/listing-cursor.ts';
 import { generationCard, groupCard, type ListedCard, ListedGenerationSchema, ListedGroupSchema } from '#src/features/generations/model/listed-generations.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { LibraryStart } from '#src/shared/model/library-query.ts';
@@ -20,20 +20,69 @@ const PAGE_LIMIT = 50;
 export const ROWS_PER_PAGE = PAGE_LIMIT + 1;
 
 /**
- * Where a listing continues: after a position, or from its start.
+ * Where a listing continues: from a position towards older or newer entries, or from its start.
  */
-export const ListingAfterSchema = Schema.Option(ListingPositionSchema);
+export const ListingAfterSchema = Schema.Option(ListingFromSchema);
 
 /**
- * The condition that continues a listing, ordered newest first by its time column and then by key, after its
- * position: none at the listing's start.
+ * What a listing's start says of the way it goes.
+ */
+interface ListingWay {
+  readonly direction?: typeof ListingDirectionSchema.Type;
+}
+
+/**
+ * Whether a listing continues towards newer entries, whose rows it reads oldest first.
+ */
+const goesNewer = (after: Option.Option<ListingWay>) => {
+  return Option.exists(after, (position) => {
+    return position.direction === 'newer';
+  });
+};
+
+/**
+ * The comparison that keeps the entries a listing continues to: older than its position, or newer while it goes
+ * towards newer entries.
+ */
+const comparisonOf = (sql: SqlClient, after: Option.Option<ListingWay>) => {
+  if (goesNewer(after)) {
+    return sql.literal('>');
+  }
+
+  return sql.literal('<');
+};
+
+/**
+ * The direction a listing reads its rows in: newest first, or oldest first while it goes towards newer entries.
+ */
+const directionOf = (sql: SqlClient, after: Option.Option<ListingWay>) => {
+  if (goesNewer(after)) {
+    return sql.literal('ASC');
+  }
+
+  return sql.literal('DESC');
+};
+
+/**
+ * The condition that continues a listing, ordered by its time column and then by key, from its position: the entries
+ * after it, or before it when the listing goes towards newer ones; none at the listing's start.
  */
 export const rowsAfter = (sql: SqlClient, timeColumn: string, after: typeof ListingAfterSchema.Encoded) => {
   return Option.toArray(
     Option.map(after, (position) => {
-      return sql`(${sql(timeColumn)}, draft_id, request_id) < (${position.time}, ${position.draftId}, ${position.requestId})`;
+      return sql`(${sql(timeColumn)}, draft_id, request_id) ${comparisonOf(sql, after)} (${position.time}, ${position.draftId}, ${position.requestId})`;
     }),
   );
+};
+
+/**
+ * The order a listing reads its rows in: newest first and ties by key, or oldest first while it goes towards newer
+ * entries, so the page is the entries next to its position.
+ */
+export const rowsOrder = (sql: SqlClient, timeColumn: string, after: typeof ListingAfterSchema.Encoded) => {
+  const direction = directionOf(sql, after);
+
+  return sql`ORDER BY ${sql(timeColumn)} ${direction}, draft_id ${direction}, request_id ${direction}`;
 };
 
 /**
@@ -101,24 +150,64 @@ const rowCard = (now: DateTime.Utc) => {
 };
 
 /**
- * One page of listing rows: at most a page of cards as they stand now, and the cursor after the last one when more
- * rows follow.
+ * The cursor of the page that continues from a row towards older entries.
  */
-export const pageOf = Effect.fnUntraced(function* (rows: readonly ListingRow[]) {
-  const now = yield* DateTime.now;
-  const items = Array.take(rows, PAGE_LIMIT);
+const olderCursor = (row: ListingRow) => {
+  return listingCursor(Struct.pick(row, ['draftId', 'requestId', 'time']));
+};
 
-  const last = Option.filter(Array.last(items), () => {
+/**
+ * The cursor of the page that continues from a row towards newer entries.
+ */
+const newerCursor = (row: ListingRow) => {
+  return listingCursor(
+    Struct.assign(Struct.pick(row, ['draftId', 'requestId', 'time']), {
+      direction: ListingDirectionSchema.make('newer'),
+    }),
+  );
+};
+
+/**
+ * The rows a page shows, newest first: a page of rows read oldest first is turned around.
+ */
+const shownRows = (rows: readonly ListingRow[], after: Option.Option<ListingWay>) => {
+  const page = Array.take(rows, PAGE_LIMIT);
+
+  if (goesNewer(after)) {
+    return Array.reverse(page);
+  }
+
+  return page;
+};
+
+/**
+ * Whether newer rows precede a page: one that went towards newer entries read more rows than it shows; one that
+ * started at a position has the entries it came from before it, and one that started at the newest has none.
+ */
+const hasNewerRows = (rows: readonly ListingRow[], after: Option.Option<ListingWay>) => {
+  if (goesNewer(after)) {
     return rows.length > PAGE_LIMIT;
-  });
+  }
+
+  return Option.isSome(after);
+};
+
+/**
+ * One page of listing rows: at most a page of cards as they stand now, the cursor of the next, older page when older
+ * rows follow, and the cursor of the previous, newer page when newer rows precede it. A page that went towards newer
+ * entries always has older ones after it, the entries it came from.
+ */
+export const pageOf = Effect.fnUntraced(function* (rows: readonly ListingRow[], after: Option.Option<ListingWay>) {
+  const now = yield* DateTime.now;
+  const items = shownRows(rows, after);
+  const hasOlder = goesNewer(after) || rows.length > PAGE_LIMIT;
+  const olderRow = Option.filter(Array.last(items), Function.constant(hasOlder));
+  const newerRow = Option.filter(Array.head(items), Function.constant(hasNewerRows(rows, after)));
 
   const page: Page<ListedCard> = {
     items: Array.map(items, rowCard(now)),
-    nextCursor: yield* Effect.transposeOption(
-      Option.map(last, (row) => {
-        return listingCursor(Struct.pick(row, ['draftId', 'requestId', 'time']));
-      }),
-    ),
+    nextCursor: yield* Effect.transposeOption(Option.map(olderRow, olderCursor)),
+    previousCursor: yield* Effect.transposeOption(Option.map(newerRow, newerCursor)),
   };
 
   return page;

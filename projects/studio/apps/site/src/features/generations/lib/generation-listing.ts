@@ -14,6 +14,7 @@ const list = Effect.fn('Generations.list')(function* (start: ListingStart) {
   return {
     generations: page.items,
     nextCursor: page.nextCursor,
+    previousCursor: page.previousCursor,
   };
 });
 
@@ -28,6 +29,7 @@ const listImages = Effect.fn('Generations.listImages')(function* (start: Library
   return {
     generations: page.items,
     nextCursor: page.nextCursor,
+    previousCursor: page.previousCursor,
   };
 });
 
@@ -41,6 +43,7 @@ const listGroups = Effect.fn('Generations.listGroups')(function* (start: Listing
   return {
     generations: page.items,
     nextCursor: page.nextCursor,
+    previousCursor: page.previousCursor,
   };
 });
 

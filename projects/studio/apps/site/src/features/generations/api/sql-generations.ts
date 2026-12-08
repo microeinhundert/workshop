@@ -5,7 +5,7 @@ import type { Fragment } from 'effect/sql/Statement';
 
 import { generationRowKey } from '#src/features/generations/api/generation-row-key.ts';
 import { recordBody, recordRow, RecordRowSchema } from '#src/features/generations/api/generation-rows.ts';
-import { libraryRowsRequest, LibraryRowsRequestSchema, listingAfter, ListingAfterSchema, ListingRowSchema, pageOf, ROWS_PER_PAGE, rowsAfter, rowsMatching } from '#src/features/generations/api/listing-rows.ts';
+import { libraryRowsRequest, LibraryRowsRequestSchema, listingAfter, ListingAfterSchema, ListingRowSchema, pageOf, ROWS_PER_PAGE, rowsAfter, rowsMatching, rowsOrder } from '#src/features/generations/api/listing-rows.ts';
 import { type GenerationRecord, standingRecord } from '#src/features/generations/model/generation-record.ts';
 import type { GenerationRepository } from '#src/features/generations/model/generation-repository.ts';
 import { SAVE_OUTCOME, WRITTEN } from '#src/features/generations/model/save-outcome.ts';
@@ -72,7 +72,7 @@ export class SqlGenerations implements GenerationRepository {
     execute: ({ after, draftId }: typeof DraftAfterSchema.Encoded) => {
       return this.sql`SELECT kind, ${recordBody(this.sql)} AS body, draft_id, request_id, created AS time FROM generations
         WHERE ${this.sql.and([this.sql`user_id = ${this.userId}`, this.sql`draft_id = ${draftId}`, this.sql`is_listed = 1`, ...rowsAfter(this.sql, 'created', after)])}
-        ORDER BY created DESC, draft_id DESC, request_id DESC LIMIT ${ROWS_PER_PAGE}`;
+        ${rowsOrder(this.sql, 'created', after)} LIMIT ${ROWS_PER_PAGE}`;
     },
     Request: DraftAfterSchema,
     Result: ListingRowSchema,
@@ -160,7 +160,7 @@ export class SqlGenerations implements GenerationRepository {
         draftId,
       });
 
-      return yield* pageOf(rows);
+      return yield* pageOf(rows, after);
     },
     Effect.mapError(failure),
   );
@@ -176,7 +176,7 @@ export class SqlGenerations implements GenerationRepository {
       const after = yield* listingAfter(start);
       const rows = yield* this.allRows(after);
 
-      return yield* pageOf(rows);
+      return yield* pageOf(rows, after);
     },
     Effect.mapError(failure),
   );
@@ -192,7 +192,7 @@ export class SqlGenerations implements GenerationRepository {
       const after = yield* listingAfter(start);
       const rows = yield* this.groupRows(after);
 
-      return yield* pageOf(rows);
+      return yield* pageOf(rows, after);
     },
     Effect.mapError(failure),
   );
@@ -209,7 +209,7 @@ export class SqlGenerations implements GenerationRepository {
       const request = yield* libraryRowsRequest(start);
       const rows = yield* this.imageRows(request);
 
-      return yield* pageOf(rows);
+      return yield* pageOf(rows, request.after);
     },
     Effect.mapError(failure),
   );
@@ -276,6 +276,6 @@ export class SqlGenerations implements GenerationRepository {
   newestRows(selection: readonly Fragment[], after: typeof ListingAfterSchema.Encoded) {
     return this.sql`SELECT kind, ${recordBody(this.sql)} AS body, draft_id, request_id, created AS time FROM generations
       WHERE ${this.sql.and([this.sql`user_id = ${this.userId}`, ...selection, ...rowsAfter(this.sql, 'created', after)])}
-      ORDER BY created DESC, draft_id DESC, request_id DESC LIMIT ${ROWS_PER_PAGE}`;
+      ${rowsOrder(this.sql, 'created', after)} LIMIT ${ROWS_PER_PAGE}`;
   }
 }

@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { assertFailure, assertSuccess } from '@effect/vitest/utils';
 import { DateTime, Effect, Option } from 'effect';
 
-import { listingCursor, requireListingPosition } from '#src/features/generations/api/listing-cursor.ts';
+import { listingCursor, ListingDirectionSchema, requireListingPosition } from '#src/features/generations/api/listing-cursor.ts';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
@@ -23,6 +23,19 @@ describe('Listing cursor', () => {
       const position = requireListingPosition(ListingCursorSchema.make(cursor));
 
       assertSuccess(position, Option.some(POSITION));
+    });
+  });
+
+  it.effect('reads back that a cursor continues towards newer entries', () => {
+    return Effect.gen(function* () {
+      const newer = {
+        ...POSITION,
+        direction: ListingDirectionSchema.make('newer'),
+      };
+
+      const cursor = yield* listingCursor(newer);
+
+      assertSuccess(requireListingPosition(ListingCursorSchema.make(cursor)), Option.some(newer));
     });
   });
 

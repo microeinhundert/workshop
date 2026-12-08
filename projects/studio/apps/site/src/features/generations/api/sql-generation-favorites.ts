@@ -4,7 +4,7 @@ import { findAll, findOneOption } from 'effect/sql/SqlSchema';
 
 import { generationRowKey } from '#src/features/generations/api/generation-row-key.ts';
 import { recordBody } from '#src/features/generations/api/generation-rows.ts';
-import { libraryRowsRequest, LibraryRowsRequestSchema, ListingRowSchema, pageOf, ROWS_PER_PAGE, rowsAfter, rowsMatching } from '#src/features/generations/api/listing-rows.ts';
+import { libraryRowsRequest, LibraryRowsRequestSchema, ListingRowSchema, pageOf, ROWS_PER_PAGE, rowsAfter, rowsMatching, rowsOrder } from '#src/features/generations/api/listing-rows.ts';
 import type { FavoriteRepository } from '#src/features/generations/model/favorite-repository.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
@@ -70,7 +70,7 @@ export class SqlGenerationFavorites implements FavoriteRepository {
     execute: ({ after, search }: typeof LibraryRowsRequestSchema.Encoded) => {
       return this.sql`SELECT kind, ${recordBody(this.sql)} AS body, draft_id, request_id, favorited_at AS time FROM generations
         WHERE ${this.sql.and([this.sql`user_id = ${this.userId}`, this.sql`favorited_at IS NOT NULL`, ...rowsMatching(this.sql, search), ...rowsAfter(this.sql, 'favorited_at', after)])}
-        ORDER BY favorited_at DESC, draft_id DESC, request_id DESC LIMIT ${ROWS_PER_PAGE}`;
+        ${rowsOrder(this.sql, 'favorited_at', after)} LIMIT ${ROWS_PER_PAGE}`;
     },
     Request: LibraryRowsRequestSchema,
     Result: ListingRowSchema,
@@ -88,7 +88,7 @@ export class SqlGenerationFavorites implements FavoriteRepository {
       const request = yield* libraryRowsRequest(start);
       const rows = yield* this.favoriteRows(request);
 
-      return yield* pageOf(rows);
+      return yield* pageOf(rows, request.after);
     },
     Effect.mapError(failure),
   );

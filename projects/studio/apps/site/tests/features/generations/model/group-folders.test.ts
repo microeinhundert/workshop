@@ -10,6 +10,7 @@ describe('Group folders', () => {
     const groups = pageGroups({
       generations: [groupCard('later'), imageCard('job'), groupCard('earlier')],
       nextCursor: Option.none(),
+      previousCursor: Option.none(),
     });
 
     assert.deepStrictEqual(
@@ -25,6 +26,7 @@ describe('Group folders', () => {
       groupsCount({
         generations: [groupCard('group')],
         nextCursor: Option.none(),
+        previousCursor: Option.none(),
       }),
       '1 group',
     );
@@ -35,6 +37,7 @@ describe('Group folders', () => {
       groupsCount({
         generations: [groupCard('a'), groupCard('b')],
         nextCursor: Option.some(ListingCursorSchema.make('next')),
+        previousCursor: Option.none(),
       }),
       '2 groups · more below',
     );

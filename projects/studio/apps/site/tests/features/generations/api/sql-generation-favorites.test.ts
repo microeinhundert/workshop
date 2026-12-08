@@ -218,6 +218,38 @@ describe('SQL generation favorites', () => {
     });
   });
 
+  it.effect('pages the favorites back to newer ones with the cursor of the page that follows them', () => {
+    return Effect.gen(function* () {
+      const { favorites, generations } = yield* ownerRepositories;
+
+      yield* Effect.forEach(
+        Array.range(100, 160),
+        Effect.fnUntraced(function* (index) {
+          const record = readyRequest('draft', `request-${index}`);
+          yield* generations.save(record);
+          yield* favorites.favorite(record.ref, DateTime.addDuration(FAVORITED, Duration.minutes(index)));
+        }),
+        {
+          concurrency: 1,
+          discard: true,
+        },
+      );
+
+      const first = yield* favorites.list({});
+
+      const second = yield* favorites.list({
+        cursor: yield* Effect.fromOption(first.nextCursor),
+      });
+
+      const back = yield* favorites.list({
+        cursor: yield* Effect.fromOption(second.previousCursor),
+      });
+
+      assert.deepStrictEqual(keysOf(back.items), keysOf(first.items));
+      assertNone(back.previousCursor);
+    });
+  });
+
   it.effect('continues the favorites listing after its cursor, one page of fifty at a time', () => {
     return Effect.gen(function* () {
       const { favorites, generations } = yield* ownerRepositories;

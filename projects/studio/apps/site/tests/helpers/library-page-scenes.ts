@@ -21,6 +21,7 @@ import { imageCard } from '#tests/helpers/listing-cards.ts';
 export const ONE_IMAGE: ListingPage = {
   generations: [imageCard('first')],
   nextCursor: Option.none(),
+  previousCursor: Option.none(),
 };
 
 /**
@@ -29,6 +30,7 @@ export const ONE_IMAGE: ListingPage = {
 export const TWO_IMAGES: ListingPage = {
   generations: [imageCard('newer'), imageCard('first')],
   nextCursor: Option.none(),
+  previousCursor: Option.none(),
 };
 
 /**
@@ -37,6 +39,7 @@ export const TWO_IMAGES: ListingPage = {
 export const NO_IMAGES: ListingPage = {
   generations: [],
   nextCursor: Option.none(),
+  previousCursor: Option.none(),
 };
 
 /**

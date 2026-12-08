@@ -49,6 +49,7 @@ const member = (requestId: string): typeof GroupItemSchema.Type => {
 const LISTING: ListingPage = {
   generations: [imageCard('job-1'), imageCard('job-2'), groupCard('group')],
   nextCursor: Option.none(),
+  previousCursor: Option.none(),
 };
 
 /**
