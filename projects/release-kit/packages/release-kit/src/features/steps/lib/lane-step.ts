@@ -23,10 +23,10 @@ const historyOf = (config: ReleaseConfig, release: LaneRelease): LaneOfTarget =>
 /**
  * A release's Deployments in its lane, newest first.
  */
-const laneDeployments = Effect.fn('laneDeployments')(function* (config: ReleaseConfig, release: LaneRelease) {
-  const gitHub = yield* GitHub;
-
-  return yield* gitHub.deployments(laneEnvironment(config.name, release.lane));
+const laneDeployments = Effect.fn('laneDeployments')((config: ReleaseConfig, release: LaneRelease) => {
+  return GitHub.use((gitHub) => {
+    return gitHub.deployments(laneEnvironment(config.name, release.lane));
+  });
 });
 
 /**

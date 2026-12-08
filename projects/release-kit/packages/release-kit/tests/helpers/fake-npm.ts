@@ -155,9 +155,17 @@ const approved: StageDecision = (versions, version, entry) => {
 };
 
 /**
+ * A dist-tag and the version it points at.
+ */
+interface DistTagPointer {
+  readonly distTag: string;
+  readonly version: string;
+}
+
+/**
  * A world's dist-tags of a package with one tag pointed at a version.
  */
-export const pointedDistTag = (state: World, name: string, distTag: string, version: string) => {
+export const pointedDistTag = (state: World, name: string, { distTag, version }: DistTagPointer) => {
   const tags = Option.getOrElse(Record.get(state.distTags, name), Record.empty<string, string>);
 
   return Record.set(state.distTags, name, Record.set(tags, distTag, version));
@@ -186,6 +194,7 @@ const decideStage = (stageId: StageId, decision: StageDecision) => {
       },
       onSome: ({ entry, name, version, versions }) => {
         const decided = decision(versions, version, entry);
+
         const published = Option.exists(Record.get(decided, version), (after) => {
           return after.status === 'published';
         });
@@ -193,7 +202,12 @@ const decideStage = (stageId: StageId, decision: StageDecision) => {
         return Result.succeed(
           leaves(
             Struct.assign(state, {
-              distTags: published ? pointedDistTag(state, name, entry.distTag, version) : state.distTags,
+              distTags: published
+                ? pointedDistTag(state, name, {
+                    distTag: entry.distTag,
+                    version,
+                  })
+                : state.distTags,
               registry: Record.set(state.registry, name, decided),
             }),
           ),
@@ -253,7 +267,10 @@ const pointDistTag = (name: string, version: string, distTag: string) => {
     return Result.succeed(
       leaves(
         Struct.assign(state, {
-          distTags: pointedDistTag(state, name, distTag, version),
+          distTags: pointedDistTag(state, name, {
+            distTag,
+            version,
+          }),
         }),
       ),
     );

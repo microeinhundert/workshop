@@ -1,14 +1,14 @@
-import { Array, Effect, Option, pipe, Record, Ref, type Schema } from 'effect';
+import { Array, Effect, Option, pipe, Record, Ref, Result, type Schema, String } from 'effect';
 
 import { ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import { type FakeWorld, makeWorld, type World } from '#tests/helpers/fake-world.ts';
-import { approveOnNpm, checkoutVersion, factsOf, widgetsRepository, WIDGETS_CONFIG, workflowRun, workflowRunOn } from '#tests/helpers/release-scenario.ts';
+import { approveOnNpm, checkoutVersion, factsOf, WIDGETS_CONFIG, widgetsRepository, workflowRun, workflowRunOn } from '#tests/helpers/release-scenario.ts';
 
 /**
  * The commit each released version of `@acme/widgets` is made from in a lane scenario.
  */
 const commitOf = (index: number) => {
-  return `c0ffee00000000000000000000000000000001${String(index).padStart(2, '0')}`;
+  return `c0ffee00000000000000000000000000000001${pipe(`${index}`, String.padStart(2, '0'))}`;
 };
 
 /**
@@ -93,15 +93,21 @@ export const distTagsOf = Effect.fnUntraced(function* (world: FakeWorld) {
 export const laneHistory = Effect.fnUntraced(function* (world: FakeWorld, lane: string) {
   const facts = yield* factsOf(world);
 
-  return pipe(
-    facts.deployments,
-    Array.filter((deployment) => {
-      return deployment.environment === `widgets/${lane}`;
-    }),
-    Array.map((deployment) => {
-      return [deployment.payload.version, Option.getOrUndefined(Option.map(Array.head(deployment.statuses), (status) => status.state))];
-    }),
-  );
+  return Array.filterMap(facts.deployments, (deployment) => {
+    if (deployment.environment !== `widgets/${lane}`) {
+      return Result.failVoid;
+    }
+
+    const state = pipe(
+      Array.head(deployment.statuses),
+      Option.map((status) => {
+        return status.state;
+      }),
+      Option.getOrUndefined,
+    );
+
+    return Result.succeed([deployment.payload.version, state]);
+  });
 });
 
 /**

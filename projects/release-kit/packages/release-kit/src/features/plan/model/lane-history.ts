@@ -1,4 +1,4 @@
-import { Array, Option } from 'effect';
+import { Array, Option, Predicate } from 'effect';
 
 import { isOpen } from '#src/features/observe/model/deployments.ts';
 import { recordsRejection } from '#src/features/observe/model/rejection.ts';
@@ -56,9 +56,7 @@ const ofVersion = (deployments: readonly Deployment[], lane: LaneOfTarget, versi
  * failed), so that a promotion never deploys it there again; an open one is a deployment still to finish.
  */
 export const finishedIn = (deployments: readonly Deployment[], lane: LaneOfTarget, version: string) => {
-  return Array.some(ofVersion(deployments, lane, version), (deployment) => {
-    return !isOpen(deployment);
-  });
+  return Array.some(ofVersion(deployments, lane, version), Predicate.not(isOpen));
 };
 
 /**

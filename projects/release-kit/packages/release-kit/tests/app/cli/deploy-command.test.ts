@@ -29,12 +29,17 @@ layer(NodeServices.layer)('release-kit deploy', (it) => {
       const before = yield* factsOf(world);
 
       const exit = yield* deploy(['--config', configFile, '--lane', 'prod', '@acme/widgets@1.2.0']).pipe(onMaintainersMachine(world));
+      const deployed = yield* distTagsOf(world);
+      const facts = yield* factsOf(world);
+
+      yield* workflowRun(world, configFile, 'run-after');
+      const afterRun = yield* distTagsOf(world);
+      const history = yield* laneHistory(world, 'prod');
 
       assert.isTrue(Exit.isSuccess(exit));
-      assert.deepStrictEqual(yield* distTagsOf(world), {
+      assert.deepStrictEqual(deployed, {
         latest: '1.2.0',
       });
-      const facts = yield* factsOf(world);
       const newest = Array.last(facts.deployments);
       assert.deepStrictEqual(
         Option.map(newest, (deployment) => {
@@ -44,12 +49,10 @@ layer(NodeServices.layer)('release-kit deploy', (it) => {
       );
       assert.deepStrictEqual(facts.releases, before.releases);
       assert.deepStrictEqual(facts.latest, before.latest);
-
-      yield* workflowRun(world, configFile, 'run-after');
-      assert.deepStrictEqual(yield* distTagsOf(world), {
+      assert.deepStrictEqual(afterRun, {
         latest: '1.2.0',
       });
-      assert.deepStrictEqual(Array.last(yield* laneHistory(world, 'prod')), Option.some(['1.2.0', 'success']));
+      assert.deepStrictEqual(Array.last(history), Option.some(['1.2.0', 'success']));
     });
   });
 
@@ -59,9 +62,10 @@ layer(NodeServices.layer)('release-kit deploy', (it) => {
       const before = yield* factsOf(world);
 
       const exit = yield* deploy(['--config', configFile, '--lane', 'prod', '@acme/widgets@1.1.0']).pipe(onMaintainersMachine(world));
+      const after = yield* factsOf(world);
 
       assert.deepStrictEqual(refusalTag(exit), Option.some('PlanRefused'));
-      assert.deepStrictEqual(yield* factsOf(world), before);
+      assert.deepStrictEqual(after, before);
     });
   });
 });

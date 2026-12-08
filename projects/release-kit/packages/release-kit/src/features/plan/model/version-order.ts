@@ -1,4 +1,4 @@
-import { Array, Option, Order, pipe, String, Tuple } from 'effect';
+import { Array, Function, Number, Option, Order, pipe, String, Tuple } from 'effect';
 
 /**
  * A numeric identifier of a version: digits only.
@@ -13,7 +13,7 @@ const numeric = (identifier: string) => {
     Option.filter((candidate) => {
       return NUMERIC.test(candidate);
     }),
-    Option.map(globalThis.Number),
+    Option.flatMap(Number.parse),
   );
 };
 
@@ -29,23 +29,36 @@ const identifierOrder = Order.make<string>((first, second) => {
     return Order.Number(left.value, right.value);
   }
 
-  if (Option.isSome(left) !== Option.isSome(right)) {
-    return Option.isSome(left) ? -1 : 1;
+  if (Option.isSome(left) && Option.isNone(right)) {
+    return -1;
+  }
+
+  if (Option.isNone(left) && Option.isSome(right)) {
+    return 1;
   }
 
   return Order.String(first, second);
 });
 
 /**
- * Prerelease identifiers in semver's order: a version without any comes after one with some, and otherwise the
- * identifiers compare one by one, the shorter list first where one is a prefix of the other.
+ * Lists of prerelease identifiers compared one by one, the shorter list first where one is a prefix of the other.
+ */
+const identifiersOrder = Array.makeOrder(identifierOrder);
+
+/**
+ * Prerelease identifiers in semver's order: a version without any comes after one with some, and otherwise
+ * {@link identifiersOrder}.
  */
 const preOrder = Order.make<readonly string[]>((first, second) => {
-  if (Array.isReadonlyArrayEmpty(first) !== Array.isReadonlyArrayEmpty(second)) {
-    return Array.isReadonlyArrayEmpty(first) ? 1 : -1;
+  if (Array.isReadonlyArrayEmpty(first) && Array.isReadonlyArrayNonEmpty(second)) {
+    return 1;
   }
 
-  return Array.makeOrder(identifierOrder)(first, second);
+  if (Array.isReadonlyArrayNonEmpty(first) && Array.isReadonlyArrayEmpty(second)) {
+    return -1;
+  }
+
+  return identifiersOrder(first, second);
 });
 
 /**
@@ -58,9 +71,7 @@ const split = (version: string) => {
     withoutBuild,
     String.indexOf('-'),
     Option.match({
-      onNone: () => {
-        return Tuple.make(withoutBuild, []);
-      },
+      onNone: Function.constant(Tuple.make(withoutBuild, Array.empty<string>())),
       onSome: (index) => {
         return Tuple.make(pipe(withoutBuild, String.slice(0, index)), pipe(withoutBuild, String.slice(index + 1), String.split('.')));
       },
@@ -68,9 +79,7 @@ const split = (version: string) => {
   );
 
   const release = Array.map(String.split(pre[0], '.'), (part) => {
-    return Option.getOrElse(numeric(part), () => {
-      return 0;
-    });
+    return Option.getOrElse(numeric(part), Function.constant(0));
   });
 
   return Tuple.make(release, pre[1]);

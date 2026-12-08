@@ -1,6 +1,6 @@
 import { Array, Function, Option, pipe, Predicate, Record, Result, String } from 'effect';
 
-import { type Lane, type LaneSource, laneDistTag, type NpmTarget, type ReleaseConfig, type Target } from '#src/features/config/model/release-config.ts';
+import { type Lane, laneDistTag, type LaneSource, type NpmTarget, type ReleaseConfig, type Target } from '#src/features/config/model/release-config.ts';
 import type { ObservedNpmTarget } from '#src/features/observe/model/observed-state.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import { type ReleaseEvent, ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
@@ -26,7 +26,7 @@ export const carries = (target: Target, name: string, lane: Lane) => {
 /**
  * The lanes of a configuration whose source passes a test, by name.
  */
-const lanesWhere = (config: ReleaseConfig, test: (source: LaneSource) => boolean) => {
+const lanesWhere = (config: ReleaseConfig, test: Predicate.Predicate<LaneSource>) => {
   return pipe(
     Record.toEntries(config.lanes),
     Array.filterMap(([name, lane]) => {
@@ -62,15 +62,17 @@ const pushesTo = (branch: string) => {
  * The lanes a manual run starts: the lane its `deploy` names where it is declared, else its `dispatch` lanes and, on
  * the default branch, the `release` lanes.
  */
-const dispatchLanes = (config: ReleaseConfig, branch: string, lane: Option.Option<string>, defaultBranch: string) => {
+const dispatchLanes = (config: ReleaseConfig, lane: Option.Option<string>, onDefaultBranch: boolean) => {
   return Option.match(lane, {
     onNone: () => {
-      const releases = branch === defaultBranch ? lanesWhere(config, isSource('release')) : [];
+      const releases = onDefaultBranch ? lanesWhere(config, isSource('release')) : [];
 
       return Array.sort(Array.appendAll(lanesWhere(config, isSource('dispatch')), releases), String.Order);
     },
     onSome: (name) => {
-      return Record.has(config.lanes, name) ? [name] : [];
+      return Array.filter([name], (declared) => {
+        return Record.has(config.lanes, declared);
+      });
     },
   });
 };
@@ -87,7 +89,7 @@ export const acceptingLanes = (config: ReleaseConfig, event: ReleaseEvent, defau
         return input.lane;
       });
 
-      return dispatchLanes(config, branch, lane, defaultBranch);
+      return dispatchLanes(config, lane, branch === defaultBranch);
     },
     pull_request: () => {
       return lanesWhere(config, isSource('pull_request'));
@@ -107,7 +109,7 @@ export const acceptingLanes = (config: ReleaseConfig, event: ReleaseEvent, defau
 export const releasesVersions = (config: ReleaseConfig, event: ReleaseEvent, defaultBranch: string) => {
   const releaseLanes = lanesWhere(config, isSource('release'));
 
-  if (event._tag === 'dispatch' && Predicate.isNotUndefined(event.deploy)) {
+  if (Predicate.isTagged(event, 'dispatch') && Predicate.isNotUndefined(event.deploy)) {
     return false;
   }
 

@@ -4,7 +4,7 @@ import { feedingNotices } from '#src/features/check/lib/feeding-notices.ts';
 import { loadReleaseConfig } from '#src/features/config/lib/config-loading.ts';
 import { observeProject } from '#src/features/observe/lib/observe-project.ts';
 import { partitionedChangesets } from '#src/features/plan/lib/partitioned-changesets.ts';
-import { eventProblems } from '#src/features/plan/model/lane-moves.ts';
+import { eventProblems } from '#src/features/plan/model/deploy-request.ts';
 import { PlanRefused } from '#src/features/plan/model/plan-failures.ts';
 import { firstPrereleaseProblems } from '#src/features/plan/model/prerelease-train.ts';
 import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';

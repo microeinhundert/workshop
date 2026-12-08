@@ -1,15 +1,18 @@
-import { Array, Option, Order, pipe, Result, Schema, Struct } from 'effect';
+import { Array, Option, pipe, Result, Schema, Struct } from 'effect';
 
 import { LaneNameSchema, type ReleaseConfig, TargetSchema } from '#src/features/config/model/release-config.ts';
 import { deploymentOf, laneEnvironment } from '#src/features/observe/model/deployments.ts';
 import type { ObservedNpmTarget, ObservedState, ObservedVersion } from '#src/features/observe/model/observed-state.ts';
+import { requireRequestedDeploy } from '#src/features/plan/model/deploy-request.ts';
+import { laneDrift } from '#src/features/plan/model/lane-drift.ts';
 import { intendedVersion } from '#src/features/plan/model/lane-history.ts';
-import { DriftSchema, type LaneSettled, laneDrift, LaneDeploySchema, promotions, requestedDeploy } from '#src/features/plan/model/lane-moves.ts';
+import { DriftSchema, LaneDeploySchema, type LaneSettled } from '#src/features/plan/model/lane-moves.ts';
+import { promotions } from '#src/features/plan/model/lane-promotions.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { releasesVersions, requireObservedLane, type StagingLane } from '#src/features/plan/model/release-lanes.ts';
-import { VersionOrder } from '#src/features/plan/model/version-order.ts';
 import { decideVersion, VersionDecision } from '#src/features/plan/model/version-decision.ts';
+import { VersionOrder } from '#src/features/plan/model/version-order.ts';
 import { NPM_RELEASE_STEPS, StepSchema } from '#src/features/steps/model/step.ts';
 
 /**
@@ -173,39 +176,35 @@ const appending = <Entry>(entry: Entry) => {
  * What each decision about a version of a target makes of the plan so far.
  */
 const decisionCases = (inLane: VersionInLane, plan: ReleasePlan) => {
-  const made = appending(laneRelease(inLane));
+  const release = laneRelease(inLane);
+
+  /**
+   * The plan with the version's lane release added to one of its lists.
+   */
+  const listed = (list: 'approved' | 'awaitingApproval' | 'rejected' | 'superseded') => {
+    return (): ReleasePlan => {
+      return {
+        ...plan,
+        [list]: Array.append(plan[list], release),
+      };
+    };
+  };
 
   return {
-    Approved: () => {
-      return Struct.evolve(plan, {
-        approved: made,
-      });
-    },
-    AwaitingApproval: () => {
-      return Struct.evolve(plan, {
-        awaitingApproval: made,
-      });
-    },
+    Approved: listed('approved'),
+    AwaitingApproval: listed('awaitingApproval'),
     Notice: ({ notice }: { readonly notice: string }) => {
       return Struct.evolve(plan, {
         notices: appending(notice),
       });
     },
-    Rejected: () => {
-      return Struct.evolve(plan, {
-        rejected: made,
-      });
-    },
+    Rejected: listed('rejected'),
     Release: () => {
       return Struct.evolve(plan, {
         releases: appending(plannedRelease(inLane)),
       });
     },
-    Superseded: () => {
-      return Struct.evolve(plan, {
-        superseded: made,
-      });
-    },
+    Superseded: listed('superseded'),
   };
 };
 
@@ -314,17 +313,18 @@ const planTarget = (config: ReleaseConfig, state: ObservedState) => {
  * deployments it makes.
  */
 const settledBy = (plan: ReleasePlan, workspace: string): readonly LaneSettled[] => {
+  /**
+   * Whether a settled version is the target's.
+   */
   const ours = (entry: LaneSettled) => {
     return entry.workspace === workspace;
   };
 
   const approvals = pipe(
     Array.filter(plan.approved, ours),
-    Array.sort(
-      Order.mapInput(VersionOrder, (entry: LaneSettled) => {
-        return entry.version;
-      }),
-    ),
+    Array.sortWith((entry) => {
+      return entry.version;
+    }, VersionOrder),
   );
 
   return Array.appendAll(approvals, Array.filter(plan.deploys, ours));
@@ -357,13 +357,13 @@ const planLanes = (config: ReleaseConfig) => {
  * as a table. An event that starts the `release` lanes (a push to the default branch, or a manual run there) stages
  * each npm target's untagged manifest version into its release lane and settles the versions made before (awaiting
  * approval, approved, superseded or rejected); a manual run's `target`, `version` and `lane` inputs deploy that
- * release ({@link requestedDeploy}, refused before planning where it is invalid); then every plan promotes along the
+ * release ({@link requireRequestedDeploy}, refused before planning where it is invalid); then every plan promotes along the
  * `after` chains and corrects every lane's drift.
  */
 export const planReleases = (config: ReleaseConfig, state: ObservedState, event: ReleaseEvent): ReleasePlan => {
   const released = releasesVersions(config, event, state.defaultBranch) ? Array.reduce(state.targets, emptyPlan(config), planTarget(config, state)) : emptyPlan(config);
 
-  const requested = Option.flatten(Result.getSuccess(requestedDeploy(config, state, event)));
+  const requested = requireRequestedDeploy(config, state, event).pipe(Result.getSuccess, Option.flatten);
 
   const withRequested = Struct.evolve(released, {
     deploys: Array.appendAll(Option.toArray(requested)),

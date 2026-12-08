@@ -139,11 +139,10 @@ const releaseOne = Effect.fn('releaseOne')(function* (project: ReleasedProject, 
 });
 
 /**
- * The `Deploy` step of the versions made before: each awaiting approval keeps its `pending` Deployment, each approved
- * one gets its draft published and its Deployment marked successful, each approved after a newer release became its
- * lane's intended one is superseded, each rejected one loses the draft left on its tag.
+ * The `Deploy` step of the versions made before that awaited approval: each still awaiting it keeps its `pending`
+ * Deployment, each approved one gets its draft published and its Deployment marked successful.
  */
-const settleMade = Effect.fn('settleMade')(function* (config: ReleaseConfig, plan: ReleasePlan) {
+const settleApprovals = Effect.fn('settleApprovals')(function* (config: ReleaseConfig, plan: ReleasePlan) {
   yield* Effect.forEach(
     plan.awaitingApproval,
     (release) => {
@@ -165,6 +164,14 @@ const settleMade = Effect.fn('settleMade')(function* (config: ReleaseConfig, pla
       discard: true,
     },
   );
+});
+
+/**
+ * The `Deploy` step of the versions made before: their approvals ({@link settleApprovals}), then each approved after a
+ * newer release became its lane's intended one is superseded, each rejected one loses the draft left on its tag.
+ */
+const settleMade = Effect.fn('settleMade')(function* (config: ReleaseConfig, plan: ReleasePlan) {
+  yield* settleApprovals(config, plan);
 
   yield* Effect.forEach(
     plan.superseded,

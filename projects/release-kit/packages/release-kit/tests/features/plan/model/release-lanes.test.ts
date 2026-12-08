@@ -195,7 +195,9 @@ describe('Release lanes', () => {
           },
         },
       },
-      lane: Result.fail(['@acme/widgets 1.3.0 is a stable version, but the target carries several `release` lanes that start a chain (beta, canary) and none under `latest`, so release-kit cannot tell which one it goes to: carry one of them under `latest` (`distTags`), chain the others after it, or take them out of the target’s `lanes`.']),
+      lane: Result.fail([
+        '@acme/widgets 1.3.0 is a stable version, but the target carries several `release` lanes that start a chain (beta, canary) and none under `latest`, so release-kit cannot tell which one it goes to: carry one of them under `latest` (`distTags`), chain the others after it, or take them out of the target’s `lanes`.',
+      ]),
       title: 'a stable version with several first lanes and none under `latest` is not released, with a notice',
     },
   ])('$title', ({ config, lane }) => {

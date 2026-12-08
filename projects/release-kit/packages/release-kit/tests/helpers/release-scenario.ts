@@ -213,7 +213,13 @@ const decideOnNpm = (world: FakeWorld, version: string, decision: (entry: Regist
 
     return {
       ...state,
-      distTags: published && Option.isSome(distTag) ? pointedDistTag(state, '@acme/widgets', distTag.value, version) : state.distTags,
+      distTags:
+        published && Option.isSome(distTag)
+          ? pointedDistTag(state, '@acme/widgets', {
+              distTag: distTag.value,
+              version,
+            })
+          : state.distTags,
       registry: Record.set(state.registry, '@acme/widgets', decided),
     };
   });

@@ -156,11 +156,27 @@ const observeEarlier = (workspace: string, version: string, deployments: readonl
 };
 
 /**
+ * What the registry holds of a package: its dist-tags and its published versions, read together.
+ */
+const observeRegistry = Effect.fn('observeRegistry')(function* (workspace: string) {
+  const npm = yield* Npm;
+
+  return yield* Effect.all(
+    {
+      distTags: npm.distTags(workspace),
+      published: npm.published(workspace),
+    },
+    {
+      concurrency: READ_CONCURRENCY,
+    },
+  );
+});
+
+/**
  * An npm target's release facts at its manifest's version and at each earlier version ({@link observeEarlier}), its
  * dist-tags and its Deployments in the Project's lanes.
  */
 const observeNpmTarget = Effect.fn('observeNpmTarget')(function* (target: Target, workspace: Workspace, deployments: readonly Deployment[]) {
-  const npm = yield* Npm;
   const version = yield* manifestVersion(target, workspace);
 
   const current = yield* observeVersion(
@@ -174,15 +190,7 @@ const observeNpmTarget = Effect.fn('observeNpmTarget')(function* (target: Target
 
   const earlier = yield* observeEarlier(workspace.name, version, deployments);
 
-  const registry = yield* Effect.all(
-    {
-      distTags: npm.distTags(workspace.name),
-      published: npm.published(workspace.name),
-    },
-    {
-      concurrency: READ_CONCURRENCY,
-    },
-  );
+  const registry = yield* observeRegistry(workspace.name);
 
   const observed: ObservedNpmTarget = {
     ...current,

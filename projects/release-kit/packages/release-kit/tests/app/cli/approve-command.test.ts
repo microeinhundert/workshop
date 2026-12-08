@@ -40,14 +40,16 @@ layer(NodeServices.layer)('release-kit approve', (it) => {
       const restored = yield* distTagsOf(world);
       const status = yield* registryStatus(world);
       yield* workflowRun(world, configFile, 'run-4');
+      const distTags = yield* distTagsOf(world);
+      const history = yield* laneHistory(world, 'prod');
 
       assert.isTrue(Exit.isSuccess(exit));
       assert.deepStrictEqual(status, Option.some('published'));
       assert.deepStrictEqual(restored, {
         latest: '1.4.0',
       });
-      assert.deepStrictEqual(yield* distTagsOf(world), restored);
-      assert.deepStrictEqual(yield* laneHistory(world, 'prod'), [
+      assert.deepStrictEqual(distTags, restored);
+      assert.deepStrictEqual(history, [
         ['1.3.0', 'inactive'],
         ['1.4.0', 'success'],
       ]);
