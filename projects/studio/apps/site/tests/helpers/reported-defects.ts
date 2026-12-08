@@ -6,14 +6,33 @@ import { Array, Cause, Context, Effect, ErrorReporter, Layer, MutableRef } from 
 export type ReportedCauses = MutableRef.MutableRef<readonly Cause.Cause<unknown>[]>;
 
 /**
- * A fresh error reporter layer that records every cause it is handed, with the causes it recorded.
+ * Adds a cause to the record unless the record holds it already: the reporter is handed the same cause once for each error it
+ * carries.
+ */
+const withCause = (cause: Cause.Cause<unknown>) => {
+  return (causes: readonly Cause.Cause<unknown>[]) => {
+    const isRecorded = Array.some(causes, (recorded) => {
+      return recorded === cause;
+    });
+
+    if (isRecorded) {
+      return causes;
+    }
+
+    return Array.append(causes, cause);
+  };
+};
+
+/**
+ * A fresh error reporter layer that records each cause it is handed once, with the causes it recorded: the reporter is called
+ * once per error a cause carries, with the same cause each time, so a cause seen before is not recorded again.
  */
 export const recordingReporter = Effect.sync(() => {
   const reported: ReportedCauses = MutableRef.make<readonly Cause.Cause<unknown>[]>([]);
 
   const layer = ErrorReporter.layer([
     ErrorReporter.make(({ cause }) => {
-      MutableRef.update(reported, Array.append(cause));
+      MutableRef.update(reported, withCause(cause));
     }),
   ]);
 

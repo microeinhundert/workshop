@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Cause, Effect, Layer, MutableRef } from 'effect';
+import { Effect, Layer, MutableRef } from 'effect';
 
 import { IMAGE_WORK_TIMEOUT } from '#tests/helpers/image-work-timeout.ts';
 import { probedPreviews } from '#tests/helpers/probed-previews.ts';
-import { recordingReporter } from '#tests/helpers/reported-defects.ts';
+import { recordingReporter, reportedDefectCauses } from '#tests/helpers/reported-defects.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
 describe(
@@ -29,7 +29,7 @@ describe(
 
         assert.isNotTrue(response.isError);
         assert.isDefined(response.structuredContent);
-        assert.isTrue(Array.some(MutableRef.get(reported), Cause.hasDies));
+        assert.isNotEmpty(reportedDefectCauses(reported));
       });
     });
   },

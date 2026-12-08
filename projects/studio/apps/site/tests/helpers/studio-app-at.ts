@@ -59,7 +59,6 @@ export const studioAppRecording = (url: string) => {
         studioClientLayer,
         recordingClipboard,
         viewerInUtc,
-        viewerInUtc,
         Layer.succeed(AddressHistory, history),
       ).pipe(Layer.provideMerge(TestHost.layer()));
     }),
