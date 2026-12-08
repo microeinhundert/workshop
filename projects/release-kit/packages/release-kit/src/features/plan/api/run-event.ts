@@ -1,11 +1,12 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Array, Config, Effect, Match, Option, pipe, Record, Result, Schema, SchemaIssue, String, Tuple } from 'effect';
+import { Array, Effect, Match, Option, pipe, Record, Result, Schema, SchemaIssue, Tuple } from 'effect';
 import type { StandardSchemaV1 } from 'effect/StandardSchema';
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { type ManualInputs, ManualInputsSchema, manualRunEvent, manualRunProblems } from '#src/features/plan/model/manual-run.ts';
 import { RunEventRefused } from '#src/features/plan/model/plan-failures.ts';
 import { type ReleaseEvent, ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
+import { readSetVariable } from '#src/shared/api/set-variable.ts';
 
 /**
  * Decodes a manual run's inputs from what the job's environment holds.
@@ -69,18 +70,6 @@ const MANUAL_INPUTS = LookupTable.make<InputKey, ManualInput>({
 type InputValue = boolean | string;
 
 /**
- * An optional variable of the job's environment, none where it is unset or empty (as a workflow passes an input left
- * blank).
- */
-const optionalVariable = (name: string) => {
-  return Config.option(Config.String(name)).pipe(
-    Effect.map(Option.filter(String.isNonEmpty)),
-    // An optional string read from the environment has no value it refuses; only a broken provider fails it.
-    Effect.orDie,
-  );
-};
-
-/**
  * An input's value as the event's Schema takes it: a ticked `dry-run` is `true` and an unticked one absent; any other
  * value is kept as it is, for the decoding to refuse.
  */
@@ -104,7 +93,7 @@ const inputValue = (key: InputKey, text: string): Option.Option<InputValue> => {
  * One input as the job's environment holds it, none where it is absent.
  */
 const readInput = ([key, input]: readonly [InputKey, ManualInput]) => {
-  return Effect.map(optionalVariable(input.variable), (text) => {
+  return Effect.map(readSetVariable(input.variable), (text) => {
     return pipe(
       text,
       Option.flatMap((value) => {
@@ -242,8 +231,8 @@ const eventNamed = (config: ReleaseConfig, name: string, branch: string): Effect
  * before any stage acts.
  */
 export const runEvent = Effect.fn('runEvent')(function* (config: ReleaseConfig) {
-  const name = yield* optionalVariable('GITHUB_EVENT_NAME');
-  const branch = yield* optionalVariable('GITHUB_REF_NAME');
+  const name = yield* readSetVariable('GITHUB_EVENT_NAME');
+  const branch = yield* readSetVariable('GITHUB_REF_NAME');
 
   if (Option.isNone(name) || Option.isNone(branch)) {
     return yield* RunEventRefused.make({

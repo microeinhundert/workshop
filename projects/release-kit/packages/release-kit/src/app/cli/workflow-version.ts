@@ -1,16 +1,17 @@
-import { Config, Effect, Option } from 'effect';
+import { Effect, Option } from 'effect';
 import { Command } from 'effect/cli';
 
 import manifest from '#package.json' with { type: 'json' };
+import { readSetVariable } from '#src/shared/api/set-variable.ts';
 import { WorkflowVersionSkew } from '#src/shared/model/workflow-failures.ts';
 
 /**
  * Fails where the reusable workflow that runs the command is of another release-kit version than the command line:
  * the workflow reads release-kit's version at its own ref and sets it as `RELEASE_KIT_WORKFLOW_VERSION`; outside the
- * workflow (a maintainer's machine, a test) the variable is unset and nothing is checked.
+ * workflow (a maintainer's machine, a test) the variable is unset or empty and nothing is checked.
  */
 const checkWorkflowVersion = Effect.fn('checkWorkflowVersion')(function* () {
-  const workflow = yield* Config.option(Config.NonEmptyString('RELEASE_KIT_WORKFLOW_VERSION'));
+  const workflow = yield* readSetVariable('RELEASE_KIT_WORKFLOW_VERSION');
 
   if (Option.isNone(workflow) || workflow.value === manifest.version) {
     return;

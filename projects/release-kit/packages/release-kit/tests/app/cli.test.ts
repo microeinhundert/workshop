@@ -173,4 +173,21 @@ layer(NodeServices.layer, {
     },
     CASE_TIMEOUT,
   );
+
+  it.effect(
+    'takes an empty workflow version as none',
+    () => {
+      return Effect.gen(function* () {
+        const module = yield* configModuleText(VALID_CONFIG);
+
+        const run = yield* planIn(module, false, {
+          RELEASE_KIT_WORKFLOW_VERSION: '',
+        });
+
+        assert.notInclude(run.stderr, 'RELEASE_KIT_WORKFLOW_VERSION');
+        assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(0));
+      });
+    },
+    CASE_TIMEOUT,
+  );
 });

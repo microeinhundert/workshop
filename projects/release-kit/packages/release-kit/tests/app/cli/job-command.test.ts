@@ -169,4 +169,15 @@ layer(NodeServices.layer, {
       assert.include(String(run.errors[0]), 'runs under the reusable workflow of release-kit 9.9.9');
     });
   });
+
+  it.effect('takes an empty workflow version as none, as a job outside the reusable workflow has', () => {
+    return Effect.gen(function* () {
+      const run = yield* runJobPlan({
+        ...PUSH,
+        RELEASE_KIT_WORKFLOW_VERSION: '',
+      });
+
+      assert.strictEqual(run.exit._tag, 'Success');
+    });
+  });
 });
