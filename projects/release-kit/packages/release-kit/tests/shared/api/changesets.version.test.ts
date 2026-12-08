@@ -61,6 +61,20 @@ layer(NodeServices.layer)('Changesets versioning', (it) => {
     });
   });
 
+  it.effect("refreshes npm's `package-lock.json` with each workspace's new version, so that `npm ci` takes the result", () => {
+    return Effect.gen(function* () {
+      const root = yield* committedRepository(CHANGESETS_REPOSITORY);
+      const service = yield* Changesets.make;
+      const own = yield* pendingOf(root, ['brave-cats']);
+
+      yield* service.version(root, stableRequest(own));
+
+      const lockfile = yield* readJson(root, 'package-lock.json');
+
+      assert.nestedPropertyVal(lockfile, 'packages.packages/widgets.version', '1.1.0');
+    });
+  });
+
   it.effect("versions a prerelease train's changesets at the train's tag, moving them to `.changeset/pre/`", () => {
     return Effect.gen(function* () {
       const root = yield* committedRepository(CHANGESETS_REPOSITORY);

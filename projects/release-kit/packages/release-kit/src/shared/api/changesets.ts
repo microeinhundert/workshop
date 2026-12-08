@@ -8,7 +8,7 @@ import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Array, Cause, Context, Effect, FileSystem, Function, Layer, Option, Path, Predicate, Schema } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
-import { runVersionScript } from '#src/shared/api/version-script.ts';
+import { refreshLockfile, runVersionScript } from '#src/shared/api/version-script.ts';
 import { changelogEntry } from '#src/shared/model/changelog-entry.ts';
 import type { PendingChangeset, VersionBump, VersionedRelease } from '#src/shared/model/changeset.ts';
 import { ChangesetsFailed } from '#src/shared/model/changesets-failures.ts';
@@ -312,7 +312,8 @@ const finishRelease = (root: string, packages: Packages) => {
 /**
  * Applies the requested changesets: each versioned workspace's manifest and `CHANGELOG.md`, the internal dependency
  * ranges, and the consumed changeset files, deleted (moved to `.changeset/pre/` in a train); then runs each versioned
- * workspace's `version` script, in its folder. Returns what was versioned, with each changelog entry.
+ * workspace's `version` script, in its folder, and refreshes npm's `package-lock.json` (`refreshLockfile`). Returns what
+ * was versioned, with each changelog entry.
  */
 const version = Effect.fn('Changesets.version')(function* (root: string, request: VersionRequest) {
   const { config, packages, plan } = yield* planOf(root, request);
@@ -321,9 +322,13 @@ const version = Effect.fn('Changesets.version')(function* (root: string, request
     return applyReleasePlan(plan, packages, config);
   });
 
-  return yield* Effect.forEach(Array.filter(plan.releases, isChanged), finishRelease(root, packages), {
+  const released = yield* Effect.forEach(Array.filter(plan.releases, isChanged), finishRelease(root, packages), {
     concurrency: 1,
   });
+
+  yield* refreshLockfile(root);
+
+  return released;
 });
 
 /**
