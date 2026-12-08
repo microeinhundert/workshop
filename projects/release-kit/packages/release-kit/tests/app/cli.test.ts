@@ -32,10 +32,10 @@ const WIDGETS_MANIFEST = {
 
 /**
  * Runs the bin from the package's sources, `release-kit plan --config release.config.ts`, in a repository whose
- * `release.config.ts` is the given text, as a job of `acme/widgets` would; returns its exit code and what it wrote, or
- * fails when it has not ended by {@link RUN_DEADLINE}.
+ * `release.config.ts` is the given text, as a job of `acme/widgets` would (outside GitHub Actions unless the case says
+ * so); returns its exit code and what it wrote, or fails when it has not ended by {@link RUN_DEADLINE}.
  */
-const planIn = Effect.fn('planIn')(function* (configText: string) {
+const planIn = Effect.fn('planIn')(function* (configText: string, inActions: boolean) {
   const path = yield* Path.Path;
 
   const root = yield* temporaryDirectory({
@@ -49,6 +49,7 @@ const planIn = Effect.fn('planIn')(function* (configText: string) {
     ChildProcess.make('node', ['--no-warnings', bin, 'plan', '--config', 'release.config.ts'], {
       cwd: root,
       env: {
+        GITHUB_ACTIONS: inActions ? 'true' : undefined,
         GITHUB_OUTPUT: undefined,
         GITHUB_REPOSITORY: 'acme/widgets',
         GITHUB_STEP_SUMMARY: undefined,
@@ -70,7 +71,7 @@ layer(NodeServices.layer, {
     () => {
       return Effect.gen(function* () {
         const module = yield* configModuleText(VALID_CONFIG);
-        const run = yield* planIn(`setInterval(() => {}, 1000);\n${module}`);
+        const run = yield* planIn(`setInterval(() => {}, 1000);\n${module}`, false);
 
         assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(0));
         assert.strictEqual(run.stdout, '{"approved":[],"awaitingApproval":[],"notices":[],"project":"widgets","rejected":[],"releases":[]}\n');
@@ -85,10 +86,30 @@ layer(NodeServices.layer, {
       return Effect.gen(function* () {
         const module = yield* configModuleText(VALID_CONFIG);
         const valid = pipe(module, String.replace('export default ', 'const valid = '));
-        const run = yield* planIn(`${valid}export default { ...valid, get name() { throw new Error('the name getter broke'); } };\n`);
+        const run = yield* planIn(`${valid}export default { ...valid, get name() { throw new Error('the name getter broke'); } };\n`, false);
 
         assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(1));
         assert.include(run.stderr, 'the name getter broke');
+      });
+    },
+    CASE_TIMEOUT,
+  );
+
+  it.effect(
+    'annotates a failure with its fix on the workflow run, and prints it once with its fix',
+    () => {
+      return Effect.gen(function* () {
+        const module = yield* configModuleText({
+          ...VALID_CONFIG,
+          prerelease: 'beta',
+        });
+
+        const run = yield* planIn(module, true);
+
+        assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(1));
+        assert.include(run.stderr, '::error title=release-kit%3A action needed::');
+        assert.include(run.stderr, '%0AFix: Correct ');
+        assert.include(run.stderr, '\nFix: Correct ');
       });
     },
     CASE_TIMEOUT,

@@ -6,7 +6,7 @@ import { releasePullRequestStage } from '#src/features/release-pull-request/lib/
 /**
  * `release-pr`: versions the Project whose configuration `--config` names with its pending changesets and opens its
  * release pull request on `changeset-release/<name>`, or updates the one open; its number is the job's `pull-request`
- * output. It joins the command tree (`release-kit-command.ts`) once Git and GitHub have live layers (#1285).
+ * output.
  */
 export const releasePrCommand = Command.make(
   'release-pr',

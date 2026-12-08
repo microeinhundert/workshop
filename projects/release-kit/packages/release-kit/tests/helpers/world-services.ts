@@ -8,7 +8,7 @@ import { Runner } from '#src/shared/api/runner.ts';
 import { fakeChangesets } from '#tests/helpers/fake-changesets.ts';
 import { fakeGitHub } from '#tests/helpers/fake-github.ts';
 import { worldNpm } from '#tests/helpers/fake-npm.ts';
-import { type FakeWorld, leaves, readWorld, type RunnerReport, type World, type WorldBranch, writeWorld } from '#tests/helpers/fake-world.ts';
+import { type FakeWorld, leaves, makeWorld, readWorld, type RunnerReport, type World, type WorldBranch, writeWorld } from '#tests/helpers/fake-world.ts';
 import { reportingRunner } from '#tests/helpers/recorded-runner.ts';
 
 /**
@@ -112,3 +112,12 @@ export const inWorld = (world: FakeWorld, run: string, overrides: PortOverrides 
     });
   };
 };
+
+/**
+ * Runs an effect with the GitHub and git of an empty world, for a command tree whose other commands use them.
+ */
+export const withEmptyWorldPlatforms = Effect.fnUntraced(function* <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) {
+  const world = yield* makeWorld();
+
+  return yield* effect.pipe(Effect.provideService(GitHub, GitHub.of(fakeGitHub(world))), Effect.provideService(Git, Git.of(fakeGit(world))));
+});

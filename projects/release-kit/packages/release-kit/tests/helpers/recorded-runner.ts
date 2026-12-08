@@ -75,11 +75,11 @@ const summarized = (markdown: string): ReportChange => {
  */
 export const reportingRunner = (update: (change: ReportChange) => Effect.Effect<void>) => {
   return Runner.of({
-    notice: (message) => {
-      return update(noticed(message));
-    },
     annotate: (annotation) => {
       return update(annotated(annotation));
+    },
+    notice: (message) => {
+      return update(noticed(message));
     },
     output: (name, value) => {
       return update(withOutput(name, value));

@@ -14,6 +14,7 @@ import { commitChange, EMPTY_CHANGESET } from '#tests/helpers/checked-repository
 import { emptyReport, recordedRunner } from '#tests/helpers/recorded-runner.ts';
 import { configModuleText, VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
 import { twoProjects } from '#tests/helpers/two-projects.ts';
+import { withEmptyWorldPlatforms } from '#tests/helpers/world-services.ts';
 
 /**
  * The command line, run on the given arguments.
@@ -66,8 +67,9 @@ const releasedRepository = Effect.fn('releasedRepository')(function* () {
 });
 
 /**
- * Runs `release-kit plan --config <file>` in a job of the given repository, with a recording runner and console, and
- * returns what it printed and reported, or its failure.
+ * Runs `release-kit plan --config <file>` in a job of the given repository, with a recording runner and console (and an
+ * empty world's GitHub and git, which the command tree's other commands use), and returns what it printed and
+ * reported, or its failure.
  */
 const runPlan = Effect.fn('runPlan')(function* (configFile: string, env: { readonly [key: string]: string }) {
   const report = yield* emptyReport;
@@ -79,6 +81,7 @@ const runPlan = Effect.fn('runPlan')(function* (configFile: string, env: { reado
   const exit = yield* releaseKit(['plan', '--config', configFile]).pipe(
     Effect.provideService(Runner, recordedRunner(report)),
     Effect.provideServiceEffect(Changesets, Changesets.make),
+    withEmptyWorldPlatforms,
     Effect.provideService(ConfigProvider.ConfigProvider, provider),
     Effect.exit,
   );
@@ -116,6 +119,7 @@ layer(NodeServices.layer, {
       assert.strictEqual(run.exit._tag, 'Success');
       assert.deepStrictEqual(run.lines, ['{"approved":[],"awaitingApproval":[],"notices":[],"project":"widgets","rejected":[],"releases":[]}']);
       assert.deepStrictEqual(run.report, {
+        annotations: [],
         notices: [],
         outputs: {
           plan: '{"approved":[],"awaitingApproval":[],"notices":[],"project":"widgets","rejected":[],"releases":[]}',

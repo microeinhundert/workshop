@@ -9,6 +9,7 @@ import { Changesets } from '#src/shared/api/changesets.ts';
 import { Runner } from '#src/shared/api/runner.ts';
 import { checkedRepository, commitChange, patchChangeset } from '#tests/helpers/checked-repository.ts';
 import { emptyReport, recordedRunner } from '#tests/helpers/recorded-runner.ts';
+import { withEmptyWorldPlatforms } from '#tests/helpers/world-services.ts';
 
 /**
  * The command line, run on the given arguments.
@@ -18,13 +19,13 @@ const releaseKit = Command.runWith(releaseKitCommand, {
 });
 
 /**
- * Runs `release-kit check --base main --root <root>` with a recording runner and console, and returns what it printed
+ * Runs `release-kit check --base main --root <root>` with a recording runner and console (and an empty world's GitHub and git), and returns what it printed
  * and reported, or its failure.
  */
 const runCheck = Effect.fn('runCheck')(function* (root: string) {
   const report = yield* emptyReport;
 
-  const exit = yield* releaseKit(['check', '--base', 'main', '--root', root]).pipe(Effect.provideService(Runner, recordedRunner(report)), Effect.provideServiceEffect(Changesets, Changesets.make), Effect.exit);
+  const exit = yield* releaseKit(['check', '--base', 'main', '--root', root]).pipe(Effect.provideService(Runner, recordedRunner(report)), Effect.provideServiceEffect(Changesets, Changesets.make), withEmptyWorldPlatforms, Effect.exit);
 
   const errors = yield* TestConsole.errorLines;
   const lines = yield* TestConsole.logLines;

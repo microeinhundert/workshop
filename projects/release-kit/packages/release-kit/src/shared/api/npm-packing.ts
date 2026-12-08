@@ -7,7 +7,7 @@ import type { Tarball } from '#src/shared/model/npm-records.ts';
 /**
  * A workspace manifest as JSON, every field kept.
  */
-const ManifestJsonSchema = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Json));
+const ManifestJsonSchema = Schema.fromJsonString(Schema.JsonObject);
 
 /**
  * Reads a manifest's text.

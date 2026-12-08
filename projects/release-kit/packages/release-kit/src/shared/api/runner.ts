@@ -47,6 +47,17 @@ const make = Effect.gen(function* () {
 
   return {
     /**
+     * Annotates the workflow run, as a failure that needs a person does with its fix; standard error, since standard
+     * output carries the plan's JSON, and GitHub Actions reads workflow commands from both.
+     */
+    annotate: (annotation: Annotation): Effect.Effect<void> => {
+      if (!Option.contains(inJob, 'true')) {
+        return Effect.void;
+      }
+
+      return Console.error(workflowCommand(annotation));
+    },
+    /**
      * Writes a notice, an annotation of the job that fails nothing, as GitHub Actions' `::notice::` workflow command on
      * standard error, which the runner reads as it reads standard output, so that standard output stays the command's
      * own (the plan's JSON).
@@ -59,17 +70,6 @@ const make = Effect.gen(function* () {
           title: 'release-kit',
         }),
       );
-    },
-    /**
-     * Annotates the workflow run, as a failure that needs a person does with its fix; standard error, since standard
-     * output carries the plan's JSON, and GitHub Actions reads workflow commands from both.
-     */
-    annotate: (annotation: Annotation): Effect.Effect<void> => {
-      if (!Option.contains(inJob, 'true')) {
-        return Effect.void;
-      }
-
-      return Console.error(workflowCommand(annotation));
     },
     /**
      * Sets the job output of the given name, such as the plan's JSON for the `plan` job.
