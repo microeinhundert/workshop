@@ -13,13 +13,6 @@ import { TEST_SETTINGS } from './tooling/test/test-settings.ts';
  */
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
-    // Vite takes its configuration as a default export.
-    files: ['vite.config.ts', 'tooling/test/model-checks.config.ts'],
-    rules: {
-      'import/no-default-export': 'off',
-    },
-  },
-  {
     // Each published entry names the modules of its subpath once, so that a consumer imports them from
     // `@microeinhundert/harness-kit`, `@microeinhundert/harness-kit/testing`, `@microeinhundert/harness-kit/effect`
     // (and its subpaths) or an adapter's subpath such as `@microeinhundert/harness-kit/jira` instead of from deep
@@ -163,8 +156,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
 const BUNDLED_WORKSPACES = [/^@microeinhundert\/effect-kit(?:\/|$)/u, /^@microeinhundert\/harness-kit-shell-syntax(?:\/|$)/u, /^@microeinhundert\/kit-foundation(?:\/|$)/u];
 
 /**
- * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules, with
- * this package's import alias and exemptions.
+ * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules, and this
+ * package's exemptions.
  */
 const PACKAGE_LINT: OxlintConfig = {
   ...HOUSE_PRESET,

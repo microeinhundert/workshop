@@ -21,9 +21,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // Vite and React Router take their configuration as a module's default export, and the shell's app the contribution
-    // as the default export of its module.
-    files: ['vite.config.ts', 'react-router.config.ts', 'src/app/contribution.ts'],
+    // The shell's app takes the contribution as the default export of its module.
+    files: ['src/app/contribution.ts'],
     rules: {
       'import/no-default-export': 'off',
     },

@@ -9,13 +9,6 @@ import type { OxlintConfig } from 'vite-plus/lint';
  */
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
-    // Vite takes its configuration as a default export.
-    files: ['vite.config.ts'],
-    rules: {
-      'import/no-default-export': 'off',
-    },
-  },
-  {
     // The package's entry names each module once, so that a tool imports the foundation from
     // `@microeinhundert/kit-foundation` instead of from deep paths; the same exemption as the entry of
     // `@microeinhundert/effect-kit`. The `./effect/platform-node` module is the curated list of `@effect/platform-node`

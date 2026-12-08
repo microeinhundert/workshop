@@ -85,6 +85,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'house/no-raw-child-process-spawn': 'error',
   'house/no-re-export': 'error',
   'house/no-reduce-accumulator-copy': 'error',
+  'house/no-redundant-config-exemption': 'error',
   'house/no-redundant-suspend': 'error',
   'house/no-redundant-test-services': 'error',
   'house/no-reflect-apply': 'error',

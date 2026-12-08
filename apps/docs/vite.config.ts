@@ -16,9 +16,9 @@ const FIXTURE_BASE = '/fixture-base/';
  */
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
-    // Vite and React Router take their configuration, and React Router a route's component and the route table, as a
-    // module's default export, and the app takes a project's contribution as the default export of its module.
-    files: ['vite.config.ts', 'src/app/root.tsx', 'src/app/routes.ts', 'src/pages/**/*-page.tsx', 'tests/fixtures/**/contribution.ts'],
+    // React Router takes a route's component and the route table as a module's default export, and the app takes a
+    // project's contribution as the default export of its module.
+    files: ['src/app/root.tsx', 'src/app/routes.ts', 'src/pages/**/*-page.tsx', 'tests/fixtures/**/contribution.ts'],
     rules: {
       'import/no-default-export': 'off',
     },

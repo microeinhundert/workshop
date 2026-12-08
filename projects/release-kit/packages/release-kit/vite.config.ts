@@ -9,13 +9,6 @@ import type { OxlintConfig } from 'vite-plus/lint';
  */
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
-    // Vite takes its configuration as a default export, and so does Oxlint a plugin.
-    files: ['vite.config.ts', 'tooling/lint/release-kit-plugin.ts'],
-    rules: {
-      'import/no-default-export': 'off',
-    },
-  },
-  {
     // The library's entry names each module of the published surface once, so that a configuration imports
     // `defineConfig` and the configuration's types from `@microeinhundert/release-kit` instead of from deep paths.
     files: ['src/app/release-kit.ts'],

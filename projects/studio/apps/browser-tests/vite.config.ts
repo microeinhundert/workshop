@@ -47,13 +47,6 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // Vite, Vitest and Playwright take their configuration as a default export.
-    files: ['vite.config.ts', ...CONFIG_FILES],
-    rules: {
-      'import/no-default-export': 'off',
-    },
-  },
-  {
     // Node loads the overlay before any subpath import resolves, so it reaches its siblings by their path.
     files: ['site-overlay.config.ts'],
     rules: {
@@ -138,8 +131,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
 ];
 
 /**
- * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules,
- * with this package's exemptions.
+ * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules, and this
+ * package's exemptions.
  */
 const PACKAGE_LINT: OxlintConfig = {
   ...HOUSE_PRESET,
