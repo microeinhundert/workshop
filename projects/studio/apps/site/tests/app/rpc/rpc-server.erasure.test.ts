@@ -56,7 +56,7 @@ describe('Erasing all data over HTTP', () => {
 
       const failure = yield* anonymous.EraseAllData().pipe(Effect.flip);
 
-      assert.isDefined(failure);
+      assert.strictEqual(failure._tag, 'RpcClientError');
     });
   });
 });

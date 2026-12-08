@@ -7,20 +7,24 @@ import { Erasure } from '#src/shared/model/user-erasure.ts';
 
 /**
  * Erases everything the signed-in user has stored: every draft, generation and group, upload, result and preview,
- * favorite, snapshot choice and collection, and the saved key. It fences first (`UserErasure.fence`): their drafts are
- * deleted in one statement, and only while nothing they own started within the grace period, so a submission that
- * could still be paid for and recorded refuses the erasure, and none can start afterwards. The records and the files
- * follow, and the whole operation succeeds when repeated, so one that stopped halfway is finished by running it again.
+ * favorite, snapshot choice and collection, and the saved key. The records go first, in one atomic batch that deletes
+ * nothing while the user has work that started within the grace period (`UserErasure.eraseRecords`), so a submission
+ * that could still be paid for and recorded keeps its data, and one that comes after the batch finds no draft to claim.
+ * The refusal is judged on the rows afterwards (`hasRecentWork`), and the files follow only once it passed. Each step
+ * succeeds when repeated, so an erasure that stopped halfway is finished by running it again. Files of work the user
+ * starts while the erasure runs may be removed with the rest.
  */
 export const eraseUserData = Effect.fn('Erasure.eraseUserData')(function* () {
   const erasure = yield* Erasure;
   const now = yield* DateTime.now;
-  const isFenced = yield* erasure.fence(DateTime.subtractDuration(now, ERASURE_GRACE));
+  const since = DateTime.subtractDuration(now, ERASURE_GRACE);
+
+  yield* erasure.eraseRecords(since);
+  const hasRecentWork = yield* erasure.hasRecentWork(since);
 
   yield* domain(() => {
-    return requireErasable(isFenced);
+    return requireErasable(!hasRecentWork);
   });
-  yield* erasure.eraseRecords;
   yield* erasure.eraseFiles;
 
   return ErasureSchema.make({

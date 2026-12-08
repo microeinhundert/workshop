@@ -24,15 +24,18 @@ An upload is removed by the operation that dropped its last name, and only then.
 - **Race-safe.** An edit releases only the ids its committed compare-and-swap dropped, and a submission re-checks inside the
   claim's swap that its prepared references are still held, so a submission prepared from a replaced upload is refused before
   it pays.
-- **Draft deletion** is refused while a live generation or a pending claim names the draft, since generation access needs the
-  draft, and otherwise releases its uploads.
-- **Erasure** ("Delete my data") fences first with one guarded `DELETE FROM drafts` that runs only while no generation or
-  unrecorded claim started in the last five minutes, so no paid submission can start once it passes and one that may still be
-  paid for refuses the erasure; then it clears the records in one atomic batch and the user's storage prefix. Every step
-  succeeds when repeated.
+- **Draft deletion** is refused while a live generation names the draft or a claim without a record is younger than the
+  claim grace (the bound a new submission applies), since generation access needs the draft; it otherwise releases its
+  uploads.
+- **Erasure** ("Delete my data") deletes the records in one atomic batch whose every statement is guarded by "no recent
+  work" (a generation or an unrecorded claim within the grace period), drafts first, so a draft created or claimed while
+  it runs is either deleted with the rest or keeps everything in place, and none can be claimed afterwards without a new
+  draft. A refusal is judged on the rows afterwards and leaves the files; the user's storage prefix is cleared last. Every
+  step succeeds when repeated. The model is `tooling/models/Erasure.tla`.
 
 ## Consequences
 
+- A draft created while an erasure runs loses its uploads with the rest.
 - A new place that stores an image id in a record must be counted by `isNamed`, or its upload may be removed.
 - An orphaned upload (a failed release) stays until the user erases their data.
 - An erasure may be refused for up to five minutes after a generation starts; it never cancels or refunds a BFL job.

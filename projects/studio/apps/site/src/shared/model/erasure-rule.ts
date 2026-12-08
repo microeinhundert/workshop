@@ -9,14 +9,20 @@ import { ValidationError } from '#src/shared/model/studio-failures.ts';
 export const ERASURE_GRACE = Duration.minutes(5);
 
 /**
- * Fails while the user has recent work, which the erasure leaves untouched: a generation that was started, or a draft
- * that a submission claimed, within the grace period.
+ * The grace period in words, as the refusal and the erasure dialog tell it.
  */
-export const requireErasable = (isFenced: boolean): Result.Result<void, ValidationError> => {
-  if (!isFenced) {
+export const ERASURE_GRACE_TEXT = `${Duration.toMinutes(ERASURE_GRACE)} minutes`;
+
+/**
+ * Fails while the user has recent work, which the erasure leaves untouched: a generation that was started, or a draft
+ * that a submission claimed, within the grace period. The refusal does not say whether something was deleted: work that
+ * starts while the erasure runs is judged after its records went, so a retry finishes it.
+ */
+export const requireErasable = (isErasable: boolean): Result.Result<void, ValidationError> => {
+  if (!isErasable) {
     return Result.fail(
       ValidationError.make({
-        message: 'A generation started in the last five minutes may still be running: try again once it has finished, nothing was deleted',
+        message: `A generation started in the last ${ERASURE_GRACE_TEXT} may still be running: try again once it has finished`,
       }),
     );
   }

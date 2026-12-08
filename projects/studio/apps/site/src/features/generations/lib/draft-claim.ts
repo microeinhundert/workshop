@@ -37,15 +37,23 @@ const hasFailed: Predicate.Predicate<GenerationRecord> = ({ status }) => {
 const isReplaceable: Predicate.Predicate<GenerationRecord> = pipe(Predicate.not(isSingleGeneration), Predicate.or(isDeleted), Predicate.or(hasFailed));
 
 /**
+ * Whether a claim without a record still holds the draft: an individual generation claimed it less than `CLAIM_GRACE` ago.
+ * Draft deletion judges an unrecorded claim by the same bound.
+ */
+export const isRecentClaim = ({ claimedAt }: Composition, now: DateTime.Utc) => {
+  return Option.exists(claimedAt, (at) => {
+    return Duration.isLessThan(DateTime.distance(at, now), CLAIM_GRACE);
+  });
+};
+
+/**
  * Whether the draft's named request still stands: by its record, or, while it has none, by how recently an individual
  * generation claimed the draft.
  */
-const isStanding = (named: Option.Option<GenerationRecord>, { claimedAt }: Composition, now: DateTime.Utc) => {
+const isStanding = (named: Option.Option<GenerationRecord>, composition: Composition, now: DateTime.Utc) => {
   return Option.match(named, {
     onNone: () => {
-      return Option.exists(claimedAt, (at) => {
-        return Duration.isLessThan(DateTime.distance(at, now), CLAIM_GRACE);
-      });
+      return isRecentClaim(composition, now);
     },
     onSome: Predicate.not(isReplaceable),
   });

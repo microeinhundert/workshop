@@ -187,8 +187,8 @@ export const Disconnect = Rpc.make('Disconnect', {
 
 /**
  * Erases everything the signed-in user has stored: drafts, generations, uploads, results, previews, snapshot choices and
- * collections and the saved key. It is refused, and erases nothing, while a generation started in the last five
- * minutes may still be running.
+ * collections and the saved key. It is refused while a generation started within `ERASURE_GRACE` may still be
+ * running.
  */
 export const EraseAllData = Rpc.make('EraseAllData', {
   ...STUDIO_FAILURES,

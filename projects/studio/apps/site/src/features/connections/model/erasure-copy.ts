@@ -1,3 +1,5 @@
+import { ERASURE_GRACE_TEXT } from '#src/shared/model/erasure-rule.ts';
+
 /**
  * The question the erasure dialog asks.
  */
@@ -6,8 +8,7 @@ export const ERASE_TITLE = 'Delete all your data?';
 /**
  * What erasing removes, and that nothing brings it back.
  */
-export const ERASE_DESCRIPTION =
-  'This permanently removes every draft, generated image, uploaded photo and preview, your snapshot favorites, ratings and collections, and your saved key. It cannot be undone. It does not cancel or refund a BFL job. A generation started in the last five minutes has to finish first.';
+export const ERASE_DESCRIPTION = `This permanently removes every draft, generated image, uploaded photo and preview, your snapshot favorites, ratings and collections, and your saved key. It cannot be undone. It does not cancel or refund a BFL job. A generation started in the last ${ERASURE_GRACE_TEXT} has to finish first.`;
 
 /**
  * The labels of the buttons that keep or erase the data.

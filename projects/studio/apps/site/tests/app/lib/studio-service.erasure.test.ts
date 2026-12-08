@@ -5,6 +5,7 @@ import { TestClock } from 'effect/testing';
 
 import { SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';
 import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
+import { Erasure, type UserErasure } from '#src/shared/model/user-erasure.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
@@ -56,6 +57,22 @@ const populated = Effect.gen(function* () {
   yield* TestClock.adjust(AFTER_FENCE);
 
   return setup;
+});
+
+/**
+ * An erasure that runs another request once right before it erases the records, which falls between its check that
+ * nothing is running and the deletion.
+ */
+const beforeRecords = Effect.fnUntraced(function* <Requirements>(erasure: UserErasure, other: Effect.Effect<unknown, StudioFailure, Requirements>) {
+  const context = yield* Effect.context<Requirements>();
+  const once = yield* other.pipe(Effect.provideContext(context), Effect.cached);
+
+  return Erasure.of({
+    ...erasure,
+    eraseRecords: (since) => {
+      return Effect.andThen(once, erasure.eraseRecords(since));
+    },
+  });
 });
 
 layer(applicationLayer, {
@@ -132,6 +149,49 @@ layer(applicationLayer, {
 
       assert.isTrue(Exit.isFailure(erasure));
       assert.strictEqual(state.id, draft.id);
+    });
+  });
+
+  it.effect('erases a draft created while the erasure runs, with its uploads, instead of leaving it behind', () => {
+    return Effect.gen(function* () {
+      const { app } = yield* populated;
+      const { ports } = yield* ApplicationFixture;
+
+      const creating = yield* detached((studio) => {
+        return studio.create();
+      });
+
+      const erasure = yield* beforeRecords(ports.erasure, creating);
+
+      yield* app.eraseAll().pipe(Effect.provideService(Erasure, erasure));
+
+      const drafts = yield* rowsOf('drafts');
+      assert.strictEqual(drafts, 0);
+    });
+  });
+
+  it.effect('refuses and erases nothing when a submission claims a draft while the erasure runs', () => {
+    return Effect.gen(function* () {
+      const { app, draft } = yield* populated;
+      const second = yield* prepared;
+      const { ports } = yield* ApplicationFixture;
+
+      const claiming = yield* detached((studio) => {
+        return studio.generate(second.ref);
+      });
+
+      const erasure = yield* beforeRecords(ports.erasure, claiming);
+      const refusal = yield* app.eraseAll().pipe(Effect.provideService(Erasure, erasure), Effect.flip);
+
+      const state = yield* app.draftState({
+        draftId: draft.id,
+      });
+
+      const generations = yield* rowsOf('generations');
+      assert.strictEqual(refusal._tag, 'ValidationError');
+      assert.strictEqual(state.id, draft.id);
+      assert.isAbove(generations, 0);
+      yield* expectSubmissions(2);
     });
   });
 

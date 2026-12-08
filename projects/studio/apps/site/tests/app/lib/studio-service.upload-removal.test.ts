@@ -3,13 +3,13 @@ import { answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operat
 import { Array, Effect, Exit, Option } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
-import { type CompositionRepository, Compositions } from '#src/features/drafts/model/composition-repository.ts';
+import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import { ReferenceKeySchema } from '#src/features/drafts/model/reference-images.ts';
 import type { DraftId, ImageId } from '#src/shared/model/identifiers.ts';
 import { PreviewKeySchema } from '#src/shared/model/preview-key.ts';
-import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
+import { beforeFirstChange } from '#tests/helpers/before-first-change.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 
 /**
@@ -64,22 +64,6 @@ const replaceScene = (app: Studio, draftId: DraftId) => {
     role: 'scene',
   });
 };
-
-/**
- * A draft repository that runs another request before its first change, which falls between a submission's preparation and
- * its claim of the draft.
- */
-const beforeClaim = Effect.fnUntraced(function* <Requirements>(compositions: CompositionRepository, other: Effect.Effect<unknown, StudioFailure, Requirements>) {
-  const context = yield* Effect.context<Requirements>();
-  const once = yield* other.pipe(Effect.provideContext(context), Effect.cached);
-
-  return Compositions.of({
-    ...compositions,
-    change: (id, change) => {
-      return Effect.andThen(once, compositions.change(id, change));
-    },
-  });
-});
 
 layer(applicationLayer, {
   buildPerTest: true,
@@ -199,7 +183,7 @@ layer(applicationLayer, {
         return replaceScene(studio, draft.id);
       });
 
-      const compositions = yield* beforeClaim(ports.compositions, replacing);
+      const compositions = yield* beforeFirstChange(ports.compositions, replacing);
       const exit = yield* app.generate(ref).pipe(Effect.provideService(Compositions, compositions), Effect.exit);
 
       assert.isTrue(Exit.isFailure(exit));

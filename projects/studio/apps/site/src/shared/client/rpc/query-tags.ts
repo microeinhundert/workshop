@@ -41,3 +41,9 @@ export const SNAPSHOT_COLLECTIONS_TAG = Query.Tag('snapshot-collections');
  * The invalidation tag of the query that shows the search defaults a person saved.
  */
 export const SNAPSHOT_PREFERENCES_TAG = Query.Tag('snapshot-preferences');
+
+/**
+ * Every tag a query that shows the user's stored data carries: erasing all their data names them in its
+ * `invalidates`, so no cached listing, favorite mark or snapshot choice outlives the data it shows.
+ */
+export const ERASED_TAGS = [GENERATIONS_TAG, FAVORITES_TAG, SNAPSHOT_FAVORITES_TAG, SNAPSHOT_REJECTIONS_TAG, SNAPSHOT_COLLECTIONS_TAG, SNAPSHOT_PREFERENCES_TAG];

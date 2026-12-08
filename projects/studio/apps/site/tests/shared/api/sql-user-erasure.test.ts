@@ -26,6 +26,11 @@ const BYTES = {
 };
 
 /**
+ * The time since which work counts as recent.
+ */
+const SINCE = DateTime.makeUnsafe('2026-01-01T00:00:00.000Z');
+
+/**
  * A table's name, as the schema reports it.
  */
 const TableNameSchema = Schema.Struct({
@@ -91,8 +96,7 @@ it.effect('erases the owner’s records and files and leaves another user’s', 
   return Effect.gen(function* () {
     const { bucket, database, erasure } = yield* twoUsers;
 
-    yield* erasure.fence(DateTime.makeUnsafe('2026-01-01T00:00:00.000Z'));
-    yield* erasure.eraseRecords;
+    yield* erasure.eraseRecords(SINCE);
     yield* erasure.eraseFiles;
 
     const drafts = yield* database.sql`SELECT user_id FROM drafts`;
@@ -108,5 +112,30 @@ it.effect('erases the owner’s records and files and leaves another user’s', 
       },
     ]);
     assert.deepStrictEqual(bucket.objects.pipe(MutableHashMap.keys, Array.fromIterable), [`users/${OTHER}/images/one`]);
+  });
+});
+
+it.effect('deletes nothing while a generation that was not deleted started since the given time, and reports it', () => {
+  return Effect.gen(function* () {
+    const { database, erasure } = yield* twoUsers;
+
+    yield* database.sql`INSERT INTO generations (user_id, draft_id, request_id, kind, status, is_listed, created, body) VALUES (${OWNER}, 'draft-1', 'request-1', 'generation', 'Pending', 1, '2026-01-01T12:00:00.000Z', '{}')`;
+
+    yield* erasure.eraseRecords(SINCE);
+
+    const drafts = yield* database.sql`SELECT user_id FROM drafts WHERE user_id = ${OWNER}`;
+    const recent = yield* erasure.hasRecentWork(SINCE);
+    assert.strictEqual(drafts.length, 1);
+    assert.isTrue(recent);
+  });
+});
+
+it.effect('reports no recent work for work older than the given time', () => {
+  return Effect.gen(function* () {
+    const { erasure } = yield* twoUsers;
+
+    const recent = yield* erasure.hasRecentWork(SINCE);
+
+    assert.isFalse(recent);
   });
 });
