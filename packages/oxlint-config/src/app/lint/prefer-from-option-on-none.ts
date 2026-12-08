@@ -2,7 +2,9 @@ import { Array, Option, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { pipeCall } from '../../shared/lib/pipe-calls.ts';
+import { returnedExpression } from '../../shared/lib/predicate-lambdas.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
+import { staticKeyName } from '../../shared/lib/static-name.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**
@@ -115,10 +117,158 @@ const mapsConversion = (references: References, call: ESTree.CallExpression) => 
 };
 
 /**
+ * The function that matches an `Option`'s cases.
+ */
+const OPTION_MATCH = ['Option.match'];
+
+/**
+ * The function that fails an effect.
+ */
+const FAIL = ['Effect.fail'];
+
+/**
+ * The function that succeeds an effect.
+ */
+const SUCCEED = ['Effect.succeed'];
+
+/**
+ * Whether an expression calls one of the named functions.
+ */
+const callsTo = (references: References, names: readonly string[]) => {
+  return (node: ESTree.Node) => {
+    const expression = unwrapSyntax(node);
+
+    return expression.type === 'CallExpression' && isReferenceTo(references, expression.callee, names);
+  };
+};
+
+/**
+ * The inline function an expression is, if it is one.
+ */
+const inlineFunction = (node: ESTree.Node) => {
+  const expression = unwrapSyntax(node);
+
+  if (expression.type !== 'ArrowFunctionExpression' && expression.type !== 'FunctionExpression') {
+    return Option.none();
+  }
+
+  return Option.some(expression);
+};
+
+/**
+ * Whether an `onNone` case only fails: an inline function of no parameters returning `Effect.fail(…)`.
+ */
+const onlyFails = (references: References, node: ESTree.Node) => {
+  return Option.exists(inlineFunction(node), (lambda) => {
+    if (Array.isReadonlyArrayNonEmpty(lambda.params)) {
+      return false;
+    }
+
+    return Option.exists(returnedExpression(lambda), callsTo(references, FAIL));
+  });
+};
+
+/**
+ * Whether an expression is `Effect.succeed(name)` of the given name alone.
+ */
+const succeedsWith = (references: References, name: string) => {
+  return (node: ESTree.Node) => {
+    const expression = unwrapSyntax(node);
+
+    if (expression.type !== 'CallExpression' || !callsTo(references, SUCCEED)(expression)) {
+      return false;
+    }
+
+    const callArguments = expression.arguments;
+
+    if (!Predicate.isTupleOf(callArguments, 1)) {
+      return false;
+    }
+
+    const [argument] = callArguments;
+
+    return argument.type === 'Identifier' && argument.name === name;
+  };
+};
+
+/**
+ * Whether an `onSome` case only succeeds with the value: `Effect.succeed` itself, or an inline function returning
+ * `Effect.succeed` of its one parameter.
+ */
+const onlySucceeds = (references: References, node: ESTree.Node) => {
+  if (isReferenceTo(references, unwrapSyntax(node), SUCCEED)) {
+    return true;
+  }
+
+  return Option.exists(inlineFunction(node), (lambda) => {
+    const parameters = lambda.params;
+
+    if (!Predicate.isTupleOf(parameters, 1)) {
+      return false;
+    }
+
+    const [parameter] = parameters;
+
+    if (parameter.type !== 'Identifier') {
+      return false;
+    }
+
+    return Option.exists(returnedExpression(lambda), succeedsWith(references, parameter.name));
+  });
+};
+
+/**
+ * The value of the case of the given name in an object of cases.
+ */
+const caseNamed = (cases: ESTree.ObjectExpression, name: string) => {
+  return Array.findFirst(cases.properties, (property) => {
+    if (property.type !== 'Property' || !Option.contains(staticKeyName(property), name)) {
+      return Option.none();
+    }
+
+    return Option.some(property.value);
+  });
+};
+
+/**
+ * Whether an object of cases holds an `onNone` that only fails and an `onSome` that only succeeds with the value.
+ */
+const convertsByHand = (references: References, cases: ESTree.ObjectExpression) => {
+  const failing = Option.exists(caseNamed(cases, 'onNone'), (node) => {
+    return onlyFails(references, node);
+  });
+
+  if (!failing) {
+    return false;
+  }
+
+  return Option.exists(caseNamed(cases, 'onSome'), (node) => {
+    return onlySucceeds(references, node);
+  });
+};
+
+/**
+ * Whether a call is an `Option.match`, data-first or data-last, whose `onNone` only fails and whose `onSome` only
+ * succeeds with the value: `Effect.fromOption(option, () => failure)` written by hand.
+ */
+const matchesFromOption = (references: References, call: ESTree.CallExpression) => {
+  if (!isReferenceTo(references, call.callee, OPTION_MATCH)) {
+    return false;
+  }
+
+  return Option.exists(Array.last(call.arguments), (last) => {
+    const cases = unwrapSyntax(last);
+
+    return cases.type === 'ObjectExpression' && convertsByHand(references, cases);
+  });
+};
+
+/**
  * Requires the failure of an empty `Option` turned into an effect to be given to `Effect.fromOption` itself
  * (`Effect.fromOption(option, () => failure)`, or `Effect.fromOption(() => failure)` as a pipe step) instead of failing
  * with `NoSuchElementError` and mapping it away with `Effect.mapError` right after. A mapping that reads the
- * `NoSuchElementError` (an inline function with a parameter) keeps it as the cause and is left alone.
+ * `NoSuchElementError` (an inline function with a parameter) keeps it as the cause and is left alone. An `Option.match`
+ * whose `onNone` only fails and whose `onSome` only succeeds with the value is the same conversion by hand.
  */
 export const preferFromOptionOnNone = defineRule({
   create: (context) => {
@@ -126,6 +276,15 @@ export const preferFromOptionOnNone = defineRule({
 
     return {
       CallExpression: (node) => {
+        if (matchesFromOption(references, node)) {
+          context.report({
+            messageId: 'fromOptionOverMatch',
+            node,
+          });
+
+          return;
+        }
+
         if (!mapsConversion(references, node) && !pipeMapsConversion(references, node)) {
           return;
         }
@@ -139,10 +298,11 @@ export const preferFromOptionOnNone = defineRule({
   },
   meta: {
     docs: {
-      description: "Require the failure of an empty `Option` as `Effect.fromOption`'s second argument, not an `Effect.mapError` of its `NoSuchElementError`.",
+      description: "Require the failure of an empty `Option` as `Effect.fromOption`'s second argument, not an `Effect.mapError` of its `NoSuchElementError` or an `Option.match` that fails on none and succeeds with the value.",
     },
     messages: {
       fromOptionOnNone: 'Give the failure of an empty `Option` to `Effect.fromOption(option, () => failure)` (`Effect.fromOption(() => failure)` as a pipe step), not an `Effect.mapError` of the `NoSuchElementError` it fails with otherwise.',
+      fromOptionOverMatch: 'Turn the `Option` into an effect with `Effect.fromOption(option, () => failure)`, not an `Option.match` whose `onNone` only fails and whose `onSome` only succeeds with the value.',
     },
     type: 'suggestion',
   },

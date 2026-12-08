@@ -8,6 +8,13 @@ const ERROR = {
   messageId: 'fromOptionOnNone',
 };
 
+/**
+ * The diagnostic each rejected `Option.match` reports.
+ */
+const MATCH_ERROR = {
+  messageId: 'fromOptionOverMatch',
+};
+
 ruleTester.run('house/prefer-from-option-on-none', preferFromOptionOnNone, {
   invalid: [
     {
@@ -40,6 +47,21 @@ ruleTester.run('house/prefer-from-option-on-none', preferFromOptionOnNone, {
       errors: [ERROR],
       name: 'aliased imports',
     },
+    {
+      code: 'const found = Option.match(option, { onNone: () => Effect.fail(Missing.make({ name })), onSome: Effect.succeed });',
+      errors: [MATCH_ERROR],
+      name: 'a data-first match that fails on none and succeeds with the value',
+    },
+    {
+      code: 'const found = option.pipe(Option.match({ onNone: () => { return Effect.fail(missing); }, onSome: (value) => { return Effect.succeed(value); } }));',
+      errors: [MATCH_ERROR],
+      name: 'a data-last match with block bodies',
+    },
+    {
+      code: "import { Effect as Fx, Option as O } from 'effect'; const found = O.match(option, { onNone: function () { return Fx.fail(missing); }, onSome: (value) => Fx.succeed(value) });",
+      errors: [MATCH_ERROR],
+      name: 'a match under aliased imports with a function expression',
+    },
   ],
   valid: [
     'const found = Effect.fromOption(option, () => Missing.make({ name }));',
@@ -52,5 +74,10 @@ ruleTester.run('house/prefer-from-option-on-none', preferFromOptionOnNone, {
     'const found = Effect.mapError(Effect.fromOption(option), (cause) => Missing.make({ cause }));',
     'const found = Effect.mapError(read(option), missing);',
     "import { Effect } from 'other'; const found = Effect.fromOption(option).pipe(Effect.mapError(missing));",
+    'const found = Option.match(option, { onNone: () => Effect.fail(missing), onSome: (value) => Effect.succeed(value.name) });',
+    'const found = Option.match(option, { onNone: () => Effect.succeed(fallback), onSome: Effect.succeed });',
+    'const found = Option.match(option, { onNone: missing, onSome: Effect.succeed });',
+    'const found = Option.match(option, { onNone: () => { log(); return Effect.fail(missing); }, onSome: Effect.succeed });',
+    'const found = Option.match(option, { onNone: () => Effect.fail(missing), onSome: read });',
   ],
 });
