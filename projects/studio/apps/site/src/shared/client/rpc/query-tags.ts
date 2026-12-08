@@ -43,7 +43,13 @@ export const SNAPSHOT_COLLECTIONS_TAG = Query.Tag('snapshot-collections');
 export const SNAPSHOT_PREFERENCES_TAG = Query.Tag('snapshot-preferences');
 
 /**
+ * The invalidation tag of the queries that show the user's data and that no other tag reaches, such as the progress of
+ * one generation: only erasing all their data names it, so no other command reopens those streams.
+ */
+export const USER_DATA_TAG = Query.Tag('user-data');
+
+/**
  * Every tag a query that shows the user's stored data carries: erasing all their data names them in its
  * `invalidates`, so no cached listing, favorite mark or snapshot choice outlives the data it shows.
  */
-export const ERASED_TAGS = [GENERATIONS_TAG, FAVORITES_TAG, SNAPSHOT_FAVORITES_TAG, SNAPSHOT_REJECTIONS_TAG, SNAPSHOT_COLLECTIONS_TAG, SNAPSHOT_PREFERENCES_TAG];
+export const ERASED_TAGS = [GENERATIONS_TAG, FAVORITES_TAG, SNAPSHOT_FAVORITES_TAG, SNAPSHOT_REJECTIONS_TAG, SNAPSHOT_COLLECTIONS_TAG, SNAPSHOT_PREFERENCES_TAG, USER_DATA_TAG];

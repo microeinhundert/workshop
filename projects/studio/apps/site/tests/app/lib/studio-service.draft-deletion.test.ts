@@ -7,6 +7,7 @@ import type { Studio } from '#src/app/lib/studio-service.ts';
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import type { DraftId, ImageId } from '#src/shared/model/identifiers.ts';
 import { OperationError, type StudioFailure } from '#src/shared/model/studio-failures.ts';
+import { generationRef } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
 import { beforeFirstChange } from '#tests/helpers/before-first-change.ts';
@@ -194,6 +195,46 @@ layer(applicationLayer, {
     });
   });
 
+  it.effect('refuses a draft a group submission claimed before its group record exists', () => {
+    return Effect.gen(function* () {
+      const { app, draft } = yield* prepared;
+      const { ports } = yield* ApplicationFixture;
+
+      const deleting = yield* detached((studio) => {
+        return studio
+          .deleteDraft({
+            draftId: draft.id,
+          })
+          .pipe(Effect.exit);
+      });
+
+      const attempt = yield* Ref.make<Exit.Exit<unknown, StudioFailure>>(Exit.void);
+
+      answerNext(ports.generations.claims, (record) => {
+        return deleting.pipe(
+          Effect.tap((exit) => {
+            return Ref.set(attempt, exit);
+          }),
+          Effect.andThen(ports.generations.repository.claim(record)),
+        );
+      });
+
+      yield* app.submitGroup({
+        ...generationRef(draft.id, 'group-request'),
+        count: 1,
+      });
+
+      const deletion = yield* Ref.get(attempt);
+
+      const state = yield* app.draftState({
+        draftId: draft.id,
+      });
+
+      assert.isTrue(Exit.isFailure(deletion));
+      assert.strictEqual(state.id, draft.id);
+    });
+  });
+
   it.effect('leaves a submission that finds its draft deleted unpaid', () => {
     return Effect.gen(function* () {
       const { app, draft, ref } = yield* prepared;
@@ -205,10 +246,12 @@ layer(applicationLayer, {
         });
       });
 
-      const compositions = yield* beforeFirstChange(ports.compositions, deleting);
-      const exit = yield* app.generate(ref).pipe(Effect.provideService(Compositions, compositions), Effect.exit);
+      const injected = yield* beforeFirstChange(ports.compositions, deleting);
+      const refusal = yield* app.generate(ref).pipe(Effect.provideService(Compositions, injected.compositions), Effect.flip);
+      const outcome = yield* Ref.get(injected.outcome);
 
-      assert.isTrue(Exit.isFailure(exit));
+      assert.isTrue(Exit.isSuccess(outcome));
+      assert.strictEqual(refusal._tag, 'NotFoundError');
       yield* expectSubmissions(0);
     });
   });

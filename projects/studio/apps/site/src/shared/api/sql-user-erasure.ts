@@ -15,6 +15,12 @@ import type { UserErasure } from '#src/shared/model/user-erasure.ts';
 export const ERASED_TABLES = ['generations', 'preview_dimensions', 'credentials', 'snapshot_favorites', 'snapshot_rejections', 'snapshot_preferences', 'snapshot_collection_members', 'snapshot_collections'];
 
 /**
+ * The tables the batch deletes from, in its order: the drafts first, so a request that comes after the batch finds no
+ * draft to claim.
+ */
+export const ERASED_RECORD_TABLES = ['drafts', ...ERASED_TABLES];
+
+/**
  * Erases one user's data from the database and the R2 bucket. Every deletion of the records is guarded by the same
  * condition, that the user has no recent work (`recentWork`): a generation or group that was not deleted and was created
  * since the given time, or a draft that a request claimed after that time and that has no generation row. The
@@ -46,7 +52,7 @@ export class SqlUserErasure implements UserErasure {
     function* (since: DateTime.Utc) {
       const guard = this.sql`NOT (${this.recentWork(since)})`;
 
-      const deletions = Array.map(['drafts', ...ERASED_TABLES], (table) => {
+      const deletions = Array.map(ERASED_RECORD_TABLES, (table) => {
         return this.sql`DELETE FROM ${this.sql(table)} WHERE user_id = ${this.userId} AND ${guard}`;
       });
 
@@ -56,19 +62,23 @@ export class SqlUserErasure implements UserErasure {
   );
 
   /**
-   * Answers whether the user has recent work.
+   * Answers whether the user still has a row in `drafts` or any of `ERASED_TABLES`, which says that the batch did not
+   * go through, or that the user stored something since.
    */
-  readonly hasRecentWork = Effect.fn('SqlUserErasure.hasRecentWork')(
+  readonly hasRecords = Effect.gen(
     {
       self: this,
     },
-    function* (since: DateTime.Utc) {
-      const found = yield* this.sql`SELECT 1 AS found WHERE ${this.recentWork(since)}`;
+    function* () {
+      const present = Array.map(ERASED_RECORD_TABLES, (table) => {
+        return this.sql`EXISTS (SELECT 1 FROM ${this.sql(table)} WHERE user_id = ${this.userId})`;
+      });
+
+      const found = yield* this.sql`SELECT 1 AS found WHERE ${this.sql.or(present)}`;
 
       return !Array.isReadonlyArrayEmpty(found);
     },
-    Effect.mapError(failure),
-  );
+  ).pipe(Effect.mapError(failure), Effect.withSpan('SqlUserErasure.hasRecords'));
 
   /**
    * Erases the data of the given user's database and storage.
@@ -88,7 +98,7 @@ export class SqlUserErasure implements UserErasure {
 
     return this.sql`(EXISTS (SELECT 1 FROM generations WHERE user_id = ${this.userId} AND status <> 'Deleted' AND created > ${from})
       OR EXISTS (SELECT 1 FROM drafts AS claimed WHERE claimed.user_id = ${this.userId}
-        AND json_extract(claimed.body, '$.lastJob') IS NOT NULL AND json_extract(claimed.body, '$.claimedAt') > ${from}
+        AND json_extract(claimed.body, '$.lastJob') IS NOT NULL AND (json_extract(claimed.body, '$.claimedAt') IS NULL OR json_extract(claimed.body, '$.claimedAt') > ${from})
         AND NOT EXISTS (SELECT 1 FROM generations AS recorded WHERE recorded.user_id = claimed.user_id AND recorded.draft_id = claimed.id
           AND recorded.request_id = json_extract(claimed.body, '$.lastJob'))))`;
   }

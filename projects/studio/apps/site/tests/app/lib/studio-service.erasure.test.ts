@@ -3,10 +3,11 @@ import { answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operat
 import { Array, Duration, Effect, Exit, MutableHashMap, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 
+import { UserStorage } from '#src/shared/api/r2-user-storage.ts';
 import { SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';
 import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 import { Erasure, type UserErasure } from '#src/shared/model/user-erasure.ts';
-import { OWNER } from '#tests/helpers/addresses.ts';
+import { generationRef, OWNER } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
@@ -71,6 +72,21 @@ const beforeRecords = Effect.fnUntraced(function* <Requirements>(erasure: UserEr
     ...erasure,
     eraseRecords: (since) => {
       return Effect.andThen(once, erasure.eraseRecords(since));
+    },
+  });
+});
+
+/**
+ * An erasure that runs another request once right after it erased the records, which falls between the deletion and
+ * the decision whether the erasure went through.
+ */
+const afterRecords = Effect.fnUntraced(function* <Requirements>(erasure: UserErasure, other: Effect.Effect<unknown, StudioFailure, Requirements>) {
+  const context = yield* Effect.context<Requirements>();
+
+  return Erasure.of({
+    ...erasure,
+    eraseRecords: (since) => {
+      return Effect.andThen(erasure.eraseRecords(since), other.pipe(Effect.provideContext(context)));
     },
   });
 });
@@ -192,6 +208,66 @@ layer(applicationLayer, {
       assert.strictEqual(state.id, draft.id);
       assert.isAbove(generations, 0);
       yield* expectSubmissions(2);
+    });
+  });
+
+  it.effect('refuses, clears no files and reports no erasure when the recent work that blocked the batch is deleted before the check', () => {
+    return Effect.gen(function* () {
+      const { app, ref } = yield* completed;
+      const { ports } = yield* ApplicationFixture;
+      yield* saveKey;
+      yield* new UserStorage(ports.bucket, OWNER).putBlob('images/kept', {
+        data: new Uint8Array(1),
+        mime: 'image/png',
+      });
+
+      const erasure = yield* afterRecords(ports.erasure, app.deleteGeneration(ref));
+      const exit = yield* app.eraseAll().pipe(Effect.provideService(Erasure, erasure), Effect.exit);
+
+      const keys = yield* storedFiles;
+
+      const records = yield* Effect.forEach(['drafts', 'credentials'], rowsOf, {
+        concurrency: 1,
+      });
+
+      assert.isTrue(Exit.isFailure(exit));
+      assert.deepStrictEqual(keys, [`users/${OWNER}/images/kept`]);
+      assert.deepStrictEqual(records, [1, 1]);
+    });
+  });
+
+  it.effect('refuses while a group submission has claimed a draft and has no group record yet', () => {
+    return Effect.gen(function* () {
+      const { app, draft } = yield* prepared;
+      const { ports } = yield* ApplicationFixture;
+      const attempt = yield* Ref.make<Exit.Exit<unknown, StudioFailure>>(Exit.void);
+
+      const erasing = yield* detached((studio) => {
+        return studio.eraseAll().pipe(Effect.exit);
+      });
+
+      answerNext(ports.generations.claims, (record) => {
+        return erasing.pipe(
+          Effect.tap((exit) => {
+            return Ref.set(attempt, exit);
+          }),
+          Effect.andThen(ports.generations.repository.claim(record)),
+        );
+      });
+
+      yield* app.submitGroup({
+        ...generationRef(draft.id, 'group-request'),
+        count: 1,
+      });
+
+      const erasure = yield* Ref.get(attempt);
+
+      const state = yield* app.draftState({
+        draftId: draft.id,
+      });
+
+      assert.isTrue(Exit.isFailure(erasure));
+      assert.strictEqual(state.id, draft.id);
     });
   });
 

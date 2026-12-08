@@ -17,10 +17,10 @@ export interface UserErasure {
    */
   readonly eraseRecords: (since: DateTime.Utc) => Operation<void>;
   /**
-   * Answers whether the user has work that started since the given time and may still be paid for or recorded: a
-   * generation or group that was not deleted, or a draft claimed by a request that has no generation record yet.
+   * Answers whether the user still has any record: after `eraseRecords` that says the batch deleted nothing, because
+   * the user had recent work, or that the user stored something since.
    */
-  readonly hasRecentWork: (since: DateTime.Utc) => Operation<boolean>;
+  readonly hasRecords: Operation<boolean>;
 }
 
 /**

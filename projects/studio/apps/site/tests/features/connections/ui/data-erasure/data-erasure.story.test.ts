@@ -1,15 +1,21 @@
 import { Query } from '@effect/ui';
 import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
+import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
 import { BUSY, failedFor, IDLE } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
-import { Effect } from 'effect';
+import { Array, Effect } from 'effect';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
 import { DataErasureEvents, DataErasureMessage } from '#src/features/connections/ui/data-erasure/data-erasure-messages.ts';
 import { DataErasureNoDeps, EraseAll } from '#src/features/connections/ui/data-erasure/data-erasure.ts';
+import { GroupStatus } from '#src/features/generations/client/group-queries.ts';
 import { ListFavorites, ListGroups, ListImages } from '#src/features/generations/client/listing-queries.ts';
+import { GenerationProgress, GroupProgress } from '#src/features/generations/client/progress-queries.ts';
+import { ResultInfo } from '#src/features/results/client/result-queries.ts';
 import { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
-import { ListSnapshotCollections } from '#src/features/snapshots/client/snapshot-collection-queries.ts';
+import { ListSnapshotCollectionMembers, ListSnapshotCollections, ListSnapshotMemberships } from '#src/features/snapshots/client/snapshot-collection-queries.ts';
+import { SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';
+import { generationRef } from '#tests/helpers/addresses.ts';
 
 describe('Data erasure', () => {
   it.effect('asks first and erases only once confirmed, then closes and tells the page', () => {
@@ -70,20 +76,33 @@ describe('Data erasure', () => {
     });
   });
 
-  it('refreshes every query that shows what was erased: the connection, generations, favorites and the snapshot choices', () => {
+  it('refreshes all 14 queries that show the user’s stored data', () => {
     const erasing = EraseAll.make();
+    const ref = generationRef('draft', 'request');
+
+    const collection = {
+      id: SnapshotCollectionIdSchema.make('trips'),
+    };
 
     const invalidated = [
       Query.invalidatesEntry(erasing, ConnectionStatus, {}),
       Query.invalidatesEntry(erasing, ListImages, {}),
       Query.invalidatesEntry(erasing, ListGroups, {}),
       Query.invalidatesEntry(erasing, ListFavorites, {}),
+      Query.invalidatesEntry(erasing, GroupStatus, ref),
+      Query.invalidatesEntry(erasing, GroupProgress, ref),
+      Query.invalidatesEntry(erasing, GenerationProgress, ref),
+      Query.invalidatesEntry(erasing, ResultInfo, ref),
       Query.invalidatesEntry(erasing, ListSnapshotFavorites, {}),
       Query.invalidatesEntry(erasing, ListSnapshotRejections, {}),
-      Query.invalidatesEntry(erasing, ListSnapshotCollections, {}),
       Query.invalidatesEntry(erasing, ReadSnapshotPreferences, {}),
+      Query.invalidatesEntry(erasing, ListSnapshotCollections, {}),
+      Query.invalidatesEntry(erasing, ListSnapshotCollectionMembers, collection),
+      Query.invalidatesEntry(erasing, ListSnapshotMemberships, {
+        snapshotId: SnapshotIdSchema.make('commons:1'),
+      }),
     ];
 
-    assert.deepStrictEqual(invalidated, [true, true, true, true, true, true, true, true]);
+    assert.deepStrictEqual(invalidated, Array.replicate(true, 14));
   });
 });

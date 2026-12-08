@@ -4,7 +4,7 @@ import { Array, DateTime, Effect, MutableHashMap, Schema, String } from 'effect'
 import { SqlCompositions } from '#src/features/drafts/api/sql-compositions.ts';
 import { SqlSnapshotCollections } from '#src/features/snapshots/api/sql-snapshot-collections.ts';
 import { UserStorage } from '#src/shared/api/r2-user-storage.ts';
-import { ERASED_TABLES, SqlUserErasure } from '#src/shared/api/sql-user-erasure.ts';
+import { ERASED_RECORD_TABLES, ERASED_TABLES, SqlUserErasure } from '#src/shared/api/sql-user-erasure.ts';
 import { SnapshotCollectionIdSchema, UserIdSchema } from '#src/shared/model/identifiers.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
 import { draft } from '#tests/helpers/complete-draft.ts';
@@ -115,7 +115,7 @@ it.effect('erases the owner’s records and files and leaves another user’s', 
   });
 });
 
-it.effect('deletes nothing while a generation that was not deleted started since the given time, and reports it', () => {
+it.effect('deletes nothing while a generation that was not deleted started since the given time, and still reports records', () => {
   return Effect.gen(function* () {
     const { database, erasure } = yield* twoUsers;
 
@@ -124,18 +124,38 @@ it.effect('deletes nothing while a generation that was not deleted started since
     yield* erasure.eraseRecords(SINCE);
 
     const drafts = yield* database.sql`SELECT user_id FROM drafts WHERE user_id = ${OWNER}`;
-    const recent = yield* erasure.hasRecentWork(SINCE);
+    const remaining = yield* erasure.hasRecords;
     assert.strictEqual(drafts.length, 1);
-    assert.isTrue(recent);
+    assert.isTrue(remaining);
   });
 });
 
-it.effect('reports no recent work for work older than the given time', () => {
+it.effect('deletes nothing while a draft is claimed by a request without a record and without a claim time, as a group claims', () => {
+  return Effect.gen(function* () {
+    const { database, erasure } = yield* twoUsers;
+
+    yield* database.sql`UPDATE drafts SET body = json_set(body, '$.lastJob', 'group-request') WHERE user_id = ${OWNER}`;
+
+    yield* erasure.eraseRecords(SINCE);
+
+    const drafts = yield* database.sql`SELECT user_id FROM drafts WHERE user_id = ${OWNER}`;
+    assert.strictEqual(drafts.length, 1);
+  });
+});
+
+it.effect('deletes the records of a user with no recent work, and then reports none', () => {
   return Effect.gen(function* () {
     const { erasure } = yield* twoUsers;
 
-    const recent = yield* erasure.hasRecentWork(SINCE);
+    yield* erasure.eraseRecords(SINCE);
+    const remaining = yield* erasure.hasRecords;
 
-    assert.isFalse(recent);
+    assert.isFalse(remaining);
+  });
+});
+
+it.effect('deletes the drafts first, so a request after the batch finds no draft to claim', () => {
+  return Effect.sync(() => {
+    assert.strictEqual(ERASED_RECORD_TABLES[0], 'drafts');
   });
 });

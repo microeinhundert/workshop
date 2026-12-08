@@ -16,7 +16,8 @@ import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 /**
  * Whether a request claimed the draft less than a minute ago and has no generation record yet: the submission that
  * claimed it is about to write its record, so the draft is kept. An older claim without a record was abandoned and
- * blocks nothing, the bound a new submission applies too (`isRecentClaim`).
+ * blocks nothing, the bound a new submission applies too (`isRecentClaim`). A group's claim stores no claim time, so an
+ * unrecorded one always holds the draft.
  */
 const hasUnrecordedClaim = Effect.fnUntraced(function* (draft: Composition) {
   const { lastJob } = draft;
@@ -36,7 +37,11 @@ const hasUnrecordedClaim = Effect.fnUntraced(function* (draft: Composition) {
 
   const now = yield* DateTime.now;
 
-  return Option.isNone(claimed) && isRecentClaim(draft, now);
+  if (Option.isSome(claimed)) {
+    return false;
+  }
+
+  return Option.isNone(draft.claimedAt) || isRecentClaim(draft, now);
 });
 
 /**

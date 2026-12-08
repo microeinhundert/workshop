@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
-import { Array, Effect, Exit, Option } from 'effect';
+import { Array, Effect, Exit, Option, Ref } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
@@ -183,10 +183,12 @@ layer(applicationLayer, {
         return replaceScene(studio, draft.id);
       });
 
-      const compositions = yield* beforeFirstChange(ports.compositions, replacing);
-      const exit = yield* app.generate(ref).pipe(Effect.provideService(Compositions, compositions), Effect.exit);
+      const injected = yield* beforeFirstChange(ports.compositions, replacing);
+      const refusal = yield* app.generate(ref).pipe(Effect.provideService(Compositions, injected.compositions), Effect.flip);
+      const outcome = yield* Ref.get(injected.outcome);
 
-      assert.isTrue(Exit.isFailure(exit));
+      assert.isTrue(Exit.isSuccess(outcome));
+      assert.strictEqual(refusal._tag, 'ValidationError');
       yield* expectSubmissions(0);
     });
   });

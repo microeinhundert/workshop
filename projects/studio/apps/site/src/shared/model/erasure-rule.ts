@@ -22,7 +22,7 @@ export const requireErasable = (isErasable: boolean): Result.Result<void, Valida
   if (!isErasable) {
     return Result.fail(
       ValidationError.make({
-        message: `A generation started in the last ${ERASURE_GRACE_TEXT} may still be running: try again once it has finished`,
+        message: `Your data was not erased: a generation started in the last ${ERASURE_GRACE_TEXT} may still be running, or work started while erasing. Try again ${ERASURE_GRACE_TEXT} after it started`,
       }),
     );
   }
