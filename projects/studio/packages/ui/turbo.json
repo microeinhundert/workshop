@@ -12,6 +12,10 @@
     "test": {
       "dependsOn": ["$TURBO_EXTENDS$", "css:types"],
       "passThroughEnv": ["PLAYWRIGHT_*"]
+    },
+    "test:coverage": {
+      "dependsOn": ["$TURBO_EXTENDS$", "css:types"],
+      "passThroughEnv": ["PLAYWRIGHT_*"]
     }
   }
 }
