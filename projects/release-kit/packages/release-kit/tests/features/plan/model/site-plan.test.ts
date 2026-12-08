@@ -152,6 +152,29 @@ describe('Site plan', () => {
       title: 'never deploys a version rejected in the lane, saying so',
     },
     {
+      config: SITE_CONFIG,
+      plan: {
+        notices: ['@acme/site 1.3.0 is older than 1.4.0, which `prod` serves since, so it is not deployed there; a manual run with `target`, `version` and `lane` rolls the lane back.'],
+        siteDeploys: [],
+        siteReleases: [],
+      },
+      site: Struct.assign(RELEASED, {
+        deployments: [
+          {
+            ...deployment('success', 'Deployed.'),
+            payload: {
+              handle: 'site@1.4.0/acme-site-1.4.0-site.tar.gz',
+              run: '4243',
+              target: '@acme/site',
+              version: '1.4.0',
+            },
+            ref: 'site@1.4.0',
+          },
+        ],
+      }),
+      title: 'never rolls the lane back from a newer version it serves, saying so',
+    },
+    {
       config: {
         ...SITE_CONFIG,
         lanes: {

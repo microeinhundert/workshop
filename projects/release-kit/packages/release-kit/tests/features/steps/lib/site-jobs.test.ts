@@ -4,7 +4,7 @@ import { Array, Cause, Effect, Exit, Layer, Option, Record, Ref } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { makeWorld, RELEASED_COMMIT, type World } from '#tests/helpers/fake-world.ts';
-import { factsOf, PUSH_TO_MAIN, writesOf } from '#tests/helpers/release-scenario.ts';
+import { cutOffAfter, factsOf, PUSH_TO_MAIN, uncut, writesOf } from '#tests/helpers/release-scenario.ts';
 import { builtPage, checkoutSite, deploySite, SITE_DRY_RUN, siteRepository } from '#tests/helpers/site-scenario.ts';
 import { jobsRunOn } from '#tests/helpers/workflow-jobs.ts';
 
@@ -103,6 +103,36 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('A Pages target re
       assert.deepStrictEqual(servedPage(state), Option.some(builtPage('1.3.0', RELEASED_COMMIT)));
       assert.deepStrictEqual(Array.head(succeededVersions(state)), Option.some('1.3.0'));
       assert.deepStrictEqual(state.releases, released.releases);
+    });
+  });
+
+  it.effect('never deploys a rerun of a cut-off run over the newer version the lane serves since', () => {
+    return Effect.gen(function* () {
+      const configFile = yield* siteRepository('1.3.0');
+      const world = yield* makeWorld();
+
+      yield* cutOffAfter(world, 4);
+      yield* jobsRunOn(PUSH_TO_MAIN)(world, configFile, 'run-1');
+      yield* uncut(world);
+
+      yield* checkoutSite(world, configFile, {
+        commit: NEXT_COMMIT,
+        version: '1.4.0',
+      });
+
+      yield* jobsRunOn(PUSH_TO_MAIN)(world, configFile, 'run-2');
+
+      yield* checkoutSite(world, configFile, {
+        commit: RELEASED_COMMIT,
+        version: '1.3.0',
+      });
+
+      const exit = yield* jobsRunOn(PUSH_TO_MAIN)(world, configFile, 'run-1');
+
+      assert.isTrue(Exit.isSuccess(exit));
+      const state = yield* Ref.get(world.state);
+      assert.deepStrictEqual(servedPage(state), Option.some(builtPage('1.4.0', NEXT_COMMIT)));
+      assert.deepStrictEqual(succeededVersions(state), ['1.4.0']);
     });
   });
 

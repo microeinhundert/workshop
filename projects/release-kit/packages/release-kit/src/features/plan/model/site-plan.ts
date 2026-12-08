@@ -1,15 +1,16 @@
-import { Array, Function, Option, Predicate, Record, Result, Schema } from 'effect';
+import { Array, Function, Option, Order, Predicate, Record, Result, Schema } from 'effect';
 
 import { LaneNameSchema, type ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { siteAssetName } from '#src/features/kinds/model/target-kind.ts';
 import { laneEnvironment } from '#src/features/observe/model/deployments.ts';
 import type { ObservedSite, ObservedState } from '#src/features/observe/model/observed-state.ts';
 import { requireRequestedSiteDeploy } from '#src/features/plan/model/deploy-request.ts';
-import { finishedIn, intendedVersion, rejectedIn } from '#src/features/plan/model/lane-history.ts';
+import { finishedIn, intendedVersion, type LaneOfTarget, rejectedIn } from '#src/features/plan/model/lane-history.ts';
 import type { SiteDeploy } from '#src/features/plan/model/lane-moves.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { pagesTargetOf, releasesVersions, siteReleaseLanes } from '#src/features/plan/model/release-lanes.ts';
+import { VersionOrder } from '#src/features/plan/model/version-order.ts';
 
 /**
  * The release of a Pages target's manifest version a run makes: its site built from the run's commit, tagged, and
@@ -149,27 +150,47 @@ const releaseOf = (state: ObservedState, site: ObservedSite, deploy: SiteDeploy)
 };
 
 /**
- * What the plan does about one Pages target's manifest version in its lane: nothing once the lane's Deployment of it is
- * finished (or it was rejected there, which a notice says); its release and deployment while the release is
+ * The plan of a site's manifest version its lane does not take: rejected there (a notice), finished there, or older
+ * than the version the lane serves since (a notice), which a rerun of a cut-off run of the older version would
+ * otherwise deploy over it; none where the lane takes it. Only a manual run rolls a lane back.
+ */
+const notDeployed = (site: ObservedSite, history: LaneOfTarget, lane: string): Option.Option<SitePlan> => {
+  if (rejectedIn(site.deployments, history, site.version)) {
+    return Option.some({
+      ...NO_SITES,
+      notices: [`${site.workspace} ${site.version} was rejected for \`${lane}\`, so it is never deployed there.`],
+    });
+  }
+
+  if (finishedIn(site.deployments, history, site.version)) {
+    return Option.some(NO_SITES);
+  }
+
+  return Option.map(Option.filter(intendedVersion(site.deployments, history), Order.isGreaterThan(VersionOrder)(site.version)), (intended) => {
+    return {
+      ...NO_SITES,
+      notices: [`${site.workspace} ${site.version} is older than ${intended}, which \`${lane}\` serves since, so it is not deployed there; a manual run with \`target\`, \`version\` and \`lane\` rolls the lane back.`],
+    };
+  });
+};
+
+/**
+ * What the plan does about one Pages target's manifest version in its lane: nothing where the lane does not take it
+ * ({@link notDeployed}); its release and deployment while the release is
  * unfinished (no tag, or no published GitHub Release with the site build); only the deployment where the release is
  * finished but the Deployment is not.
  */
 const planSite = (config: ReleaseConfig, state: ObservedState) => {
   return (site: ObservedSite, lane: string): SitePlan => {
-    const history = {
+    const history: LaneOfTarget = {
       environment: laneEnvironment(config.name, lane),
       workspace: site.workspace,
     };
 
-    if (rejectedIn(site.deployments, history, site.version)) {
-      return {
-        ...NO_SITES,
-        notices: [`${site.workspace} ${site.version} was rejected for \`${lane}\`, so it is never deployed there.`],
-      };
-    }
+    const skipped = notDeployed(site, history, lane);
 
-    if (finishedIn(site.deployments, history, site.version)) {
-      return NO_SITES;
+    if (Option.isSome(skipped)) {
+      return skipped.value;
     }
 
     const deploy = deployOfRelease(config, site, lane);
