@@ -1,0 +1,97 @@
+---
+title: Your first release
+description: Write release.config.ts and the release workflow, then take one npm version from a changeset to npm.
+---
+
+By the end of this page, a merged pull request turns into a version of `@acme/widgets` on npm, tagged, with its GitHub Release and its changelog. Replace `@acme/widgets` with the package you release.
+
+<Callout title="Before you start">release-kit and Changesets are [installed](/docs/getting-started/installation), and you are an admin of the repository, signed in to the GitHub command line (`gh auth login`) and to npm (`npm login`) on your machine.</Callout>
+
+## Set it up and release
+
+<Steps>
+<Step>
+
+### Declare the Project
+
+Create `release.config.ts` at the repository root:
+
+<include meta='title="release.config.ts"'>../../../../examples/getting-started/release.config.ts</include>
+
+- `name` names the Project. Its release pull request's branch is `changeset-release/widgets`, and its lanes' GitHub environments are `widgets/<lane>`.
+- `lanes` declares one lane, `prod`, fed by versioned releases (`source: 'release'`). npm carries `prod` under the `latest` dist-tag.
+- `targets` ships the workspace `@acme/widgets` to npm.
+- `verify` names the workflow that must succeed on the release commit before anything ships.
+
+</Step>
+<Step>
+
+### Let release-kit start your CI workflow
+
+release-kit reuses a successful run of the `verify` workflow on the release commit, waits for one that is still running, and otherwise starts one. It starts it with `workflow_dispatch`, so `ci.yml` must accept that event:
+
+```yaml title=".github/workflows/ci.yml"
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+```
+
+</Step>
+<Step>
+
+### Add the release workflow
+
+Create `.github/workflows/release.yml`. It runs on every push to `main` and on a manual run, and calls release-kit's reusable workflow with your configuration:
+
+<include meta='title=".github/workflows/release.yml"'>../../../../examples/getting-started/release.yml</include>
+
+Replace `<owner>/<repository>` and `<commit>` with the repository and commit of the release-kit release you installed. Each job compares the reusable workflow's release-kit version with the one in your lockfile and fails at once, naming both, when they differ, so update both together.
+
+The `permissions` block is the most any job gets; each job of the reusable workflow asks only for what it needs. The manual run's inputs are what [deploying](/docs/operate/deploy-and-roll-back) and [recording a rejection](/docs/operate/approve-and-reject) use.
+
+</Step>
+<Step>
+
+### Let the workflow publish to npm
+
+Choose one:
+
+- **Trusted publishing.** On npmjs.com, in the package's settings, add a trusted publisher for GitHub Actions naming your repository and the workflow file `release.yml`. npm names the workflow that calls the reusable one, so keep that file name.
+- **A token.** Store an npm token in the repository secret `NPM_TOKEN`. To use another secret name, set `targets[].secrets.npmToken`.
+
+</Step>
+<Step>
+
+### Make the repository's settings
+
+From the repository root, as an admin:
+
+```bash
+npx release-kit setup --config release.config.ts
+```
+
+`setup` creates the GitHub environment `widgets/prod`, limited to the default branch and the target's tags, turns on immutable releases, and names any secret the Project needs that the repository lacks. Run it again whenever you change the lanes; a second run changes nothing. See [Repository settings and status](/docs/operate/setup-and-status).
+
+</Step>
+<Step>
+
+### Release a version
+
+1. Open a pull request that changes `@acme/widgets` and adds a changeset (`npx changeset`), then merge it.
+2. The release workflow opens the release pull request `Release widgets: @acme/widgets 1.4.0`, with the new version and changelog. Merge it when you want to ship.
+3. The workflow verifies the merge commit, builds the tarball, stages it on npm under `latest`, tags it `@acme/widgets@1.4.0` and drafts its GitHub Release. The run's summary lists the version as awaiting approval, with the commands that approve and reject it.
+4. Approve it from your machine:
+
+   ```bash
+   npx release-kit approve --config release.config.ts @acme/widgets@1.4.0
+   ```
+
+   npm asks for your two-factor code. release-kit then starts the release workflow, which finds the version on npm and publishes its GitHub Release.
+
+</Step>
+</Steps>
+
+## If the first run fails
+
+Every failure ends with a `Fix:` line naming the step that clears it. The most common ones on a first run are a workflow that does not accept `workflow_dispatch`, a manifest whose `repository.url` names another repository, and a reusable workflow pinned to another release than the installed one. [Troubleshooting](/docs/troubleshooting) lists them with their fixes.

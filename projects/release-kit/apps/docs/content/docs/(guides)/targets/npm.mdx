@@ -1,0 +1,48 @@
+---
+title: npm packages
+description: Publish a workspace to npm, staged for approval, with dist-tags for its lanes.
+---
+
+An npm target publishes one workspace as an npm package. Each version is built once into a tarball, staged on npm under the dist-tag of its lane, and published once a maintainer approves it.
+
+<Callout title="Before you start">
+
+- The workspace's manifest names your repository in `repository.url`. npm's trusted publishing and provenance compare it with the repository that publishes, and release-kit refuses a target whose manifest names none or another.
+- The release workflow can publish: a trusted publisher on npmjs.com naming your release workflow's file, or an npm token in a repository secret. See [Your first release](/docs/getting-started/first-release).
+
+</Callout>
+
+## Declare the target
+
+This target ships `@acme/widgets` into two lanes, with every optional key set:
+
+<include meta='title="release.config.ts"'>../../../../examples/targets/npm.config.ts</include>
+
+| Key                          | What it does                                                                                                                                           |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `targets[].distTags`         | The dist-tag of a lane where it is not the lane's name. `prod` is carried under `latest` without an entry; here `beta` is carried under `next`.        |
+| `targets[].readme`           | A README written for npm, relative to the workspace. The tarball carries it instead of the workspace's `README.md`, which stays as it is.              |
+| `targets[].secrets.npmToken` | The repository secret holding the npm token, where it is not `NPM_TOKEN`.                                                                              |
+| `targets[].tag`              | The tag of each release, holding `{version}`. Without it, the tag is `<package name>@<version>`, such as `@acme/widgets@1.4.0`.                        |
+| `targets[].ignore`           | Files of the feeding workspaces that never reach the package, as globs relative to each workspace's folder. A change to only these needs no changeset. |
+| `github.latest`              | Whether the Project's stable GitHub Releases take GitHub's latest badge.                                                                               |
+
+The [configuration reference](/docs/reference/configuration) lists every key.
+
+## What a release does on npm
+
+1. The build job packs the tarball once and records its digest. Every later job uses that tarball and refuses one whose digest or commit differs.
+2. The publish job stages the tarball with npm under the lane's dist-tag. Where GitHub supports it for the repository, the workflow attests the build.
+3. The release job tags the commit and drafts the GitHub Release with the changelog entry.
+4. After a maintainer approves the staged version (`release-kit approve`), the next run publishes the GitHub Release and marks the lane's Deployment successful.
+
+A dry run (the manual run's `dry-run` input) plans, verifies, builds and rehearses the publish with `npm publish --dry-run`, and writes nothing.
+
+## Move a lane
+
+A lane is a dist-tag, so moving it never republishes: a [deployment](/docs/operate/deploy-and-roll-back) points the lane's dist-tag at a version npm already holds. If someone moves a dist-tag by hand, the next run moves it back to the lane's intended release.
+
+## Limits
+
+- A version npm rejected is never published again: the next changeset bumps past it.
+- A package's first release on npm must be a stable version. A [prerelease train](/docs/concepts/prerelease-trains) cannot start a new package.

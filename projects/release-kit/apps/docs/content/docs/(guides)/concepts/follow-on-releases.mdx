@@ -1,0 +1,33 @@
+---
+title: Follow-on releases
+description: Release a package again, with a patch version, whenever a package of another Project it ships with is released.
+---
+
+A follow-on release re-releases a target because a target of another Project that feeds it was released, so the new version reaches its users without anyone writing a changeset. A command-line package that bundles a library is the usual case: when the library releases, the command line follows with a patch release.
+
+<Callout title="Before you start">The followed package belongs to another Project of the same repository, and the following target ships with it: its workspace lists the followed package under `dependencies`, directly or through another workspace.</Callout>
+
+## Follow another Project's target
+
+List the package names to follow in `targets[].follows`:
+
+<include meta='title="widgets-cli/release.config.ts"'>../../../../examples/concepts/follow-on.config.ts</include>
+
+When a stable release of `@acme/widgets` has its GitHub Release published, the next release pull request of `widgets-cli` adds a patch release of `@acme/widgets-cli`. Its changelog entry links the release of `@acme/widgets` that started it. The changeset exists only inside that release pull request; nothing is written to `.changeset/`.
+
+## What does not start one
+
+- A release still awaiting approval, since its GitHub Release is a draft, and a rejected release.
+- A prerelease. During a [prerelease train](/docs/concepts/prerelease-trains), the following Project makes no follow-on release either.
+
+## Changesets of the followed package
+
+A change to the followed package's workspace needs no changeset naming the following target: the follow-on release covers it. Both `release-kit plan` and the [pull request check](/docs/operate/pull-request-check) treat a changeset of the followed target as covering the follower.
+
+## When an entry is refused
+
+Each entry of `targets[].follows` must name a target of another Project of the repository that feeds the following target. The configuration is refused, naming the entry and the fix, when it names:
+
+- a target of the same Project, which releases together with it anyway;
+- a package no other Project ships;
+- a package the following target does not ship with.

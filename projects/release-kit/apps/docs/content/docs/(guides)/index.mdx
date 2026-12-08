@@ -1,0 +1,63 @@
+---
+title: Introduction
+description: What release-kit does, what it needs, and where to start.
+---
+
+release-kit releases the packages and sites of a repository from GitHub Actions. You declare what you ship and where it goes in one `release.config.ts`; a short workflow of your own calls release-kit's reusable workflow, which versions, verifies, builds, publishes and deploys it.
+
+## See a release
+
+This configuration ships the npm package `@acme/widgets` into one lane, `prod`, and waits for a person's approval before the version reaches npm:
+
+<include meta='title="release.config.ts"'>../../../examples/getting-started/release.config.ts</include>
+
+From there, a release runs like this:
+
+1. You merge a pull request with a changeset. release-kit opens a release pull request, `Release widgets: @acme/widgets 1.4.0`, with the version and the changelog.
+2. You merge the release pull request. The release workflow verifies the commit, builds the tarball once, stages it on npm under the `latest` dist-tag, tags it `@acme/widgets@1.4.0` and drafts its GitHub Release.
+3. You approve it from your machine with `release-kit approve --config release.config.ts @acme/widgets@1.4.0`, confirming with npm's two-factor authentication.
+4. `approve` starts the release workflow again. That run finds the version published on npm and publishes its GitHub Release.
+
+## Why use it
+
+<Cards>
+  <Card title="Declared, not scripted">One file says what each Project ships and into which lanes; release-kit plans every run from it and from what GitHub and npm already hold.</Card>
+  <Card title="Approval where it matters">A lane can wait for a person's sign-off: npm's two-factor approval, the environment's reviewers, or a manual run.</Card>
+  <Card title="Built once, deployed many times">A promotion or a rollback points a lane at a release that already exists. Nothing is rebuilt.</Card>
+  <Card title="Safe to run again">Every step checks what is already done before it writes, so a rerun after a failure ends where an uninterrupted run would have.</Card>
+</Cards>
+
+## What you need
+
+- A repository on GitHub with npm workspaces and a committed `package-lock.json`.
+- Node.js 26 or later, named in a `.node-version` file at the repository root.
+- Changesets' `.changeset/` folder, where pull requests describe their changes.
+- A CI workflow that GitHub can start by hand (`workflow_dispatch`), which release-kit runs on the release commit before it ships anything.
+
+## Find your way through the docs
+
+The **Guides** teach release-kit by doing. The **API reference**, the second tab of the sidebar, lists every command, flag and configuration key.
+
+<Steps>
+<Step>
+
+### Install it and make your first release
+
+[Installation](/docs/getting-started/installation) adds release-kit to your repository. [Your first release](/docs/getting-started/first-release) writes the configuration and the workflow and takes one version all the way to npm.
+
+</Step>
+<Step>
+
+### Learn the model
+
+[Projects, targets and lanes](/docs/concepts/projects-targets-and-lanes) explains the three things a configuration declares. [Approval](/docs/concepts/approval), [prerelease trains](/docs/concepts/prerelease-trains) and [follow-on releases](/docs/concepts/follow-on-releases) build on them.
+
+</Step>
+<Step>
+
+### Run it day to day
+
+[Approve and reject](/docs/operate/approve-and-reject), [deploy and roll back](/docs/operate/deploy-and-roll-back), and keep the [pull request check](/docs/operate/pull-request-check) and the [repository settings](/docs/operate/setup-and-status) in order. When something fails, start at [Troubleshooting](/docs/troubleshooting).
+
+</Step>
+</Steps>

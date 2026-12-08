@@ -1,0 +1,48 @@
+---
+title: Installation
+description: Add release-kit and Changesets to a repository and check that the command line runs.
+---
+
+release-kit runs in your repository's GitHub Actions jobs and on your own machine, from the version your lockfile pins. The release workflow installs your dependencies with `npm ci` and runs that version, so you install it once, as a development dependency.
+
+<Callout title="Before you start">
+
+- The repository uses npm, with a committed `package-lock.json` and its packages listed in the root manifest's `workspaces`.
+- A `.node-version` file at the repository root names Node.js 26 or later. The release workflow sets up Node.js from it.
+- Every npm package you will release names your repository in its manifest's `repository.url`. npm checks it against the repository that publishes.
+
+</Callout>
+
+## Install release-kit
+
+From the repository root:
+
+```bash
+npm install --save-dev @microeinhundert/release-kit
+```
+
+Check that it runs:
+
+```bash
+npx release-kit --version
+```
+
+## Set up Changesets
+
+release-kit versions every release from changesets: short Markdown files in `.changeset/` that name the packages a pull request changes and how. It reads Changesets' own `.changeset/config.json`, so the repository needs one. If it has none yet, install Changesets' command line and create it:
+
+```bash
+npm install --save-dev @changesets/cli
+npx changeset init
+```
+
+From then on, a pull request that changes a package adds a changeset with `npx changeset`. A pull request that ships nothing adds an empty one with `npx changeset add --empty`.
+
+<Callout title="Do not run changeset version or changeset pre">
+  release-kit applies the versions itself, in a release pull request for each Project. Running `changeset version` by hand versions every package of the repository at once, and `changeset pre enter` writes a `.changeset/pre.json` that release-kit refuses:
+  start a prerelease train with the [`prerelease` key](/docs/concepts/prerelease-trains) instead.
+</Callout>
+
+## Next
+
+[Your first release](/docs/getting-started/first-release) writes `release.config.ts` and the release workflow.

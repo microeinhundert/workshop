@@ -1,0 +1,42 @@
+---
+title: GitHub Pages sites
+description: Release a static site with each version and deploy exactly that build to GitHub Pages.
+---
+
+A Pages target releases a workspace's static site. Each version's build is attached to its GitHub Release, and a deployment serves that attached build, so a rollback serves exactly what was released.
+
+<Callout title="Before you start">
+
+- GitHub Pages is turned on for the repository with **GitHub Actions** as its source. `release-kit setup` names this step where it is missing; it never changes the Pages settings itself.
+- The workspace builds the site with a turbo task, and the build reads its base path from the `PAGES_BASE_PATH` environment variable.
+- A repository has one GitHub Pages site, so a Project has at most one Pages target, carried in exactly one lane.
+
+</Callout>
+
+## Declare the target
+
+<include meta='title="release.config.ts"'>../../../../examples/targets/pages.config.ts</include>
+
+| Key                           | What it does                                                                                                                                                            |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `targets[].outputDirectory`   | The folder of the workspace the build writes the site into.                                                                                                             |
+| `targets[].buildTask`         | The turbo task that builds the site; `build` when absent.                                                                                                               |
+| `targets[].includeDependents` | Whether the workspaces that depend on this one feed it too. Set it for a site that gathers other workspaces' docs, so their changes need a changeset covering the site. |
+
+If the configuration gives a Pages target several lanes, release-kit refuses it and asks you to name one in `targets[].lanes`.
+
+## What a release does
+
+1. The build job runs the turbo task for the workspace with `PAGES_BASE_PATH` set to the path GitHub Pages serves the repository under, such as `/widgets` for `https://acme.github.io/widgets/`. The site's build runs without the workflow's GitHub token.
+2. The release job tags the commit and publishes the GitHub Release with the changelog entry and the site attached as `<package>-<version>-site.tar.gz`. Pages has no platform approval, so nothing is staged.
+3. The pages job downloads the attached build, checks it against the digest GitHub recorded at upload, and deploys it to GitHub Pages.
+
+A lane with `approval: true` holds the deployment for a sign-off first: by the environment's required reviewers where the repository's environments can have them, otherwise by a manual run. See [Approval](/docs/concepts/approval).
+
+A dry run builds the site and deploys nothing.
+
+## When a deployment is refused
+
+- **The release carries no site build**, such as a version released before its target was a Pages target. Deploy a version released with its site attached.
+- **The attached build changed** since it was uploaded, or holds anything but files and folders. Release a new version.
+- **GitHub Pages did not take the site.** The lane's Deployment is marked failed, and the next run deploys the site again.

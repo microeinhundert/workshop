@@ -1,0 +1,32 @@
+{
+  "$schema": "../../../../node_modules/turbo/schema.json",
+  "extends": ["//"],
+  "tags": ["artifact"],
+  "tasks": {
+    "build": {
+      "description": "Generates the reference pages from release-kit's code (the command tree and the configuration Schema, printed by its tooling/reference/print-reference.ts), then prerenders the sub-site with the docs shell's app and lays it out in dist/pages as GitHub Pages serves it below the base path and /release-kit/, with dist/project.json beside it for the assembler.",
+      "dependsOn": ["$TURBO_EXTENDS$", "@microeinhundert/release-kit#build"],
+      "env": ["DOCS_BASE_PATH"],
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/.github/workflows/release-kit.yml"]
+    },
+    "test": {
+      "description": "Runs every suite, including the ones that serve the built sub-site from dist/pages below the base path, and the checks of the examples against release-kit's types and its reusable workflow.",
+      "dependsOn": ["$TURBO_EXTENDS$", "build"],
+      "env": ["DOCS_BASE_PATH"],
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/.github/workflows/release-kit.yml"]
+    },
+    "test:coverage": {
+      "dependsOn": ["$TURBO_EXTENDS$", "build"],
+      "env": ["DOCS_BASE_PATH"],
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/.github/workflows/release-kit.yml"]
+    },
+    "lint": {
+      "description": "Lints the docs with their type-aware rules, which read release-kit's types from the declarations its build writes.",
+      "dependsOn": ["$TURBO_EXTENDS$", "@microeinhundert/release-kit#build"]
+    },
+    "typecheck": {
+      "description": "Type-checks the docs app and its example configurations, which import defineConfig from release-kit's build.",
+      "dependsOn": ["$TURBO_EXTENDS$", "@microeinhundert/release-kit#build"]
+    }
+  }
+}

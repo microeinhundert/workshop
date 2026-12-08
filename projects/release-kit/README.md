@@ -5,6 +5,7 @@
 ## Workspaces
 
 - The package, `@microeinhundert/release-kit` (command line plus a library that exports only `defineConfig` and the configuration types), sits in [`packages/release-kit/`](packages/release-kit/).
+- The user docs, `@microeinhundert/release-kit-docs`, sit in [`apps/docs/`](apps/docs/README.md): release-kit's docs contribution to the docs shell, served at `/release-kit/`, with its reference generated from the package's code.
 
 ## Releases
 

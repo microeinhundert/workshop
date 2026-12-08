@@ -1,0 +1,31 @@
+---
+title: Prerelease trains
+description: Ship a run of prereleases such as 2.0.0-next.0 into their own lane, then end the train with a stable release.
+---
+
+A prerelease train is a run of prereleases under one pre tag, such as `2.0.0-next.0`, `2.0.0-next.1`, until the next stable release. You start it by setting the `prerelease` key in `release.config.ts` and end it by removing the key, so both are reviewed changes.
+
+<Callout title="Before you start">
+
+- Every npm target of the Project already has a stable version on npm. npm makes a package's first version `latest`, so a train cannot start a new package: release a stable version first.
+- The repository has no `.changeset/pre.json`. release-kit refuses Changesets' own pre mode, which would put every Project of the repository into the train.
+
+</Callout>
+
+## Start a train
+
+Set `prerelease` to the pre tag and declare a `release` lane of the same name, without `after`:
+
+<include meta='title="release.config.ts"'>../../../../examples/concepts/prerelease.config.ts</include>
+
+The lane `next` is carried under the `next` dist-tag. A prerelease never becomes `latest`, so a train named after a lane npm carries under `latest` (such as `prod`) is refused.
+
+## Release during the train
+
+Changesets work as before. The release pull request is titled with the pre tag, such as `Release widgets (next): @acme/widgets 2.0.0-next.0`, and every target of the Project is in the train. Merging it releases the prereleases into the `next` lane, with the same approval as any other release: see [Approval](/docs/concepts/approval).
+
+During a train the Project makes no stable release and no [follow-on release](/docs/concepts/follow-on-releases). A package of another Project that depends on a package in the train is refused, since a prerelease falls outside every `^` range.
+
+## End the train
+
+Remove the `prerelease` key in a pull request and merge it. The next release pull request versions the changesets the train consumed at the stable version, such as `2.0.0`, and releases it into the Project's stable lane.
