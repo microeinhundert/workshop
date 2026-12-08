@@ -70,6 +70,31 @@ describe('Encrypted credential vault', () => {
     });
   });
 
+  it.effect('reports a saved key as connected only while it decrypts', () => {
+    return Effect.gen(function* () {
+      const crypto = yield* unusedCrypto;
+      const database = yield* migratedDatabase;
+
+      /**
+       * The vault of the owner, sealing with a key of the given hex digit.
+       */
+      const vaultWith = (digit: string) => {
+        return new EncryptedCredentialVault(userRecords(database, OWNER), {
+          crypto,
+          encryptionKey: Effect.succeedSome(Redacted.make(String.repeat(digit, 16 * 2))),
+        });
+      };
+
+      yield* vaultWith('0').save(Redacted.make('bfl-key'));
+
+      const readable = yield* vaultWith('0').configured;
+      const unreadable = yield* vaultWith('1').configured;
+
+      assert.isTrue(readable);
+      assert.isFalse(unreadable);
+    });
+  });
+
   it.effect('reads a saved key whose stored IV is corrupt as no key', () => {
     return Effect.gen(function* () {
       const crypto = yield* unusedCrypto;

@@ -3,7 +3,7 @@ import { Context, type Option, type Redacted } from 'effect';
 import type { Operation } from '#src/shared/model/operation.ts';
 
 /**
- * Port that keeps the signed-in user's encrypted BFL API key: reports whether one is saved, reads, saves and removes it.
+ * Port that keeps the signed-in user's encrypted BFL API key: reports whether a readable one is saved, reads, saves and removes it.
  */
 export interface CredentialVault {
   readonly configured: Operation<boolean>;
