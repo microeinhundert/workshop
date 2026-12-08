@@ -1,6 +1,7 @@
 import { Array, Function, Option, pipe, Predicate, Record, Result, String } from 'effect';
 
-import { type Lane, laneDistTag, type LaneSource, type NpmTarget, type ReleaseConfig, type Target } from '#src/features/config/model/release-config.ts';
+import { type Lane, laneDistTag, type LaneSource, type NpmTarget, type PagesTarget, type ReleaseConfig, type Target } from '#src/features/config/model/release-config.ts';
+import { declinedBy } from '#src/features/kinds/model/target-kind.ts';
 import type { ObservedNpmTarget } from '#src/features/observe/model/observed-state.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import { type ReleaseEvent, ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
@@ -13,8 +14,13 @@ const LATEST = 'latest';
 /**
  * Whether a target carries a lane: its `lanes` allow-list names it; with none, every lane but a `pull_request` one,
  * which npm and Pages decline by default (a preview would wait on two-factor approval, or need a host Pages lacks).
+ * A lane the target's kind declines ({@link declinedBy}) is never carried.
  */
 export const carries = (target: Target, name: string, lane: Lane) => {
+  if (Option.isSome(declinedBy(target.kind, lane))) {
+    return false;
+  }
+
   return Option.match(Option.fromUndefinedOr(target.lanes), {
     onNone: () => {
       return lane.source !== 'pull_request';
@@ -129,7 +135,7 @@ const startsChain = (lane: Lane) => {
  * The lanes that may receive a target's stable versions first: `release` lanes that start an `after` chain and that the
  * target carries, by name.
  */
-const firstReleaseLanes = (config: ReleaseConfig, target: NpmTarget) => {
+const firstReleaseLanes = (config: ReleaseConfig, target: Target) => {
   return pipe(
     Record.toEntries(config.lanes),
     Array.filterMap(([name, lane]) => {
@@ -227,6 +233,38 @@ const requireReleaseLane = (config: ReleaseConfig, target: NpmTarget, version: s
 export const npmTargetOf = (config: ReleaseConfig, workspace: string) => {
   return Array.findFirst(config.targets, (candidate): candidate is NpmTarget => {
     return candidate.kind === 'npm' && candidate.workspace === workspace;
+  });
+};
+
+/**
+ * The configuration's Pages target of a workspace, none where it has none.
+ */
+export const pagesTargetOf = (config: ReleaseConfig, workspace: string) => {
+  return Array.findFirst(config.targets, (candidate): candidate is PagesTarget => {
+    return candidate.kind === 'pages' && candidate.workspace === workspace;
+  });
+};
+
+/**
+ * The lanes that may receive a Pages target's versions first: for a prerelease, the `release` lane named after its pre
+ * tag; for a stable version, its `release` lanes that start a chain; each one the target carries, by name.
+ */
+export const siteReleaseLanes = (config: ReleaseConfig, target: PagesTarget, version: string) => {
+  return Option.match(preTagOf(version), {
+    onNone: () => {
+      return firstReleaseLanes(config, target);
+    },
+    onSome: (tag) => {
+      return Record.get(config.lanes, tag).pipe(
+        Option.filter((lane) => {
+          return startsChain(lane) && carries(target, tag, lane);
+        }),
+        Option.match({
+          onNone: Function.constant([]),
+          onSome: Function.constant([tag]),
+        }),
+      );
+    },
   });
 };
 

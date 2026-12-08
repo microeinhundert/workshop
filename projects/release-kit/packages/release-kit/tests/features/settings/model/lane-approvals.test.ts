@@ -22,16 +22,6 @@ describe('Lane approvals', () => {
           workspace: '@acme/widgets',
         },
         {
-          lane: 'next',
-          mechanism: 'none',
-          workspace: '@acme/site',
-        },
-        {
-          lane: 'preview',
-          mechanism: 'none',
-          workspace: '@acme/site',
-        },
-        {
           lane: 'prod',
           mechanism: 'npm-staging',
           workspace: '@acme/widgets',
@@ -46,7 +36,7 @@ describe('Lane approvals', () => {
         Array.map(laneApprovals(config, false), (approval) => {
           return approval.mechanism;
         }),
-        ['manual-run', 'none', 'none', 'none', 'npm-staging', 'manual-run'],
+        ['manual-run', 'none', 'npm-staging', 'manual-run'],
       );
     });
   });

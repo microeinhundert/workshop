@@ -147,6 +147,11 @@ export const PagesTargetSchema = Schema.Struct({
 });
 
 /**
+ * A Pages target.
+ */
+export type PagesTarget = typeof PagesTargetSchema.Type;
+
+/**
  * A target, by its `kind`.
  */
 export const TargetSchema = Schema.Union([NpmTargetSchema, PagesTargetSchema]);

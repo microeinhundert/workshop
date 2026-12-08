@@ -1,6 +1,7 @@
 import { Array, Function, Match, Option, pipe, Predicate, Record, String } from 'effect';
 
 import { type Lane, laneDistTag, type LaneSource, type ReleaseConfig, type Target } from '#src/features/config/model/release-config.ts';
+import { declinedBy } from '#src/features/kinds/model/target-kind.ts';
 
 /**
  * The declared lanes of a configuration, by name.
@@ -147,16 +148,14 @@ const laneProblems = (lanes: Lanes): readonly string[] => {
 };
 
 /**
- * The problems of a target's `lanes` allow-list: a lane it names that `lanes` does not declare.
+ * How a message names a target's kind.
  */
-const allowListProblems = (lanes: Lanes, target: Target, index: number): readonly string[] => {
-  return Array.flatMap(target.lanes ?? [], (name) => {
-    if (Record.has(lanes, name)) {
-      return [];
-    }
+const kindName = (target: Target) => {
+  if (target.kind !== 'pages') {
+    return target.kind;
+  }
 
-    return [`\`targets[${index}].lanes\` names \`${name}\`, which \`lanes\` does not declare: declare it under \`lanes\` or remove it`];
-  });
+  return 'Pages';
 };
 
 /**
@@ -165,6 +164,62 @@ const allowListProblems = (lanes: Lanes, target: Target, index: number): readonl
  */
 const carries = (target: Target, name: string) => {
   return Predicate.isUndefined(target.lanes) || Array.contains(target.lanes, name);
+};
+
+/**
+ * The problems of a target's `lanes` allow-list: a lane it names that `lanes` does not declare.
+ */
+const allowListProblems = (lanes: Lanes, target: Target, index: number): readonly string[] => {
+  return Array.flatMap(target.lanes ?? [], (name) => {
+    return Option.match(Record.get(lanes, name), {
+      onNone: () => {
+        return [`\`targets[${index}].lanes\` names \`${name}\`, which \`lanes\` does not declare: declare it under \`lanes\` or remove it`];
+      },
+      onSome: (lane) => {
+        return Option.match(declinedBy(target.kind, lane), {
+          onNone: Function.constant([]),
+          onSome: (reason) => {
+            return [`\`targets[${index}].lanes\` names \`${name}\`, a \`${sourceName(lane.source)}\` lane, which a ${kindName(target)} target declines: ${reason}; remove it`];
+          },
+        });
+      },
+    });
+  });
+};
+
+/**
+ * Whether a target deploys a site into a declared lane: it carries the lane, and its kind does not decline it.
+ */
+const deploysSite = (target: Target, name: string, lane: Lane) => {
+  if (Option.isSome(declinedBy(target.kind, lane))) {
+    return false;
+  }
+
+  return carries(target, name);
+};
+
+/**
+ * The problem of a Pages target that carries more than one lane fed by releases or manual runs: GitHub Pages serves one
+ * site per repository, so each such lane would deploy over the others.
+ */
+const siteLaneProblems = (lanes: Lanes, target: Target, index: number): readonly string[] => {
+  if (target.kind !== 'pages') {
+    return [];
+  }
+
+  const deployed = pipe(
+    Record.filter(lanes, (lane, name) => {
+      return deploysSite(target, name, lane);
+    }),
+    Record.keys,
+    Array.sort(String.Order),
+  );
+
+  if (deployed.length < 2) {
+    return [];
+  }
+
+  return [`\`targets[${index}]\` carries the lanes ${Array.join(deployed, ', ')}, but a Pages target deploys the one site GitHub Pages serves: name one of them in \`targets[${index}].lanes\``];
 };
 
 /**
@@ -211,11 +266,33 @@ const duplicateProblems = (targets: readonly Target[], target: Target, index: nu
 };
 
 /**
+ * The problem of a second Pages target: GitHub Pages serves one site per repository, so a later one would deploy over
+ * the first.
+ */
+const secondSiteProblems = (targets: readonly Target[], target: Target, index: number): readonly string[] => {
+  const earlier = Array.some(Array.take(targets, index), (other) => {
+    return other.kind === 'pages';
+  });
+
+  if (target.kind !== 'pages' || !earlier) {
+    return [];
+  }
+
+  return [`\`targets[${index}]\` is a second Pages target, but GitHub Pages serves one site per repository: release one site per repository, and remove the other`];
+};
+
+/**
  * The problems of the targets, target by target.
  */
 const targetProblems = (config: ReleaseConfig): readonly string[] => {
   return Array.flatMap(config.targets, (target, index) => {
-    return [...duplicateProblems(config.targets, target, index), ...allowListProblems(config.lanes, target, index), ...Array.flatMap(Record.keys(distTagsOf(target)), distTagProblem(config.lanes, target, index))];
+    return [
+      ...duplicateProblems(config.targets, target, index),
+      ...allowListProblems(config.lanes, target, index),
+      ...siteLaneProblems(config.lanes, target, index),
+      ...secondSiteProblems(config.targets, target, index),
+      ...Array.flatMap(Record.keys(distTagsOf(target)), distTagProblem(config.lanes, target, index)),
+    ];
   });
 };
 
