@@ -3,13 +3,13 @@ import { assert, layer } from '@effect/vitest';
 import { assertExitSuccess, assertSome } from '@effect/vitest/utils';
 import { respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
 import { answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
-import { Array, Effect, Exit, Option, pipe, String } from 'effect';
+import { Effect, Exit, Option, pipe, String } from 'effect';
 
 import { DIST_TAG_FIX } from '#src/shared/api/npm-staging.ts';
-import { NpmCommandFailed, VersionAlreadyExists } from '#src/shared/model/npm-failures.ts';
-import { type RegistryVersion, StageIdSchema, type Tarball } from '#src/shared/model/npm-records.ts';
+import { NpmCommandFailed } from '#src/shared/model/npm-failures.ts';
+import type { RegistryVersion } from '#src/shared/model/npm-records.ts';
 import { jsonResponse } from '#tests/helpers/json-response.ts';
-import { overScriptedNpm, withNpmVersion } from '#tests/helpers/scripted-npm.ts';
+import { emptyRegistry, linesStarting, overScriptedNpm, withNpmVersion } from '#tests/helpers/scripted-npm.ts';
 import { failing, printing } from '#tests/helpers/scripted-processes.ts';
 
 /**
@@ -18,29 +18,9 @@ import { failing, printing } from '#tests/helpers/scripted-processes.ts';
 const COMMIT = 'c0ffee0000000000000000000000000000000001';
 
 /**
- * The tarball the cases stage.
- */
-const TARBALL: Tarball = {
-  file: '/work/widgets/acme-widgets-1.3.0.tgz',
-  gitHead: COMMIT,
-  integrity: 'sha512-widgets',
-  name: '@acme/widgets',
-  version: '1.3.0',
-};
-
-/**
  * What `npm stage view --json` prints for the staged version: its record, with the commit it was packed from.
  */
 const STAGE_VIEW = '{ "gitHead": "c0ffee0000000000000000000000000000000001" }';
-
-/**
- * A registry that knows no package.
- */
-const EMPTY_REGISTRY = respondWith(() => {
-  return jsonResponse(404, {
-    error: 'Not found',
-  });
-});
 
 /**
  * A registry that has published `@acme/widgets@1.2.0` from {@link COMMIT}, with `latest` on it.
@@ -66,13 +46,6 @@ const widgetsRegistry = () => {
   });
 };
 
-/**
- * The lines of a run that start with a prefix.
- */
-const linesStarting = (lines: readonly string[], prefix: string) => {
-  return Array.filter(lines, String.startsWith(prefix));
-};
-
 layer(NodeServices.layer)('npm over its command line and registry', (it) => {
   it.effect('refuses an npm older than 11.21 before its first command, naming the version needed', () => {
     return Effect.gen(function* () {
@@ -80,7 +53,7 @@ layer(NodeServices.layer)('npm over its command line and registry', (it) => {
         withNpmVersion(() => {
           return printing('');
         }, '11.20.0'),
-        EMPTY_REGISTRY,
+        emptyRegistry(),
         (npm) => {
           return npm.addDistTag('@acme/widgets', '1.2.0', 'latest');
         },
@@ -155,48 +128,6 @@ layer(NodeServices.layer)('npm over its command line and registry', (it) => {
     });
   });
 
-  it.effect('stages a tarball under an explicit dist-tag and reads the stage id', () => {
-    return Effect.gen(function* () {
-      const run = yield* overScriptedNpm(
-        withNpmVersion(() => {
-          return printing('{\n  "id": "@acme/widgets@1.3.0",\n  "stageId": "6f1c2a3e-0000-4000-8000-000000000001"\n}\n');
-        }),
-        EMPTY_REGISTRY,
-        (npm) => {
-          return npm.stagePublish(TARBALL, 'latest');
-        },
-      );
-
-      assertExitSuccess(run.exit, {
-        stageId: StageIdSchema.make('6f1c2a3e-0000-4000-8000-000000000001'),
-      });
-      assert.deepStrictEqual(linesStarting(run.lines, 'npm stage'), ['npm stage publish /work/widgets/acme-widgets-1.3.0.tgz --tag latest --json']);
-    });
-  });
-
-  it.effect('fails `VersionAlreadyExists` where npm refuses to publish over a version, without retrying', () => {
-    return Effect.gen(function* () {
-      const run = yield* overScriptedNpm(
-        withNpmVersion(() => {
-          return failing('npm error code E403\nnpm error You cannot publish over the previously published versions: 1.3.0.\n');
-        }),
-        EMPTY_REGISTRY,
-        (npm) => {
-          return npm.stagePublish(TARBALL, 'latest');
-        },
-      );
-
-      assertSome(
-        Exit.findErrorOption(run.exit),
-        VersionAlreadyExists.make({
-          packageName: '@acme/widgets',
-          version: '1.3.0',
-        }),
-      );
-      assert.strictEqual(linesStarting(run.lines, 'npm stage').length, 1);
-    });
-  });
-
   it.effect('reads a published version with the commit it was packed from, without the command line', () => {
     return Effect.gen(function* () {
       const run = yield* overScriptedNpm(
@@ -253,7 +184,7 @@ layer(NodeServices.layer)('npm over its command line and registry', (it) => {
         withNpmVersion(() => {
           return failing('npm error code ENEEDAUTH\nnpm error need auth This command requires you to be logged in.\n');
         }),
-        EMPTY_REGISTRY,
+        emptyRegistry(),
         (npm) => {
           return npm.version('@acme/widgets', '1.3.0');
         },
@@ -307,7 +238,7 @@ layer(NodeServices.layer)('npm over its command line and registry', (it) => {
         withNpmVersion(() => {
           return printing('');
         }),
-        EMPTY_REGISTRY,
+        emptyRegistry(),
         (npm) => {
           return npm.published('@acme/gadgets');
         },

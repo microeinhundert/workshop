@@ -257,6 +257,18 @@ const distTagsNamed = (name: string) => {
 };
 
 /**
+ * Packs a workspace of the world: reads its real manifest and records the world's commit as the tarball's `gitHead`.
+ */
+const packInWorld = (world: FakeWorld, fileSystem: FileSystem.FileSystem, path: Path.Path) => {
+  return Effect.fnUntraced(function* (folder: string) {
+    const text = yield* fileSystem.readFileString(path.join(folder, 'package.json')).pipe(Effect.orDie);
+    const manifest = yield* decodeManifest(text).pipe(Effect.orDie);
+
+    return yield* Ref.modify(world.state, packed(folder, path, manifest));
+  });
+};
+
+/**
  * npm over the world: `pack` reads the workspace's real manifest and gives every tarball its own integrity, recording
  * the world's commit as its `gitHead`; the registry refuses a version it holds; approving a staged publish publishes
  * it, rejecting it frees the version.
@@ -272,12 +284,7 @@ export const fakeNpm = (world: FakeWorld, fileSystem: FileSystem.FileSystem, pat
     distTags: (name) => {
       return readWorld(world, distTagsNamed(name));
     },
-    pack: Effect.fnUntraced(function* (folder) {
-      const text = yield* fileSystem.readFileString(path.join(folder, 'package.json')).pipe(Effect.orDie);
-      const manifest = yield* decodeManifest(text).pipe(Effect.orDie);
-
-      return yield* Ref.modify(world.state, packed(folder, path, manifest));
-    }),
+    pack: packInWorld(world, fileSystem, path),
     published: (name) => {
       return readWorld(world, publishedVersions(name));
     },

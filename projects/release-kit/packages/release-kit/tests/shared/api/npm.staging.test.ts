@@ -1,0 +1,136 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { assertExitSuccess, assertSome } from '@effect/vitest/utils';
+import { Effect, Exit } from 'effect';
+
+import { NpmCommandFailed, VersionAlreadyExists } from '#src/shared/model/npm-failures.ts';
+import { type StagedVersion, StageIdSchema, type Tarball } from '#src/shared/model/npm-records.ts';
+import { emptyRegistry, linesStarting, overScriptedNpm, withNpmVersion } from '#tests/helpers/scripted-npm.ts';
+import { failing, printing } from '#tests/helpers/scripted-processes.ts';
+
+/**
+ * The commit the cases release.
+ */
+const COMMIT = 'c0ffee0000000000000000000000000000000001';
+
+/**
+ * The tarball the cases stage.
+ */
+const TARBALL: Tarball = {
+  file: '/work/widgets/acme-widgets-1.3.0.tgz',
+  gitHead: COMMIT,
+  integrity: 'sha512-widgets',
+  name: '@acme/widgets',
+  version: '1.3.0',
+};
+
+/**
+ * The stage id of the staged publish the cases approve and reject.
+ */
+const STAGE_ID = StageIdSchema.make('6f1c2a3e-0000-4000-8000-000000000001');
+
+layer(NodeServices.layer)('npm over its command line: staged publishes', (it) => {
+  it.effect('stages a tarball under an explicit dist-tag and reads the stage id', () => {
+    return Effect.gen(function* () {
+      const run = yield* overScriptedNpm(
+        withNpmVersion(() => {
+          return printing('{\n  "id": "@acme/widgets@1.3.0",\n  "stageId": "6f1c2a3e-0000-4000-8000-000000000001"\n}\n');
+        }),
+        emptyRegistry(),
+        (npm) => {
+          return npm.stagePublish(TARBALL, 'latest');
+        },
+      );
+
+      assertExitSuccess(run.exit, {
+        stageId: StageIdSchema.make('6f1c2a3e-0000-4000-8000-000000000001'),
+      });
+      assert.deepStrictEqual(linesStarting(run.lines, 'npm stage'), ['npm stage publish /work/widgets/acme-widgets-1.3.0.tgz --tag latest --json']);
+    });
+  });
+
+  it.effect('fails `VersionAlreadyExists` where npm refuses to publish over a version, without retrying', () => {
+    return Effect.gen(function* () {
+      const run = yield* overScriptedNpm(
+        withNpmVersion(() => {
+          return failing('npm error code E403\nnpm error You cannot publish over the previously published versions: 1.3.0.\n');
+        }),
+        emptyRegistry(),
+        (npm) => {
+          return npm.stagePublish(TARBALL, 'latest');
+        },
+      );
+
+      assertSome(
+        Exit.findErrorOption(run.exit),
+        VersionAlreadyExists.make({
+          packageName: '@acme/widgets',
+          version: '1.3.0',
+        }),
+      );
+      assert.strictEqual(linesStarting(run.lines, 'npm stage').length, 1);
+    });
+  });
+
+  it.effect('lists the staged publishes of a package with their stage ids', () => {
+    return Effect.gen(function* () {
+      const run = yield* overScriptedNpm(
+        withNpmVersion(() => {
+          return printing('[{ "id": "6f1c2a3e-0000-4000-8000-000000000001", "version": "1.3.0" }]');
+        }),
+        emptyRegistry(),
+        (npm) => {
+          return npm.stagedPublishes('@acme/widgets');
+        },
+      );
+
+      const staged: StagedVersion = {
+        stageId: STAGE_ID,
+        version: '1.3.0',
+      };
+
+      assertExitSuccess(run.exit, [staged]);
+      assert.deepStrictEqual(linesStarting(run.lines, 'npm stage'), ['npm stage list @acme/widgets --json']);
+    });
+  });
+
+  it.effect('approves and rejects a staged publish by its stage id', () => {
+    return Effect.gen(function* () {
+      const run = yield* overScriptedNpm(
+        withNpmVersion(() => {
+          return printing('');
+        }),
+        emptyRegistry(),
+        (npm) => {
+          return Effect.andThen(npm.approveStage(STAGE_ID), npm.rejectStage(STAGE_ID));
+        },
+      );
+
+      assertExitSuccess(run.exit, undefined);
+      assert.deepStrictEqual(linesStarting(run.lines, 'npm stage'), ['npm stage approve 6f1c2a3e-0000-4000-8000-000000000001', 'npm stage reject 6f1c2a3e-0000-4000-8000-000000000001']);
+    });
+  });
+
+  it.effect("fails a stage command npm refuses for the maintainer's credentials, naming the sign-in", () => {
+    return Effect.gen(function* () {
+      const run = yield* overScriptedNpm(
+        withNpmVersion(() => {
+          return failing('npm error code ENEEDAUTH\nnpm error need auth This command requires you to be logged in.\n');
+        }),
+        emptyRegistry(),
+        (npm) => {
+          return npm.stagedPublishes('@acme/widgets');
+        },
+      );
+
+      assertSome(
+        Exit.findErrorOption(run.exit),
+        NpmCommandFailed.make({
+          fix: 'Sign in to npm as a maintainer of the package (`npm login`), then run the command again.',
+          message: 'npm failed listing the staged publishes of @acme/widgets (ENEEDAUTH): npm error code ENEEDAUTH\nnpm error need auth This command requires you to be logged in.',
+        }),
+      );
+      assert.strictEqual(linesStarting(run.lines, 'npm stage').length, 1);
+    });
+  });
+});

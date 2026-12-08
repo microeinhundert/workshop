@@ -1,17 +1,36 @@
-import type { FetchStub } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
+import { type FetchStub, respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
 import { stubClient } from '@microeinhundert/test-kit/features/http/lib/http-client-stub.ts';
-import { Array, ConfigProvider, Effect, Match, Ref } from 'effect';
+import { Array, ConfigProvider, Effect, Match, Ref, String } from 'effect';
 import { HttpClient } from 'effect/http';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { Npm } from '#src/shared/api/npm.ts';
 import { withRetriesElapsed } from '#tests/helpers/elapsed-retries.ts';
+import { jsonResponse } from '#tests/helpers/json-response.ts';
 import { printing, type ProcessAnswer, scriptedSpawner, type StartedProcess } from '#tests/helpers/scripted-processes.ts';
 
 /**
  * The npm the scripted command line reports unless a case says otherwise: the floor.
  */
 export const SCRIPTED_NPM = '11.21.0';
+
+/**
+ * A registry that knows no package.
+ */
+export const emptyRegistry = () => {
+  return respondWith(() => {
+    return jsonResponse(404, {
+      error: 'Not found',
+    });
+  });
+};
+
+/**
+ * The lines of a run that start with a prefix.
+ */
+export const linesStarting = (lines: readonly string[], prefix: string) => {
+  return Array.filter(lines, String.startsWith(prefix));
+};
 
 /**
  * Answers `npm --version` with {@link SCRIPTED_NPM} and every other command as the case's script says.

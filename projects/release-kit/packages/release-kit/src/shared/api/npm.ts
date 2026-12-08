@@ -2,10 +2,11 @@ import { Config, Context, Effect, FileSystem, Function, Layer, Option, Path } fr
 import { HttpClient } from 'effect/http';
 import { ChildProcessSpawner } from 'effect/process';
 
+import { approveStage, rejectStage, stagedPublishes } from '#src/shared/api/npm-approval.ts';
 import { checkNpmFloor } from '#src/shared/api/npm-cli.ts';
 import { packWithCommit } from '#src/shared/api/npm-packing.ts';
 import { DEFAULT_REGISTRY, distTagsOf, publishedOf } from '#src/shared/api/npm-registry.ts';
-import { addDistTag, registryVersion, stagePublish } from '#src/shared/api/npm-staging.ts';
+import { addDistTag, type NpmContext, registryVersion, stagePublish } from '#src/shared/api/npm-staging.ts';
 import type { NpmCommandFailed, VersionAlreadyExists } from '#src/shared/model/npm-failures.ts';
 import type { RegistryVersion, StagedPublish, StagedVersion, StageId, Tarball } from '#src/shared/model/npm-records.ts';
 
@@ -57,6 +58,28 @@ export interface NpmPort {
 }
 
 /**
+ * npm's operations over its command line and the registry, in the given context.
+ */
+const npmOverCli = (context: NpmContext, fileSystem: FileSystem.FileSystem, path: Path.Path): NpmPort => {
+  return {
+    addDistTag: addDistTag(context),
+    approveStage: approveStage(context),
+    distTags: distTagsOf(context.registry),
+    pack: packWithCommit({
+      fileSystem,
+      floor: context.floor,
+      path,
+      spawner: context.spawner,
+    }),
+    published: publishedOf(context.registry),
+    rejectStage: rejectStage(context),
+    stagedPublishes: stagedPublishes(context),
+    stagePublish: stagePublish(context),
+    version: registryVersion(context),
+  };
+};
+
+/**
  * npm's command line (npm 11.21 or later, checked once before its first command) and the registry's HTTP reads at
  * `npm_config_registry` (npm's own registry where it is not set).
  */
@@ -68,7 +91,7 @@ const make = Effect.gen(function* () {
   const registry = yield* Config.option(Config.NonEmptyString('npm_config_registry'));
   const floor = yield* Effect.cached(checkNpmFloor(childProcessSpawner));
 
-  const context = {
+  const context: NpmContext = {
     floor,
     registry: {
       httpClient,
@@ -77,21 +100,7 @@ const make = Effect.gen(function* () {
     spawner: childProcessSpawner,
   };
 
-  const port: NpmPort = {
-    addDistTag: addDistTag(context),
-    distTags: distTagsOf(context.registry),
-    pack: packWithCommit({
-      fileSystem,
-      floor,
-      path,
-      spawner: childProcessSpawner,
-    }),
-    published: publishedOf(context.registry),
-    stagePublish: stagePublish(context),
-    version: registryVersion(context),
-  };
-
-  return port;
+  return npmOverCli(context, fileSystem, path);
 });
 
 /**

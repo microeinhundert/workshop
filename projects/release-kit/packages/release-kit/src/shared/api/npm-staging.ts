@@ -37,7 +37,7 @@ const StageViewSchema = Schema.Struct({
 /**
  * Reads a stage listing.
  */
-const decodeStageList = Schema.decodeEffect(StageListSchema);
+export const decodeStageList = Schema.decodeEffect(StageListSchema);
 
 /**
  * Reads a staged version's record.
@@ -68,14 +68,14 @@ const npm = (context: NpmContext, args: readonly string[], cwd: Option.Option<st
 /**
  * Runs an npm command and decides on how it ended, retrying the whole while the registry cannot answer now.
  */
-const npmAttempt = <Value, Failure>(context: NpmContext, args: readonly string[], decide: (run: NpmRun) => Effect.Effect<Value, Failure | NpmUnavailable>) => {
+export const npmAttempt = <Value, Failure>(context: NpmContext, args: readonly string[], decide: (run: NpmRun) => Effect.Effect<Value, Failure | NpmUnavailable>) => {
   return retryingNpm(Effect.flatMap(npm(context, args, Option.none()), decide));
 };
 
 /**
  * The failure of something release-kit could not read in npm's output.
  */
-const unreadableOutput = (doing: string) => {
+export const unreadableOutput = (doing: string) => {
   return (error: { readonly message: string }) => {
     return NpmCommandFailed.make({
       fix: 'Rerun the job; should npm keep printing so, report it to release-kit with this message.',
