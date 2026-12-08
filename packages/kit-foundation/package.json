@@ -9,6 +9,7 @@
   },
   "exports": {
     ".": "./src/app/kit-foundation.ts",
+    "./command-reference": "./src/app/cli/command-reference.ts",
     "./compile-cache": "./src/app/compile-cache.ts",
     "./effect/platform-node": "./src/app/effect-platform-node.ts",
     "./supported-environment": "./src/app/supported-environment.ts"

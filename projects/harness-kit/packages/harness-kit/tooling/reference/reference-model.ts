@@ -1,4 +1,4 @@
-import { commandReferences } from '@microeinhundert/kit-foundation';
+import { commandReferences } from '@microeinhundert/kit-foundation/command-reference';
 import { Array, Duration, Effect, Function, Match, Option, pipe, Predicate, Record, Result, Schema, SchemaAST, Struct, Tuple } from 'effect';
 
 import { harnessKitCommand } from '#src/app/cli/harness-kit-command.ts';

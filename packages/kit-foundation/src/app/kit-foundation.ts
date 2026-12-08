@@ -3,7 +3,6 @@
  * each module named once. The bin's own modules, which import nothing, are the `./supported-environment` and
  * `./compile-cache` subpaths, and the curated `@effect/platform-node` modules the `./effect/platform-node` subpath.
  */
-export { type ArgumentReference, type CommandReference, commandReferences, type FlagReference } from '#src/app/cli/command-reference.ts';
 
 export { configFlag, rootFlag } from '#src/app/cli/config-flags.ts';
 

@@ -1,4 +1,4 @@
-import { commandReferences } from '@microeinhundert/kit-foundation';
+import { commandReferences } from '@microeinhundert/kit-foundation/command-reference';
 import { Array, Effect, JsonSchema, Schema } from 'effect';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
