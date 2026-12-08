@@ -20,7 +20,7 @@ const PACKAGE_ROOT = ['..', '..'];
  * The modules the docs site's reference is generated from, which name the kit's public surface: the reference itself,
  * the command tree, the protocol's contracts and the built-in Policies.
  */
-const REFERENCE_SEEDS = ['tooling/reference/reference-model.ts', 'tooling/reference/command-reference.ts', 'src/app/cli/harness-kit-command.ts', 'src/app/cli/protocol-command.ts', 'src/features/config/model/built-in-constructors.ts'];
+const REFERENCE_SEEDS = ['tooling/reference/reference-model.ts', 'src/app/cli/harness-kit-command.ts', 'src/app/cli/protocol-command.ts', 'src/features/config/model/built-in-constructors.ts'];
 
 /**
  * Files of the kit that are not its public surface, among them files a wider list once matched.

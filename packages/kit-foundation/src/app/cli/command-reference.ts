@@ -1,8 +1,6 @@
 import { Array, Effect, Function, Match, Option, Ref } from 'effect';
 import { CliOutput, Command, type HelpDoc } from 'effect/cli';
 
-import { harnessKitCommand } from '#src/app/cli/harness-kit-command.ts';
-
 /**
  * A flag of a command, as its help shows it.
  */
@@ -29,7 +27,7 @@ export interface ArgumentReference {
 }
 
 /**
- * One command of the command line: its words from `harness-kit` on, what it does, how it is called, its own flags and
+ * One command of the command line: its words from the root on (the tool's name first), what it does, how it is called, its own flags and
  * arguments, the names of its subcommands, and the global flags it takes.
  */
 export interface CommandReference {
@@ -93,7 +91,7 @@ const commandReference = (doc: HelpDoc.HelpDoc): CommandReference => {
 };
 
 /**
- * The words below `harness-kit` of every command of the tree, the root's (none) first, each command before its
+ * The words below the root of every command of the tree, the root's (none) first, each command before its
  * subcommands.
  */
 const commandPaths = (command: Command.Command.Any, path: readonly string[]): readonly (readonly string[])[] => {
@@ -110,11 +108,12 @@ const commandPaths = (command: Command.Command.Any, path: readonly string[]): re
 };
 
 /**
- * Every command of the command line, from the help `--help` gives for each, read from the `effect/cli` tree itself: a
- * presenter keeps each help document instead of printing it. Help runs no command, so the services the tree names are
- * never used.
+ * Every command of a kit's command line, from the help `--help` gives for each, read from its `effect/cli` tree itself:
+ * a presenter keeps each help document instead of printing it, the root's first, each command before its subcommands.
+ * Help runs no command, so the services the tree names are never used. A kit's docs generate their command-line
+ * reference from it.
  */
-export const commandReferences = Effect.gen(function* () {
+export const commandReferences = Effect.fn('commandReferences')(function* <Name extends string, Input, ContextInput, Failure, Requirements>(command: Command.Command<Name, Input, ContextInput, Failure, Requirements>) {
   const docs = yield* Ref.make<readonly HelpDoc.HelpDoc[]>([]);
 
   /**
@@ -132,14 +131,14 @@ export const commandReferences = Effect.gen(function* () {
     }),
   };
 
-  const harnessKit = Command.runWith(harnessKitCommand, {
+  const run = Command.runWith(command, {
     version: '0.0.0',
   });
 
   yield* Effect.forEach(
-    commandPaths(harnessKitCommand, []),
+    commandPaths(command, []),
     (path) => {
-      return Effect.provideService(harnessKit([...path, '--help']), CliOutput.Presenter, presenter);
+      return Effect.provideService(run([...path, '--help']), CliOutput.Presenter, presenter);
     },
     {
       concurrency: 1,

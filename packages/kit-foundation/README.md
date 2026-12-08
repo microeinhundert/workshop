@@ -53,6 +53,7 @@ program.pipe(
 | `features/config/model/config-entries.ts`    | entries by id: `requireUniqueIds`, `mergeEntries`, `overriddenEntries`, `requireConstructor`                                                                    |
 | `features/config/model/entry-constructor.ts` | `entryConstructor`: a constructor's `name`, `options`, `defaultId` and `loosenings`, its options decoded with unknown keys refused                              |
 | `app/cli/config-flags.ts`                    | `configFlag` and `rootFlag`                                                                                                                                     |
+| `app/cli/command-reference.ts`               | `commandReferences`: every command of a kit's `effect/cli` tree as its `--help` shows it, which the kit's docs generate their command-line reference from       |
 | `app/cli/failure-report.ts`                  | `withFailureReport` and `writeUnreportedCause`: a cause the command line did not print, on standard error; `withLayerFailureReport` for the entry point's layer |
 | `app/process-exit.ts`                        | `exitingTeardown` and `exitProcess`: end the process with the teardown's code once standard output has flushed, success included                                |
 | `shared/model/fix-line.ts`                   | `withFixLine`: `<message>\nFix: <fix>`                                                                                                                          |
