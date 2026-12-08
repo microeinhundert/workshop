@@ -1,7 +1,8 @@
 import { Array, Function, Match, Result } from 'effect';
 
 import type { PublishOutcome } from '#src/features/kinds/model/publish-outcome.ts';
-import type { AwaitingApproval, PlannedRelease, ReleasePlan } from '#src/features/plan/model/release-plan.ts';
+import { awaitingLine } from '#src/features/plan/model/plan-summary.ts';
+import type { LaneRelease, PlannedRelease, ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 
 /**
  * What the release stage did for one planned release: the release and what its `Publish` step left on the registry.
@@ -12,6 +13,13 @@ export interface ReleaseOutcome {
 }
 
 /**
+ * The line of a release approved on the registry, whose GitHub Release the run published.
+ */
+const approvedLine = (release: LaneRelease) => {
+  return `- ${release.workspace} ${release.version}: approved on npm; its GitHub Release is published and its Deployment to ${release.lane} succeeded.`;
+};
+
+/**
  * One release's line of the run summary.
  */
 const outcomeLine = ({ publish, release }: ReleaseOutcome) => {
@@ -19,7 +27,7 @@ const outcomeLine = ({ publish, release }: ReleaseOutcome) => {
 
   return Match.value(publish).pipe(
     Match.when('published', () => {
-      return `- ${label}: on npm under \`${release.distTag}\`, tagged ${release.tag} with a draft GitHub Release.`;
+      return approvedLine(release);
     }),
     Match.when('refused', () => {
       return `- ${label}: rejected, so it is never staged again.`;
@@ -32,10 +40,10 @@ const outcomeLine = ({ publish, release }: ReleaseOutcome) => {
 };
 
 /**
- * A version awaiting approval as the summary lists it.
+ * The line of a rejected release whose leftover draft the run deleted.
  */
-const waitingLine = (entry: AwaitingApproval) => {
-  return `- ${entry.workspace} ${entry.version} (${entry.tag})`;
+const sweptLine = (release: LaneRelease) => {
+  return `- ${release.workspace} ${release.version}: rejected; the draft GitHub Release left on ${release.tag} is deleted, the tag kept.`;
 };
 
 /**
@@ -51,14 +59,17 @@ const section = (title: string, lines: readonly string[]) => {
 };
 
 /**
- * The run's job summary in Markdown: what the release stage did for each release, then every version awaiting
- * approval, those it staged and those the plan found waiting, then the plan's notices.
+ * The run's job summary in Markdown: what the release stage did for each release, each approval it finished and each
+ * rejected draft it deleted, then every version awaiting approval (those it staged and those the plan found waiting)
+ * with the commands that approve and reject it under the Project's configuration file, then the plan's notices.
  */
-export const runSummary = (plan: ReleasePlan, outcomes: readonly ReleaseOutcome[]) => {
-  const done = Array.match(outcomes, {
+export const runSummary = (configFile: string, plan: ReleasePlan, outcomes: readonly ReleaseOutcome[]) => {
+  const lines = Array.flatten([Array.map(outcomes, outcomeLine), Array.map(plan.approved, approvedLine), Array.map(plan.rejected, sweptLine)]);
+
+  const done = Array.match(lines, {
     onEmpty: Function.constant('Nothing to release.'),
-    onNonEmpty: (lines) => {
-      return Array.join(Array.map(lines, outcomeLine), '\n');
+    onNonEmpty: (items) => {
+      return Array.join(items, '\n');
     },
   });
 
@@ -67,10 +78,13 @@ export const runSummary = (plan: ReleasePlan, outcomes: readonly ReleaseOutcome[
       return Result.failVoid;
     }
 
-    return Result.succeed(waitingLine(release));
+    return Result.succeed(awaitingLine(configFile, release));
   });
 
-  const waiting = Array.map(plan.awaitingApproval, waitingLine);
+  const waiting = Array.map(plan.awaitingApproval, (release) => {
+    return awaitingLine(configFile, release);
+  });
+
   const awaiting = section('Awaiting approval', Array.appendAll(staged, waiting));
 
   const notices = section(

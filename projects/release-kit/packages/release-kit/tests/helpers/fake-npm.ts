@@ -1,10 +1,10 @@
-import { Effect, FileSystem, Option, Path, pipe, Record, Ref, Result, Schema, Struct, Tuple } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, pipe, Record, Ref, Result, Schema, Struct, Tuple } from 'effect';
 
 import { PackageManifestSchema } from '#src/features/workspaces/model/package-manifest.ts';
 import type { NpmPort } from '#src/shared/api/npm.ts';
-import { VersionAlreadyExists } from '#src/shared/model/npm-failures.ts';
-import { type RegistryVersion, type StagedPublish, StageIdSchema, type Tarball, tarballName } from '#src/shared/model/npm-records.ts';
-import { type FakeWorld, nextId, readWorld, type RegistryEntry, type World, writeWorld, type Written } from '#tests/helpers/fake-world.ts';
+import { NpmCommandFailed, VersionAlreadyExists } from '#src/shared/model/npm-failures.ts';
+import { type RegistryVersion, type StagedPublish, type StagedVersion, type StageId, StageIdSchema, type Tarball, tarballName } from '#src/shared/model/npm-records.ts';
+import { type FakeWorld, leaves, nextId, readWorld, type RegistryEntry, type World, writeWorld, type Written } from '#tests/helpers/fake-world.ts';
 
 /**
  * Decodes the text of a workspace's `package.json`.
@@ -113,11 +113,115 @@ const publishedVersions = (name: string) => {
 };
 
 /**
+ * The package and version of the world's staged publish of a stage id.
+ */
+const stagedEntry = (state: World, stageId: StageId) => {
+  return Array.findFirst(Record.toEntries(state.registry), ([name, versions]) => {
+    return Array.findFirst(Record.toEntries(versions), ([version, entry]) => {
+      if (entry.stageId !== stageId || entry.status !== 'staged') {
+        return Option.none();
+      }
+
+      return Option.some({
+        entry,
+        name,
+        version,
+        versions,
+      });
+    });
+  });
+};
+
+/**
+ * A package's versions on the world's registry.
+ */
+type RegistryVersions = { readonly [Version in string]: RegistryEntry };
+
+/**
+ * What a decision on a staged publish makes of the package's versions.
+ */
+type StageDecision = (versions: RegistryVersions, version: string, entry: RegistryEntry) => RegistryVersions;
+
+/**
+ * Approving a staged publish: its version is published.
+ */
+const approved: StageDecision = (versions, version, entry) => {
+  const published: RegistryEntry = {
+    ...entry,
+    status: 'published',
+  };
+
+  return Record.set(versions, version, published);
+};
+
+/**
+ * Rejecting a staged publish: its version is freed.
+ */
+const rejected: StageDecision = (versions, version) => {
+  return Record.remove(versions, version);
+};
+
+/**
+ * Decides on a world's staged publish by its stage id; an id that names no staged publish fails as npm does.
+ */
+const decideStage = (stageId: StageId, decision: StageDecision) => {
+  return (state: World) => {
+    return Option.match(stagedEntry(state, stageId), {
+      onNone: () => {
+        return Result.fail(
+          NpmCommandFailed.make({
+            fix: 'Name a stage id `npm stage list` shows.',
+            message: `The registry has no staged publish ${stageId}.`,
+          }),
+        );
+      },
+      onSome: ({ entry, name, version, versions }) => {
+        return Result.succeed(
+          leaves(
+            Struct.assign(state, {
+              registry: Record.set(state.registry, name, decision(versions, version, entry)),
+            }),
+          ),
+        );
+      },
+    });
+  };
+};
+
+/**
+ * The world's staged publishes of a package.
+ */
+const stagedOf = (name: string) => {
+  return (state: World) => {
+    return pipe(
+      Option.getOrElse(Record.get(state.registry, name), Record.empty<string, RegistryEntry>),
+      Record.toEntries,
+      Array.filterMap(([version, entry]) => {
+        if (entry.status !== 'staged') {
+          return Result.failVoid;
+        }
+
+        const staged: StagedVersion = {
+          stageId: entry.stageId,
+          version,
+        };
+
+        return Result.succeed(staged);
+      }),
+    );
+  };
+};
+
+/**
  * npm over the world: `pack` reads the workspace's real manifest and gives every tarball its own integrity, recording
- * the world's commit as its `gitHead`; the registry refuses a version it holds.
+ * the world's commit as its `gitHead`; the registry refuses a version it holds; approving a staged publish publishes
+ * it, rejecting it frees the version.
  */
 export const fakeNpm = (world: FakeWorld, fileSystem: FileSystem.FileSystem, path: Path.Path): NpmPort => {
   return {
+    approveStage: (stageId) => {
+      return writeWorld(world, decideStage(stageId, approved));
+    },
     pack: Effect.fnUntraced(function* (folder) {
       const text = yield* fileSystem.readFileString(path.join(folder, 'package.json')).pipe(Effect.orDie);
       const manifest = yield* decodeManifest(text).pipe(Effect.orDie);
@@ -126,6 +230,12 @@ export const fakeNpm = (world: FakeWorld, fileSystem: FileSystem.FileSystem, pat
     }),
     published: (name) => {
       return readWorld(world, publishedVersions(name));
+    },
+    rejectStage: (stageId) => {
+      return writeWorld(world, decideStage(stageId, rejected));
+    },
+    stagedPublishes: (name) => {
+      return readWorld(world, stagedOf(name));
     },
     stagePublish: (tarball, distTag) => {
       return writeWorld(world, stage(tarball, distTag));

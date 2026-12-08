@@ -1,9 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
-import { Effect } from 'effect';
+import { Effect, Struct } from 'effect';
 
-import { emptyPlan, planSummary } from '#src/features/plan/model/release-plan.ts';
-import { planOf, STAGING } from '#tests/helpers/observed-widgets.ts';
+import { planSummary } from '#src/features/plan/model/plan-summary.ts';
+import { emptyPlan } from '#src/features/plan/model/release-plan.ts';
+import { planOf, STAGING, WAITING } from '#tests/helpers/observed-widgets.ts';
 import { decodedConfig, VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
 
 describe('Release plan summary', () => {
@@ -16,21 +17,19 @@ describe('Release plan summary', () => {
   });
 
   it('summarizes a plan with no release as nothing to release, named after the Project', () => {
-    assert.strictEqual(planSummary(planOf()), '## Release plan of widgets\n\nNothing to release.\n');
+    assert.strictEqual(planSummary('release.config.ts', planOf()), '## Release plan of widgets\n\nNothing to release.\n');
   });
 
-  it('summarizes each planned release by its workspace, version and lane, then what awaits approval and the notices', () => {
-    const summary = planSummary({
+  it('summarizes each planned release by its workspace, version and lane, then what awaits approval with its commands, and the notices', () => {
+    const summary = planSummary('release.config.ts', {
+      ...planOf(STAGING),
       awaitingApproval: [
-        {
+        Struct.assign(WAITING, {
           tag: 'widgets@1.2.0',
           version: '1.2.0',
-          workspace: '@acme/widgets',
-        },
+        }),
       ],
       notices: ['@acme/widgets 1.1.0 was rejected, so it is never staged again.'],
-      project: 'widgets',
-      releases: [STAGING],
     });
 
     assert.strictEqual(
@@ -42,7 +41,7 @@ describe('Release plan summary', () => {
 
         ### Awaiting approval
 
-        - @acme/widgets 1.2.0 (widgets@1.2.0)
+        - @acme/widgets 1.2.0 (widgets@1.2.0): approve with \`npx release-kit approve --config release.config.ts @acme/widgets@1.2.0\`, or reject with \`npx release-kit reject --config release.config.ts @acme/widgets@1.2.0\`.
 
         ### Notices
 

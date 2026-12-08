@@ -1,0 +1,52 @@
+import { Array, Function, Option } from 'effect';
+
+import type { Deployment, DeploymentStatus } from '#src/shared/model/github-records.ts';
+
+/**
+ * The Deployment environment of a Project's lane, `<project>/<lane>`.
+ */
+export const laneEnvironment = (project: string, lane: string) => {
+  return `${project}/${lane}`;
+};
+
+/**
+ * The platform handle of an npm release, which its Deployment records: `<name>@<version>`.
+ */
+export const npmHandle = (workspace: string, version: string) => {
+  return `${workspace}@${version}`;
+};
+
+/**
+ * The state of a Deployment's newest status, none before its first.
+ */
+export const newestState = (deployment: Deployment): Option.Option<DeploymentStatus['state']> => {
+  return Option.map(Array.head(deployment.statuses), (status) => {
+    return status.state;
+  });
+};
+
+/**
+ * The states of a Deployment's newest status while it awaits approval or is being made.
+ */
+const OPEN_STATES: readonly DeploymentStatus['state'][] = ['in_progress', 'pending', 'queued'];
+
+/**
+ * Whether a Deployment is still open: it has no status yet, or its newest says it awaits approval or is being made.
+ */
+export const isOpen = (deployment: Deployment) => {
+  return Option.match(newestState(deployment), {
+    onNone: Function.constTrue,
+    onSome: (state) => {
+      return Array.contains(OPEN_STATES, state);
+    },
+  });
+};
+
+/**
+ * The Deployment of a target's version among the given ones, the newest where there are several.
+ */
+export const deploymentOf = (deployments: readonly Deployment[], workspace: string, version: string) => {
+  return Array.findFirst(deployments, (deployment) => {
+    return deployment.payload.target === workspace && deployment.payload.version === version;
+  });
+};

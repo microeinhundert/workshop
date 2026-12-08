@@ -3,6 +3,7 @@ import { Array, Option, Record, Result, Struct } from 'effect';
 import type { GitHubPort } from '#src/shared/api/github.ts';
 import { AssetAlreadyExists, GitHubRequestFailed, TagAlreadyExists } from '#src/shared/model/github-failures.ts';
 import type { AssetUpload, GitHubRelease, PullRequest, PullRequestDraft, PullRequestText, ReleaseDraft, TagRef } from '#src/shared/model/github-records.ts';
+import { fakeApproval } from '#tests/helpers/fake-approval.ts';
 import { type FakeWorld, leaves, nextId, readWorld, type World, writeWorld, type Written } from '#tests/helpers/fake-world.ts';
 
 /**
@@ -131,17 +132,6 @@ const tagNamed = (name: string) => {
 };
 
 /**
- * The world's Deployments of an environment.
- */
-const deploymentsOf = (environment: string) => {
-  return (state: World) => {
-    return Array.filter(state.deployments, (deployment) => {
-      return deployment.environment === environment;
-    });
-  };
-};
-
-/**
  * The world's GitHub Releases on a tag.
  */
 const releasesOn = (tag: string) => {
@@ -243,10 +233,12 @@ const fakePullRequests = (world: FakeWorld): Pick<GitHubPort, 'createPullRequest
 };
 
 /**
- * GitHub over the world: pull requests, tags, Releases (a second draft on a tag is accepted, as GitHub does) and Deployments.
+ * GitHub over the world: pull requests, tags, Releases (a second draft on a tag is accepted, as GitHub does), Deployments
+ * (newest first, with `auto_inactive`), workflow runs and manual runs.
  */
 export const fakeGitHub = (world: FakeWorld): GitHubPort => {
   return {
+    ...fakeApproval(world),
     ...fakePullRequests(world),
     createRelease: (draft) => {
       return writeWorld(world, createRelease(draft));
@@ -255,9 +247,6 @@ export const fakeGitHub = (world: FakeWorld): GitHubPort => {
       return writeWorld(world, createTag(tag));
     },
     defaultBranch: readWorld(world, Struct.get('defaultBranch')),
-    deployments: (environment) => {
-      return readWorld(world, deploymentsOf(environment));
-    },
     releases: (tag) => {
       return readWorld(world, releasesOn(tag));
     },

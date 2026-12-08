@@ -84,9 +84,9 @@ layer(NodeServices.layer)('Release stages', (it) => {
           return Effect.gen(function* () {
             const world = yield* makeWorld();
             yield* cutOffAfter(world, cut);
-            const cutOff = yield* workflowRun(world, configFile, 'cut-off');
+            const cutOff = yield* workflowRun(world, configFile, 'run-1');
             yield* uncut(world);
-            const rerun = yield* workflowRun(world, configFile, 'rerun');
+            const rerun = yield* workflowRun(world, configFile, 'run-1');
             const facts = yield* factsOf(world);
 
             return {
@@ -102,7 +102,7 @@ layer(NodeServices.layer)('Release stages', (it) => {
         },
       );
 
-      assert.strictEqual(writes, 4);
+      assert.strictEqual(writes, 6);
       assert.deepStrictEqual(
         reruns,
         Array.map(Array.range(1, writes), (cut) => {

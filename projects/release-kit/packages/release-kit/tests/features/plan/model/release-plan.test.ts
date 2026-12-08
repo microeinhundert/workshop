@@ -5,7 +5,7 @@ import type { ReleaseConfigInput } from '#src/features/config/model/release-conf
 import type { ObservedState } from '#src/features/observe/model/observed-state.ts';
 import { type ReleaseEvent, ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import { planReleases, type ReleasePlan } from '#src/features/plan/model/release-plan.ts';
-import { DRAFT, planOf, STAGED, STAGING, stateWith, TAGGED, UNRELEASED } from '#tests/helpers/observed-widgets.ts';
+import { DRAFT, planOf, STAGED, STAGING, stateWith, TAGGED, UNRELEASED, WAITING } from '#tests/helpers/observed-widgets.ts';
 import { decodedConfig, VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
 import { PUSH_TO_MAIN } from '#tests/helpers/release-scenario.ts';
 
@@ -90,13 +90,7 @@ describe('Release plan', () => {
       event: PUSH_TO_MAIN,
       plan: {
         ...planOf(),
-        awaitingApproval: [
-          {
-            tag: 'widgets@1.3.0',
-            version: '1.3.0',
-            workspace: '@acme/widgets',
-          },
-        ],
+        awaitingApproval: [WAITING],
       },
       state: stateWith(
         Struct.assign(UNRELEASED, {

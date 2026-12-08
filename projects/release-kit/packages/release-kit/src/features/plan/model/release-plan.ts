@@ -1,12 +1,12 @@
-import { Array, Data, Function, Option, Predicate, Result, Schema, Struct } from 'effect';
+import { Array, Option, Result, Schema, Struct } from 'effect';
 
 import { LaneNameSchema, type ReleaseConfig, TargetSchema } from '#src/features/config/model/release-config.ts';
-import type { ObservedNpmTarget, ObservedState } from '#src/features/observe/model/observed-state.ts';
+import type { ObservedNpmTarget, ObservedState, ObservedVersion } from '#src/features/observe/model/observed-state.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { requireObservedLane, type StagingLane } from '#src/features/plan/model/release-lanes.ts';
+import { decideVersion, VersionDecision } from '#src/features/plan/model/version-decision.ts';
 import { NPM_RELEASE_STEPS, StepSchema } from '#src/features/steps/model/step.ts';
-import { type RegistryVersion, tarballName } from '#src/shared/model/npm-records.ts';
 
 /**
  * The kind of a target, `npm` or `pages`, each one a member of `TargetSchema` declares.
@@ -39,28 +39,35 @@ const PlannedReleaseSchema = Schema.Struct({
 export type PlannedRelease = typeof PlannedReleaseSchema.Type;
 
 /**
- * A version staged on the registry, tagged and drafted, that waits for a person's approval.
+ * A version of a target already made (staged, tagged and drafted) in its release lane: its workspace, version, tag and
+ * lane, and whether it is a prerelease.
  */
-const AwaitingApprovalSchema = Schema.Struct({
+const LaneReleaseSchema = Schema.Struct({
+  lane: LaneNameSchema,
+  prerelease: Schema.Boolean,
   tag: Schema.NonEmptyString,
   version: Schema.NonEmptyString,
   workspace: Schema.NonEmptyString,
 });
 
 /**
- * A version awaiting approval.
+ * A lane release.
  */
-export type AwaitingApproval = typeof AwaitingApprovalSchema.Type;
+export type LaneRelease = typeof LaneReleaseSchema.Type;
 
 /**
  * The releases one run of a Project will make, derived from its configuration, observed state and event and never
  * stored: the `plan` job's JSON output, which every later stage re-plans its own slice of from fresh state. Beside
- * the releases, the versions awaiting approval and the notices a person should read.
+ * the releases: the versions awaiting approval (whose Deployment the run keeps `pending`), those approved on the
+ * registry (whose draft GitHub Release the run publishes and whose Deployment it marks successful), those rejected
+ * with a draft GitHub Release left (which the run deletes), and the notices a person should read.
  */
 export const ReleasePlanSchema = Schema.Struct({
-  awaitingApproval: Schema.Array(AwaitingApprovalSchema),
+  approved: Schema.Array(LaneReleaseSchema),
+  awaitingApproval: Schema.Array(LaneReleaseSchema),
   notices: Schema.Array(Schema.String),
   project: Schema.NonEmptyString,
+  rejected: Schema.Array(LaneReleaseSchema),
   releases: Schema.Array(PlannedReleaseSchema),
 });
 
@@ -74,185 +81,197 @@ export type ReleasePlan = typeof ReleasePlanSchema.Type;
  */
 export const emptyPlan = (config: ReleaseConfig): ReleasePlan => {
   return {
+    approved: [],
     awaitingApproval: [],
     notices: [],
     project: config.name,
+    rejected: [],
     releases: [],
   };
 };
 
 /**
- * What the plan does about one observed npm target: release it, list it as awaiting approval, note why it is never
- * staged again, or nothing.
+ * A version of an observed npm target, in a run of an observed state under a configuration.
  */
-type TargetDecision = Data.TaggedEnum<{
-  readonly AwaitingApproval: {
-    readonly [Key in never]: never;
-  };
-  readonly Done: {
-    readonly [Key in never]: never;
-  };
-  readonly Notice: {
-    readonly notice: string;
-  };
-  readonly Release: {
-    readonly [Key in never]: never;
-  };
-}>;
+interface TargetVersion {
+  readonly config: ReleaseConfig;
+  /**
+   * Whether it is the manifest's version, rather than an earlier one.
+   */
+  readonly current: boolean;
+  readonly state: ObservedState;
+  readonly target: ObservedNpmTarget;
+}
 
 /**
- * Builds and matches target decisions.
+ * A version of a target in the lane it is staged into.
  */
-const TargetDecision = Data.taggedEnum<TargetDecision>();
+interface VersionInLane {
+  readonly lane: StagingLane;
+  readonly observed: ObservedVersion;
+  readonly state: ObservedState;
+  readonly target: ObservedNpmTarget;
+}
 
 /**
- * Whether the GitHub Releases on an npm target's tag carry its tarball.
+ * The release of a target's manifest version into its lane, from the run's commit, through every step of an npm
+ * release.
  */
-const tarballAttached = (observed: ObservedNpmTarget) => {
-  const asset = tarballName(observed.workspace, observed.version);
-
-  return Array.some(observed.releases, (release) => {
-    return Array.some(release.assets, (candidate) => {
-      return candidate.name === asset;
-    });
-  });
-};
-
-/**
- * The decision for an npm target whose version is on the registry: released as far as staging goes once it is tagged
- * and its GitHub Release carries the tarball, awaiting approval while it is only staged; otherwise released, its steps'
- * probes skipping what a cut-off run already made.
- */
-const decideRegistered = (observed: ObservedNpmTarget, registry: RegistryVersion) => {
-  if (Option.isNone(observed.tag.commit) || !tarballAttached(observed)) {
-    return TargetDecision.Release();
-  }
-
-  if (registry.status !== 'staged') {
-    return TargetDecision.Done();
-  }
-
-  return TargetDecision.AwaitingApproval();
-};
-
-/**
- * The decision for a version the registry lacks and no tag names: released, unless it is a stable version of a Project
- * in a prerelease train, which makes no stable release until the train ends.
- */
-const decideNew = (config: ReleaseConfig, observed: ObservedNpmTarget) => {
-  const { prerelease } = config;
-
-  if (Predicate.isUndefined(prerelease) || Option.isSome(preTagOf(observed.version))) {
-    return TargetDecision.Release();
-  }
-
-  return TargetDecision.Notice({
-    notice: `${observed.workspace} ${observed.version} is a stable version, but ${config.name} is in its \`${prerelease}\` prerelease train, which makes no stable release: it is released once the train ends.`,
-  });
-};
-
-/**
- * The decision for an observed npm target. A version with a recorded rejection, or tagged while the registry lacks it
- * (npm freed it on rejection), is never staged again; one the registry lacks otherwise is decided by
- * {@link decideNew}; one on the registry by {@link decideRegistered}, which finishes a release a cut-off run began.
- */
-const decide = (config: ReleaseConfig, observed: ObservedNpmTarget): TargetDecision => {
-  const label = `${observed.workspace} ${observed.version}`;
-
-  if (observed.rejected) {
-    return TargetDecision.Notice({
-      notice: `${label} was rejected, so it is never staged again.`,
-    });
-  }
-
-  return Option.match(observed.registry, {
-    onNone: () => {
-      if (Option.isSome(observed.tag.commit)) {
-        return TargetDecision.Notice({
-          notice: `${label} is tagged but not on the registry: it was rejected on npm, so it is never staged again.`,
-        });
-      }
-
-      return decideNew(config, observed);
-    },
-    onSome: (registry) => {
-      return decideRegistered(observed, registry);
-    },
-  });
-};
-
-/**
- * The release of an observed npm target into its lane, from the run's commit, through every step of an npm release.
- */
-const plannedRelease = (state: ObservedState, observed: ObservedNpmTarget, lane: StagingLane): PlannedRelease => {
+const plannedRelease = ({ lane, state, target }: VersionInLane): PlannedRelease => {
   return {
     commit: state.commit,
     distTag: lane.distTag,
     kind: 'npm',
     lane: lane.lane,
-    prerelease: Option.isSome(preTagOf(observed.version)),
+    prerelease: Option.isSome(preTagOf(target.version)),
     steps: NPM_RELEASE_STEPS,
-    tag: observed.tag.name,
-    version: observed.version,
-    workspace: observed.workspace,
+    tag: target.tag.name,
+    version: target.version,
+    workspace: target.workspace,
   };
 };
 
 /**
- * An observed npm target's version as the plan lists it awaiting approval.
+ * A version of a target as it was made in the target's lane.
  */
-const awaitingEntry = (observed: ObservedNpmTarget): AwaitingApproval => {
+const laneRelease = ({ lane, observed, target }: VersionInLane): LaneRelease => {
   return {
+    lane: lane.lane,
+    prerelease: Option.isSome(preTagOf(observed.version)),
     tag: observed.tag.name,
     version: observed.version,
-    workspace: observed.workspace,
+    workspace: target.workspace,
   };
 };
 
 /**
- * The plan so far with the given notices added.
+ * A list with an entry added at its end.
  */
-const withNotices = (plan: ReleasePlan, notices: readonly string[]) => {
-  return Struct.assign(plan, {
-    notices: Array.appendAll(plan.notices, notices),
+const appending = <Entry>(entry: Entry) => {
+  return (list: readonly Entry[]) => {
+    return Array.append(list, entry);
+  };
+};
+
+/**
+ * What each decision about a version of a target makes of the plan so far.
+ */
+const decisionCases = (inLane: VersionInLane, plan: ReleasePlan) => {
+  const made = appending(laneRelease(inLane));
+
+  return {
+    Approved: () => {
+      return Struct.evolve(plan, {
+        approved: made,
+      });
+    },
+    AwaitingApproval: () => {
+      return Struct.evolve(plan, {
+        awaitingApproval: made,
+      });
+    },
+    Notice: ({ notice }: { readonly notice: string }) => {
+      return Struct.evolve(plan, {
+        notices: appending(notice),
+      });
+    },
+    Rejected: () => {
+      return Struct.evolve(plan, {
+        rejected: made,
+      });
+    },
+    Release: () => {
+      return Struct.evolve(plan, {
+        releases: appending(plannedRelease(inLane)),
+      });
+    },
+  };
+};
+
+/**
+ * Adds {@link decideVersion}'s decisions about one version of a target, in its lane, to the plan so far.
+ */
+const applyDecisions = (version: TargetVersion, inLane: VersionInLane, plan: ReleasePlan) => {
+  const decisions = decideVersion({
+    config: version.config,
+    current: version.current,
+    observed: inLane.observed,
+    workspace: version.target.workspace,
+  });
+
+  return Array.reduce(decisions, plan, (sofar, decision) => {
+    return VersionDecision.$match(decision, decisionCases(inLane, sofar));
   });
 };
 
 /**
- * Adds what the plan does about one observed npm target to the plan so far.
+ * Adds what the plan decides about one version of a target to the plan so far: the version's lane
+ * ({@link requireObservedLane}, or the notices that say why it has none), then {@link applyDecisions}.
  */
-const planTarget = (config: ReleaseConfig, state: ObservedState) => {
-  return (plan: ReleasePlan, observed: ObservedNpmTarget): ReleasePlan => {
-    return Result.match(requireObservedLane(config, observed), {
+const planVersion = (version: TargetVersion) => {
+  const { config, state, target } = version;
+
+  return (plan: ReleasePlan, observed: ObservedVersion): ReleasePlan => {
+    const lane = requireObservedLane(
+      config,
+      Struct.assign(target, {
+        version: observed.version,
+      }),
+    );
+
+    return Result.match(lane, {
       onFailure: (notices) => {
-        return withNotices(plan, notices);
-      },
-      onSuccess: (lane) => {
-        return TargetDecision.$match(decide(config, observed), {
-          AwaitingApproval: () => {
-            return Struct.assign(plan, {
-              awaitingApproval: Array.append(plan.awaitingApproval, awaitingEntry(observed)),
-            });
-          },
-          Done: Function.constant(plan),
-          Notice: ({ notice }) => {
-            return withNotices(plan, [notice]);
-          },
-          Release: () => {
-            return Struct.assign(plan, {
-              releases: Array.append(plan.releases, plannedRelease(state, observed, lane)),
-            });
-          },
+        return Struct.evolve(plan, {
+          notices: Array.appendAll(notices),
         });
+      },
+      onSuccess: (found) => {
+        return applyDecisions(
+          version,
+          {
+            lane: found,
+            observed,
+            state,
+            target,
+          },
+          plan,
+        );
       },
     });
   };
 };
 
 /**
+ * Adds what the plan does about one observed npm target to the plan so far: its manifest's version, then each earlier
+ * version, which the newer one never waits for.
+ */
+const planTarget = (config: ReleaseConfig, state: ObservedState) => {
+  return (plan: ReleasePlan, target: ObservedNpmTarget): ReleasePlan => {
+    const withCurrent = planVersion({
+      config,
+      current: true,
+      state,
+      target,
+    })(plan, target);
+
+    return Array.reduce(
+      target.earlier,
+      withCurrent,
+      planVersion({
+        config,
+        current: false,
+        state,
+        target,
+      }),
+    );
+  };
+};
+
+/**
  * The release plan of a Project for the state observed and the event that started the run: pure, so that it is tested
- * as a table. A push to the default branch stages each npm target's untagged manifest version into its release lane;
- * any other event releases nothing yet.
+ * as a table. A push to the default branch stages each npm target's untagged manifest version into its release lane
+ * and settles the versions made before (awaiting approval, approved or rejected); any other event releases nothing
+ * yet.
  */
 export const planReleases = (config: ReleaseConfig, state: ObservedState, event: ReleaseEvent): ReleasePlan => {
   if (event.branch !== state.defaultBranch) {
@@ -260,48 +279,4 @@ export const planReleases = (config: ReleaseConfig, state: ObservedState, event:
   }
 
   return Array.reduce(state.targets, emptyPlan(config), planTarget(config, state));
-};
-
-/**
- * A titled section of the summary listing the given lines, none where there are none.
- */
-const section = (title: string, lines: readonly string[]) => {
-  return Array.match(lines, {
-    onEmpty: Function.constant(''),
-    onNonEmpty: (items) => {
-      return `\n### ${title}\n\n${Array.join(items, '\n')}\n`;
-    },
-  });
-};
-
-/**
- * Prefixes a line as a Markdown list item.
- */
-const item = (line: string) => {
-  return `- ${line}`;
-};
-
-/**
- * A planned release as the summary lists it.
- */
-const releaseItem = (release: PlannedRelease) => {
-  return item(`${release.workspace} ${release.version} (${release.kind}) into ${release.lane} under \`${release.distTag}\``);
-};
-
-/**
- * A release plan as the job summary shows it, in Markdown.
- */
-export const planSummary = (plan: ReleasePlan) => {
-  const body = Array.match(plan.releases, {
-    onEmpty: Function.constant('Nothing to release.'),
-    onNonEmpty: (releases) => {
-      return Array.join(Array.map(releases, releaseItem), '\n');
-    },
-  });
-
-  const awaiting = Array.map(plan.awaitingApproval, (waiting) => {
-    return item(`${waiting.workspace} ${waiting.version} (${waiting.tag})`);
-  });
-
-  return `## Release plan of ${plan.project}\n\n${body}\n${section('Awaiting approval', awaiting)}${section('Notices', Array.map(plan.notices, item))}`;
 };

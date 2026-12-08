@@ -44,6 +44,19 @@ export const StageIdSchema = Schema.NonEmptyString.pipe(Schema.brand('StageId'))
 export type StageId = typeof StageIdSchema.Type;
 
 /**
+ * A publish of a package staged on the registry, as `npm stage list --json` lists it: its stage id and version.
+ */
+export const StagedVersionSchema = Schema.Struct({
+  stageId: StageIdSchema,
+  version: Schema.NonEmptyString,
+});
+
+/**
+ * A staged version.
+ */
+export type StagedVersion = typeof StagedVersionSchema.Type;
+
+/**
  * A staged publish the registry accepted.
  */
 export interface StagedPublish {

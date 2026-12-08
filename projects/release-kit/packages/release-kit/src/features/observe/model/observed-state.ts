@@ -1,17 +1,16 @@
 import { Schema } from 'effect';
 
 import { NpmTargetSchema } from '#src/features/config/model/release-config.ts';
-import { GitHubReleaseSchema } from '#src/shared/model/github-records.ts';
+import { DeploymentSchema, GitHubReleaseSchema } from '#src/shared/model/github-records.ts';
 import { RegistryVersionSchema } from '#src/shared/model/npm-records.ts';
 
 /**
- * An npm target's durable state at its manifest's version: the release's tag (its name, and the commit it points at
- * where it exists), the GitHub Releases on it, the version on the registry, every version the registry has published
- * of the package, and whether a Deployment of the Project recorded the version as rejected.
+ * An npm target's durable state at one version: the release's tag (its name, and the commit it points at where it
+ * exists), the GitHub Releases on it, the version on the registry, whether a Deployment of the Project recorded the
+ * version as rejected, and the version's Deployment into its release lane, where one was made.
  */
-export const ObservedNpmTargetSchema = Schema.Struct({
-  kind: NpmTargetSchema.fields.kind,
-  published: Schema.Array(Schema.NonEmptyString),
+export const ObservedVersionSchema = Schema.Struct({
+  deployment: Schema.Option(DeploymentSchema),
   registry: Schema.Option(RegistryVersionSchema),
   rejected: Schema.Boolean,
   releases: Schema.Array(GitHubReleaseSchema),
@@ -20,6 +19,23 @@ export const ObservedNpmTargetSchema = Schema.Struct({
     name: Schema.NonEmptyString,
   }),
   version: Schema.NonEmptyString,
+});
+
+/**
+ * An observed version.
+ */
+export type ObservedVersion = typeof ObservedVersionSchema.Type;
+
+/**
+ * An npm target's durable state: its manifest's version as {@link ObservedVersionSchema} reads it, `earlier`, the other
+ * versions whose Deployment is still open (awaiting approval or being finished) or rejected, which a newer version
+ * never blocks, and every version the registry has published of the package.
+ */
+export const ObservedNpmTargetSchema = Schema.Struct({
+  ...ObservedVersionSchema.fields,
+  earlier: Schema.Array(ObservedVersionSchema),
+  kind: NpmTargetSchema.fields.kind,
+  published: Schema.Array(Schema.NonEmptyString),
   workspace: Schema.NonEmptyString,
 });
 

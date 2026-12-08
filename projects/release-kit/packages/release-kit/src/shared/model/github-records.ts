@@ -82,16 +82,30 @@ export const DeploymentStatusSchema = Schema.Struct({
 export type DeploymentStatus = typeof DeploymentStatusSchema.Type;
 
 /**
- * A GitHub Deployment of a release into a lane: its environment (`<project>/<lane>`), the ref it deployed, the target
- * and version its payload names, and its statuses, newest first.
+ * What a Deployment's payload records: the target (its workspace's package name) and version deployed, the id of the
+ * workflow run that made the Deployment, and the platform handle captured at publishing (on npm `<name>@<version>`),
+ * which a rollback deploys.
+ */
+export const DeploymentPayloadSchema = Schema.Struct({
+  handle: Schema.NonEmptyString,
+  run: Schema.NonEmptyString,
+  target: Schema.NonEmptyString,
+  version: Schema.NonEmptyString,
+});
+
+/**
+ * A Deployment's payload.
+ */
+export type DeploymentPayload = typeof DeploymentPayloadSchema.Type;
+
+/**
+ * A GitHub Deployment of a release into a lane: its environment (`<project>/<lane>`), the ref it deployed (the
+ * release's tag), its payload, and its statuses, newest first.
  */
 export const DeploymentSchema = Schema.Struct({
   environment: Schema.NonEmptyString,
   id: Schema.Int,
-  payload: Schema.Struct({
-    target: Schema.NonEmptyString,
-    version: Schema.NonEmptyString,
-  }),
+  payload: DeploymentPayloadSchema,
   ref: Schema.NonEmptyString,
   statuses: Schema.Array(DeploymentStatusSchema),
 });
@@ -126,3 +140,31 @@ export type PullRequestDraft = Omit<PullRequest, 'number'>;
  * What updating a pull request sends: its new title and body.
  */
 export type PullRequestText = Pick<PullRequest, 'body' | 'title'>;
+
+/**
+ * What creating a Deployment sends: the environment (`<project>/<lane>`), the ref (the release's tag) and the payload.
+ * The live layer sends `auto_merge: false` and `required_contexts: []` with it.
+ */
+export interface DeploymentRequest {
+  readonly environment: string;
+  readonly payload: DeploymentPayload;
+  readonly ref: string;
+}
+
+/**
+ * What publishing a draft GitHub Release sends beside `draft: false`: `make_latest`, always explicit, and the
+ * prerelease flag.
+ */
+export interface ReleasePublication {
+  readonly makeLatest: boolean;
+  readonly prerelease: boolean;
+}
+
+/**
+ * A manual run to start (`workflow_dispatch`): the workflow file, by its path in the repository
+ * (`.github/workflows/<name>.yml`), and the branch it runs on.
+ */
+export interface WorkflowDispatch {
+  readonly ref: string;
+  readonly workflow: string;
+}

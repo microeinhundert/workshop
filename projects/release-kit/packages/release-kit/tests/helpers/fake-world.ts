@@ -1,7 +1,7 @@
 import { Deferred, Effect, Fiber, Function, Option, Record, Ref, Result, Semaphore, Struct, Tuple } from 'effect';
 
 import type { ChangesetsPreState, PendingChangeset } from '#src/shared/model/changeset.ts';
-import type { Deployment, GitHubRelease, PullRequest } from '#src/shared/model/github-records.ts';
+import type { Deployment, GitHubRelease, PullRequest, WorkflowDispatch } from '#src/shared/model/github-records.ts';
 import type { StageId } from '#src/shared/model/npm-records.ts';
 
 /**
@@ -77,6 +77,14 @@ export interface World {
   readonly defaultBranch: string;
   readonly deployments: readonly Deployment[];
   /**
+   * The manual runs started, in order.
+   */
+  readonly dispatches: readonly WorkflowDispatch[];
+  /**
+   * The id of the release GitHub shows as the repository's latest, none before one claims it.
+   */
+  readonly latest: Option.Option<number>;
+  /**
    * Changesets' own pre mode, where the checkout has a `.changeset/pre.json`.
    */
   readonly preState: Option.Option<ChangesetsPreState>;
@@ -87,6 +95,10 @@ export interface World {
   readonly registry: { readonly [Name in string]: { readonly [Version in string]: RegistryEntry } };
   readonly releases: readonly GitHubRelease[];
   readonly reports: { readonly [Run in string]: RunnerReport };
+  /**
+   * The workflow file each workflow run ran, by run id.
+   */
+  readonly runs: { readonly [Run in string]: string };
   readonly tags: { readonly [Name in string]: string };
   /**
    * The checkout's workspaces by package name, which the fake Changesets versions.
@@ -127,17 +139,20 @@ const EMPTY_WORLD: World = {
   cutOffAfter: Option.none(),
   defaultBranch: 'main',
   deployments: [],
+  dispatches: [],
+  latest: Option.none(),
   preState: Option.none(),
   pullRequests: [],
   registry: {},
   releases: [],
   reports: {},
+  runs: {},
   tags: {},
   workspaces: {},
 };
 
 /**
- * An empty world on {@link RELEASED_COMMIT} with `main` as the default branch, or the world a seed makes of it.
+ * An empty world ({@link EMPTY_WORLD}), or the world a seed makes of it.
  */
 export const makeWorld = Effect.fn('makeWorld')(function* (seed: (empty: World) => World = Function.identity) {
   const state = yield* Ref.make(seed(EMPTY_WORLD));
@@ -156,15 +171,17 @@ export const makeWorld = Effect.fn('makeWorld')(function* (seed: (empty: World) 
 
 /**
  * The durable facts of a world, what a run leaves for the next: the pending changesets, the workspaces' versions, the
- * branches pushed and the open pull requests, tags,
- * Releases, Deployments, the registry's versions (by status, dist-tag and commit, not by the integrity a rebuild changes
- * or the stage id). Counters, cut-offs and runner reports are not facts.
+ * branches pushed and the open pull requests, tags, Releases (and which is the latest), Deployments, manual runs
+ * started, the registry's versions (by status, dist-tag and commit, not by the integrity a rebuild changes or the stage
+ * id). Counters, cut-offs, runs and runner reports are not facts.
  */
 export const worldFacts = (world: World) => {
   return {
     branches: world.branches,
     changesets: world.changesets,
     deployments: world.deployments,
+    dispatches: world.dispatches,
+    latest: world.latest,
     pullRequests: world.pullRequests,
     registry: Record.map(world.registry, (versions) => {
       return Record.map(versions, Struct.pick(['distTag', 'gitHead', 'status']));

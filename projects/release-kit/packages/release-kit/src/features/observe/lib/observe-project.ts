@@ -1,8 +1,9 @@
 import { Array, Effect, Option } from 'effect';
 
 import type { ReleaseConfig, Target } from '#src/features/config/model/release-config.ts';
+import { deploymentOf, isOpen } from '#src/features/observe/model/deployments.ts';
 import { TargetUnversioned } from '#src/features/observe/model/observe-failures.ts';
-import type { ObservedNpmTarget, ObservedState } from '#src/features/observe/model/observed-state.ts';
+import type { ObservedNpmTarget, ObservedState, ObservedVersion } from '#src/features/observe/model/observed-state.ts';
 import { recordsRejection, releaseEnvironments } from '#src/features/observe/model/rejection.ts';
 import { releaseTag } from '#src/features/plan/model/release-tag.ts';
 import type { TargetWorkspace } from '#src/features/workspaces/lib/target-workspaces.ts';
@@ -10,7 +11,7 @@ import type { Workspace } from '#src/features/workspaces/model/package-manifest.
 import { Git } from '#src/shared/api/git.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import { Npm } from '#src/shared/api/npm.ts';
-import type { TagRef } from '#src/shared/model/github-records.ts';
+import type { Deployment, TagRef } from '#src/shared/model/github-records.ts';
 
 /**
  * How many platform reads `observe` has in flight at once.
@@ -18,9 +19,9 @@ import type { TagRef } from '#src/shared/model/github-records.ts';
 const READ_CONCURRENCY = 4;
 
 /**
- * Whether a Deployment of one of the Project's `release` lanes records a target's version as rejected.
+ * The Deployments of the Project's `release` lanes, newest first within each lane.
  */
-export const rejectionRecorded = Effect.fn('rejectionRecorded')(function* (config: ReleaseConfig, workspace: string, version: string) {
+const releaseDeployments = Effect.fn('releaseDeployments')(function* (config: ReleaseConfig) {
   const gitHub = yield* GitHub;
 
   const deployments = yield* Effect.forEach(
@@ -33,7 +34,16 @@ export const rejectionRecorded = Effect.fn('rejectionRecorded')(function* (confi
     },
   );
 
-  return recordsRejection(Array.flatten(deployments), workspace, version);
+  return Array.flatten(deployments);
+});
+
+/**
+ * Whether a Deployment of one of the Project's `release` lanes records a target's version as rejected.
+ */
+export const rejectionRecorded = Effect.fn('rejectionRecorded')(function* (config: ReleaseConfig, workspace: string, version: string) {
+  const deployments = yield* releaseDeployments(config);
+
+  return recordsRejection(deployments, workspace, version);
 });
 
 /**
@@ -63,20 +73,25 @@ const tagFact = (name: string, found: Option.Option<TagRef>) => {
 };
 
 /**
- * An npm target's release facts at its manifest's version: its tag, the GitHub Releases on it, the version on the
- * registry and whether a rejection is recorded.
+ * A version of a target's workspace and the tag its release is under.
  */
-const observeNpmTarget = Effect.fn('observeNpmTarget')(function* (config: ReleaseConfig, target: Target, workspace: Workspace) {
+interface TaggedVersion {
+  readonly tag: string;
+  readonly version: string;
+  readonly workspace: string;
+}
+
+/**
+ * A target's release facts at one version under its tag: the tag, the GitHub Releases on it, the version on the
+ * registry, whether a rejection is recorded and its Deployment, among the release lanes' Deployments.
+ */
+const observeVersion = Effect.fn('observeVersion')(function* ({ tag: name, version, workspace }: TaggedVersion, deployments: readonly Deployment[]) {
   const gitHub = yield* GitHub;
   const npm = yield* Npm;
-  const version = yield* manifestVersion(target, workspace);
-  const name = releaseTag(target, version);
 
   const facts = yield* Effect.all(
     {
-      published: npm.published(workspace.name),
-      registry: npm.version(workspace.name, version),
-      rejected: rejectionRecorded(config, workspace.name, version),
+      registry: npm.version(workspace, version),
       releases: gitHub.releases(name),
       tag: gitHub.tag(name),
     },
@@ -85,14 +100,83 @@ const observeNpmTarget = Effect.fn('observeNpmTarget')(function* (config: Releas
     },
   );
 
-  const observed: ObservedNpmTarget = {
-    kind: 'npm',
-    published: facts.published,
+  const observed: ObservedVersion = {
+    deployment: deploymentOf(deployments, workspace, version),
     registry: facts.registry,
-    rejected: facts.rejected,
+    rejected: recordsRejection(deployments, workspace, version),
     releases: facts.releases,
     tag: tagFact(name, facts.tag),
     version,
+  };
+
+  return observed;
+});
+
+/**
+ * The Deployments of a target's versions other than the given one that are open or record a rejection, one per
+ * version, the newest.
+ */
+const earlierDeployments = (deployments: readonly Deployment[], workspace: string, version: string) => {
+  const unsettled = Array.filter(deployments, (deployment) => {
+    if (deployment.payload.target !== workspace || deployment.payload.version === version) {
+      return false;
+    }
+
+    return isOpen(deployment) || recordsRejection([deployment], workspace, deployment.payload.version);
+  });
+
+  return Array.dedupeWith(unsettled, (first, second) => {
+    return first.payload.version === second.payload.version;
+  });
+};
+
+/**
+ * A target's release facts at each version other than its manifest's whose Deployment is open or rejected, under the
+ * tag the Deployment's ref names.
+ */
+const observeEarlier = (workspace: string, version: string, deployments: readonly Deployment[]) => {
+  return Effect.forEach(
+    earlierDeployments(deployments, workspace, version),
+    (deployment) => {
+      return observeVersion(
+        {
+          tag: deployment.ref,
+          version: deployment.payload.version,
+          workspace,
+        },
+        deployments,
+      );
+    },
+    {
+      concurrency: READ_CONCURRENCY,
+    },
+  );
+};
+
+/**
+ * An npm target's release facts at its manifest's version, and at each earlier version ({@link observeEarlier}).
+ */
+const observeNpmTarget = Effect.fn('observeNpmTarget')(function* (target: Target, workspace: Workspace, deployments: readonly Deployment[]) {
+  const npm = yield* Npm;
+  const version = yield* manifestVersion(target, workspace);
+
+  const current = yield* observeVersion(
+    {
+      tag: releaseTag(target, version),
+      version,
+      workspace: workspace.name,
+    },
+    deployments,
+  );
+
+  const earlier = yield* observeEarlier(workspace.name, version, deployments);
+  const published = yield* npm.published(workspace.name);
+
+  const observed: ObservedNpmTarget = {
+    ...current,
+    earlier,
+    kind: 'npm',
+    published,
     workspace: workspace.name,
   };
 
@@ -108,6 +192,7 @@ export const observeProject = Effect.fn('observeProject')(function* (config: Rel
   const gitHub = yield* GitHub;
   const commit = yield* git.head;
   const defaultBranch = yield* gitHub.defaultBranch;
+  const deployments = yield* releaseDeployments(config);
 
   const npmTargets = Array.filter(targets, ({ target }) => {
     return target.kind === 'npm';
@@ -116,7 +201,7 @@ export const observeProject = Effect.fn('observeProject')(function* (config: Rel
   const observed = yield* Effect.forEach(
     npmTargets,
     ({ target, workspace }) => {
-      return observeNpmTarget(config, target, workspace);
+      return observeNpmTarget(target, workspace, deployments);
     },
     {
       concurrency: READ_CONCURRENCY,

@@ -1,12 +1,12 @@
 import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { ConfigProvider, Effect, Function, Option, Path, Record, Ref, type Schema } from 'effect';
+import { ConfigProvider, Effect, FileSystem, Function, Option, Path, pipe, Record, Ref, type Schema, String } from 'effect';
 
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
 import { REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
 import { type ReleaseEvent, ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import { buildStage, releaseStage } from '#src/features/steps/lib/release-stages.ts';
 import type { Deployment } from '#src/shared/model/github-records.ts';
-import { type FakeWorld, runExit, type World, worldFacts } from '#tests/helpers/fake-world.ts';
+import { type FakeWorld, type RegistryEntry, runExit, type World, worldFacts } from '#tests/helpers/fake-world.ts';
 import { configModuleText } from '#tests/helpers/release-config-files.ts';
 import { inWorld } from '#tests/helpers/world-services.ts';
 
@@ -47,6 +47,8 @@ export const REJECTED_DEPLOYMENT: Deployment = {
   environment: 'widgets/prod',
   id: 7,
   payload: {
+    handle: '@acme/widgets@1.3.0',
+    run: 'run-1',
     target: '@acme/widgets',
     version: '1.3.0',
   },
@@ -102,6 +104,35 @@ export const widgetsRepository = Effect.fn('widgetsRepository')(function* (versi
 });
 
 /**
+ * The thin workflow of `widgets`, whose runs call the reusable workflow.
+ */
+export const WIDGETS_WORKFLOW = '.github/workflows/widgets-release.yml';
+
+/**
+ * The environment of a GitHub Actions job of `acme/widgets` in the given run.
+ */
+const jobEnv = (run: string) => {
+  return ConfigProvider.fromEnv({
+    env: {
+      GITHUB_REPOSITORY: 'acme/widgets',
+      GITHUB_RUN_ID: run,
+    },
+  });
+};
+
+/**
+ * Records in the world that a run ran the thin workflow of `widgets`, as GitHub does when it starts the run.
+ */
+const startRun = (world: FakeWorld, run: string) => {
+  return Ref.update(world.state, (state): World => {
+    return {
+      ...state,
+      runs: Record.set(state.runs, run, WIDGETS_WORKFLOW),
+    };
+  });
+};
+
+/**
  * The environment of a GitHub Actions job of `acme/widgets`.
  */
 export const JOB_ENV = ConfigProvider.fromEnv({
@@ -121,14 +152,112 @@ const stages = Effect.fnUntraced(function* (world: FakeWorld, configFile: string
 
 /**
  * One run of the reusable workflow for an event against the world, as GitHub Actions runs it in a job of
- * `acme/widgets`: the build stage, then the release stage inside the target's concurrency group, each observing and
- * planning afresh. Its exit, interrupted where the world cut it off.
+ * `acme/widgets` (the run's id is its name, which a rerun of the run keeps): the build stage, then the release stage
+ * inside the target's concurrency group, each observing and planning afresh. Its exit, interrupted where the world cut
+ * it off.
  */
 export const workflowRunOn = (event: ReleaseEvent) => {
   return (world: FakeWorld, configFile: string, run: string) => {
-    return stages(world, configFile, event).pipe(inWorld(world, run), Effect.provideService(ConfigProvider.ConfigProvider, JOB_ENV), runExit(world));
+    return Effect.andThen(startRun(world, run), stages(world, configFile, event).pipe(inWorld(world, run), Effect.provideService(ConfigProvider.ConfigProvider, jobEnv(run)), runExit(world)));
   };
 };
+
+/**
+ * Runs an effect as a maintainer's command on their machine against the world: the platform services are the world's
+ * fakes, standing for the maintainer's npm and `gh` logins, and no job environment is set beyond the repository.
+ */
+export const onMaintainersMachine = (world: FakeWorld) => {
+  return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
+    return effect.pipe(
+      inWorld(world, 'maintainer'),
+      Effect.provideService(
+        ConfigProvider.ConfigProvider,
+        ConfigProvider.fromEnv({
+          env: {
+            GITHUB_REPOSITORY: 'acme/widgets',
+          },
+        }),
+      ),
+      Effect.exit,
+    );
+  };
+};
+
+/**
+ * A maintainer's decision on npmjs.com about a version of `@acme/widgets` the registry holds: the entry it leaves, none
+ * where the version is freed.
+ */
+const decideOnNpm = (world: FakeWorld, version: string, decision: (entry: RegistryEntry) => Option.Option<RegistryEntry>) => {
+  return Ref.update(world.state, (state): World => {
+    const versions = Option.getOrElse(Record.get(state.registry, '@acme/widgets'), Record.empty<string, RegistryEntry>);
+
+    const decided = pipe(
+      Record.get(versions, version),
+      Option.flatMap(decision),
+      Option.match({
+        onNone: () => {
+          return Record.remove(versions, version);
+        },
+        onSome: (entry) => {
+          return Record.set(versions, version, entry);
+        },
+      }),
+    );
+
+    return {
+      ...state,
+      registry: Record.set(state.registry, '@acme/widgets', decided),
+    };
+  });
+};
+
+/**
+ * A maintainer approves a staged version of `@acme/widgets` on npmjs.com: the registry publishes it.
+ */
+export const approveOnNpm = (world: FakeWorld, version: string) => {
+  return decideOnNpm(world, version, (entry) => {
+    const published: RegistryEntry = {
+      ...entry,
+      status: 'published',
+    };
+
+    return Option.some(published);
+  });
+};
+
+/**
+ * A maintainer rejects a staged version of `@acme/widgets` on npmjs.com: the registry frees it.
+ */
+export const rejectOnNpm = (world: FakeWorld, version: string) => {
+  return decideOnNpm(world, version, Option.none);
+};
+
+/**
+ * A commit of the widgets repository and the version of `@acme/widgets` its manifest has.
+ */
+export interface WidgetsCheckout {
+  readonly commit: string;
+  readonly version: string;
+}
+
+/**
+ * Moves the checkout of the widgets repository to a new commit whose `@acme/widgets` manifest has a new version.
+ */
+export const checkoutVersion = Effect.fn('checkoutVersion')(function* (world: FakeWorld, configFile: string, { commit, version }: WidgetsCheckout) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const manifest = path.join(path.dirname(configFile), 'packages/widgets/package.json');
+  const text = yield* fileSystem.readFileString(manifest).pipe(Effect.orDie);
+
+  yield* fileSystem.writeFileString(manifest, String.replace(text, /"version": "[^"]+"/u, `"version": "${version}"`)).pipe(Effect.orDie);
+
+  yield* Ref.update(world.state, (state): World => {
+    return {
+      ...state,
+      commit,
+    };
+  });
+});
 
 /**
  * One run of the reusable workflow for a push to the default branch ({@link workflowRunOn}).

@@ -1,9 +1,11 @@
 import { Array, Effect, Path } from 'effect';
 
+import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { buildNpm, publishNpm } from '#src/features/kinds/lib/npm-kind.ts';
 import { observedProjectPlan } from '#src/features/plan/lib/project-plan.ts';
 import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
-import type { PlannedRelease } from '#src/features/plan/model/release-plan.ts';
+import type { PlannedRelease, ReleasePlan } from '#src/features/plan/model/release-plan.ts';
+import { awaitApproval, deleteDrafts, finishApproval } from '#src/features/steps/lib/deploy-step.ts';
 import { githubReleaseStep } from '#src/features/steps/lib/github-release-step.ts';
 import { tagStep } from '#src/features/steps/lib/tag-step.ts';
 import type { Artifact } from '#src/features/steps/model/artifact.ts';
@@ -72,42 +74,116 @@ const artifactFor = (artifacts: readonly Artifact[], release: PlannedRelease) =>
 };
 
 /**
- * The release stage: observes and plans the Project afresh, then for each planned release runs `Publish` (staging on
- * npm), and unless the version was rejected `Tag` and `GitHubRelease`, each probing before it writes, so a rerun does
- * nothing until the first missing fact. It ends with the run's summary, the versions awaiting approval in it. The
- * reusable workflow runs it inside the target's concurrency group.
+ * The `Deploy` step after a release's `Publish`: a version only staged awaits approval, one already published (approved
+ * before this run got here) is finished.
+ */
+const deployStep = (config: ReleaseConfig, release: PlannedRelease, publish: 'published' | 'staged') => {
+  if (publish !== 'published') {
+    return awaitApproval(config, release);
+  }
+
+  return finishApproval(config, release);
+};
+
+/**
+ * The Project a stage releases: its configuration, the repository root and each target with its workspace.
+ */
+interface ReleasedProject {
+  readonly config: ReleaseConfig;
+  readonly root: string;
+  readonly targets: readonly TargetWorkspace[];
+}
+
+/**
+ * The `Tag` and `GitHubRelease` steps of a release, its body the version's changelog entry.
+ */
+const tagAndDraft = Effect.fn('tagAndDraft')(function* ({ root, targets }: ReleasedProject, release: PlannedRelease, artifact: Artifact) {
+  const folder = yield* releaseFolder(root, targets, release);
+  const body = yield* changelogEntry(folder, release.version);
+
+  yield* tagStep(release);
+  yield* githubReleaseStep(release, artifact, body);
+});
+
+/**
+ * One planned release's steps: `Publish`, then unless the version was rejected `Tag`, `GitHubRelease` and `Deploy`;
+ * a rejected one loses any draft a run in flight left on its tag.
+ */
+const releaseOne = Effect.fn('releaseOne')(function* (project: ReleasedProject, artifacts: readonly Artifact[], release: PlannedRelease) {
+  const artifact = yield* artifactFor(artifacts, release);
+  const publish = yield* publishNpm(project.config, release, artifact);
+
+  if (publish === 'refused') {
+    yield* deleteDrafts(release);
+  } else {
+    yield* tagAndDraft(project, release, artifact);
+    yield* deployStep(project.config, release, publish);
+  }
+
+  const outcome: ReleaseOutcome = {
+    publish,
+    release,
+  };
+
+  return outcome;
+});
+
+/**
+ * The `Deploy` step of the versions made before: each awaiting approval keeps its `pending` Deployment, each approved
+ * one gets its draft published and its Deployment marked successful, each rejected one loses the draft left on its tag.
+ */
+const settleMade = Effect.fn('settleMade')(function* (config: ReleaseConfig, plan: ReleasePlan) {
+  yield* Effect.forEach(
+    plan.awaitingApproval,
+    (release) => {
+      return awaitApproval(config, release);
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
+
+  yield* Effect.forEach(
+    plan.approved,
+    (release) => {
+      return finishApproval(config, release);
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
+
+  yield* Effect.forEach(plan.rejected, deleteDrafts, {
+    concurrency: 1,
+    discard: true,
+  });
+});
+
+/**
+ * The release stage: observes and plans the Project afresh, then runs each planned release's steps
+ * ({@link releaseOne}), each probing before it writes, so a rerun does nothing until the first missing fact, then
+ * settles the versions made before ({@link settleMade}); a newer version never waits for an older one. It ends with the
+ * run's summary, the versions awaiting approval in it with their commands. The reusable workflow runs it inside the
+ * target's concurrency group.
  */
 export const releaseStage = Effect.fn('releaseStage')(function* (configFlag: string, event: ReleaseEvent, artifacts: readonly Artifact[]) {
   const runner = yield* Runner;
-  const { config, plan, root, targets } = yield* observedProjectPlan(configFlag, event);
+  const project = yield* observedProjectPlan(configFlag, event);
 
   const outcomes = yield* Effect.forEach(
-    plan.releases,
-    Effect.fnUntraced(function* (release) {
-      const artifact = yield* artifactFor(artifacts, release);
-      const publish = yield* publishNpm(config, release, artifact);
-
-      if (publish !== 'refused') {
-        const folder = yield* releaseFolder(root, targets, release);
-        const body = yield* changelogEntry(folder, release.version);
-
-        yield* tagStep(release);
-        yield* githubReleaseStep(release, artifact, body);
-      }
-
-      const outcome: ReleaseOutcome = {
-        publish,
-        release,
-      };
-
-      return outcome;
-    }),
+    project.plan.releases,
+    (release) => {
+      return releaseOne(project, artifacts, release);
+    },
     {
       concurrency: 1,
     },
   );
 
-  yield* runner.summary(runSummary(plan, outcomes));
+  yield* settleMade(project.config, project.plan);
+  yield* runner.summary(runSummary(configFlag, project.plan, outcomes));
 
   return outcomes;
 });

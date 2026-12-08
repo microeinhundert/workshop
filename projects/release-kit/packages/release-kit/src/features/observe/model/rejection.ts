@@ -1,6 +1,7 @@
 import { Array, pipe, Record, Result, String } from 'effect';
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
+import { laneEnvironment } from '#src/features/observe/model/deployments.ts';
 import type { Deployment, DeploymentStatus } from '#src/shared/model/github-records.ts';
 
 /**
@@ -21,7 +22,7 @@ export const releaseEnvironments = (config: ReleaseConfig) => {
         return Result.failVoid;
       }
 
-      return Result.succeed(`${config.name}/${name}`);
+      return Result.succeed(laneEnvironment(config.name, name));
     }),
     Array.sort(String.Order),
   );
