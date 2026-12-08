@@ -1,43 +1,25 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Array, DateTime, Option, Schema, Struct } from 'effect';
+import { Array, Option, Schema, Struct } from 'effect';
 
 import { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
 import { GenerationStatusSchema, isGenerationPending, isGenerationReady } from '#src/features/generations/model/generation-status.ts';
 import type { GroupItemSchema } from '#src/features/generations/model/group-views.ts';
 import type { SingleCardSchema } from '#src/features/generations/model/listing-views.ts';
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
-import { creationDay } from '#src/shared/model/creation-day.ts';
+import { localDay, localMoment } from '#src/shared/model/creation-day.ts';
 import { GENERATION_REF_KEYS, type GenerationRef } from '#src/shared/model/identifiers.ts';
 import { type ImageKey, ImageKeySchema } from '#src/shared/model/image-key.ts';
 
 /**
- * How the moment an image was made reads in its label: the day and the time of day in UTC, naming the zone it is told
- * in, since the page is rendered before the viewer's own zone is known. The formatter is built once, since building
- * one costs far more than formatting with it.
- */
-const MOMENT_FORMAT = new Intl.DateTimeFormat('en-US', {
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-  month: 'short',
-  timeZone: 'UTC',
-  timeZoneName: 'short',
-  year: 'numeric',
-});
-
-/**
- * The label of an image nothing else tells apart: the one a result page is about.
- */
-export const UNDATED_LABEL = 'Generated image';
-
-/**
  * What a grid tile and a viewer slide show of an image: the generation and its favorite state, its preview once it is
- * ready, its status, the day it was made and the page of its own, when known, and the label that names it to screen
- * readers, which never quotes its prompt.
+ * ready, its status, the reason it failed when it did, the day it was made, the page of its own and the page of the
+ * group it belongs to, when known, and the label that names it to screen readers, which never quotes its prompt.
  */
 export const ViewerImageSchema = Schema.Struct({
   day: Schema.Option(Schema.String),
+  error: Schema.Option(Schema.String),
   favorite: FavoriteStateSchema,
+  group: Schema.Option(Schema.String),
   imageUrl: Schema.Option(Schema.String),
   label: Schema.String,
   status: GenerationStatusSchema,
@@ -55,20 +37,42 @@ export type ViewerImage = typeof ViewerImageSchema.Type;
 export type ViewerImageState = 'failed' | 'generating' | 'ready';
 
 /**
- * The image a single listing card shows.
+ * The label of an image nothing else tells apart: the one a result page is about.
  */
-export const cardImage = (card: typeof SingleCardSchema.Type): ViewerImage => {
-  return {
-    day: card.created.pipe(creationDay, Option.some),
-    favorite: Struct.pick(card, [...GENERATION_REF_KEYS, 'favoritedAt']),
-    imageUrl: Option.filter(Option.fromUndefinedOr(card.imageUrl), () => {
-      return isGenerationReady(card.status);
-    }),
-    label: `Image from ${DateTime.formatIntl(card.created, MOMENT_FORMAT)}`,
-    status: card.status,
-    viewUrl: Option.fromUndefinedOr(card.viewUrl),
+export const UNDATED_LABEL = 'Generated image';
+
+/**
+ * The label an image made at a moment is named by.
+ */
+const momentLabel = (moment: string) => {
+  return `Image from ${moment}`;
+};
+
+/**
+ * The image a single listing card shows, its day and moment told in the viewer's zone, or in UTC while that is not
+ * known.
+ */
+export const cardImageIn = (zone: Option.Option<string>) => {
+  return (card: typeof SingleCardSchema.Type): ViewerImage => {
+    return {
+      day: Option.some(localDay(card.created, zone)),
+      error: card.error,
+      favorite: Struct.pick(card, [...GENERATION_REF_KEYS, 'favoritedAt']),
+      group: Option.none(),
+      imageUrl: Option.filter(Option.fromUndefinedOr(card.imageUrl), () => {
+        return isGenerationReady(card.status);
+      }),
+      label: momentLabel(localMoment(card.created, zone)),
+      status: card.status,
+      viewUrl: Option.fromUndefinedOr(card.viewUrl),
+    };
   };
 };
+
+/**
+ * The image a single listing card shows, its day and moment told in UTC, as the server renders them.
+ */
+export const cardImage = cardImageIn(Option.none());
 
 /**
  * The image a group member shows, labelled by its number in the group.
@@ -76,7 +80,9 @@ export const cardImage = (card: typeof SingleCardSchema.Type): ViewerImage => {
 export const memberImage = (item: typeof GroupItemSchema.Type): ViewerImage => {
   return {
     day: Option.none(),
+    error: item.error,
     favorite: Struct.pick(item, [...GENERATION_REF_KEYS, 'favoritedAt']),
+    group: Option.none(),
     imageUrl: Option.filter(Option.fromUndefinedOr(item.imageUrl), () => {
       return isGenerationReady(item.status);
     }),
@@ -87,18 +93,47 @@ export const memberImage = (item: typeof GroupItemSchema.Type): ViewerImage => {
 };
 
 /**
- * The image a result page shows: the finished generation its details describe.
+ * The page of the group a generation belongs to, when its lineage names one.
  */
-export const infoImage = (info: typeof ResultInfoSchema.Type): ViewerImage => {
-  return {
-    day: Option.none(),
-    favorite: Struct.pick(info, [...GENERATION_REF_KEYS, 'favoritedAt']),
-    imageUrl: Option.some(info.previewUrl),
-    label: UNDATED_LABEL,
-    status: 'Ready',
-    viewUrl: Option.none(),
+const groupUrl = (info: typeof ResultInfoSchema.Type) => {
+  return Option.map(
+    Array.findFirst(info.lineage, ({ relation }) => {
+      return relation === 'group';
+    }),
+    Struct.get('url'),
+  );
+};
+
+/**
+ * The image a result page shows: the finished generation its details describe, titled by the day it was made in the viewer's zone,
+ * or in UTC while that is not known, with the page of its group when it has one.
+ */
+export const infoImageIn = (zone: Option.Option<string>) => {
+  return (info: typeof ResultInfoSchema.Type): ViewerImage => {
+    return {
+      day: Option.some(localDay(info.created, zone)),
+      error: Option.none(),
+      favorite: Struct.pick(info, [...GENERATION_REF_KEYS, 'favoritedAt']),
+      group: groupUrl(info),
+      imageUrl: Option.some(info.previewUrl),
+      label: UNDATED_LABEL,
+      status: 'Ready',
+      viewUrl: Option.none(),
+    };
   };
 };
+
+/**
+ * The title of a result's page: the moment its image was made, in the viewer's zone, or in UTC while that is not known.
+ */
+export const resultTitle = (info: typeof ResultInfoSchema.Type, zone: Option.Option<string>) => {
+  return momentLabel(localMoment(info.created, zone));
+};
+
+/**
+ * The image a result page shows, its day and moment told in UTC, as the server renders them.
+ */
+export const infoImage = infoImageIn(Option.none());
 
 /**
  * Where an image stands for its tile's badge.
@@ -142,16 +177,28 @@ export const imageStateText = (image: ViewerImage) => {
 };
 
 /**
- * The name a tile is read by: that it opens the image, and what its overlay says, so the name holds every word the
- * tile shows (WCAG 2.5.3, Label in Name).
+ * What a tile is named by besides its image's label: for an image made at a moment, its place among the tiles, since
+ * images made in the same minute share their label.
  */
-export const imageTileName = (image: ViewerImage) => {
+const tileLabel = (image: ViewerImage, position: number) => {
+  if (Option.isNone(image.day)) {
+    return image.label;
+  }
+
+  return `${image.label}, image ${position}`;
+};
+
+/**
+ * The name a tile is read by: that it opens the image, which one it is, and what its overlay says, so the name holds
+ * every word the tile shows (WCAG 2.5.3, Label in Name) and differs from every other tile's of its page.
+ */
+export const imageTileName = (image: ViewerImage, position: number) => {
   return Option.match(imageStateText(image), {
     onNone: () => {
-      return `Open ${image.label}`;
+      return `Open ${tileLabel(image, position)}`;
     },
     onSome: (text) => {
-      return `Open ${image.label}, ${text}`;
+      return `Open ${tileLabel(image, position)}, ${text}`;
     },
   });
 };
@@ -187,10 +234,14 @@ export const slideId = (image: ViewerImage) => {
 };
 
 /**
- * Where a slide sits in the viewer, as its counter reads it.
+ * Where a slide sits in the viewer, as its counter reads it; none for the only slide, which has no place to count.
  */
 export const slidePosition = (index: number, total: number) => {
-  return `${index + 1} of ${total}`;
+  if (total === 1) {
+    return Option.none();
+  }
+
+  return Option.some(`${index + 1} of ${total}`);
 };
 
 /**

@@ -39,6 +39,27 @@ export interface GroupHeroOptions<Msg, Addition extends View.Children<Msg>> {
 }
 
 /**
+ * The "Refresh status" button (`#refresh`), none while the group's status is followed by itself.
+ */
+const GroupHeroRefresh = <Msg, Addition extends View.Children<Msg>>(h: Html.H<Msg>, options: GroupHeroOptions<Msg, Addition>) => {
+  if (options.props.isRefreshing) {
+    return [];
+  }
+
+  return [
+    IconButton(h, {
+      onPress: options.onRefresh,
+      props: {
+        label: 'Refresh status',
+        type: 'button',
+      },
+    })
+      .id('refresh')
+      .children(RepeatIcon(h)),
+  ];
+};
+
+/**
  * The controls of the hero: the addition, "Delete group" (`#delete-group`) and "Refresh status" (`#refresh`).
  */
 const GroupHeroControls = <Msg, Addition extends View.Children<Msg>>(h: Html.H<Msg>, options: GroupHeroOptions<Msg, Addition>) => {
@@ -54,16 +75,7 @@ const GroupHeroControls = <Msg, Addition extends View.Children<Msg>>(h: Html.H<M
     })
       .id('delete-group')
       .children(TrashIcon(h)),
-    IconButton(h, {
-      onPress: options.onRefresh,
-      props: {
-        disabled: options.props.isRefreshing,
-        label: 'Refresh status',
-        type: 'button',
-      },
-    })
-      .id('refresh')
-      .children(RepeatIcon(h)),
+    ...GroupHeroRefresh(h, options),
   );
 };
 

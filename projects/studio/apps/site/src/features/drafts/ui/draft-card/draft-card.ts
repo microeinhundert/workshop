@@ -46,17 +46,5 @@ export const DraftCard = <Msg>(h: Html.H<Msg>, options: DraftCardOptions<Msg>) =
   return h.section
     .attr('aria-label', 'Draft')
     .class(styles.card)
-    .children(
-      DraftCardHeader(h, {
-        props: {
-          id: options.props.card.id,
-        },
-      }),
-      ...DraftCardUpload(h, options),
-      DraftCardMedia(h, options),
-      ...DraftCardModes(h, options),
-      ...DraftCardStatus(h, options),
-      DraftCardDetails(h, options),
-      ...DraftCardCredit(h, options),
-    );
+    .children(DraftCardHeader(h), ...DraftCardUpload(h, options), DraftCardMedia(h, options), ...DraftCardModes(h, options), ...DraftCardStatus(h, options), DraftCardDetails(h, options), ...DraftCardCredit(h, options));
 };

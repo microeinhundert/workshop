@@ -1,6 +1,6 @@
 import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Array, Schema } from 'effect';
+import { Array, Function, Schema } from 'effect';
 
 import { cardImage } from '#src/features/results/model/viewer-image.ts';
 import { ViewerStage } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
@@ -24,9 +24,10 @@ export const StageHostMessage = UiSchema.TaggedEnum({
 });
 
 /**
- * Whether the stage's images are stand-ins, and whether they are fetched again.
+ * Whether the stage's Details sheet is open, whether its images are stand-ins, and whether they are fetched again.
  */
 export const StageHostProps = Schema.Struct({
+  isDetailsOpen: Schema.Boolean,
   isPlaceholder: Schema.Boolean,
   isWaiting: Schema.Boolean,
 });
@@ -72,6 +73,7 @@ export const StageHost = Html.component({
           images: IMAGES,
           shown: model.shown,
         },
+        retry: Function.constant([]),
       }),
     );
   },
@@ -81,6 +83,7 @@ export const StageHost = Html.component({
  * The props of a stage whose images are loaded.
  */
 export const LOADED = {
+  isDetailsOpen: false,
   isPlaceholder: false,
   isWaiting: false,
 };

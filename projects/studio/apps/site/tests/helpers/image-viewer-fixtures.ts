@@ -74,11 +74,13 @@ export const ViewerHost = Html.component({
         },
         props: {
           images: IMAGES,
+          isDetailsOpen: false,
           isOpen: model.isOpen,
           isPlaceholder: false,
           isWaiting: false,
           shown: 0,
         },
+        retry: Function.constant([]),
       }),
     );
   },

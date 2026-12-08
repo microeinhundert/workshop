@@ -4,6 +4,8 @@ import { AsyncResult } from 'effect/reactivity';
 
 import { isGenerationPending } from '#src/features/generations/model/generation-status.ts';
 import type { PollOutcomeSchema } from '#src/features/generations/model/generation-views.ts';
+import { additionChoices } from '#src/features/generations/model/group-addition.ts';
+import { countedNoun } from '#src/shared/lib/counted-noun.ts';
 import { causeFailureMessage, type StreamFailure } from '#src/shared/model/call-failure.ts';
 
 /**
@@ -23,6 +25,22 @@ export const REPEAT_COPY = {
   action: 'Repeat',
   open: 'Open the repeat',
   submitting: 'Submitting a repeat. It is a new paid image.',
+};
+
+/**
+ * What the dialog that asks before a repeat reads: its title, and what confirming it spends. The labels of its choices
+ * are the group addition's for one image (`additionChoices`).
+ */
+export const REPEAT_CONFIRMATION = {
+  description: `This submits ${countedNoun(1, 'paid BFL image')} generated from this image's saved prompt, references and resolution.`,
+  title: 'Repeat this image?',
+};
+
+/**
+ * The labels of the buttons that cancel or confirm a repeat: it submits one paid image, as an addition of one does.
+ */
+export const repeatChoices = (isSubmitting: boolean) => {
+  return additionChoices(Option.some(1), isSubmitting);
 };
 
 /**

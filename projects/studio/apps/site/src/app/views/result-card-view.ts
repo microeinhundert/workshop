@@ -9,9 +9,10 @@ import type { ResultCardFacts, ResultCardSchema } from '#src/features/results/mo
 import { GENERATION_REF_KEYS, type GenerationRef } from '#src/shared/model/identifiers.ts';
 
 /**
- * A generation a result card shows: its address and its status.
+ * A generation a result card shows: its address, its status and, once it failed, why.
  */
 export interface CardSubject extends GenerationRef {
+  readonly error?: Option.Option<string>;
   readonly status: typeof GenerationStatusSchema.Type;
 }
 
@@ -47,6 +48,20 @@ const linksOf = (subject: CardSubject, links: StudioLinks) => {
 };
 
 /**
+ * The reason a subject failed, when it stored one.
+ */
+const failureOf = (subject: CardSubject) => {
+  return Option.match(Option.flatten(Option.fromUndefinedOr(subject.error)), {
+    onNone: Function.constant({}),
+    onSome: (error) => {
+      return {
+        error,
+      };
+    },
+  });
+};
+
+/**
  * The image of a subject: its status and the links that are https URLs on the viewer's origin, and the facts read of it when it is finished.
  */
 const imageOf = (subject: CardSubject, facts: readonly ResultCardFacts[], links: StudioLinks) => {
@@ -58,6 +73,7 @@ const imageOf = (subject: CardSubject, facts: readonly ResultCardFacts[], links:
     ...Option.getOrElse(found, Function.constant({})),
     ...linksOf(subject, links),
     ...Struct.pick(subject, GENERATION_REF_KEYS),
+    ...failureOf(subject),
     status: subject.status,
   });
 };

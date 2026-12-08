@@ -1,12 +1,15 @@
+import { Router } from '@effect/ui';
 import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
 import { DateTime, Effect, Option } from 'effect';
 
+import { cardImage } from '#src/features/results/model/viewer-image.ts';
 import { LibraryViewerImagesEvents, LibraryViewerImagesMessage } from '#src/features/results/ui/library-viewer-images/library-viewer-images-messages.ts';
 import { LibraryViewerImagesNoDeps, ReadPressTime, SetFavorite } from '#src/features/results/ui/library-viewer-images/library-viewer-images.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { VIEWING_FIRST } from '#tests/helpers/library-viewer-images-props.ts';
+import { imageCard } from '#tests/helpers/listing-cards.ts';
 
 /**
  * The generation of the first image, the second of the viewer's.
@@ -17,6 +20,21 @@ const FIRST = generationRef('draft', 'first');
  * The key of {@link FIRST}.
  */
 const FIRST_KEY = ImageKeySchema.make('draft-first');
+
+/**
+ * The viewer's props, open at its one image, which the image service failed.
+ */
+const FAILED_FIRST = {
+  ...VIEWING_FIRST,
+  images: [
+    cardImage(
+      imageCard('first', {
+        status: 'Failed',
+      }),
+    ),
+  ],
+  shown: 0,
+};
 
 /**
  * {@link FIRST}, chosen a favorite.
@@ -63,17 +81,35 @@ describe('Library viewer images story', () => {
     });
   });
 
-  it.effect('hand the repeat and the deletion of the image on screen up to the viewer', () => {
+  it.effect('ask first for a repeat of the image on screen, and hand it up to the viewer once confirmed', () => {
     return Effect.gen(function* () {
       const story = yield* Story.make(LibraryViewerImagesNoDeps, VIEWING_FIRST);
 
+      story.send(LibraryViewerImagesMessage.RequestedRepeatDetails()).expectNone();
+
+      assert.isTrue(story.model.isRepeating);
+
       story
+        .send(LibraryViewerImagesMessage.KeptRepeat())
+        .send(LibraryViewerImagesMessage.ClickedConfirmRepeat())
+        .expectNone()
         .send(LibraryViewerImagesMessage.RequestedRepeatDetails())
+        .send(LibraryViewerImagesMessage.ClickedConfirmRepeat())
         .emitted(
           LibraryViewerImagesEvents.RequestedRepeat({
             generation: FIRST,
           }),
-        )
+        );
+
+      assert.isFalse(story.model.isRepeating);
+    });
+  });
+
+  it.effect('hand the deletion of the image on screen up to the viewer', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(LibraryViewerImagesNoDeps, VIEWING_FIRST);
+
+      story
         .send(LibraryViewerImagesMessage.ClickedDelete())
         .emitted(
           LibraryViewerImagesEvents.RequestedDelete({
@@ -107,6 +143,59 @@ describe('Library viewer images story', () => {
       assert.isFalse(story.model.isDetailsOpen);
 
       story.send(LibraryViewerImagesMessage.RequestedOpenDetails()).send(LibraryViewerImagesMessage.RequestedCloseViewer()).emitted(LibraryViewerImagesEvents.RequestedClose());
+
+      assert.isFalse(story.model.isDetailsOpen);
+    });
+  });
+
+  it.effect('step to the neighbouring image by its keys, closing the Details sheet, and to none beyond the first and the last', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(LibraryViewerImagesNoDeps, VIEWING_FIRST);
+
+      story
+        .send(
+          LibraryViewerImagesMessage.RequestedStep({
+            step: 1,
+          }),
+        )
+        .expectNone()
+        .send(LibraryViewerImagesMessage.RequestedOpenDetails())
+        .send(
+          LibraryViewerImagesMessage.RequestedStep({
+            step: -1,
+          }),
+        )
+        .emitted(
+          LibraryViewerImagesEvents.Showed({
+            index: 0,
+          }),
+        );
+
+      assert.isFalse(story.model.isDetailsOpen);
+    });
+  });
+
+  it.effect('open and close the Details sheet and download the original of the image on screen by their keys', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(LibraryViewerImagesNoDeps, VIEWING_FIRST);
+
+      story.send(LibraryViewerImagesMessage.RequestedToggleDetails());
+
+      assert.isTrue(story.model.isDetailsOpen);
+
+      story.send(LibraryViewerImagesMessage.RequestedToggleDetails());
+
+      assert.isFalse(story.model.isDetailsOpen);
+
+      story.send(LibraryViewerImagesMessage.RequestedDownload()).expectHas(Router.Load).resolve(Router.Load, 'navigated');
+    });
+  });
+
+  it.effect('offer neither a favorite, a download nor details for an image that did not finish', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(LibraryViewerImagesNoDeps, FAILED_FIRST);
+
+      story.send(LibraryViewerImagesMessage.ClickedFavorite()).send(LibraryViewerImagesMessage.RequestedDownload()).send(LibraryViewerImagesMessage.RequestedToggleDetails()).expectNone();
 
       assert.isFalse(story.model.isDetailsOpen);
     });

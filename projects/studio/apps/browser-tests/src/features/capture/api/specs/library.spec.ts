@@ -32,6 +32,20 @@ test('captures the viewer of a failed image, which has no page of its own', asyn
 
     await expect(viewerImages(page)).toBeVisible();
     await expect(imageViewer(page).getByText("This image didn't finish")).toBeInViewport();
+    await expect(imageViewer(page).locator('#retry')).toBeVisible();
+  });
+});
+
+test('captures the dialog that asks before the viewer repeats an image', async ({ capture, page }) => {
+  await capture.load('library', '/library');
+
+  await page.locator(READY_IMAGE).first().click();
+  await imageViewer(page).locator('button[aria-label="Details"]').click();
+
+  await capture.interaction('viewer-repeat-dialog', async () => {
+    await imageViewer(page).locator('#repeat').click();
+
+    await expect(page.locator('#repeat-confirm')).toBeVisible();
   });
 });
 

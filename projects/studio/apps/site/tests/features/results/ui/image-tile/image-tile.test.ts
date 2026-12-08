@@ -69,7 +69,7 @@ layer(TestHost.layer())('Image tile', (it) => {
 
       assert.deepStrictEqual(
         [tile?.tagName, tile?.getAttribute('href'), tile?.getAttribute('aria-label'), tile?.dataset.state, tile?.style.viewTransitionName, tile?.querySelector('img')?.getAttribute('src')],
-        ['A', '/results/draft/ready', `Open ${READY.label}`, 'ready', 'image-draft-ready', '/image/draft/ready'],
+        ['A', '/results/draft/ready', `Open ${READY.label}, image 1`, 'ready', 'image-draft-ready', '/image/draft/ready'],
       );
       assert.isNull(tile?.querySelector(`.${styles.star}`));
     });
@@ -89,7 +89,7 @@ layer(TestHost.layer())('Image tile', (it) => {
 
       assert.deepStrictEqual(
         [tile?.tagName, tile?.getAttribute('type'), tile?.getAttribute('aria-label'), tile?.dataset.state, tile?.querySelector(`.${styles.stateText}`)?.textContent],
-        ['BUTTON', 'button', `Open ${GENERATING.label}, Generating`, 'generating', 'Generating'],
+        ['BUTTON', 'button', `Open ${GENERATING.label}, image 1, Generating`, 'generating', 'Generating'],
       );
       assert.isNull(tile?.querySelector('img'));
     });
@@ -99,7 +99,7 @@ layer(TestHost.layer())('Image tile', (it) => {
     return Effect.gen(function* () {
       const tile = yield* renderedTile('failed');
 
-      assert.deepStrictEqual([tile?.getAttribute('aria-label'), tile?.dataset.state, tile?.querySelector(`.${styles.failed}`)?.textContent], [`Open ${FAILED.label}, Didn't finish`, 'failed', "Didn't finish"]);
+      assert.deepStrictEqual([tile?.getAttribute('aria-label'), tile?.dataset.state, tile?.querySelector(`.${styles.failed}`)?.textContent], [`Open ${FAILED.label}, image 1, Didn't finish`, 'failed', "Didn't finish"]);
     });
   });
 

@@ -17,7 +17,7 @@ layer(TestHost.layer())('Image grid play', (it) => {
 
       yield* play.click(
         HtmlLocator.role('link', {
-          name: `Open ${IMAGES[2]?.label ?? ''}`,
+          name: `Open ${IMAGES[2]?.label ?? ''}, image 3`,
         }),
       );
 

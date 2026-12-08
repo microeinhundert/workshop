@@ -63,6 +63,7 @@ export const finishedGroup = (address: GenerationRef): typeof GroupStateSchema.T
 export const finishedResult = (address: GenerationRef): typeof ResultInfoSchema.Type => {
   return {
     ...address,
+    created: DateTime.makeUnsafe('2026-11-18T20:00:00Z'),
     downloadUrl: `https://studio.example/download/${address.draftId}/${address.requestId}`,
     height: 1024,
     layout: [],

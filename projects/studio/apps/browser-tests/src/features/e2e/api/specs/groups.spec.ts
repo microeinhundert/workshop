@@ -15,6 +15,7 @@ const repeatFirstImage = async (page: Page) => {
   await page.goto(await linkOf(page, 'main a[data-state="ready"]'));
   await page.locator('button[aria-label="Details"]').click();
   await page.locator('#repeat').click();
+  await page.locator('#repeat-confirm').click();
 
   await expect(page.locator('#repeat-notice')).not.toBeEmpty();
 };

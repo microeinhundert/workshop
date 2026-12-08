@@ -1,18 +1,20 @@
 // @vitest-environment happy-dom
 
+import { Router } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
-import { Array, Effect, Filter, Function, Layer, pipe, Predicate, Schema } from 'effect';
+import { Array, Effect, Filter, Function, Layer, Option, pipe, Predicate, Schema, String } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
 import { ResultPageContent, resultPageContentProps } from '#src/pages/results/result-page/result-page-content.ts';
 import { ResultPageMessage } from '#src/pages/results/result-page/result-page-messages.ts';
 import type { CallFailure } from '#src/shared/model/call-failure.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { CITING_RESULT } from '#tests/helpers/citing-result.ts';
@@ -23,7 +25,7 @@ import { studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
  * The states of the result's query the content is drawn for: loading, loaded with its references and lineage, loaded
  * without any, and failed.
  */
-const ContentState = Schema.Literals(['empty', 'failed', 'loaded', 'loading']);
+const ContentState = Schema.Literals(['empty', 'failed', 'grouped', 'loaded', 'loading']);
 
 /**
  * A result without references, layout or lineage.
@@ -40,6 +42,15 @@ const CONTENT_RESULTS = LookupTable.make<typeof ContentState.Type, AsyncResult.A
       message: 'Generation not found',
     }),
   ),
+  grouped: AsyncResult.success({
+    ...BARE_RESULT,
+    lineage: [
+      {
+        relation: 'group',
+        url: '/groups/draft/group',
+      },
+    ],
+  }),
   loaded: AsyncResult.success(CITING_RESULT),
   loading: AsyncResult.initial(),
 });
@@ -62,16 +73,23 @@ const ContentHost = Html.component({
   view: (h) => {
     return h.main.children(
       ResultPageContent(h, {
-        props: resultPageContentProps(CONTENT_RESULTS.get(h.props.state)),
+        props: resultPageContentProps(CONTENT_RESULTS.get(h.props.state), Option.none()),
       }),
     );
   },
 });
 
 /**
- * The test host, with the Studio RPC client the viewer's commands and details query through.
+ * The test host, with the router the viewer's download navigates through and the Studio RPC client its commands and
+ * details query through.
  */
-const contentLayer = studioClientLayer.pipe(Layer.provideMerge(TestHost.layer()));
+const contentLayer = Layer.mergeAll(
+  Router.memory({
+    routes: StudioRoute,
+    url: '/library',
+  }),
+  studioClientLayer,
+).pipe(Layer.provideMerge(TestHost.layer()));
 
 /**
  * Renders the content on the server and hydrates it in the given state.
@@ -159,6 +177,17 @@ layer(contentLayer, {
         busy: false,
         image: BARE_RESULT.previewUrl,
       });
+    });
+  });
+
+  it.effect('names the image by the day it was made and links to its group, without a place to count', () => {
+    return Effect.gen(function* () {
+      const page = yield* renderedContent('grouped');
+
+      assert.deepStrictEqual(
+        [page.container.querySelector('header strong')?.textContent, page.container.querySelector('header a')?.getAttribute('href'), String.includes(page.container.textContent ?? '', '1 of 1')],
+        ['Nov 18, 2026', '/groups/draft/group', false],
+      );
     });
   });
 

@@ -1,7 +1,7 @@
 import { Component, Head, Query } from '@effect/ui';
 import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Effect, Option } from 'effect';
 
 import { ResultInfo } from '#src/features/results/client/result-queries.ts';
 import { ResultPageEvents, ResultPageMessage } from '#src/pages/results/result-page/result-page-messages.ts';
@@ -65,7 +65,30 @@ describe('Result page', () => {
 
   it.effect('titles itself Image', () => {
     return Effect.sync(() => {
-      assert.deepStrictEqual(Story.head(ResultPageNoDeps, {}, PAGE), [Head.title('Image')]);
+      assert.deepStrictEqual(
+        Story.head(
+          ResultPageNoDeps,
+          {
+            zone: Option.none(),
+          },
+          PAGE,
+        ),
+        [Head.title('Image')],
+      );
+    });
+  });
+
+  it.effect('keeps the viewer’s time zone once the browser tells it', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(ResultPageNoDeps, PAGE);
+
+      story.keepPending('info').send(
+        ResultPageMessage.ResolvedZone({
+          zone: 'Asia/Tokyo',
+        }),
+      );
+
+      assert.deepStrictEqual(story.model.zone, Option.some('Asia/Tokyo'));
     });
   });
 

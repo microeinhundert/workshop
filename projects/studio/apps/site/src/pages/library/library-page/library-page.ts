@@ -12,8 +12,9 @@ import { imageGridState } from '#src/features/results/ui/image-grid/image-grid-s
 import { LibraryImages, libraryImagesProps } from '#src/features/results/ui/library-images/library-images.ts';
 import { replacedImage } from '#src/features/results/ui/replaced-image/replaced-image.ts';
 import { LibraryPageHeader } from '#src/pages/library/library-page/library-page-header.ts';
-import { LibraryPageMessage, LibraryPageModel, LibraryPageProps, openedAt, replacedWith } from '#src/pages/library/library-page/library-page-messages.ts';
+import { LibraryPageMessage, LibraryPageModel, LibraryPageProps, openedAt, replacedWith, resolvedZone } from '#src/pages/library/library-page/library-page-messages.ts';
 import { LibraryPageViewer } from '#src/pages/library/library-page/library-page-viewer.ts';
+import { viewerZone } from '#src/shared/client/viewer-zone.ts';
 import { isSameLibraryQuery, type LibraryQuery, LibraryQuerySchema, libraryStart } from '#src/shared/model/library-query.ts';
 import { namedImage } from '#src/shared/model/routes/studio-route.ts';
 import { ANSWERS_AFTER, isListingTransition, JOINED_ENTER } from '#src/shared/ui/listing-answers.ts';
@@ -109,16 +110,19 @@ export const LibraryPageNoDeps = Html.component({
       opener: Option.none(),
       opening: 0,
       shownAt: Option.none(),
+      zone: Option.none(),
     };
   },
   subscriptions: ($) => {
-    return shownListing(libraryQuery($.props), $.queries).pipe(
+    const replaced = shownListing(libraryQuery($.props), $.queries).pipe(
       settledPage,
       Option.flatMap((page) => {
-        return replacedImage(viewerPlace($.props.route.search, $.model), pageImages(page), replacedWith);
+        return replacedImage(viewerPlace($.props.route.search, $.model), pageImages(page, $.model.zone), replacedWith);
       }),
       Option.toArray,
     );
+
+    return [viewerZone(resolvedZone), ...replaced];
   },
   update: {
     ChangedImages: ($) => {
@@ -129,7 +133,7 @@ export const LibraryPageNoDeps = Html.component({
       }
 
       const place = viewerPlace($.props.route.search, $.model);
-      const images = pageImages(listing.value);
+      const images = pageImages(listing.value, $.model.zone);
 
       const shown = $.evolve({
         heldQuery: libraryQuery($.props),
@@ -170,7 +174,7 @@ export const LibraryPageNoDeps = Html.component({
         return $.model;
       }
 
-      return Option.match(keyAt(listedImages(listing), index), {
+      return Option.match(keyAt(listedImages(listing, $.model.zone), index), {
         onNone: () => {
           return $.model;
         },
@@ -194,8 +198,13 @@ export const LibraryPageNoDeps = Html.component({
         opening: Number.increment,
       }).run(namedImage($.props.route, undefined));
     },
+    ResolvedZone: ($, { zone }) => {
+      return $.evolve({
+        zone: Option.some(zone),
+      });
+    },
     ShowedViewer: ($, { index }) => {
-      const key = keyAt(listedImages(shownListing(libraryQuery($.props), $.queries)), index);
+      const key = keyAt(listedImages(shownListing(libraryQuery($.props), $.queries), $.model.zone), index);
 
       if (Predicate.isUndefined($.props.route.search.image) || Option.isNone(key)) {
         return $.model;
@@ -210,7 +219,7 @@ export const LibraryPageNoDeps = Html.component({
   view: (h, model) => {
     const query = libraryQuery(h.props);
 
-    const libraryImages = libraryImagesProps(shownListing(query, h.queries), query);
+    const libraryImages = libraryImagesProps(shownListing(query, h.queries), query, model.zone);
 
     return PageShell(h, {
       content: [

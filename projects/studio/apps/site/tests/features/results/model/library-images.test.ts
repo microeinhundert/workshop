@@ -7,16 +7,40 @@ import { groupCard, imageCard } from '#tests/helpers/listing-cards.ts';
 
 describe('Library images', () => {
   it('shows the single images of a page in its order, leaving out group cards', () => {
-    const images = pageImages({
-      generations: [imageCard('later'), groupCard('group'), imageCard('earlier')],
-      nextCursor: Option.none(),
-    });
+    const images = pageImages(
+      {
+        generations: [imageCard('later'), groupCard('group'), imageCard('earlier')],
+        nextCursor: Option.none(),
+      },
+      Option.none(),
+    );
 
     assert.deepStrictEqual(
       Array.map(images, (image) => {
         return image.favorite.requestId;
       }),
       ['later', 'earlier'],
+    );
+  });
+
+  it('sections the images by the day in the viewer’s zone', () => {
+    const images = pageImages(
+      {
+        generations: [
+          imageCard('evening', {
+            created: '2026-12-08T02:31:00Z',
+          }),
+        ],
+        nextCursor: Option.none(),
+      },
+      Option.some('America/New_York'),
+    );
+
+    assert.deepStrictEqual(
+      Array.map(images, (image) => {
+        return image.day;
+      }),
+      [Option.some('Dec 7, 2026')],
     );
   });
 
