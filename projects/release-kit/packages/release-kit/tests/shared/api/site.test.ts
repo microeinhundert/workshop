@@ -146,6 +146,65 @@ layer(NodeServices.layer)('Site over the command line', (it) => {
     });
   });
 
+  it.effect('lists the tarball before it unpacks it, keeping no owner the tarball names', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const root = yield* temporaryDirectory({});
+      const started = yield* Ref.make<readonly StartedProcess[]>([]);
+      const file = path.join(root, 'site.tar.gz');
+      const folder = path.join(root, 'site');
+
+      yield* withSite((site) => {
+        return site.extract(file, folder);
+      }).pipe(Effect.provideServiceEffect(Site, Site.make), Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, scriptedSpawner(started, Function.constant(printing('')))));
+
+      const processes = yield* Ref.get(started);
+
+      assert.deepStrictEqual(
+        Array.map(processes, (process) => {
+          return process.line;
+        }),
+        [`tar --list --verbose --gzip --file ${file}`, `tar --extract --no-same-owner --gzip --file ${file} --directory ${folder}`],
+      );
+    });
+  });
+
+  it.effect.each([
+    {
+      link: (fileSystem: FileSystem.FileSystem, target: string, link: string) => {
+        return fileSystem.symlink(target, link);
+      },
+      title: 'a symbolic link',
+    },
+    {
+      link: (fileSystem: FileSystem.FileSystem, target: string, link: string) => {
+        return fileSystem.link(target, link);
+      },
+      title: 'a hard link',
+    },
+  ])('refuses to unpack a tarball that holds $title, unpacking nothing', ({ link }) => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryDirectory({
+        'dist/index.html': '<h1>Widgets</h1>\n',
+      });
+
+      yield* link(fileSystem, path.join(root, 'dist/index.html'), path.join(root, 'dist/linked.html'));
+      const file = path.join(root, 'site.tar.gz');
+      const unpacked = path.join(root, 'out/site');
+
+      const exit = yield* withSite((site) => {
+        return Effect.andThen(site.archive(path.join(root, 'dist'), file), site.extract(file, unpacked));
+      }).pipe(Effect.provideServiceEffect(Site, Site.make), Effect.exit);
+
+      assert.include(Option.getOrElse(failureMessage(exit), Function.constant('')), 'linked.html');
+      const made = yield* fileSystem.exists(unpacked);
+      assert.isFalse(made);
+    });
+  });
+
   it.effect('fails with a fix where the tarball to unpack is missing', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;

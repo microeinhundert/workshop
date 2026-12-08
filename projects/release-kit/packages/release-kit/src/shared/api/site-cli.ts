@@ -1,5 +1,5 @@
 import { type ProcessSignalled, runProcess } from '@microeinhundert/effect-kit';
-import { Array, Cause, Duration, Effect, type FileSystem, Predicate, String } from 'effect';
+import { Array, Cause, Duration, Effect, type FileSystem, pipe, Predicate, String } from 'effect';
 import type { PlatformError } from 'effect/PlatformError';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
@@ -89,6 +89,8 @@ const runSiteCommand = Effect.fnUntraced(function* (spawner: Spawner, command: S
       message: `${shown} exited with ${run.exitCode}: ${String.trim(run.stderr) || String.trim(run.stdout) || 'it printed nothing'}`,
     });
   }
+
+  return run.stdout;
 });
 
 /**
@@ -143,10 +145,41 @@ const archive = (spawner: Spawner) => {
 };
 
 /**
- * Unpacks a gzipped tarball into a folder, made where it is missing.
+ * Whether a line of `tar --list --verbose` names a file (`-`) or a folder (`d`), the only members a site build holds.
+ */
+const isPlainMember = (line: string) => {
+  return pipe(line, String.startsWith('-')) || pipe(line, String.startsWith('d'));
+};
+
+/**
+ * Lists a gzipped tarball's members, failing where any is not a file or a folder: a link (symbolic or hard), a device
+ * or a pipe could reach outside the folder it is unpacked into.
+ */
+const plainMembersOnly = Effect.fnUntraced(function* (spawner: Spawner, file: string) {
+  const listing = yield* runSiteCommand(spawner, {
+    fix: 'Rerun the job, so that the site build is downloaded again.',
+    line: ['tar', '--list', '--verbose', '--gzip', '--file', file],
+    options: {},
+    timeout: TAR_TIMEOUT,
+  });
+
+  const others = pipe(String.split(listing, '\n'), Array.filter(String.isNonEmpty), Array.filter(Predicate.not(isPlainMember)));
+
+  if (Array.isReadonlyArrayNonEmpty(others)) {
+    return yield* SiteCommandFailed.make({
+      fix: "Release a new version whose site build holds only files and folders: the target's output must not contain links.",
+      message: `The site build ${file} holds members other than files and folders, which release-kit never unpacks: ${Array.join(others, '; ')}.`,
+    });
+  }
+});
+
+/**
+ * Unpacks a gzipped tarball into a folder, made where it is missing, once its members are only files and folders; the
+ * files belong to the runner's user, whatever owner the tarball names.
  */
 const extract = (spawner: Spawner, fileSystem: FileSystem.FileSystem) => {
   return Effect.fn('Site.extract')(function* (file: string, folder: string) {
+    yield* plainMembersOnly(spawner, file);
     yield* Effect.mapError(
       fileSystem.makeDirectory(folder, {
         recursive: true,
@@ -161,7 +194,7 @@ const extract = (spawner: Spawner, fileSystem: FileSystem.FileSystem) => {
 
     yield* runSiteCommand(spawner, {
       fix: 'Rerun the job, so that the site build is downloaded again.',
-      line: ['tar', '--extract', '--gzip', '--file', file, '--directory', folder],
+      line: ['tar', '--extract', '--no-same-owner', '--gzip', '--file', file, '--directory', folder],
       options: {},
       timeout: TAR_TIMEOUT,
     });
