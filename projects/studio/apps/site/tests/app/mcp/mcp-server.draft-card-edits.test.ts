@@ -23,7 +23,7 @@ const cardOf = (result: McpSchema.CallToolResult) => {
 /**
  * Writes a value as JSON text.
  */
-const encodeUnknown = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
+const encodeJsonText = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 /**
  * A preview renderer that crashes, as a codec bug would.
@@ -90,7 +90,7 @@ describe(
         const card = yield* cardOf(result);
         const thumbnail = yield* firstOf(card.thumbnails);
         const encoded = Base64.encode(thumbnail.data);
-        const structured = yield* encodeUnknown(result.structuredContent);
+        const structured = yield* encodeJsonText(result.structuredContent);
         const text = yield* summaryText(result);
 
         assert.lengthOf(card.thumbnails, 2);

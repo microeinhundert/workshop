@@ -78,7 +78,7 @@ const NO_LINES: readonly string[] = [];
 /**
  * A JSON value other than a string as JSON text, which TypeScript writes alike.
  */
-const jsonText = Schema.encodeUnknownOption(Schema.fromJsonString(Schema.Json));
+const jsonText = Schema.encodeOption(Schema.fromJsonString(Schema.Json));
 
 /**
  * A string with its backslashes, line breaks and the given quote escaped.

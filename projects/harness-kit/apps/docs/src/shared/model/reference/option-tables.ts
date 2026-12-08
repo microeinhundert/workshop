@@ -39,7 +39,7 @@ const decodeOptionJsonSchema = Schema.decodeUnknownOption(OptionJsonSchema);
 /**
  * A JSON value as compact text, for a table cell.
  */
-const jsonText = Schema.encodeUnknownOption(Schema.fromJsonString(Schema.Json));
+const jsonText = Schema.encodeOption(Schema.fromJsonString(Schema.Json));
 
 /**
  * A JSON value as compact text, or `?` for one that does not encode.

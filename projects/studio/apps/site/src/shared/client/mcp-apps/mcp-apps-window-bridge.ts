@@ -75,7 +75,7 @@ const learnHostOrigin = (hostOrigin: HostOrigin, event: MessageEvent) => {
  * Writes a message as JSON text: the structured clone of `postMessage` carries `undefined`, which JSON drops as the
  * value of an object key and writes as `null` in an array, and which no JSON schema accepts.
  */
-const encodeJsonText = Schema.encodeUnknownResult(Schema.fromJsonString(Schema.Unknown));
+const encodeJsonText = Schema.encodeResult(Schema.fromJsonString(Schema.Unknown));
 
 /**
  * Decodes the message of a host's event by a schema of JSON, after writing it as JSON text, so a value the host left `undefined`

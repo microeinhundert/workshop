@@ -51,7 +51,7 @@ export const REFUSED = ConfigProvider.fromUnknown({
 /**
  * Encodes any value as JSON text, to look for what it must never hold.
  */
-export const jsonText = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
+export const jsonText = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 /**
  * The text of an answer shaped like the Flickr API's, by its name.

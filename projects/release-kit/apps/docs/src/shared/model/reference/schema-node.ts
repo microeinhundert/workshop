@@ -68,7 +68,7 @@ export const itemsOf = (node: SchemaNode) => {
 /**
  * Encodes a JSON value as compact text; none for one that does not encode.
  */
-const encodeJsonText = Schema.encodeUnknownOption(Schema.fromJsonString(Schema.Json));
+const encodeJsonText = Schema.encodeOption(Schema.fromJsonString(Schema.Json));
 
 /**
  * A JSON value as compact text, `?` for one that does not encode.
