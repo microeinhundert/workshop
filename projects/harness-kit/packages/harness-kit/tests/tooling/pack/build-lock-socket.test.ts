@@ -214,7 +214,7 @@ layer(Layer.mergeAll(NodeServices.layer, Digest.layerWebCrypto, structuredLogs, 
       const failed = yield* Effect.exit(underSocketMutex(root, Effect.fail('broken')));
       const again = yield* underSocketMutex(root, Effect.succeed(true));
 
-      assert.isTrue(Exit.isFailure(failed));
+      assert.deepStrictEqual(Exit.findErrorOption(failed), Option.some('broken'));
       assert.isTrue(again);
     });
   });

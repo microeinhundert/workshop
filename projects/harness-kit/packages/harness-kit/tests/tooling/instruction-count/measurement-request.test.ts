@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Effect, Exit, FileSystem, Path } from 'effect';
+import { Effect, Exit, FileSystem, Option, Path, Struct } from 'effect';
 
 import { prepareBuilds } from '#tooling/instruction-count/hook-builds.ts';
 import { BuildSource, labelOf, requestOf } from '#tooling/instruction-count/measurement-request.ts';
@@ -138,7 +138,7 @@ layer(NodeServices.layer)('Measurement request', (it) => {
 
       const unreadable = yield* Effect.exit(requestOf([looping]));
 
-      assert.deepStrictEqual(Exit.isFailure(unreadable), true);
+      assert.deepStrictEqual(Option.map(Exit.findErrorOption(unreadable), Struct.get('_tag')), Option.some('MeasurementFailed'));
       assert.match(String(unreadable), /could not tell whether .*looping is a dist folder or a revision/u);
     });
   });
@@ -151,9 +151,9 @@ layer(NodeServices.layer)('Measurement request', (it) => {
       const unbuilt = yield* Effect.exit(requestOf([path.join(root, 'patched'), patched]));
       const third = yield* Effect.exit(requestOf([unpatched, patched, 'HEAD']));
 
-      assert.deepStrictEqual(Exit.isFailure(unbuilt), true);
+      assert.deepStrictEqual(Option.map(Exit.findErrorOption(unbuilt), Struct.get('_tag')), Option.some('MeasurementFailed'));
       assert.match(String(unbuilt), /holds no cli\.mjs, so it is not a built dist folder/u);
-      assert.deepStrictEqual(Exit.isFailure(third), true);
+      assert.deepStrictEqual(Option.map(Exit.findErrorOption(third), Struct.get('_tag')), Option.some('MeasurementFailed'));
       assert.match(String(third), /compares two builds, but the command line names 3: /u);
     });
   });

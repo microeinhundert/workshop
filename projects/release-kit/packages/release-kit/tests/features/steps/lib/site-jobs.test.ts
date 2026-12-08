@@ -114,7 +114,7 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('A Pages target re
 
       const exit = yield* jobsRunOn(PUSH_TO_MAIN)(world, configFile, 'run-1');
 
-      assert.isTrue(Exit.isFailure(refused));
+      assert.deepStrictEqual(Option.map(Exit.findErrorOption(refused), Struct.get('_tag')), Option.some('SiteCommandFailed'));
       assert.deepStrictEqual(
         Array.map(failed.deployments, (deployment) => {
           return Array.map(deployment.statuses, Struct.get('state'));

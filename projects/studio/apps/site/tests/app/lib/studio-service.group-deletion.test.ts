@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { answerAlways } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
-import { Effect, Exit, Function, Option, Predicate } from 'effect';
+import { Effect, Exit, Function, Option, Predicate, Struct } from 'effect';
 
 import { ProviderObservationSchema } from '#src/features/generations/model/provider-outcome.ts';
 import { type GenerationRef, RequestIdSchema } from '#src/shared/model/identifiers.ts';
@@ -230,7 +230,7 @@ layer(applicationLayer, {
         }),
       );
 
-      assert.isTrue(Exit.isFailure(polled));
+      assert.deepStrictEqual(Option.map(Exit.findErrorOption(polled), Struct.get('_tag')), Option.some('NotFoundError'));
       const tombstoned = yield* isTombstone(member);
       const resultKeys = yield* storedResultKeys;
       assert.isTrue(tombstoned);

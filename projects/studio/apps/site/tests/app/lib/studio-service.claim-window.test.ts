@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
-import { Duration, Effect, Exit, Ref } from 'effect';
+import { Duration, Effect, Exit, Option, Ref, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { Images, type ImageStore } from '#src/features/drafts/model/image-store.ts';
@@ -32,7 +32,7 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const { app, draft, ref } = yield* prepared;
       const { ports } = yield* ApplicationFixture;
-      const second = yield* Ref.make<Exit.Exit<unknown, unknown>>(Exit.void);
+      const second = yield* Ref.make<Exit.Exit<unknown, StudioFailure>>(Exit.void);
 
       const other = yield* detached((studio) => {
         return studio.generate(generationRef(draft.id, 'request-2'));
@@ -50,7 +50,7 @@ layer(applicationLayer, {
       yield* app.generate(ref);
 
       const outcome = yield* Ref.get(second);
-      assert.isTrue(Exit.isFailure(outcome));
+      assert.deepStrictEqual(Option.map(Exit.findErrorOption(outcome), Struct.get('_tag')), Option.some('ValidationError'));
       yield* expectSubmissions(1);
     });
   });

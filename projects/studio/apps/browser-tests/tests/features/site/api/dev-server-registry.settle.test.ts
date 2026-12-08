@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { structuredLogs } from '@microeinhundert/test-kit/features/logs/lib/structured-logs.ts';
-import { Array, Effect, Exit, FileSystem, Layer, PlatformError, Predicate } from 'effect';
+import { Array, Effect, Exit, FileSystem, Layer, Option, PlatformError, Predicate, Struct } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { settleEntry } from '#src/features/site/api/dev-server-registry.ts';
@@ -66,7 +66,7 @@ layer(Layer.merge(NodeServices.layer, structuredLogs), {
 
       const exit = yield* settleEntry(file, GROUP, 'unsignallable').pipe(Effect.provideService(FileSystem.FileSystem, stuck), Effect.exit);
 
-      assert.isTrue(Exit.isFailure(exit));
+      assert.deepStrictEqual(Option.map(Exit.findErrorOption(exit), Struct.get('_tag')), Option.some('PlatformError'));
       const logged = yield* unsignallableLogs;
       const exists = yield* fileSystem.exists(file);
 

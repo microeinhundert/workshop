@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Clock, ConfigProvider, Duration, Effect, Exit, Fiber, FileSystem, Layer, Number, Path, Ref } from 'effect';
+import { Clock, ConfigProvider, Duration, Effect, Fiber, FileSystem, Layer, Number, Option, Path, Ref } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { deadPid, heldLock } from '#tests/helpers/build-lock-files.ts';
@@ -289,28 +289,28 @@ layer(
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const { root } = yield* stagedPackage;
-      const seen = yield* Ref.make<readonly boolean[]>([]);
+      const seen = yield* Ref.make(Option.none<string>());
 
       yield* ensureBuilt(
         root,
         ['src'],
         Effect.gen(function* () {
           const heldLockCheck = yield* HeldLockCheck;
-          const whileHeld = yield* Effect.exit(heldLockCheck);
+          yield* heldLockCheck;
 
           yield* fileSystem.remove(path.join(root, LOCK_FOLDER), {
             recursive: true,
           });
 
-          const afterLoss = yield* Effect.exit(heldLockCheck);
+          const afterLoss = yield* heldLockCheck.pipe(Effect.flip, Effect.orDie);
 
-          yield* Ref.set(seen, [Exit.isSuccess(whileHeld), Exit.isFailure(afterLoss)]);
+          yield* Ref.set(seen, Option.some(afterLoss._tag));
         }),
       );
 
-      const results = yield* Ref.get(seen);
+      const failure = yield* Ref.get(seen);
 
-      assert.deepStrictEqual(results, [true, true]);
+      assert.deepStrictEqual(failure, Option.some('PackFailed'));
     });
   });
 });

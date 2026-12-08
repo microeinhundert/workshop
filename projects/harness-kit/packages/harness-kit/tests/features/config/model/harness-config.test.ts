@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Duration, Effect, Exit, Schema } from 'effect';
+import { Array, Duration, Effect, Exit, Function, Option, Schema, Struct } from 'effect';
 
 import { ConfigEntrySchema, HarnessConfigSchema } from '#src/features/config/model/harness-config.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
@@ -8,6 +8,13 @@ import { DecisionSchema } from '#src/features/hook/model/decision.ts';
  * Decodes a configuration entry, as the configuration's load does.
  */
 const decodeEntry = Schema.decodeUnknownExit(ConfigEntrySchema);
+
+/**
+ * The tag of the typed failure a decoding ended with, if it failed with one.
+ */
+const failureTag = (exit: Exit.Exit<unknown, Schema.SchemaError>) => {
+  return Option.map(Exit.findErrorOption(exit), Struct.get('_tag'));
+};
 
 /**
  * Decodes a configuration that sets the given `hookRuntime`.
@@ -40,7 +47,7 @@ describe('Harness configuration', () => {
     const infinite = Duration.infinity.pipe(codePolicy, decodeEntry);
 
     assert.isTrue(Exit.isSuccess(finite));
-    assert.isTrue(Exit.isFailure(infinite));
+    assert.deepStrictEqual(failureTag(infinite), Option.some('SchemaError'));
     assert.include(String(infinite), 'a finite duration');
   });
 
@@ -49,6 +56,6 @@ describe('Harness configuration', () => {
     const refused = Array.map(['node', './node', '$(rm -rf x)/node', '$HOME/$(id)/node', '/opt/my node', '/opt/"node', '/opt/`id`'], decodeRuntime);
 
     assert.isTrue(Array.every(accepted, Exit.isSuccess));
-    assert.isTrue(Array.every(refused, Exit.isFailure));
+    assert.deepStrictEqual(Array.map(refused, failureTag), Array.map(refused, Function.constant(Option.some('SchemaError'))));
   });
 });

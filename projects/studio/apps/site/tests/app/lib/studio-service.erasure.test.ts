@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
-import { Array, Duration, Effect, Exit, MutableHashMap, Ref } from 'effect';
+import { Array, Duration, Effect, Exit, MutableHashMap, Option, Ref, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { UserStorage } from '#src/shared/api/r2-user-storage.ts';
@@ -163,7 +163,7 @@ layer(applicationLayer, {
         draftId: draft.id,
       });
 
-      assert.isTrue(Exit.isFailure(erasure));
+      assert.deepStrictEqual(Option.map(Exit.findErrorOption(erasure), Struct.get('_tag')), Option.some('ValidationError'));
       assert.strictEqual(state.id, draft.id);
     });
   });
@@ -230,7 +230,7 @@ layer(applicationLayer, {
         concurrency: 1,
       });
 
-      assert.isTrue(Exit.isFailure(exit));
+      assert.deepStrictEqual(Option.map(Exit.findErrorOption(exit), Struct.get('_tag')), Option.some('ValidationError'));
       assert.deepStrictEqual(keys, [`users/${OWNER}/images/kept`]);
       assert.deepStrictEqual(records, [1, 1]);
     });
@@ -266,7 +266,7 @@ layer(applicationLayer, {
         draftId: draft.id,
       });
 
-      assert.isTrue(Exit.isFailure(erasure));
+      assert.deepStrictEqual(Option.map(Exit.findErrorOption(erasure), Struct.get('_tag')), Option.some('ValidationError'));
       assert.strictEqual(state.id, draft.id);
     });
   });
@@ -325,7 +325,7 @@ layer(applicationLayer, {
       yield* app.eraseAll();
       const exit = yield* Effect.exit(app.generate(ref));
 
-      assert.isTrue(Exit.isFailure(exit));
+      assert.deepStrictEqual(Option.map(Exit.findErrorOption(exit), Struct.get('_tag')), Option.some('NotFoundError'));
       yield* expectSubmissions(0);
     });
   });

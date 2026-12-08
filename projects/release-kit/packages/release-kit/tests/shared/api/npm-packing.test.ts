@@ -140,7 +140,7 @@ layer(NodeServices.layer)('npm pack', (it) => {
       const exit = yield* withNpmReadme(fileSystem, path)(folder, Option.some('npm.md'))(Effect.fail('pack failed')).pipe(Effect.exit);
       const left = yield* fileSystem.exists(path.join(folder, 'README.md'));
 
-      assert.isTrue(Exit.isFailure(exit));
+      assert.deepStrictEqual(Exit.findErrorOption(exit), Option.some('pack failed'));
       assert.isFalse(left);
     });
   });

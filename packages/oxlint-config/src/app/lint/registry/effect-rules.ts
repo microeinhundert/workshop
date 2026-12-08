@@ -45,6 +45,7 @@ import { noUnsafeEffectApis } from '../no-unsafe-effect-apis.ts';
 import { noUntypedOptionNoneFallback } from '../no-untyped-option-none-fallback.ts';
 import { noUrlConstructor } from '../no-url-constructor.ts';
 import { preferArrayDifference } from '../prefer-array-difference.ts';
+import { preferArraySeparate } from '../prefer-array-separate.ts';
 import { preferArraySortWith } from '../prefer-array-sort-with.ts';
 import { preferContainsWith } from '../prefer-contains-with.ts';
 import { preferEffectIsSuccess } from '../prefer-effect-is-success.ts';
@@ -124,6 +125,7 @@ export const effectRules = {
   'no-untyped-option-none-fallback': noUntypedOptionNoneFallback,
   'no-url-constructor': noUrlConstructor,
   'prefer-array-difference': preferArrayDifference,
+  'prefer-array-separate': preferArraySeparate,
   'prefer-array-sort-with': preferArraySortWith,
   'prefer-contains-with': preferContainsWith,
   'prefer-effect-is-success': preferEffectIsSuccess,
