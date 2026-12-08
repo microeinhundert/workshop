@@ -4,7 +4,7 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 import { identifierName } from '../../shared/lib/effect-source-scope.ts';
 import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo } from '../../shared/lib/references.ts';
-import { annotatedReturnType, createScope, isEffectFunction, isResultType, REQUIRE_NAME, returnsResult, type Scope } from '../../shared/lib/result-functions.ts';
+import { annotatedReturnType, createScope, isEffectFunction, isForeignType, isResultType, REQUIRE_NAME, returnsResult, type Scope } from '../../shared/lib/result-functions.ts';
 
 /**
  * Whether an expression is an `Effect.gen(…)` call, or a `.pipe(…)` or `pipe(…)` of one: a constant effect, not a function that
@@ -29,13 +29,14 @@ const isEffectGenValue = (scope: Scope, expression: ESTree.Node): boolean => {
 /**
  * The problem with the name of a function, as the message id that explains it.
  */
-type NameProblem = 'requireWithoutResult' | 'resultWithoutRequire';
+type NameProblem = 'requireOtherType' | 'requireWithoutResult' | 'resultWithoutRequire';
 
 /**
- * The problem with a `require…` name given to a function that does not return a `Result`.
+ * The problem with a `require…` name given to a function that does not return a `Result`: `problem` says what it
+ * returns instead.
  */
-const misnamedRequire = (name: string): Option.Option<NameProblem> => {
-  return Option.liftPredicate<NameProblem>('requireWithoutResult', () => {
+const misnamedRequire = (name: string, problem: NameProblem = 'requireWithoutResult'): Option.Option<NameProblem> => {
+  return Option.liftPredicate(problem, () => {
     return REQUIRE_NAME.test(name);
   });
 };
@@ -50,14 +51,19 @@ const unrequiredResult = (name: string): Option.Option<NameProblem> => {
 };
 
 /**
- * The problem with the name of a function whose annotated return type is known.
+ * The problem with the name of a function whose return type is annotated: none when the type is imported from another
+ * module, which may declare it as a `Result`.
  */
 const annotatedProblem = (scope: Scope, name: string, returnType: ESTree.TSType): Option.Option<NameProblem> => {
-  if (!isResultType(scope, returnType)) {
-    return misnamedRequire(name);
+  if (isResultType(scope, returnType)) {
+    return unrequiredResult(name);
   }
 
-  return unrequiredResult(name);
+  if (isForeignType(scope, returnType)) {
+    return Option.none();
+  }
+
+  return misnamedRequire(name, 'requireOtherType');
 };
 
 /**
@@ -97,7 +103,7 @@ const nameProblem = (scope: Scope, name: string, value: ESTree.Node): Option.Opt
  */
 const memberProblem = (scope: Scope, name: string, value: ESTree.Node): Option.Option<NameProblem> => {
   return Option.filter(nameProblem(scope, name, value), (problem) => {
-    return problem === 'requireWithoutResult';
+    return problem !== 'resultWithoutRequire';
   });
 };
 
@@ -213,12 +219,13 @@ const checkDeclarator = (scope: Scope, { id, init }: ESTree.VariableDeclarator):
  * a `const`, a class method or a class field) is reported when:
  *
  * - it returns a `Result` and is not named `require<What>`: it is annotated `Result.Result<…>` (or `Result<…>` imported
- *   from `effect`), or, without an annotation, one of its returns is a call of a `Result` constructor (`Result.gen`,
+ *   from `effect`, or a type alias of the module that stands for one), or, without an annotation, one of its returns is a call of a `Result` constructor (`Result.gen`,
  *   `Result.fail`, `Result.map(result, f)`, …; a dual one only in its data-first form, since `Result.map(f)` returns a
  *   function), a `Result` value (`Result.void`) or a call of a `require…` function or method;
  * - it is named `require<What>` and is built with `Effect.fn`, `Effect.fnUntraced` or `Effect.fnUntracedEager`, is bound
  *   to an `Effect.gen(…)` effect or a `.pipe(…)` of one, or is annotated with a type other than `Result`. A plain `require…` function (not built with `Effect.fn`) without an
- *   annotation is never reported.
+ *   annotation is never reported, nor one annotated with a type imported from another module, whose declaration may be
+ *   an alias of `Result` that a rule linting one file cannot read.
  *
  * A member of an object is checked only for the second problem, because the keys of an object are often fixed by what
  * reads it (the handlers of a `match`).
@@ -250,7 +257,8 @@ export const resultFunctionName = defineRule({
       description: 'Name a function that returns a `Result` `require…` (found by its annotation or its returned `Result` calls), and report a `require…` function built with `Effect.fn` or annotated with another type.',
     },
     messages: {
-      requireWithoutResult: 'A `require…` function returns a `Result`. This one is an effect (an `Effect.fn` function, an `Effect.gen` value or a pipe of one) or returns another type: name it for what it does (`load…`, `read…`, `check…`).',
+      requireOtherType: 'A `require…` function returns a `Result`. This one is annotated with another type: name it for what it does (`load…`, `read…`, `check…`).',
+      requireWithoutResult: 'A `require…` function returns a `Result`. This one is an effect (an `Effect.fn` function, an `Effect.gen` value or a pipe of one): name it for what it does (`load…`, `read…`, `check…`).',
       resultWithoutRequire: 'A function that returns a `Result` is named `require<What>`. Rename it.',
     },
     type: 'suggestion',
