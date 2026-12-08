@@ -67,11 +67,13 @@ const targetSection = (config: ReleaseConfig) => {
 };
 
 /**
- * How a Project's lanes are approved and how its GitHub settings drifted, as the settings check reads them.
+ * How a Project's lanes are approved, how its GitHub settings drifted and which of them the token could not read, as
+ * the settings check reads them.
  */
 export interface SettingsFindings {
   readonly approvals: readonly LaneApproval[];
-  readonly warnings: readonly string[];
+  readonly drift: readonly string[];
+  readonly unread: readonly string[];
 }
 
 /**
@@ -80,7 +82,7 @@ export interface SettingsFindings {
  * `setup` makes.
  */
 export const statusReport = (config: ReleaseConfig, state: ObservedState, findings: SettingsFindings) => {
-  const settings = Array.match(findings.warnings, {
+  const settings = Array.match(Array.appendAll(findings.drift, findings.unread), {
     onEmpty: Function.constant(['The GitHub settings are what `release-kit setup` makes.']),
     onNonEmpty: Array.map((warning) => {
       return `- ${warning}`;

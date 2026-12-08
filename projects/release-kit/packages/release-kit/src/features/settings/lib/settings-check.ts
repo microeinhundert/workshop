@@ -10,12 +10,19 @@ import type { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import type { Environment, Visibility } from '#src/shared/model/github-settings.ts';
 
 /**
- * How each target's lane is approved, and a warning for each setting that drifted from what `setup` makes or that the
- * token could not read.
+ * What the settings check found: how each target's lane is approved, and how the settings differ from what `setup`
+ * makes, as far as the token could read them.
  */
 export interface SettingsCheck {
   readonly approvals: readonly LaneApproval[];
-  readonly warnings: readonly string[];
+  /**
+   * A message for each setting that drifted from what `setup` makes.
+   */
+  readonly drift: readonly string[];
+  /**
+   * A message for each read the token was refused, whose settings the check left out.
+   */
+  readonly unread: readonly string[];
 }
 
 /**
@@ -138,7 +145,7 @@ const driftOf = (config: ReleaseConfig, reads: SettingsReads, reviewersAvailable
 /**
  * Reads the repository's settings with whatever token release-kit has (a maintainer's read-only one for `status`, the
  * workflow token for `plan`) and checks them against what `setup` makes, never failing: a setting the token may not
- * read gives a warning saying so and is left out of the check. Reviewers count as available on a public repository
+ * read is named in `unread` and left out of the check. Reviewers count as available on a public repository
  * only, which off GitHub Enterprise is where environments can have them.
  */
 export const settingsCheck = Effect.fn('settingsCheck')(function* (config: ReleaseConfig) {
@@ -157,7 +164,8 @@ export const settingsCheck = Effect.fn('settingsCheck')(function* (config: Relea
 
   const check: SettingsCheck = {
     approvals: laneApprovals(config, reviewersAvailable),
-    warnings: Array.appendAll(drift, Array.getSomes([Result.getFailure(reads.repository), Result.getFailure(reads.immutable), Result.getFailure(reads.secrets), Result.getFailure(reads.stale)])),
+    drift,
+    unread: Array.getSomes([Result.getFailure(reads.repository), Result.getFailure(reads.immutable), Result.getFailure(reads.secrets), Result.getFailure(reads.stale)]),
   };
 
   return check;

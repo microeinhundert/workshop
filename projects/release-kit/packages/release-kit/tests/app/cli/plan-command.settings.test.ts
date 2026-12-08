@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { unindent } from '@microeinhundert/effect-kit';
 import { Effect, Path } from 'effect';
 
 import { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
@@ -10,7 +11,7 @@ import { VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
 layer(NodeServices.layer, {
   buildPerTest: true,
 })('release-kit plan: GitHub settings', (it) => {
-  it.effect('warns of each setting the workflow token cannot read, still printing the plan', () => {
+  it.effect('says in one notice which settings the workflow token cannot read, warning of none, still printing the plan', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
       const root = yield* repositoryWith(VALID_CONFIG);
@@ -33,10 +34,13 @@ layer(NodeServices.layer, {
       });
 
       assert.strictEqual(run.exit._tag, 'Success');
-      assert.deepStrictEqual(run.report.warnings, [
-        "release-kit could not read the repository's environments: GitHub answered 403: Resource not accessible by integration.",
-        'release-kit could not read whether immutable releases are on: GitHub answered 403: Resource not accessible by integration.',
-        'release-kit could not read the secrets: GitHub answered 403: Resource not accessible by integration.',
+      assert.deepStrictEqual(run.report.warnings, []);
+      assert.deepStrictEqual(run.report.notices, [
+        unindent`
+          release-kit left out of its settings check what this token may not read; \`release-kit status\` with a maintainer's token checks it:
+          - release-kit could not read the repository's environments: GitHub answered 403: Resource not accessible by integration.
+          - release-kit could not read whether immutable releases are on: GitHub answered 403: Resource not accessible by integration.
+          - release-kit could not read the secrets: GitHub answered 403: Resource not accessible by integration.`,
       ]);
     });
   });
