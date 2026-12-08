@@ -100,6 +100,15 @@ const universalGitHubCases: readonly GitHubCase[] = [
     }),
     title: 'reads a default branch',
   },
+  {
+    check: Effect.gen(function* () {
+      const gitHub = yield* GitHub;
+      const repository = yield* gitHub.repository;
+
+      assert.match(repository, /^[^/\s]+\/[^/\s]+$/u);
+    }),
+    title: 'names the repository as owner/name',
+  },
 ];
 
 /**

@@ -260,23 +260,28 @@ export const unreadable = (doing: string) => {
 };
 
 /**
+ * The repository release-kit releases from, as `owner/name` (`GITHUB_REPOSITORY`, or a maintainer's checkout's
+ * `origin`).
+ */
+export const repositorySlugOf = (connection: GitHubConnection) => {
+  return Effect.mapError(connection.repository, (failure) => {
+    return GitHubRequestFailed.make({
+      fix: failure.fix,
+      message: failure.message,
+    });
+  });
+};
+
+/**
  * The repository release-kit releases from (`GITHUB_REPOSITORY`, or a maintainer's checkout's `origin`): its owner
  * and its REST path.
  */
 export const currentRepositoryOf = (connection: GitHubConnection) => {
-  return Effect.mapBoth(connection.repository, {
-    onFailure: (failure) => {
-      return GitHubRequestFailed.make({
-        fix: failure.fix,
-        message: failure.message,
-      });
-    },
-    onSuccess: (slug) => {
-      return {
-        owner: pipe(slug, String.split('/'), Array.headNonEmpty),
-        url: `/repos/${slug}`,
-      };
-    },
+  return Effect.map(repositorySlugOf(connection), (slug) => {
+    return {
+      owner: pipe(slug, String.split('/'), Array.headNonEmpty),
+      url: `/repos/${slug}`,
+    };
   });
 };
 

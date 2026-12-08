@@ -115,6 +115,11 @@ export interface GitHubPort {
    */
   readonly removeRefPolicy: (environment: string, policy: number) => Effect.Effect<void, GitHubRequestFailed>;
   /**
+   * The repository release-kit releases from, as `owner/name`: `GITHUB_REPOSITORY` in a job, and on a maintainer's
+   * machine, where it is not set, the checkout's `origin`.
+   */
+  readonly repository: Effect.Effect<string, GitHubRequestFailed>;
+  /**
    * The workflow file a run of the repository ran (`GET /actions/runs/{id}`, its `path`), such as
    * `.github/workflows/widgets-release.yml`.
    */

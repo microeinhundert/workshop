@@ -254,6 +254,7 @@ export const fakeGitHub = (world: FakeWorld): GitHubPort => {
     releases: (tag) => {
       return readWorld(world, releasesOn(tag));
     },
+    repository: readWorld(world, Struct.get('repository')),
     tag: (name) => {
       return readWorld(world, tagNamed(name));
     },

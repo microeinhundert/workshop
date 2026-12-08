@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Exit } from 'effect';
+import { Array, ConfigProvider, Effect, Exit } from 'effect';
 import { Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
@@ -85,6 +85,27 @@ layer(NodeServices.layer, {
           '\n',
         ),
       ]);
+    });
+  });
+
+  it.effect('takes the repository from the GitHub connection where `GITHUB_REPOSITORY` is not set, as on a maintainer’s machine', () => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* awaitingWorld();
+
+      const exit = yield* releaseKit(['status', '--config', configFile]).pipe(
+        Effect.provideService(
+          ConfigProvider.ConfigProvider,
+          ConfigProvider.fromEnv({
+            env: {},
+          }),
+        ),
+        onMaintainersMachine(world),
+      );
+
+      const lines = yield* TestConsole.logLines;
+
+      assert.isTrue(Exit.isSuccess(exit));
+      assert.include(Array.join(Array.map(lines, String), '\n'), '- `prod` (dist-tag `latest`): intended 1.3.0, current 1.2.0, awaiting approval 1.4.0');
     });
   });
 

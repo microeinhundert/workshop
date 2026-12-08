@@ -6,6 +6,7 @@ import { addRefPolicy, deleteEnvironment, environmentsOf, putEnvironment, refPol
 import { downloadAsset, pagesSourceOf, pagesUrlOf } from '#src/shared/api/github-pages.ts';
 import { createPullRequest, openPullRequests, updatePullRequest } from '#src/shared/api/github-pulls.ts';
 import { defaultBranch, deploymentsOf, releasesOn, tagNamed } from '#src/shared/api/github-reads.ts';
+import { repositorySlugOf } from '#src/shared/api/github-rest.ts';
 import { enableImmutableReleases, immutableReleasesOf, secretNamesOf, viewerOf, visibilityOf } from '#src/shared/api/github-settings.ts';
 import { createRelease, createTag, uploadAsset } from '#src/shared/api/github-writes.ts';
 import type { GitHubPort } from '#src/shared/api/github.ts';
@@ -53,6 +54,7 @@ export const gitHubOverRest = (connection: GitHubConnection, fileSystem: FileSys
     pagesUrl: pagesUrlOf(connection),
     publishRelease: publishRelease(connection),
     releases: releasesOn(connection),
+    repository: repositorySlugOf(connection),
     runWorkflow: runWorkflow(connection),
     tag: tagNamed(connection),
     updatePullRequest: updatePullRequest(connection),

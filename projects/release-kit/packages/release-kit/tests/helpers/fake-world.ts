@@ -144,6 +144,10 @@ export interface World {
   readonly releases: readonly GitHubRelease[];
   readonly reports: { readonly [Run in string]: RunnerReport };
   /**
+   * The repository the world's GitHub is, as `owner/name`.
+   */
+  readonly repository: string;
+  /**
    * The workflow file each workflow run ran, by run id.
    */
   readonly runs: { readonly [Run in string]: string };
@@ -215,6 +219,7 @@ const EMPTY_WORLD: World = {
   rehearsals: [],
   releases: [],
   reports: {},
+  repository: 'acme/widgets',
   runs: {},
   settings: {
     environments: [],
