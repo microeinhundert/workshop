@@ -4,10 +4,11 @@ import { Array, ConfigProvider, Effect, Option, Predicate, Ref, Struct } from 'e
 import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { readArtifacts, writeArtifact } from '#src/features/steps/api/artifact-files.ts';
 import { buildJob } from '#src/features/steps/lib/job-runs.ts';
-import { siteDeployedJob, siteJob } from '#src/features/steps/lib/site-jobs.ts';
+import { siteDeployedJob, siteFailedJob, siteJob } from '#src/features/steps/lib/site-jobs.ts';
 import { deployJob, publishJob, releaseJob } from '#src/features/steps/lib/stage-jobs.ts';
 import type { Artifact } from '#src/features/steps/model/artifact.ts';
 import type { JobScope, StageRun } from '#src/features/steps/model/job-scope.ts';
+import { SiteCommandFailed } from '#src/shared/model/site-failures.ts';
 import { fakeGitHub } from '#tests/helpers/fake-github.ts';
 import { siteFiles } from '#tests/helpers/fake-site.ts';
 import { type FakeWorld, runExit, type World } from '#tests/helpers/fake-world.ts';
@@ -58,13 +59,25 @@ interface JobFolders {
 
 /**
  * The `pages` job of a run: release-kit unpacks the site build it deploys into a folder, `actions/deploy-pages` makes
- * GitHub Pages serve that folder's files, then release-kit marks the Deployment successful.
+ * GitHub Pages serve that folder's files, then release-kit marks the Deployment successful; where GitHub Pages refuses
+ * the site, release-kit marks the Deployment failed and the job fails.
  */
 const pagesJob = Effect.fn('pagesJob')(function* (world: FakeWorld, run: StageRun, out: string) {
   const deploys = yield* siteJob(run, EVERY_TARGET, out);
 
   if (!deploys) {
     return;
+  }
+
+  const { pagesRefuses } = yield* Ref.get(world.state);
+
+  if (pagesRefuses) {
+    yield* siteFailedJob(run, EVERY_TARGET);
+
+    return yield* SiteCommandFailed.make({
+      fix: 'Rerun the job once GitHub Pages deploys again.',
+      message: '`actions/deploy-pages` could not deploy the site.',
+    });
   }
 
   const files = yield* siteFiles(out);

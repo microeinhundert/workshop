@@ -124,6 +124,10 @@ export interface World {
    */
   readonly pages: Option.Option<{ readonly [Path in string]: string }>;
   /**
+   * Whether `actions/deploy-pages` fails to deploy a site, as when GitHub Pages is down.
+   */
+  readonly pagesRefuses: boolean;
+  /**
    * The address GitHub Pages serves the repository's site at.
    */
   readonly pagesUrl: string;
@@ -206,6 +210,7 @@ const EMPTY_WORLD: World = {
   history: [],
   latest: Option.none(),
   pages: Option.none(),
+  pagesRefuses: false,
   pagesUrl: 'https://acme.github.io/widgets/',
   preState: Option.none(),
   pullRequests: [],

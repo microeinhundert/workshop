@@ -310,3 +310,26 @@ export const finishSiteDeploy = Effect.fn('finishSiteDeploy')(function* (config:
 
   yield* addStatus(deployment, 'success', `Deployed to GitHub Pages from ${siteHandle(deploy.tag, deploy.workspace, deploy.version)}.`);
 });
+
+/**
+ * The end of a site's `Deploy` step where the workflow's GitHub Pages steps failed: the lane's open Deployment of the
+ * version marked `failure`, a plain failure (no rejection), which the next run deploys again rather than leave it
+ * `in_progress`; nothing where none is open.
+ */
+export const failSiteDeploy = Effect.fn('failSiteDeploy')(function* (config: ReleaseConfig, deploy: SiteDeploy) {
+  const gitHub = yield* GitHub;
+  const deployments = yield* gitHub.deployments(laneEnvironment(config.name, deploy.lane));
+  const open = openDeployment(deployments, historyOf(config, deploy), deploy.version);
+  const run = yield* currentRun;
+
+  yield* Effect.forEach(
+    Option.toArray(open),
+    (deployment) => {
+      return addStatus(deployment, 'failure', `GitHub Pages did not deploy the site in run ${run}; the next run deploys it again.`);
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
+});

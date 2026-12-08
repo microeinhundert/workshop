@@ -10,7 +10,7 @@ import { isDryRun, type ReleaseEvent } from '#src/features/plan/model/release-ev
 import { type ReleasePlan, ReleasePlanSchema } from '#src/features/plan/model/release-plan.ts';
 import { readArtifacts } from '#src/features/steps/api/artifact-files.ts';
 import { buildJob, jobRun, planJob } from '#src/features/steps/lib/job-runs.ts';
-import { siteDeployedJob, siteJob } from '#src/features/steps/lib/site-jobs.ts';
+import { siteDeployedJob, siteFailedJob, siteJob } from '#src/features/steps/lib/site-jobs.ts';
 import { deployJob, publishJob, releaseJob } from '#src/features/steps/lib/stage-jobs.ts';
 import type { Artifact } from '#src/features/steps/model/artifact.ts';
 import { jobMatrices, MatrixEntrySchema } from '#src/features/steps/model/job-matrices.ts';
@@ -218,6 +218,22 @@ const siteDeployedJobCommand = Command.make(
 ).pipe(Command.withDescription("Mark the Deployment of the site the job's target and lane deployed successful"));
 
 /**
+ * `job site-failed`: the second half of the `pages` job where its GitHub Pages steps failed.
+ */
+const siteFailedJobCommand = Command.make(
+  'site-failed',
+  {
+    config: configFlag,
+    ...scopeFlags,
+  },
+  Effect.fn('jobSiteFailed')(function* (flags) {
+    const run = yield* jobRun(flags.config);
+
+    yield* siteFailedJob(run, scopeOf(flags));
+  }),
+).pipe(Command.withDescription("Mark the Deployment of the site the job's target and lane could not deploy failed, so that the next run deploys it again"));
+
+/**
  * A job of the reusable workflow: it refuses to run under a reusable workflow of another release-kit version
  * ({@link withWorkflowVersion}), and digests each artifact's tarball with Web Crypto, the digest its `artifact.json` names.
  */
@@ -231,5 +247,5 @@ const asJob = <const Name extends string, Input, ContextInput, Failure, Requirem
  */
 export const jobCommand = Command.make('job').pipe(
   Command.withDescription('The jobs of the reusable workflow: plan, build, publish, release, deploy and the Pages deployment'),
-  Command.withSubcommands([asJob(planJobCommand), asJob(buildJobCommand), asJob(publishJobCommand), asJob(releaseJobCommand), asJob(deployJobCommand), asJob(siteJobCommand), asJob(siteDeployedJobCommand)]),
+  Command.withSubcommands([asJob(planJobCommand), asJob(buildJobCommand), asJob(publishJobCommand), asJob(releaseJobCommand), asJob(deployJobCommand), asJob(siteJobCommand), asJob(siteDeployedJobCommand), asJob(siteFailedJobCommand)]),
 );

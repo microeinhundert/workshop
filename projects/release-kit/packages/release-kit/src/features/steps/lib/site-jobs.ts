@@ -1,7 +1,7 @@
 import { Array, Effect, Option, Path } from 'effect';
 
 import type { PagesTarget, ReleaseConfig } from '#src/features/config/model/release-config.ts';
-import { awaitSiteSignOff, buildSite, finishSiteDeploy, prepareSiteDeploy, releaseSite, type SiteFolder, type SiteWorkspace } from '#src/features/kinds/lib/pages-kind.ts';
+import { awaitSiteSignOff, buildSite, failSiteDeploy, finishSiteDeploy, prepareSiteDeploy, releaseSite, type SiteFolder, type SiteWorkspace } from '#src/features/kinds/lib/pages-kind.ts';
 import { observedProjectPlan } from '#src/features/plan/lib/project-plan.ts';
 import type { SiteDeploy } from '#src/features/plan/model/lane-moves.ts';
 import { isDryRun } from '#src/features/plan/model/release-event.ts';
@@ -155,26 +155,40 @@ export const siteJob = Effect.fn('siteJob')(function* ({ configFlag, event }: St
 });
 
 /**
- * The second half of the `pages` job, once `actions/deploy-pages` deployed the site: observes and plans the Project
- * afresh, and marks the Deployment of the site deployment in its scope successful ({@link finishSiteDeploy}).
+ * The end of the `pages` job: observes and plans the Project afresh, and closes the Deployment of the site deployment
+ * in its scope with `close`; nothing in a dry run or where the scope deploys no site.
  */
-export const siteDeployedJob = Effect.fn('siteDeployedJob')(function* ({ configFlag, event }: StageRun, scope: JobScope) {
+const closeSiteDeploy = Effect.fn('closeSiteDeploy')(function* ({ configFlag, event }: StageRun, scope: JobScope, close: typeof finishSiteDeploy) {
   if (isDryRun(event)) {
     return;
   }
 
   const { config, plan } = yield* observedProjectPlan(configFlag, event);
 
-  const deploy = deployedSite(scopedPlan(plan, scope).siteDeploys);
-
   yield* Effect.forEach(
-    Option.toArray(deploy),
-    (found) => {
-      return finishSiteDeploy(config, found);
+    Option.toArray(deployedSite(scopedPlan(plan, scope).siteDeploys)),
+    (deploy) => {
+      return close(config, deploy);
     },
     {
       concurrency: 1,
       discard: true,
     },
   );
+});
+
+/**
+ * The second half of the `pages` job, once `actions/deploy-pages` deployed the site: marks the Deployment of the site
+ * deployment in its scope successful ({@link finishSiteDeploy}).
+ */
+export const siteDeployedJob = Effect.fn('siteDeployedJob')(function* (run: StageRun, scope: JobScope) {
+  yield* closeSiteDeploy(run, scope, finishSiteDeploy);
+});
+
+/**
+ * The second half of the `pages` job where its GitHub Pages steps failed: marks the Deployment of the site deployment
+ * in its scope failed ({@link failSiteDeploy}), so that the next run deploys the site again.
+ */
+export const siteFailedJob = Effect.fn('siteFailedJob')(function* (run: StageRun, scope: JobScope) {
+  yield* closeSiteDeploy(run, scope, failSiteDeploy);
 });

@@ -228,5 +228,14 @@ layer(NodeServices.layer, {
         assert.deepStrictEqual(run.report.outputs, {});
       });
     });
+
+    it.effect('marks no Deployment failed where the job deployed no site', () => {
+      return Effect.gen(function* () {
+        const run = yield* runJob('site-failed', PUSH, ['--target', '@acme/widgets', '--lane', 'prod']);
+
+        assert.strictEqual(run.exit._tag, 'Success');
+        assert.deepStrictEqual(run.report.outputs, {});
+      });
+    });
   });
 });
