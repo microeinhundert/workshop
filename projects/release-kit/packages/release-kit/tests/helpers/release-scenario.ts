@@ -104,7 +104,7 @@ export const widgetsRepository = Effect.fn('widgetsRepository')(function* (versi
 /**
  * The environment of a GitHub Actions job of `acme/widgets`.
  */
-const JOB_ENV = ConfigProvider.fromEnv({
+export const JOB_ENV = ConfigProvider.fromEnv({
   env: {
     GITHUB_REPOSITORY: 'acme/widgets',
   },

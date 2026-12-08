@@ -1,4 +1,4 @@
-import { Effect, Function, Option, Record, Ref, String, Struct } from 'effect';
+import { Effect, Function, Option, Record, Ref, Result, String, Struct } from 'effect';
 
 import { Changesets } from '#src/shared/api/changesets.ts';
 import { Git, type GitPort } from '#src/shared/api/git.ts';
@@ -8,14 +8,39 @@ import { Runner } from '#src/shared/api/runner.ts';
 import { fakeChangesets } from '#tests/helpers/fake-changesets.ts';
 import { fakeGitHub } from '#tests/helpers/fake-github.ts';
 import { worldNpm } from '#tests/helpers/fake-npm.ts';
-import { type FakeWorld, readWorld, type RunnerReport, type World } from '#tests/helpers/fake-world.ts';
+import { type FakeWorld, leaves, readWorld, type RunnerReport, type World, type WorldBranch, writeWorld } from '#tests/helpers/fake-world.ts';
 
 /**
- * git over the world: the checkout is on the world's commit.
+ * Pushes the world's checkout as a branch made on top of its commit, replacing the branch's earlier push.
+ */
+const pushBranch = (name: string, message: string) => {
+  return (state: World) => {
+    const branch: WorldBranch = {
+      changesets: state.changesets,
+      message,
+      parent: state.commit,
+      workspaces: state.workspaces,
+    };
+
+    return Result.succeed(
+      leaves(
+        Struct.assign(state, {
+          branches: Record.set(state.branches, name, branch),
+        }),
+      ),
+    );
+  };
+};
+
+/**
+ * git over the world: the checkout is on the world's commit, and a pushed branch holds the checkout as it was pushed.
  */
 export const fakeGit = (world: FakeWorld): GitPort => {
   return {
     head: readWorld(world, Struct.get('commit')),
+    pushBranch: (name, message) => {
+      return writeWorld(world, pushBranch(name, message));
+    },
   };
 };
 

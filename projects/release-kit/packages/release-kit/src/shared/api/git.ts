@@ -10,6 +10,11 @@ export interface GitPort {
    * The commit checked out, the one a run releases.
    */
   readonly head: Effect.Effect<string, GitCommandFailed>;
+  /**
+   * Commits every change of the working tree on top of the commit checked out and force-pushes it as the given branch,
+   * so that the branch is rewritten from that commit on every run: what a release pull request's branch gets.
+   */
+  readonly pushBranch: (branch: string, message: string) => Effect.Effect<void, GitCommandFailed>;
 }
 
 /**

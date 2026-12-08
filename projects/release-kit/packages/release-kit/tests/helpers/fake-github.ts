@@ -1,8 +1,8 @@
 import { Array, Option, Record, Result, Struct } from 'effect';
 
 import type { GitHubPort } from '#src/shared/api/github.ts';
-import { AssetAlreadyExists, TagAlreadyExists } from '#src/shared/model/github-failures.ts';
-import type { AssetUpload, GitHubRelease, ReleaseDraft, TagRef } from '#src/shared/model/github-records.ts';
+import { AssetAlreadyExists, GitHubRequestFailed, TagAlreadyExists } from '#src/shared/model/github-failures.ts';
+import type { AssetUpload, GitHubRelease, PullRequest, PullRequestDraft, PullRequestText, ReleaseDraft, TagRef } from '#src/shared/model/github-records.ts';
 import { type FakeWorld, leaves, nextId, readWorld, type World, writeWorld, type Written } from '#tests/helpers/fake-world.ts';
 
 /**
@@ -153,10 +153,101 @@ const releasesOn = (tag: string) => {
 };
 
 /**
- * GitHub over the world: tags, Releases (a second draft on a tag is accepted, as GitHub does) and Deployments.
+ * Opens a pull request in the world, numbered as GitHub numbers it.
+ */
+const createPullRequest = (draft: PullRequestDraft) => {
+  return (state: World) => {
+    const numbered = nextId(state);
+
+    const pullRequest: PullRequest = Struct.assign(draft, {
+      number: numbered.answer,
+    });
+
+    const written: Written<PullRequest> = {
+      answer: pullRequest,
+      state: Struct.assign(numbered.state, {
+        pullRequests: Array.append(numbered.state.pullRequests, pullRequest),
+      }),
+    };
+
+    return Result.succeed(written);
+  };
+};
+
+/**
+ * The world's open pull request of a number, failing where none is open, as GitHub answers 404.
+ */
+const requireOpenPullRequest = (state: World, number: number) => {
+  const found = Array.findFirst(state.pullRequests, (candidate) => {
+    return candidate.number === number;
+  });
+
+  return Result.fromOption(found, () => {
+    return GitHubRequestFailed.make({
+      fix: 'Open the pull request again, then run release-kit again.',
+      message: `GitHub has no open pull request #${number}.`,
+    });
+  });
+};
+
+/**
+ * Sets the title and body of the world's open pull request of a number.
+ */
+const updatePullRequest = (number: number, text: PullRequestText) => {
+  return (state: World) => {
+    return Result.map(requireOpenPullRequest(state, number), (current): Written<PullRequest> => {
+      const updated = Struct.assign(current, text);
+
+      return {
+        answer: updated,
+        state: Struct.assign(state, {
+          pullRequests: Array.map(state.pullRequests, (candidate) => {
+            if (candidate.number !== number) {
+              return candidate;
+            }
+
+            return updated;
+          }),
+        }),
+      };
+    });
+  };
+};
+
+/**
+ * The world's open pull requests from a branch.
+ */
+const pullRequestsFrom = (head: string) => {
+  return (state: World) => {
+    return Array.filter(state.pullRequests, (pullRequest) => {
+      return pullRequest.head === head;
+    });
+  };
+};
+
+/**
+ * GitHub's pull requests over the world.
+ */
+const fakePullRequests = (world: FakeWorld): Pick<GitHubPort, 'createPullRequest' | 'openPullRequests' | 'updatePullRequest'> => {
+  return {
+    createPullRequest: (draft) => {
+      return writeWorld(world, createPullRequest(draft));
+    },
+    openPullRequests: (head) => {
+      return readWorld(world, pullRequestsFrom(head));
+    },
+    updatePullRequest: (number, text) => {
+      return writeWorld(world, updatePullRequest(number, text));
+    },
+  };
+};
+
+/**
+ * GitHub over the world: pull requests, tags, Releases (a second draft on a tag is accepted, as GitHub does) and Deployments.
  */
 export const fakeGitHub = (world: FakeWorld): GitHubPort => {
   return {
+    ...fakePullRequests(world),
     createRelease: (draft) => {
       return writeWorld(world, createRelease(draft));
     },

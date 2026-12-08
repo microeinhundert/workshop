@@ -1,7 +1,7 @@
 import { Deferred, Effect, Fiber, Function, Option, Record, Ref, Result, Semaphore, Struct, Tuple } from 'effect';
 
 import type { PendingChangeset } from '#src/shared/model/changeset.ts';
-import type { Deployment, GitHubRelease } from '#src/shared/model/github-records.ts';
+import type { Deployment, GitHubRelease, PullRequest } from '#src/shared/model/github-records.ts';
 import type { StageId } from '#src/shared/model/npm-records.ts';
 
 /**
@@ -33,6 +33,17 @@ export interface WorldWorkspace {
 }
 
 /**
+ * A branch pushed to the world's repository: the commit it was made on top of, its commit's message, and the checkout
+ * it holds (its pending changesets and its workspaces' versions).
+ */
+export interface WorldBranch {
+  readonly changesets: readonly PendingChangeset[];
+  readonly message: string;
+  readonly parent: string;
+  readonly workspaces: { readonly [Name in string]: WorldWorkspace };
+}
+
+/**
  * The world's counters: ids GitHub and npm hand out, tarballs packed (each with its own integrity, as a build that is
  * not reproducible gives) and writes made since the last cut-off was set.
  */
@@ -49,6 +60,10 @@ interface WorldCounters {
  */
 export interface World {
   /**
+   * The branches runs pushed, by name, each with the checkout it holds.
+   */
+  readonly branches: { readonly [Name in string]: WorldBranch };
+  /**
    * The checkout's pending changesets, those a prerelease train consumed under `pre/`.
    */
   readonly changesets: readonly PendingChangeset[];
@@ -60,6 +75,10 @@ export interface World {
   readonly cutOffAfter: Option.Option<number>;
   readonly defaultBranch: string;
   readonly deployments: readonly Deployment[];
+  /**
+   * The repository's open pull requests.
+   */
+  readonly pullRequests: readonly PullRequest[];
   readonly registry: { readonly [Name in string]: { readonly [Version in string]: RegistryEntry } };
   readonly releases: readonly GitHubRelease[];
   readonly reports: { readonly [Run in string]: RunnerReport };
@@ -89,28 +108,33 @@ export interface FakeWorld {
 export const RELEASED_COMMIT = 'c0ffee0000000000000000000000000000000001';
 
 /**
+ * A world on {@link RELEASED_COMMIT} with `main` as the default branch and nothing in it.
+ */
+const EMPTY_WORLD: World = {
+  branches: {},
+  changesets: [],
+  commit: RELEASED_COMMIT,
+  counters: {
+    ids: 0,
+    packs: 0,
+    writes: 0,
+  },
+  cutOffAfter: Option.none(),
+  defaultBranch: 'main',
+  deployments: [],
+  pullRequests: [],
+  registry: {},
+  releases: [],
+  reports: {},
+  tags: {},
+  workspaces: {},
+};
+
+/**
  * An empty world on {@link RELEASED_COMMIT} with `main` as the default branch, or the world a seed makes of it.
  */
 export const makeWorld = Effect.fn('makeWorld')(function* (seed: (empty: World) => World = Function.identity) {
-  const empty: World = {
-    changesets: [],
-    commit: RELEASED_COMMIT,
-    counters: {
-      ids: 0,
-      packs: 0,
-      writes: 0,
-    },
-    cutOffAfter: Option.none(),
-    defaultBranch: 'main',
-    deployments: [],
-    registry: {},
-    releases: [],
-    reports: {},
-    tags: {},
-    workspaces: {},
-  };
-
-  const state = yield* Ref.make(seed(empty));
+  const state = yield* Ref.make(seed(EMPTY_WORLD));
   const group = yield* Semaphore.make(1);
   const signal = yield* Deferred.make<void>();
   const cut = yield* Ref.make(signal);
@@ -125,14 +149,17 @@ export const makeWorld = Effect.fn('makeWorld')(function* (seed: (empty: World) 
 });
 
 /**
- * The durable facts of a world, what a run leaves for the next: the pending changesets, the workspaces' versions, tags,
+ * The durable facts of a world, what a run leaves for the next: the pending changesets, the workspaces' versions, the
+ * branches pushed and the open pull requests, tags,
  * Releases, Deployments, the registry's versions (by status, dist-tag and commit, not by the integrity a rebuild changes
  * or the stage id). Counters, cut-offs and runner reports are not facts.
  */
 export const worldFacts = (world: World) => {
   return {
+    branches: world.branches,
     changesets: world.changesets,
     deployments: world.deployments,
+    pullRequests: world.pullRequests,
     registry: Record.map(world.registry, (versions) => {
       return Record.map(versions, Struct.pick(['distTag', 'gitHead', 'status']));
     }),

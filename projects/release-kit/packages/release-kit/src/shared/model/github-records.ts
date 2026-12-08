@@ -100,3 +100,29 @@ export const DeploymentSchema = Schema.Struct({
  * A Deployment.
  */
 export type Deployment = typeof DeploymentSchema.Type;
+
+/**
+ * An open pull request: its number, the branch it merges (`head`) into which (`base`), its title and its body.
+ */
+export const PullRequestSchema = Schema.Struct({
+  base: Schema.NonEmptyString,
+  body: Schema.String,
+  head: Schema.NonEmptyString,
+  number: Schema.Int,
+  title: Schema.NonEmptyString,
+});
+
+/**
+ * A pull request.
+ */
+export type PullRequest = typeof PullRequestSchema.Type;
+
+/**
+ * What opening a pull request sends: the branch it merges into which, its title and its body.
+ */
+export type PullRequestDraft = Omit<PullRequest, 'number'>;
+
+/**
+ * What updating a pull request sends: its new title and body.
+ */
+export type PullRequestText = Pick<PullRequest, 'body' | 'title'>;
