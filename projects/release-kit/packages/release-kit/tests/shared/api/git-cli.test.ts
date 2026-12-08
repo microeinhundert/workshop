@@ -177,6 +177,19 @@ describe('Git over its command line', () => {
     });
   });
 
+  it.effect('stops a history read that has not ended after 30 seconds, naming the rerun rather than the checkout', () => {
+    return Effect.gen(function* () {
+      const run = yield* overScriptedGit(Function.constant(HANGING), (git) => {
+        return git.mergeBase('/checkout', 'main');
+      });
+
+      const failure = yield* run.exit.pipe(Exit.findErrorOption, Effect.fromOption);
+
+      assert.include(failure.message, 'had not ended after 30 seconds');
+      assert.include(failure.fix, 'Rerun the job');
+    });
+  });
+
   it.effect('fails a refused push at once, naming the permission and the workflow-file caveat', () => {
     return Effect.gen(function* () {
       const run = yield* overScriptedGit(pushFailing('remote: Permission to acme/widgets.git denied to github-actions[bot].\n'), pushRelease);
