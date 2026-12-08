@@ -53,10 +53,17 @@
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@changesets/apply-release-plan": "8.2.0",
+    "@changesets/assemble-release-plan": "7.1.0",
+    "@changesets/config": "4.1.0",
+    "@changesets/read": "1.1.0",
+    "@changesets/types": "7.1.0",
     "@effect/platform-node": "4.2.0",
+    "@manypkg/get-packages": "3.1.0",
     "effect": "4.2.0"
   },
   "devDependencies": {
+    "@changesets/changelog-git": "1.0.1",
     "@effect/tsgo": "0.74.3",
     "@effect/vitest": "4.2.0",
     "@microeinhundert/architecture-lint": "*",

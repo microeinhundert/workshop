@@ -42,7 +42,7 @@ export const VersionBumpSchema = Schema.Struct({
   name: Schema.NonEmptyString,
   newVersion: Schema.NonEmptyString,
   oldVersion: Schema.NonEmptyString,
-  type: BumpTypeSchema,
+  type: Schema.Literals(['major', 'minor', 'patch']),
 });
 
 /**

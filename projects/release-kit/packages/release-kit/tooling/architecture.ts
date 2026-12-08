@@ -35,7 +35,9 @@ const ROLE_RULES = LookupTable.make<SourceRole, RoleRule<SourceRole>>({
     roles: ['domain'],
   },
   outbound: {
-    packages: ['@microeinhundert/kit-foundation', 'effect'],
+    // Changesets and the workspace reader it plans over are imported by the Changesets adapter alone
+    // (`src/shared/api/changesets.ts`); effect-kit runs processes.
+    packages: ['@changesets/apply-release-plan', '@changesets/assemble-release-plan', '@changesets/config', '@changesets/read', '@changesets/types', '@manypkg/get-packages', '@microeinhundert/effect-kit', '@microeinhundert/kit-foundation', 'effect'],
     roles: ['domain', 'outbound'],
   },
 });

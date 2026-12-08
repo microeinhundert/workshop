@@ -46,7 +46,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
  * The workspace packages release-kit imports, which are not published, so the bundle and its declarations carry them:
  * named one by one, since the repository's private packages share release-kit's published scope.
  */
-const BUNDLED_WORKSPACES = [/^@microeinhundert\/kit-foundation(?:\/|$)/u];
+const BUNDLED_WORKSPACES = [/^@microeinhundert\/effect-kit(?:\/|$)/u, /^@microeinhundert\/kit-foundation(?:\/|$)/u];
 
 /**
  * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules,
