@@ -5,7 +5,7 @@ import type { PublishOutcome } from '#src/features/kinds/model/publish-outcome.t
 import { rejectionRecorded } from '#src/features/observe/lib/observe-project.ts';
 import type { PlannedRelease } from '#src/features/plan/model/release-plan.ts';
 import type { Artifact } from '#src/features/steps/model/artifact.ts';
-import { VersionConflict } from '#src/features/steps/model/step-failures.ts';
+import { PublishMissing, VersionConflict } from '#src/features/steps/model/step-failures.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import { Npm } from '#src/shared/api/npm.ts';
 import { NpmCommandFailed } from '#src/shared/model/npm-failures.ts';
@@ -114,4 +114,29 @@ export const publishNpm = Effect.fn('publishNpm')(function* (config: ReleaseConf
       return reprobe(release);
     }),
   );
+});
+
+/**
+ * The `Publish` step's probe alone, for the jobs after the publish job, which never stage: the registry's version,
+ * done when it came from the released commit; `refused` for a version npm freed on a rejection. A version the
+ * registry lacks that was never handled is a failure, since the publish job did not stage it.
+ */
+export const probeNpm = Effect.fn('probeNpm')(function* (config: ReleaseConfig, release: PlannedRelease) {
+  const npm = yield* Npm;
+  const found = yield* npm.version(release.workspace, release.version);
+
+  if (Option.isSome(found)) {
+    return yield* matchRegistry(release, found.value);
+  }
+
+  if (yield* handled(config, release)) {
+    const refused: PublishOutcome = 'refused';
+
+    return refused;
+  }
+
+  return yield* PublishMissing.make({
+    fix: 'Rerun the whole workflow, so that its publish job stages the version before this job runs.',
+    message: `${release.workspace}@${release.version} is not on the registry: the publish job has not staged it.`,
+  });
 });

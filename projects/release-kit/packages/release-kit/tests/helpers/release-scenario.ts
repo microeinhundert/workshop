@@ -112,7 +112,7 @@ export const WIDGETS_WORKFLOW = '.github/workflows/widgets-release.yml';
 /**
  * The environment of a GitHub Actions job of `acme/widgets` in the given run.
  */
-const jobEnv = (run: string) => {
+export const jobEnv = (run: string) => {
   return ConfigProvider.fromEnv({
     env: {
       GITHUB_REPOSITORY: 'acme/widgets',
@@ -124,7 +124,7 @@ const jobEnv = (run: string) => {
 /**
  * Records in the world that a run ran the thin workflow of `widgets`, as GitHub does when it starts the run.
  */
-const startRun = (world: FakeWorld, run: string) => {
+export const startRun = (world: FakeWorld, run: string) => {
   return Ref.update(world.state, (state): World => {
     return {
       ...state,

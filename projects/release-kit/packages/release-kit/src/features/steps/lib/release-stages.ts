@@ -88,7 +88,7 @@ export const buildStage = Effect.fn('buildStage')(function* (configFlag: string,
  * The artifact the build stage made for a planned release. One of the release's target and version built from another
  * commit than the one the run releases is refused, since a wrong artifact must never ship.
  */
-export const artifactFor = (artifacts: readonly Artifact[], release: PlannedRelease) => {
+export const artifactFor = (artifacts: readonly Artifact[], release: PlannedRelease): Effect.Effect<Artifact, ArtifactMismatch | ArtifactMissing> => {
   const found = Array.findFirst(artifacts, (artifact) => {
     return artifact.workspace === release.workspace && artifact.version === release.version;
   });

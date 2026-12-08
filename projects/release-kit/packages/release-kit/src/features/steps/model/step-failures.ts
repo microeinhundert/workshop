@@ -98,3 +98,21 @@ export class ArtifactMismatch extends Schema.TaggedError<
     return withFixLine(this);
   }
 }
+
+/**
+ * A job after the publish job found the version it acts on missing from the registry: the publish job did not stage
+ * it.
+ */
+export class PublishMissing extends Schema.TaggedError<
+  PublishMissing,
+  {
+    readonly brand: unique symbol;
+  }
+>()('PublishMissing', STEP_FAILURE_FIELDS) {
+  /**
+   * What the command line prints: the version, then the fix.
+   */
+  override get [CliError.userMessage]() {
+    return withFixLine(this);
+  }
+}
