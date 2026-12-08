@@ -12,11 +12,12 @@ import { emptyPlan, planReleases } from '#src/features/plan/model/release-plan.t
 import { repositoryWorkspaces } from '#src/features/workspaces/api/workspace-manifests.ts';
 import { targetWorkspaces } from '#src/features/workspaces/lib/target-workspaces.ts';
 import { currentRepository } from '#src/shared/api/current-repository.ts';
+import { Runner } from '#src/shared/api/runner.ts';
 
 /**
  * The release plan of the Project whose configuration `--config` names: the configuration is loaded and checked, each
  * target's workspace found (an npm target's manifest must name the repository), the repository's shared `.changeset/`
- * partitioned across its Projects (refusing what makes it ambiguous), a notice written for each target whose feeding
+ * partitioned across its Projects (refusing what makes it ambiguous, noticing a changeset of no Project), a notice written for each target whose feeding
  * workspaces changed since its last release with no pending changeset covering it, and the plan derived from the state
  * observed, with the configuration it was planned for. It observes nothing, so the plan is empty: the plan of a run is
  * `job plan`'s, over the run's event ({@link observedProjectPlan}); every failure comes before anything runs.
@@ -24,11 +25,16 @@ import { currentRepository } from '#src/shared/api/current-repository.ts';
 export const projectPlan = Effect.fn('projectPlan')(function* (configFlag: string) {
   const loaded = yield* loadReleaseConfig(configFlag);
   const repository = yield* currentRepository;
+  const runner = yield* Runner;
 
   yield* targetWorkspaces(loaded.file, loaded.config, repository);
 
   const partitioned = yield* partitionedChangesets(loaded);
 
+  yield* Effect.forEach(partitioned.notices, runner.notice, {
+    concurrency: 1,
+    discard: true,
+  });
   yield* feedingNotices(loaded, partitioned);
 
   return {

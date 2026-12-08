@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Option } from 'effect';
 
-import { bumpProblems, partitionProblems, projectChangesets, type ProjectVersioning, type ProjectWorkspaces } from '#src/features/plan/model/changeset-partition.ts';
+import { bumpProblems, outsideNotices, partitionProblems, planPartitionProblems, projectChangesets, type ProjectVersioning, type ProjectWorkspaces } from '#src/features/plan/model/changeset-partition.ts';
 import type { PendingChangeset, VersionBump } from '#src/shared/model/changeset.ts';
 
 /**
@@ -119,6 +119,15 @@ describe('Changeset partition', () => {
     },
   ])('fails on $title, naming it', ({ changesets, problem, projects }) => {
     assert.deepStrictEqual(partitionProblems(projects, changesets), [problem]);
+  });
+
+  it("leaves a package outside every Project's targets out of the plan's problems, noticing it instead", () => {
+    const changesets = [patchOf('brave-cats', ['@acme/sprockets'])];
+
+    assert.deepStrictEqual(
+      [planPartitionProblems([WIDGETS, GADGETS], changesets), outsideNotices([WIDGETS, GADGETS], changesets)],
+      [[], ["The changeset `brave-cats` names `@acme/sprockets`, which no Project's targets ship: release-kit leaves it pending and versions none of it; add a target for it to a Project or remove it from the changeset"]],
+    );
   });
 
   it("takes a Project's own changesets and every empty one, leaving the other Projects' out", () => {

@@ -2,7 +2,7 @@ import { Array, Effect, Function, Option, Predicate, String } from 'effect';
 
 import type { LoadedConfig } from '#src/features/config/lib/config-loading.ts';
 import { repositoryProjects } from '#src/features/plan/lib/repository-projects.ts';
-import { bumpProblems, partitionProblems, projectChangesets, type ProjectVersioning, type ProjectWorkspaces } from '#src/features/plan/model/changeset-partition.ts';
+import { bumpProblems, outsideNotices, planPartitionProblems, projectChangesets, type ProjectVersioning, type ProjectWorkspaces } from '#src/features/plan/model/changeset-partition.ts';
 import { followsProblems } from '#src/features/plan/model/follow-on.ts';
 import { PlanRefused } from '#src/features/plan/model/plan-failures.ts';
 import { preJsonProblems } from '#src/features/plan/model/prerelease-train.ts';
@@ -159,9 +159,10 @@ export const refuseBumps = Effect.fn('refuseBumps')(function* ({ projects, root,
  * repository's root, its workspaces and every pending changeset: its own and every empty one, as a request to version
  * them, in its prerelease train while one runs. The plan refuses, naming each problem, Changesets' own pre mode
  * (`.changeset/pre.json`), what makes the shared folder ambiguous across every Project of the repository (a changeset
- * spanning two Projects or naming a package none ships, a workspace in two Projects, a duplicate name) and a dependent
+ * spanning two Projects, a workspace in two Projects, a duplicate name) and a dependent
  * bump of its changesets that leaves its targets, and first a `follows` entry that names no other Project's target
- * feeding the follower.
+ * feeding the follower. A changeset naming a package no Project ships stays pending, with a notice for the plan to
+ * write (`notices`).
  */
 export const partitionedChangesets = Effect.fn('partitionedChangesets')(function* (loaded: LoadedConfig) {
   const { root, workspaces } = yield* repositoryWorkspaces(loaded.file);
@@ -175,7 +176,7 @@ export const partitionedChangesets = Effect.fn('partitionedChangesets')(function
 
   const pending = yield* pendingOutsidePreMode(root, project.name);
 
-  yield* refuseOn(project.name, partitionProblems(projects, pending));
+  yield* refuseOn(project.name, planPartitionProblems(projects, pending));
 
   const versioning = projectVersioning(project, loaded);
   const request = versionRequest(versioning, pending);
@@ -191,6 +192,7 @@ export const partitionedChangesets = Effect.fn('partitionedChangesets')(function
 
   return {
     ...request,
+    notices: outsideNotices(projects, pending),
     others: otherConfigs,
     pending,
     projects,

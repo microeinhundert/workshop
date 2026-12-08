@@ -94,16 +94,34 @@ const sharedWorkspaceProblems = (projects: readonly ProjectWorkspaces[]): readon
 };
 
 /**
+ * The messages about the packages of one changeset that no Project ships, each saying what follows from it.
+ */
+const outsideMessages = (projects: readonly ProjectWorkspaces[], consequence: string) => {
+  return (changeset: PendingChangeset): readonly string[] => {
+    const outside = Array.filter(namesOf(changeset), (name) => {
+      return !Array.isReadonlyArrayNonEmpty(projectsShipping(projects, name));
+    });
+
+    return Array.map(outside, (name) => {
+      return `The changeset \`${changeset.id}\` names \`${name}\`, which no Project's targets ship: ${consequence}add a target for it to a Project or remove it from the changeset`;
+    });
+  };
+};
+
+/**
  * The problems of the packages of one changeset that no Project ships.
  */
 const outsideProblems = (projects: readonly ProjectWorkspaces[], changeset: PendingChangeset): readonly string[] => {
-  return Array.flatMap(namesOf(changeset), (name) => {
-    if (Array.isReadonlyArrayNonEmpty(projectsShipping(projects, name))) {
-      return [];
-    }
+  return outsideMessages(projects, '')(changeset);
+};
 
-    return [`The changeset \`${changeset.id}\` names \`${name}\`, which no Project's targets ship: add a target for it to a Project or remove it from the changeset`];
-  });
+/**
+ * The plan's notices of the packages of pending changesets that no Project ships, one each: such a changeset belongs to
+ * no Project, whose versioning leaves it pending, so it blocks no Project's plan (a workspace not yet released by
+ * release-kit may have changesets pending); the pull request check still refuses it ({@link partitionProblems}).
+ */
+export const outsideNotices = (projects: readonly ProjectWorkspaces[], changesets: readonly PendingChangeset[]): readonly string[] => {
+  return Array.flatMap(changesets, outsideMessages(projects, 'release-kit leaves it pending and versions none of it; '));
 };
 
 /**
@@ -130,6 +148,20 @@ const spanningProblems = (projects: readonly ProjectWorkspaces[], changeset: Pen
   }
 
   return [`The changeset \`${changeset.id}\` names packages of two Projects, ${Array.join(owners, ' and ')}: split it into one changeset per Project`];
+};
+
+/**
+ * The problems that make a shared `.changeset/` ambiguous for a Project's plan: those of {@link partitionProblems}
+ * but a package no Project ships, which the plan notices instead ({@link outsideNotices}).
+ */
+export const planPartitionProblems = (projects: readonly ProjectWorkspaces[], changesets: readonly PendingChangeset[]): readonly string[] => {
+  return [
+    ...duplicateNameProblems(projects),
+    ...sharedWorkspaceProblems(projects),
+    ...Array.flatMap(changesets, (changeset) => {
+      return spanningProblems(projects, changeset);
+    }),
+  ];
 };
 
 /**
