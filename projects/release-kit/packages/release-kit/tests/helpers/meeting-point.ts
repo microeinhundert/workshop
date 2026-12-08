@@ -20,7 +20,8 @@ const MEETING_LIMIT = Duration.seconds(4);
 
 /**
  * A meeting point for `parties` concurrent runs ({@link MeetingPoint}), each waiting at most `within` of real time
- * (the live clock, since a case's test clock never moves on its own).
+ * (the live clock, since a case's test clock never moves on its own). It reads the live clock through the `TestClock`, so
+ * it runs only under `it.effect`, which provides one.
  */
 export const meetingPoint = Effect.fnUntraced(function* (parties: number, within: Duration.Duration = MEETING_LIMIT) {
   const arrived = yield* Ref.make(0);
@@ -35,7 +36,7 @@ export const meetingPoint = Effect.fnUntraced(function* (parties: number, within
   });
 
   const missed = Effect.flatMap(Ref.get(arrived), (count) => {
-    return Effect.die(`${count} of ${parties} runs reached the meeting point within ${Duration.format(within)}: the other run never reached it`);
+    return Effect.die(`${count} of ${parties} runs reached the meeting point within ${Duration.format(within)}: ${parties - count} never reached it`);
   });
 
   const wait = Deferred.await(everyone).pipe(

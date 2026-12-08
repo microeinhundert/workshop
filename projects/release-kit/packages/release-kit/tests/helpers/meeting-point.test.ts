@@ -27,7 +27,7 @@ describe('Meeting point', () => {
         onSuccess: Function.constant(''),
       });
 
-      assert.include(message, '1 of 2 runs reached the meeting point within 20ms: the other run never reached it');
+      assert.include(message, '1 of 2 runs reached the meeting point within 20ms: 1 never reached it');
     });
   });
 });
