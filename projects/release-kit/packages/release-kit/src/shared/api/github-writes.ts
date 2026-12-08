@@ -145,6 +145,7 @@ const uploadAnswer = (call: GitHubCall, upload: AssetUpload) => {
           onFailure: unreadable(call.doing),
           onSuccess: (asset): ReleaseAsset => {
             return {
+              digest: Option.fromNullishOr(asset.digest),
               name: asset.name,
             };
           },

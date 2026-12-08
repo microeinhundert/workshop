@@ -1,6 +1,7 @@
 import { Array, Effect, Option, Path } from 'effect';
 
 import type { PagesTarget, ReleaseConfig } from '#src/features/config/model/release-config.ts';
+import { downloadSite } from '#src/features/kinds/lib/site-download.ts';
 import { pagesBasePath, siteAssetName, siteHandle } from '#src/features/kinds/model/target-kind.ts';
 import { laneEnvironment, newestState } from '#src/features/observe/model/deployments.ts';
 import { newestDeployment, openDeployment } from '#src/features/plan/model/lane-history.ts';
@@ -258,14 +259,14 @@ const readSiteRelease = Effect.fn('readSiteRelease')(function* (deploy: SiteDepl
 });
 
 /**
- * Downloads a release's site build of a name and unpacks it into `out`, the tarball written beside it.
+ * Downloads a release's site build of a name, checked against the digest GitHub recorded at its upload, and unpacks it
+ * into `out`, the tarball written beside it.
  */
 const unpackSite = Effect.fn('unpackSite')(function* (release: GitHubRelease, name: string, out: string) {
-  const gitHub = yield* GitHub;
   const site = yield* Site;
   const file = `${out}.tar.gz`;
 
-  yield* gitHub.downloadAsset(release.id, name, file);
+  yield* downloadSite(release, name, file);
   yield* site.extract(file, out);
 });
 

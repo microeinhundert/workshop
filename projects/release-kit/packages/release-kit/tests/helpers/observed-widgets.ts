@@ -51,6 +51,7 @@ export const TAGGED: ObservedNpmTarget['tag'] = {
 export const DRAFT: GitHubRelease = {
   assets: [
     {
+      digest: Option.none(),
       name: 'acme-widgets-1.3.0.tgz',
     },
   ],
@@ -149,6 +150,7 @@ export const EARLIER_WAITING: ObservedVersion = {
 const NEWER_RELEASE: GitHubRelease = {
   assets: [
     {
+      digest: Option.none(),
       name: 'acme-widgets-1.4.0.tgz',
     },
   ],

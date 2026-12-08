@@ -1,9 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Cause, Effect, Exit, Layer, Option, Record, Ref } from 'effect';
+import { Array, Cause, Effect, Exit, Layer, Option, Record, Ref, String, Struct, Tuple } from 'effect';
 import { Digest } from 'effect/crypto';
 
-import { makeWorld, RELEASED_COMMIT, type World } from '#tests/helpers/fake-world.ts';
+import { type FakeWorld, makeWorld, RELEASED_COMMIT, type World } from '#tests/helpers/fake-world.ts';
 import { cutOffAfter, factsOf, PUSH_TO_MAIN, uncut, writesOf } from '#tests/helpers/release-scenario.ts';
 import { builtPage, checkoutSite, deploySite, SITE_DRY_RUN, siteRepository } from '#tests/helpers/site-scenario.ts';
 import { jobsRunOn } from '#tests/helpers/workflow-jobs.ts';
@@ -12,6 +12,44 @@ import { jobsRunOn } from '#tests/helpers/workflow-jobs.ts';
  * The commit a second release of the site is made from.
  */
 const NEXT_COMMIT = 'c0ffee0000000000000000000000000000000002';
+
+/**
+ * Records on every release asset the digest of its contents, as GitHub records it at the upload (the fake records
+ * none).
+ */
+const recordDigests = Effect.fnUntraced(function* (world: FakeWorld) {
+  const digest = yield* Digest.Digest;
+  const state = yield* Ref.get(world.state);
+
+  const digests = yield* Effect.forEach(
+    Record.toEntries(state.assetContents),
+    ([key, text]) => {
+      return Effect.map(digest.digestHex(Digest.sha256, new TextEncoder().encode(text)), (hex) => {
+        return Tuple.make(key, `sha256:${hex}`);
+      });
+    },
+    {
+      concurrency: 1,
+    },
+  );
+
+  const byAsset = Record.fromEntries(digests);
+
+  yield* Ref.set(
+    world.state,
+    Struct.assign(state, {
+      releases: Array.map(state.releases, (release) => {
+        return Struct.assign(release, {
+          assets: Array.map(release.assets, (asset) => {
+            return Struct.assign(asset, {
+              digest: Record.get(byAsset, `${release.id}/${asset.name}`),
+            });
+          }),
+        });
+      }),
+    }),
+  );
+});
 
 /**
  * The page GitHub Pages serves now, none before a deployment.
@@ -55,7 +93,18 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('A Pages target re
         Array.map(state.releases, (release) => {
           return [release.tag, release.draft, release.assets];
         }),
-        [['site@1.3.0', false, [{ name: 'acme-site-1.3.0-site.tar.gz' }]]],
+        [
+          [
+            'site@1.3.0',
+            false,
+            [
+              {
+                digest: Option.none(),
+                name: 'acme-site-1.3.0-site.tar.gz',
+              },
+            ],
+          ],
+        ],
       );
       assert.deepStrictEqual(servedPage(state), Option.some(builtPage('1.3.0', RELEASED_COMMIT)));
       assert.deepStrictEqual(succeededVersions(state), ['1.3.0']);
@@ -133,6 +182,54 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('A Pages target re
       const state = yield* Ref.get(world.state);
       assert.deepStrictEqual(servedPage(state), Option.some(builtPage('1.4.0', NEXT_COMMIT)));
       assert.deepStrictEqual(succeededVersions(state), ['1.4.0']);
+    });
+  });
+
+  it.effect('deploys a site build whose bytes match the digest GitHub recorded at its upload', () => {
+    return Effect.gen(function* () {
+      const configFile = yield* siteRepository('1.3.0');
+      const world = yield* makeWorld();
+
+      yield* cutOffAfter(world, 4);
+      yield* jobsRunOn(PUSH_TO_MAIN)(world, configFile, 'run-1');
+      yield* uncut(world);
+      yield* recordDigests(world);
+
+      const exit = yield* jobsRunOn(PUSH_TO_MAIN)(world, configFile, 'run-1');
+
+      assert.isTrue(Exit.isSuccess(exit));
+      const state = yield* Ref.get(world.state);
+      assert.deepStrictEqual(servedPage(state), Option.some(builtPage('1.3.0', RELEASED_COMMIT)));
+    });
+  });
+
+  it.effect('refuses to deploy a site build whose bytes differ from the digest GitHub recorded at its upload', () => {
+    return Effect.gen(function* () {
+      const configFile = yield* siteRepository('1.3.0');
+      const world = yield* makeWorld();
+
+      yield* cutOffAfter(world, 4);
+      yield* jobsRunOn(PUSH_TO_MAIN)(world, configFile, 'run-1');
+      yield* uncut(world);
+      yield* recordDigests(world);
+
+      yield* Ref.update(world.state, (state) => {
+        return Struct.assign(state, {
+          assetContents: Record.map(state.assetContents, String.replaceAll('1.3.0', '6.6.6')),
+        });
+      });
+
+      const exit = yield* jobsRunOn(PUSH_TO_MAIN)(world, configFile, 'run-1');
+
+      const failure = Exit.findErrorOption(exit);
+      assert.deepStrictEqual(
+        Option.map(failure, (error) => {
+          return error._tag;
+        }),
+        Option.some('SiteAssetAltered'),
+      );
+      const state = yield* Ref.get(world.state);
+      assert.deepStrictEqual(servedPage(state), Option.none());
     });
   });
 

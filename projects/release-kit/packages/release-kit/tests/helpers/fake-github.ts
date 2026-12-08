@@ -2,7 +2,7 @@ import { Array, Option, Record, Result, Struct } from 'effect';
 
 import type { GitHubPort } from '#src/shared/api/github.ts';
 import { AssetAlreadyExists, GitHubRequestFailed, TagAlreadyExists } from '#src/shared/model/github-failures.ts';
-import type { AssetUpload, GitHubRelease, PullRequest, PullRequestDraft, PullRequestText, ReleaseDraft, TagRef } from '#src/shared/model/github-records.ts';
+import type { AssetUpload, GitHubRelease, PullRequest, PullRequestDraft, PullRequestText, ReleaseAsset, ReleaseDraft, TagRef } from '#src/shared/model/github-records.ts';
 import { fakeApproval } from '#tests/helpers/fake-approval.ts';
 import { fakeSettings } from '#tests/helpers/fake-settings.ts';
 import { fakePagesGitHub } from '#tests/helpers/fake-site.ts';
@@ -65,6 +65,7 @@ const createTag = (tag: TagRef) => {
 const withAsset = (release: GitHubRelease, name: string) => {
   return Struct.assign(release, {
     assets: Array.append(release.assets, {
+      digest: Option.none(),
       name,
     }),
   });
@@ -98,10 +99,9 @@ const uploadAsset = (id: number, upload: AssetUpload) => {
       );
     }
 
-    const written: Written<{
-      readonly name: string;
-    }> = {
+    const written: Written<ReleaseAsset> = {
       answer: {
+        digest: Option.none(),
         name: upload.name,
       },
       state: Struct.assign(state, {

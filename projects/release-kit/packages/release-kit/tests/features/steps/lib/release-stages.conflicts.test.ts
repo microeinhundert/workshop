@@ -161,6 +161,7 @@ layer(NodeServices.layer)('Release stages over facts already there', (it) => {
         {
           assets: [
             {
+              digest: Option.none(),
               name: 'acme-widgets-1.3.0.tgz',
             },
           ],

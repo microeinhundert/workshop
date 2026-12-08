@@ -1,4 +1,4 @@
-import { Array, Schema } from 'effect';
+import { Array, Option, Schema } from 'effect';
 import { HttpClientRequest, HttpClientResponse } from 'effect/http';
 
 import { DeploymentPayloadSchema, DeploymentStatusSchema, type GitHubRelease } from '#src/shared/model/github-records.ts';
@@ -36,6 +36,7 @@ const TagObjectBodySchema = Schema.Struct({
 const ReleaseBodySchema = Schema.Struct({
   assets: Schema.Array(
     Schema.Struct({
+      digest: Schema.NullOr(Schema.NonEmptyString).pipe(Schema.optionalKey),
       id: Schema.Int,
       name: Schema.NonEmptyString,
     }),
@@ -81,6 +82,7 @@ const StatusBodySchema = Schema.Struct({
  * An uploaded release asset as the REST API answers it.
  */
 const AssetBodySchema = Schema.Struct({
+  digest: Schema.NullOr(Schema.NonEmptyString).pipe(Schema.optionalKey),
   name: Schema.NonEmptyString,
 });
 
@@ -186,6 +188,7 @@ export const releaseOf = (body: ReleaseBody): GitHubRelease => {
   return {
     assets: Array.map(body.assets, (asset) => {
       return {
+        digest: Option.fromNullishOr(asset.digest),
         name: asset.name,
       };
     }),

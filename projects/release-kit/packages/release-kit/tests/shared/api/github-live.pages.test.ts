@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { scriptedFetch } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Duration, Effect, Fiber, FileSystem, Path, pipe, String } from 'effect';
+import { Duration, Effect, Fiber, FileSystem, Option, Path, pipe, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { jsonResponse } from '#tests/helpers/json-response.ts';
@@ -20,6 +20,7 @@ const RELEASE = {
   ...releaseOn('site@1.3.0', 7),
   assets: [
     {
+      digest: Option.none(),
       name: SITE,
     },
   ],

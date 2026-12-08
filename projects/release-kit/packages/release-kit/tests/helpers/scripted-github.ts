@@ -27,6 +27,7 @@ export const releaseBody = (release: GitHubRelease) => {
   return {
     assets: Array.map(release.assets, (asset, index) => {
       return {
+        digest: Option.getOrNull(asset.digest),
         id: release.id * 100 + index,
         name: asset.name,
       };

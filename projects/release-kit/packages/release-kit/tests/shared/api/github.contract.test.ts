@@ -28,6 +28,7 @@ const TARBALL = 'the packed widgets';
 const DRAFT: GitHubRelease = {
   assets: [
     {
+      digest: Option.some('sha256:5e1f0c3a9d2b7e6f4a8c1d0b9e2f7a6c5d4b3a2918e7f6d5c4b3a29180f7e6d5'),
       name: 'acme-widgets-1.3.0.tgz',
     },
   ],

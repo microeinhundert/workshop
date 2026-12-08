@@ -44,6 +44,7 @@ const RELEASED = Struct.assign(UNRELEASED, {
     {
       assets: [
         {
+          digest: Option.none(),
           name: 'acme-site-1.3.0-site.tar.gz',
         },
       ],

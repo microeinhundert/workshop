@@ -12,6 +12,24 @@ const STEP_FAILURE_FIELDS = {
 };
 
 /**
+ * A site build whose downloaded bytes differ from the digest GitHub recorded at its upload: changed since, or broken
+ * on the way. Actionable: release-kit never deploys it.
+ */
+export class SiteAssetAltered extends Schema.TaggedError<
+  SiteAssetAltered,
+  {
+    readonly brand: unique symbol;
+  }
+>()('SiteAssetAltered', STEP_FAILURE_FIELDS) {
+  /**
+   * What the command line prints: the asset and both digests, then the fix.
+   */
+  override get [CliError.userMessage]() {
+    return withFixLine(this);
+  }
+}
+
+/**
  * A Pages deployment of a version whose GitHub Release carries no site build: one released before release-kit built
  * Pages sites, or one whose release was never finished. Actionable: a rollback deploys a release's asset and never
  * rebuilds, so the version cannot be deployed.

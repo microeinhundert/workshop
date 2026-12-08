@@ -14,9 +14,11 @@ export const TagRefSchema = Schema.Struct({
 export type TagRef = typeof TagRefSchema.Type;
 
 /**
- * A file attached to a GitHub Release, by the name GitHub shows it under.
+ * A file attached to a GitHub Release, by the name GitHub shows it under, with the content digest GitHub recorded at
+ * its upload (`sha256:<hex>`), none for an asset uploaded before GitHub recorded digests.
  */
 export const ReleaseAssetSchema = Schema.Struct({
+  digest: Schema.Option(Schema.NonEmptyString),
   name: Schema.NonEmptyString,
 });
 
