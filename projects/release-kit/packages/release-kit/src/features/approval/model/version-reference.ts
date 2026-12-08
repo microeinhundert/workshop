@@ -4,7 +4,7 @@ import { Function, Number, Option, pipe, Result, Schema, SchemaTransformation, S
  * A semantic version as `SemVer.parse` of `effect` reads one: `major.minor.patch` without leading zeros, with an
  * optional prerelease (`-beta.0`) and build metadata (`+sha.1`) of non-empty identifiers.
  */
-const VersionSchema = Schema.String.check(
+export const VersionSchema = Schema.String.check(
   Schema.makeFilter((version) => {
     return Result.isSuccess(SemVer.parse(version));
   }),
@@ -15,7 +15,7 @@ const VersionSchema = Schema.String.check(
 /**
  * An npm package name, scoped or not, as a reference's left side holds it.
  */
-const PackageNameSchema = Schema.String.check(Schema.isPattern(/^(?:@[^@/\s]+\/)?[^@/\s]+$/u)).annotate({
+export const PackageNameSchema = Schema.String.check(Schema.isPattern(/^(?:@[^@/\s]+\/)?[^@/\s]+$/u)).annotate({
   description: 'An npm package name, such as @acme/widgets',
 });
 
