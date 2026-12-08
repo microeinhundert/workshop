@@ -1,6 +1,7 @@
 import { Array, Option, pipe } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { staticKeyName, staticString } from '../../shared/lib/static-name.ts';
 
 /**
@@ -14,20 +15,6 @@ const DEFAULT_EXPORT_RULE = 'import/no-default-export';
  * `scripts/` or `tooling/` (`tooling/lint/kit-plugin.ts`). A glob is the preset's own definition and is left alone.
  */
 const PRESET_EXEMPT_FILE = /^(?:[^/*]+\.config\.ts|(?:scripts|tooling)\/[^*]+)$/u;
-
-/**
- * Whether a node is an object literal.
- */
-const isObjectExpression = (node: ESTree.Node): node is ESTree.ObjectExpression => {
-  return node.type === 'ObjectExpression';
-};
-
-/**
- * Whether a node is an array literal.
- */
-const isArrayExpression = (node: ESTree.Node): node is ESTree.ArrayExpression => {
-  return node.type === 'ArrayExpression';
-};
 
 /**
  * Whether a member of an object literal is a property, not a spread.
@@ -57,7 +44,7 @@ const propertyValue = (object: ESTree.ObjectExpression, name: string): Option.Op
 const turnsDefaultExportOff = (override: ESTree.ObjectExpression): boolean => {
   return pipe(
     propertyValue(override, 'rules'),
-    Option.filter(isObjectExpression),
+    Option.filter(isNodeOfType('ObjectExpression')),
     Option.flatMap((rules) => {
       return propertyValue(rules, DEFAULT_EXPORT_RULE);
     }),
@@ -106,7 +93,7 @@ const exemptEntry = (node: ESTree.Node): Option.Option<ExemptEntry> => {
 const presetExemptEntries = (override: ESTree.ObjectExpression): readonly ExemptEntry[] => {
   return pipe(
     propertyValue(override, 'files'),
-    Option.filter(isArrayExpression),
+    Option.filter(isNodeOfType('ArrayExpression')),
     Option.toArray,
     Array.flatMap((files) => {
       return files.elements;
