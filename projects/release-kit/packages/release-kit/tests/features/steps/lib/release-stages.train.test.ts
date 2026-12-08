@@ -4,8 +4,9 @@ import { Array, Effect, Exit, Option, Record, Struct } from 'effect';
 
 import type { PendingChangeset } from '#src/shared/model/changeset.ts';
 import { makeWorld } from '#tests/helpers/fake-world.ts';
-import { merged, releasePullRequestIn, trainRepository, trainWorld, WIDGETS_TRAIN_CONFIG } from '#tests/helpers/prerelease-train.ts';
-import { factsOf, widgetsRepository, workflowRun, writesOf } from '#tests/helpers/release-scenario.ts';
+import { mergeReleasePullRequest, openTitles, trainRepository, trainWorld, WIDGETS_TRAIN_CONFIG } from '#tests/helpers/prerelease-train.ts';
+import { releasePrRun } from '#tests/helpers/release-pr-scenario.ts';
+import { factsOf, summaryOf, widgetsRepository, workflowRun, writesOf } from '#tests/helpers/release-scenario.ts';
 
 /**
  * A minor changeset of widgets.
@@ -72,19 +73,17 @@ layer(NodeServices.layer)('Release stages in a prerelease train', (it) => {
       const repository = yield* trainRepository();
       const world = yield* trainWorld(PENDING);
 
-      const widgetsPullRequest = yield* releasePullRequestIn(world, repository.widgets);
-      const gadgetsPullRequest = yield* releasePullRequestIn(world, repository.gadgets);
-      yield* merged(world, repository.root);
+      yield* releasePrRun(world, repository.widgets, 'widgets-pr');
+      const widgetsTitles = yield* openTitles(world);
+      yield* mergeReleasePullRequest(world, repository.root, 'widgets');
+      yield* releasePrRun(world, repository.gadgets, 'gadgets-pr');
+      const gadgetsTitles = yield* openTitles(world);
+      yield* mergeReleasePullRequest(world, repository.root, 'gadgets');
       const widgetsRun = yield* workflowRun(world, repository.widgets, 'widgets-run');
       const gadgetsRun = yield* workflowRun(world, repository.gadgets, 'gadgets-run');
 
       const facts = yield* factsOf(world);
-      assert.deepStrictEqual(
-        Array.map([widgetsPullRequest, gadgetsPullRequest], (pullRequest) => {
-          return Option.map(pullRequest, Struct.get('title'));
-        }),
-        [Option.some('Release widgets (next): @acme/widgets 1.3.0-next.0'), Option.some('Release gadgets: @acme/gadgets 2.0.1')],
-      );
+      assert.deepStrictEqual([widgetsTitles, gadgetsTitles], [['Release widgets (next): @acme/widgets 1.3.0-next.0'], ['Release gadgets: @acme/gadgets 2.0.1']]);
       assert.deepStrictEqual(Array.map(facts.changesets, Struct.get('id')), ['pre/flat-widgets']);
       assert.deepStrictEqual([Exit.isSuccess(widgetsRun), Exit.isSuccess(gadgetsRun)], [true, true]);
       assert.deepStrictEqual(registryOf(facts.registry), [
@@ -109,15 +108,19 @@ layer(NodeServices.layer)('Release stages in a prerelease train', (it) => {
     return Effect.gen(function* () {
       const train = yield* trainRepository();
       const world = yield* trainWorld([FLAT_WIDGETS]);
-      yield* releasePullRequestIn(world, train.widgets);
-      const quiet = yield* releasePullRequestIn(world, train.widgets);
+      yield* releasePrRun(world, train.widgets, 'train-pr');
+      yield* mergeReleasePullRequest(world, train.root, 'widgets');
+      yield* releasePrRun(world, train.widgets, 'quiet-pr');
       const ended = yield* trainRepository(WIDGETS_STABLE_CONFIG);
 
-      const stable = yield* releasePullRequestIn(world, ended.widgets);
+      yield* releasePrRun(world, ended.widgets, 'stable-pr');
 
+      const titles = yield* openTitles(world);
+      const quiet = yield* summaryOf(world, 'quiet-pr');
+      yield* mergeReleasePullRequest(world, ended.root, 'widgets');
       const facts = yield* factsOf(world);
-      assert.isTrue(Option.isNone(quiet));
-      assert.deepStrictEqual(Option.map(stable, Struct.get('title')), Option.some('Release widgets: @acme/widgets 1.3.0'));
+      assert.include(quiet, 'No release pull request');
+      assert.deepStrictEqual(titles, ['Release widgets: @acme/widgets 1.3.0']);
       assert.deepStrictEqual(facts.changesets, []);
       assert.deepStrictEqual(facts.workspaces['@acme/widgets']?.version, '1.3.0');
     });

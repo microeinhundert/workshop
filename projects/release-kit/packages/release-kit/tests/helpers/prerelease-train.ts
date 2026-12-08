@@ -1,14 +1,13 @@
 import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { ConfigProvider, Effect, FileSystem, Path, Record, Ref, Schema, Struct } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Path, Record, Ref, Schema, Struct } from 'effect';
 
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
-import { versionReleasePullRequest } from '#src/features/release-pull-request/lib/release-pull-request-version.ts';
+import { releaseBranch } from '#src/features/release-pull-request/model/release-pull-request.ts';
 import type { PendingChangeset } from '#src/shared/model/changeset.ts';
 import { StageIdSchema } from '#src/shared/model/npm-records.ts';
 import { type FakeWorld, makeWorld, type RegistryEntry } from '#tests/helpers/fake-world.ts';
 import { configModuleText } from '#tests/helpers/release-config-files.ts';
-import { JOB_ENV, WIDGETS_CONFIG } from '#tests/helpers/release-scenario.ts';
-import { inWorld } from '#tests/helpers/world-services.ts';
+import { WIDGETS_CONFIG } from '#tests/helpers/release-scenario.ts';
 
 /**
  * The widgets Project in a `next` prerelease train: a `next` release lane beside `prod`.
@@ -146,17 +145,9 @@ export const trainWorld = (changesets: readonly PendingChangeset[]) => {
 };
 
 /**
- * Versions the working tree for a Project's release pull request in a job of `acme/widgets` against the world.
+ * Writes the world's checkout into the repository on disk: each workspace's manifest at the version the world gives it.
  */
-export const releasePullRequestIn = (world: FakeWorld, configFile: string) => {
-  return versionReleasePullRequest(configFile).pipe(inWorld(world, 'release-pr'), Effect.provideService(ConfigProvider.ConfigProvider, JOB_ENV));
-};
-
-/**
- * Merges the release pull requests the world's checkout holds into the repository on disk: each workspace's manifest at
- * the version the world's Changesets gave it, as the merged commit holds them.
- */
-export const merged = Effect.fn('merged')(function* (world: FakeWorld, root: string) {
+const checkedOut = Effect.fn('checkedOut')(function* (world: FakeWorld, root: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const { workspaces } = yield* Ref.get(world.state);
@@ -172,4 +163,38 @@ export const merged = Effect.fn('merged')(function* (world: FakeWorld, root: str
       concurrency: 1,
     },
   );
+});
+
+/**
+ * The titles of the world's open pull requests.
+ */
+export const openTitles = (world: FakeWorld) => {
+  return Effect.map(Ref.get(world.state), (state) => {
+    return Array.map(state.pullRequests, Struct.get('title'));
+  });
+};
+
+/**
+ * Merges a Project's open release pull request into the default branch: the checkout becomes what its branch holds
+ * (pending changesets and workspaces' versions), on disk too, and the pull request is closed.
+ */
+export const mergeReleasePullRequest = Effect.fn('mergeReleasePullRequest')(function* (world: FakeWorld, root: string, project: string) {
+  const head = releaseBranch(project);
+
+  yield* Ref.update(world.state, (state) => {
+    return Option.match(Record.get(state.branches, head), {
+      onNone: Function.constant(state),
+      onSome: (branch) => {
+        return Struct.assign(state, {
+          changesets: branch.changesets,
+          pullRequests: Array.filter(state.pullRequests, (pullRequest) => {
+            return pullRequest.head !== head;
+          }),
+          workspaces: branch.workspaces,
+        });
+      },
+    });
+  });
+
+  yield* checkedOut(world, root);
 });
