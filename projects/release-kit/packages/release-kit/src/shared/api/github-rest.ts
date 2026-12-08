@@ -213,9 +213,11 @@ const sendAndRead = Effect.fnUntraced(function* <Value, Failure>(client: HttpCli
 
 /**
  * Sends a request to GitHub and reads its answer with `read`: a GitHub that cannot answer now (the network, a server
- * error, 429, a spent rate limit, no answer within 30 seconds) is retried for a read or an update (see
+ * error, 429, a spent rate limit, no answer begun within 30 seconds) is retried for a read or an update (see
  * {@link isRetried}) on the bounded transient schedule, honouring `Retry-After` and a rate limit's reset, and then
- * fails as one that needs a rerun; any other refusal fails at once with its fix.
+ * fails as one that needs a rerun. An answer begun but not read within the call's answer time (30 seconds where it
+ * names none; a download gets 10 minutes), or one GitHub breaks off midway, is not retried: it fails at once as one
+ * that needs a rerun. Any other refusal fails at once with its fix.
  */
 export const exchange = <Value, Failure>(connection: GitHubConnection, call: GitHubCall, read: (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<Value, Failure | GitHubUnavailable>) => {
   const retried = isRetried(call.request);

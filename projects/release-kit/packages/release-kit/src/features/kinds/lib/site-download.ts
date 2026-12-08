@@ -35,12 +35,12 @@ export const downloadSite = Effect.fn('downloadSite')(function* (release: GitHub
   yield* gitHub.downloadAsset(release.id, name, file);
 
   const recorded = Array.findFirst(release.assets, (asset) => {
-    return asset.name === name && Option.isSome(asset.digest);
-  }).pipe(
-    Option.flatMap((asset) => {
-      return asset.digest;
-    }),
-  );
+    if (asset.name !== name) {
+      return Option.none();
+    }
+
+    return asset.digest;
+  });
 
   if (Option.isNone(recorded)) {
     return;
