@@ -99,16 +99,18 @@ const loadedOrBroken = Effect.fn('loadedOrBroken')(function* (root: string, file
 
 /**
  * The repository's other Projects, read for what only informs (such as the followers of a release): every
- * configuration but the given one, in the order of their files, each loaded on its own, so that a broken one is set
- * aside with its problem rather than failing the run that reads it.
+ * configuration but the given one, however its path is spelled, in the order of their files, each loaded on its own,
+ * so that a broken one is set aside with its problem rather than failing the run that reads it.
  */
 export const otherConfigs = Effect.fn('otherConfigs')(function* (root: string, workspaces: readonly Workspace[], current: string) {
+  const path = yield* Path.Path;
   const found = yield* configFiles(root, workspaces);
+  const own = path.resolve(current);
 
   const others = pipe(
     found,
     Array.filter((file) => {
-      return file !== current;
+      return path.resolve(file) !== own;
     }),
     Array.sort(String.Order),
   );
