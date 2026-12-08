@@ -3,6 +3,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
 import { REMOVED_NOTICE } from '#src/features/connections/model/connection-view.ts';
+import { ERASED_NOTICE } from '#src/features/connections/model/erasure-copy.ts';
 import { ConnectionPageMessage } from '#src/pages/connect/connection-page/connection-page-messages.ts';
 import { ConnectionPageNoDeps, ConnectKey, Disconnect } from '#src/pages/connect/connection-page/connection-page.ts';
 import { submitted } from '#tests/helpers/connection-harness.ts';
@@ -66,6 +67,26 @@ describe('Connection page story', () => {
         }),
         rejection: Option.none(),
       });
+    });
+  });
+
+  it.effect('shows the confirmation once the erasure tells the page that everything was erased', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(ConnectionPageNoDeps, {});
+
+      story
+        .loaded('status', {
+          connected: false,
+        })
+        .send(ConnectionPageMessage.SucceededErase());
+
+      assert.deepStrictEqual(
+        story.model.notice,
+        Option.some({
+          failed: false,
+          message: ERASED_NOTICE,
+        }),
+      );
     });
   });
 

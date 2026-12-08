@@ -15,6 +15,7 @@ import { SnapshotPreviewService } from '#src/features/snapshots/lib/snapshot-pre
 import { snapshotSavedOperations } from '#src/features/snapshots/lib/snapshot-saved-operations.ts';
 import { SnapshotSceneService } from '#src/features/snapshots/lib/snapshot-scene-service.ts';
 import { SnapshotService } from '#src/features/snapshots/lib/snapshot-service.ts';
+import { eraseUserData } from '#src/shared/lib/erase-user-data.ts';
 
 /**
  * Makes an operation that calls no provider and downloads nothing (it reads and writes the user's storage only) run to
@@ -42,6 +43,7 @@ const makeDraftOperations = Effect.gen(function* () {
     disconnect: committed(connection.disconnect),
     draftState: draft.state,
     edit: committed(followUp.edit),
+    eraseAll: committed(eraseUserData),
     read: draft.read,
     removeReference: committed(draft.removeReference),
     requestReference: draft.requestReference,

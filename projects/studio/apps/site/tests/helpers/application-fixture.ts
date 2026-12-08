@@ -31,6 +31,7 @@ import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { loggedDomainEvents } from '#src/shared/lib/domain-event-bus.ts';
 import { UserIdSchema } from '#src/shared/model/identifiers.ts';
 import { Results } from '#src/shared/model/result-store.ts';
+import { Erasure } from '#src/shared/model/user-erasure.ts';
 import { ORIGIN } from '#tests/helpers/addresses.ts';
 import { createPorts, type Ports, type ScriptedGenerator } from '#tests/helpers/in-memory-ports.ts';
 import { migratedDatabase } from '#tests/helpers/memory-database.ts';
@@ -40,6 +41,7 @@ import { migratedDatabase } from '#tests/helpers/memory-database.ts';
  */
 const userContext = (ports: Ports) => {
   return Context.make(Compositions, ports.compositions).pipe(
+    Context.add(Erasure, ports.erasure),
     Context.add(Favorites, ports.favorites),
     Context.add(Generations, ports.generations),
     Context.add(GroupMemberships, ports.groupMemberships),

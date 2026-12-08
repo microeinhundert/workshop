@@ -1,4 +1,4 @@
-sha256:2cc3e242c28291a1fcf4a67cb6be8ea0376210fc151cf9a13f4aa03b5148ee1e
+sha256:662ca0b20f798a679c97f36bf04f913d0b991d12b39ff55d0b8dd7ebd694c232
 Skip to content
 Connection
 
@@ -17,6 +17,11 @@ Encrypted on the server. Never shared in your conversation.
 BFL did not accept the key (HTTP 403).
 
 Connect BFL
+Delete my data
+
+Remove everything Studio stores for you: drafts, images, uploaded photos, snapshot choices and your saved key.
+
+Delete everything
 Get your key and connect it
 01
 Get your API key

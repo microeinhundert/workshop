@@ -12,12 +12,13 @@ import { SnapshotCollections } from '#src/features/snapshots/model/snapshot-coll
 import type { UserId } from '#src/shared/model/identifiers.ts';
 import { Results } from '#src/shared/model/result-store.ts';
 import type { SchemaUpdatingError } from '#src/shared/model/studio-failures.ts';
+import { Erasure } from '#src/shared/model/user-erasure.ts';
 
 /**
  * The services of the signed-in user's request-scoped repositories, the one list `UserPorts` and `pickUserPorts` derive
  * from.
  */
-const USER_PORTS = Tuple.make(Compositions, Credentials, Favorites, Generations, GroupMemberships, ImageNames, Images, Results, SnapshotChoices, SnapshotCollections);
+const USER_PORTS = Tuple.make(Compositions, Credentials, Erasure, Favorites, Generations, GroupMemberships, ImageNames, Images, Results, SnapshotChoices, SnapshotCollections);
 
 /**
  * The signed-in user's request-scoped repositories, which every request provides for its own user.

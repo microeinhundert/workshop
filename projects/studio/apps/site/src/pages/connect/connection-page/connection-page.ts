@@ -1,13 +1,14 @@
 import { Command, Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Function, Option, Predicate, type Redacted, Schema } from 'effect';
+import { Function, Option, Predicate, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
 import type { ConnectionStateSchema } from '#src/features/connections/model/connection-state.ts';
 import { CONNECTED_NOTICE, REMOVED_NOTICE } from '#src/features/connections/model/connection-view.ts';
-import { ConnectionStatusCard } from '#src/features/connections/ui/connection-status-card/connection-status-card.ts';
+import { ERASED_NOTICE } from '#src/features/connections/model/erasure-copy.ts';
 import { SetupGuide } from '#src/features/connections/ui/setup-guide/setup-guide.ts';
+import { ConnectionPageColumn } from '#src/pages/connect/connection-page/connection-page-column.ts';
 import { ConnectionPageMessage, ConnectionPageModel, ConnectionPageProps } from '#src/pages/connect/connection-page/connection-page-messages.ts';
 import { initialRejection, openingNotice } from '#src/pages/connect/connection-page/connection-page-state.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
@@ -114,15 +115,6 @@ export class Disconnect extends Command.Service<Disconnect>()('@microeinhundert/
     }),
   );
 }
-
-/**
- * The page's message for the key its key form submitted.
- */
-const submittedKey = (key: Redacted.Redacted) => {
-  return ConnectionPageMessage.SubmittedKey({
-    key,
-  });
-};
 
 /**
  * The props of the page's header.
@@ -239,15 +231,22 @@ export const ConnectionPageNoDeps = Html.component({
         }),
       });
     },
+    SucceededErase: ($) => {
+      return $.evolve({
+        busy: false,
+        notice: Option.some({
+          failed: false,
+          message: ERASED_NOTICE,
+        }),
+      });
+    },
   },
   view: (h, model) => {
     return PageShell(h, {
       content: [
         PageInset(h, PAGE_INSET.page).children(
           h.div.class(styles.layout).children(
-            ConnectionStatusCard(h, {
-              onConnect: submittedKey,
-              onDisconnect: ConnectionPageMessage.SubmittedDisconnect(),
+            ConnectionPageColumn(h, {
               props: {
                 ...model,
                 status: h.queries.status,
