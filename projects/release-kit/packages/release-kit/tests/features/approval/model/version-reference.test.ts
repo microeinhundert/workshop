@@ -57,6 +57,16 @@ describe('Version reference', () => {
     },
     {
       decoded: Option.none(),
+      reference: '@acme/widgets@01.2.3',
+      title: 'refuses a version with a leading zero, which semver forbids',
+    },
+    {
+      decoded: Option.none(),
+      reference: '@acme/widgets@1.0.0-a..b',
+      title: 'refuses a prerelease with an empty identifier',
+    },
+    {
+      decoded: Option.none(),
       reference: '@1.3.0',
       title: 'refuses a version without a package',
     },

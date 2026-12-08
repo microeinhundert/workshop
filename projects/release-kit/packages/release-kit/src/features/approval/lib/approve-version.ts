@@ -4,6 +4,7 @@ import { approvalRelease, publishedOnNpm } from '#src/features/approval/lib/appr
 import { ApprovalRefused } from '#src/features/approval/model/approval-failures.ts';
 import type { VersionReference } from '#src/features/approval/model/version-reference.ts';
 import { laneDistTag, type ReleaseConfig } from '#src/features/config/model/release-config.ts';
+import { wellFormedVersion } from '#src/features/observe/lib/observe-project.ts';
 import { laneEnvironment } from '#src/features/observe/model/deployments.ts';
 import { intendedVersion } from '#src/features/plan/model/lane-history.ts';
 import { npmTargetOf } from '#src/features/plan/model/release-lanes.ts';
@@ -36,29 +37,45 @@ const approveStaging = Effect.fn('approveStaging')(function* (release: LaneRelea
 });
 
 /**
- * Restores the lane's dist-tag after approving a version older than the lane's intended release: npm points the
- * dist-tag it was staged under at the approved version, which would move the lane backwards, so it is moved back to
- * the intended release at once (the next run records the approval as superseded). Probe: {@link moveDistTag}'s.
+ * A dist-tag and the version it is moved back to.
  */
-const restoreLane = Effect.fn('restoreLane')(function* (config: ReleaseConfig, release: LaneRelease) {
-  const gitHub = yield* GitHub;
+interface Restoration {
+  readonly distTag: string;
+  readonly version: string;
+}
 
+/**
+ * Where approving a version would move its lane backwards: npm points the dist-tag it was staged under at the approved
+ * version, so where that version is older than the lane's intended release, the dist-tag is to be moved back to the
+ * intended release. The intended version is checked well-formed first ({@link wellFormedVersion}), since a malformed
+ * one cannot be ordered; read before approving, so that a refusal approves nothing.
+ */
+const laneRestoration = Effect.fn('laneRestoration')(function* (config: ReleaseConfig, release: LaneRelease) {
+  const gitHub = yield* GitHub;
   const deployments = yield* gitHub.deployments(laneEnvironment(config.name, release.lane));
 
   const intended = intendedVersion(deployments, {
     environment: laneEnvironment(config.name, release.lane),
     workspace: release.workspace,
-  }).pipe(
-    Option.filter((version) => {
+  });
+
+  if (Option.isSome(intended)) {
+    yield* wellFormedVersion(release.workspace, `the intended release of ${release.lane}`)(intended.value);
+  }
+
+  return Option.all({
+    target: npmTargetOf(config, release.workspace),
+    version: Option.filter(intended, (version) => {
       return VersionOrder(release.version, version) < 0;
     }),
+  }).pipe(
+    Option.map(({ target, version }): Restoration => {
+      return {
+        distTag: laneDistTag(target, release.lane),
+        version,
+      };
+    }),
   );
-
-  const target = npmTargetOf(config, release.workspace);
-
-  if (Option.isSome(intended) && Option.isSome(target)) {
-    yield* moveDistTag(release.workspace, intended.value, laneDistTag(target.value, release.lane));
-  }
 });
 
 /**
@@ -87,13 +104,18 @@ const startReleaseWorkflow = Effect.fn('startReleaseWorkflow')(function* (config
 
 /**
  * `approve`: approves the staged publish of the version a `<package>@<version>` reference names on npm, restores the
- * lane's dist-tag where the version is older than the lane's intended release ({@link restoreLane}), then starts the
+ * lane's dist-tag where the version is older than the lane's intended release ({@link laneRestoration}), then starts the
  * release workflow that staged it ({@link startReleaseWorkflow}).
  */
 export const approveVersion = Effect.fn('approveVersion')(function* (configFlag: string, reference: VersionReference) {
   const { config, release } = yield* approvalRelease(configFlag, reference);
 
+  const restoration = yield* laneRestoration(config, release);
   yield* approveStaging(release);
-  yield* restoreLane(config, release);
+
+  if (Option.isSome(restoration)) {
+    yield* moveDistTag(release.workspace, restoration.value.version, restoration.value.distTag);
+  }
+
   yield* startReleaseWorkflow(config, release);
 });

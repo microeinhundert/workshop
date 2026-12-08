@@ -1,9 +1,14 @@
-import { Function, Number, Option, pipe, Schema, SchemaTransformation, String } from 'effect';
+import { Function, Number, Option, pipe, Result, Schema, SchemaTransformation, SemVer, String } from 'effect';
 
 /**
- * A semantic version: `major.minor.patch`, with an optional prerelease (`-beta.0`) and build metadata (`+sha.1`).
+ * A semantic version as `SemVer.parse` of `effect` reads one: `major.minor.patch` without leading zeros, with an
+ * optional prerelease (`-beta.0`) and build metadata (`+sha.1`) of non-empty identifiers.
  */
-const VersionSchema = Schema.String.check(Schema.isPattern(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/u)).annotate({
+const VersionSchema = Schema.String.check(
+  Schema.makeFilter((version) => {
+    return Result.isSuccess(SemVer.parse(version));
+  }),
+).annotate({
   description: 'A semantic version, such as 1.3.0 or 1.3.0-beta.0',
 });
 

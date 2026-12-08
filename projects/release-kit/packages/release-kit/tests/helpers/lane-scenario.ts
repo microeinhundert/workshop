@@ -61,6 +61,35 @@ export const moveByHand = (world: FakeWorld, distTag: string, version: string) =
 };
 
 /**
+ * A person records a successful Deployment of `@acme/widgets` in a lane by hand, outside release-kit, whatever its
+ * version reads.
+ */
+export const deployedByHand = (world: FakeWorld, lane: string, version: string) => {
+  return Ref.update(world.state, (state): World => {
+    return {
+      ...state,
+      deployments: Array.append(state.deployments, {
+        environment: `widgets/${lane}`,
+        id: 900 + state.deployments.length,
+        payload: {
+          handle: `@acme/widgets@${version}`,
+          run: 'by-hand',
+          target: '@acme/widgets',
+          version,
+        },
+        ref: `widgets@${version}`,
+        statuses: [
+          {
+            description: 'Deployed by hand',
+            state: 'success',
+          },
+        ],
+      }),
+    };
+  });
+};
+
+/**
  * A manual run of the release workflow on `main` deploying a version of `@acme/widgets` to a lane.
  */
 export const deployRunOf = (lane: string, version: string) => {

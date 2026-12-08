@@ -5,7 +5,7 @@ import { Command } from 'effect/cli';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
 import { refusalTag, registryStatus, stagedWorld } from '#tests/helpers/approval-scenario.ts';
-import { distTagsOf, laneHistory, overtakenWorld } from '#tests/helpers/lane-scenario.ts';
+import { deployedByHand, distTagsOf, laneHistory, overtakenWorld } from '#tests/helpers/lane-scenario.ts';
 import { approveOnNpm, factsOf, onMaintainersMachine, WIDGETS_WORKFLOW, workflowRun } from '#tests/helpers/release-scenario.ts';
 
 /**
@@ -32,6 +32,19 @@ interface RefusedReference {
 }
 
 layer(NodeServices.layer)('release-kit approve', (it) => {
+  it.effect('refuses to approve where the lane’s intended release is no semver version, rather than ordering it', () => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* overtakenWorld();
+      yield* deployedByHand(world, 'prod', 'nightly');
+
+      const exit = yield* approve(['--config', configFile, '@acme/widgets@1.3.0']).pipe(onMaintainersMachine(world));
+      const status = yield* registryStatus(world);
+
+      assert.deepStrictEqual(refusalTag(exit), Option.some('VersionMalformed'));
+      assert.deepStrictEqual(status, Option.some('staged'));
+    });
+  });
+
   it.effect('restores the dist-tag right after approving a version older than the lane’s intended release, which the next run supersedes', () => {
     return Effect.gen(function* () {
       const { configFile, world } = yield* overtakenWorld();

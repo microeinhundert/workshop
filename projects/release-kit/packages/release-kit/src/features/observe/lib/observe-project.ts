@@ -174,9 +174,9 @@ const observeRegistry = Effect.fn('observeRegistry')(function* (workspace: strin
 
 /**
  * A version read from one source of a target, failing as {@link VersionMalformed} where it is no semver version, so
- * that the plan, which orders versions by semver precedence, only ever sees well-formed ones.
+ * that what orders versions by semver precedence (the plan, `approve`) only ever sees well-formed ones.
  */
-const wellFormedVersion = (workspace: string, source: string) => {
+export const wellFormedVersion = (workspace: string, source: string) => {
   return (version: string) => {
     return Effect.fromResult(SemVer.parse(version)).pipe(
       Effect.mapError((malformed) => {

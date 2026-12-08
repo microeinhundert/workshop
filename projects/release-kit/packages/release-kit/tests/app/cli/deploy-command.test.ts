@@ -1,11 +1,13 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Exit, Option } from 'effect';
+import { Array, Effect, Exit, Function, Option } from 'effect';
 import { Command } from 'effect/cli';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
+import { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import { NpmCommandFailed } from '#src/shared/model/npm-failures.ts';
 import { failureTag, refusalTag } from '#tests/helpers/approval-scenario.ts';
+import { fakeGitHub } from '#tests/helpers/fake-github.ts';
 import { distTagsOf, laneHistory, releasedWorld } from '#tests/helpers/lane-scenario.ts';
 import { factsOf, onMaintainersMachine, workflowRun } from '#tests/helpers/release-scenario.ts';
 
@@ -97,6 +99,41 @@ layer(NodeServices.layer)('release-kit deploy', (it) => {
         ['1.2.0', 'failure'],
         ['1.2.0', 'success'],
       ]);
+    });
+  });
+
+  it.effect('ends with npm’s failure and its fix when the failure status cannot be written either', () => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* releasedWorld(['1.2.0', '1.3.0']);
+
+      const refused = NpmCommandFailed.make({
+        fix: 'Log in to npm with `npm login`.',
+        message: 'npm refused the dist-tag: you are not logged in.',
+      });
+
+      const exit = yield* deploy(['--config', configFile, '--lane', 'prod', '@acme/widgets@1.2.0']).pipe(
+        onMaintainersMachine(world, {
+          github: {
+            createDeploymentStatus: (id, status) => {
+              if (status.state !== 'failure') {
+                return fakeGitHub(world).createDeploymentStatus(id, status);
+              }
+
+              return Effect.fail(
+                GitHubRequestFailed.make({
+                  fix: 'Check the token.',
+                  message: 'GitHub refused the status.',
+                }),
+              );
+            },
+          },
+          npm: {
+            addDistTag: Function.constant(Effect.fail(refused)),
+          },
+        }),
+      );
+
+      assert.deepStrictEqual(Exit.findErrorOption(exit), Option.some(refused));
     });
   });
 

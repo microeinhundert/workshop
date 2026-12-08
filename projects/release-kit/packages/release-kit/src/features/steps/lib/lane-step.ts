@@ -8,6 +8,7 @@ import type { LaneRelease, ReleasePlan } from '#src/features/plan/model/release-
 import { GitHub } from '#src/shared/api/github.ts';
 import { Npm } from '#src/shared/api/npm.ts';
 import { currentRun } from '#src/shared/lib/current-run.ts';
+import type { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import type { Deployment, DeploymentStatus } from '#src/shared/model/github-records.ts';
 
 /**
@@ -53,6 +54,23 @@ const addStatus = Effect.fn('addStatus')(function* (deployment: Deployment, stat
 });
 
 /**
+ * A status write made while another failure ends the step: where it fails too, the write's failure is logged with its
+ * tag and dropped, so that the step ends with the failure that caused it, and its fix.
+ */
+const keepingFailure = <Requirements>(write: Effect.Effect<void, GitHubRequestFailed, Requirements>) => {
+  return write.pipe(
+    Effect.tapError((failure) => {
+      return Effect.logWarning('deployment_failure_status_unwritten').pipe(
+        Effect.annotateLogs({
+          failure: failure._tag,
+        }),
+      );
+    }),
+    Effect.ignore,
+  );
+};
+
+/**
  * The `move dist-tag` step of npm: points the dist-tag that carries a lane at a published version. Probe: the
  * registry's dist-tags, done where it points there already. Action: `npm dist-tag add` (OIDC from the workflow), which
  * repeats safely, so a stale read only costs a second write.
@@ -94,7 +112,7 @@ export const deployToLane = Effect.fn('deployToLane')(function* (config: Release
 
   yield* moveDistTag(deploy.workspace, deploy.version, deploy.distTag).pipe(
     Effect.tapError((failure) => {
-      return addStatus(deployment, 'failure', `Moving the dist-tag ${deploy.distTag} to ${deploy.version} failed: ${failure.message}`);
+      return addStatus(deployment, 'failure', `Moving the dist-tag ${deploy.distTag} to ${deploy.version} failed: ${failure.message}`).pipe(keepingFailure);
     }),
   );
   yield* addStatus(deployment, 'success', `Deployed to ${deploy.lane} under the dist-tag ${deploy.distTag}.`);
