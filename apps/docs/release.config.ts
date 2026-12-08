@@ -19,9 +19,7 @@ const release = {
   targets: [
     {
       buildTask: 'site',
-      // release-kit joins once its docs app ships with it (#1636): release-kit refuses to follow a package that does not
-      // feed the site.
-      follows: ['@microeinhundert/harness-kit'],
+      follows: ['@microeinhundert/harness-kit', '@microeinhundert/release-kit'],
       includeDependents: true,
       kind: 'pages',
       outputDirectory: 'dist/site',
