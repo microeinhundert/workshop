@@ -31,6 +31,11 @@
       "reason": "release-kit's reusable release workflow, named after the project; it reads release-kit's version from the package's manifest at its own ref."
     },
     {
+      "file": ".github/workflows/release-kit-release.yml",
+      "projects": ["release-kit"],
+      "reason": "release-kit's own thin release workflow, named after the project; it names release-kit's release.config.ts and builds the workspace before the reusable workflow runs it."
+    },
+    {
       "file": ".github/workflows/release-kit-check.yml",
       "projects": ["release-kit"],
       "reason": "release-kit's repository-wide pull request check, named after the project."
