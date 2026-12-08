@@ -63,6 +63,21 @@ layer(NodeServices.layer)('Runner', (it) => {
     );
   });
 
+  it.effect('writes nothing where GITHUB_OUTPUT and GITHUB_STEP_SUMMARY are set but empty, as outside a job', () => {
+    return withRunner(
+      {
+        GITHUB_OUTPUT: '',
+        GITHUB_STEP_SUMMARY: '',
+      },
+      Effect.gen(function* () {
+        const runner = yield* Runner;
+
+        yield* runner.output('plan', '{}');
+        yield* runner.summary('## Release plan\n');
+      }),
+    );
+  });
+
   it.effect('fails naming the file it could not write', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;

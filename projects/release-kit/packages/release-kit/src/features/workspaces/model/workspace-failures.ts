@@ -1,4 +1,6 @@
+import { withFixLine } from '@microeinhundert/kit-foundation';
 import { Schema } from 'effect';
+import { CliError } from 'effect/cli';
 
 /**
  * The fields every failure of reading a target's workspace carries: what is wrong and the step that clears it.
@@ -16,7 +18,14 @@ export class WorkspaceNotFound extends Schema.TaggedError<
   {
     readonly brand: unique symbol;
   }
->()('WorkspaceNotFound', WORKSPACE_FAILURE_FIELDS) {}
+>()('WorkspaceNotFound', WORKSPACE_FAILURE_FIELDS) {
+  /**
+   * What the command line prints for this failure: what is wrong, then its `Fix:` line.
+   */
+  override get [CliError.userMessage]() {
+    return withFixLine(this);
+  }
+}
 
 /**
  * An npm target's manifest names no `repository.url`, which trusted publishing and provenance need.
@@ -26,7 +35,14 @@ export class RepositoryUnnamed extends Schema.TaggedError<
   {
     readonly brand: unique symbol;
   }
->()('RepositoryUnnamed', WORKSPACE_FAILURE_FIELDS) {}
+>()('RepositoryUnnamed', WORKSPACE_FAILURE_FIELDS) {
+  /**
+   * What the command line prints for this failure: what is wrong, then its `Fix:` line.
+   */
+  override get [CliError.userMessage]() {
+    return withFixLine(this);
+  }
+}
 
 /**
  * An npm target's manifest names another repository than the one release-kit releases from.
@@ -36,7 +52,14 @@ export class RepositoryMismatch extends Schema.TaggedError<
   {
     readonly brand: unique symbol;
   }
->()('RepositoryMismatch', WORKSPACE_FAILURE_FIELDS) {}
+>()('RepositoryMismatch', WORKSPACE_FAILURE_FIELDS) {
+  /**
+   * What the command line prints for this failure: what is wrong, then its `Fix:` line.
+   */
+  override get [CliError.userMessage]() {
+    return withFixLine(this);
+  }
+}
 
 /**
  * Any reason a target's workspace cannot be used.

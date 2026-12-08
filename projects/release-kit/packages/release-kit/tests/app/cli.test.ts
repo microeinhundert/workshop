@@ -1,0 +1,96 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { runProcess } from '@microeinhundert/effect-kit';
+import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { Duration, Effect, Path, pipe, String } from 'effect';
+import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+
+import { configModuleText, VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
+
+/**
+ * How long a run of the bin may take: starting Node on the sources and planning takes a second or two, far below it.
+ */
+const RUN_DEADLINE = Duration.seconds(15);
+
+/**
+ * How long a case may run: the deadline, with room to spare.
+ */
+const CASE_TIMEOUT = Duration.toMillis(Duration.seconds(30));
+
+/**
+ * The manifest of a repository of one npm workspace named `@acme/widgets` whose manifest names `acme/widgets`.
+ */
+const WIDGETS_MANIFEST = {
+  name: '@acme/widgets',
+  repository: {
+    type: 'git',
+    url: 'git+https://github.com/acme/widgets.git',
+  },
+  type: 'module',
+  version: '1.0.0',
+};
+
+/**
+ * Runs the bin from the package's sources, `release-kit plan --config release.config.ts`, in a repository whose
+ * `release.config.ts` is the given text, as a job of `acme/widgets` would; returns its exit code and what it wrote, or
+ * fails when it has not ended by {@link RUN_DEADLINE}.
+ */
+const planIn = Effect.fn('planIn')(function* (configText: string) {
+  const path = yield* Path.Path;
+
+  const root = yield* temporaryDirectory({
+    'package.json': WIDGETS_MANIFEST,
+    'release.config.ts': configText,
+  });
+
+  const bin = path.join(import.meta.dirname, '..', '..', 'src', 'app', 'bin.ts');
+
+  return yield* runProcess(
+    ChildProcess.make('node', ['--no-warnings', bin, 'plan', '--config', 'release.config.ts'], {
+      cwd: root,
+      env: {
+        GITHUB_OUTPUT: undefined,
+        GITHUB_REPOSITORY: 'acme/widgets',
+        GITHUB_STEP_SUMMARY: undefined,
+        NODE_V8_COVERAGE: undefined,
+      },
+      extendEnv: true,
+      forceKillAfter: Duration.seconds(1),
+      stdin: 'ignore',
+    }),
+  ).pipe(Effect.timeout(RUN_DEADLINE));
+});
+
+// A live clock, since a run is bounded by a real deadline.
+layer(NodeServices.layer, {
+  excludeTestServices: true,
+})('release-kit bin', (it) => {
+  it.effect(
+    'prints the plan and ends, even when the configuration keeps a timer running',
+    () => {
+      return Effect.gen(function* () {
+        const module = yield* configModuleText(VALID_CONFIG);
+        const run = yield* planIn(`setInterval(() => {}, 1000);\n${module}`);
+
+        assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(0));
+        assert.strictEqual(run.stdout, '{"project":"widgets","releases":[]}\n');
+      });
+    },
+    CASE_TIMEOUT,
+  );
+
+  it.effect(
+    'writes a defect to standard error and ends with 1',
+    () => {
+      return Effect.gen(function* () {
+        const module = yield* configModuleText(VALID_CONFIG);
+        const valid = pipe(module, String.replace('export default ', 'const valid = '));
+        const run = yield* planIn(`${valid}export default { ...valid, get name() { throw new Error('the name getter broke'); } };\n`);
+
+        assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(1));
+        assert.include(run.stderr, 'the name getter broke');
+      });
+    },
+    CASE_TIMEOUT,
+  );
+});

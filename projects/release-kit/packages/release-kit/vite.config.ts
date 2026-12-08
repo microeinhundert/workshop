@@ -30,6 +30,16 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     files: ['src/app/bin.ts', 'bin/release-kit.mjs'],
     rules: PRE_EFFECT_MODULE_RULES,
   },
+  {
+    // The command line ends its process once it has answered, also with 0, which Effect's `runMain` leaves to the event
+    // loop: a configuration module that keeps a timer would otherwise hold the job's step. Only Node's `process` ends a
+    // process, and importing `node:process` would read standard input when the module loads.
+    files: ['src/app/process-exit.ts'],
+    rules: {
+      'no-restricted-properties': 'off',
+      'unicorn/no-process-exit': 'off',
+    },
+  },
 ];
 
 /**
@@ -77,10 +87,10 @@ export default defineConfig({
   },
   test: {
     // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of
-    // it but the bin's entry modules, which run only in the built bundle.
+    // it but the bin's entry modules and the process exit, which run only in the bin (`tests/app/cli.test.ts` runs it).
     coverage: {
       enabled: COVERAGE,
-      exclude: ['src/app/bin.ts', 'src/app/cli.ts'],
+      exclude: ['src/app/bin.ts', 'src/app/cli.ts', 'src/app/process-exit.ts'],
       include: ['src/**/*.ts'],
       provider: 'v8',
       // A failing suite still prints the coverage table and the thresholds it misses, so one run shows both.

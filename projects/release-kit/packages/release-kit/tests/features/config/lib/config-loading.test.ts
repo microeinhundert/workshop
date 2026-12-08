@@ -29,9 +29,9 @@ const failureOf = Effect.fn('failureOf')(function* (config: Schema.Json) {
   const failure = yield* loadWritten(config).pipe(Effect.flip);
 
   return {
-    fix: failure.fix,
-    message: failure.message,
-    tag: failure._tag,
+    fix: failure.reason.fix,
+    message: failure.reason.message,
+    tag: failure.reason._tag,
   };
 });
 
@@ -75,7 +75,10 @@ layer(NodeServices.layer)('Config loading', (it) => {
 
       const failure = yield* loadReleaseConfig(file).pipe(Effect.flip);
 
-      assert.deepStrictEqual([failure._tag, failure.message, failure.fix], ['ConfigNotFound', `The release configuration ${file} that \`--config\` names does not exist.`, `Create ${file}, or give \`--config\` the path of an existing release configuration.`]);
+      assert.deepStrictEqual(
+        [failure._tag, failure.reason._tag, failure.reason.message, failure.reason.fix],
+        ['ReleaseConfigBroken', 'ConfigNotFound', `The release configuration ${file} that \`--config\` names does not exist.`, `Create ${file}, or give \`--config\` the path of an existing release configuration.`],
+      );
     });
   });
 
@@ -91,9 +94,9 @@ layer(NodeServices.layer)('Config loading', (it) => {
 
       const failure = yield* loadReleaseConfig(file).pipe(Effect.flip);
 
-      assert.strictEqual(failure._tag, 'ConfigUnloadable');
-      assert.include(failure.message, 'broken');
-      assert.include(failure.fix, '`release-kit plan --config <path>`');
+      assert.strictEqual(failure.reason._tag, 'ConfigUnloadable');
+      assert.include(failure.reason.message, 'broken');
+      assert.include(failure.reason.fix, '`release-kit plan --config <path>`');
     });
   });
 
@@ -107,8 +110,8 @@ layer(NodeServices.layer)('Config loading', (it) => {
 
       const failure = yield* loadReleaseConfig(path.join(root, 'release.config.ts')).pipe(Effect.flip);
 
-      assert.strictEqual(failure._tag, 'ConfigUnloadable');
-      assert.include(failure.message, 'it has no default export');
+      assert.strictEqual(failure.reason._tag, 'ConfigUnloadable');
+      assert.include(failure.reason.message, 'it has no default export');
     });
   });
 

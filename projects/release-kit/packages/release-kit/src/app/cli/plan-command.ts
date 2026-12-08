@@ -2,7 +2,6 @@ import { Console, Effect, Schema } from 'effect';
 import { Command } from 'effect/cli';
 
 import { configFlag } from '#src/app/cli/config-flag.ts';
-import { withFixReport } from '#src/app/cli/failure-report.ts';
 import { projectPlan } from '#src/features/plan/lib/project-plan.ts';
 import { planSummary, ReleasePlanSchema } from '#src/features/plan/model/release-plan.ts';
 import { Runner } from '#src/shared/api/runner.ts';
@@ -24,7 +23,7 @@ const plan = Effect.fn('plan')(function* (flags: { readonly config: string }) {
   yield* Console.log(json);
   yield* runner.output('plan', json);
   yield* runner.summary(planSummary(planned));
-}, withFixReport);
+});
 
 /**
  * `plan`: the release plan of the Project whose configuration `--config` names, as JSON on standard output and as the
