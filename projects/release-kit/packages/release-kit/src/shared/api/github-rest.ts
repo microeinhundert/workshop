@@ -1,30 +1,16 @@
-import { Array, Effect, Function, Match, Option, pipe, type Redacted, Schema, String } from 'effect';
-import { Headers, type HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
+import { Array, Duration, Effect, Function, Match, Option, pipe, Schema, Stream, String, Tuple } from 'effect';
+import { Headers, type HttpClient, type HttpClientRequest, HttpClientResponse } from 'effect/http';
 
 import { currentRepository } from '#src/shared/api/current-repository.ts';
-import { retryTransient, TRANSIENT_TRIES } from '#src/shared/api/transient-retry.ts';
+import { failedForRateLimit, type GitHubConnection } from '#src/shared/api/github-connection.ts';
+import { REQUEST_TIMEOUT, TRANSIENT_TRIES } from '#src/shared/api/transient-retry.ts';
 import { GitHubRequestFailed, GitHubUnavailable } from '#src/shared/model/github-failures.ts';
 import { gitHubStatusClass } from '#src/shared/model/platform-failure-class.ts';
-
-/**
- * The REST API's version release-kit is written against.
- */
-const API_VERSION = '2022-11-28';
 
 /**
  * The most items a page of a GitHub listing holds.
  */
 export const PER_PAGE = 100;
-
-/**
- * What every request to GitHub needs: the HTTP client, the API's address (`GITHUB_API_URL`, GitHub's own outside
- * GitHub Enterprise Server) and the workflow token, absent outside a job, where public repositories still answer reads.
- */
-export interface GitHubConnection {
-  readonly apiUrl: string;
-  readonly httpClient: HttpClient.HttpClient;
-  readonly token: Option.Option<Redacted.Redacted>;
-}
 
 /**
  * One request to GitHub: what release-kit was doing (for a failure's message) and the token permission it needs (for
@@ -130,47 +116,77 @@ export const onSuccess = <Value, Failure>(call: GitHubCall, read: (response: Htt
 };
 
 /**
- * Sends a request once, with the API's headers and the token where there is one; a request that does not reach GitHub
- * is transient.
+ * Whether a request is tried again while GitHub cannot answer now: a read, or a write that sets the same state again
+ * (`PUT`, `PATCH`, `DELETE`). A create (`POST`) is sent once, since GitHub may have made it before its
+ * answer was lost; the step's probe finds it on the rerun.
  */
-const sendOnce = (connection: GitHubConnection, call: GitHubCall) => {
-  const headed = call.request.pipe(
-    HttpClientRequest.setHeaders({
-      accept: 'application/vnd.github+json',
-      'user-agent': 'release-kit',
-      'x-github-api-version': API_VERSION,
-    }),
-  );
+const isRetried = (request: HttpClientRequest.HttpClientRequest) => {
+  return request.method !== 'POST';
+};
 
-  const signed = Option.match(connection.token, {
-    onNone: Function.constant(headed),
-    onSome: (token) => {
-      return HttpClientRequest.bearerToken(headed, token);
-    },
-  });
+/**
+ * The failure of a GitHub that did not answer in the end: a rerun clears it.
+ */
+const unanswered = (failure: GitHubUnavailable, retried: boolean) => {
+  const said = pipe(failure.message, String.replace(/\.$/u, ''));
 
-  return Effect.mapError(connection.httpClient.execute(signed), (error) => {
-    return GitHubUnavailable.make({
-      message: `GitHub could not be reached (${error.reason._tag}), ${call.doing}.`,
+  if (retried) {
+    return GitHubRequestFailed.make({
+      fix: 'Rerun the job once GitHub answers again.',
+      message: `${said}; GitHub still did not answer after up to ${TRANSIENT_TRIES} tries.`,
     });
+  }
+
+  return GitHubRequestFailed.make({
+    fix: 'Rerun the job once GitHub answers again; the rerun finds what GitHub may have made of this request.',
+    message: `${said}; release-kit sent it once, since GitHub may have acted on it.`,
   });
 };
 
 /**
+ * Sends a request on a client and reads its answer with `read` within 30 seconds; a GitHub that did not answer, or
+ * did not finish its answer, cannot answer now.
+ */
+const sendAndRead = Effect.fnUntraced(function* <Value, Failure>(client: HttpClient.HttpClient, call: GitHubCall, read: (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<Value, Failure | GitHubUnavailable>) {
+  const response = yield* client.execute(call.request).pipe(
+    // A spent rate limit that outlasted the retries is read as the refusal it is.
+    Effect.catchIf(failedForRateLimit, (error) => {
+      return Effect.succeed(error.reason.response);
+    }),
+    Effect.mapError((error) => {
+      return GitHubUnavailable.make({
+        message: `GitHub could not be reached (${error.reason._tag}), ${call.doing}.`,
+      });
+    }),
+  );
+
+  return yield* read(response).pipe(
+    Effect.timeoutOrElse({
+      duration: REQUEST_TIMEOUT,
+      orElse: () => {
+        return Effect.fail(
+          GitHubUnavailable.make({
+            message: `GitHub did not finish its answer within ${Duration.toSeconds(REQUEST_TIMEOUT)} seconds, ${call.doing}.`,
+          }),
+        );
+      },
+    }),
+  );
+});
+
+/**
  * Sends a request to GitHub and reads its answer with `read`: a GitHub that cannot answer now (the network, a server
- * error, 429, a spent rate limit) is retried on the bounded transient schedule and then fails as one that needs a
- * rerun; any other refusal fails at once with its fix.
+ * error, 429, a spent rate limit, no answer within 30 seconds) is retried for a read or an update (see
+ * {@link isRetried}) on the bounded transient schedule, honouring `Retry-After` and a rate limit's reset, and then
+ * fails as one that needs a rerun; any other refusal fails at once with its fix.
  */
 export const exchange = <Value, Failure>(connection: GitHubConnection, call: GitHubCall, read: (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<Value, Failure | GitHubUnavailable>) => {
-  return Effect.flatMap(sendOnce(connection, call), read).pipe(
-    retryTransient('GitHubUnavailable'),
+  const retried = isRetried(call.request);
+  const client = retried ? connection.retrying : connection.once;
+
+  return sendAndRead(client, call, read).pipe(
     Effect.catchIf(Schema.is(GitHubUnavailable), (failure) => {
-      return Effect.fail(
-        GitHubRequestFailed.make({
-          fix: 'Rerun the job once GitHub answers again.',
-          message: `${pipe(failure.message, String.replace(/\.$/u, ''))}; GitHub still did not answer after ${TRANSIENT_TRIES} tries.`,
-        }),
-      );
+      return Effect.fail(unanswered(failure, retried));
     }),
   );
 };
@@ -188,33 +204,30 @@ export const unreadable = (doing: string) => {
 };
 
 /**
- * The repository release-kit releases from (`GITHUB_REPOSITORY`): its owner and its REST address.
+ * The repository release-kit releases from (`GITHUB_REPOSITORY`): its owner and its REST path.
  */
-export const currentRepositoryOf = (connection: GitHubConnection) => {
-  return Effect.mapBoth(currentRepository, {
-    onFailure: (failure) => {
-      return GitHubRequestFailed.make({
-        fix: failure.fix,
-        message: failure.message,
-      });
-    },
-    onSuccess: (slug) => {
-      return {
-        owner: pipe(slug, String.split('/'), Array.headNonEmpty),
-        url: `${connection.apiUrl}/repos/${slug}`,
-      };
-    },
-  });
-};
+export const currentRepositoryOf = Effect.mapBoth(currentRepository, {
+  onFailure: (failure) => {
+    return GitHubRequestFailed.make({
+      fix: failure.fix,
+      message: failure.message,
+    });
+  },
+  onSuccess: (slug) => {
+    return {
+      owner: pipe(slug, String.split('/'), Array.headNonEmpty),
+      url: `/repos/${slug}`,
+    };
+  },
+});
 
 /**
- * The REST address of the repository release-kit releases from (`GITHUB_REPOSITORY`).
+ * The REST path of the repository release-kit releases from (`GITHUB_REPOSITORY`), which the connection prefixes with
+ * the API's address.
  */
-export const repositoryUrl = (connection: GitHubConnection) => {
-  return Effect.map(currentRepositoryOf(connection), (repository) => {
-    return repository.url;
-  });
-};
+export const repositoryUrl = Effect.map(currentRepositoryOf, (repository) => {
+  return repository.url;
+});
 
 /**
  * A path segment for each part of a name with slashes, such as a tag `@acme/widgets@1.3.0`.
@@ -227,20 +240,13 @@ export const pathOf = (name: string) => {
  * Every item of a listing, page by page until a page holds fewer than {@link PER_PAGE} items.
  */
 export const allPages = <Item, Failure>(page: (number: number) => Effect.Effect<readonly Item[], Failure>) => {
-  /**
-   * The items from a page on, after those gathered before it.
-   */
-  const from = (number: number, earlier: readonly Item[]): Effect.Effect<readonly Item[], Failure> => {
-    return Effect.flatMap(page(number), (items) => {
-      const gathered = Array.appendAll(earlier, items);
+  const pages = Stream.paginate(1, (number: number) => {
+    return Effect.map(page(number), (items) => {
+      const next = items.length < PER_PAGE ? Option.none<number>() : Option.some(number + 1);
 
-      if (items.length < PER_PAGE) {
-        return Effect.succeed(gathered);
-      }
-
-      return from(number + 1, gathered);
+      return Tuple.make(items, next);
     });
-  };
+  });
 
-  return from(1, []);
+  return Stream.runCollect(pages);
 };

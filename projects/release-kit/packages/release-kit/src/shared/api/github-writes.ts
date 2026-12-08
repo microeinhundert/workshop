@@ -2,7 +2,8 @@ import { Effect, type FileSystem, Function, Option, pipe, String } from 'effect'
 import { HttpClientRequest, HttpClientResponse } from 'effect/http';
 
 import { decodeAsset, decodeRelease, encodeCreateRef, encodeCreateRelease, releaseOf } from '#src/shared/api/github-bodies.ts';
-import { exchange, type GitHubCall, type GitHubConnection, onSuccess, refusalMessage, refusedBy, repositoryUrl, unreadable } from '#src/shared/api/github-rest.ts';
+import type { GitHubConnection } from '#src/shared/api/github-connection.ts';
+import { exchange, type GitHubCall, onSuccess, refusalMessage, refusedBy, repositoryUrl, unreadable } from '#src/shared/api/github-rest.ts';
 import { AssetAlreadyExists, GitHubRequestFailed, TagAlreadyExists } from '#src/shared/model/github-failures.ts';
 import type { AssetUpload, ReleaseAsset, ReleaseDraft, TagRef } from '#src/shared/model/github-records.ts';
 
@@ -12,7 +13,7 @@ import type { AssetUpload, ReleaseAsset, ReleaseDraft, TagRef } from '#src/share
  */
 export const createRelease = (connection: GitHubConnection) => {
   return Effect.fn('GitHub.createRelease')(function* (draft: ReleaseDraft) {
-    const repository = yield* repositoryUrl(connection);
+    const repository = yield* repositoryUrl;
 
     const request = yield* HttpClientRequest.post(`${repository}/releases`).pipe(
       encodeCreateRelease({
@@ -69,7 +70,7 @@ const refusedTag = Effect.fnUntraced(function* (tag: TagRef, response: HttpClien
  */
 export const createTag = (connection: GitHubConnection) => {
   return Effect.fn('GitHub.createTag')(function* (tag: TagRef) {
-    const repository = yield* repositoryUrl(connection);
+    const repository = yield* repositoryUrl;
 
     const request = yield* HttpClientRequest.post(`${repository}/git/refs`).pipe(
       encodeCreateRef({
@@ -101,7 +102,7 @@ export const createTag = (connection: GitHubConnection) => {
  * The address a release takes uploads at: its `upload_url` without the URI template that ends it.
  */
 const uploadAddress = Effect.fnUntraced(function* (connection: GitHubConnection, release: number, doing: string) {
-  const repository = yield* repositoryUrl(connection);
+  const repository = yield* repositoryUrl;
 
   const call: GitHubCall = {
     doing,

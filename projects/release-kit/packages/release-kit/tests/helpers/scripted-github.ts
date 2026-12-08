@@ -1,12 +1,12 @@
 import { type FetchStub, respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
-import { stubClient } from '@microeinhundert/test-kit/features/http/lib/http-client-stub.ts';
 import { recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
-import { Array, ConfigProvider, Effect, Function, Option } from 'effect';
+import { Array, ConfigProvider, Effect, Function, Option, Ref } from 'effect';
 import { HttpClient } from 'effect/http';
 
 import { GitHub } from '#src/shared/api/github.ts';
 import type { GitHubRelease } from '#src/shared/model/github-records.ts';
 import { jsonResponse } from '#tests/helpers/json-response.ts';
+import { timedClient } from '#tests/helpers/timed-client.ts';
 
 /**
  * The repository the scripted GitHub answers for.
@@ -78,11 +78,12 @@ export const JOB_ENVIRONMENT = {
 
 /**
  * Runs an effect against the live GitHub service over a scripted `fetch`, in the given environment, with the file
- * system of the case's platform.
+ * system of the case's platform; the clock's time of each request sent (in milliseconds) goes to `sentAt` where given.
  */
-export const overScriptedHttp = (fetch: FetchStub, env: { readonly [Name in string]: string } = JOB_ENVIRONMENT) => {
+export const overScriptedHttp = (fetch: FetchStub, env: { readonly [Name in string]: string } = JOB_ENVIRONMENT, sentAt?: Ref.Ref<readonly number[]>) => {
   return Effect.fnUntraced(function* <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) {
-    const client = yield* stubClient(fetch.run);
+    const times = sentAt ?? (yield* Ref.make<readonly number[]>([]));
+    const client = yield* timedClient(fetch, times);
 
     return yield* effect.pipe(
       Effect.provideServiceEffect(GitHub, Effect.orDie(GitHub.make)),

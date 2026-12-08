@@ -1,8 +1,9 @@
 import { Array, Effect, Schema } from 'effect';
 import { HttpClientRequest, HttpClientResponse } from 'effect/http';
 
+import type { GitHubConnection } from '#src/shared/api/github-connection.ts';
 import { listing, readCall, withParams } from '#src/shared/api/github-reads.ts';
-import { currentRepositoryOf, exchange, type GitHubCall, type GitHubConnection, onSuccess, repositoryUrl, unreadable } from '#src/shared/api/github-rest.ts';
+import { currentRepositoryOf, exchange, type GitHubCall, onSuccess, repositoryUrl, unreadable } from '#src/shared/api/github-rest.ts';
 import type { PullRequest, PullRequestDraft, PullRequestText } from '#src/shared/model/github-records.ts';
 
 /**
@@ -92,7 +93,7 @@ const pullRequestWrite = (connection: GitHubConnection, call: GitHubCall) => {
  */
 export const openPullRequests = (connection: GitHubConnection) => {
   return Effect.fn('GitHub.openPullRequests')(function* (head: string) {
-    const repository = yield* currentRepositoryOf(connection);
+    const repository = yield* currentRepositoryOf;
     const call = readCall(`${repository.url}/pulls`, `listing the open pull requests from ${head}`, 'pull-requests: read');
 
     const listed = yield* listing(
@@ -113,7 +114,7 @@ export const openPullRequests = (connection: GitHubConnection) => {
  */
 export const createPullRequest = (connection: GitHubConnection) => {
   return Effect.fn('GitHub.createPullRequest')(function* (draft: PullRequestDraft) {
-    const repository = yield* repositoryUrl(connection);
+    const repository = yield* repositoryUrl;
     const request = yield* HttpClientRequest.post(`${repository}/pulls`).pipe(encodeCreatePullRequest(draft), Effect.orDie);
 
     return yield* pullRequestWrite(connection, {
@@ -129,7 +130,7 @@ export const createPullRequest = (connection: GitHubConnection) => {
  */
 export const updatePullRequest = (connection: GitHubConnection) => {
   return Effect.fn('GitHub.updatePullRequest')(function* (number: number, text: PullRequestText) {
-    const repository = yield* repositoryUrl(connection);
+    const repository = yield* repositoryUrl;
     const request = yield* HttpClientRequest.patch(`${repository}/pulls/${number}`).pipe(encodeUpdatePullRequest(text), Effect.orDie);
 
     return yield* pullRequestWrite(connection, {

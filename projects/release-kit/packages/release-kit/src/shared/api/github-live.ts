@@ -1,9 +1,9 @@
 import type { FileSystem } from 'effect';
 
 import { createDeployment, createDeploymentStatus, deleteRelease, dispatchWorkflow, publishRelease, runWorkflow } from '#src/shared/api/github-approval.ts';
+import type { GitHubConnection } from '#src/shared/api/github-connection.ts';
 import { createPullRequest, openPullRequests, updatePullRequest } from '#src/shared/api/github-pulls.ts';
 import { defaultBranch, deploymentsOf, releasesOn, tagNamed } from '#src/shared/api/github-reads.ts';
-import type { GitHubConnection } from '#src/shared/api/github-rest.ts';
 import { createRelease, createTag, uploadAsset } from '#src/shared/api/github-writes.ts';
 import type { GitHubPort } from '#src/shared/api/github.ts';
 

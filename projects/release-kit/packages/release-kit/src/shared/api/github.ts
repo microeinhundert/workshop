@@ -1,6 +1,7 @@
 import { Config, Context, Effect, FileSystem, Function, Layer, Option } from 'effect';
 import { HttpClient } from 'effect/http';
 
+import { gitHubConnection } from '#src/shared/api/github-connection.ts';
 import { gitHubOverRest } from '#src/shared/api/github-live.ts';
 import { setVariable } from '#src/shared/api/set-variable.ts';
 import type { AssetAlreadyExists, GitHubRequestFailed, TagAlreadyExists } from '#src/shared/model/github-failures.ts';
@@ -91,14 +92,7 @@ const make = Effect.gen(function* () {
   const token = yield* Config.option(Config.Redacted('GITHUB_TOKEN'));
   const apiUrl = yield* setVariable('GITHUB_API_URL');
 
-  return gitHubOverRest(
-    {
-      apiUrl: Option.getOrElse(apiUrl, Function.constant('https://api.github.com')),
-      httpClient,
-      token,
-    },
-    fileSystem,
-  );
+  return gitHubOverRest(gitHubConnection(httpClient, Option.getOrElse(apiUrl, Function.constant('https://api.github.com')), token), fileSystem);
 });
 
 /**

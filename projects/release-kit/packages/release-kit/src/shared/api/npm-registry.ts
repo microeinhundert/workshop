@@ -1,7 +1,7 @@
-import { Array, Effect, Function, Option, pipe, Record, Schema, String } from 'effect';
-import { type HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
+import { Array, Duration, Effect, Function, Option, pipe, Record, Schema, String } from 'effect';
+import { HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 
-import { retryingNpm } from '#src/shared/api/npm-cli.ts';
+import { HTTP_PAUSES, REQUEST_TIMEOUT, TRANSIENT_TRIES } from '#src/shared/api/transient-retry.ts';
 import { NpmCommandFailed, NpmUnavailable } from '#src/shared/model/npm-failures.ts';
 
 /**
@@ -10,12 +10,29 @@ import { NpmCommandFailed, NpmUnavailable } from '#src/shared/model/npm-failures
 export const DEFAULT_REGISTRY = 'https://registry.npmjs.org';
 
 /**
- * What every registry read needs: the HTTP client and the registry's address.
+ * What every registry read is sent with: a client that prefixes a path with the registry's address, gives each try 30
+ * seconds for its answer, and tries a read again while the registry cannot answer now (a server error, 429, a timeout,
+ * the network), on the transient pauses and honouring `Retry-After`.
  */
 export interface RegistryConnection {
   readonly httpClient: HttpClient.HttpClient;
-  readonly registry: string;
 }
+
+/**
+ * The connection to the registry at an address over an HTTP client.
+ */
+export const registryConnection = (httpClient: HttpClient.HttpClient, registry: string): RegistryConnection => {
+  return {
+    httpClient: httpClient.pipe(
+      HttpClient.mapRequest(HttpClientRequest.prependUrl(registry)),
+      HttpClient.timeout(REQUEST_TIMEOUT),
+      HttpClient.retryTransient({
+        schedule: HTTP_PAUSES,
+        times: TRANSIENT_TRIES - 1,
+      }),
+    ),
+  };
+};
 
 /**
  * A package's document on the registry (its packument), of which release-kit reads each published version's commit.
@@ -123,18 +140,47 @@ const registryAnswer = <Value>(document: RegistryDocument<Value>) => {
 };
 
 /**
- * Reads a document of the registry, retrying a registry that cannot answer now.
+ * Sends a read of a document and reads its answer within 30 seconds; a registry that did not answer, or did not finish
+ * its answer, cannot answer now.
  */
-const registryRead = <Value>(connection: RegistryConnection, document: RegistryDocument<Value>) => {
-  const request = HttpClientRequest.get(`${connection.registry}/${document.path}`).pipe(HttpClientRequest.acceptJson);
+const sendAndRead = Effect.fnUntraced(function* <Value>(connection: RegistryConnection, document: RegistryDocument<Value>) {
+  const request = HttpClientRequest.get(document.path).pipe(HttpClientRequest.acceptJson);
 
-  const response = Effect.mapError(connection.httpClient.execute(request), (error) => {
+  const response = yield* Effect.mapError(connection.httpClient.execute(request), (error) => {
     return NpmUnavailable.make({
       message: `The registry could not be reached (${error.reason._tag}), ${document.doing}.`,
     });
   });
 
-  return retryingNpm(Effect.flatMap(response, registryAnswer(document)));
+  return yield* registryAnswer(document)(response).pipe(
+    Effect.timeoutOrElse({
+      duration: REQUEST_TIMEOUT,
+      orElse: () => {
+        return Effect.fail(
+          NpmUnavailable.make({
+            message: `The registry did not finish its answer within ${Duration.toSeconds(REQUEST_TIMEOUT)} seconds, ${document.doing}.`,
+          }),
+        );
+      },
+    }),
+  );
+});
+
+/**
+ * Reads a document of the registry, the connection retrying a registry that cannot answer now; one that still cannot
+ * fails with the rerun.
+ */
+const registryRead = <Value>(connection: RegistryConnection, document: RegistryDocument<Value>) => {
+  return sendAndRead(connection, document).pipe(
+    Effect.catchIf(Schema.is(NpmUnavailable), (failure) => {
+      return Effect.fail(
+        NpmCommandFailed.make({
+          fix: 'Rerun the job once the registry answers again.',
+          message: `${pipe(failure.message, String.replace(/\.$/u, ''))}; the registry still did not answer after up to ${TRANSIENT_TRIES} tries.`,
+        }),
+      );
+    }),
+  );
 };
 
 /**
@@ -144,7 +190,7 @@ export const packumentOf = (connection: RegistryConnection, name: string) => {
   return registryRead(connection, {
     decode: decodePackument,
     doing: `reading ${name} from the registry`,
-    path: escapedName(name),
+    path: `/${escapedName(name)}`,
   });
 };
 
@@ -156,7 +202,7 @@ export const distTagsOf = (connection: RegistryConnection) => {
     const document: RegistryDocument<typeof DistTagsSchema.Type> = {
       decode: decodeDistTags,
       doing: `reading the dist-tags of ${name}`,
-      path: `-/package/${escapedName(name)}/dist-tags`,
+      path: `/-/package/${escapedName(name)}/dist-tags`,
     };
 
     return Effect.map(registryRead(connection, document), (tags) => {

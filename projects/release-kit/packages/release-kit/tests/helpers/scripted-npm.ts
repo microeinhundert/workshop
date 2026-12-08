@@ -1,6 +1,5 @@
 import { type FetchStub, respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
-import { stubClient } from '@microeinhundert/test-kit/features/http/lib/http-client-stub.ts';
-import { Array, ConfigProvider, Effect, Match, Ref, String } from 'effect';
+import { Array, ConfigProvider, Effect, type Exit, Match, Ref, String } from 'effect';
 import { HttpClient } from 'effect/http';
 import { ChildProcessSpawner } from 'effect/process';
 
@@ -8,6 +7,7 @@ import { Npm } from '#src/shared/api/npm.ts';
 import { withRetriesElapsed } from '#tests/helpers/elapsed-retries.ts';
 import { jsonResponse } from '#tests/helpers/json-response.ts';
 import { printing, type ProcessAnswer, scriptedSpawner, type StartedProcess } from '#tests/helpers/scripted-processes.ts';
+import { timedClient } from '#tests/helpers/timed-client.ts';
 
 /**
  * The npm the scripted command line reports unless a case says otherwise: the floor.
@@ -56,36 +56,54 @@ const withNpm = Effect.fnUntraced(function* <Value, Failure>(operation: (npm: (t
 });
 
 /**
- * Runs an operation of the live npm service over a scripted command line and a scripted registry, moving the test clock
- * past every retry, and returns its exit with the command lines it ran.
+ * What a run over the scripted command line and registry did: its exit, the command lines it ran, the processes it
+ * started and the clock's times of the requests it sent.
  */
-export const overScriptedNpm = Effect.fn('overScriptedNpm')(function* <Value, Failure>(answer: (line: string) => ProcessAnswer, fetch: FetchStub, operation: (npm: (typeof Npm)['Service']) => Effect.Effect<Value, Failure>) {
-  const started = yield* Ref.make<readonly StartedProcess[]>([]);
-  const client = yield* stubClient(fetch.run);
-
-  const exit = yield* withRetriesElapsed(
-    withNpm(operation).pipe(
-      Effect.provideServiceEffect(Npm, Effect.orDie(Npm.make)),
-      Effect.provideService(HttpClient.HttpClient, client),
-      Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, scriptedSpawner(started, answer)),
-      Effect.provideService(
-        ConfigProvider.ConfigProvider,
-        ConfigProvider.fromEnv({
-          env: {},
-        }),
-      ),
-      Effect.exit,
-    ),
-  );
-
+const runOf = Effect.fnUntraced(function* <Value, Failure>(exit: Exit.Exit<Value, Failure>, started: Ref.Ref<readonly StartedProcess[]>, sentAt: Ref.Ref<readonly number[]>) {
   const processes = yield* Ref.get(started);
-
-  const lines = Array.map(processes, (process) => {
-    return process.line;
-  });
+  const sent = yield* Ref.get(sentAt);
 
   return {
     exit,
-    lines,
+    lines: Array.map(processes, (process) => {
+      return process.line;
+    }),
+    processes,
+    sentAt: sent,
   };
-}, Effect.scoped);
+});
+
+/**
+ * Runs an operation of the live npm service over a scripted command line and a scripted registry, in the given
+ * environment, moving the test clock past every retry, and returns its exit with the command lines it ran, the
+ * processes it started and the clock's times of the requests it sent to the registry.
+ */
+export const overScriptedNpmIn = (env: { readonly [Name in string]: string }) => {
+  return Effect.fn('overScriptedNpm')(function* <Value, Failure>(answer: (line: string) => ProcessAnswer, fetch: FetchStub, operation: (npm: (typeof Npm)['Service']) => Effect.Effect<Value, Failure>) {
+    const started = yield* Ref.make<readonly StartedProcess[]>([]);
+    const sentAt = yield* Ref.make<readonly number[]>([]);
+    const client = yield* timedClient(fetch, sentAt);
+
+    const exit = yield* withRetriesElapsed(
+      withNpm(operation).pipe(
+        Effect.provideServiceEffect(Npm, Effect.orDie(Npm.make)),
+        Effect.provideService(HttpClient.HttpClient, client),
+        Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, scriptedSpawner(started, answer)),
+        Effect.provideService(
+          ConfigProvider.ConfigProvider,
+          ConfigProvider.fromEnv({
+            env,
+          }),
+        ),
+        Effect.exit,
+      ),
+    );
+
+    return yield* runOf(exit, started, sentAt);
+  }, Effect.scoped);
+};
+
+/**
+ * {@link overScriptedNpmIn} an environment that sets no variable.
+ */
+export const overScriptedNpm = overScriptedNpmIn({});

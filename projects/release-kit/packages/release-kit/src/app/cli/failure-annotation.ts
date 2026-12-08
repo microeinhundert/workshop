@@ -1,12 +1,13 @@
-import { Array, Effect, Predicate } from 'effect';
+import { Effect, Predicate, Schema } from 'effect';
 import { CliError } from 'effect/cli';
 
+import { ReleaseConflict, TagConflict, VersionConflict } from '#src/features/steps/model/step-failures.ts';
 import { Runner } from '#src/shared/api/runner.ts';
 
 /**
- * The failures that stop for good: a rerun meets them again, only a new version or a person's decision clears them.
+ * Whether a failure stops for good: a rerun meets it again, only a new version or a person's decision clears it.
  */
-const FINAL_FAILURES: readonly string[] = ['ReleaseConflict', 'TagConflict', 'VersionConflict'];
+const isFinal = Schema.is(Schema.Union([ReleaseConflict, TagConflict, VersionConflict]));
 
 /**
  * The title of a failure's annotation: transient failures were retried inside the step and come out as actionable
@@ -46,10 +47,6 @@ export const withFailureAnnotation = <Value, Failure, Requirements>(program: Eff
       return Effect.void;
     }
 
-    const final = Array.some(FINAL_FAILURES, (tag) => {
-      return Predicate.isTagged(failure, tag);
-    });
-
-    return annotateError(titleOf(final), failure[CliError.userMessage]);
+    return annotateError(titleOf(isFinal(failure)), failure[CliError.userMessage]);
   });
 };

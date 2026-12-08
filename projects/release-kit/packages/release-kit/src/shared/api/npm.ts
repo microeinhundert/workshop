@@ -5,7 +5,7 @@ import { ChildProcessSpawner } from 'effect/process';
 import { approveStage, rejectStage, stagedPublishes } from '#src/shared/api/npm-approval.ts';
 import { checkNpmFloor } from '#src/shared/api/npm-cli.ts';
 import { packWithCommit } from '#src/shared/api/npm-packing.ts';
-import { DEFAULT_REGISTRY, distTagsOf, publishedOf } from '#src/shared/api/npm-registry.ts';
+import { DEFAULT_REGISTRY, distTagsOf, publishedOf, registryConnection } from '#src/shared/api/npm-registry.ts';
 import { addDistTag, type NpmContext, registryVersion, stagePublish } from '#src/shared/api/npm-staging.ts';
 import { setVariable } from '#src/shared/api/set-variable.ts';
 import type { NpmCommandFailed, VersionAlreadyExists } from '#src/shared/model/npm-failures.ts';
@@ -94,10 +94,7 @@ const make = Effect.gen(function* () {
 
   const context: NpmContext = {
     floor,
-    registry: {
-      httpClient,
-      registry: Option.getOrElse(registry, Function.constant(DEFAULT_REGISTRY)),
-    },
+    registry: registryConnection(httpClient, Option.getOrElse(registry, Function.constant(DEFAULT_REGISTRY))),
     spawner: childProcessSpawner,
   };
 

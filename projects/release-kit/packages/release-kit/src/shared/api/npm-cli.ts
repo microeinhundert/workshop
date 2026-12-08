@@ -1,5 +1,6 @@
-import { runProcess } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, Function, Match, Option, pipe, Schema, String } from 'effect';
+import { ProcessSignalled, runProcess } from '@microeinhundert/effect-kit';
+import { Array, Cause, Duration, Effect, Function, Match, Option, pipe, Schema, String } from 'effect';
+import type { PlatformError } from 'effect/PlatformError';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { retryTransient, TRANSIENT_TRIES } from '#src/shared/api/transient-retry.ts';
@@ -75,8 +76,37 @@ const endedRun = (run: EndedProcess): NpmRun => {
 };
 
 /**
- * Runs a command line (`npm …`, or `git …` where packing reads the commit) in a folder to its end; a command that
- * cannot run fails with the fix to install the tool.
+ * The failure of a command that did not run to its end: one that has not ended within {@link NPM_TIMEOUT} or that a
+ * signal ended (the runner out of memory, a cancelled job) needs a rerun; one that could not start needs the tool.
+ */
+const unfinished = (line: readonly [string, ...string[]]) => {
+  const shown = `\`${Array.join(line, ' ')}\``;
+
+  return (error: Cause.TimeoutError | PlatformError | ProcessSignalled) => {
+    if (Cause.isTimeoutError(error)) {
+      return NpmCommandFailed.make({
+        fix: 'Rerun the job; should the command keep hanging, run it by hand to see what it waits for.',
+        message: `${shown} had not ended after ${Duration.toMinutes(NPM_TIMEOUT)} minutes, so release-kit stopped it.`,
+      });
+    }
+
+    if (Schema.is(ProcessSignalled)(error)) {
+      return NpmCommandFailed.make({
+        fix: 'Rerun the job; should the runner keep ending it, give the job more memory.',
+        message: `${shown} was ended by ${error.signal}.`,
+      });
+    }
+
+    return NpmCommandFailed.make({
+      fix: `Install ${Array.headNonEmpty(line)} on the runner, then rerun the job.`,
+      message: `${shown} could not run: ${error.message}.`,
+    });
+  };
+};
+
+/**
+ * Runs a command line (`npm …`, or `git …` where packing reads the commit) in a folder to its end; a command that does
+ * not run to its end fails as {@link unfinished} says.
  */
 export const runCommand = (spawner: Spawner, line: readonly [string, ...string[]], cwd: Option.Option<string>) => {
   const command = Array.headNonEmpty(line);
@@ -91,12 +121,7 @@ export const runCommand = (spawner: Spawner, line: readonly [string, ...string[]
     Effect.timeout(NPM_TIMEOUT),
     Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
     Effect.mapBoth({
-      onFailure: (error) => {
-        return NpmCommandFailed.make({
-          fix: `Install ${command} on the runner, then rerun the job.`,
-          message: `\`${Array.join(line, ' ')}\` could not run: ${error.message}.`,
-        });
-      },
+      onFailure: unfinished(line),
       onSuccess: endedRun,
     }),
   );
@@ -150,7 +175,7 @@ export const failedRun = (doing: string, run: NpmRun, fix: string) => {
  */
 export const retryingNpm = <Value, Failure>(effect: Effect.Effect<Value, Failure | NpmUnavailable>) => {
   return effect.pipe(
-    retryTransient('NpmUnavailable'),
+    retryTransient(NpmUnavailable),
     Effect.catchIf(Schema.is(NpmUnavailable), (failure) => {
       return Effect.fail(
         NpmCommandFailed.make({

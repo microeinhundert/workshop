@@ -1,22 +1,51 @@
-import { Array, Data, Effect, Function, Match, Option, Predicate, Ref, Sink, Stream, String } from 'effect';
+import { Array, Clock, Data, Effect, Function, Match, Option, Predicate, Ref, Sink, Stream, String } from 'effect';
 import { type ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 /**
- * A process a scripted spawner started: its command line as one string (`npm stage publish …`) and the folder it ran in.
+ * A process a scripted spawner started: its command line as one string (`npm stage publish …`), the folder it ran in,
+ * the clock's time it started at (in milliseconds) and whether it shared the terminal (`stdin`, `stdout` and `stderr`
+ * inherited).
  */
 export interface StartedProcess {
+  readonly at: number;
   readonly cwd: Option.Option<string>;
+  readonly inheritsTerminal: boolean;
   readonly line: string;
 }
 
 /**
- * How a scripted process ends: its exit code and what it wrote.
+ * How a scripted process ends: its exit code and what it wrote; a signal ends it where one is given, and one that hangs
+ * never ends.
  */
 export interface ProcessAnswer {
   readonly exitCode: number;
+  readonly hangs?: boolean;
+  readonly signal?: ChildProcess.Signal;
   readonly stderr: string;
   readonly stdout: string;
 }
+
+/**
+ * A process ended by a signal, as the runner's out-of-memory killer or a cancelled job ends one.
+ */
+export const signalled = (signal: ChildProcess.Signal): ProcessAnswer => {
+  return {
+    exitCode: 1,
+    signal,
+    stderr: '',
+    stdout: '',
+  };
+};
+
+/**
+ * A process that never ends.
+ */
+export const HANGING: ProcessAnswer = {
+  exitCode: 0,
+  hangs: true,
+  stderr: '',
+  stdout: '',
+};
 
 /**
  * A process that succeeds, printing the given text.
@@ -41,21 +70,26 @@ export const failing = (stderr: string): ProcessAnswer => {
 };
 
 /**
- * What a command started: its command line, none for a pipeline, and the folder it ran in.
+ * What a command started at a time: its command line, none for a pipeline, the folder it ran in and whether it shares
+ * the terminal.
  */
-const startedOf = (command: ChildProcess.Command): StartedProcess => {
+const startedOf = (command: ChildProcess.Command, at: number): StartedProcess => {
   return Match.value(command).pipe(
     Match.tag('StandardCommand', (standard): StartedProcess => {
       const cwd: unknown = standard.options.cwd;
 
       return {
+        at,
         cwd: Option.liftPredicate(cwd, Predicate.isString),
+        inheritsTerminal: standard.options.stdin === 'inherit' && standard.options.stdout === 'inherit' && standard.options.stderr === 'inherit',
         line: Array.join(Array.map([standard.command, ...standard.args], globalThis.String), ' '),
       };
     }),
     Match.orElse(
       Function.constant<StartedProcess>({
+        at,
         cwd: Option.none(),
+        inheritsTerminal: false,
         line: '',
       }),
     ),
@@ -78,15 +112,20 @@ const streamOf = (text: string) => {
  */
 const endedHandle = (answer: ProcessAnswer) => {
   const exitCode = ChildProcessSpawner.ExitCode(answer.exitCode);
+  const statuses = Data.taggedEnum<ChildProcessSpawner.ExitStatus>();
+
+  const ended = Predicate.isUndefined(answer.signal)
+    ? statuses.Exited({
+        code: exitCode,
+      })
+    : statuses.Signaled({
+        signal: answer.signal,
+      });
 
   return ChildProcessSpawner.makeHandle({
     all: streamOf(String.concat(answer.stdout, answer.stderr)),
     exitCode: Effect.succeed(exitCode),
-    exitStatus: Effect.succeed(
-      Data.taggedEnum<ChildProcessSpawner.ExitStatus>().Exited({
-        code: exitCode,
-      }),
-    ),
+    exitStatus: answer.hangs === true ? Effect.never : Effect.succeed(ended),
     getInputFd: Function.constant(Sink.drain),
     getOutputFd: Function.constant(Stream.empty),
     isRunning: Effect.succeed(false),
@@ -104,9 +143,14 @@ const endedHandle = (answer: ProcessAnswer) => {
  * its command line.
  */
 export const scriptedSpawner = (started: Ref.Ref<readonly StartedProcess[]>, answer: (line: string) => ProcessAnswer) => {
-  return ChildProcessSpawner.make((command) => {
-    const process = startedOf(command);
+  return ChildProcessSpawner.make(
+    Effect.fnUntraced(function* (command) {
+      const at = yield* Clock.currentTimeMillis;
+      const process = startedOf(command, at);
 
-    return Effect.as(Ref.update(started, Array.append(process)), endedHandle(answer(process.line)));
-  });
+      yield* Ref.update(started, Array.append(process));
+
+      return endedHandle(answer(process.line));
+    }),
+  );
 };

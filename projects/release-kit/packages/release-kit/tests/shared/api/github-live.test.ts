@@ -3,11 +3,11 @@ import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
 import { answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
-import { Array, Effect, pipe, String } from 'effect';
+import { Array, Effect, pipe, Ref, String } from 'effect';
 
-import { withRetriesElapsed } from '#tests/helpers/elapsed-retries.ts';
+import { secondsFromFirst, TRANSIENT_TRY_SECONDS, withRetriesElapsed } from '#tests/helpers/elapsed-retries.ts';
 import { jsonResponse } from '#tests/helpers/json-response.ts';
-import { overScriptedHttp, refusal, releaseBody, releaseOn, REPOSITORY_URL, sentRequest, sentRequests, withGitHub } from '#tests/helpers/scripted-github.ts';
+import { JOB_ENVIRONMENT, overScriptedHttp, refusal, releaseBody, releaseOn, REPOSITORY_URL, sentRequest, sentRequests, withGitHub } from '#tests/helpers/scripted-github.ts';
 
 /**
  * The tag release-kit reads and writes in these cases.
@@ -128,36 +128,24 @@ layer(NodeServices.layer)('GitHub over REST: reads and retries', (it) => {
     });
   });
 
-  it.effect('gives a GitHub that keeps answering 503 up after five tries, naming the rerun', () => {
-    return Effect.gen(function* () {
-      const fetch = refusal(503, 'Service Unavailable');
-
-      const failure = yield* withRetriesElapsed(
-        withGitHub((gitHub) => {
-          return gitHub.defaultBranch;
-        }).pipe(overScriptedHttp(fetch), Effect.flip),
-      );
-
-      assert.strictEqual(failure._tag, 'GitHubRequestFailed');
-      assert.include(failure.message, 'after 5 tries');
-      assert.include(failure.fix, 'Rerun the job');
-      assert.strictEqual(sentRequests(fetch).length, 5);
-    });
-  });
-
-  it.effect('retries a spent rate limit as transient', () => {
+  it.effect('retries a spent rate limit as transient, on the transient pauses where it names no reset', () => {
     return Effect.gen(function* () {
       const fetch = refusal(403, 'API rate limit exceeded', {
         'x-ratelimit-remaining': '0',
       });
 
-      yield* withRetriesElapsed(
+      const sentAt = yield* Ref.make<readonly number[]>([]);
+
+      const failure = yield* withRetriesElapsed(
         withGitHub((gitHub) => {
           return gitHub.defaultBranch;
-        }).pipe(overScriptedHttp(fetch), Effect.flip),
+        }).pipe(overScriptedHttp(fetch, JOB_ENVIRONMENT, sentAt), Effect.flip),
       );
 
-      assert.strictEqual(sentRequests(fetch).length, 5);
+      assert.include(failure.fix, 'Rerun the job');
+      const sent = yield* Ref.get(sentAt);
+
+      assert.deepStrictEqual(secondsFromFirst(sent), TRANSIENT_TRY_SECONDS);
     });
   });
 

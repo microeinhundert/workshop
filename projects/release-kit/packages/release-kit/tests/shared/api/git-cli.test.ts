@@ -5,8 +5,8 @@ import { ChildProcessSpawner } from 'effect/process';
 
 import { Git } from '#src/shared/api/git.ts';
 import type { GitCommandFailed } from '#src/shared/model/git-failures.ts';
-import { withRetriesElapsed } from '#tests/helpers/elapsed-retries.ts';
-import { failing, printing, type ProcessAnswer, scriptedSpawner, type StartedProcess } from '#tests/helpers/scripted-processes.ts';
+import { secondsFromFirst, TRANSIENT_TRY_SECONDS, withRetriesElapsed } from '#tests/helpers/elapsed-retries.ts';
+import { failing, HANGING, printing, type ProcessAnswer, scriptedSpawner, signalled, type StartedProcess } from '#tests/helpers/scripted-processes.ts';
 
 /**
  * Runs an operation of the git service in the context.
@@ -33,7 +33,19 @@ const overScriptedGit = Effect.fn('overScriptedGit')(function* <Value>(answer: (
   return {
     exit,
     lines,
+    processes,
   };
+});
+
+/**
+ * The failure of a read of the commit checked out whose `git` ends as the answer says.
+ */
+const headFailure = Effect.fnUntraced(function* (answer: ProcessAnswer) {
+  const run = yield* overScriptedGit(Function.constant(answer), (git) => {
+    return git.head;
+  });
+
+  return yield* run.exit.pipe(Exit.findErrorOption, Effect.fromOption);
 });
 
 /**
@@ -112,15 +124,43 @@ describe('Git over its command line', () => {
   it.effect('retries a push whose remote cannot be reached, then gives up after five tries naming the rerun', () => {
     return Effect.gen(function* () {
       const run = yield* overScriptedGit(pushFailing('fatal: unable to access: Could not resolve host: github.com\n'), pushRelease);
-      const pushes = Array.filter(run.lines, String.startsWith('git push'));
 
-      assert.strictEqual(pushes.length, 5);
+      const pushes = Array.filter(run.processes, (process) => {
+        return pipe(process.line, String.startsWith('git push'));
+      });
+
+      assert.deepStrictEqual(
+        secondsFromFirst(
+          Array.map(pushes, (process) => {
+            return process.at;
+          }),
+        ),
+        TRANSIENT_TRY_SECONDS,
+      );
       assertSome(
         Option.map(Exit.findErrorOption(run.exit), (failure) => {
           return failure.fix;
         }),
         'Rerun the job once the remote answers again.',
       );
+    });
+  });
+
+  it.effect('fails a git command a signal ended, naming the signal rather than an install', () => {
+    return Effect.gen(function* () {
+      const failure = yield* headFailure(signalled('SIGKILL'));
+
+      assert.include(failure.message, 'SIGKILL');
+      assert.notInclude(failure.fix, 'Install');
+    });
+  });
+
+  it.effect('stops a git command that has not ended after five minutes, naming the rerun rather than an install', () => {
+    return Effect.gen(function* () {
+      const failure = yield* headFailure(HANGING);
+
+      assert.include(failure.message, 'had not ended after');
+      assert.include(failure.fix, 'Rerun the job');
     });
   });
 
