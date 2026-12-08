@@ -9,6 +9,7 @@
     "npm",
     "release"
   ],
+  "homepage": "https://microeinhundert.com/release-kit/",
   "license": "MIT",
   "repository": {
     "type": "git",
