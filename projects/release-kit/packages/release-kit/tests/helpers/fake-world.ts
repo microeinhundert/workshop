@@ -245,6 +245,16 @@ export const makeWorld = Effect.fn('makeWorld')(function* (seed: (empty: World) 
 });
 
 /**
+ * A new world holding what another holds now, with a state of its own from here on: a case that runs a stage again
+ * and again from one prepared world forks it instead of preparing it each time.
+ */
+export const forkWorld = Effect.fnUntraced(function* (world: FakeWorld) {
+  const state = yield* Ref.get(world.state);
+
+  return yield* makeWorld(Function.constant(state));
+});
+
+/**
  * The durable facts of a world, what a run leaves for the next: the pending changesets, the workspaces' versions, the
  * branches pushed and the open pull requests, tags, Releases (and which is the latest), Deployments, manual runs
  * started, the registry's versions and dist-tags (by status, dist-tag and commit, not by the integrity a rebuild changes or the stage

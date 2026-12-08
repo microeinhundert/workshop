@@ -3,6 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Exit, Option } from 'effect';
 
 import { failureTag } from '#tests/helpers/approval-scenario.ts';
+import { forkWorld } from '#tests/helpers/fake-world.ts';
 import { deployRunOf, distTagsOf, laneHistory, moveByHand, releasedWorld } from '#tests/helpers/lane-scenario.ts';
 import { approveOnNpm, checkoutVersion, cutOffAfter, factsOf, summaryOf, uncut, workflowRun, writesOf } from '#tests/helpers/release-scenario.ts';
 
@@ -108,18 +109,20 @@ layer(NodeServices.layer)('Release stages: drift and rollback', (it) => {
 
   it.effect('ends in the same world when a rollback is cut off after any write and run again', () => {
     return Effect.gen(function* () {
-      const released = releasedWorld(['1.2.0', '1.3.0']);
-      const uninterrupted = yield* released;
-      yield* cutOffAfter(uninterrupted.world, 1000);
-      yield* deployRunOf('prod', '1.2.0')(uninterrupted.world, uninterrupted.configFile, 'run-rollback');
-      const writes = yield* writesOf(uninterrupted.world);
-      const expected = yield* factsOf(uninterrupted.world);
+      // Each rerun forks the one released world: releasing both versions again per cut made the case outlast its
+      // timeout under a loaded check (#1629).
+      const { configFile, world: released } = yield* releasedWorld(['1.2.0', '1.3.0']);
+      const uninterrupted = yield* forkWorld(released);
+      yield* cutOffAfter(uninterrupted, 1000);
+      yield* deployRunOf('prod', '1.2.0')(uninterrupted, configFile, 'run-rollback');
+      const writes = yield* writesOf(uninterrupted);
+      const expected = yield* factsOf(uninterrupted);
 
       const reruns = yield* Effect.forEach(
         Array.range(1, writes),
         (cut) => {
           return Effect.gen(function* () {
-            const { configFile, world } = yield* released;
+            const world = yield* forkWorld(released);
             yield* cutOffAfter(world, cut);
             const cutOff = yield* deployRunOf('prod', '1.2.0')(world, configFile, 'run-rollback');
             yield* uncut(world);
