@@ -82,8 +82,8 @@
     },
     {
       "file": "harness.config.ts",
-      "projects": ["harness-kit"],
-      "reason": "The root's harness configuration imports the harness kit and names its paths; a person edits it (the kit's self-protection)."
+      "projects": ["harness-kit", "release-kit"],
+      "reason": "The root's harness configuration imports the harness kit and names its paths, and runs release-kit's changeset check at a stop; a person edits it (the kit's self-protection)."
     },
     {
       "file": "package-lock.json",

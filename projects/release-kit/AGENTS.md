@@ -2,6 +2,10 @@
 
 release-kit releases a Project's targets into its lanes from GitHub Actions, driven by one `release.config.ts` per Project ([`README.md`](README.md)); its design is spec #1280, built ticket by ticket under it. These instructions add to the root [`AGENTS.md`](../../AGENTS.md), which every project follows.
 
+## Operating it
+
+Operating release-kit in this repository (a changeset for a change to a released package, the release pull request, a failed run, a rollback, the hand-off for npm approval) follows the [`releasing`](.agents/skills/releasing/SKILL.md) skill in this folder's `.agents/` (with `.claude/skills` → `.agents/skills`); this file is for changing release-kit itself.
+
 ## Where the code is
 
 - The package is [`packages/release-kit/`](packages/release-kit/README.md), `@microeinhundert/release-kit`: a bundled command line behind the committed stub `bin/release-kit.mjs`, and a library entry (`src/app/release-kit.ts`) that exports only `defineConfig` and the configuration types.

@@ -14,6 +14,7 @@ release-kit releases itself: its Project is the package's [`release.config.ts`](
 ## Knowledge
 
 - [`AGENTS.md`](AGENTS.md): the agent instructions for release-kit, with the package's layout.
+- [`.agents/skills/releasing/`](.agents/skills/releasing/SKILL.md): the skill agents operate release-kit with in this repository.
 - [`GLOSSARY.md`](GLOSSARY.md): its terms.
 - [`docs/adr/`](docs/adr/): its decisions, 0020 to 0027.
 - [`tooling/models/`](tooling/models/README.md): the TLA+ model of its step protocol.
