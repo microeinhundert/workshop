@@ -1,6 +1,6 @@
 import { Deferred, Effect, Fiber, Function, Option, Record, Ref, Result, Semaphore, Struct, Tuple } from 'effect';
 
-import type { PendingChangeset } from '#src/shared/model/changeset.ts';
+import type { ChangesetsPreState, PendingChangeset } from '#src/shared/model/changeset.ts';
 import type { Deployment, GitHubRelease, PullRequest } from '#src/shared/model/github-records.ts';
 import type { StageId } from '#src/shared/model/npm-records.ts';
 
@@ -76,6 +76,10 @@ export interface World {
   readonly defaultBranch: string;
   readonly deployments: readonly Deployment[];
   /**
+   * Changesets' own pre mode, where the checkout has a `.changeset/pre.json`.
+   */
+  readonly preState: Option.Option<ChangesetsPreState>;
+  /**
    * The repository's open pull requests.
    */
   readonly pullRequests: readonly PullRequest[];
@@ -122,6 +126,7 @@ const EMPTY_WORLD: World = {
   cutOffAfter: Option.none(),
   defaultBranch: 'main',
   deployments: [],
+  preState: Option.none(),
   pullRequests: [],
   registry: {},
   releases: [],

@@ -36,10 +36,29 @@ export const larger = (first: Bump, second: Bump) => {
 };
 
 /**
- * A version's stable part bumped once: `1.2.3` by `minor` is `1.3.0`.
+ * Whether a prerelease's stable part, read through `part`, already is what the bump makes: `x.0.0` for `major`,
+ * `x.y.0` for `minor`, any for `patch`.
+ */
+const reachedBy = (bump: Bump, part: (index: number) => number) => {
+  return Match.value(bump).pipe(
+    Match.when('major', () => {
+      return part(1) === 0 && part(2) === 0;
+    }),
+    Match.when('minor', () => {
+      return part(2) === 0;
+    }),
+    Match.when('patch', Function.constTrue),
+    Match.exhaustive,
+  );
+};
+
+/**
+ * A version bumped once to a stable version, as semver does: `1.2.3` by `minor` is `1.3.0`; a prerelease whose stable
+ * part already is the bump's (`1.3.0-beta.1` by `minor`, `2.0.0-beta.0` by `major`) becomes that stable part.
  */
 const bumpedStable = (version: string, bump: Bump) => {
-  const parts = pipe(String.split(version, '-'), Array.headNonEmpty, String.split('.'), Array.map(Number.parse), Array.getSomes);
+  const [stable, ...prerelease] = String.split(version, '-');
+  const parts = pipe(stable, String.split('.'), Array.map(Number.parse), Array.getSomes);
 
   /**
    * The version's part at an index, 0 where it has none.
@@ -47,6 +66,10 @@ const bumpedStable = (version: string, bump: Bump) => {
   const part = (index: number) => {
     return Option.getOrElse(Array.get(parts, index), Function.constant(0));
   };
+
+  if (Array.isReadonlyArrayNonEmpty(prerelease) && reachedBy(bump, part)) {
+    return stable;
+  }
 
   return Match.value(bump).pipe(
     Match.when('major', () => {

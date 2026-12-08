@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import { Option, pipe, Record, Schema } from 'effect';
 
 /**
  * A name that becomes part of branch names, GitHub environments and dist-tags: lowercase words and digits joined by
@@ -111,6 +111,29 @@ export const NpmTargetSchema = Schema.Struct({
     npmToken: Schema.NonEmptyString.pipe(Schema.optionalKey),
   }).pipe(Schema.optionalKey),
 });
+
+/**
+ * An npm target.
+ */
+export type NpmTarget = typeof NpmTargetSchema.Type;
+
+/**
+ * The dist-tag an npm target carries a lane under: its `distTags` entry for the lane, else `latest` for `prod` and the
+ * lane's own name for any other.
+ */
+export const laneDistTag = (target: NpmTarget, lane: string) => {
+  return pipe(
+    Option.fromUndefinedOr(target.distTags),
+    Option.flatMap(Record.get(lane)),
+    Option.getOrElse(() => {
+      if (lane !== 'prod') {
+        return lane;
+      }
+
+      return 'latest';
+    }),
+  );
+};
 
 /**
  * A workspace shipped as a GitHub Pages site: `outputDirectory` is the folder of the workspace its build writes the site

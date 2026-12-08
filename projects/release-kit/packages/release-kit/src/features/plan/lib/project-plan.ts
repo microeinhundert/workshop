@@ -1,8 +1,10 @@
-import { Effect } from 'effect';
+import { Array, Effect, Function } from 'effect';
 
 import { loadReleaseConfig } from '#src/features/config/lib/config-loading.ts';
 import { observeProject } from '#src/features/observe/lib/observe-project.ts';
 import { partitionedChangesets } from '#src/features/plan/lib/partitioned-changesets.ts';
+import { PlanRefused } from '#src/features/plan/model/plan-failures.ts';
+import { firstPrereleaseProblems } from '#src/features/plan/model/prerelease-train.ts';
 import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { emptyPlan, planReleases } from '#src/features/plan/model/release-plan.ts';
 import { repositoryWorkspaces } from '#src/features/workspaces/api/workspace-manifests.ts';
@@ -27,8 +29,27 @@ export const projectPlan = Effect.fn('projectPlan')(function* (configFlag: strin
 });
 
 /**
+ * Fails the plan of a Project in a prerelease train with the problems of its observed targets
+ * ({@link firstPrereleaseProblems}), if there are any.
+ */
+const refuseTrain = (project: string, problems: readonly string[]) => {
+  return Array.match(problems, {
+    onEmpty: Function.constant(Effect.void),
+    onNonEmpty: (found) => {
+      return Effect.fail(
+        PlanRefused.make({
+          fix: 'Release a stable version of each package named first, or end the train by removing `prerelease` from the configuration, then run release-kit again.',
+          message: `release-kit cannot plan ${project}'s prerelease train: ${Array.join(found, '; ')}.`,
+        }),
+      );
+    },
+  });
+};
+
+/**
  * The Project whose configuration `--config` names, observed through the platform services and planned for the event
- * that started the run: its configuration, the repository root, each target with its workspace, and the plan. Every
+ * that started the run: its configuration, the repository root, each target with its workspace, and the plan. A
+ * prerelease train whose npm target has no stable version on the registry is refused before anything is planned. Every
  * stage starts here, re-planning its own slice from fresh state.
  */
 export const observedProjectPlan = Effect.fn('observedProjectPlan')(function* (configFlag: string, event: ReleaseEvent) {
@@ -37,6 +58,8 @@ export const observedProjectPlan = Effect.fn('observedProjectPlan')(function* (c
   const targets = yield* targetWorkspaces(file, config, repository);
   const { root } = yield* repositoryWorkspaces(file);
   const state = yield* observeProject(config, targets);
+
+  yield* refuseTrain(config.name, firstPrereleaseProblems(config, state));
 
   return {
     config,

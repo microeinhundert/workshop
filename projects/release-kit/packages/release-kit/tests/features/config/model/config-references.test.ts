@@ -173,6 +173,46 @@ describe('Config references', () => {
     },
     {
       fields: {
+        prerelease: 'next',
+      },
+      problem: '`prerelease` is `next`, whose lane follows `prod`: a train releases into its lane first; remove `lanes.next.after`',
+      title: 'a prerelease train whose lane is promoted into from another',
+    },
+    {
+      fields: {
+        prerelease: 'prod',
+      },
+      problem: '`prerelease` is `prod`, which `targets[0]` carries under `latest`: a prerelease never becomes `latest`; name the train after another lane, or set `targets[0].distTags.prod`',
+      title: 'a prerelease train an npm target carries under `latest`',
+    },
+    {
+      fields: {
+        lanes: {
+          beta: {
+            approval: true,
+            source: 'release',
+          },
+          prod: {
+            approval: true,
+            source: 'release',
+          },
+        },
+        prerelease: 'beta',
+        targets: [
+          {
+            distTags: {
+              beta: 'latest',
+            },
+            kind: 'npm',
+            workspace: '@acme/widgets',
+          },
+        ],
+      },
+      problem: '`prerelease` is `beta`, which `targets[0]` carries under `latest`: a prerelease never becomes `latest`; name the train after another lane, or set `targets[0].distTags.beta`',
+      title: "a prerelease train whose lane a target's `distTags` maps to `latest`",
+    },
+    {
+      fields: {
         targets: [
           {
             kind: 'npm',

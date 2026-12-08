@@ -1,15 +1,12 @@
-import { Array, Data, Function, Option, pipe, Predicate, Record, Result, Schema, String, Struct } from 'effect';
+import { Array, Data, Function, Option, Predicate, Result, Schema, Struct } from 'effect';
 
-import { LaneNameSchema, type NpmTargetSchema, type ReleaseConfig, TargetSchema } from '#src/features/config/model/release-config.ts';
+import { LaneNameSchema, type ReleaseConfig, TargetSchema } from '#src/features/config/model/release-config.ts';
 import type { ObservedNpmTarget, ObservedState } from '#src/features/observe/model/observed-state.ts';
+import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
+import { requireObservedLane, type StagingLane } from '#src/features/plan/model/release-lanes.ts';
 import { NPM_RELEASE_STEPS, StepSchema } from '#src/features/steps/model/step.ts';
 import { type RegistryVersion, tarballName } from '#src/shared/model/npm-records.ts';
-
-/**
- * The npm target of a configuration, by its kind.
- */
-type NpmTarget = typeof NpmTargetSchema.Type;
 
 /**
  * The kind of a target, `npm` or `pages`, each one a member of `TargetSchema` declares.
@@ -85,70 +82,6 @@ export const emptyPlan = (config: ReleaseConfig): ReleasePlan => {
 };
 
 /**
- * The dist-tag a lane is carried under when the target names none for it: `latest` for `prod`, else the lane's name.
- */
-const defaultDistTag = (lane: string) => {
-  if (lane !== 'prod') {
-    return lane;
-  }
-
-  return 'latest';
-};
-
-/**
- * Whether a target carries a lane: its `lanes` allow-list names it, or it has none.
- */
-const carries = (target: NpmTarget, lane: string) => {
-  return Option.match(Option.fromUndefinedOr(target.lanes), {
-    onNone: Function.constTrue,
-    onSome: Array.contains(lane),
-  });
-};
-
-/**
- * The lanes that receive a target's versions first: `release` lanes that start an `after` chain and that the target
- * carries, by name.
- */
-const firstReleaseLanes = (config: ReleaseConfig, target: NpmTarget) => {
-  return pipe(
-    Record.toEntries(config.lanes),
-    Array.filterMap(([name, lane]) => {
-      if (lane.source !== 'release' || !Predicate.isUndefined(lane.after)) {
-        return Result.failVoid;
-      }
-
-      if (!carries(target, name)) {
-        return Result.failVoid;
-      }
-
-      return Result.succeed(name);
-    }),
-    Array.sort(String.Order),
-  );
-};
-
-/**
- * The lane an npm target's versions are staged into, the first of {@link firstReleaseLanes}, with the dist-tag that
- * carries it (the target's `distTags` entry, else {@link defaultDistTag}).
- */
-const releaseLane = (config: ReleaseConfig, target: NpmTarget) => {
-  return Option.map(Array.head(firstReleaseLanes(config, target)), (lane) => {
-    const distTag = pipe(
-      Option.fromUndefinedOr(target.distTags),
-      Option.flatMap(Record.get(lane)),
-      Option.getOrElse(() => {
-        return defaultDistTag(lane);
-      }),
-    );
-
-    return {
-      distTag,
-      lane,
-    };
-  });
-};
-
-/**
  * What the plan does about one observed npm target: release it, list it as awaiting approval, note why it is never
  * staged again, or nothing.
  */
@@ -203,11 +136,27 @@ const decideRegistered = (observed: ObservedNpmTarget, registry: RegistryVersion
 };
 
 /**
- * The decision for an observed npm target. A version with a recorded rejection, or tagged while the registry lacks it
- * (npm freed it on rejection), is never staged again; one the registry lacks otherwise is released; one on the
- * registry is decided by {@link decideRegistered}.
+ * The decision for a version the registry lacks and no tag names: released, unless it is a stable version of a Project
+ * in a prerelease train, which makes no stable release until the train ends.
  */
-const decide = (observed: ObservedNpmTarget): TargetDecision => {
+const decideNew = (config: ReleaseConfig, observed: ObservedNpmTarget) => {
+  const { prerelease } = config;
+
+  if (Predicate.isUndefined(prerelease) || Option.isSome(preTagOf(observed.version))) {
+    return TargetDecision.Release();
+  }
+
+  return TargetDecision.Notice({
+    notice: `${observed.workspace} ${observed.version} is a stable version, but ${config.name} is in its \`${prerelease}\` prerelease train, which makes no stable release: it is released once the train ends.`,
+  });
+};
+
+/**
+ * The decision for an observed npm target. A version with a recorded rejection, or tagged while the registry lacks it
+ * (npm freed it on rejection), is never staged again; one the registry lacks otherwise is decided by
+ * {@link decideNew}; one on the registry by {@link decideRegistered}, which finishes a release a cut-off run began.
+ */
+const decide = (config: ReleaseConfig, observed: ObservedNpmTarget): TargetDecision => {
   const label = `${observed.workspace} ${observed.version}`;
 
   if (observed.rejected) {
@@ -224,7 +173,7 @@ const decide = (observed: ObservedNpmTarget): TargetDecision => {
         });
       }
 
-      return TargetDecision.Release();
+      return decideNew(config, observed);
     },
     onSome: (registry) => {
       return decideRegistered(observed, registry);
@@ -235,31 +184,18 @@ const decide = (observed: ObservedNpmTarget): TargetDecision => {
 /**
  * The release of an observed npm target into its lane, from the run's commit, through every step of an npm release.
  */
-const plannedRelease = (state: ObservedState, observed: ObservedNpmTarget, lane: { readonly distTag: string; readonly lane: string }): PlannedRelease => {
+const plannedRelease = (state: ObservedState, observed: ObservedNpmTarget, lane: StagingLane): PlannedRelease => {
   return {
     commit: state.commit,
     distTag: lane.distTag,
     kind: 'npm',
     lane: lane.lane,
-    prerelease: String.includes(observed.version, '-'),
+    prerelease: Option.isSome(preTagOf(observed.version)),
     steps: NPM_RELEASE_STEPS,
     tag: observed.tag.name,
     version: observed.version,
     workspace: observed.workspace,
   };
-};
-
-/**
- * The release lane of the configuration's npm target for an observed one.
- */
-const observedLane = (config: ReleaseConfig, observed: ObservedNpmTarget) => {
-  const target = Array.findFirst(config.targets, (candidate): candidate is NpmTarget => {
-    return candidate.kind === 'npm' && candidate.workspace === observed.workspace;
-  });
-
-  return Option.flatMap(target, (found) => {
-    return releaseLane(config, found);
-  });
 };
 
 /**
@@ -274,14 +210,25 @@ const awaitingEntry = (observed: ObservedNpmTarget): AwaitingApproval => {
 };
 
 /**
+ * The plan so far with the given notices added.
+ */
+const withNotices = (plan: ReleasePlan, notices: readonly string[]) => {
+  return Struct.assign(plan, {
+    notices: Array.appendAll(plan.notices, notices),
+  });
+};
+
+/**
  * Adds what the plan does about one observed npm target to the plan so far.
  */
 const planTarget = (config: ReleaseConfig, state: ObservedState) => {
   return (plan: ReleasePlan, observed: ObservedNpmTarget): ReleasePlan => {
-    return Option.match(observedLane(config, observed), {
-      onNone: Function.constant(plan),
-      onSome: (lane) => {
-        return TargetDecision.$match(decide(observed), {
+    return Result.match(requireObservedLane(config, observed), {
+      onFailure: (notices) => {
+        return withNotices(plan, notices);
+      },
+      onSuccess: (lane) => {
+        return TargetDecision.$match(decide(config, observed), {
           AwaitingApproval: () => {
             return Struct.assign(plan, {
               awaitingApproval: Array.append(plan.awaitingApproval, awaitingEntry(observed)),
@@ -289,9 +236,7 @@ const planTarget = (config: ReleaseConfig, state: ObservedState) => {
           },
           Done: Function.constant(plan),
           Notice: ({ notice }) => {
-            return Struct.assign(plan, {
-              notices: Array.append(plan.notices, notice),
-            });
+            return withNotices(plan, [notice]);
           },
           Release: () => {
             return Struct.assign(plan, {

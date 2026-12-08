@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array } from 'effect';
+import { Array, Option } from 'effect';
 
-import { bumpProblems, partitionProblems, projectChangesets, type ProjectWorkspaces } from '#src/features/plan/model/changeset-partition.ts';
+import { bumpProblems, partitionProblems, projectChangesets, type ProjectVersioning, type ProjectWorkspaces } from '#src/features/plan/model/changeset-partition.ts';
 import type { PendingChangeset, VersionBump } from '#src/shared/model/changeset.ts';
 
 /**
@@ -11,6 +11,14 @@ const WIDGETS: ProjectWorkspaces = {
   file: 'packages/widgets/release.config.ts',
   name: 'widgets',
   workspaces: ['@acme/widgets', '@acme/widgets-site'],
+};
+
+/**
+ * The widgets Project versioned outside a prerelease train.
+ */
+const STABLE_WIDGETS: ProjectVersioning = {
+  prerelease: Option.none(),
+  project: WIDGETS,
 };
 
 /**
@@ -127,7 +135,7 @@ describe('Changeset partition', () => {
   });
 
   it('finds no problem when versioning a Project bumps only its own packages', () => {
-    assert.deepStrictEqual(bumpProblems([WIDGETS, GADGETS], WIDGETS, [bumpOf('@acme/widgets'), bumpOf('@acme/widgets-site')]), []);
+    assert.deepStrictEqual(bumpProblems([WIDGETS, GADGETS], STABLE_WIDGETS, [bumpOf('@acme/widgets'), bumpOf('@acme/widgets-site')]), []);
   });
 
   it.each([
@@ -142,6 +150,22 @@ describe('Changeset partition', () => {
       title: 'a package no Project ships',
     },
   ])('fails on a dependent bump of $title, naming it', ({ bump, problem }) => {
-    assert.deepStrictEqual(bumpProblems([WIDGETS, GADGETS], WIDGETS, [bumpOf('@acme/widgets'), bumpOf(bump)]), [problem]);
+    assert.deepStrictEqual(bumpProblems([WIDGETS, GADGETS], STABLE_WIDGETS, [bumpOf('@acme/widgets'), bumpOf(bump)]), [problem]);
+  });
+
+  it("fails on a dependent bump of another Project's package a prerelease train makes, naming the train and how to end it", () => {
+    assert.deepStrictEqual(
+      bumpProblems(
+        [WIDGETS, GADGETS],
+        {
+          prerelease: Option.some('next'),
+          project: WIDGETS,
+        },
+        [bumpOf('@acme/widgets'), bumpOf('@acme/gadgets')],
+      ),
+      [
+        'Versioning `widgets` in its `next` prerelease train bumps `@acme/gadgets`, a dependent of its packages that the Project `gadgets` ships: a prerelease leaves every `^` range, which would take the dependent into the train too; end the train (remove `prerelease`) or ship the dependent from this Project',
+      ],
+    );
   });
 });

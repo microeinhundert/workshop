@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Option, Struct } from 'effect';
+import { Effect, Struct } from 'effect';
 
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
 import type { ObservedState } from '#src/features/observe/model/observed-state.ts';
@@ -194,27 +194,6 @@ describe('Release plan', () => {
       ),
       state: stateWith(UNRELEASED),
       title: 'stages under the lane’s own name for a lane other than `prod`',
-    },
-    {
-      config: VALID_CONFIG,
-      event: PUSH_TO_MAIN,
-      plan: planOf(
-        Struct.assign(STAGING, {
-          prerelease: true,
-          tag: 'widgets@2.0.0-beta.1',
-          version: '2.0.0-beta.1',
-        }),
-      ),
-      state: stateWith(
-        Struct.assign(UNRELEASED, {
-          tag: {
-            commit: Option.none(),
-            name: 'widgets@2.0.0-beta.1',
-          },
-          version: '2.0.0-beta.1',
-        }),
-      ),
-      title: 'marks a prerelease version as a prerelease',
     },
   ])('$title', ({ config, event, plan, state }) => {
     return Effect.gen(function* () {

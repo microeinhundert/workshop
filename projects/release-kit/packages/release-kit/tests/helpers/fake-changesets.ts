@@ -1,4 +1,4 @@
-import { Array, Effect, Option, pipe, Record, Result, String, Struct, Tuple } from 'effect';
+import { Array, Effect, Option, pipe, Predicate, Record, Result, String, Struct, Tuple } from 'effect';
 
 import type { VersionRequest } from '#src/shared/api/changesets.ts';
 import type { PendingChangeset, VersionBump, VersionedRelease } from '#src/shared/model/changeset.ts';
@@ -76,6 +76,28 @@ const changelogOf = (changesets: readonly PendingChangeset[], name: string) => {
 };
 
 /**
+ * Whether a changeset is one a prerelease train already consumed, under `pre/`.
+ */
+const isConsumedByTrain = (changeset: PendingChangeset) => {
+  return String.startsWith(changeset.id, 'pre/');
+};
+
+/**
+ * The request as Changesets applies it: in a prerelease train, without the changesets the train already consumed under
+ * `pre/`, which pre mode leaves out; outside one, every requested changeset, those under `pre/` included, which end the
+ * train at their stable version.
+ */
+const applied = (request: VersionRequest): VersionRequest => {
+  if (Option.isNone(request.prerelease)) {
+    return request;
+  }
+
+  return Struct.assign(request, {
+    changesets: Array.filter(request.changesets, Predicate.not(isConsumedByTrain)),
+  });
+};
+
+/**
  * Every workspace the requested changesets name, by package name, sorted.
  */
 const namesOf = (request: VersionRequest) => {
@@ -138,7 +160,7 @@ const consumed = (state: World, request: VersionRequest) => {
   const ids = Array.map(request.changesets, Struct.get('id'));
 
   return Array.filterMap(state.changesets, (changeset) => {
-    if (!Array.contains(ids, changeset.id) || String.startsWith(changeset.id, 'pre/')) {
+    if (!Array.contains(ids, changeset.id)) {
       return Result.succeed(changeset);
     }
 
@@ -157,7 +179,9 @@ const consumed = (state: World, request: VersionRequest) => {
 /**
  * Applies the requested changesets to the world in one write: each bumped workspace's version, the consumed changesets.
  */
-const versioned = (request: VersionRequest) => {
+const versioned = (requested: VersionRequest) => {
+  const request = applied(requested);
+
   return (state: World) => {
     return Result.map(plannedReleases(state, request), (releases) => {
       const versions = Record.fromEntries(
@@ -184,14 +208,15 @@ const versioned = (request: VersionRequest) => {
 
 /**
  * Changesets over the world, with the live service's interface (`Changesets.of`): `pending` reads the checkout's
- * changesets, `bumps` plans each named workspace at its largest bump over the world's versions (no dependents, nothing
- * written), and `version` applies them in one write, answering with each changelog entry. It runs no `version` script.
+ * changesets and `preState` its `.changeset/pre.json`, `bumps` plans each named workspace at its largest bump over the world's versions (no dependents, nothing
+ * written), and `version` applies them in one write, answering with each changelog entry; in a prerelease train both
+ * leave out the changesets the train consumed under `pre/` ({@link applied}). It runs no `version` script.
  */
 export const fakeChangesets = (world: FakeWorld) => {
   return {
     bumps: (_root: string, request: VersionRequest) => {
       const planned = readWorld(world, (state) => {
-        return Result.map(plannedReleases(state, request), Array.map(Struct.omit(['changelog', 'folder'])));
+        return Result.map(plannedReleases(state, applied(request)), Array.map(Struct.omit(['changelog', 'folder'])));
       });
 
       return Effect.flatMap(planned, Effect.fromResult);
@@ -200,6 +225,9 @@ export const fakeChangesets = (world: FakeWorld) => {
       return readWorld(world, (state) => {
         return Array.fromIterable(state.changesets);
       });
+    },
+    preState: (_root: string) => {
+      return readWorld(world, Struct.get('preState'));
     },
     version: (_root: string, request: VersionRequest) => {
       return writeWorld(world, versioned(request));

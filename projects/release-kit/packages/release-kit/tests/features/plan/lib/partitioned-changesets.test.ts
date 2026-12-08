@@ -1,11 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect } from 'effect';
+import { Array, Effect, Option } from 'effect';
 
 import { loadReleaseConfig } from '#src/features/config/lib/config-loading.ts';
 import { partitionedChangesets } from '#src/features/plan/lib/partitioned-changesets.ts';
 import type { PendingChangeset } from '#src/shared/model/changeset.ts';
-import { inJob, MAJOR_WIDGETS, projectConfig, twoProjects, WIDGETS_CONFIG } from '#tests/helpers/two-projects.ts';
+import { GADGETS_CONFIG, inJob, MAJOR_WIDGETS, projectConfig, twoProjects, WIDGETS_CONFIG, WIDGETS_TRAIN_CONFIG } from '#tests/helpers/two-projects.ts';
 
 /**
  * The changesets of the Project configured in the given file, as the plan partitions them.
@@ -64,6 +64,52 @@ layer(NodeServices.layer)('Partitioned changesets', (it) => {
       const failure = yield* changesetsOf(files.gadgets).pipe(Effect.flip);
 
       assert.include(failure.message, 'Two Projects are named `widgets`, in packages/gadgets/release.config.ts and packages/widgets/release.config.ts');
+    });
+  });
+
+  it.effect("refuses Changesets' own `.changeset/pre.json`, naming the configuration field to use", () => {
+    return Effect.gen(function* () {
+      const files = yield* twoProjects({
+        '.changeset/pre.json': {
+          changesets: [],
+          initialVersions: {},
+          mode: 'pre',
+          tag: 'beta',
+        },
+      });
+
+      const failure = yield* changesetsOf(files.gadgets).pipe(Effect.flip);
+
+      assert.strictEqual(failure._tag, 'PlanRefused');
+      assert.include(failure.message, "start the train with `prerelease: 'beta'` in the `release.config.ts` of the Project it is for");
+    });
+  });
+
+  it.effect("leaves out in a train the changesets the train already consumed under `.changeset/pre/`, and versions at the train's tag", () => {
+    return Effect.gen(function* () {
+      const files = yield* twoProjects(
+        {
+          '.changeset/brave-cats.md': '---\n---\n\nNothing either.\n',
+          '.changeset/pre/old-cats.md': "---\n'@acme/widgets': minor\n---\n\nWidgets spun.\n",
+        },
+        [WIDGETS_TRAIN_CONFIG, GADGETS_CONFIG],
+      );
+
+      const widgets = yield* changesetsOf(files.widgets);
+
+      assert.deepStrictEqual(idsOf(widgets.changesets), ['brave-cats', 'quiet-owls']);
+      assert.deepStrictEqual(widgets.prerelease, Option.some('next'));
+    });
+  });
+
+  it.effect('refuses a train whose prerelease takes a dependent of another Project out of its range, naming the train', () => {
+    return Effect.gen(function* () {
+      const files = yield* twoProjects({}, [WIDGETS_TRAIN_CONFIG, GADGETS_CONFIG]);
+
+      const failure = yield* changesetsOf(files.widgets).pipe(Effect.flip);
+
+      assert.include(failure.message, 'Versioning `widgets` in its `next` prerelease train bumps `@acme/gadgets`, a dependent of its packages that the Project `gadgets` ships');
+      assert.include(failure.message, 'end the train');
     });
   });
 

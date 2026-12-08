@@ -64,3 +64,18 @@ export const VersionedReleaseSchema = Schema.Struct({
  * A versioned release.
  */
 export type VersionedRelease = typeof VersionedReleaseSchema.Type;
+
+/**
+ * What Changesets' own `.changeset/pre.json` (`changeset pre enter <tag>`) says of its pre mode: `pre` while it runs,
+ * `exit` once `changeset pre exit` ran, and the tag. release-kit never enters pre mode this way: a Project's train is
+ * its configuration's `prerelease`.
+ */
+export const ChangesetsPreStateSchema = Schema.Struct({
+  mode: Schema.Literals(['exit', 'pre']),
+  tag: Schema.NonEmptyString,
+});
+
+/**
+ * Changesets' pre state.
+ */
+export type ChangesetsPreState = typeof ChangesetsPreStateSchema.Type;

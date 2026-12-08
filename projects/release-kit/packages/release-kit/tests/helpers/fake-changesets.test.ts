@@ -68,6 +68,15 @@ const versionAll = Effect.fn('versionAll')(function* (world: FakeWorld, prerelea
   });
 });
 
+/**
+ * A row of the stable-bump table: a prerelease version, the bump ending its train, and the version it becomes.
+ */
+interface StableBumpRow {
+  readonly bumpedTo: string;
+  readonly type: 'major' | 'minor' | 'patch';
+  readonly version: string;
+}
+
 layer(NodeServices.layer)('Fake Changesets', (it) => {
   it.effect('reads the pending changesets and plans each named workspace at its largest bump, writing nothing', () => {
     return Effect.gen(function* () {
@@ -147,6 +156,72 @@ layer(NodeServices.layer)('Fake Changesets', (it) => {
       assert.deepStrictEqual(first[0]?.newVersion, '1.3.0-beta.0');
       assert.deepStrictEqual(Array.map(firstState.changesets, Struct.get('id')), ['pre/flat-widgets', 'pre/quiet-widgets']);
       assert.deepStrictEqual(second[0]?.newVersion, '1.3.0-beta.1');
+    });
+  });
+
+  it.effect("leaves a train's changesets under pre/ alone within the train, as Changesets does", () => {
+    return Effect.gen(function* () {
+      const world = yield* widgetsWorld('1.3.0-beta.0');
+      yield* Ref.update(world.state, (state) => {
+        return Struct.assign(state, {
+          changesets: [widgetsChangeset('pre/flat-widgets', 'minor', 'Widgets fold flat.')],
+        });
+      });
+
+      const versioned = yield* versionAll(world, Option.some('beta'));
+
+      const state = yield* Ref.get(world.state);
+      assert.deepStrictEqual(versioned, []);
+      assert.deepStrictEqual(state.workspaces['@acme/widgets']?.version, '1.3.0-beta.0');
+      assert.deepStrictEqual(Array.map(state.changesets, Struct.get('id')), ['pre/flat-widgets']);
+    });
+  });
+
+  it.effect("ends a train: versions its changesets under pre/ at the prerelease's stable version and deletes them", () => {
+    return Effect.gen(function* () {
+      const world = yield* widgetsWorld('1.3.0-beta.1');
+      yield* Ref.update(world.state, (state) => {
+        return Struct.assign(state, {
+          changesets: [widgetsChangeset('pre/flat-widgets', 'minor', 'Widgets fold flat.'), widgetsChangeset('pre/quiet-widgets', 'patch', 'Widgets stop squeaking.')],
+        });
+      });
+
+      const versioned = yield* versionAll(world, Option.none());
+
+      const state = yield* Ref.get(world.state);
+      assert.deepStrictEqual(versioned[0]?.newVersion, '1.3.0');
+      assert.deepStrictEqual(state.changesets, []);
+    });
+  });
+
+  it.effect.each<StableBumpRow>([
+    {
+      bumpedTo: '2.0.0',
+      type: 'major',
+      version: '2.0.0-beta.0',
+    },
+    {
+      bumpedTo: '1.4.0',
+      type: 'minor',
+      version: '1.3.1-beta.0',
+    },
+    {
+      bumpedTo: '2.0.0',
+      type: 'major',
+      version: '1.3.0-beta.0',
+    },
+  ])("bumps $version's stable version by $type to $bumpedTo once the train ends, as semver does", ({ bumpedTo, type, version }) => {
+    return Effect.gen(function* () {
+      const world = yield* widgetsWorld(version);
+      yield* Ref.update(world.state, (state) => {
+        return Struct.assign(state, {
+          changesets: [widgetsChangeset('pre/bump', type, 'Bump.')],
+        });
+      });
+
+      const versioned = yield* versionAll(world, Option.none());
+
+      assert.deepStrictEqual(versioned[0]?.newVersion, bumpedTo);
     });
   });
 

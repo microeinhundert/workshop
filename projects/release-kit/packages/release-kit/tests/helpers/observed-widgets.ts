@@ -7,10 +7,12 @@ import type { RegistryVersion } from '#src/shared/model/npm-records.ts';
 import { RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
 
 /**
- * `@acme/widgets` at 1.3.0 with nothing of its release made: no tag, no GitHub Release, nothing on the registry.
+ * `@acme/widgets` at 1.3.0 with nothing of its release made: no tag, no GitHub Release, nothing on the registry but
+ * the earlier 1.2.0.
  */
 export const UNRELEASED: ObservedNpmTarget = {
   kind: 'npm',
+  published: ['1.2.0'],
   registry: Option.none(),
   rejected: false,
   releases: [],

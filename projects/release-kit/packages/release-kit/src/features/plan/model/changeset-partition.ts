@@ -18,6 +18,11 @@ export interface ProjectWorkspaces {
 const DEPENDENT_FIX = 'ship dependent workspaces from one Project, or depend on a range the new versions stay within';
 
 /**
+ * The fix of a dependent bump across Projects that a prerelease train makes.
+ */
+const TRAIN_DEPENDENT_FIX = 'a prerelease leaves every `^` range, which would take the dependent into the train too; end the train (remove `prerelease`) or ship the dependent from this Project';
+
+/**
  * The Projects whose targets ship the workspace of the given package name.
  */
 const projectsShipping = (projects: readonly ProjectWorkspaces[], name: string) => {
@@ -155,9 +160,17 @@ export const projectChangesets = (project: ProjectWorkspaces, changesets: readon
 };
 
 /**
- * The problem of a bump of a package outside the Project being versioned.
+ * The Project being versioned, and the tag of its prerelease train while one runs.
  */
-const bumpProblem = (projects: readonly ProjectWorkspaces[], project: ProjectWorkspaces) => {
+export interface ProjectVersioning {
+  readonly prerelease: Option.Option<string>;
+  readonly project: ProjectWorkspaces;
+}
+
+/**
+ * The problem of a bump of a package outside the Project being versioned, in its prerelease train while one runs.
+ */
+const bumpProblem = (projects: readonly ProjectWorkspaces[], { prerelease, project }: ProjectVersioning) => {
   return (bump: VersionBump): readonly string[] => {
     if (Array.contains(project.workspaces, bump.name)) {
       return [];
@@ -170,14 +183,23 @@ const bumpProblem = (projects: readonly ProjectWorkspaces[], project: ProjectWor
       },
     });
 
-    return [`Versioning \`${project.name}\` bumps \`${bump.name}\`, a dependent of its packages that ${shipper}: ${DEPENDENT_FIX}`];
+    return Option.match(prerelease, {
+      onNone: () => {
+        return [`Versioning \`${project.name}\` bumps \`${bump.name}\`, a dependent of its packages that ${shipper}: ${DEPENDENT_FIX}`];
+      },
+      onSome: (tag) => {
+        return [`Versioning \`${project.name}\` in its \`${tag}\` prerelease train bumps \`${bump.name}\`, a dependent of its packages that ${shipper}: ${TRAIN_DEPENDENT_FIX}`];
+      },
+    });
   };
 };
 
 /**
- * The problems of versioning a Project with the given bumps: each bump of a package outside its targets, a dependent
- * Changesets bumps across Projects, names the package and the Project that ships it.
+ * The problems of versioning a Project with the given bumps, in its prerelease train while one runs: each bump of a
+ * package outside its targets, a dependent Changesets bumps across Projects, names the package and the Project that
+ * ships it. A prerelease takes every dependent's `^` range out of range, so in a train any dependent in another Project
+ * is refused, naming the train.
  */
-export const bumpProblems = (projects: readonly ProjectWorkspaces[], project: ProjectWorkspaces, bumps: readonly VersionBump[]): readonly string[] => {
-  return Array.flatMap(bumps, bumpProblem(projects, project));
+export const bumpProblems = (projects: readonly ProjectWorkspaces[], versioning: ProjectVersioning, bumps: readonly VersionBump[]): readonly string[] => {
+  return Array.flatMap(bumps, bumpProblem(projects, versioning));
 };

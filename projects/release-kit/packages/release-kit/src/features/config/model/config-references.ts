@@ -1,6 +1,6 @@
 import { Array, Function, Match, Option, pipe, Predicate, Record, String } from 'effect';
 
-import type { Lane, LaneSource, ReleaseConfig, Target } from '#src/features/config/model/release-config.ts';
+import { type Lane, laneDistTag, type LaneSource, type ReleaseConfig, type Target } from '#src/features/config/model/release-config.ts';
 
 /**
  * The declared lanes of a configuration, by name.
@@ -220,7 +220,41 @@ const targetProblems = (config: ReleaseConfig): readonly string[] => {
 };
 
 /**
- * The problem of a prerelease train whose tag names no `release` lane to deploy to.
+ * The problems of the npm targets that would carry a prerelease train's lane under `latest` (`prod`'s default, or a
+ * `distTags` entry), which a prerelease never takes.
+ */
+const latestTrainProblems = (config: ReleaseConfig, prerelease: string): readonly string[] => {
+  return Array.flatMap(config.targets, (target, index) => {
+    if (target.kind !== 'npm' || !carries(target, prerelease)) {
+      return [];
+    }
+
+    if (laneDistTag(target, prerelease) !== 'latest') {
+      return [];
+    }
+
+    return [`\`prerelease\` is \`${prerelease}\`, which \`targets[${index}]\` carries under \`latest\`: a prerelease never becomes \`latest\`; name the train after another lane, or set \`targets[${index}].distTags.${prerelease}\``];
+  });
+};
+
+/**
+ * The problems of a prerelease train's lane: it must be a `release` lane that starts its own chain (the train releases
+ * into it first), and no npm target may carry it under `latest`.
+ */
+const trainLaneProblems = (config: ReleaseConfig, prerelease: string, lane: Lane): readonly string[] => {
+  if (!isReleaseLane(lane)) {
+    return [`\`prerelease\` is \`${prerelease}\`, whose lane is a \`${sourceName(lane.source)}\` lane: the train deploys to a \`release\` lane of its tag's name`];
+  }
+
+  if (!Predicate.isUndefined(lane.after)) {
+    return [`\`prerelease\` is \`${prerelease}\`, whose lane follows \`${lane.after}\`: a train releases into its lane first; remove \`lanes.${prerelease}.after\``];
+  }
+
+  return latestTrainProblems(config, prerelease);
+};
+
+/**
+ * The problems of a prerelease train: its tag names no lane, or a lane it cannot deploy to ({@link trainLaneProblems}).
  */
 const prereleaseProblems = (config: ReleaseConfig): readonly string[] => {
   const { prerelease } = config;
@@ -234,11 +268,7 @@ const prereleaseProblems = (config: ReleaseConfig): readonly string[] => {
       return [`\`prerelease\` is \`${prerelease}\`, but \`lanes\` declares no \`${prerelease}\` lane: declare \`${prerelease}: { approval: true, source: 'release' }\` for the train to deploy to`];
     },
     onSome: (lane) => {
-      if (isReleaseLane(lane)) {
-        return [];
-      }
-
-      return [`\`prerelease\` is \`${prerelease}\`, whose lane is a \`${sourceName(lane.source)}\` lane: the train deploys to a \`release\` lane of its tag's name`];
+      return trainLaneProblems(config, prerelease, lane);
     },
   });
 };

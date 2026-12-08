@@ -74,6 +74,7 @@ const observeNpmTarget = Effect.fn('observeNpmTarget')(function* (config: Releas
 
   const facts = yield* Effect.all(
     {
+      published: npm.published(workspace.name),
       registry: npm.version(workspace.name, version),
       rejected: rejectionRecorded(config, workspace.name, version),
       releases: gitHub.releases(name),
@@ -86,6 +87,7 @@ const observeNpmTarget = Effect.fn('observeNpmTarget')(function* (config: Releas
 
   const observed: ObservedNpmTarget = {
     kind: 'npm',
+    published: facts.published,
     registry: facts.registry,
     rejected: facts.rejected,
     releases: facts.releases,

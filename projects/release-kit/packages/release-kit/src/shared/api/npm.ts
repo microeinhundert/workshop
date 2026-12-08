@@ -13,6 +13,11 @@ export interface NpmPort {
    */
   readonly pack: (folder: string) => Effect.Effect<Tarball, NpmCommandFailed>;
   /**
+   * Every version of a package the registry has published (the packument's `versions`), staged ones left out; none for
+   * a package it does not know.
+   */
+  readonly published: (name: string) => Effect.Effect<readonly string[], NpmCommandFailed>;
+  /**
    * Stages a tarball for approval under a dist-tag (`npm stage publish --tag`); fails `VersionAlreadyExists` where the
    * registry holds the version, staged or published.
    */

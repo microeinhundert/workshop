@@ -98,6 +98,21 @@ const registryVersion = (name: string, version: string) => {
 };
 
 /**
+ * The versions of a package the world's registry has published, staged ones left out.
+ */
+const publishedVersions = (name: string) => {
+  return (state: World) => {
+    return pipe(
+      Option.getOrElse(Record.get(state.registry, name), Record.empty<string, RegistryEntry>),
+      Record.filter((entry) => {
+        return entry.status === 'published';
+      }),
+      Record.keys,
+    );
+  };
+};
+
+/**
  * npm over the world: `pack` reads the workspace's real manifest and gives every tarball its own integrity, recording
  * the world's commit as its `gitHead`; the registry refuses a version it holds.
  */
@@ -109,6 +124,9 @@ export const fakeNpm = (world: FakeWorld, fileSystem: FileSystem.FileSystem, pat
 
       return yield* Ref.modify(world.state, packed(folder, path, manifest));
     }),
+    published: (name) => {
+      return readWorld(world, publishedVersions(name));
+    },
     stagePublish: (tarball, distTag) => {
       return writeWorld(world, stage(tarball, distTag));
     },

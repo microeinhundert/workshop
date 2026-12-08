@@ -1,9 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Struct } from 'effect';
+import { Array, Effect, Option, Struct } from 'effect';
 
 import { Changesets } from '#src/shared/api/changesets.ts';
-import type { PendingChangeset } from '#src/shared/model/changeset.ts';
+import { ChangesetsPreStateSchema, type PendingChangeset } from '#src/shared/model/changeset.ts';
 import { CHANGESETS_REPOSITORY, committedRepository, existing, pendingOf, stableRequest } from '#tests/helpers/changesets-repository.ts';
 
 /**
@@ -57,6 +57,57 @@ layer(NodeServices.layer)('Changesets', (it) => {
       const pending = yield* service.pending(root);
 
       assert.deepStrictEqual(pending, []);
+    });
+  });
+
+  it.effect("reads Changesets' own pre mode from `.changeset/pre.json`, none without it", () => {
+    return Effect.gen(function* () {
+      const plain = yield* committedRepository(CHANGESETS_REPOSITORY);
+
+      const entered = yield* committedRepository({
+        ...CHANGESETS_REPOSITORY,
+        '.changeset/pre.json': {
+          changesets: [],
+          initialVersions: {
+            '@acme/widgets': '1.0.0',
+          },
+          mode: 'pre',
+          tag: 'beta',
+        },
+      });
+
+      const service = yield* Changesets.make;
+
+      const none = yield* service.preState(plain);
+      const found = yield* service.preState(entered);
+
+      assert.deepStrictEqual(none, Option.none());
+      assert.deepStrictEqual(
+        found,
+        Option.some(
+          ChangesetsPreStateSchema.make({
+            mode: 'pre',
+            tag: 'beta',
+          }),
+        ),
+      );
+    });
+  });
+
+  it.effect('fails naming the file when `.changeset/pre.json` is not a pre state', () => {
+    return Effect.gen(function* () {
+      const root = yield* committedRepository({
+        ...CHANGESETS_REPOSITORY,
+        '.changeset/pre.json': 'not json',
+      });
+
+      const service = yield* Changesets.make;
+
+      const failure = yield* service.preState(root).pipe(Effect.flip);
+
+      assert.strictEqual(failure._tag, 'ChangesetsFailed');
+      assert.include(failure.message, '`.changeset/pre.json`');
+      assert.include(failure.fix, 'Delete `.changeset/pre.json`');
     });
   });
 

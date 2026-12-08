@@ -8,6 +8,7 @@ import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Array, Cause, Context, Effect, FileSystem, Function, Layer, Option, Path, Predicate, Schema } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
+import { readPreState } from '#src/shared/api/changesets-pre-state.ts';
 import { refreshLockfile, runVersionScript } from '#src/shared/api/version-script.ts';
 import { changelogEntry } from '#src/shared/model/changelog-entry.ts';
 import type { PendingChangeset, VersionBump, VersionedRelease } from '#src/shared/model/changeset.ts';
@@ -345,6 +346,9 @@ const make = Effect.gen(function* () {
     pending: (root: string) => {
       return pending(root).pipe(Effect.provideContext(services));
     },
+    preState: (root: string) => {
+      return readPreState(root).pipe(Effect.provideContext(services));
+    },
     version: (root: string, request: VersionRequest) => {
       return version(root, request).pipe(Effect.provideContext(services));
     },
@@ -354,8 +358,9 @@ const make = Effect.gen(function* () {
 /**
  * Changesets as a library, the one module that imports `@changesets/*`: `pending` reads the repository's changesets,
  * `bumps` plans the versions some of them apply, writing nothing, and `version` applies them, then runs each versioned
- * workspace's `version` npm script. It never runs Changesets' repository-wide `version` and never reads `pre.json`: a
- * request names the changesets and the train's tag. A test gives the fake over the in-memory world, `Changesets.of(fakeChangesets(world))` (`tests/helpers/fake-changesets.ts`).
+ * workspace's `version` npm script. It never runs Changesets' repository-wide `version` and never versions by
+ * `pre.json`, which `preState` reads only for the plan to refuse it: a request names the changesets and the train's
+ * tag. A test gives the fake over the in-memory world, `Changesets.of(fakeChangesets(world))` (`tests/helpers/fake-changesets.ts`).
  */
 export class Changesets extends Context.Service<Changesets>()('@microeinhundert/release-kit/shared/api/changesets', {
   make,

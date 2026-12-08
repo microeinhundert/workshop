@@ -56,6 +56,24 @@ export const projectConfig = (name: string, workspace: string): ReleaseConfigInp
 export const WIDGETS_CONFIG = projectConfig('widgets', '@acme/widgets');
 
 /**
+ * The widgets Project in a `next` prerelease train, deploying to a `next` release lane.
+ */
+export const WIDGETS_TRAIN_CONFIG: ReleaseConfigInput = {
+  ...WIDGETS_CONFIG,
+  lanes: {
+    next: {
+      approval: true,
+      source: 'release',
+    },
+    prod: {
+      approval: true,
+      source: 'release',
+    },
+  },
+  prerelease: 'next',
+};
+
+/**
  * The gadgets Project, its configuration in the gadgets workspace.
  */
 export const GADGETS_CONFIG = projectConfig('gadgets', '@acme/gadgets');
