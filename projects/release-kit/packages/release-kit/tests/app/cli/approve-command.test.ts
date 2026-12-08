@@ -5,6 +5,7 @@ import { Command } from 'effect/cli';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
 import { refusalTag, registryStatus, stagedWorld } from '#tests/helpers/approval-scenario.ts';
+import { distTagsOf, laneHistory, overtakenWorld } from '#tests/helpers/lane-scenario.ts';
 import { approveOnNpm, factsOf, onMaintainersMachine, WIDGETS_WORKFLOW, workflowRun } from '#tests/helpers/release-scenario.ts';
 
 /**
@@ -31,6 +32,28 @@ interface RefusedReference {
 }
 
 layer(NodeServices.layer)('release-kit approve', (it) => {
+  it.effect('restores the dist-tag right after approving a version older than the lane’s intended release, which the next run supersedes', () => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* overtakenWorld();
+
+      const exit = yield* approve(['--config', configFile, '@acme/widgets@1.3.0']).pipe(onMaintainersMachine(world));
+      const restored = yield* distTagsOf(world);
+      const status = yield* registryStatus(world);
+      yield* workflowRun(world, configFile, 'run-4');
+
+      assert.isTrue(Exit.isSuccess(exit));
+      assert.deepStrictEqual(status, Option.some('published'));
+      assert.deepStrictEqual(restored, {
+        latest: '1.4.0',
+      });
+      assert.deepStrictEqual(yield* distTagsOf(world), restored);
+      assert.deepStrictEqual(yield* laneHistory(world, 'prod'), [
+        ['1.3.0', 'inactive'],
+        ['1.4.0', 'success'],
+      ]);
+    });
+  });
+
   it.effect('approves the staged version on npm and starts the release workflow, whose run finishes it', () => {
     return Effect.gen(function* () {
       const { configFile, world } = yield* stagedWorld();

@@ -2,6 +2,7 @@ import { Command } from 'effect/cli';
 
 import { approveCommand } from '#src/app/cli/approve-command.ts';
 import { checkCommand } from '#src/app/cli/check-command.ts';
+import { deployCommand } from '#src/app/cli/deploy-command.ts';
 import { planCommand } from '#src/app/cli/plan-command.ts';
 import { rejectCommand } from '#src/app/cli/reject-command.ts';
 import { releasePrCommand } from '#src/app/cli/release-pr-command.ts';
@@ -9,9 +10,9 @@ import { releasePrCommand } from '#src/app/cli/release-pr-command.ts';
 /**
  * release-kit's command line: one subcommand per stage of the reusable workflow (`plan`, `check` and `release-pr` so
  * far; `verify`, `build`, `publish`, `release`, `deploy`, `teardown`, then `setup` and `status` to come) and the
- * maintainer's `approve` and `reject`; a subcommand lives in its own `src/app/cli/<name>-command.ts`.
+ * maintainer's `approve`, `reject` and `deploy`; a subcommand lives in its own `src/app/cli/<name>-command.ts`.
  */
 export const releaseKitCommand = Command.make('release-kit').pipe(
   Command.withDescription('Release a Project, the targets and lanes of one release.config.ts, from GitHub Actions'),
-  Command.withSubcommands([planCommand, checkCommand, releasePrCommand, approveCommand, rejectCommand]),
+  Command.withSubcommands([planCommand, checkCommand, releasePrCommand, approveCommand, rejectCommand, deployCommand]),
 );

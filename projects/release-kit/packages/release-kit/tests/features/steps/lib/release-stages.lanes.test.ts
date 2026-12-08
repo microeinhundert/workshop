@@ -5,7 +5,7 @@ import { Array, Effect, Exit, Option } from 'effect';
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
 import { failureTag } from '#tests/helpers/approval-scenario.ts';
 import { makeWorld } from '#tests/helpers/fake-world.ts';
-import { deployRunOf, distTagsOf, laneHistory, moveByHand, releasedWorld } from '#tests/helpers/lane-scenario.ts';
+import { deployRunOf, distTagsOf, laneHistory, moveByHand, overtakenWorld, releasedWorld } from '#tests/helpers/lane-scenario.ts';
 import { approveOnNpm, checkoutVersion, cutOffAfter, factsOf, summaryOf, uncut, WIDGETS_CONFIG, widgetsRepository, workflowRun, writesOf } from '#tests/helpers/release-scenario.ts';
 
 /**
@@ -229,6 +229,43 @@ layer(NodeServices.layer)('Release stages: lanes', (it) => {
         staging: '1.3.0',
       });
       assert.deepStrictEqual(yield* laneHistory(world, 'prod'), [['1.3.0', 'success']]);
+    });
+  });
+
+  it.effect('records a late approval of an older version on npmjs.com as superseded, and moves the dist-tag back', () => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* overtakenWorld();
+      const before = yield* factsOf(world);
+      yield* approveOnNpm(world, '1.3.0');
+      const approvedLate = yield* distTagsOf(world);
+
+      const exit = yield* workflowRun(world, configFile, 'run-4');
+
+      assert.isTrue(Exit.isSuccess(exit));
+      assert.deepStrictEqual(approvedLate, {
+        latest: '1.3.0',
+      });
+      assert.deepStrictEqual(yield* distTagsOf(world), {
+        latest: '1.4.0',
+      });
+      assert.deepStrictEqual(yield* laneHistory(world, 'prod'), [
+        ['1.3.0', 'inactive'],
+        ['1.4.0', 'success'],
+      ]);
+      const facts = yield* factsOf(world);
+      assert.deepStrictEqual(
+        Array.map(facts.releases, (release) => {
+          return [release.tag, release.draft];
+        }),
+        [
+          ['widgets@1.3.0', false],
+          ['widgets@1.4.0', false],
+        ],
+      );
+      assert.deepStrictEqual(facts.latest, before.latest);
+      const summary = yield* summaryOf(world, 'run-4');
+      assert.include(summary, "- @acme/widgets 1.3.0: approved on npm after a newer release became prod's intended one, so its Deployment is superseded and its GitHub Release published without the latest badge.");
+      assert.include(summary, '- `prod` of @acme/widgets: `latest` pointed at 1.3.0, not its intended release 1.4.0; moved back to 1.4.0.');
     });
   });
 });

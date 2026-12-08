@@ -103,3 +103,25 @@ export const laneHistory = Effect.fnUntraced(function* (world: FakeWorld, lane: 
     }),
   );
 });
+
+/**
+ * A world where `@acme/widgets` 1.3.0 was staged and still awaits approval while 1.4.0, staged after it, was approved
+ * and finished, so 1.4.0 is `prod`'s intended release; and its configuration file.
+ */
+export const overtakenWorld = Effect.fnUntraced(function* () {
+  const configFile = yield* widgetsRepository('1.3.0');
+  const world = yield* makeWorld();
+  yield* workflowRun(world, configFile, 'run-1');
+  yield* checkoutVersion(world, configFile, {
+    commit: commitOf(14),
+    version: '1.4.0',
+  });
+  yield* workflowRun(world, configFile, 'run-2');
+  yield* approveOnNpm(world, '1.4.0');
+  yield* workflowRun(world, configFile, 'run-3');
+
+  return {
+    configFile,
+    world,
+  };
+});
