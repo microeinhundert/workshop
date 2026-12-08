@@ -111,6 +111,24 @@ layer(NodeServices.layer)('Changesets', (it) => {
     });
   });
 
+  it.effect('fails with a fix of its own when `.changeset/pre.json` cannot be read, never asking to delete it', () => {
+    return Effect.gen(function* () {
+      const root = yield* committedRepository({
+        ...CHANGESETS_REPOSITORY,
+        '.changeset/pre.json/README.md': 'A folder where the file should be.',
+      });
+
+      const service = yield* Changesets.make;
+
+      const failure = yield* service.preState(root).pipe(Effect.flip);
+
+      assert.strictEqual(failure._tag, 'ChangesetsFailed');
+      assert.include(failure.message, '`.changeset/pre.json` could not be read');
+      assert.notInclude(failure.fix, 'Delete');
+      assert.include(failure.fix, 'readable');
+    });
+  });
+
   it.effect('lists the bumps of the given changesets, writing nothing', () => {
     return Effect.gen(function* () {
       const root = yield* committedRepository(CHANGESETS_REPOSITORY);

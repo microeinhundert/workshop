@@ -8,7 +8,7 @@ import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Array, Cause, Context, Effect, FileSystem, Function, Layer, Option, Path, Predicate, Schema } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
-import { readPreState } from '#src/shared/api/changesets-pre-state.ts';
+import { preState } from '#src/shared/api/changesets-pre-state.ts';
 import { refreshLockfile, runVersionScript } from '#src/shared/api/version-script.ts';
 import { changelogEntry } from '#src/shared/model/changelog-entry.ts';
 import type { PendingChangeset, VersionBump, VersionedRelease } from '#src/shared/model/changeset.ts';
@@ -347,7 +347,7 @@ const make = Effect.gen(function* () {
       return pending(root).pipe(Effect.provideContext(services));
     },
     preState: (root: string) => {
-      return readPreState(root).pipe(Effect.provideContext(services));
+      return preState(root).pipe(Effect.provideContext(services));
     },
     version: (root: string, request: VersionRequest) => {
       return version(root, request).pipe(Effect.provideContext(services));
