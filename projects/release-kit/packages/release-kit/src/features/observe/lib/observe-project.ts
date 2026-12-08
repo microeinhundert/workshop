@@ -14,7 +14,9 @@ import { Npm } from '#src/shared/api/npm.ts';
 import type { Deployment, TagRef } from '#src/shared/model/github-records.ts';
 
 /**
- * How many platform reads `observe` has in flight at once.
+ * How many reads each fan-out of `observe` has in flight at once. The fan-outs nest (the npm targets, then each
+ * target's versions, then each version's registry, release and tag reads), so this bounds each level, and what is in
+ * flight across all of them is bounded by the product of the levels, not by this number.
  */
 const READ_CONCURRENCY = 4;
 

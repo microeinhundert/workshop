@@ -145,11 +145,7 @@ export type PullRequestText = Pick<PullRequest, 'body' | 'title'>;
  * What creating a Deployment sends: the environment (`<project>/<lane>`), the ref (the release's tag) and the payload.
  * The live layer sends `auto_merge: false` and `required_contexts: []` with it.
  */
-export interface DeploymentRequest {
-  readonly environment: string;
-  readonly payload: DeploymentPayload;
-  readonly ref: string;
-}
+export type DeploymentRequest = Pick<Deployment, 'environment' | 'payload' | 'ref'>;
 
 /**
  * What publishing a draft GitHub Release sends beside `draft: false`: `make_latest`, always explicit, and the

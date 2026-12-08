@@ -10,3 +10,9 @@ export const PublishOutcomeSchema = Schema.Literals(['published', 'refused', 'st
  * A publish outcome.
  */
 export type PublishOutcome = typeof PublishOutcomeSchema.Type;
+
+/**
+ * The outcome of a `Publish` step that left the version on the registry, staged or published, which the `Deploy` step
+ * goes on from.
+ */
+export type RegisteredOutcome = Exclude<PublishOutcome, 'refused'>;

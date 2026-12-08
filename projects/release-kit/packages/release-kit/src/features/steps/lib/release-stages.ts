@@ -3,6 +3,7 @@ import { Array, Effect, Path } from 'effect';
 import { recordRejectionInput } from '#src/features/approval/lib/rejection-input.ts';
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { buildNpm, publishNpm } from '#src/features/kinds/lib/npm-kind.ts';
+import type { RegisteredOutcome } from '#src/features/kinds/model/publish-outcome.ts';
 import { observedProjectPlan } from '#src/features/plan/lib/project-plan.ts';
 import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import type { PlannedRelease, ReleasePlan } from '#src/features/plan/model/release-plan.ts';
@@ -79,7 +80,7 @@ const artifactFor = (artifacts: readonly Artifact[], release: PlannedRelease) =>
  * The `Deploy` step after a release's `Publish`: a version only staged awaits approval, one already published (approved
  * before this run got here) is finished.
  */
-const deployStep = (config: ReleaseConfig, release: PlannedRelease, publish: 'published' | 'staged') => {
+const deployStep = (config: ReleaseConfig, release: PlannedRelease, publish: RegisteredOutcome) => {
   if (publish !== 'published') {
     return awaitApproval(config, release);
   }
