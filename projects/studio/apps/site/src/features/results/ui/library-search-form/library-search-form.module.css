@@ -20,6 +20,9 @@
   backdrop-filter: var(--glass-filter);
   box-shadow: var(--glass-shadow);
   font-size: var(--font-size-body-large);
+  transition:
+    background var(--spring-smooth),
+    border var(--spring-smooth);
 }
 
 .field:hover,

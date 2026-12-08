@@ -1,4 +1,4 @@
-import { Component, Head } from '@effect/ui';
+import { Component, Head, type UiStruct } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Number, Option, Predicate, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
@@ -22,6 +22,14 @@ import { isSameLibraryQuery, type LibraryQuery } from '#src/shared/model/library
 import { namedImage } from '#src/shared/model/routes/studio-route.ts';
 import { ANSWERS_AFTER, isListingTransition, JOINED_ENTER } from '#src/shared/ui/listing-answers.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
+
+/**
+ * The page once it stops selecting images: whether its bar said it is done or failed, no run of the bar is left busy.
+ */
+const NOT_SELECTING: UiStruct.EvolveFields<typeof LibraryPageModel.Type> = {
+  isSelectionBusy: false,
+  selection: Option.none(),
+};
 
 /**
  * The library query the page's route names: its search but the image its viewer shows.
@@ -182,9 +190,10 @@ export const LibraryPageNoDeps = Html.component({
       });
     },
     EndedSelected: ($) => {
-      return $.evolve({
-        selection: Option.none(),
-      });
+      return $.evolve(NOT_SELECTING);
+    },
+    FailedSelection: ($) => {
+      return $.evolve(NOT_SELECTING);
     },
     OpenedImage: ($, { index }) => {
       const listing = shownListing(libraryQuery($.props), $.queries);

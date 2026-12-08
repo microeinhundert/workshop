@@ -11,7 +11,7 @@ import { ListingAnswersSchema } from '#src/shared/ui/listing-answers.ts';
 /**
  * What the library page is told: the listing query of its filter wrote a result, an image of the page was opened in
  * the viewer at its position, the image its address names left the settled listing for the image that took its place,
- * or none, the viewer was moved to the image at another position, the viewer asked to close and its close played out, the browser told the viewer's time zone, the search field was submitted with the words typed into it, and "Try again" was pressed after the listing failed, "Select" was pressed, which starts selecting images or ends it, the selection's bar said that selecting is done, and it a download or a deletion of the selected images started or ended, and a deletion ended with the images it deleted. A settled page after the first one swaps in under a view transition, so an image that left the listing fades
+ * or none, the viewer was moved to the image at another position, the viewer asked to close and its close played out, the browser told the viewer's time zone, the search field was submitted with the words typed into it, and "Try again" was pressed after the listing failed, "Select" was pressed, which starts selecting images or ends it, the selection's bar said that selecting is done or failed (a run of it died), and it a download or a deletion of the selected images started or ended, and a deletion ended with the images it deleted. A settled page after the first one swaps in under a view transition, so an image that left the listing fades
  * out while the others glide to their new places; the browser host skips it under reduced motion.
  */
 export const LibraryPageMessage = UiSchema.TaggedEnum({
@@ -25,6 +25,7 @@ export const LibraryPageMessage = UiSchema.TaggedEnum({
     deleted: ImageKeysSchema,
   },
   EndedSelected: {},
+  FailedSelection: {},
   OpenedImage: {
     index: Schema.Int,
   },

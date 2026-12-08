@@ -1,17 +1,16 @@
 import { Command, Component } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Array, Effect, Function, Layer, Option } from 'effect';
+import { Array, Effect, Layer, Option } from 'effect';
 import { FetchHttpClient, HttpClient } from 'effect/http';
 
 import { invalidatesGenerations } from '#src/features/generations/client/generation-commands.ts';
+import { deleteImages } from '#src/features/results/client/image-deletions.ts';
 import { downloadImages } from '#src/features/results/client/image-downloads.ts';
 import { unfinishedNotice } from '#src/features/results/model/image-selection.ts';
 import { generationKey } from '#src/features/results/model/viewer-image.ts';
 import { LibrarySelectionBar } from '#src/features/results/ui/library-selection/library-selection-bar.ts';
 import { LibrarySelectionEvents, LibrarySelectionMessage, LibrarySelectionModel, SelectedGenerationsSchema } from '#src/features/results/ui/library-selection/library-selection-messages.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
-import { settleCall } from '#src/shared/model/call-failure.ts';
-import type { ImageKey } from '#src/shared/model/image-key.ts';
 
 /**
  * Saves the originals of the selected images, one after the other, and answers with the selection's own message, which
@@ -42,7 +41,7 @@ export class DownloadImages extends Command.Service<DownloadImages>()('@microein
 }
 
 /**
- * Deletes the selected images one after the other, each through the RPC the viewer deletes an image with (so it is
+ * Deletes the selected images one after the other (each bounded in time, see `deleteImages`), each through the RPC the viewer deletes an image with (so it is
  * deleted as there), and invalidates the `GENERATIONS_TAG` once its run ends (see `invalidatesGenerations`).
  * It answers with the selection's own message, which names the images it could not delete: one that fails does not stop
  * the others.
@@ -59,25 +58,8 @@ export class DeleteImages extends Command.Service<DeleteImages>()('@microeinhund
   static readonly layer = this.toLayer(
     StudioRpcClient.useSync((studioRpcClient) => {
       return ({ generations }) => {
-        return Effect.forEach(
-          generations,
-          (generation) => {
-            return studioRpcClient.DeleteGeneration(generation).pipe(
-              settleCall({
-                onFailure: () => {
-                  return Option.some(generationKey(generation));
-                },
-                onSuccess: Function.constant(Option.none<ImageKey>()),
-              }),
-            );
-          },
-          {
-            concurrency: 1,
-          },
-        ).pipe(
-          Effect.map((outcomes) => {
-            const failed = Array.getSomes(outcomes);
-
+        return deleteImages(generations, studioRpcClient.DeleteGeneration).pipe(
+          Effect.map((failed) => {
             return LibrarySelectionMessage.CompletedDeleteImages({
               deleted: Array.difference(Array.map(generations, generationKey), failed),
               failed,

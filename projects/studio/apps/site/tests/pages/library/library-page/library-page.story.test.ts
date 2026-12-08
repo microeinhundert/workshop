@@ -69,6 +69,25 @@ describe('Library page viewer story', () => {
     });
   });
 
+  it.effect('stops selecting when its selection bar fails, so a failed run cannot hold the page in selecting', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(LibraryPageNoDeps, newest());
+
+      story
+        .keepPending('images')
+        .send(LibraryPageMessage.ToggledSelecting())
+        .send(
+          LibraryPageMessage.ChangedBusySelected({
+            isBusy: true,
+          }),
+        )
+        .send(LibraryPageMessage.FailedSelection());
+
+      assert.deepStrictEqual(story.model.selection, Option.none());
+      assert.isFalse(story.model.isSelectionBusy);
+    });
+  });
+
   it.effect('keeps the viewer’s time zone once the browser tells it', () => {
     return Effect.gen(function* () {
       const story = yield* Story.make(LibraryPageNoDeps, newest());

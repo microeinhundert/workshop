@@ -5,6 +5,9 @@
   aspect-ratio: 1;
   overflow: hidden;
   background: var(--color-tile);
+  transition:
+    outline var(--spring-smooth),
+    outline-offset var(--spring-smooth);
 }
 
 .picture {

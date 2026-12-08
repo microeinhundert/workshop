@@ -5,6 +5,9 @@
  */
 .toggle {
   flex: none;
+  transition:
+    background var(--spring-smooth),
+    color var(--spring-smooth);
 }
 
 /**
