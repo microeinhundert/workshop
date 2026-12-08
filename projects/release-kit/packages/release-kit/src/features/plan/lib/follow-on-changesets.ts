@@ -1,7 +1,7 @@
 import { Array, Effect, Option } from 'effect';
 
 import type { ReleaseConfig, Target } from '#src/features/config/model/release-config.ts';
-import { type FollowedRelease, followOnChangeset, isFollowable } from '#src/features/plan/model/follow-on.ts';
+import { type FollowedRelease, followedTargets, followOnChangeset, isFollowable } from '#src/features/plan/model/follow-on.ts';
 import { releaseTag, releaseTagPattern, tagVersion } from '#src/features/plan/model/release-tag.ts';
 import type { TargetWorkspace } from '#src/features/workspaces/lib/target-workspaces.ts';
 import { currentRepository } from '#src/shared/api/current-repository.ts';
@@ -53,21 +53,6 @@ const releasesSince = (since: string) => {
     });
 
     return Array.getSomes(found);
-  });
-};
-
-/**
- * The targets of other Projects a target follows, in the order of its `follows`.
- */
-const followedTargets = (target: Target, others: readonly ReleaseConfig[]) => {
-  const targets = Array.flatMap(others, (other) => {
-    return other.targets;
-  });
-
-  return Array.flatMap(target.follows ?? [], (name) => {
-    return Array.filter(targets, (candidate) => {
-      return candidate.workspace === name;
-    });
   });
 };
 

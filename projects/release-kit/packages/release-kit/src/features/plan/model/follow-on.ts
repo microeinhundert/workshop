@@ -26,6 +26,17 @@ const ships = (targets: readonly Target[], name: string) => {
 };
 
 /**
+ * The targets of other Projects a target follows, in the order of its `follows`.
+ */
+export const followedTargets = (target: Target, others: readonly ReleaseConfig[]) => {
+  return Array.flatMap(target.follows ?? [], (name) => {
+    return Array.filter(targetsOf(others), (candidate) => {
+      return candidate.workspace === name;
+    });
+  });
+};
+
+/**
  * The repository a Project's `follows` entries are checked against: the Project, the repository's other Projects and
  * its workspaces.
  */
