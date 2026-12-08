@@ -19,11 +19,13 @@ type SourceRole = 'application' | 'composition' | 'domain' | 'outbound';
 
 /**
  * What each role may import: the domain stays pure, the application reaches platforms only through the services of
- * `api/`, and only an adapter or the composition imports Node's platform layer or a third-party package.
+ * `api/`, and only an adapter or the composition imports Node's platform layer or a third-party package. The domain and
+ * the application import effect-kit for its pure helpers (`LookupTable`, which `house/prefer-lookup-table` asks for); its
+ * process runner stays with the adapters, which the services of `api/` wrap.
  */
 const ROLE_RULES = LookupTable.make<SourceRole, RoleRule<SourceRole>>({
   application: {
-    packages: ['@microeinhundert/kit-foundation', 'effect'],
+    packages: ['@microeinhundert/effect-kit', '@microeinhundert/kit-foundation', 'effect'],
     roles: ['application', 'domain', 'outbound'],
   },
   composition: {
@@ -31,7 +33,7 @@ const ROLE_RULES = LookupTable.make<SourceRole, RoleRule<SourceRole>>({
     roles: ['application', 'composition', 'domain', 'outbound'],
   },
   domain: {
-    packages: ['@microeinhundert/kit-foundation', 'effect'],
+    packages: ['@microeinhundert/effect-kit', '@microeinhundert/kit-foundation', 'effect'],
     roles: ['domain'],
   },
   outbound: {

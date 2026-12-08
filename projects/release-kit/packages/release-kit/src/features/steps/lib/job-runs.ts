@@ -1,8 +1,8 @@
 import { Effect } from 'effect';
 
 import { loadReleaseConfig } from '#src/features/config/lib/config-loading.ts';
-import { runEvent } from '#src/features/plan/api/run-event.ts';
 import { observedProjectPlan, projectPlan } from '#src/features/plan/lib/project-plan.ts';
+import { runEvent } from '#src/features/plan/lib/run-event.ts';
 import { writeArtifact } from '#src/features/steps/api/artifact-files.ts';
 import { buildRelease } from '#src/features/steps/lib/release-stages.ts';
 import { buildSites } from '#src/features/steps/lib/site-jobs.ts';

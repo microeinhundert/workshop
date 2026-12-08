@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, ConfigProvider, Effect, Predicate } from 'effect';
 
-import { runEvent } from '#src/features/plan/api/run-event.ts';
+import { runEvent } from '#src/features/plan/lib/run-event.ts';
 import { type ReleaseEvent, ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import { decodedConfig, VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
 
