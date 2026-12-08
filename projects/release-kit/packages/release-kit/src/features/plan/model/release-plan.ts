@@ -1,13 +1,22 @@
 import { Array, Function, Schema } from 'effect';
 
-import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
+import { type ReleaseConfig, TargetSchema } from '#src/features/config/model/release-config.ts';
 import type { ObservedState } from '#src/features/observe/model/observed-state.ts';
+
+/**
+ * The kind of a target, `npm` or `pages`, each one a member of `TargetSchema` declares.
+ */
+const TargetKindSchema = Schema.Union(
+  Array.map(TargetSchema.members, (member) => {
+    return member.fields.kind;
+  }),
+);
 
 /**
  * One release a run will make: a target, by its workspace's package name and its kind, at one version.
  */
 const PlannedReleaseSchema = Schema.Struct({
-  kind: Schema.Literals(['npm', 'pages']),
+  kind: TargetKindSchema,
   version: Schema.NonEmptyString,
   workspace: Schema.NonEmptyString,
 });
