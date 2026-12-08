@@ -76,6 +76,27 @@ layer(NodeServices.layer)('Site over the command line', (it) => {
     });
   });
 
+  it.effect('builds with the base path set and without the workflow token, which a build has no use for', () => {
+    return Effect.gen(function* () {
+      const run = yield* buildOverScript(printing(''), true);
+
+      assert.deepStrictEqual(
+        Array.map(run.processes, (process) => {
+          return process.env;
+        }),
+        [
+          {
+            extends: true,
+            variables: {
+              GITHUB_TOKEN: undefined,
+              PAGES_BASE_PATH: '/widgets',
+            },
+          },
+        ],
+      );
+    });
+  });
+
   it.effect('fails with what the build printed where it fails', () => {
     return Effect.gen(function* () {
       const run = yield* buildOverScript(failing('the docs do not compile\n'), true);

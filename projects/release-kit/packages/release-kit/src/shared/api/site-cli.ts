@@ -104,6 +104,8 @@ const build = (spawner: Spawner, fileSystem: FileSystem.FileSystem) => {
         cwd: site.root,
         env: {
           [BASE_PATH_VARIABLE]: site.basePath,
+          // The build runs the target's own code, which has no use for the workflow's token: it is removed.
+          GITHUB_TOKEN: undefined,
         },
         extendEnv: true,
       },

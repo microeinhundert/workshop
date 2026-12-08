@@ -1,14 +1,23 @@
-import { Array, Clock, Data, Effect, Function, Match, Option, PlatformError, Predicate, Ref, Sink, Stream, String } from 'effect';
+import { Array, Clock, Data, Effect, Function, Match, Option, PlatformError, Predicate, type Redacted, Ref, Sink, Stream, String } from 'effect';
 import { type ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 /**
  * A process a scripted spawner started: its command line as one string (`npm stage publish …`), the folder it ran in,
+ * the variables it was given,
  * the clock's time it started at (in milliseconds) and whether it shared the terminal (`stdin`, `stdout` and `stderr`
  * inherited).
  */
 export interface StartedProcess {
   readonly at: number;
   readonly cwd: Option.Option<string>;
+  /**
+   * The variables the command set for the process, `undefined` for one it removes, and whether they extend the
+   * inherited environment rather than replace it.
+   */
+  readonly env: {
+    readonly extends: boolean;
+    readonly variables: { readonly [Name in string]: Redacted.Redacted | string | undefined };
+  };
   readonly inheritsTerminal: boolean;
   readonly line: string;
 }
@@ -81,6 +90,10 @@ const startedOf = (command: ChildProcess.Command, at: number): StartedProcess =>
       return {
         at,
         cwd: Option.liftPredicate(cwd, Predicate.isString),
+        env: {
+          extends: standard.options.extendEnv === true,
+          variables: standard.options.env ?? {},
+        },
         inheritsTerminal: standard.options.stdin === 'inherit' && standard.options.stdout === 'inherit' && standard.options.stderr === 'inherit',
         line: Array.join(Array.map([standard.command, ...standard.args], globalThis.String), ' '),
       };
@@ -89,6 +102,10 @@ const startedOf = (command: ChildProcess.Command, at: number): StartedProcess =>
       Function.constant<StartedProcess>({
         at,
         cwd: Option.none(),
+        env: {
+          extends: false,
+          variables: {},
+        },
         inheritsTerminal: false,
         line: '',
       }),
