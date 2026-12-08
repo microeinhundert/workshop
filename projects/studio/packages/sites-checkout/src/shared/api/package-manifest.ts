@@ -13,16 +13,6 @@ const DependenciesSchema = Schema.Record(Schema.String, Schema.String);
 export type Dependencies = typeof DependenciesSchema.Type;
 
 /**
- * A `package.json` as it is, every field kept: what the preparation rewrites and writes back.
- */
-const ManifestJsonSchema = Schema.Record(Schema.String, Schema.Json);
-
-/**
- * The fields of a `package.json` as written.
- */
-export type ManifestJson = typeof ManifestJsonSchema.Type;
-
-/**
  * The fields of a `package.json` the preparation reads; an absent section is `None`.
  */
 const ManifestFieldsSchema = Schema.Struct({
@@ -40,11 +30,17 @@ export interface PackageManifest {
 }
 
 /**
- * A manifest as the JSON text npm writes: indented by two spaces.
+ * A manifest as the JSON text npm writes, indented by two spaces: the `package.json` as it is, every field kept, which
+ * the preparation rewrites and writes back.
  */
-const ManifestTextSchema = Schema.fromJsonString(ManifestJsonSchema, {
+const ManifestTextSchema = Schema.fromJsonString(Schema.JsonObject, {
   space: 2,
 });
+
+/**
+ * The fields of a `package.json` as written.
+ */
+export type ManifestJson = typeof ManifestTextSchema.Type;
 
 /**
  * Decodes a manifest's text.

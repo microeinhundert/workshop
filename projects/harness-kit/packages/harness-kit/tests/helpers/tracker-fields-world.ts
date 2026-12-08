@@ -3,7 +3,8 @@ import { Array, Effect, Function, Option, type Schema, String, Struct } from 'ef
 
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
-import { AccountIdSchema, type IssueDetails, type IssueFields, SprintIdSchema } from '#src/features/tracker/model/tracker-records.ts';
+import type { IssueFields } from '#src/features/tracker/model/issue-field-values.ts';
+import { AccountIdSchema, type IssueDetails, SprintIdSchema } from '#src/features/tracker/model/tracker-records.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
 import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 import { recordingTracker, type TrackerAnswers } from '#tests/helpers/fake-tracker.ts';

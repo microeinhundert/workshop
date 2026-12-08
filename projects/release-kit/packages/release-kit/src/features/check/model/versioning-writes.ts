@@ -17,11 +17,6 @@ export interface FileChange {
 }
 
 /**
- * A JSON object's fields by name.
- */
-type JsonFields = { readonly [Key in string]: Schema.Json };
-
-/**
  * The folder of the repository's changesets, release metadata that no artifact ships: added by a contributor, deleted
  * (or moved to `pre/`) by versioning.
  */
@@ -45,12 +40,12 @@ const SECTION_HEADING = /^## /mu;
 /**
  * The text of a JSON object, none for any other text.
  */
-const decodeObject = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Record(Schema.String, Schema.Json)));
+const decodeObject = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.JsonObject));
 
 /**
  * A JSON value that is an object, none for any other value.
  */
-const asObject = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Json));
+const asObject = Schema.decodeUnknownOption(Schema.JsonObject);
 
 /**
  * A map of dependencies without the ranges of the given workspaces, each dependency itself kept.
@@ -69,22 +64,24 @@ const withoutWorkspaceRanges = (workspaces: readonly string[], value: Schema.Jso
 };
 
 /**
- * A manifest's fields without what versioning writes: its `version`, and the range of each dependency on a workspace of
- * the repository.
+ * A manifest's fields without what versioning writes (its `version`, and the range of each dependency on a workspace
+ * of the repository); none for a text that is no JSON object.
  */
 const withoutVersioning = (workspaces: readonly string[]) => {
-  return (fields: JsonFields) => {
-    return pipe(
-      fields,
-      Record.remove('version'),
-      Record.map((value, key) => {
-        if (!Array.contains(DEPENDENCY_FIELDS, key)) {
-          return value;
-        }
+  return (text: string) => {
+    return Option.map(decodeObject(text), (fields) => {
+      return pipe(
+        fields,
+        Record.remove('version'),
+        Record.map((value, key) => {
+          if (!Array.contains(DEPENDENCY_FIELDS, key)) {
+            return value;
+          }
 
-        return withoutWorkspaceRanges(workspaces, value);
-      }),
-    );
+          return withoutWorkspaceRanges(workspaces, value);
+        }),
+      );
+    });
   };
 };
 
@@ -94,8 +91,8 @@ const withoutVersioning = (workspaces: readonly string[]) => {
 const manifestsMatch = (workspaces: readonly string[], before: string, after: string) => {
   const normalize = withoutVersioning(workspaces);
 
-  return Option.exists(Option.all([decodeObject(before), decodeObject(after)]), ([old, current]) => {
-    return Equal.equals(normalize(old), normalize(current));
+  return Option.exists(Option.all([normalize(before), normalize(after)]), ([old, current]) => {
+    return Equal.equals(old, current);
   });
 };
 

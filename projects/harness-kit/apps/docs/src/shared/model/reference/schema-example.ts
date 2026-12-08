@@ -40,7 +40,7 @@ const KeywordsSchema = Schema.Struct({
   not: Schema.optionalKey(Schema.Json),
   oneOf: Schema.Json.pipe(Schema.Array, Schema.optionalKey),
   prefixItems: Schema.Json.pipe(Schema.Array, Schema.optionalKey),
-  properties: Schema.optionalKey(Schema.Record(Schema.String, Schema.Json)),
+  properties: Schema.optionalKey(Schema.JsonObject),
   propertyNames: Schema.optionalKey(Schema.Json),
   type: Schema.optionalKey(Schema.Union([Schema.String, Schema.Array(Schema.String)])),
 });
@@ -93,7 +93,7 @@ export interface SchemaDocument {
  */
 const decodeDefinitions = Schema.decodeUnknownOption(
   Schema.Struct({
-    $defs: Schema.Record(Schema.String, Schema.Json),
+    $defs: Schema.JsonObject,
   }),
 );
 

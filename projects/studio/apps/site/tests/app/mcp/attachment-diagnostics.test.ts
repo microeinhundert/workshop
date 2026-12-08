@@ -17,7 +17,7 @@ const decodeLogs = Schema.decodeUnknownEffect(
   Schema.Array(
     Schema.fromJsonString(
       Schema.Struct({
-        annotations: Schema.Record(Schema.String, Schema.Json),
+        annotations: Schema.JsonObject,
         message: Schema.String,
       }),
     ),

@@ -116,7 +116,7 @@ const TOOLING_FIELDS: readonly string[] = ['scripts', 'devDependencies'];
 /**
  * The manifest as a JSON object, read from its text and written back.
  */
-const ManifestJson = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Json));
+const ManifestJson = Schema.fromJsonString(Schema.JsonObject);
 
 /**
  * Reads the manifest's text as a JSON object, or none when it is not one.

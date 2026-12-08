@@ -5,9 +5,9 @@ import { issuePath, issueUrl, type JiraConnection, jiraRefusal, readJira, requir
 import { issueStatus } from '#src/features/jira/model/jira-issue-details.ts';
 import { JiraCreatedSchema, type JiraTransition, JiraTransitionsSchema } from '#src/features/jira/model/jira-records.ts';
 import { markdownToAdf } from '#src/features/jira/model/markdown-adf.ts';
+import type { IssueFields } from '#src/features/tracker/model/issue-field-values.ts';
 import { AddLinkSchema, type LINK_OPERATION } from '#src/features/tracker/model/tracker-board-operations.ts';
 import type { CREATE_ISSUE_OPERATION, TRANSITION_OPERATION, UPDATE_OPERATION } from '#src/features/tracker/model/tracker-operations.ts';
-import type { IssueFields } from '#src/features/tracker/model/tracker-records.ts';
 import type { TrackerCall } from '#src/features/tracker/model/tracker.ts';
 
 /**

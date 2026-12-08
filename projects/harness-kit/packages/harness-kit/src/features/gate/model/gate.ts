@@ -147,7 +147,7 @@ const isJsonArray = Schema.is(Schema.Array(Schema.Json));
 /**
  * A JSON value as an object; none for any other value.
  */
-const asJsonObject = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Json));
+const asJsonObject = Schema.decodeUnknownOption(Schema.JsonObject);
 
 /**
  * The value at one key of a JSON value: a field of an object, an element of an array by its index; none elsewhere.

@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
 
+import { IssueFieldsSchema } from '#src/features/tracker/model/issue-field-values.ts';
 import { OperationNameSchema } from '#src/shared/model/protocol-message.ts';
 import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
@@ -132,16 +133,6 @@ export const IssueLinkSchema = Schema.Struct({
  * A link between two issues.
  */
 export type IssueLink = typeof IssueLinkSchema.Type;
-
-/**
- * The fields of an issue by their tracker-specific names, such as `labels` or a custom field's id, with JSON values.
- */
-export const IssueFieldsSchema = Schema.Record(Schema.String, Schema.Json);
-
-/**
- * The fields of an issue by their tracker-specific names.
- */
-export type IssueFields = typeof IssueFieldsSchema.Type;
 
 /**
  * An issue as `get_issue` reads it: its key and title, status, type and assignee (`null` when it has none), its

@@ -8,7 +8,7 @@ import type { ReferencePolicy } from '#src/shared/model/harness-kit-reference.ts
  */
 const decodeOptionsJsonSchema = Schema.decodeUnknownOption(
   Schema.Struct({
-    properties: Schema.Record(Schema.String, Schema.Json).pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
+    properties: Schema.JsonObject.pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
     required: Schema.String.pipe(Schema.Array, Schema.withDecodingDefaultKey(Effect.succeed([]))),
   }),
 );

@@ -5,8 +5,9 @@ import { type AdfNode, adfToMarkdown } from '#src/features/jira/model/adf-markdo
 import type { JiraConfig } from '#src/features/jira/model/jira-config.ts';
 import { projectFieldIds } from '#src/features/jira/model/jira-fields.ts';
 import type { JiraIssue, JiraIssueLink, JiraStatus } from '#src/features/jira/model/jira-records.ts';
+import type { IssueFields } from '#src/features/tracker/model/issue-field-values.ts';
 import { issueKeyProject } from '#src/features/tracker/model/issue-key.ts';
-import { type IssueDetails, type IssueFields, type IssueLink, type IssueStatus, SprintSchema, type StatusCategory } from '#src/features/tracker/model/tracker-records.ts';
+import { type IssueDetails, type IssueLink, type IssueStatus, SprintSchema, type StatusCategory } from '#src/features/tracker/model/tracker-records.ts';
 
 /**
  * The fields `get_issue` asks Jira for, before the ones its caller adds.

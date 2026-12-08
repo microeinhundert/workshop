@@ -1,6 +1,7 @@
 import { Schema } from 'effect';
 
-import { IssueCommentSchema, IssueDetailsSchema, IssueFieldsSchema, IssueStatusSchema, TrackerCapabilitiesSchema } from '#src/features/tracker/model/tracker-records.ts';
+import { IssueFieldsSchema } from '#src/features/tracker/model/issue-field-values.ts';
+import { IssueCommentSchema, IssueDetailsSchema, IssueStatusSchema, TrackerCapabilitiesSchema } from '#src/features/tracker/model/tracker-records.ts';
 import { defineOperation } from '#src/shared/model/protocol-message.ts';
 
 /**
