@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Option, Path } from 'effect';
+import { Array, Effect, Option, Path } from 'effect';
 
 import type { PagesTarget, ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { pagesBasePath, siteAssetName, siteHandle } from '#src/features/kinds/model/target-kind.ts';
@@ -263,17 +263,9 @@ const readSiteRelease = Effect.fn('readSiteRelease')(function* (deploy: SiteDepl
 const unpackSite = Effect.fn('unpackSite')(function* (release: GitHubRelease, name: string, out: string) {
   const gitHub = yield* GitHub;
   const site = yield* Site;
-  const fileSystem = yield* FileSystem.FileSystem;
-  const bytes = yield* gitHub.downloadAsset(release.id, name);
   const file = `${out}.tar.gz`;
 
-  yield* Effect.mapError(fileSystem.writeFile(file, bytes), (error) => {
-    return SiteCommandFailed.make({
-      fix: 'Check that the runner can write there, then rerun the job.',
-      message: `The site build ${name} could not be written to ${file}: ${error.message}.`,
-    });
-  });
-
+  yield* gitHub.downloadAsset(release.id, name, file);
   yield* site.extract(file, out);
 });
 

@@ -10,7 +10,7 @@ import { fakeChangesets } from '#tests/helpers/fake-changesets.ts';
 import { fakeGit } from '#tests/helpers/fake-git.ts';
 import { fakeGitHub } from '#tests/helpers/fake-github.ts';
 import { worldNpm } from '#tests/helpers/fake-npm.ts';
-import { fakeSite, keepingAssetContents } from '#tests/helpers/fake-site.ts';
+import { fakeSite, keepingAssetContents, writingAssetContents } from '#tests/helpers/fake-site.ts';
 import type { FakeWorld, RunnerReport, World } from '#tests/helpers/fake-world.ts';
 import { reportingRunner } from '#tests/helpers/recorded-runner.ts';
 
@@ -67,12 +67,13 @@ const withOverrides = <Port extends object>(port: Port, replaced: Partial<Port> 
 };
 
 /**
- * The world's GitHub, whose release assets keep the uploaded file's contents for a later download.
+ * The world's GitHub, whose release assets keep the uploaded file's contents for a later download, which writes them.
  */
 const worldGitHub = (world: FakeWorld, fileSystem: FileSystem.FileSystem): GitHubPort => {
   const gitHub = fakeGitHub(world);
 
   return Struct.assign(gitHub, {
+    downloadAsset: writingAssetContents(world, fileSystem, gitHub.downloadAsset),
     uploadAsset: keepingAssetContents(world, fileSystem, gitHub.uploadAsset),
   });
 };

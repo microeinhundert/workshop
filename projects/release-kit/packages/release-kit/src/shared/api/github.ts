@@ -62,9 +62,10 @@ export interface GitHubPort {
    */
   readonly dispatchWorkflow: (dispatch: WorkflowDispatch) => Effect.Effect<void, GitHubRequestFailed>;
   /**
-   * The bytes of a release's asset of a name (`GET /releases/assets/{id}`), a Pages site build a deployment unpacks.
+   * Writes a release's asset of a name to a file (`GET /releases/assets/{id}`): a Pages site build a deployment
+   * unpacks.
    */
-  readonly downloadAsset: (release: number, name: string) => Effect.Effect<Uint8Array, GitHubRequestFailed>;
+  readonly downloadAsset: (release: number, name: string, file: string) => Effect.Effect<void, GitHubRequestFailed>;
   /**
    * Turns on immutable releases for the repository (`PUT /immutable-releases`); an admin's token only.
    */

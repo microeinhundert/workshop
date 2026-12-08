@@ -47,7 +47,7 @@ export const gitHubOverRest = (connection: GitHubConnection, fileSystem: FileSys
     deleteRelease: deleteRelease(connection),
     deployments: deploymentsOf(connection),
     dispatchWorkflow: dispatchWorkflow(connection),
-    downloadAsset: downloadAsset(connection),
+    downloadAsset: downloadAsset(connection, fileSystem),
     openPullRequests: openPullRequests(connection),
     pagesUrl: pagesUrlOf(connection),
     publishRelease: publishRelease(connection),

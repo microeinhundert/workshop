@@ -16,6 +16,10 @@ export const PER_PAGE = 100;
  * the fix of a refusal).
  */
 export interface GitHubCall {
+  /**
+   * How long reading the answer may take, 30 seconds where none is given; a download takes longer.
+   */
+  readonly answerTime?: Duration.Duration;
   readonly doing: string;
   readonly permission: string;
   readonly request: HttpClientRequest.HttpClientRequest;
@@ -177,8 +181,8 @@ const unanswered = (failure: GitHubUnavailable, retried: boolean) => {
 };
 
 /**
- * Sends a request on a client and reads its answer with `read` within 30 seconds; a GitHub that did not answer, or
- * did not finish its answer, cannot answer now.
+ * Sends a request on a client and reads its answer with `read` within the call's answer time (30 seconds where it
+ * names none); a GitHub that did not answer, or did not finish its answer, cannot answer now.
  */
 const sendAndRead = Effect.fnUntraced(function* <Value, Failure>(client: HttpClient.HttpClient, call: GitHubCall, read: (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<Value, Failure | GitHubUnavailable>) {
   const response = yield* client.execute(call.request).pipe(
@@ -191,13 +195,15 @@ const sendAndRead = Effect.fnUntraced(function* <Value, Failure>(client: HttpCli
     }),
   );
 
+  const answerTime = call.answerTime ?? REQUEST_TIMEOUT;
+
   return yield* read(response).pipe(
     Effect.timeoutOrElse({
-      duration: REQUEST_TIMEOUT,
+      duration: answerTime,
       orElse: () => {
         return Effect.fail(
           GitHubUnavailable.make({
-            message: `GitHub did not finish its answer within ${Duration.toSeconds(REQUEST_TIMEOUT)} seconds, ${call.doing}.`,
+            message: `GitHub did not finish its answer within ${Duration.toSeconds(answerTime)} seconds, ${call.doing}.`,
           }),
         );
       },

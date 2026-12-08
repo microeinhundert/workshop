@@ -1,6 +1,6 @@
 import { assert } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
-import { Array, Effect, Option, String } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, String } from 'effect';
 
 import { GitHub } from '#src/shared/api/github.ts';
 import type { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
@@ -8,9 +8,9 @@ import type { Deployment, GitHubRelease, TagRef } from '#src/shared/model/github
 import type { ContractCase } from '#tests/helpers/platform-contracts.ts';
 
 /**
- * A case of the GitHub reads contract.
+ * A case of the GitHub reads contract, with the file system a download writes to.
  */
-export type GitHubCase = ContractCase<GitHub, GitHubRequestFailed>;
+export type GitHubCase = ContractCase<FileSystem.FileSystem | GitHub | Path.Path, GitHubRequestFailed>;
 
 /**
  * A tag no repository has.
@@ -168,10 +168,16 @@ const assetCase = (asset: KnownAsset): GitHubCase => {
   return {
     check: Effect.gen(function* () {
       const gitHub = yield* GitHub;
-      const bytes = yield* gitHub.downloadAsset(asset.release, asset.name);
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const folder = yield* Effect.orDie(fileSystem.makeTempDirectoryScoped());
+      const file = path.join(folder, asset.name);
 
-      assert.strictEqual(new TextDecoder().decode(bytes), asset.contents);
-    }),
+      yield* gitHub.downloadAsset(asset.release, asset.name, file);
+      const contents = yield* Effect.orDie(fileSystem.readFileString(file));
+
+      assert.strictEqual(contents, asset.contents);
+    }).pipe(Effect.scoped),
     title: "downloads a release asset's contents",
   };
 };

@@ -1,5 +1,5 @@
-import { Array, Effect, Function, Option } from 'effect';
-import { HttpClientRequest, HttpClientResponse } from 'effect/http';
+import { Array, Duration, Effect, type FileSystem, Function, Option, Stream } from 'effect';
+import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 
 import { decodePages, decodeRelease } from '#src/shared/api/github-bodies.ts';
 import type { GitHubConnection } from '#src/shared/api/github-connection.ts';
@@ -65,28 +65,66 @@ const assetId = Effect.fnUntraced(function* (connection: GitHubConnection, relea
 });
 
 /**
- * The bytes of a release's asset of a name (`GET /releases/assets/{id}` with `accept: application/octet-stream`,
- * which GitHub answers with the bytes or a redirect to them).
+ * How long a release asset's download may take once GitHub answered: a site build is larger than any answer of the API.
  */
-export const downloadAsset = (connection: GitHubConnection) => {
-  return Effect.fn('GitHub.downloadAsset')(function* (release: number, name: string) {
+const DOWNLOAD_TIME = Duration.minutes(10);
+
+/**
+ * The most redirects a download follows: GitHub sends an asset's bytes from its storage, one redirect away.
+ */
+const MOST_REDIRECTS = 5;
+
+/**
+ * The connection whose retried requests follow redirects themselves, so that a redirect to another host is sent
+ * without the token (`HttpClient.followRedirects` drops `authorization` across origins), where `fetch` would follow it
+ * with whatever headers it keeps.
+ */
+const followingRedirects = (connection: GitHubConnection): GitHubConnection => {
+  return {
+    ...connection,
+    retrying: HttpClient.followRedirects(connection.retrying, MOST_REDIRECTS),
+  };
+};
+
+/**
+ * Streams an answer's bytes into a file, failing where GitHub breaks off the answer or the file cannot be written.
+ */
+const streamedTo = (fileSystem: FileSystem.FileSystem, call: GitHubCall, file: string) => {
+  return (response: HttpClientResponse.HttpClientResponse) => {
+    return Stream.run(Stream.mapError(response.stream, unreadable(call.doing)), fileSystem.sink(file)).pipe(
+      Effect.catchTag('PlatformError', (error) => {
+        return GitHubRequestFailed.make({
+          fix: 'Check that the runner can write there, then rerun the job.',
+          message: `${file} could not be written, ${call.doing}: ${error.message}.`,
+        });
+      }),
+    );
+  };
+};
+
+/**
+ * Writes a release's asset of a name to a file (`GET /releases/assets/{id}` with `accept: application/octet-stream`,
+ * which GitHub answers with a redirect to its storage), streaming its bytes within {@link DOWNLOAD_TIME}.
+ */
+export const downloadAsset = (connection: GitHubConnection, fileSystem: FileSystem.FileSystem) => {
+  return Effect.fn('GitHub.downloadAsset')(function* (release: number, name: string, file: string) {
     const repository = yield* repositoryUrl(connection);
     const id = yield* assetId(connection, release, name);
 
     const call: GitHubCall = {
+      answerTime: DOWNLOAD_TIME,
       doing: `downloading ${name} from GitHub Release ${release}`,
       permission: 'contents: read',
       request: HttpClientRequest.get(`${repository}/releases/assets/${id}`).pipe(HttpClientRequest.setHeader('accept', 'application/octet-stream')),
     };
 
-    const bytes = yield* exchange(
-      connection,
-      call,
-      onSuccess(call, (response) => {
-        return Effect.mapError(response.arrayBuffer, unreadable(call.doing));
-      }),
+    yield* exchange(followingRedirects(connection), call, onSuccess(call, streamedTo(fileSystem, call, file))).pipe(
+      Effect.provideService(
+        FetchHttpClient.RequestInit,
+        FetchHttpClient.RequestInit.of({
+          redirect: 'manual',
+        }),
+      ),
     );
-
-    return new Uint8Array(bytes);
   });
 };

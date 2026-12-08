@@ -88,26 +88,46 @@ export const siteFiles = Effect.fn('siteFiles')(function* (folder: string) {
 });
 
 /**
+ * The contents of a release's asset of a name as its upload read them, failing where the release has none.
+ */
+const assetContentsOf = Effect.fnUntraced(function* (world: FakeWorld, release: number, name: string) {
+  const contents = yield* readWorld(world, Struct.get('assetContents'));
+  const text = Record.get(contents, assetKey(release, name));
+
+  if (Option.isNone(text)) {
+    return yield* GitHubRequestFailed.make({
+      fix: 'Attach the asset to the release, then rerun the job.',
+      message: `GitHub Release ${release} has no asset ${name}.`,
+    });
+  }
+
+  return text.value;
+});
+
+/**
  * GitHub's Pages configuration and release asset downloads over the world: the address Pages serves the repository at,
- * and an asset's contents as its upload read them.
+ * and a download that finds the asset but writes no file ({@link writingAssetContents} writes it).
  */
 export const fakePagesGitHub = (world: FakeWorld): Pick<GitHubPort, 'downloadAsset' | 'pagesUrl'> => {
   return {
-    downloadAsset: Effect.fnUntraced(function* (release: number, name: string) {
-      const contents = yield* readWorld(world, Struct.get('assetContents'));
-      const text = Record.get(contents, assetKey(release, name));
-
-      if (Option.isNone(text)) {
-        return yield* GitHubRequestFailed.make({
-          fix: 'Attach the asset to the release, then rerun the job.',
-          message: `GitHub Release ${release} has no asset ${name}.`,
-        });
-      }
-
-      return new TextEncoder().encode(text.value);
-    }),
+    downloadAsset: (release, name) => {
+      return Effect.asVoid(assetContentsOf(world, release, name));
+    },
     pagesUrl: readWorld(world, Struct.get('pagesUrl')),
   };
+};
+
+/**
+ * GitHub's `downloadAsset` that writes the asset's contents, as its upload read them, to the file once the download
+ * found it.
+ */
+export const writingAssetContents = (world: FakeWorld, fileSystem: FileSystem.FileSystem, download: GitHubPort['downloadAsset']): GitHubPort['downloadAsset'] => {
+  return Effect.fnUntraced(function* (release: number, name: string, file: string) {
+    yield* download(release, name, file);
+    const text = yield* assetContentsOf(world, release, name);
+
+    yield* fileSystem.writeFileString(file, text).pipe(Effect.orDie);
+  });
 };
 
 /**
