@@ -77,15 +77,17 @@ const decodeRefPolicies = HttpClientResponse.schemaBodyJson(
 );
 
 /**
- * Sets the body of `PUT /environments/{name}`, every field of it: the API's description does not say that a field left
- * out keeps its value, so the wait timer and self-review rule go back as they are.
+ * Sets the body of `PUT /environments/{name}`: its ref policy setting, and its protection rules only where it has them.
+ * The API's description does not say that a field left out keeps its value, so the wait timer and self-review rule an
+ * environment has go back as they are; but GitHub reads a `reviewers` or `wait_timer` key, even an empty one, as asking
+ * for that rule, which a private repository off GitHub Enterprise refuses.
  */
 const encodeEnvironment = HttpClientRequest.schemaBodyJson(
   Schema.Struct({
     deployment_branch_policy: BranchPolicyBodySchema,
-    prevent_self_review: Schema.Boolean,
-    reviewers: Schema.Array(ReviewerSchema),
-    wait_timer: Schema.Int,
+    prevent_self_review: Schema.Boolean.pipe(Schema.optionalKey),
+    reviewers: Schema.Array(ReviewerSchema).pipe(Schema.optionalKey),
+    wait_timer: Schema.Int.pipe(Schema.optionalKey),
   }),
 );
 
@@ -247,6 +249,33 @@ const branchPolicyOf = (protection: EnvironmentProtection): typeof BranchPolicyB
 };
 
 /**
+ * The reviewers of a protection and whether they may approve their own runs; none where it has no reviewers.
+ */
+const reviewersRuleOf = (protection: EnvironmentProtection) => {
+  if (Array.isReadonlyArrayEmpty(protection.reviewers)) {
+    return {};
+  }
+
+  return {
+    prevent_self_review: protection.preventSelfReview,
+    reviewers: protection.reviewers,
+  };
+};
+
+/**
+ * The wait timer of a protection; none where it has no wait timer.
+ */
+const waitTimerRuleOf = (protection: EnvironmentProtection) => {
+  if (protection.waitTimer === 0) {
+    return {};
+  }
+
+  return {
+    wait_timer: protection.waitTimer,
+  };
+};
+
+/**
  * Creates an environment or sets its reviewers and ref policy setting.
  */
 export const putEnvironment = (connection: GitHubConnection) => {
@@ -256,9 +285,8 @@ export const putEnvironment = (connection: GitHubConnection) => {
     const request = yield* HttpClientRequest.put(environmentUrl(repository, name)).pipe(
       encodeEnvironment({
         deployment_branch_policy: branchPolicyOf(protection),
-        prevent_self_review: protection.preventSelfReview,
-        reviewers: protection.reviewers,
-        wait_timer: protection.waitTimer,
+        ...reviewersRuleOf(protection),
+        ...waitTimerRuleOf(protection),
       }),
       Effect.orDie,
     );

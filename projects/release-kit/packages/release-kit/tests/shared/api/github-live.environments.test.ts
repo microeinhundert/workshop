@@ -123,7 +123,7 @@ layer(NodeServices.layer)('GitHub over REST: environments', (it) => {
     });
   });
 
-  it.effect('sets an environment’s reviewers and custom refs, or lets it accept any ref, sending back its wait timer and self-review rule', () => {
+  it.effect('sets an environment’s reviewers and custom refs, sending back its wait timer and self-review rule, or lets it accept any ref without asking for rules it does not have', () => {
     return Effect.gen(function* () {
       const fetch = respondWith(() => {
         return jsonResponse(200, {
@@ -176,9 +176,6 @@ layer(NodeServices.layer)('GitHub over REST: environments', (it) => {
       });
       assert.deepStrictEqual(anyBody, {
         deployment_branch_policy: null,
-        prevent_self_review: false,
-        reviewers: [],
-        wait_timer: 0,
       });
     });
   });
