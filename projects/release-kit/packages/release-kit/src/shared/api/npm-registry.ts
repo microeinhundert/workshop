@@ -134,6 +134,7 @@ const registryAnswer = <Value>(document: RegistryDocument<Value>) => {
           NpmCommandFailed.make({
             fix: 'Check that `npm_config_registry` names a registry release-kit may read, then rerun the job.',
             message: `The registry answered ${response.status}, ${document.doing}.`,
+            status: response.status,
           }),
         );
       },
@@ -200,7 +201,17 @@ export const packumentOf = (connection: RegistryConnection, name: string) => {
 };
 
 /**
- * A package's dist-tags, none where the registry has no such package.
+ * Whether a failed read is the registry's 401.
+ */
+const isUnauthorized = (failure: NpmCommandFailed) => {
+  return failure.status === 401;
+};
+
+/**
+ * A package's dist-tags, none where the registry has no such package. npmjs.org answers an anonymous read of the
+ * dist-tags of a scoped package it does not know with 401 rather than 404, so a 401 reads as none where the package's
+ * document answers 404, and stays the failure where the package is there (a private package, a registry wanting a
+ * token); a read of the document that fails itself fails with its own failure.
  */
 export const distTagsOf = (connection: RegistryConnection) => {
   return (name: string) => {
@@ -210,9 +221,20 @@ export const distTagsOf = (connection: RegistryConnection) => {
       path: `/-/package/${escapedName(name)}/dist-tags`,
     };
 
-    return Effect.map(registryRead(connection, document), (tags) => {
-      return Option.getOrElse(tags, Record.empty<string, string>);
-    });
+    return registryRead(connection, document).pipe(
+      Effect.catchIf(isUnauthorized, (refused) => {
+        return Effect.flatMap(packumentOf(connection, name), (packument) => {
+          if (Option.isSome(packument)) {
+            return Effect.fail(refused);
+          }
+
+          return Effect.succeedNone;
+        });
+      }),
+      Effect.map((tags) => {
+        return Option.getOrElse(tags, Record.empty<string, string>);
+      }),
+    );
   };
 };
 

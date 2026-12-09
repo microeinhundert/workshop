@@ -1,11 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { assertExitSuccess } from '@effect/vitest/utils';
-import { firstRequest, respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
+import { assertExitSuccess, assertSome } from '@effect/vitest/utils';
+import { createRequests, firstRequest, respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
 import { answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
-import { Effect, Function } from 'effect';
+import { Array, Effect, Exit, Function, pipe, String } from 'effect';
 
 import type { Npm } from '#src/shared/api/npm.ts';
+import { NpmCommandFailed } from '#src/shared/model/npm-failures.ts';
 import { answerOutagesAlternating } from '#tests/helpers/alternating-outages.ts';
 import { secondsFromFirst, TRANSIENT_TRY_SECONDS } from '#tests/helpers/elapsed-retries.ts';
 import { jsonResponse } from '#tests/helpers/json-response.ts';
@@ -35,7 +36,57 @@ const taggedRegistry = () => {
   });
 };
 
+/**
+ * A registry that answers an anonymous read of `@acme/widgets`'s dist-tags with 401, as npmjs.org does for a scoped
+ * package it does not know, and its document with the given status.
+ */
+const refusingTagsRegistry = (documentStatus: number) => {
+  return respondWith((url) => {
+    if (pipe(url, String.includes('/dist-tags'))) {
+      return jsonResponse(401, {
+        error: 'Unauthorized',
+      });
+    }
+
+    return jsonResponse(documentStatus, {
+      name: '@acme/widgets',
+      versions: {},
+    });
+  });
+};
+
 layer(NodeServices.layer)('npm registry reads', (it) => {
+  it.effect('reads no dist-tags of a scoped package the registry refuses them for and has no document of', () => {
+    return Effect.gen(function* () {
+      const fetch = refusingTagsRegistry(404);
+
+      const run = yield* overScriptedNpm(quietNpm, fetch, readTags);
+
+      assertExitSuccess(run.exit, {});
+      assert.deepStrictEqual(
+        Array.map(createRequests(fetch)(''), (request) => {
+          return request.url;
+        }),
+        ['https://registry.npmjs.org/-/package/@acme%2fwidgets/dist-tags', 'https://registry.npmjs.org/@acme%2fwidgets'],
+      );
+    });
+  });
+
+  it.effect('fails a refused read of the dist-tags of a package the registry has a document of', () => {
+    return Effect.gen(function* () {
+      const run = yield* overScriptedNpm(quietNpm, refusingTagsRegistry(200), readTags);
+
+      assertSome(
+        Exit.findErrorOption(run.exit),
+        NpmCommandFailed.make({
+          fix: 'Check that `npm_config_registry` names a registry release-kit may read, then rerun the job.',
+          message: 'The registry answered 401, reading the dist-tags of @acme/widgets.',
+          status: 401,
+        }),
+      );
+    });
+  });
+
   it.effect('gives a registry read up after five tries, pausing 2, 4, 8 and 16 seconds between them', () => {
     return Effect.gen(function* () {
       const fetch = respondWith(() => {
