@@ -3,7 +3,8 @@ import { Schema } from 'effect';
 import { CliError } from 'effect/cli';
 
 /**
- * An npm command or registry read failed: the network, the registry's answer, or credentials the job lacks.
+ * An npm command or registry read failed: the network, the registry's answer, or credentials the job lacks. A registry
+ * read the registry refused carries the status it answered with.
  */
 export class NpmCommandFailed extends Schema.TaggedError<
   NpmCommandFailed,
@@ -13,6 +14,7 @@ export class NpmCommandFailed extends Schema.TaggedError<
 >()('NpmCommandFailed', {
   fix: Schema.NonEmptyString,
   message: Schema.NonEmptyString,
+  status: Schema.Int.pipe(Schema.optionalKey),
 }) {
   /**
    * What the command line prints: what failed, then the fix.
