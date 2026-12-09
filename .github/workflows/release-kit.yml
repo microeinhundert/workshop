@@ -372,10 +372,14 @@ jobs:
       - *setup-node
       - *install
       - *download
+      # The npm token lets the job list the versions the publish jobs staged (`npm stage list`, which only an
+      # authenticated user reads): npm records a staged version by its tarball, which the job matches against the
+      # artifacts before it tags. It stages and moves nothing.
       - name: Tag and draft the releases
         env:
           CONFIG: ${{ inputs.config }}
           GITHUB_TOKEN: ${{ github.token }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: npx --no-install release-kit job release --config "$CONFIG" --artifacts "$RUNNER_TEMP/artifacts"
 
   deploy:

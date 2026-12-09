@@ -23,15 +23,11 @@ const StageListSchema = Schema.Struct({
 }).pipe(Schema.Array, Schema.fromJsonString);
 
 /**
- * What `npm stage view --json` prints, of which release-kit reads the commit, on the record or its manifest.
+ * What `npm stage view --json` prints, of which release-kit reads the staged tarball's `shasum`: the record names no
+ * commit.
  */
 const StageViewSchema = Schema.Struct({
-  gitHead: Schema.optionalKey(Schema.NonEmptyString),
-  manifest: Schema.optionalKey(
-    Schema.Struct({
-      gitHead: Schema.optionalKey(Schema.NonEmptyString),
-    }),
-  ),
+  shasum: Schema.NonEmptyString,
 }).pipe(Schema.fromJsonString);
 
 /**
@@ -85,9 +81,9 @@ export const unreadableOutput = (doing: string) => {
 };
 
 /**
- * The commit of a staged version, from its stage record where the registry gives it.
+ * The `shasum` of a staged version's tarball, from its stage record.
  */
-const stagedCommit = Effect.fnUntraced(function* (context: NpmContext, stageId: StageId) {
+const stagedShasum = Effect.fnUntraced(function* (context: NpmContext, stageId: StageId) {
   const doing = `reading staged publish ${stageId}`;
 
   const run = yield* npmAttempt(context, ['stage', 'view', stageId, '--json'], (ended) => {
@@ -100,9 +96,7 @@ const stagedCommit = Effect.fnUntraced(function* (context: NpmContext, stageId: 
 
   const view = yield* Effect.mapError(decodeStageView(run.stdout), unreadableOutput(doing));
 
-  return Option.orElse(Option.fromNullishOr(view.gitHead), () => {
-    return Option.fromNullishOr(view.manifest?.gitHead);
-  });
+  return view.shasum;
 });
 
 /**
@@ -134,10 +128,11 @@ const stagedVersion = Effect.fnUntraced(function* (context: NpmContext, name: st
     return Option.none<RegistryVersion>();
   }
 
-  const gitHead = yield* stagedCommit(context, staged.value.id);
+  const shasum = yield* stagedShasum(context, staged.value.id);
 
   return Option.some<RegistryVersion>({
-    gitHead,
+    gitHead: Option.none(),
+    shasum: Option.some(shasum),
     status: 'staged',
     version,
   });
@@ -160,6 +155,7 @@ export const registryVersion = (context: NpmContext) => {
     if (Option.isSome(published)) {
       return Option.some<RegistryVersion>({
         gitHead: Option.fromNullishOr(published.value.gitHead),
+        shasum: Option.fromNullishOr(published.value.dist?.shasum),
         status: 'published',
         version,
       });

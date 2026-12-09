@@ -7,14 +7,20 @@ import type { StageId } from '#src/shared/model/npm-records.ts';
 import type { RunnerReport } from '#tests/helpers/recorded-runner.ts';
 
 /**
- * A version as the fake registry holds it: staged or published, the dist-tag it was staged under, the commit it was
- * packed from, its tarball's integrity and the stage id npm gave it.
+ * A version as the fake registry holds it.
  */
 export interface RegistryEntry {
+  /** The dist-tag it was staged under. */
   readonly distTag: string;
+  /** The commit it was packed from. */
   readonly gitHead: string;
+  /** Its tarball's integrity. */
   readonly integrity: string;
+  /** Its tarball's SHA-1 digest, the one record of its bytes `npm stage view` prints. */
+  readonly shasum: string;
+  /** The stage id npm gave it. */
   readonly stageId: StageId;
+  /** Whether it waits for approval or is published. */
   readonly status: 'published' | 'staged';
 }
 
@@ -58,12 +64,10 @@ export interface WorldSettings {
 }
 
 /**
- * The world's counters: ids GitHub and npm hand out, tarballs packed (each with its own integrity, as a build that is
- * not reproducible gives) and writes made since the last cut-off was set.
+ * The world's counters: ids GitHub and npm hand out and writes made since the last cut-off was set.
  */
 interface WorldCounters {
   readonly ids: number;
-  readonly packs: number;
   readonly writes: number;
 }
 
@@ -200,7 +204,6 @@ const EMPTY_WORLD: World = {
   commit: RELEASED_COMMIT,
   counters: {
     ids: 0,
-    packs: 0,
     writes: 0,
   },
   cutOffAfter: Option.none(),

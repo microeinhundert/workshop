@@ -25,6 +25,7 @@ const KNOWN_FACTS: NpmFacts = {
   name: '@acme/widgets',
   published: {
     gitHead: Option.some(RELEASED_COMMIT),
+    shasum: Option.some('sha1-widgets'),
     status: 'published',
     version: '1.2.0',
   },
@@ -40,6 +41,7 @@ const LIVE_FACTS: NpmFacts = {
   name: 'effect',
   published: {
     gitHead: Option.none(),
+    shasum: Option.some('6494991da1f5ea0250960acd842d0812aed7bcc4'),
     status: 'published',
     version: '3.0.0',
   },
@@ -68,6 +70,9 @@ const scriptedRegistry = () => {
       },
       versions: {
         '1.2.0': {
+          dist: {
+            shasum: 'sha1-widgets',
+          },
           gitHead: RELEASED_COMMIT,
         },
       },
@@ -98,6 +103,7 @@ const seedRegistry = (empty: World): World => {
           distTag: 'latest',
           gitHead: RELEASED_COMMIT,
           integrity: 'sha512-widgets',
+          shasum: 'sha1-widgets',
           stageId: StageIdSchema.make('stage-1'),
           status: 'published',
         },

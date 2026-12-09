@@ -21,6 +21,7 @@ const TARBALL: Tarball = {
   gitHead: COMMIT,
   integrity: 'sha512-widgets',
   name: '@acme/widgets',
+  shasum: 'sha1-widgets',
   version: '1.3.0',
 };
 

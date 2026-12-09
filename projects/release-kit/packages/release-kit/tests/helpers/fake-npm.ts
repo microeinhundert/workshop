@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Option, Path, pipe, Record, Ref, Result, Schema, Struct, Tuple } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, pipe, Record, Ref, Result, Schema, Struct } from 'effect';
 
 import { PackageManifestSchema } from '#src/features/workspaces/model/package-manifest.ts';
 import type { NpmPort } from '#src/shared/api/npm.ts';
@@ -12,30 +12,40 @@ import { type FakeWorld, leaves, nextId, readWorld, type RegistryEntry, type Wor
 const decodeManifest = Schema.decodeEffect(Schema.fromJsonString(PackageManifestSchema));
 
 /**
- * The tarball the world packs from a workspace's manifest: its own integrity per pack (a build that is not
- * reproducible), the world's commit as its `gitHead`.
+ * The tarball the world packs from a workspace's manifest, the world's commit as its `gitHead`. A build of one commit
+ * is reproducible, as release-kit's is with npm, so its digests derive from the package, version and commit: a rebuild
+ * packs the same bytes.
  */
 const packed = (folder: string, path: Path.Path, manifest: typeof PackageManifestSchema.Type) => {
   return (state: World) => {
-    const packs = state.counters.packs + 1;
     const name = manifest.name ?? 'unnamed';
     const version = manifest.version ?? '0.0.0';
+    const built = `${name}@${version}-${state.commit}`;
 
     const tarball: Tarball = {
       file: path.join(folder, tarballName(name, version)),
       gitHead: state.commit,
-      integrity: `sha512-pack-${packs}`,
+      integrity: `sha512-${built}`,
       name,
+      shasum: `sha1-${built}`,
       version,
     };
 
-    const after = Struct.assign(state, {
-      counters: Struct.assign(state.counters, {
-        packs,
-      }),
-    });
+    return tarball;
+  };
+};
 
-    return Tuple.make(tarball, after);
+/**
+ * The registry's entry of a tarball staged under a dist-tag with a stage id.
+ */
+const entryOfStaged = (tarball: Tarball, distTag: string, stageId: StageId): RegistryEntry => {
+  return {
+    distTag,
+    gitHead: tarball.gitHead,
+    integrity: tarball.integrity,
+    shasum: tarball.shasum,
+    stageId,
+    status: 'staged',
   };
 };
 
@@ -57,13 +67,7 @@ const stage = (tarball: Tarball, distTag: string) => {
 
     const numbered = nextId(state);
 
-    const entry: RegistryEntry = {
-      distTag,
-      gitHead: tarball.gitHead,
-      integrity: tarball.integrity,
-      stageId: StageIdSchema.make(`stage-${numbered.answer}`),
-      status: 'staged',
-    };
+    const entry = entryOfStaged(tarball, distTag, StageIdSchema.make(`stage-${numbered.answer}`));
 
     const written: Written<StagedPublish> = {
       answer: {
@@ -79,7 +83,8 @@ const stage = (tarball: Tarball, distTag: string) => {
 };
 
 /**
- * A version of the world's registry as npm reports it.
+ * A version of the world's registry as npm reports it: a published one with the commit its packument records, a staged
+ * one with only its tarball's `shasum`, as `npm stage view` prints it.
  */
 const registryVersion = (name: string, version: string) => {
   return (state: World) => {
@@ -88,7 +93,10 @@ const registryVersion = (name: string, version: string) => {
       Option.flatMap(Record.get(version)),
       Option.map((entry): RegistryVersion => {
         return {
-          gitHead: Option.some(entry.gitHead),
+          gitHead: Option.filter(Option.some(entry.gitHead), () => {
+            return entry.status === 'published';
+          }),
+          shasum: Option.some(entry.shasum),
           status: entry.status,
           version,
         };
@@ -279,9 +287,10 @@ const packInWorld = (world: FakeWorld, fileSystem: FileSystem.FileSystem, path: 
   return Effect.fnUntraced(function* (folder: string) {
     const text = yield* fileSystem.readFileString(path.join(folder, 'package.json')).pipe(Effect.orDie);
     const manifest = yield* decodeManifest(text).pipe(Effect.orDie);
-    const tarball = yield* Ref.modify(world.state, packed(folder, path, manifest));
+    const state = yield* Ref.get(world.state);
+    const tarball = packed(folder, path, manifest)(state);
 
-    // The tarball's contents differ per pack, as its integrity does, so that its digest tells one build from another.
+    // The tarball's contents are its integrity's, so that its digest tells one commit's build from another's.
     yield* fileSystem.writeFileString(tarball.file, `${tarball.name}@${tarball.version} ${tarball.integrity}`).pipe(Effect.orDie);
 
     return tarball;

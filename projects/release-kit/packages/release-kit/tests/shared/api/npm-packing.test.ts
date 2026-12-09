@@ -39,7 +39,7 @@ const withCommit = (answer: ProcessAnswer) => {
 /**
  * What `npm pack --json` prints for the widgets workspace.
  */
-const PACKED = '[{ "filename": "acme-widgets-1.3.0.tgz", "integrity": "sha512-widgets", "name": "@acme/widgets", "version": "1.3.0" }]';
+const PACKED = '[{ "filename": "acme-widgets-1.3.0.tgz", "integrity": "sha512-widgets", "name": "@acme/widgets", "shasum": "sha1-widgets", "version": "1.3.0" }]';
 
 /**
  * The workspace's manifest as the checkout has it.
@@ -71,6 +71,7 @@ layer(NodeServices.layer)('npm pack', (it) => {
         gitHead: COMMIT,
         integrity: 'sha512-widgets',
         name: '@acme/widgets',
+        shasum: 'sha1-widgets',
         version: '1.3.0',
       });
       assert.deepStrictEqual(run.lines, ['git rev-parse HEAD', 'npm --version', 'npm pack --json']);

@@ -37,12 +37,18 @@ export const registryConnection = (httpClient: HttpClient.HttpClient, registry: 
 };
 
 /**
- * A package's document on the registry (its packument), of which release-kit reads each published version's commit.
+ * A package's document on the registry (its packument), of which release-kit reads each published version's commit and
+ * its tarball's `shasum`.
  */
 const PackumentSchema = Schema.Struct({
   versions: Schema.Record(
     Schema.String,
     Schema.Struct({
+      dist: Schema.optionalKey(
+        Schema.Struct({
+          shasum: Schema.optionalKey(Schema.NonEmptyString),
+        }),
+      ),
       gitHead: Schema.optionalKey(Schema.NonEmptyString),
     }),
   ),

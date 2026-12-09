@@ -31,6 +31,7 @@ const built = Effect.fn('built')(function* () {
       gitHead: COMMIT,
       integrity: 'sha512-widgets',
       name: '@acme/widgets',
+      shasum: 'sha1-widgets',
       version: '1.3.0',
     },
     version: '1.3.0',

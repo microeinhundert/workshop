@@ -13,13 +13,19 @@ import { factsOf, widgetsRepository, workflowRun } from '#tests/helpers/release-
 const OTHER_COMMIT = 'badc0de000000000000000000000000000000002';
 
 /**
- * `@acme/widgets` 1.3.0 staged under `latest` from the given commit.
+ * The `shasum` of the tarball the run's build job packs of `@acme/widgets` 1.3.0 from the released commit.
  */
-const stagedFrom = (commit: string): RegistryEntry => {
+const BUILT_SHASUM = `sha1-@acme/widgets@1.3.0-${RELEASED_COMMIT}`;
+
+/**
+ * `@acme/widgets` 1.3.0 staged under `latest` from the given commit, as a tarball of the given `shasum`.
+ */
+const stagedFrom = (commit: string, shasum: string): RegistryEntry => {
   return {
     distTag: 'latest',
     gitHead: commit,
     integrity: 'sha512-earlier',
+    shasum,
     stageId: StageIdSchema.make('stage-earlier'),
     status: 'staged',
   };
@@ -50,13 +56,13 @@ const failureMessage = (exit: Exit.Exit<unknown, unknown>) => {
 };
 
 layer(NodeServices.layer)('Release stages over facts already there', (it) => {
-  it.effect('counts a version staged from the released commit as done, even from a tarball of other contents', () => {
+  it.effect('counts a version staged as the tarball the run built as done', () => {
     return Effect.gen(function* () {
       const configFile = yield* widgetsRepository('1.3.0');
 
       const world = yield* makeWorld((empty) => {
         return Struct.assign(empty, {
-          registry: registryWith(stagedFrom(RELEASED_COMMIT)),
+          registry: registryWith(stagedFrom(RELEASED_COMMIT, BUILT_SHASUM)),
         });
       });
 
@@ -72,19 +78,19 @@ layer(NodeServices.layer)('Release stages over facts already there', (it) => {
     });
   });
 
-  it.effect('fails a version on the registry from another commit, naming both commits', () => {
+  it.effect('fails a version staged as another tarball, even from the released commit, naming its shasum', () => {
     return Effect.gen(function* () {
       const configFile = yield* widgetsRepository('1.3.0');
 
       const world = yield* makeWorld((empty) => {
         return Struct.assign(empty, {
-          registry: registryWith(stagedFrom(OTHER_COMMIT)),
+          registry: registryWith(stagedFrom(RELEASED_COMMIT, 'sha1-earlier')),
         });
       });
 
       const exit = yield* workflowRun(world, configFile, 'run-1');
 
-      assertSome(failureMessage(exit), `@acme/widgets@1.3.0 is staged on the registry from commit ${OTHER_COMMIT}, but this run releases commit ${RELEASED_COMMIT}.`);
+      assertSome(failureMessage(exit), `@acme/widgets@1.3.0 is staged on the registry from a tarball of shasum sha1-earlier, but this run releases commit ${RELEASED_COMMIT}.`);
       const facts = yield* factsOf(world);
       assert.deepStrictEqual(facts.tags, {});
     });
@@ -96,7 +102,7 @@ layer(NodeServices.layer)('Release stages over facts already there', (it) => {
 
       const world = yield* makeWorld((empty) => {
         return Struct.assign(empty, {
-          registry: registryWith(stagedFrom(RELEASED_COMMIT)),
+          registry: registryWith(stagedFrom(RELEASED_COMMIT, BUILT_SHASUM)),
           tags: {
             'widgets@1.3.0': RELEASED_COMMIT,
           },
@@ -117,7 +123,7 @@ layer(NodeServices.layer)('Release stages over facts already there', (it) => {
 
       const world = yield* makeWorld((empty) => {
         return Struct.assign(empty, {
-          registry: registryWith(stagedFrom(RELEASED_COMMIT)),
+          registry: registryWith(stagedFrom(RELEASED_COMMIT, BUILT_SHASUM)),
           tags: {
             'widgets@1.3.0': OTHER_COMMIT,
           },
@@ -138,7 +144,7 @@ layer(NodeServices.layer)('Release stages over facts already there', (it) => {
 
       const world = yield* makeWorld((empty) => {
         return Struct.assign(empty, {
-          registry: registryWith(stagedFrom(RELEASED_COMMIT)),
+          registry: registryWith(stagedFrom(RELEASED_COMMIT, BUILT_SHASUM)),
           releases: [
             {
               assets: [],
@@ -182,7 +188,7 @@ layer(NodeServices.layer)('Release stages over facts already there', (it) => {
 
       const world = yield* makeWorld((empty) => {
         return Struct.assign(empty, {
-          registry: registryWith(stagedFrom(RELEASED_COMMIT)),
+          registry: registryWith(stagedFrom(RELEASED_COMMIT, BUILT_SHASUM)),
           releases: [
             {
               assets: [],
@@ -219,7 +225,7 @@ layer(NodeServices.layer)('Release stages over facts already there', (it) => {
 
       const world = yield* makeWorld((empty) => {
         return Struct.assign(empty, {
-          registry: registryWith(stagedFrom(RELEASED_COMMIT)),
+          registry: registryWith(stagedFrom(RELEASED_COMMIT, BUILT_SHASUM)),
           releases: [
             draft,
             Struct.assign(draft, {

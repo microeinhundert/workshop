@@ -39,6 +39,7 @@ const ARTIFACT: Artifact = {
     gitHead: RELEASED_COMMIT,
     integrity: 'sha512-this-run',
     name: '@acme/widgets',
+    shasum: 'sha1-this-run',
     version: '1.3.0',
   },
   version: '1.3.0',
@@ -46,13 +47,14 @@ const ARTIFACT: Artifact = {
 };
 
 /**
- * `@acme/widgets` 1.3.0 staged from the given commit by another run.
+ * `@acme/widgets` 1.3.0 staged from the given commit by another run, as a tarball of the given `shasum`.
  */
-const stagedBy = (commit: string): RegistryEntry => {
+const stagedBy = (commit: string, shasum: string): RegistryEntry => {
   return {
     distTag: 'latest',
     gitHead: commit,
     integrity: 'sha512-other-run',
+    shasum,
     stageId: StageIdSchema.make('stage-other'),
     status: 'staged',
   };
@@ -95,7 +97,7 @@ layer(NodeServices.layer)('npm kind', (it) => {
     });
   });
 
-  it.effect('counts a version another run staged from the same commit between probe and write as done', () => {
+  it.effect('counts a version another run staged as the same tarball between probe and write as done', () => {
     return Effect.gen(function* () {
       const config = yield* decodedConfig(WIDGETS_CONFIG);
 
@@ -103,7 +105,7 @@ layer(NodeServices.layer)('npm kind', (it) => {
         return Struct.assign(empty, {
           registry: {
             '@acme/widgets': {
-              '1.3.0': stagedBy(RELEASED_COMMIT),
+              '1.3.0': stagedBy(RELEASED_COMMIT, ARTIFACT.tarball.shasum),
             },
           },
         });
@@ -125,7 +127,7 @@ layer(NodeServices.layer)('npm kind', (it) => {
     });
   });
 
-  it.effect('fails a version another run staged from another commit between probe and write, naming both', () => {
+  it.effect('fails a version another run staged as another tarball between probe and write, naming its shasum', () => {
     return Effect.gen(function* () {
       const config = yield* decodedConfig(WIDGETS_CONFIG);
 
@@ -133,7 +135,7 @@ layer(NodeServices.layer)('npm kind', (it) => {
         return Struct.assign(empty, {
           registry: {
             '@acme/widgets': {
-              '1.3.0': stagedBy('badc0de'),
+              '1.3.0': stagedBy(RELEASED_COMMIT, 'sha1-other-run'),
             },
           },
         });
@@ -152,7 +154,7 @@ layer(NodeServices.layer)('npm kind', (it) => {
       );
 
       assert.strictEqual(failure._tag, 'VersionConflict');
-      assert.strictEqual(failure.message, `@acme/widgets@1.3.0 is staged on the registry from commit badc0de, but this run releases commit ${RELEASED_COMMIT}.`);
+      assert.strictEqual(failure.message, `@acme/widgets@1.3.0 is staged on the registry from a tarball of shasum sha1-other-run, but this run releases commit ${RELEASED_COMMIT}.`);
     });
   });
 });

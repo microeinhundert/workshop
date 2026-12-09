@@ -1,14 +1,16 @@
 import { pipe, Schema, String } from 'effect';
 
 /**
- * An npm tarball `npm pack` wrote: its file, the package name and version it holds, its integrity and the commit it
- * was packed from (the `gitHead` npm writes into the packed manifest).
+ * An npm tarball `npm pack` wrote: its file, the package name and version it holds, its integrity, its SHA-1 `shasum`
+ * (which the registry records of a staged version) and the commit it was packed from (the `gitHead` npm writes into the
+ * packed manifest).
  */
 export const TarballSchema = Schema.Struct({
   file: Schema.NonEmptyString,
   gitHead: Schema.NonEmptyString,
   integrity: Schema.NonEmptyString,
   name: Schema.NonEmptyString,
+  shasum: Schema.NonEmptyString,
   version: Schema.NonEmptyString,
 });
 
@@ -20,10 +22,12 @@ export type Tarball = typeof TarballSchema.Type;
 /**
  * A version as the registry holds it: `staged` while it awaits a person's approval (`npm stage list`, which only an
  * authenticated user reads), `published` once approved (the packument). `gitHead` is the commit it was packed from,
- * where the registry records one, the fact that tells a rerun's rebuild of the same commit from other contents.
+ * which the registry records of a published version only; `shasum` is its tarball's, which `npm stage view` gives of a
+ * staged one, the fact that tells this run's tarball from another.
  */
 export const RegistryVersionSchema = Schema.Struct({
   gitHead: Schema.Option(Schema.NonEmptyString),
+  shasum: Schema.Option(Schema.NonEmptyString),
   status: Schema.Literals(['published', 'staged']),
   version: Schema.NonEmptyString,
 });
