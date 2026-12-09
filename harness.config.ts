@@ -89,6 +89,18 @@ const HARNESS_KIT_DOCS_CHECK = [
 ].join(' ');
 
 /**
+ * The files a release depends on: every workspace (release-kit finds each target's feeding workspaces itself) and the
+ * pending changesets.
+ */
+const RELEASED_FILES = ['apps/**', 'packages/**', 'projects/*/apps/**', 'projects/*/packages/**', '.changeset/**'];
+
+/**
+ * release-kit's pull request check over the branch's change: fails, naming each target, when a change to a workspace a
+ * target ships has no changeset covering it, or when `.changeset/` is ambiguous.
+ */
+const RELEASE_CHECK = 'node projects/release-kit/packages/release-kit/bin/release-kit.mjs check --base {diff_base}';
+
+/**
  * The repository's Claude Code hooks, which `harness-kit settings sync` writes into `.claude/settings.json`:
  *
  * - At a session start, the checkout the session works in syncs its CodeGraph index, and is checked for workspace
@@ -102,6 +114,8 @@ const HARNESS_KIT_DOCS_CHECK = [
  *   payload's `agent_type`.
  * - At a stop, a session that changed harness-kit's public surface but not its docs is reminded to update them, once
  *   for each state of the change.
+ * - At a stop, a branch that changed a workspace a release-kit target ships, since it left `origin/main`, runs
+ *   release-kit's changeset check, so a change that needs a changeset is not left to the pull request's advisory check.
  *
  * The kit's own `self-protection` and `hook-bypass` Policies run beside them.
  */
@@ -168,6 +182,23 @@ export default defineConfig({
         ],
         run: HARNESS_KIT_DOCS_CHECK,
         whenChanged: HARNESS_KIT_PUBLIC_SURFACE,
+      },
+      use: 'stop-command',
+    },
+    {
+      id: 'release-changesets',
+      options: {
+        diffBase: [
+          {
+            mergeBase: 'origin/main',
+          },
+        ],
+        require: {
+          file: 'projects/release-kit/packages/release-kit/dist/cli.mjs',
+          hint: 'npx turbo run build --filter=@microeinhundert/release-kit',
+        },
+        run: RELEASE_CHECK,
+        whenChanged: RELEASED_FILES,
       },
       use: 'stop-command',
     },

@@ -1,54 +1,10 @@
+import { ReferenceCommandSchema, ReferenceFlagSchema } from '@microeinhundert/docs/shared/model/command-line-reference.ts';
 import { Schema } from 'effect';
 
 /**
  * The id of a Policy, as the kit brands it.
  */
 const PolicyIdSchema = Schema.NonEmptyString.pipe(Schema.brand('PolicyId'));
-
-/**
- * A flag of a command, as its help shows it; `description` is empty when the flag has none.
- */
-const FlagSchema = Schema.Struct({
-  aliases: Schema.String.pipe(Schema.Array),
-  description: Schema.String,
-  name: Schema.String,
-  required: Schema.Boolean,
-  type: Schema.String,
-});
-
-/**
- * A flag of a command.
- */
-export type ReferenceFlag = typeof FlagSchema.Type;
-
-/**
- * A positional argument of a command, as its help shows it.
- */
-const ArgumentSchema = Schema.Struct({
-  description: Schema.String,
-  name: Schema.String,
-  required: Schema.Boolean,
-  type: Schema.String,
-  variadic: Schema.Boolean,
-});
-
-/**
- * A command of the command line: its words from `harness-kit` on, what it does, how it is called, its own flags and
- * arguments, and the names of its subcommands.
- */
-const CommandSchema = Schema.Struct({
-  arguments: Schema.Array(ArgumentSchema),
-  description: Schema.String,
-  flags: Schema.Array(FlagSchema),
-  path: Schema.String.pipe(Schema.Array),
-  subcommands: Schema.String.pipe(Schema.Array),
-  usage: Schema.String,
-});
-
-/**
- * A command of the command line.
- */
-export type ReferenceCommand = typeof CommandSchema.Type;
 
 /**
  * A top-level key of the configuration, with its JSON Schema.
@@ -122,12 +78,12 @@ const OperationMessagesSchema = Schema.Struct({
  */
 export const HarnessKitReferenceSchema = Schema.Struct({
   adapters: Schema.String.pipe(Schema.Array),
-  commands: Schema.Array(CommandSchema),
+  commands: Schema.Array(ReferenceCommandSchema),
   configuration: Schema.Struct({
     keys: Schema.Array(ConfigKeySchema),
     schema: Schema.Json,
   }),
-  globalFlags: Schema.Array(FlagSchema),
+  globalFlags: Schema.Array(ReferenceFlagSchema),
   policies: Schema.Array(PolicySchema),
   presets: Schema.Struct({
     command: Schema.Array(

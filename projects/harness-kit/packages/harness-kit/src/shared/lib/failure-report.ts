@@ -1,27 +1,9 @@
-import { causeProblem } from '@microeinhundert/kit-foundation';
-import { Cause, Console, Effect, Option, pipe, Predicate, References, Runtime } from 'effect';
+import { causeProblem, isUnreportedFailure, writeUnreportedCause } from '@microeinhundert/kit-foundation';
+import { Cause, Console, Effect, Option, pipe, Predicate, References } from 'effect';
 import { CliError } from 'effect/cli';
 
 import { loadChunk } from '#src/shared/lib/bundle-chunk.ts';
 import type { UserFailure } from '#src/shared/lib/user-message-report.ts';
-
-/**
- * Whether a cause ended in something other than an interruption.
- */
-const isNotInterruptionOnly = Predicate.not(Cause.hasInterruptsOnly);
-
-/**
- * Whether nothing has reported the cause's error yet: `Command.run` marks the errors it printed itself (a refusal's
- * message, the help) with `Runtime.errorReported`; a defect or any other failure is unmarked.
- */
-const isUnreported = (cause: Cause.Cause<unknown>) => {
-  return cause.pipe(Cause.squash, Runtime.getErrorReported);
-};
-
-/**
- * Whether a cause ended the program in a failure or defect that nothing has reported yet.
- */
-const isUnreportedFailure = Predicate.and(isNotInterruptionOnly, isUnreported);
 
 /**
  * The user message the failure (not a defect) of a cause carries through `CliError.userMessage`, with the failure, if it has one.
@@ -73,7 +55,8 @@ const reportUserFailure = Effect.fnUntraced(
 
 /**
  * Writes a cause that ended the program and that nothing has reported yet to standard error: a failure with a user
- * message as the command line writes it, else the cause that `Runtime.makeRunMain` would log to standard output. A
+ * message as the command line writes it, else the cause that `Runtime.makeRunMain` would log to standard output
+ * (`writeUnreportedCause` of kit-foundation, whose `isUnreportedFailure` also decides whether there is anything to write). A
  * hook's report is what the agent reads to fix the call, so it keeps the whole cause, unlike a log line, which names
  * only its event.
  */
@@ -84,7 +67,7 @@ const reportFailure = (cause: Cause.Cause<unknown>) => {
 
   return Option.match(causeUserFailure(cause), {
     onNone: () => {
-      return cause.pipe(Cause.pretty, Console.error);
+      return writeUnreportedCause(cause);
     },
     onSome: reportUserFailure,
   });

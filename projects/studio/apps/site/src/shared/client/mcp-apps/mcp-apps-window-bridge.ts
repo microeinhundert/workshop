@@ -75,7 +75,7 @@ const learnHostOrigin = (hostOrigin: HostOrigin, event: MessageEvent) => {
  * Writes a message as JSON text: the structured clone of `postMessage` carries `undefined`, which JSON drops as the
  * value of an object key and writes as `null` in an array, and which no JSON schema accepts.
  */
-const encodeJsonText = Schema.encodeUnknownResult(Schema.fromJsonString(Schema.Unknown));
+const encodeJsonText = Schema.encodeResult(Schema.fromJsonString(Schema.Unknown));
 
 /**
  * Decodes the message of a host's event by a schema of JSON, after writing it as JSON text, so a value the host left `undefined`
@@ -295,7 +295,12 @@ const hearHost = (viewWindow: BridgeWindow, conversation: Conversation, hearing:
 };
 
 /**
- * Posts a message to the host, at the origin the conversation knows it by.
+ * Posts a message to the host, at the origin the conversation knows it by. A post that throws is a defect, not a
+ * failure the caller handles: a browser drops a message whose target origin is not the recipient's without a word, so
+ * a host frame at another origin than its answer's never makes the post throw, and what does (a target origin that
+ * does not parse, a message the structured clone cannot copy) is a mistake of the widget's code. The DOM of the tests
+ * (happy-dom) throws a `SecurityError` for the mismatched origin instead, which the origin tests read as the sign that
+ * the post was addressed elsewhere.
  */
 const postToHost = (viewWindow: BridgeWindow, { hostOrigin }: Conversation, message: typeof WidgetMessageSchema.Type) => {
   viewWindow.parent.postMessage(message, MutableRef.get(hostOrigin));

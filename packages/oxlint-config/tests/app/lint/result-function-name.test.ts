@@ -83,7 +83,7 @@ ruleTester.run('house/result-function-name', resultFunctionName, {
       code: 'const requireToken = (token: string): Effect.Effect<void, Refused> => { return check(token); };',
       errors: [
         {
-          messageId: 'requireWithoutResult',
+          messageId: 'requireOtherType',
         },
       ],
       name: 'a require function annotated with an effect',
@@ -92,7 +92,7 @@ ruleTester.run('house/result-function-name', resultFunctionName, {
       code: 'function requireToken(token: string): boolean { return check(token); }',
       errors: [
         {
-          messageId: 'requireWithoutResult',
+          messageId: 'requireOtherType',
         },
       ],
       name: 'a require function annotated with another type',
@@ -128,7 +128,7 @@ ruleTester.run('house/result-function-name', resultFunctionName, {
       code: 'class Gate { requireOpen(): boolean { return true; } }',
       errors: [
         {
-          messageId: 'requireWithoutResult',
+          messageId: 'requireOtherType',
         },
       ],
       name: 'a require method annotated with another type',
@@ -191,7 +191,7 @@ ruleTester.run('house/result-function-name', resultFunctionName, {
       code: 'class Gate { requireClose = (): boolean => { return false; }; }',
       errors: [
         {
-          messageId: 'requireWithoutResult',
+          messageId: 'requireOtherType',
         },
       ],
       name: 'a require class field annotated with another type',

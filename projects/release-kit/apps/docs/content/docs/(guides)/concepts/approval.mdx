@@ -1,0 +1,39 @@
+---
+title: Approval
+description: How a lane waits for a person's sign-off, and who gives it for each target.
+---
+
+A lane with `approval: true` holds every release deployed into it until a person signs it off. The lane says that approval is needed; the target decides how it is given. Until then the release is **awaiting approval**: neither failed nor current. Every run's summary lists the releases awaiting approval with the commands that approve and reject them.
+
+## How each lane is approved
+
+| Target and lane                                                       | How approval is given                                                                              |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| npm, a `release` lane without `after`                                 | npm's two-factor approval of the staged publish, with `release-kit approve`.                       |
+| npm, a lane with `after`, or a `dispatch` lane                        | A manual run of the release workflow naming the target, version and lane, or `release-kit deploy`. |
+| Pages, on a repository whose environments can have required reviewers | The environment's required reviewers, in GitHub's review of the deployment.                        |
+| Pages, anywhere else                                                  | A manual run, as for npm.                                                                          |
+
+`release-kit status --config release.config.ts` shows which applies to each of your lanes.
+
+## npm stages every version
+
+npm holds each new version staged until a maintainer approves it with two-factor authentication. A staged version is invisible to installs and to the release workflow, so release-kit records the state on GitHub: the version's tag and a draft GitHub Release mark it as staged, and a GitHub Deployment to `<name>/<lane>` stays `pending` until npm publishes it.
+
+Give the lane new versions are staged into `approval: true`, so the configuration says what npm does. To approve or reject a staged version, see [Approve and reject a release](/docs/operate/approve-and-reject).
+
+A newer version never waits for an older one. If you approve an older version after a newer one became the lane's intended release, the older one is **superseded**: its GitHub Release is published without the latest badge, and `release-kit approve` moves the dist-tag back to the newer version.
+
+## A rejection is final
+
+A rejected release is never deployed to that lane, and its version number is never used again: the tag stays, the draft GitHub Release is deleted, and the next changeset bumps past it.
+
+## Sign off a promotion
+
+A lane with `after` and `approval: true` waits for a sign-off before a release moves into it from the previous lane. The run records a `pending` Deployment naming the manual run that gives the sign-off, and lists it in every run's summary until then. Give it with a manual run (`target`, `version` and `lane`) or from your machine:
+
+```bash
+npx release-kit deploy --config release.config.ts --lane prod @acme/widgets@1.4.0
+```
+
+A version that was never current on the lane it follows is refused, so a sign-off cannot skip a lane.

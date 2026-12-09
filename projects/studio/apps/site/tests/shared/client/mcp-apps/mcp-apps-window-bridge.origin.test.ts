@@ -2,7 +2,7 @@
 
 import { assert, describe, it } from '@effect/vitest';
 import { settled } from '@microeinhundert/test-kit/features/views/lib/component-views.ts';
-import { Effect, Exit, MutableRef, Stream } from 'effect';
+import { Cause, Effect, Exit, MutableRef, Stream } from 'effect';
 
 import { windowBridge } from '#src/shared/client/mcp-apps/mcp-apps-window-bridge.ts';
 import { hostedWindow } from '#tests/helpers/hosted-window.ts';
@@ -64,7 +64,9 @@ describe('MCP Apps window bridge target origin', () => {
       yield* Effect.exit(host.sendFromHost(INITIALIZE_ANSWER, 'https://other.example'));
       const exit = yield* Effect.exit(bridge.openLink('https://studio.example/a'));
 
-      assert.isTrue(Exit.isFailure(exit));
+      // happy-dom throws for a target origin that is not the recipient's, where a browser drops the message; the bridge
+      // keeps a thrown post a defect (see `postToHost`), so the die is the sign the post went to the other origin.
+      assert.isTrue(Exit.isFailure(exit) && Cause.hasDies(exit.cause));
       assert.deepStrictEqual(MutableRef.get(opened), []);
     });
   });

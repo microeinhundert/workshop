@@ -1,0 +1,6 @@
+dist/
+
+.react-router/
+
+# The reference pages the build generates from release-kit's code (`src/app/cli.ts`), in their own sidebar tab.
+content/docs/reference/

@@ -1,7 +1,7 @@
 {
   "name": "@microeinhundert/kit-foundation",
   "private": true,
-  "description": "The configuration and command-line machinery every configurable kit of the repository shares, parameterised by the tool: finding and loading a `<tool>.config.ts` or `.json`, the `extend` chain that may only tighten, the generic part of an entry's constructor, the four configuration failures and the `Fix:` line, the `--config` and `--root` flags, the bin's supported-environment check and compile cache, and the curated `./effect/platform-node` modules. A tool bundles it into its build; nothing depends on it at run time.",
+  "description": "The configuration and command-line machinery every configurable kit of the repository shares, parameterised by the tool: finding and loading a `<tool>.config.ts` or `.json`, the `extend` chain that may only tighten, the generic part of an entry's constructor, the four configuration failures and the `Fix:` line, the `--config` and `--root` flags, the command line's failure report and exiting teardown, the bin's supported-environment check and compile cache, and the curated `./effect/platform-node` modules. A tool bundles it into its build; nothing depends on it at run time.",
   "type": "module",
   "imports": {
     "#src/*": "./src/*",
@@ -9,6 +9,7 @@
   },
   "exports": {
     ".": "./src/app/kit-foundation.ts",
+    "./command-reference": "./src/app/cli/command-reference.ts",
     "./compile-cache": "./src/app/compile-cache.ts",
     "./effect/platform-node": "./src/app/effect-platform-node.ts",
     "./supported-environment": "./src/app/supported-environment.ts"

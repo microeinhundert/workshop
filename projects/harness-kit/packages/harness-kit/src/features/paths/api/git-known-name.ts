@@ -1,9 +1,10 @@
 import { runProcess } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, FileSystem, Function, Path, pipe, String } from 'effect';
+import { Array, Duration, Effect, FileSystem, Path, pipe, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { GitLookupFailed } from '#src/features/paths/model/path-failures.ts';
 import { SHUTDOWN_GRACE } from '#src/shared/api/external-call.ts';
+import { existsWhenReadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
 /**
  * How long one git lookup may take; git answers from its index and history, far sooner.
@@ -21,7 +22,7 @@ const GLOB_SYNTAX = /[*?[\]\\]/gu;
 const nearestFolder = Effect.fnUntraced(function* (folder: string): Effect.fn.Return<string, never, FileSystem.FileSystem | Path.Path> {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const exists = yield* fileSystem.exists(folder).pipe(Effect.orElseSucceed(Function.constFalse));
+  const exists = yield* existsWhenReadable(fileSystem.exists(folder));
   const parent = path.dirname(folder);
 
   if (exists || parent === folder) {

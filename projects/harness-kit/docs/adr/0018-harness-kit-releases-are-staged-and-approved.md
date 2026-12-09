@@ -1,6 +1,6 @@
 # harness-kit releases are staged on npm and approved by a maintainer with two-factor authentication
 
-- Status: accepted
+- Status: accepted, its workflow, tags, release and rejection superseded by [0028](0028-harness-kit-is-released-by-release-kit.md) (release-kit stages, tags and records a rejection; the staging and the approval stand)
 - Date: 2026-12-04
 - Issues: #1190, #1193; amends the publish of [0017](0017-harness-kit-is-published-to-npm-by-trusted-publishing.md)
 

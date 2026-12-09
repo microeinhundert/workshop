@@ -105,8 +105,7 @@ export const activeSprint = (jira: JiraConnection): TrackerCall<typeof ACTIVE_SP
   return Effect.fn('jiraActiveSprint')(function* (input) {
     const sprintField = yield* pipe(
       Record.get(projectFields(jira, input.project), 'sprint'),
-      Effect.fromOption,
-      Effect.mapError(() => {
+      Effect.fromOption(() => {
         return jiraRefusal('active_sprint', 'unsupported', `no sprint field is configured for ${input.project}`);
       }),
     );

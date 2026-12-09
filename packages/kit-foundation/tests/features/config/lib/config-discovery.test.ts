@@ -1,7 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
+import { failingFileSystem } from '@microeinhundert/test-kit/shared/lib/failing-file-system.ts';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Effect, Option, Path } from 'effect';
+import { Effect, FileSystem, Option, Path, PlatformError } from 'effect';
 
 import { configPathIn } from '#src/features/config/lib/config-discovery.ts';
 import { ConfigInvalid, ConfigNotFound } from '#src/features/config/model/config-failures.ts';
@@ -18,6 +20,16 @@ const JSON_CONFIG = {
  * A TypeScript configuration without entries.
  */
 const TS_CONFIG = 'export default { rules: [] };\n';
+
+/**
+ * The failure of an existence check that the file system could not answer for a reason it does not know, as
+ * `failingFileSystem` fails it.
+ */
+const UNKNOWN_EXISTS = PlatformError.systemError({
+  _tag: 'Unknown',
+  method: 'exists',
+  module: 'FileSystem',
+});
 
 layer(NodeServices.layer)('Config discovery', (it) => {
   it.effect('finds the JSON configuration named after the tool', () => {
@@ -71,13 +83,51 @@ layer(NodeServices.layer)('Config discovery', (it) => {
 
       const failure = yield* configPathIn(DEMO_TOOL, root, Option.some(missing)).pipe(Effect.flip);
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failure,
         ConfigNotFound.make({
           files: [missing],
           fix: `Create ${missing}, or give \`--config\` the path of an existing demo configuration.`,
           message: `The demo configuration ${missing} that \`--config\` names does not exist.`,
         }),
+      );
+    });
+  });
+
+  it.effect('reports a --config path it may not look at as missing, as `test -e` reads it', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const root = yield* temporaryDirectory();
+      const hidden = path.join(root, 'demo.config.ts');
+
+      const failure = yield* configPathIn(DEMO_TOOL, root, Option.some(hidden)).pipe(Effect.provideService(FileSystem.FileSystem, failingFileSystem('exists', 'PermissionDenied')), Effect.flip);
+
+      assert.deepStrictEqual(failure._tag, 'ConfigNotFound');
+    });
+  });
+
+  it.effect('reports a folder whose configurations it may not look at as holding none', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory();
+
+      const failure = yield* configPathIn(DEMO_TOOL, root, Option.none()).pipe(Effect.provideService(FileSystem.FileSystem, failingFileSystem('exists', 'PermissionDenied')), Effect.flip);
+
+      assert.deepStrictEqual(failure._tag, 'ConfigNotFound');
+    });
+  });
+
+  it.effect('reports a --config path whose existence an I/O failure hides as unloadable, naming the failure', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const root = yield* temporaryDirectory();
+      const file = path.join(root, 'demo.config.ts');
+
+      const failure = yield* configPathIn(DEMO_TOOL, root, Option.some(file)).pipe(Effect.provideService(FileSystem.FileSystem, failingFileSystem('exists', 'Unknown')), Effect.flip);
+
+      // Compared field by field: two failures of one class compare equal whatever their fields hold.
+      assert.deepStrictEqual(
+        [failure._tag, failure.files, failure.fix, failure.message],
+        ['ConfigUnloadable', [file], `Clear the Unknown failure the file system reported for ${file}, then run the tool again.`, `Whether ${file} exists could not be told: ${UNKNOWN_EXISTS.message}.`],
       );
     });
   });
@@ -90,7 +140,7 @@ layer(NodeServices.layer)('Config discovery', (it) => {
 
       const failure = yield* configPathIn(DEMO_TOOL, root, Option.none()).pipe(Effect.flip);
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failure,
         ConfigNotFound.make({
           files: candidates,
@@ -112,7 +162,7 @@ layer(NodeServices.layer)('Config discovery', (it) => {
 
       const failure = yield* configPathIn(DEMO_TOOL, root, Option.none()).pipe(Effect.flip);
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failure,
         ConfigInvalid.make({
           files: [path.join(root, 'demo.config.ts'), path.join(root, 'demo.config.json')],

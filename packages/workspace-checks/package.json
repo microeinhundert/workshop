@@ -1,7 +1,7 @@
 {
   "name": "@microeinhundert/workspace-checks",
   "private": true,
-  "description": "The repository-wide checks: where each workspace sits and what it is called, what its entry modules are called, which workspaces depend on which, where a project's name may appear, the retired names, each project's own files, the MCP configuration parity, the Effect playbook's primitive map and the coverage-script convention.",
+  "description": "The repository-wide checks: where each workspace sits and what it is called, what its entry modules are called, which workspaces depend on which, where a project's name may appear, the retired names, each project's own files, the MCP configuration parity, the workflows' checks (CI covering the root check, pinned actions, saved cache keys, CI's callers' permissions), the Effect playbook's primitive map and the coverage-script convention.",
   "type": "module",
   "imports": {
     "#scripts/*": "./scripts/*",

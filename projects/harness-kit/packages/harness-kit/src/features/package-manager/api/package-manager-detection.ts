@@ -3,6 +3,7 @@ import { Effect, FileSystem, Function, Option, Path, type PlatformError, Schema 
 
 import type { SupportedPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
 import { LOCKFILES, type ManagerFacts, requirePackageManager, tellsManager } from '#src/features/package-manager/model/package-manager.ts';
+import { existsWhenReadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
 /**
  * The one field of a `package.json` the detection reads.
@@ -60,7 +61,7 @@ const folderFacts = Effect.fnUntraced(function* (folder: string) {
   const lockfiles = yield* Effect.filter(
     LOCKFILES,
     (lockfile) => {
-      return fileSystem.exists(path.join(folder, lockfile)).pipe(Effect.orElseSucceed(Function.constFalse));
+      return existsWhenReadable(fileSystem.exists(path.join(folder, lockfile)));
     },
     {
       concurrency: 'unbounded',

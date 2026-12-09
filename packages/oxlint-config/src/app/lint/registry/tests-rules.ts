@@ -1,4 +1,5 @@
 import { effectUiTestFileKind } from '../effect-ui-test-file-kind.ts';
+import { noExitFailureAssertion } from '../no-exit-failure-assertion.ts';
 import { noLiveClockInEffectTests } from '../no-live-clock-in-effect-tests.ts';
 import { noModuleMocking } from '../no-module-mocking.ts';
 import { noPerTestLayerTimeout } from '../no-per-test-layer-timeout.ts';
@@ -18,6 +19,7 @@ import { vitestEnvironmentFirst } from '../vitest-environment-first.ts';
  */
 export const testsRules = {
   'effect-ui-test-file-kind': effectUiTestFileKind,
+  'no-exit-failure-assertion': noExitFailureAssertion,
   'no-live-clock-in-effect-tests': noLiveClockInEffectTests,
   'no-module-mocking': noModuleMocking,
   'no-per-test-layer-timeout': noPerTestLayerTimeout,

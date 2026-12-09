@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { createRequests, type FetchStub, respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
 import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
 import { Effect } from 'effect';
@@ -56,7 +57,7 @@ describe('Web image source', () => {
       const failure = yield* Effect.flip(downloadWeb(fetch, 'https://169.254.169.254/latest/meta-data'));
 
       assert.instanceOf(failure, AttachmentError);
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failure.reason,
         AttachmentUrlRejected.make({
           host: '169.254.169.254',
@@ -93,7 +94,7 @@ describe('Web image source', () => {
       const failure = yield* Effect.flip(downloadWeb(fetch));
 
       assert.instanceOf(failure, AttachmentError);
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failure.reason,
         AttachmentUrlRejected.make({
           host: 'localhost',
@@ -113,7 +114,7 @@ describe('Web image source', () => {
       const failure = yield* Effect.flip(downloadWeb(fetch));
 
       assert.instanceOf(failure, AttachmentError);
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failure.reason,
         AttachmentHttpFailure.make({
           isRetryable: false,

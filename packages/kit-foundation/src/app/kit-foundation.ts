@@ -3,7 +3,12 @@
  * each module named once. The bin's own modules, which import nothing, are the `./supported-environment` and
  * `./compile-cache` subpaths, and the curated `@effect/platform-node` modules the `./effect/platform-node` subpath.
  */
+
 export { configFlag, rootFlag } from '#src/app/cli/config-flags.ts';
+
+export { isUnreportedFailure, withFailureReport, withLayerFailureReport, writeUnreportedCause } from '#src/app/cli/failure-report.ts';
+
+export { exitingTeardown, type ExitProcess, exitProcess } from '#src/app/process-exit.ts';
 
 export { configModule } from '#src/features/config/api/config-module.ts';
 

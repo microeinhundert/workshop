@@ -35,7 +35,7 @@ const WrittenToolInputSchema = Schema.StructWithRest(
       examples: ['notebooks/analysis.ipynb'],
     }).pipe(Schema.optionalKey),
   }),
-  [Schema.Record(Schema.String, Schema.Json)],
+  [Schema.JsonObject],
 );
 
 /**
@@ -51,7 +51,7 @@ const ReadToolInputSchema = Schema.Struct({
   command: Schema.Option(Schema.String),
   filePath: Schema.Option(Schema.String),
   notebookPath: Schema.Option(Schema.String),
-  raw: Schema.Record(Schema.String, Schema.Json),
+  raw: Schema.JsonObject,
 });
 
 /**

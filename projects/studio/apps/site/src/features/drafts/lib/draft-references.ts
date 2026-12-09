@@ -160,7 +160,7 @@ const renderPreview = Effect.fnUntraced(function* ({ images, previews }: Preview
   if (Option.isNone(rendered)) {
     const cached = yield* images.getPreview(id, size.key);
 
-    return yield* Effect.fromOption(cached).pipe(Effect.mapError(previewLost));
+    return yield* Effect.fromOption(cached, previewLost);
   }
 
   yield* images.putPreview(id, size.key, rendered.value).pipe(ignoreLogged(Effect.logWarning('reference_preview_uncached')));

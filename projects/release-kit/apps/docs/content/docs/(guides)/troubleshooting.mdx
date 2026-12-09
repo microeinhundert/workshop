@@ -1,0 +1,100 @@
+---
+title: Troubleshooting
+description: What the most common failures mean and how to clear them.
+---
+
+Every failure release-kit ends with prints what is wrong, then a `Fix:` line with the step that clears it. In the release workflow, the failure also shows as an annotation on the run. Find the message you see below.
+
+## The workflow and its version
+
+### release-kit runs under the reusable workflow of another release
+
+```text
+release-kit 1.4.0 runs under the reusable workflow of release-kit 1.3.0, whose jobs may expect other commands and outputs.
+```
+
+The `uses:` line of your release workflow and the `@microeinhundert/release-kit` version in your lockfile name different releases. Point `uses:` at the commit of the release you installed, or update the dependency, so that both name one release.
+
+### The verify workflow did not start
+
+```text
+GitHub started no run of ci.yml for 3f9c2d1… within five minutes. Fix: check that ci.yml takes workflow_dispatch, then rerun this workflow.
+```
+
+release-kit starts the `verify` workflow by hand when no run of it covers the release commit. Add `workflow_dispatch:` to that workflow's `on:` block, then rerun.
+
+### The verify workflow failed or is still running
+
+`did not succeed for` means the CI run on the release commit failed: fix what it reports, then rerun the release workflow. `is still running` means it outlasted the wait: rerun the release workflow once it ends.
+
+### release-kit does not release on this event
+
+```text
+release-kit does not release on a `pull_request` event.
+```
+
+The release workflow runs on a push and on a manual run only. Check the `on:` block of your release workflow; the pull request check is a [workflow of its own](/docs/operate/pull-request-check).
+
+## The configuration and the repository
+
+### The configuration is refused
+
+The message names each key that is wrong and its fix, such as:
+
+```text
+`lanes.prod.after` names `staging`, which `lanes` does not declare: name a declared `release` lane
+```
+
+Correct each key as the message says. The [configuration reference](/docs/reference/configuration) lists every key; a key it does not list is refused.
+
+### A package names another repository
+
+```text
+The npm target @acme/widgets names the repository `acme/old-widgets` in its manifest's `repository.url`, but release-kit releases from `acme/widgets`.
+```
+
+npm's trusted publishing and provenance compare the package's `repository.url` with the repository that publishes. Set `repository.url` in the workspace's `package.json` to your repository, such as `git+https://github.com/acme/widgets.git`.
+
+### A target names a workspace the repository does not have
+
+The target's `workspace` must be the package name of a workspace that the root manifest's `workspaces` globs include. Correct the name or add the workspace's folder to `workspaces`.
+
+## Changesets
+
+### The shared .changeset/ folder is ambiguous
+
+```text
+release-kit cannot plan widgets, since the repository's shared `.changeset/` is ambiguous: …
+```
+
+A changeset names packages of two Projects, a workspace belongs to two Projects, or two Projects share a name. Split the changeset into one per Project, or correct the configurations, as each listed problem says.
+
+### A .changeset/pre.json is found
+
+Changesets' own pre mode would put every Project into one train. Delete `.changeset/pre.json` and set `prerelease` in the configuration of the Project the train is for. See [Prerelease trains](/docs/concepts/prerelease-trains).
+
+### A prerelease train cannot start
+
+A package of the train has no stable version on npm yet. Release a stable version first, or end the train by removing `prerelease`.
+
+## Approval and deployments
+
+### A manual run shows as cancelled
+
+GitHub keeps one waiting job per concurrency group, and a newly queued run cancels the one already waiting. A cancelled manual run did nothing: run it again once the queue is clear.
+
+### A deployment is refused
+
+The run names the reason: the lane is not declared or is a snapshot lane, the target does not carry it, the version is not published or was rejected there, or it was never current on the lane it follows. See [Deploy and roll back](/docs/operate/deploy-and-roll-back).
+
+### A lane's dist-tag points elsewhere
+
+Someone moved the dist-tag by hand. The next run moves it back to the lane's intended release and lists it under Drift in its summary. To change what the lane serves, [deploy](/docs/operate/deploy-and-roll-back) the version instead.
+
+### `approve` cannot tell which repository it works on
+
+`approve`, `reject`, `deploy` and `status` take the repository from the checkout's `origin` remote and the token from `gh auth token`. Run them in a checkout of the repository, signed in with `gh auth login`, or set `GITHUB_REPOSITORY` and `GITHUB_TOKEN`.
+
+## GitHub could not be reached
+
+release-kit retries GitHub and npm itself when they do not answer, five tries in all. When the failure still says GitHub did not answer, rerun the failed jobs: every step checks what is already done before it writes, so the rerun ends where an uninterrupted run would have.

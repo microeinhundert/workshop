@@ -8,13 +8,6 @@ import type { OxlintConfig } from 'vite-plus/lint';
  */
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
-    // Vite takes its configuration as a default export.
-    files: ['vite.config.ts'],
-    rules: {
-      'import/no-default-export': 'off',
-    },
-  },
-  {
     // The syntax tree is recursive: a script holds commands, which hold scripts, so some class names one declared after
     // it, inside the `Schema.suspend` thunk that defers reading it until the class exists. For the same reason it is one
     // module past the line limit: every node from a word to a script is on that cycle, and splitting it would make two

@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect } from 'effect';
 
 import { harnessKitReference } from '#src/shared/lib/generated-pages.ts';
-import { codeTexts, unknownDocsNames } from '#src/shared/model/docs-names.ts';
+import { unknownDocsNames } from '#src/shared/model/docs-names.ts';
 
 layer(NodeServices.layer)('unknownDocsNames', (it) => {
   it.effect('finds nothing wrong in a page that names only commands, flags, built-ins, presets, operations and keys that exist', () => {
@@ -54,12 +54,6 @@ layer(NodeServices.layer)('unknownDocsNames', (it) => {
           'no configuration key hookBinary',
         ],
       );
-    });
-  });
-
-  it.effect('reads the code of fenced blocks line by line and the inline code spans outside them', () => {
-    return Effect.sync(() => {
-      assert.deepStrictEqual(codeTexts('a `b` c\n\n```sh\nd `e`\nf\n```\n\n`g`'), ['d `e`', 'f', 'b', 'g']);
     });
   });
 });

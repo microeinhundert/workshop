@@ -25,7 +25,7 @@ layer(TestHost.layer())('Rendered views', (it) => {
         }),
       );
 
-      assert.isTrue(Exit.isFailure(exit));
+      assert.isTrue(Exit.isFailure(exit) && Cause.hasDies(exit.cause));
       assert.include(Exit.isFailure(exit) ? Cause.pretty(exit.cause) : '', 'the view exploded');
     });
   });
@@ -54,7 +54,7 @@ layer(TestHost.layer())('Rendered views', (it) => {
         }),
       );
 
-      assert.isTrue(Exit.isFailure(exit));
+      assert.isTrue(Exit.isFailure(exit) && Cause.hasDies(exit.cause));
       assert.include(Exit.isFailure(exit) ? Cause.pretty(exit.cause) : '', 'the sending view exploded');
     });
   });

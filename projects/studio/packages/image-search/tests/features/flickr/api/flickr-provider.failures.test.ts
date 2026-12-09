@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { neverAnswering, scriptedFetch } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
 import { Duration, Effect, Fiber, pipe, Predicate, String } from 'effect';
 import { TestClock } from 'effect/testing';
@@ -93,7 +94,7 @@ layer(NodeServices.layer)('Flickr provider failures', (it) => {
         FLICKR_ON,
       ).pipe(Effect.flip);
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         [failure.provider, failure.reason, failure.message],
         [
           'flickr',

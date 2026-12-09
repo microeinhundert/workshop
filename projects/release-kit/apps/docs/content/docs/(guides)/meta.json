@@ -1,0 +1,6 @@
+{
+  "title": "Guides",
+  "description": "Release with release-kit step by step",
+  "root": true,
+  "pages": ["index", "---Get started---", "...getting-started", "---Concepts---", "...concepts", "---Targets---", "...targets", "---Operate---", "...operate", "---Help---", "troubleshooting"]
+}

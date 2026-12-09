@@ -1,0 +1,56 @@
+name: release-kit release
+
+# Releases release-kit itself through its own reusable workflow (projects/release-kit/packages/release-kit/README.md,
+# "The release workflow"): its Project is the package's release.config.ts, and every job builds the workspace before
+# it runs the command line. A push to main versions the pending changesets in release-kit's release pull request, or
+# releases the version its merge left; a manual run deploys a version (`target`, `version`, `lane`), records a
+# rejection made on npmjs.com (`reject`) or rehearses the release, writing nothing (`dry-run`).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: The package to deploy, with `version` into `lane`.
+        type: string
+        default: ''
+      version:
+        description: The version of `target` to deploy into `lane`.
+        type: string
+        default: ''
+      lane:
+        description: The lane to deploy `target`'s `version` into.
+        type: string
+        default: ''
+      reject:
+        description: A `<package>@<version>` rejected on npmjs.com, recorded before the run plans; alone.
+        type: string
+        default: ''
+      dry-run:
+        description: Plan, verify, build and rehearse the publish, writing nothing.
+        type: boolean
+        default: false
+
+# The ceiling of the reusable workflow's jobs, each of which asks for less.
+permissions:
+  actions: write
+  attestations: write
+  contents: write
+  deployments: write
+  id-token: write
+  pages: write
+  pull-requests: write
+
+jobs:
+  release:
+    name: Release
+    uses: ./.github/workflows/release-kit.yml
+    with:
+      config: projects/release-kit/packages/release-kit/release.config.ts
+      setup: npx turbo run build --filter=@microeinhundert/release-kit
+      target: ${{ inputs.target }}
+      version: ${{ inputs.version }}
+      lane: ${{ inputs.lane }}
+      reject: ${{ inputs.reject }}
+      dry-run: ${{ inputs.dry-run || false }}
+    secrets: inherit

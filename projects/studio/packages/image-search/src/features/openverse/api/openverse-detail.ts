@@ -47,11 +47,9 @@ const readImage = (id: SnapshotId) => {
       }),
     );
 
-    return yield* Effect.fromOption(openverseDetail(image)).pipe(
-      Effect.mapError(() => {
-        return notFound(id);
-      }),
-    );
+    return yield* Effect.fromOption(openverseDetail(image), () => {
+      return notFound(id);
+    });
   });
 };
 

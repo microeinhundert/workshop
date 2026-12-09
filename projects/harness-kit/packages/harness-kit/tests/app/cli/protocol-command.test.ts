@@ -11,7 +11,7 @@ import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
  */
 const PrintedSchemasSchema = Schema.fromJsonString(
   Schema.Struct({
-    contracts: Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.Json)),
+    contracts: Schema.Record(Schema.String, Schema.JsonObject),
     protocol: Schema.Json,
     refusal: Schema.Json,
   }),

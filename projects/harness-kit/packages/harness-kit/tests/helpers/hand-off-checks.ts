@@ -193,7 +193,7 @@ export const pullRequestForge = Effect.fnUntraced(function* (byBranch: { readonl
 
   const forge = standInForge({
     prGet: (input) => {
-      const answer = Effect.fromOption(askedPullRequest(byBranch, input)).pipe(Effect.mapError(notFound('gh', 'pr_get')));
+      const answer = Effect.fromOption(askedPullRequest(byBranch, input), notFound('gh', 'pr_get'));
 
       return Effect.andThen(Ref.update(asked, Array.append(askedName(input))), answer);
     },
@@ -239,6 +239,6 @@ export const issuesByKey = (issues: readonly IssueDetails[]) => {
       return issue.key === input.key;
     });
 
-    return Effect.fromOption(found).pipe(Effect.mapError(notFound('fake-tracker', 'get_issue')));
+    return Effect.fromOption(found, notFound('fake-tracker', 'get_issue'));
   };
 };

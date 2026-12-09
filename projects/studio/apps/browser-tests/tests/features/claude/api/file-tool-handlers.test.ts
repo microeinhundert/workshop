@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
 import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, FileSystem, Path, type Schema, Stream } from 'effect';
@@ -111,7 +112,7 @@ layer(NodeServices.layer)('File tools', (it) => {
       });
 
       assert.isTrue(read.isFailure);
-      assert.deepStrictEqual(
+      deepStrictEqual(
         read.result,
         FileToolRefused.make({
           message: '/etc/hosts lies outside the checkout and the scratch folder.',
@@ -131,7 +132,7 @@ layer(NodeServices.layer)('File tools', (it) => {
         path: 'hosts',
       });
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         read.result,
         FileToolRefused.make({
           message: 'hosts lies outside the checkout and the scratch folder.',
@@ -149,7 +150,7 @@ layer(NodeServices.layer)('File tools', (it) => {
         path: '.env',
       });
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         read.result,
         FileToolRefused.make({
           message: '.env is ignored by Git, like local secrets and build output; read the files Git tracks.',

@@ -107,13 +107,11 @@ const runScript = (script: string, args: readonly string[]) => {
 export const runnerPid = Effect.fn('runnerPid')(function* () {
   const run = yield* runScript(PARENT_SCRIPT, []);
 
-  return yield* Effect.fromOption(pidOf(run.stdout)).pipe(
-    Effect.mapError(() => {
-      return GateFailed.make({
-        message: `harness-kit could not read its own process id from sh: ${String.trim(run.stdout)}`,
-      });
-    }),
-  );
+  return yield* Effect.fromOption(pidOf(run.stdout), () => {
+    return GateFailed.make({
+      message: `harness-kit could not read its own process id from sh: ${String.trim(run.stdout)}`,
+    });
+  });
 });
 
 /**

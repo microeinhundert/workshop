@@ -131,7 +131,7 @@ const renderAt = Effect.fnUntraced(function* (services: PreviewServices, { file,
     },
   );
 
-  return yield* Effect.mapError(Effect.fromOption(rendered), () => {
+  return yield* Effect.fromOption(rendered, () => {
     return unavailable(id);
   });
 });
@@ -236,7 +236,7 @@ const fittingPicture = Effect.fnUntraced(function* (services: PreviewServices, p
     return Effect.map(renderAt(services, held, side), withinShare(plan.maxBytes));
   });
 
-  return yield* Effect.mapError(Effect.fromOption(fitting), () => {
+  return yield* Effect.fromOption(fitting, () => {
     return unavailable(held.id);
   });
 });

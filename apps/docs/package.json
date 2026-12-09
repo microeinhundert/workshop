@@ -1,5 +1,6 @@
 {
   "name": "@microeinhundert/docs",
+  "version": "0.1.0",
   "private": true,
   "description": "The docs shell: a fumadocs site on React Router and Vite, prerendered to static HTML with a static search index, that every project's docs app builds its sub-site with, and the assembler that serves the sub-sites together on GitHub Pages.",
   "type": "module",
@@ -16,6 +17,7 @@
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "lint": "house-lint",
+    "site": "DOCS_BASE_PATH=\"$PAGES_BASE_PATH\" turbo run build --filter=...@microeinhundert/docs --output-logs=new-only --ui=stream && DOCS_BASE_PATH=\"$PAGES_BASE_PATH\" node src/app/cli.ts dist/site",
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"

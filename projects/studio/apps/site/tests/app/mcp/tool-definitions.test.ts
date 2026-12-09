@@ -45,7 +45,7 @@ const decodeOptionalProperties = Schema.decodeUnknownEffect(
 /**
  * Encodes a published JSON schema as its JSON text.
  */
-const encodeJsonText = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
+const encodeJsonText = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 /**
  * Published contract of the named tool; a tool the Studio does not publish fails the test.

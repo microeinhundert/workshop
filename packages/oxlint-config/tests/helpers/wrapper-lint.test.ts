@@ -1,8 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, FileSystem } from 'effect';
+import { Effect, FileSystem, Path, String } from 'effect';
+import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { wrapperLint, wrapperLintAll } from '#tests/helpers/wrapper-lint.ts';
+import { toolRun } from '#tests/helpers/tool-run.ts';
+import { LINT_SHUTDOWN_GRACE, wrapperLint, wrapperLintAll, writeFixtures } from '#tests/helpers/wrapper-lint.ts';
 
 /**
  * A module whose piped provide of a layer `effecttsgo/strict-effect-provide` reports.
@@ -51,7 +53,7 @@ layer(NodeServices.layer)('wrapperLint', (it) => {
         const fileSystem = yield* FileSystem.FileSystem;
 
         const { output } = yield* wrapperLint(PROVIDED);
-        const folder = /(tests\/lint-probe-[^/\s]+)\/probe-0\.ts/u.exec(output)?.[1];
+        const folder = /(tests\/\.lint-probe-[^/\s]+)\/probe-0\.ts/u.exec(output)?.[1];
 
         assert.isDefined(folder);
         const exists = yield* fileSystem.exists(folder ?? '');
@@ -60,6 +62,32 @@ layer(NodeServices.layer)('wrapperLint', (it) => {
       });
     },
     60_000,
+  );
+
+  it.effect(
+    'writes its fixture folder where a lint of the package does not walk, so a lint running beside it never lists a module that may vanish (#1635)',
+    () => {
+      return Effect.gen(function* () {
+        const path = yield* Path.Path;
+
+        const [fixture] = yield* writeFixtures([PROVIDED]);
+        const folder = path.dirname(fixture ?? '');
+
+        const { exitCode, stderr, stdout } = yield* toolRun(
+          ChildProcess.make('effect-tsgo', ['--tsrs-lint', 'vp', 'lint', '--format', 'unix', 'tests'], {
+            cwd: path.resolve('.'),
+            forceKillAfter: LINT_SHUTDOWN_GRACE,
+            stdin: 'ignore',
+          }),
+        );
+
+        const output = String.concat(stdout, stderr);
+
+        assert.notInclude(output, folder);
+        assert.strictEqual(exitCode, ChildProcessSpawner.ExitCode(0), output);
+      });
+    },
+    120_000,
   );
 
   it.effect(

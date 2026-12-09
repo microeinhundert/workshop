@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Array, Effect, Exit, FileSystem, Number, Option, Order, Path, PlatformError, Ref } from 'effect';
+import { Array, Effect, Exit, FileSystem, Number, Option, Order, Path, PlatformError, Ref, Struct } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
@@ -58,7 +58,7 @@ layer(SESSION_STATE_LAYER)('The build logs the codegraph Policy claims', (it) =>
       const exit = yield* startIndexBuild(bin, root, firstBuild(log)).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, signalledSpawner), Effect.exit);
       const logs = yield* logsIn(folder);
 
-      assert.isTrue(Exit.isFailure(exit));
+      assert.deepStrictEqual(Option.map(Exit.findErrorOption(exit), Struct.get('_tag')), Option.some('ProcessSignalled'));
       assert.deepStrictEqual(logs, ['codegraph-index.log.1: ']);
     });
   });
@@ -70,7 +70,7 @@ layer(SESSION_STATE_LAYER)('The build logs the codegraph Policy claims', (it) =>
       const exit = yield* startIndexBuild(bin, root, firstBuild(log)).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, unspawnableSpawner), Effect.exit);
       const logs = yield* logsIn(folder);
 
-      assert.isTrue(Exit.isFailure(exit));
+      assert.deepStrictEqual(Option.map(Exit.findErrorOption(exit), Struct.get('_tag')), Option.some('PlatformError'));
       assert.deepStrictEqual(logs, []);
     });
   });
@@ -97,7 +97,7 @@ layer(SESSION_STATE_LAYER)('The build logs the codegraph Policy claims', (it) =>
       const logs = yield* logsIn(folder);
       const started = yield* buildStarted(root);
 
-      assert.isTrue(Exit.isFailure(exit));
+      assert.deepStrictEqual(Option.map(Exit.findErrorOption(exit), Struct.get('_tag')), Option.some('PlatformError'));
       assert.deepStrictEqual(logs, []);
       assert.isFalse(started);
     });

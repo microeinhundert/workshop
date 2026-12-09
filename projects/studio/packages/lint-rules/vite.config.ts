@@ -20,16 +20,6 @@ const TOOLING_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
 };
 
 /**
- * Vite takes its configuration as a default export.
- */
-const CONFIG_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
-  files: ['vite.config.ts'],
-  rules: {
-    'import/no-default-export': 'off',
-  },
-};
-
-/**
  * A rule's test names the code it checks in template strings that hold `${…}` as text.
  */
 const RULE_TEST_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
@@ -47,7 +37,7 @@ const PACKAGE_LINT = withRulePlugins(HOUSE_PRESET, [STUDIO_RULES]);
 export default defineConfig({
   lint: {
     ...PACKAGE_LINT,
-    overrides: [...(PACKAGE_LINT.overrides ?? []), TOOLING_EXEMPTIONS, CONFIG_EXEMPTIONS, RULE_TEST_EXEMPTIONS],
+    overrides: [...(PACKAGE_LINT.overrides ?? []), TOOLING_EXEMPTIONS, RULE_TEST_EXEMPTIONS],
   },
   test: {
     // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.

@@ -152,7 +152,7 @@ const refusedResponse = Effect.fnUntraced(function* (jira: JiraConnection, opera
 const requireCredentials = (jira: JiraConnection, operation: string) => {
   const { emailVariable, tokenVariable } = jira.config.credentials;
 
-  return Effect.mapError(Effect.fromOption(jira.credentials), () => {
+  return Effect.fromOption(jira.credentials, () => {
     return ExternalSetupFailed.make(failureFields(operation, `setup failed: no credentials: set ${emailVariable} and ${tokenVariable}`));
   });
 };

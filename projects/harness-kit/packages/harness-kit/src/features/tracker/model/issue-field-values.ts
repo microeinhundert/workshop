@@ -1,6 +1,16 @@
 import { Function, Option, Record, Schema } from 'effect';
 
-import type { IssueFields } from '#src/features/tracker/model/tracker-records.ts';
+/**
+ * The fields of an issue by their tracker-specific names, such as `labels` or a custom field's id, with JSON values.
+ */
+export const IssueFieldsSchema = Schema.JsonObject.annotate({
+  description: "The fields of an issue by their tracker-specific names, such as `labels` or a custom field's id, with JSON values.",
+});
+
+/**
+ * The fields of an issue by their tracker-specific names.
+ */
+export type IssueFields = typeof IssueFieldsSchema.Type;
 
 /**
  * Reads a field value given on the command line as JSON, such as `3` or `["web"]`.

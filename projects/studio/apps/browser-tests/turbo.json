@@ -10,6 +10,9 @@
     "test": {
       "dependsOn": ["$TURBO_EXTENDS$", "@microeinhundert/studio-site#css:types"]
     },
+    "test:coverage": {
+      "dependsOn": ["$TURBO_EXTENDS$", "@microeinhundert/studio-site#css:types"]
+    },
     "typecheck": {
       "description": "Type-checks the package's project, which reaches the Site's typed CSS modules.",
       "dependsOn": ["$TURBO_EXTENDS$", "@microeinhundert/studio-site#css:types"]

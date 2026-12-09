@@ -1,0 +1,49 @@
+---
+title: Repository settings and status
+description: Make the GitHub settings your lanes need with setup, and see every lane's state with status.
+---
+
+`release-kit setup` makes the GitHub settings a Project's lanes need. `release-kit status` shows where each lane stands and which settings have drifted, without writing anything.
+
+## Make the settings
+
+Run `setup` as a repository admin, from the repository root, signed in to the GitHub command line (`gh auth login`) or with `GITHUB_TOKEN` set:
+
+```bash
+npx release-kit setup --config release.config.ts
+```
+
+It is safe to repeat: a second run changes nothing. Run it after every change to the lanes or targets. It:
+
+- creates or updates the environment `<name>/<lane>` of each lane: a `release` lane accepts only the default branch and the tags of the targets carrying it, a `dispatch` lane any ref;
+- gives a lane with approval the environment's required reviewers where they decide its approval (a Pages target's lane on a repository whose environments can have reviewers), adding you where it has none;
+- turns on immutable releases;
+- names each secret the Project needs that the repository lacks, such as `NPM_TOKEN`;
+- for a Pages target, names the step that turns GitHub Pages on with GitHub Actions as its source, where it is off or builds from a branch.
+
+What `setup` never changes:
+
+- It never writes a secret. Add the secrets it names yourself.
+- It never removes an environment's reviewers, and leaves its wait timer and self-review rule as they are.
+- It never changes the GitHub Pages settings.
+
+## See where each lane stands
+
+`status` needs only a read-only token:
+
+```bash
+npx release-kit status --config release.config.ts
+```
+
+For each lane of each target it lists:
+
+- the **intended release**, the version of the lane's newest successful deployment;
+- the **current release**, where the dist-tag points;
+- the versions awaiting approval;
+- how the lane is approved: not at all, by npm's two-factor approval, by a manual run's sign-off, or by the environment's required reviewers.
+
+It also lists each setting that differs from what `setup` makes, and, for a Pages target, a repository without GitHub Pages or with a branch as its source.
+
+## Drift in the release workflow
+
+Every release run adds the same approval section to its summary and writes a warning for each setting that drifted. It never fails on one. The workflow's own token may not read some settings, such as the repository's secrets; the run names those in one notice instead. Run `status` with your own token to check them.

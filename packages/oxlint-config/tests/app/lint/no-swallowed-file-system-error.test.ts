@@ -8,8 +8,30 @@ const ERROR = {
   messageId: 'swallowedFileSystemError',
 };
 
+/**
+ * The diagnostic of a recovery after `exists`, which has mapped `NotFound` to `false` already.
+ */
+const EXISTS_ERROR = {
+  messageId: 'swallowedExistsError',
+};
+
 ruleTester.run('house/no-swallowed-file-system-error', noSwallowedFileSystemError, {
   invalid: [
+    {
+      code: 'const found = fileSystem.exists(file).pipe(Effect.orElseSucceed(Function.constFalse));',
+      errors: [EXISTS_ERROR],
+      name: 'orElseSucceed after exists',
+    },
+    {
+      code: 'const found = Effect.orElseSucceed(fileSystem.exists(file), () => false);',
+      errors: [EXISTS_ERROR],
+      name: 'orElseSucceed called data-first on exists',
+    },
+    {
+      code: 'const found = this.fileSystem.exists(file).pipe(Effect.catch(() => Effect.succeed(false)));',
+      errors: [EXISTS_ERROR],
+      name: 'a recovering catch after exists',
+    },
     {
       code: 'const names = fileSystem.readDirectory(folder).pipe(Effect.orElseSucceed(Array.empty<string>));',
       errors: [ERROR],
@@ -152,7 +174,8 @@ ruleTester.run('house/no-swallowed-file-system-error', noSwallowedFileSystemErro
     },
   ],
   valid: [
-    'const found = fileSystem.exists(file).pipe(Effect.orElseSucceed(Function.constFalse));',
+    'const found = fileSystem.exists(file);',
+    'const found = fileSystem.exists(file).pipe(Effect.mapError(toFailure));',
     'const text = fileSystem.readFileString(file).pipe(Effect.catch((error) => Effect.fail(toFailure(error))));',
     'const text = fileSystem.readFileString(file).pipe(Effect.catch((error) => { return Effect.die(error); }));',
     "const text = fileSystem.readFileString(file).pipe(Effect.catchTag('PlatformError', (error) => Effect.fail(toFailure(error))));",

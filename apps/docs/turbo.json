@@ -3,11 +3,10 @@
   "extends": ["//"],
   "tags": ["library"],
   "tasks": {
-    "test": {
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/.github/workflows/docs.yml"]
-    },
-    "test:coverage": {
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/.github/workflows/docs.yml"]
+    "site": {
+      "description": "Builds the shell's dependents, the projects' docs apps, under the base path GitHub Pages serves the site at (PAGES_BASE_PATH, passed to them as DOCS_BASE_PATH), and assembles them into dist/site, which the docs release packs. Its own turbo run caches the builds, so this one is not cached.",
+      "cache": false,
+      "env": ["PAGES_BASE_PATH"]
     }
   }
 }

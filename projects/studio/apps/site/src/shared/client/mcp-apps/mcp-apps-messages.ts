@@ -19,7 +19,7 @@ const PROTOCOL_VERSION = '2026-01-26';
  * draft, under `_meta.draftCard`). All of it is untrusted until decoded by the schema of the card that shows it.
  */
 export const ToolResultSchema = Schema.Struct({
-  _meta: Schema.Record(Schema.String, Schema.Json).pipe(Schema.optionalKey),
+  _meta: Schema.JsonObject.pipe(Schema.optionalKey),
   content: Schema.Array(Schema.Json).pipe(Schema.optionalKey),
   structuredContent: Schema.Json.pipe(Schema.optionalKey),
 });
@@ -86,7 +86,7 @@ export const OpenLinkRequestSchema = Schema.Struct({
  * A call of a tool of the Studio's server, by its name and with its arguments, as JSON.
  */
 export const ToolCallSchema = Schema.Struct({
-  arguments: Schema.Record(Schema.String, Schema.Json),
+  arguments: Schema.JsonObject,
   name: Schema.String,
 });
 

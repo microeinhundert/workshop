@@ -12,19 +12,30 @@ The repository-wide checks, run with this package's tests (`npm test` here, or `
 - **`dependency`**: no shared workspace depends on a project's package (`src/features/structure/lib/workspace-dependencies.ts`). A project reaches another only through a dependency its manifest declares, which the lint preset's `declared-dependencies` enforces for every import.
 - **`mention`**: outside `projects/<project>/`, a project's name appears only in a file listed as one of its consumption points (a dependency entry, an import, a command, the project's own workflow, the glossary map), each with its reason, in [`data/name-lists.json`](data/name-lists.json). The name counts as a word of its own in any case, so `atlas-lint`, `@microeinhundert/atlas-ui` and `ATLAS_LINT` all name `atlas` (`src/features/structure/lib/project-mentions.ts`).
 - **`retired-name`**: no retired name of `data/name-lists.json` is left, except in the folders listed with it; **`repository-name`**: the repository's name appears only in the files listed as its places (`src/features/structure/lib/retired-names.ts`).
-- **`project-files`**: every project has its `README.md` and `AGENTS.md`; a project's `GLOSSARY.md` is linked from the root `GLOSSARY-MAP.md`, and every glossary the map links to exists (`src/features/structure/lib/project-files.ts`).
+- **`project-files`**: every project has its `README.md` and `AGENTS.md`; a project's `GLOSSARY.md` is linked from the root `GLOSSARY-MAP.md`, and every glossary the map links to exists (`src/features/structure/lib/project-files.ts`). A required file or a linked glossary that exists on disk but is not tracked yet says so and asks for `git add`, as a broken link does.
 - **`broken-link`**: a relative link of a tracked `.md` file (inline, image or reference-style definition, outside fenced code blocks and inline code) names a path no tracked file or folder has; the message names the file, the lines and the target. A target that exists on disk but is not tracked yet (a new file before `git add`) says so and asks for `git add`. Web, mail, anchor-only and absolute `/` links are skipped, a `#anchor` or `?query` is dropped before the lookup, and the skills the root `skills-lock.json` names (`.agents/skills/<name>/`, installed by the skills CLI) are left out (`src/features/structure/lib/markdown-links.ts`). Since the tracked files it looks up leave out symbolic links (below), a link to a tracked symbolic link is reported as broken; none exists today.
 
 The text checks read every regular file git tracks, staged additions included, and leave out binary files, symbolic links and this package's `data/`, which names the projects, the retired names and the repository by design.
 
 ### The record
 
-The record lists, by check, the subject of every violation the repository is known to have (a folder, a file, a file and the name it holds). The test fails on a violation the record lacks, with the message of each, which names the file, its lines and where the text belongs, and on a recorded violation that no longer occurs. After a change removes violations, run `npm run record` here and commit the shorter record; a change that adds one fixes it instead, or lists a consumption point with its reason. Each step of #1007 shrinks the record until it is empty.
+The record lists, by check, the subject of every violation the repository is known to have (a folder, a file, a file and the name it holds). The test fails on a violation the record lacks, with the check and message of each on a line of its own in the assertion's message (`comparisonReport`), which names the file, its lines and where the text belongs, and on a recorded violation that no longer occurs. After a change removes violations, run `npm run record` here and commit the shorter record; a change that adds one fixes it instead, or lists a consumption point with its reason. Each step of #1007 shrinks the record until it is empty.
 
 ## The agent resources
 
 - `tests/features/agents/lib/primitive-map.test.ts` checks the Effect playbook's [primitive map](../../.agents/skills/effect/references/primitive-map.md) that `effect-auditor` searches with: every module it names exists in the installed packages and is exported, and every command it shows is a single read-only `grep`, `find` or `sed -n`, so the map fails when an Effect upgrade renames or removes a module.
 - `tests/features/agents/lib/mcp-servers.test.ts` checks that `.mcp.json` (Claude Code) and `.codex/config.toml` (Codex) declare the same MCP servers with the same addresses, commands and arguments.
+
+## The workflows
+
+`tests/features/workflows/lib/repository-workflows.workspace.test.ts` reads every workflow of `.github/workflows/` with `effect/encoding`'s `Yaml.parse` and a Schema (`src/features/workflows/model/workflow.ts`), and the root `package.json`'s `check` script, and runs the checks of `src/features/workflows/lib/workflow-checks.ts` over them, each naming the file and the job of what it finds:
+
+- **CI covers the root check** (`checksMissingFromCi`): every task the root `check` script runs with `turbo run` is run by a step of `ci.yml`, its `test` as `test:coverage` (the shards run the suites with coverage, which the merge job checks), and its `turbo boundaries` too, so a check added to `npm run check` is not left out of CI.
+- **Pinned actions** (`unpinnedActions`): every action and reusable workflow of another repository is used at a full commit, and every Docker image by its digest; a reference into this repository (`./…`) is pinned by the commit itself.
+- **Saved cache keys** (`unsavedCacheKeys`): every `key:` an `actions/cache/restore` step asks for is one some `actions/cache/save` step writes, and every `restore-keys:` line a prefix of one, since a restore nothing saves always misses without a message.
+- **Permissions of CI's callers** (`ungrantedPermissions`): a job that calls `ci.yml` grants every scope CI's jobs ask for, since a called workflow gets no more than its caller grants (a job without a `permissions:` block grants its workflow's).
+
+These test CI's behaviour as the runner would meet it, not a workflow's fields one by one (`docs/conventions.md`, "Tests"); a release workflow's own steps have no test.
 
 ## The vite-plus pins
 

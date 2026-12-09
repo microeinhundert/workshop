@@ -25,24 +25,42 @@ const readConfig = configModule(TOOL, DemoConfigSchema); // a file's default exp
 const configFile = configPathIn(TOOL, root, flag); // the flagged file, or <configName>.ts or .json in root
 ```
 
+A kit's `src/app/cli.ts` reports every failure on standard error and ends once it has answered:
+
+```ts
+program.pipe(
+  withFailureReport, // a failure the command line did not print, and every defect
+  Effect.provide(appLayer.pipe(withLayerFailureReport)), // a layer that could not be built
+  NodeRuntime.runMain({
+    disableErrorReporting: true, // runMain's own report would go to standard output
+    teardown: exitingTeardown(Runtime.defaultTeardown, exitProcess), // ends on 0 too, once standard output has flushed
+  }),
+);
+```
+
+`effecttsgo/strict-effect-provide` wants the provide right before `runMain`, so `withFailureReport` sits inside it and never sees the layer's build; `withLayerFailureReport` reports that.
+
 ## What it holds
 
-| Module                                       | What                                                                                                                                       |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `features/config/model/kit-tool.ts`          | `KitTool`, the tool's names and wording, and `configFileNames`                                                                             |
-| `features/config/model/config-failures.ts`   | `ConfigNotFound`, `ConfigUnloadable`, `ConfigInvalid`, `ConfigLoosened`, each `{ files, fix, message }`                                    |
-| `features/config/model/config-file.ts`       | `ConfigFile` and the invalid, unloadable and loosened failures of one file, worded from the tool                                           |
-| `features/config/lib/config-discovery.ts`    | `configPathIn`: the `--config` file, or the one of the two names in a folder; both or neither fail                                         |
-| `features/config/api/config-module.ts`       | `configModule`: loads a TypeScript module's default export or a JSON file and decodes it, refusing unknown keys                            |
-| `features/config/lib/config-chain.ts`        | `loadChain`: follows `extend` relative to each file, refuses a loop, and leaves reading, rooting, extending and owning a file to the tool  |
-| `features/config/model/config-entries.ts`    | entries by id: `requireUniqueIds`, `mergeEntries`, `overriddenEntries`, `requireConstructor`                                               |
-| `features/config/model/entry-constructor.ts` | `entryConstructor`: a constructor's `name`, `options`, `defaultId` and `loosenings`, its options decoded with unknown keys refused         |
-| `app/cli/config-flags.ts`                    | `configFlag` and `rootFlag`                                                                                                                |
-| `shared/model/fix-line.ts`                   | `withFixLine`: `<message>\nFix: <fix>`                                                                                                     |
-| `shared/model/cause-problem.ts`              | `causeProblem`: a failure or defect in a problem's words                                                                                   |
-| `app/supported-environment.ts`               | `unsupportedEnvironment` (`./supported-environment`): the platform and Node check and its message; imports nothing, so an old Node runs it |
-| `app/compile-cache.ts`                       | `enableCompileCache` (`./compile-cache`): Node's compile cache in `node_modules/.cache/<tool>` of the bundle's package; imports nothing    |
-| `app/effect-platform-node.ts`                | `./effect/platform-node`: the `@effect/platform-node` modules a kit re-exports, without the network ones                                   |
+| Module                                       | What                                                                                                                                                                                                                                                              |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `features/config/model/kit-tool.ts`          | `KitTool`, the tool's names and wording, and `configFileNames`                                                                                                                                                                                                    |
+| `features/config/model/config-failures.ts`   | `ConfigNotFound`, `ConfigUnloadable`, `ConfigInvalid`, `ConfigLoosened`, each `{ files, fix, message }`                                                                                                                                                           |
+| `features/config/model/config-file.ts`       | `ConfigFile` and the invalid, unloadable and loosened failures of one file, worded from the tool                                                                                                                                                                  |
+| `features/config/lib/config-discovery.ts`    | `configPathIn`: the `--config` file, or the one of the two names in a folder; both or neither fail                                                                                                                                                                |
+| `features/config/api/config-module.ts`       | `configModule`: loads a TypeScript module's default export or a JSON file and decodes it, refusing unknown keys                                                                                                                                                   |
+| `features/config/lib/config-chain.ts`        | `loadChain`: follows `extend` relative to each file, refuses a loop, and leaves reading, rooting, extending and owning a file to the tool                                                                                                                         |
+| `features/config/model/config-entries.ts`    | entries by id: `requireUniqueIds`, `mergeEntries`, `overriddenEntries`, `requireConstructor`                                                                                                                                                                      |
+| `features/config/model/entry-constructor.ts` | `entryConstructor`: a constructor's `name`, `options`, `defaultId` and `loosenings`, its options decoded with unknown keys refused                                                                                                                                |
+| `app/cli/config-flags.ts`                    | `configFlag` and `rootFlag`                                                                                                                                                                                                                                       |
+| `app/cli/command-reference.ts`               | `commandReferences` (`./command-reference`): every command of a kit's `effect/cli` tree as its `--help` shows it, which the kit's docs generate their command-line reference from; kept out of the main entry, so a hook that imports it never loads `effect/cli` |
+| `app/cli/failure-report.ts`                  | `withFailureReport` and `writeUnreportedCause`: a cause the command line did not print, on standard error; `withLayerFailureReport` for the entry point's layer                                                                                                   |
+| `app/process-exit.ts`                        | `exitingTeardown` and `exitProcess`: end the process with the teardown's code once standard output has flushed, success included                                                                                                                                  |
+| `shared/model/fix-line.ts`                   | `withFixLine`: `<message>\nFix: <fix>`                                                                                                                                                                                                                            |
+| `shared/model/cause-problem.ts`              | `causeProblem`: a failure or defect in a problem's words                                                                                                                                                                                                          |
+| `app/supported-environment.ts`               | `unsupportedEnvironment` (`./supported-environment`): the platform and Node check and its message; imports nothing, so an old Node runs it                                                                                                                        |
+| `app/compile-cache.ts`                       | `enableCompileCache` (`./compile-cache`): Node's compile cache in `node_modules/.cache/<tool>` of the bundle's package; imports nothing                                                                                                                           |
+| `app/effect-platform-node.ts`                | `./effect/platform-node`: the `@effect/platform-node` modules a kit re-exports, without the network ones                                                                                                                                                          |
 
 The two modules that import nothing follow `PRE_EFFECT_MODULE_RULES` (`vite.config.ts`). A kit's bin runs them before it loads anything else.
 

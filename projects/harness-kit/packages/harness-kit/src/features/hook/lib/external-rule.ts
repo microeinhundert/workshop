@@ -18,11 +18,9 @@ const deciderNamed = Effect.fn('deciderNamed')(function* (name: string) {
     return adapter.name === name && Predicate.isTagged(adapter, 'External');
   });
 
-  return yield* Effect.fromOption(decider).pipe(
-    Effect.mapError(() => {
-      return ExternalSetupFailed.make(callFailureFields(name, DECIDE_OPERATION.name, `setup failed: no executable adapter named ${name} is configured; name one as \`adapters.${name}: { executable, timeoutMillis }\` in the harness configuration`));
-    }),
-  );
+  return yield* Effect.fromOption(decider, () => {
+    return ExternalSetupFailed.make(callFailureFields(name, DECIDE_OPERATION.name, `setup failed: no executable adapter named ${name} is configured; name one as \`adapters.${name}: { executable, timeoutMillis }\` in the harness configuration`));
+  });
 });
 
 /**

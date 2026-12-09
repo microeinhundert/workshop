@@ -316,15 +316,13 @@ const pullRequestByNumber = Effect.fn('pullRequestByNumber')(function* (config: 
 const pullRequestByBranch = Effect.fn('pullRequestByBranch')(function* (config: ForgeConnection, branch: string) {
   const answer = yield* readByBranch(config, 'pr_get', graphql(config, BY_BRANCH_QUERY, '-f', `branch=${branch}`));
 
-  const pullRequest = yield* Effect.fromOption(Array.head(answer.data.repository.pullRequests.nodes)).pipe(
-    Effect.mapError(() => {
-      return ExternalNotFound.make({
-        adapter: 'gh',
-        message: `gh pr_get: not found: no pull request has the head ${branch}`,
-        operation: 'pr_get',
-      });
-    }),
-  );
+  const pullRequest = yield* Effect.fromOption(Array.head(answer.data.repository.pullRequests.nodes), () => {
+    return ExternalNotFound.make({
+      adapter: 'gh',
+      message: `gh pr_get: not found: no pull request has the head ${branch}`,
+      operation: 'pr_get',
+    });
+  });
 
   return yield* fullPullRequest(config, pullRequest);
 });

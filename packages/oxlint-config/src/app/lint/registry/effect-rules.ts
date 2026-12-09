@@ -45,12 +45,14 @@ import { noUnsafeEffectApis } from '../no-unsafe-effect-apis.ts';
 import { noUntypedOptionNoneFallback } from '../no-untyped-option-none-fallback.ts';
 import { noUrlConstructor } from '../no-url-constructor.ts';
 import { preferArrayDifference } from '../prefer-array-difference.ts';
+import { preferArraySeparate } from '../prefer-array-separate.ts';
 import { preferArraySortWith } from '../prefer-array-sort-with.ts';
 import { preferContainsWith } from '../prefer-contains-with.ts';
 import { preferEffectIsSuccess } from '../prefer-effect-is-success.ts';
 import { preferEffectMatch } from '../prefer-effect-match.ts';
 import { preferFilterFromPredicate } from '../prefer-filter-from-predicate.ts';
 import { preferFlatMapNullish } from '../prefer-flat-map-nullish.ts';
+import { preferFromOptionOnNone } from '../prefer-from-option-on-none.ts';
 import { preferLiftThrowable } from '../prefer-lift-throwable.ts';
 import { preferLookupTable } from '../prefer-lookup-table.ts';
 import { preferMatchStatus } from '../prefer-match-status.ts';
@@ -58,6 +60,7 @@ import { preferMutableRefStep } from '../prefer-mutable-ref-step.ts';
 import { preferNumberStep } from '../prefer-number-step.ts';
 import { preferPipe } from '../prefer-pipe.ts';
 import { preferRecordIsEmpty } from '../prefer-record-is-empty.ts';
+import { preferSchemaJsonObject } from '../prefer-schema-json-object.ts';
 import { preferStreamFromEffectDrain } from '../prefer-stream-from-effect-drain.ts';
 import { preferStringMatch } from '../prefer-string-match.ts';
 import { preferTaggedEnum } from '../prefer-tagged-enum.ts';
@@ -123,12 +126,14 @@ export const effectRules = {
   'no-untyped-option-none-fallback': noUntypedOptionNoneFallback,
   'no-url-constructor': noUrlConstructor,
   'prefer-array-difference': preferArrayDifference,
+  'prefer-array-separate': preferArraySeparate,
   'prefer-array-sort-with': preferArraySortWith,
   'prefer-contains-with': preferContainsWith,
   'prefer-effect-is-success': preferEffectIsSuccess,
   'prefer-effect-match': preferEffectMatch,
   'prefer-filter-from-predicate': preferFilterFromPredicate,
   'prefer-flat-map-nullish': preferFlatMapNullish,
+  'prefer-from-option-on-none': preferFromOptionOnNone,
   'prefer-lift-throwable': preferLiftThrowable,
   'prefer-lookup-table': preferLookupTable,
   'prefer-match-status': preferMatchStatus,
@@ -136,6 +141,7 @@ export const effectRules = {
   'prefer-number-step': preferNumberStep,
   'prefer-pipe': preferPipe,
   'prefer-record-is-empty': preferRecordIsEmpty,
+  'prefer-schema-json-object': preferSchemaJsonObject,
   'prefer-stream-from-effect-drain': preferStreamFromEffectDrain,
   'prefer-string-match': preferStringMatch,
   'prefer-tagged-enum': preferTaggedEnum,

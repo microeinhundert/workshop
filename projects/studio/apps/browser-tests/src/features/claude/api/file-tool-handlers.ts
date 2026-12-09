@@ -64,7 +64,7 @@ const resolveReadable = Effect.fnUntraced(function* (access: FileAccess, request
     scratch: yield* fileSystem.realPath(access.scratch),
   };
 
-  const realRoot = yield* Effect.mapError(Effect.fromOption(readableRoot(realAccess)(absolute)), () => {
+  const realRoot = yield* Effect.fromOption(readableRoot(realAccess)(absolute), () => {
     return refused(`${requested} lies outside the checkout and the scratch folder.`);
   });
 

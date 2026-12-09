@@ -135,6 +135,8 @@ export { externalTracker } from '#src/features/tracker/api/external-tracker.ts';
 
 export { countBySearch, countIssues } from '#src/features/tracker/lib/issue-count.ts';
 
+export { type IssueFields, IssueFieldsSchema } from '#src/features/tracker/model/issue-field-values.ts';
+
 export {
   ACTIVE_SPRINT_OPERATION,
   AddLinkSchema,
@@ -170,8 +172,6 @@ export {
   IssueCommentSchema,
   type IssueDetails,
   IssueDetailsSchema,
-  type IssueFields,
-  IssueFieldsSchema,
   type IssueLink,
   IssueLinkSchema,
   type IssueStatus,

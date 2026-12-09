@@ -1,0 +1,2 @@
+# The bundled bin and library `vp pack` builds; the committed `bin/release-kit.mjs` loads the bin from here
+dist/

@@ -1,32 +1,9 @@
 import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
 import { HOUSE_PRESET } from '@microeinhundert/oxlint-config/preset';
 import { defineConfig } from 'vite-plus';
-import type { OxlintConfig } from 'vite-plus/lint';
-
-/**
- * Where a house rule does not apply in this package, with its reason.
- */
-const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
-  {
-    // Vite takes its configuration as a default export.
-    files: ['vite.config.ts'],
-    rules: {
-      'import/no-default-export': 'off',
-    },
-  },
-];
-
-/**
- * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules, with
- * this package's import alias and exemptions.
- */
-const PACKAGE_LINT: OxlintConfig = {
-  ...HOUSE_PRESET,
-  overrides: [...(HOUSE_PRESET.overrides ?? []), ...PACKAGE_EXEMPTIONS],
-};
 
 export default defineConfig({
-  lint: PACKAGE_LINT,
+  lint: HOUSE_PRESET,
   test: {
     // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.
     coverage: {

@@ -1,0 +1,48 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: The package to deploy, with version and lane.
+        type: string
+        default: ''
+      version:
+        description: The version of the package to deploy.
+        type: string
+        default: ''
+      lane:
+        description: The lane to deploy the version to.
+        type: string
+        default: ''
+      reject:
+        description: A version rejected on npmjs.com, as <package>@<version>.
+        type: string
+        default: ''
+      dry-run:
+        description: Plan, verify, build and rehearse the publish, writing nothing.
+        type: boolean
+        default: false
+
+permissions:
+  actions: write
+  attestations: write
+  contents: write
+  deployments: write
+  id-token: write
+  pages: write
+  pull-requests: write
+
+jobs:
+  release:
+    uses: <owner>/<repository>/.github/workflows/release-kit.yml@<commit>
+    with:
+      config: release.config.ts
+      target: ${{ inputs.target }}
+      version: ${{ inputs.version }}
+      lane: ${{ inputs.lane }}
+      reject: ${{ inputs.reject }}
+      dry-run: ${{ inputs.dry-run || false }}
+    secrets: inherit

@@ -1,0 +1,487 @@
+name: release-kit
+
+# The reusable workflow of release-kit: a repository's thin workflow calls it on a push and on a manual run, naming one
+# Project's release.config.ts, and it releases that Project's targets into its lanes. Its stages are jobs, each
+# re-planning its own slice from fresh state with `release-kit job <stage>`, so a rerun of any job ends where an uncut
+# run ends:
+#
+#   plan -> release-pr                        (a push to the default branch: version the pending changesets)
+#        -> verify -> build -> publish -> release -> deploy
+#                                                  -> pages   (a Pages target's site, from its GitHub Release asset)
+#
+# A job with nothing to do is skipped: the plan job's outputs say whether the run releases anything (build, verify,
+# release), and its `publish`, `deploy` and `pages` matrices hold one entry per target x lane, empty where nothing moves.
+#
+# Permissions are `{}` here and each job asks for what it needs; only publish and deploy get an OIDC token and the
+# npm secret, and build reads only. One concurrency group per Project x target x lane serialises the jobs that write a
+# lane (publish and deploy); plan and release-pr share one group per Project, and build and release one per Project,
+# so two runs never tag and draft at once.
+#
+# GitHub keeps one pending job per concurrency group, and a newly queued job cancels the one waiting. A push run loses
+# nothing by it (the run that replaced it plans the same work from fresh state), but a manual run's deployment,
+# sign-off or rejection is planned by no other run: a manual run cancelled this way made nothing, and is run again.
+#
+# The jobs agree on what to do because each re-plans and each step probes before it writes:
+# - Plan, release and deploy see draft GitHub Releases (listing them needs `contents: write`), on which the versions
+#   awaiting approval, approved, superseded and rejected depend, so the deploy matrix holds every lane they settle.
+# - Build and publish read only and see no drafts. Without them a plan only adds releases (a drafted version whose
+#   tarball sits on its draft looks unfinished), never drops one, and those extra releases are harmless: build makes a
+#   spare artifact, and publish probes the registry first and asks for an artifact only for a version the registry
+#   lacks.
+# - A missing artifact fails only where it is needed: a publish leg whose version is already on the registry, or a
+#   release whose version npm freed on a rejection, needs none. So "Re-run failed jobs", which keeps the plan job's
+#   outputs while every job re-plans, ends as a fresh run does, and a leg with nothing to do succeeds quietly.
+#
+# The command line is the repository's own `@microeinhundert/release-kit`, installed by `npm ci` (and built by the
+# `setup` input where it is a workspace of the repository). The jobs read release-kit's version at this workflow's own
+# ref and pass it as RELEASE_KIT_WORKFLOW_VERSION, and the command line refuses to run under a workflow of another
+# version, so a `uses:` ref and a dependency that name different releases fail at the first job, naming both.
+on:
+  workflow_call:
+    inputs:
+      config:
+        description: The Project's release.config.ts, relative to the repository root.
+        required: true
+        type: string
+      setup:
+        description: A command run after `npm ci`, before release-kit, such as the build of a release-kit workspace.
+        required: false
+        type: string
+        default: ''
+      target:
+        description: A manual run's target (its package name), deployed with `version` into `lane`.
+        required: false
+        type: string
+        default: ''
+      version:
+        description: A manual run's version of `target` to deploy into `lane`.
+        required: false
+        type: string
+        default: ''
+      lane:
+        description: A manual run's lane to deploy `target`'s `version` into.
+        required: false
+        type: string
+        default: ''
+      reject:
+        description: A manual run's `<package>@<version>` rejected on npmjs.com, recorded before the run plans; alone.
+        required: false
+        type: string
+        default: ''
+      dry-run:
+        description: Plan, verify, build and rehearse the publish, writing nothing.
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      NPM_TOKEN:
+        description: An npm token for publishing and moving dist-tags, where no trusted publisher is set up.
+        required: false
+
+permissions: {}
+
+env:
+  # The npm whose `stage publish` and trusted publishing release-kit uses.
+  NPM_VERSION: 11.21.3
+  RELEASE_KIT_DRY_RUN: ${{ inputs.dry-run }}
+  RELEASE_KIT_LANE: ${{ inputs.lane }}
+  RELEASE_KIT_REJECT: ${{ inputs.reject }}
+  RELEASE_KIT_TARGET: ${{ inputs.target }}
+  RELEASE_KIT_VERSION: ${{ inputs.version }}
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: release-kit-${{ github.repository }}-${{ inputs.config }}
+      cancel-in-progress: false
+    permissions:
+      # The checkout, its tags and the GitHub Releases and Deployments the plan observes. Listing draft GitHub Releases
+      # needs `contents: write`; the plan job writes nothing with it.
+      contents: write
+      deployments: read
+      # Reads whether GitHub Pages is on and builds from GitHub Actions, which the plan's settings warnings check.
+      pages: read
+    outputs:
+      deploy: ${{ steps.plan.outputs.deploy }}
+      dry-run: ${{ steps.plan.outputs.dry-run }}
+      pages: ${{ steps.plan.outputs.pages }}
+      plan: ${{ steps.plan.outputs.plan }}
+      publish: ${{ steps.plan.outputs.publish }}
+      releases: ${{ steps.plan.outputs.releases }}
+      verify: ${{ steps.plan.outputs.verify }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - &release-kit-version
+        name: Read release-kit's version at this workflow's ref
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .release-kit-workflow
+          sparse-checkout: projects/release-kit/packages/release-kit/package.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - &setup-node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: package-lock.json
+          registry-url: https://registry.npmjs.org
+      - &install
+        name: Install npm and the dependencies
+        env:
+          SETUP: ${{ inputs.setup }}
+        run: |
+          npm install --global "npm@$NPM_VERSION"
+          npm ci
+          if [[ -n "$SETUP" ]]; then
+            bash -c "$SETUP"
+          fi
+          version="$(node -p "require('./.release-kit-workflow/projects/release-kit/packages/release-kit/package.json').version")"
+          echo "RELEASE_KIT_WORKFLOW_VERSION=$version" >> "$GITHUB_ENV"
+          rm -rf .release-kit-workflow
+      - name: Plan the run
+        id: plan
+        env:
+          CONFIG: ${{ inputs.config }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: npx --no-install release-kit job plan --config "$CONFIG"
+
+  release-pr:
+    name: Release pull request
+    needs: plan
+    if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: release-kit-${{ github.repository }}-${{ inputs.config }}
+      cancel-in-progress: false
+    permissions:
+      # Pushes changeset-release/<name> and opens or updates its pull request.
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - *release-kit-version
+      - *setup-node
+      - *install
+      - name: Open or update the release pull request
+        env:
+          CONFIG: ${{ inputs.config }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: npx --no-install release-kit release-pr --config "$CONFIG"
+
+  # Reuses a successful run of the verify workflow for the commit, waits for one still running, and otherwise starts
+  # one with `workflow_dispatch` (the verify workflow must take it) and waits for it. `workflow_dispatch` runs a
+  # branch's or a tag's tip, and the branch may have moved on since this run's commit, so the run is started on a
+  # temporary tag at the exact commit (`release-kit/verify/<run id>`, made with the job's token, which starts no
+  # workflow, and deleted once the job ends); GitHub may take a while to create the run, so it is awaited for up to
+  # five minutes.
+  verify:
+    name: Verify
+    needs: plan
+    if: needs.plan.outputs.releases == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      # Lists the verify workflow's runs and starts one.
+      actions: write
+      # Makes and deletes the temporary tag the verify workflow's run is started on.
+      contents: write
+    steps:
+      - name: Find or start the verify workflow's run, and wait for it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          SHA: ${{ github.sha }}
+          WORKFLOW: ${{ needs.plan.outputs.verify }}
+        run: |
+          runs="repos/$REPOSITORY/actions/workflows/$WORKFLOW/runs?head_sha=$SHA&per_page=20"
+          tag="release-kit/verify/$RUN_ID"
+          since=''
+          finishes_by=$((SECONDS + 4800))
+          while true; do
+            success="$(gh api "$runs" --jq '[.workflow_runs[] | select(.conclusion == "success")][0].html_url // empty')"
+            if [[ -n "$success" ]]; then
+              echo "$WORKFLOW succeeded for $SHA: $success"
+              exit 0
+            fi
+            active="$(gh api "$runs" --jq '[.workflow_runs[] | select(.status != "completed")][0].html_url // empty')"
+            if [[ -n "$active" ]]; then
+              if (( SECONDS > finishes_by )); then
+                echo "::error title=release-kit%3A verify timed out::$WORKFLOW is still running for $SHA: $active. Fix: rerun this workflow once it ends."
+                exit 1
+              fi
+              echo "$WORKFLOW is running for $SHA: $active"
+              sleep 30
+              continue
+            fi
+            if [[ -z "$since" ]]; then
+              echo "No run of $WORKFLOW verifies $SHA: starting one on the tag $tag at that commit."
+              gh api --method POST "repos/$REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$SHA" > /dev/null
+              trap 'gh api --method DELETE "repos/$REPOSITORY/git/refs/tags/$tag" > /dev/null || true' EXIT
+              # A minute early, so that a clock a little ahead of GitHub's still counts the new run as started since.
+              since="$(date -u -d '-1 minute' +%Y-%m-%dT%H:%M:%SZ)"
+              gh api --method POST "repos/$REPOSITORY/actions/workflows/$WORKFLOW/dispatches" -f ref="$tag"
+              appears_by=$((SECONDS + 300))
+              sleep 20
+              continue
+            fi
+            started="$(gh api "$runs" --jq "[.workflow_runs[] | select(.created_at >= \"$since\")][0].html_url // empty")"
+            if [[ -n "$started" ]]; then
+              echo "::error title=release-kit%3A verify failed::$WORKFLOW did not succeed for $SHA: $started. Fix: correct what it reports, then rerun this workflow."
+              exit 1
+            fi
+            if (( SECONDS > appears_by )); then
+              echo "::error title=release-kit%3A verify did not start::GitHub started no run of $WORKFLOW for $SHA within five minutes. Fix: check that $WORKFLOW takes workflow_dispatch, then rerun this workflow."
+              exit 1
+            fi
+            echo "Waiting for GitHub to start the run of $WORKFLOW for $SHA."
+            sleep 20
+          done
+
+  build:
+    name: Build
+    needs: [plan, verify]
+    if: needs.plan.outputs.releases == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: release-kit-${{ github.repository }}-${{ inputs.config }}-release
+      cancel-in-progress: false
+    permissions:
+      # Builds from the checkout and observes the registry and GitHub; writes nothing. It sees no draft GitHub Release,
+      # which only adds releases to its plan: it builds a spare artifact, never misses one.
+      contents: read
+      deployments: read
+      # Reads the address GitHub Pages serves the site at, whose path a Pages target's site is built under.
+      pages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - *release-kit-version
+      - *setup-node
+      - *install
+      - name: Build the artifacts
+        env:
+          CONFIG: ${{ inputs.config }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: npx --no-install release-kit job build --config "$CONFIG" --out "$RUNNER_TEMP/artifacts"
+      - name: Upload the artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-kit-artifacts
+          path: ${{ runner.temp }}/artifacts
+          # A build whose own plan releases nothing (another run released it meanwhile) uploads nothing; the later
+          # jobs then need no artifact.
+          if-no-files-found: ignore
+          retention-days: 7
+
+  publish:
+    name: Publish ${{ matrix.target }} to ${{ matrix.lane }}
+    needs: [plan, build]
+    if: needs.plan.outputs.publish != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.publish) }}
+    concurrency:
+      group: release-kit-${{ github.repository }}-${{ inputs.config }}-${{ matrix.target }}-${{ matrix.lane }}
+      cancel-in-progress: false
+    permissions:
+      # Observes like build, seeing no draft GitHub Release, which only adds releases its probes find on the registry.
+      contents: read
+      deployments: read
+      # Trusted publishing and the attestations of the artifact.json of each version the leg staged.
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - *release-kit-version
+      - *setup-node
+      - *install
+      # A build that uploaded nothing leaves nothing to download; a job that needs an artifact then fails naming it, and
+      # its failure (ArtifactMissing) names a failed download too, since this step's own failure does not stop the job.
+      - &download
+        name: Download the artifacts
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-kit-artifacts
+          path: ${{ runner.temp }}/artifacts
+      - name: Publish
+        id: publish
+        env:
+          CONFIG: ${{ inputs.config }}
+          GITHUB_TOKEN: ${{ github.token }}
+          LANE: ${{ matrix.lane }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          TARGET: ${{ matrix.target }}
+        run: npx --no-install release-kit job publish --config "$CONFIG" --artifacts "$RUNNER_TEMP/artifacts" --target "$TARGET" --lane "$LANE"
+      # Attests the artifact.json of each version this leg staged (none in a dry run or a rerun). Attestations need a
+      # public repository or GitHub Enterprise Cloud: where the plan has none, the step fails and a notice says so, and
+      # the release goes on.
+      - name: Attest the artifacts
+        id: attest
+        if: steps.publish.outputs.attest != ''
+        continue-on-error: true
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ steps.publish.outputs.attest }}
+      - name: Say why nothing was attested
+        if: steps.attest.outcome == 'failure'
+        run: >-
+          echo "::notice title=release-kit%3A no attestation::GitHub did not attest the artifacts; attestations need a public repository or GitHub Enterprise Cloud."
+
+  release:
+    name: Release
+    needs: [plan, publish]
+    if: ${{ !failure() && !cancelled() && needs.plan.outputs.releases == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: release-kit-${{ github.repository }}-${{ inputs.config }}-release
+      cancel-in-progress: false
+    permissions:
+      # Tags each release and drafts its GitHub Release; reads the Deployments.
+      contents: write
+      deployments: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - *release-kit-version
+      - *setup-node
+      - *install
+      - *download
+      - name: Tag and draft the releases
+        env:
+          CONFIG: ${{ inputs.config }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: npx --no-install release-kit job release --config "$CONFIG" --artifacts "$RUNNER_TEMP/artifacts"
+
+  deploy:
+    name: Deploy ${{ matrix.target }} to ${{ matrix.lane }}
+    needs: [plan, release]
+    if: ${{ !failure() && !cancelled() && needs.plan.outputs.deploy != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.deploy) }}
+    concurrency:
+      group: release-kit-${{ github.repository }}-${{ inputs.config }}-${{ matrix.target }}-${{ matrix.lane }}
+      cancel-in-progress: false
+    permissions:
+      # Publishes approved drafts; records the lane Deployments; moves dist-tags with the OIDC token or npm secret.
+      contents: write
+      deployments: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - *release-kit-version
+      - *setup-node
+      - *install
+      - name: Deploy
+        env:
+          CONFIG: ${{ inputs.config }}
+          GITHUB_TOKEN: ${{ github.token }}
+          LANE: ${{ matrix.lane }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          TARGET: ${{ matrix.target }}
+        run: npx --no-install release-kit job deploy --config "$CONFIG" --target "$TARGET" --lane "$LANE"
+
+  # A Pages target's site, deployed from the site build its GitHub Release carries, never rebuilt: release-kit records
+  # the lane's Deployment and unpacks the asset, the Pages actions hand it to GitHub Pages, then release-kit marks the
+  # Deployment successful. A target carries one lane on Pages, so one leg deploys at most one site. A site awaiting its
+  # sign-off gets no leg here (the deploy job records its pending Deployment), so every leg that enters the github-pages
+  # environment deploys a site.
+  pages:
+    name: Deploy ${{ matrix.target }} to ${{ matrix.lane }} on GitHub Pages
+    needs: [plan, release]
+    if: ${{ !failure() && !cancelled() && needs.plan.outputs.pages != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.pages) }}
+    concurrency:
+      group: release-kit-${{ github.repository }}-${{ inputs.config }}-${{ matrix.target }}-${{ matrix.lane }}
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy-pages.outputs.page_url }}
+    permissions:
+      # Reads the GitHub Release asset; records the lane Deployment; deploys to GitHub Pages with the OIDC token.
+      contents: read
+      deployments: write
+      id-token: write
+      pages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - *release-kit-version
+      - *setup-node
+      - *install
+      - name: Unpack the site build
+        id: site
+        env:
+          CONFIG: ${{ inputs.config }}
+          GITHUB_TOKEN: ${{ github.token }}
+          LANE: ${{ matrix.lane }}
+          TARGET: ${{ matrix.target }}
+        run: npx --no-install release-kit job site --config "$CONFIG" --target "$TARGET" --lane "$LANE" --out "$RUNNER_TEMP/site"
+      - name: Upload the site for GitHub Pages
+        id: upload-pages
+        if: steps.site.outputs.deploy == 'true'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ${{ runner.temp }}/site
+      - name: Deploy to GitHub Pages
+        id: deploy-pages
+        if: steps.site.outputs.deploy == 'true'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Mark the Deployment successful
+        if: steps.site.outputs.deploy == 'true'
+        env:
+          CONFIG: ${{ inputs.config }}
+          GITHUB_TOKEN: ${{ github.token }}
+          LANE: ${{ matrix.lane }}
+          TARGET: ${{ matrix.target }}
+        run: npx --no-install release-kit job site-deployed --config "$CONFIG" --target "$TARGET" --lane "$LANE"
+      # Once the site step set the Deployment `in_progress`, any later step that fails (GitHub Pages took no site, or the
+      # Deployment could not be marked successful) would leave it there: marked failed, the next run deploys it again. The
+      # site step itself sets `in_progress` only after it unpacked the site, so its own failure leaves nothing open.
+      - name: Mark the Deployment failed
+        if: failure() && steps.site.outputs.deploy == 'true'
+        env:
+          CONFIG: ${{ inputs.config }}
+          GITHUB_TOKEN: ${{ github.token }}
+          LANE: ${{ matrix.lane }}
+          TARGET: ${{ matrix.target }}
+        run: npx --no-install release-kit job site-failed --config "$CONFIG" --target "$TARGET" --lane "$LANE"

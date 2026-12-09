@@ -123,11 +123,9 @@ export const blocksLink = (blocker: number, blocked: number): IssueLink => {
  * The number of the issue a key names, or the refusal of a key that names none.
  */
 export const requireIssueNumber = (operation: string, key: string) => {
-  return Effect.fromOption(issueNumber(key)).pipe(
-    Effect.mapError(() => {
-      return invalidInput(operation, `${key} is not a GitHub issue number`);
-    }),
-  );
+  return Effect.fromOption(issueNumber(key), () => {
+    return invalidInput(operation, `${key} is not a GitHub issue number`);
+  });
 };
 
 /**
@@ -266,11 +264,9 @@ export const searchIssues = Effect.fn('searchIssues')(function* (config: GitHubC
       return Effect.succeed(1);
     },
     onSome: (cursor) => {
-      return Effect.fromOption(issueNumber(cursor)).pipe(
-        Effect.mapError(() => {
-          return invalidInput('search', `${cursor} is not a page of GitHub's search`);
-        }),
-      );
+      return Effect.fromOption(issueNumber(cursor), () => {
+        return invalidInput('search', `${cursor} is not a page of GitHub's search`);
+      });
     },
   });
 

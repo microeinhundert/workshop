@@ -1,4 +1,4 @@
-import { Effect, Function, type Option, type PlatformError } from 'effect';
+import { Effect, Function, Option, type PlatformError } from 'effect';
 
 /**
  * The result of a file system call, none when its path is missing, cannot be read, or is not the kind of entry the call
@@ -16,4 +16,12 @@ export const absentWhenUnreadable = <Value, Context>(read: Effect.Effect<Value, 
     }),
     Effect.orDie,
   );
+};
+
+/**
+ * The answer of a `fileSystem.exists` check, false where the path cannot be looked at (`absentWhenUnreadable`), as
+ * `test -e` answers; any other failure is a defect, never a missing path.
+ */
+export const existsWhenReadable = <Context>(check: Effect.Effect<boolean, PlatformError.PlatformError, Context>): Effect.Effect<boolean, never, Context> => {
+  return absentWhenUnreadable(check).pipe(Effect.map(Option.getOrElse(Function.constFalse)));
 };

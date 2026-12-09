@@ -140,7 +140,7 @@ export const failureResult = (error: ToolFailure) => {
 /**
  * Encodes JSON Schema as its JSON text; a schema is plain JSON, so a failure is a defect.
  */
-const encodeJsonText = flow(Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown)), Effect.orDie);
+const encodeJsonText = flow(Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown)), Effect.orDie);
 
 /**
  * The name of the definition a JSON Schema is, when all it does is reference one under `$defs`.

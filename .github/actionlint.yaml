@@ -1,0 +1,8 @@
+# actionlint's configuration, read by CI's Workflows job and `npm run lint:workflows`.
+paths:
+  .github/workflows/**/*.{yml,yaml}:
+    ignore:
+      # The `job.workflow_*` context (the workflow file that defines the job, which a reusable workflow uses to check
+      # out its own repository at its own commit) is newer than actionlint 1.7.12's context types. Drop this once the
+      # pinned actionlint knows it.
+      - 'property "workflow_(ref|sha|repository|file_path)" is not defined in object type'

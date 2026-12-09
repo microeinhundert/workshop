@@ -13,6 +13,14 @@ export const FILE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     rules: {
       'eslint/no-console': 'off',
       'eslint/no-restricted-imports': 'off',
+    },
+  },
+  {
+    // Every tool loads the configuration file at a package's root (Vite, React Router, Playwright, a release) as its
+    // module's default export, and scripts and tooling may export as their tool asks; `house/no-redundant-config-exemption`
+    // reports a package that exempts a root configuration again.
+    files: ['scripts/**', 'tooling/**', '*.config.ts'],
+    rules: {
       'import/no-default-export': 'off',
     },
   },

@@ -59,7 +59,7 @@ const configuredTracker = Effect.fn('configuredTracker')(function* (flag: Option
   const configFile = yield* configPath(flag).pipe(Effect.mapError(unusable));
   const config = yield* activeConfig(configFile).pipe(Effect.mapError(unusable));
 
-  const adapters = yield* Option.liftPredicate(config.adapters, namesTracker).pipe(Effect.fromOption, Effect.mapError(Function.constant(UNCONFIGURED)));
+  const adapters = yield* Option.liftPredicate(config.adapters, namesTracker).pipe(Effect.fromOption(Function.constant(UNCONFIGURED)));
 
   const context = yield* Layer.build(trackerLayer(adapters));
 

@@ -4,15 +4,18 @@ import type { Context, ESTree } from 'vite-plus/lint/plugins';
 import { childNodes, type VisitorKeys } from './child-nodes.ts';
 import { identifierName } from './effect-source-scope.ts';
 import { isRuntimeFunction } from './node-types.ts';
-import { isReferenceTo, packageAndGlobalReferences, packageReferences, type References, typeReferences } from './references.ts';
+import { isReferenceTo, packageAndGlobalReferences, packageReferences, referencePath, type References, typeReferences } from './references.ts';
+import { isImportBinding } from './scope.ts';
+import { createTypeAliasEnvironment, resolvedTypeMatches, type TypeAliasEnvironment } from './type-alias-resolution.ts';
 
 /**
- * What a rule run reads names and types through: the references to the `effect` package for values and for types, and
- * the visitor keys that walk a function body.
+ * What a rule run reads names and types through: the references to the `effect` package for values and for types, the
+ * type aliases of the module, and the visitor keys that walk a function body.
  */
 export interface Scope {
   readonly context: Context;
   readonly references: References;
+  readonly typeAliases: TypeAliasEnvironment;
   readonly typeReferences: References;
   readonly visitorKeys: VisitorKeys;
 }
@@ -87,15 +90,59 @@ const DATA_FIRST_ARITIES: readonly (readonly [string, number])[] = [
 ];
 
 /**
- * Whether a type annotation is `Result.Result<…>`, or `Result<…>` imported from `effect`.
+ * Whether a type annotation is `Result.Result<…>`, or `Result<…>` imported from `effect`, written out or through a type
+ * alias of the module (`type DeployResult = Result.Result<Deploy, Refused>`).
  */
 export const isResultType = (scope: Scope, type: ESTree.TSType): boolean => {
-  return Match.value(type).pipe(
-    Match.discriminator('type')('TSTypeReference', ({ typeName }) => {
-      return isReferenceTo(scope.typeReferences, typeName, RESULT_TYPES);
+  return resolvedTypeMatches(type, scope.typeAliases, (resolved) => {
+    return Match.value(resolved).pipe(
+      Match.discriminator('type')('TSTypeReference', ({ typeName }) => {
+        return isReferenceTo(scope.typeReferences, typeName, RESULT_TYPES);
+      }),
+      Match.orElse(Function.constFalse),
+    );
+  });
+};
+
+/**
+ * The identifier a type name starts with: the name itself, or the leftmost name of a qualified one (`Models` of
+ * `Models.Deploy.Result`); none for `this`.
+ */
+const leftmostName = (typeName: ESTree.TSTypeName): Option.Option<ESTree.IdentifierReference> => {
+  return Match.value(typeName).pipe(
+    Match.discriminator('type')('Identifier', (identifier) => {
+      return Option.some(identifier);
     }),
-    Match.orElse(Function.constFalse),
+    Match.discriminator('type')('TSQualifiedName', ({ left }) => {
+      return leftmostName(left);
+    }),
+    Match.orElse(Option.none<ESTree.IdentifierReference>),
   );
+};
+
+/**
+ * Whether the name of a type reference is imported from another module than `effect`, itself or, for a qualified name,
+ * the namespace it starts with (`import type * as Models from './models.ts'` then `Models.DeployResult`).
+ */
+const isForeignName = (scope: Scope, typeName: ESTree.TSTypeName): boolean => {
+  return Option.exists(leftmostName(typeName), (identifier) => {
+    return isImportBinding(scope.context.sourceCode, identifier) && Option.isNone(referencePath(scope.typeReferences, identifier));
+  });
+};
+
+/**
+ * Whether a type annotation names, written out or through a type alias of the module, a type imported from another
+ * module than `effect`: an alias declared there may be a `Result`, which a rule linting one file cannot see.
+ */
+export const isForeignType = (scope: Scope, type: ESTree.TSType): boolean => {
+  return resolvedTypeMatches(type, scope.typeAliases, (resolved) => {
+    return Match.value(resolved).pipe(
+      Match.discriminator('type')('TSTypeReference', ({ typeName }) => {
+        return isForeignName(scope, typeName);
+      }),
+      Match.orElse(Function.constFalse),
+    );
+  });
 };
 
 /**
@@ -260,6 +307,7 @@ export const createScope = (context: Context): Scope => {
   return {
     context,
     references: packageAndGlobalReferences(context.sourceCode, 'effect'),
+    typeAliases: createTypeAliasEnvironment(context.sourceCode.ast, context.sourceCode.visitorKeys),
     typeReferences: typeReferences(packageReferences(context.sourceCode, 'effect')),
     visitorKeys: context.sourceCode.visitorKeys,
   };

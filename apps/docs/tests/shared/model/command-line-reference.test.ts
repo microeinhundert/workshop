@@ -1,0 +1,157 @@
+import { assert, describe, it } from '@effect/vitest';
+import { Array, Effect } from 'effect';
+
+import { codeTexts, commandLinePage, commandLineProblems, type CommandLineReference, decodeCommandLineReference } from '#src/shared/model/command-line-reference.ts';
+
+/**
+ * A kit's command line as its reference holds it: `demo-kit` with `plan --config <path>` and a `job` group whose
+ * `build` takes `--out`, and the global `--help`.
+ */
+const DEMO_REFERENCE = {
+  commands: [
+    {
+      arguments: [],
+      description: 'Run the demo kit',
+      flags: [],
+      path: ['demo-kit'],
+      subcommands: ['plan', 'job'],
+      usage: 'demo-kit <subcommand> [flags]',
+    },
+    {
+      arguments: [],
+      description: 'Plan the releases',
+      flags: [
+        {
+          aliases: [],
+          description: 'The configuration to read',
+          name: 'config',
+          required: true,
+          type: 'string',
+        },
+      ],
+      path: ['demo-kit', 'plan'],
+      subcommands: [],
+      usage: 'demo-kit plan --config string',
+    },
+    {
+      arguments: [],
+      description: 'The jobs of the workflow',
+      flags: [],
+      path: ['demo-kit', 'job'],
+      subcommands: ['build'],
+      usage: 'demo-kit job <subcommand>',
+    },
+    {
+      arguments: [
+        {
+          description: 'The version to build',
+          name: 'version',
+          required: true,
+          type: 'string',
+          variadic: false,
+        },
+      ],
+      description: 'Build the artifacts',
+      flags: [
+        {
+          aliases: ['-o'],
+          description: 'The folder to write into',
+          name: 'out',
+          required: true,
+          type: 'directory',
+        },
+      ],
+      path: ['demo-kit', 'job', 'build'],
+      subcommands: [],
+      usage: 'demo-kit job build --out directory <version>',
+    },
+  ],
+  globalFlags: [
+    {
+      aliases: ['-h'],
+      description: 'Show the help',
+      name: 'help',
+      required: false,
+      type: 'boolean',
+    },
+  ],
+};
+
+/**
+ * The demo reference, decoded as a docs generator decodes a kit's.
+ */
+const demoReference = Effect.suspend(() => {
+  return decodeCommandLineReference(DEMO_REFERENCE);
+});
+
+/**
+ * The problems of every code text of a page against the demo reference.
+ */
+const pageProblems = (reference: CommandLineReference, page: string) => {
+  return Array.flatMap(codeTexts(page), (code) => {
+    return commandLineProblems('demo-kit', reference, code);
+  });
+};
+
+describe('command-line-reference', () => {
+  describe('commandLineProblems', () => {
+    it.effect('finds nothing wrong in command lines that name only commands and flags the kit has', () => {
+      return Effect.gen(function* () {
+        const reference = yield* demoReference;
+
+        const page = Array.join(
+          [
+            'Run `demo-kit plan --config release.config.ts` or `npx demo-kit job build --out dist 1.0.0 --help`.',
+            '`demo-kit is not installed.` is a message, not a command; `other-kit plan --nope` is another tool.',
+            '```console\n$ npx demo-kit plan --config=release.config.ts\nplanned\n```',
+          ],
+          '\n\n',
+        );
+
+        assert.deepStrictEqual(pageProblems(reference, page), []);
+      });
+    });
+
+    it.effect('names each command and flag a command line gives that the kit does not have, behind npx and a prompt too', () => {
+      return Effect.gen(function* () {
+        const reference = yield* demoReference;
+
+        const page = Array.join(['Run `demo-kit publish` and `demo-kit plan --strict`.', '```sh\nnpx demo-kit job deploy\n```', '```console\n$ demo-kit job build --in dist\n```'], '\n\n');
+
+        assert.sameMembers([...pageProblems(reference, page)], ['demo-kit has no command publish', 'demo-kit plan has no flag --strict', 'demo-kit job has no command deploy', 'demo-kit job build has no flag --in']);
+      });
+    });
+
+    it.effect('reads the code of fenced blocks line by line and the inline code spans outside them', () => {
+      return Effect.sync(() => {
+        assert.deepStrictEqual(codeTexts('a `b` c\n\n```sh\nd `e`\nf\n```\n\n`g`'), ['d `e`', 'f', 'b', 'g']);
+      });
+    });
+  });
+
+  describe('commandLinePage', () => {
+    it.effect('writes a section per command with its usage, arguments, flags and subcommands, and the global flags first', () => {
+      return Effect.gen(function* () {
+        const reference = yield* demoReference;
+
+        const page = yield* commandLinePage({
+          description: 'Every command of demo-kit.',
+          file: 'reference/cli.mdx',
+          reference,
+          title: 'Command line',
+        });
+
+        assert.strictEqual(page.file, 'reference/cli.mdx');
+        assert.include(page.text, 'title: "Command line"');
+        assert.include(page.text, '## Global flags');
+        assert.include(page.text, '| `--help`, `-h` | `boolean` | no | Show the help |');
+        assert.include(page.text, '## `demo-kit job build`');
+        assert.include(page.text, '```text\ndemo-kit job build --out directory <version>\n```');
+        assert.include(page.text, '| `version` | `string` | yes | The version to build |');
+        assert.include(page.text, '| `--out`, `-o` | `directory` | yes | The folder to write into |');
+        assert.include(page.text, 'Subcommands:\n\n- `demo-kit job build`');
+        assert.match(page.text, /## Global flags[\s\S]*## `demo-kit`\n/u);
+      });
+    });
+  });
+});

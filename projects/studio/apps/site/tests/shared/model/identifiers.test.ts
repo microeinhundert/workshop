@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { Effect, Result, Schema } from 'effect';
 
 import { addressedInput, GenerationRefSchema, requireGenerationRef } from '#src/shared/model/identifiers.ts';
@@ -23,7 +24,7 @@ describe('Identifiers', () => {
   it('rejects invalid identifiers as a typed Result without throwing', () => {
     const result = requireGenerationRef(ESCAPING_ADDRESS);
 
-    assert.deepStrictEqual(
+    deepStrictEqual(
       result,
       Result.fail(
         ValidationError.make({

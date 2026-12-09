@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
-import { Array, Duration, Effect, Exit, Option, Ref } from 'effect';
+import { Array, Duration, Effect, Exit, Option, Ref, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
@@ -121,7 +121,7 @@ layer(applicationLayer, {
         }),
       );
 
-      assert.isTrue(Exit.isFailure(exit));
+      assert.deepStrictEqual(Option.map(Exit.findErrorOption(exit), Struct.get('_tag')), Option.some('NotFoundError'));
     });
   });
 
@@ -152,7 +152,7 @@ layer(applicationLayer, {
       yield* app.generate(ref);
 
       const deletion = yield* Ref.get(attempt);
-      assert.isTrue(Exit.isFailure(deletion));
+      assert.deepStrictEqual(Option.map(Exit.findErrorOption(deletion), Struct.get('_tag')), Option.some('ValidationError'));
 
       const uploads = yield* uploadsOf(app, draft.id);
 
@@ -230,7 +230,7 @@ layer(applicationLayer, {
         draftId: draft.id,
       });
 
-      assert.isTrue(Exit.isFailure(deletion));
+      assert.deepStrictEqual(Option.map(Exit.findErrorOption(deletion), Struct.get('_tag')), Option.some('ValidationError'));
       assert.strictEqual(state.id, draft.id);
     });
   });

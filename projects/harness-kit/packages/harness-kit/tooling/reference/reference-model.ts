@@ -1,5 +1,7 @@
+import { commandReferences } from '@microeinhundert/kit-foundation/command-reference';
 import { Array, Duration, Effect, Function, Match, Option, pipe, Predicate, Record, Result, Schema, SchemaAST, Struct, Tuple } from 'effect';
 
+import { harnessKitCommand } from '#src/app/cli/harness-kit-command.ts';
 import { PROTOCOL_CONTRACTS } from '#src/app/cli/protocol-command.ts';
 import { COMMAND_PRESETS, PACKAGE_MANAGER_TABLES } from '#src/features/command/model/command-presets.ts';
 import { type CommandPresetName, CommandPresetNameSchema, type CommandTable, CommandTableSchema } from '#src/features/command/model/command-table.ts';
@@ -10,8 +12,6 @@ import { formatterOf, type FormatterPresetName, FormatterPresetNameSchema } from
 import { GIT_CONVENTIONS } from '#src/features/git/model/git-conventions.ts';
 import type { PolicyId } from '#src/features/hook/model/policy.ts';
 import { protocolSchemas, type StandaloneJsonSchema, standaloneSchema } from '#src/shared/model/protocol-schema.ts';
-
-import { commandReferences } from './command-reference.ts';
 
 /**
  * A top-level key of the configuration: its name, whether a configuration must write it, and its JSON Schema.
@@ -278,7 +278,7 @@ const presetsReference = Effect.gen(function* () {
  * Policies and the presets. Nothing in it is written by hand, so the pages cannot drift from the code.
  */
 export const referenceModel = Effect.gen(function* () {
-  const commands = yield* commandReferences;
+  const commands = yield* commandReferences(harnessKitCommand);
   const root = yield* Effect.fromOption(Array.head(commands));
   const configuration = yield* configurationReference;
   const presets = yield* presetsReference;

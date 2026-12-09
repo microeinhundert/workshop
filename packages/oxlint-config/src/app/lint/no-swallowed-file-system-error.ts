@@ -1,6 +1,7 @@
 import { Array, Function, Match, Option, pipe, Predicate, Record } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { fileSystemCallee } from '../../shared/lib/file-system-calls.ts';
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { pipeCall } from '../../shared/lib/pipe-calls.ts';
@@ -32,35 +33,6 @@ const PLATFORM_ERROR_TAG = 'PlatformError';
  * The reason of a `PlatformError` that stands for every errno the file system adapter does not map.
  */
 const UNKNOWN_REASON = 'Unknown';
-
-/**
- * Whether a node names the `fileSystem` service: `fileSystem`, or a member `<owner>.fileSystem`.
- */
-const isFileSystemService = (node: ESTree.Node): boolean => {
-  return Match.value(unwrapSyntax(node)).pipe(
-    Match.discriminator('type')('Identifier', ({ name }) => {
-      return name === 'fileSystem';
-    }),
-    Match.discriminator('type')('MemberExpression', (member) => {
-      return isMemberNamed(member, 'fileSystem');
-    }),
-    Match.orElse(Function.constFalse),
-  );
-};
-
-/**
- * Whether a node is a call of a method of the `fileSystem` service (`fileSystem.readDirectory(folder)`) other than
- * `exists`, which maps `NotFound` to `false` itself.
- */
-const isFileSystemCall = (node: ESTree.Node): boolean => {
-  const call = unwrapSyntax(node);
-
-  if (call.type !== 'CallExpression' || call.callee.type !== 'MemberExpression') {
-    return false;
-  }
-
-  return !isMemberNamed(call.callee, 'exists') && isFileSystemService(call.callee.object);
-};
 
 /**
  * The value an options object holds under a key.
@@ -329,29 +301,26 @@ const swallowingStep = (references: References, node: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a call swallows the failure of a file system call applied to it directly: the first step of a `pipe` of the
- * call, or a handler called data-first on it.
+ * The method of the file system call a call swallows the failure of: as the first step of its `pipe`, or data-first.
  */
-const swallowsFileSystemError = (references: References, call: ESTree.CallExpression): boolean => {
-  const piped = Option.exists(pipeCall(references, call), ({ steps, value }) => {
-    if (!isFileSystemCall(value)) {
-      return false;
-    }
-
-    return Option.exists(Array.head(steps), (step) => {
-      return swallowingStep(references, step);
+const swallowedFileSystemCall = (references: References, call: ESTree.CallExpression): Option.Option<ESTree.MemberExpression> => {
+  const piped = Option.flatMap(pipeCall(references, call), ({ steps, value }) => {
+    return Option.filter(fileSystemCallee(value), () => {
+      return Option.exists(Array.head(steps), (step) => {
+        return swallowingStep(references, step);
+      });
     });
   });
 
-  if (piped) {
-    return true;
-  }
-
-  if (!Option.exists(Array.head(call.arguments), isFileSystemCall)) {
-    return false;
-  }
-
-  return recoversWhole(references, call.callee, Array.drop(call.arguments, 1));
+  return Option.orElse(piped, () => {
+    return pipe(
+      Array.head(call.arguments),
+      Option.flatMap(fileSystemCallee),
+      Option.filter(() => {
+        return recoversWhole(references, call.callee, Array.drop(call.arguments, 1));
+      }),
+    );
+  });
 };
 
 /**
@@ -368,11 +337,14 @@ const swallowsFileSystemError = (references: References, call: ESTree.CallExpres
  * - `Effect.catchReason('PlatformError', 'Unknown', …)` and `Effect.catchReasons('PlatformError', { Unknown: … })` with such a handler.
  * - A recovering `orElse` (the last argument) of those four that is handed a `PlatformError` or some of its reasons.
  *
- * Not judged: a handler that is not an inline function (a name, `failedWith(…)`), a call of the service's `exists`, a
- * recovery behind another step, a function of the module that reaches the file system, `Effect.exit` and `Effect.result`.
+ * After `exists`, which answers `false` for a missing file itself, such a recovery has its own message: all it can
+ * still recover is a failure that is no answer (a permission failure, an `EIO`), which it turns into "not there".
+ *
+ * Not judged: a handler that is not an inline function (a name, `failedWith(…)`), a recovery behind another step, a
+ * function of the module that reaches the file system, `Effect.exit` and `Effect.result`.
  *
  * Recover the reasons that are meant instead, `Effect.catchReason('PlatformError', 'NotFound', …)`
- * (`Effect.catchReasons` for several), or map the failure to a typed one (`Effect.mapError`).
+ * (`Effect.catchReasons` for several), or map the failure to a typed one (`Effect.mapError`), the one fix after `exists`.
  */
 export const noSwallowedFileSystemError = defineRule({
   create: (context) => {
@@ -380,12 +352,14 @@ export const noSwallowedFileSystemError = defineRule({
 
     return {
       CallExpression: (node) => {
-        if (!swallowsFileSystemError(references, node)) {
+        const swallowed = swallowedFileSystemCall(references, node);
+
+        if (Option.isNone(swallowed)) {
           return;
         }
 
         context.report({
-          messageId: 'swallowedFileSystemError',
+          messageId: isMemberNamed(swallowed.value, 'exists') ? 'swallowedExistsError' : 'swallowedFileSystemError',
           node,
         });
       },
@@ -396,6 +370,8 @@ export const noSwallowedFileSystemError = defineRule({
       description: 'Disallow swallowing the PlatformError of a FileSystem call into a default.',
     },
     messages: {
+      swallowedExistsError:
+        '`exists` already answers `false` for a missing file, so this recovers only the failures that are no answer (a permission failure, an `EIO`) and turns them into "not there". Let the failure through, or map it to a typed one with `Effect.mapError`.',
       swallowedFileSystemError:
         "This recovers every `PlatformError` of the file system call (a permission failure, a broken link), or with the `Unknown` reason every errno the adapter does not map (`EIO`, `ENOSPC`), where usually only a missing file was meant. Recover the reason that is meant with `Effect.catchReason('PlatformError', 'NotFound', …)`, or map the failure to a typed one with `Effect.mapError`.",
     },

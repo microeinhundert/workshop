@@ -2,7 +2,7 @@
 
 import { assert, describe, it } from '@effect/vitest';
 import { settled } from '@microeinhundert/test-kit/features/views/lib/component-views.ts';
-import { Array, Effect, Exit, Fiber, MutableRef, Option, Stream } from 'effect';
+import { Array, Effect, Exit, Fiber, MutableRef, Option, Stream, Struct } from 'effect';
 
 import { windowBridge } from '#src/shared/client/mcp-apps/mcp-apps-window-bridge.ts';
 import { hostedWindow, type PostedValue } from '#tests/helpers/hosted-window.ts';
@@ -135,7 +135,7 @@ describe('MCP Apps window bridge tool calls and messages', () => {
 
       const exit = yield* Fiber.join(call);
 
-      assert.isTrue(Exit.isFailure(exit));
+      assert.deepStrictEqual(Option.map(Exit.findErrorOption(exit), Struct.get('_tag')), Option.some('HostRequestFailed'));
       assert.deepStrictEqual(
         Exit.findErrorOption(exit).pipe(
           Option.map(({ message, retryable }) => {

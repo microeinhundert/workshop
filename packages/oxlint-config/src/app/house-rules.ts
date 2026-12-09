@@ -45,6 +45,8 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'house/no-effect-promise': 'error',
   'house/no-effect-run-in-components': 'error',
   'house/no-encoded-failure-cause': 'error',
+  // Enabled for tests below; source code makes no assertions.
+  'house/no-exit-failure-assertion': 'off',
   // Enabled for tests below; source code wraps only a Promise that cannot reject in `Effect.promise`.
   'house/no-expected-promise-defect': 'off',
   'house/no-fork-in-layer': 'error',
@@ -83,6 +85,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'house/no-raw-child-process-spawn': 'error',
   'house/no-re-export': 'error',
   'house/no-reduce-accumulator-copy': 'error',
+  'house/no-redundant-config-exemption': 'error',
   'house/no-redundant-suspend': 'error',
   'house/no-redundant-test-services': 'error',
   'house/no-reflect-apply': 'error',
@@ -143,6 +146,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'house/past-tense-messages': 'error',
   'house/pick-captured-context': 'error',
   'house/prefer-array-difference': 'error',
+  'house/prefer-array-separate': 'error',
   'house/prefer-array-sort-with': 'error',
   'house/prefer-chai-assert': 'error',
   'house/prefer-contains-with': 'error',
@@ -151,6 +155,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'house/prefer-effect-match': 'error',
   'house/prefer-filter-from-predicate': 'error',
   'house/prefer-flat-map-nullish': 'error',
+  'house/prefer-from-option-on-none': 'error',
   'house/prefer-function-constant': 'error',
   'house/prefer-kit-form': 'error',
   'house/prefer-lift-throwable': 'error',
@@ -166,6 +171,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'house/prefer-predicate-guard': 'error',
   'house/prefer-predicate-type': 'error',
   'house/prefer-record-is-empty': 'error',
+  'house/prefer-schema-json-object': 'error',
   'house/prefer-stream-from-effect-drain': 'error',
   'house/prefer-string-concat': 'error',
   'house/prefer-string-emptiness': 'error',
@@ -230,6 +236,7 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'house/no-dom-outside-primitives': 'off',
       // An unexpected rejection becomes a defect that fails the test; one the test expects goes through `tryPromise`.
       'house/no-effect-promise': 'off',
+      'house/no-exit-failure-assertion': 'error',
       'house/no-expected-promise-defect': 'error',
       // A test builds the codec of the one value it encodes or decodes where it reads best.
       'house/no-inline-codec': 'off',

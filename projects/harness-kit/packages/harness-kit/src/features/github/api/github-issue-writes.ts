@@ -220,11 +220,9 @@ const moveIssue = Effect.fn('moveIssue')(function* (config: GitHubIssuesConfig, 
 export const transitionIssue = Effect.fn('transitionIssue')(function* (config: GitHubIssuesConfig, input: { readonly key: string; readonly to: string }) {
   const number = yield* requireIssueNumber('transition', input.key);
 
-  const target = yield* Effect.fromOption(findStatus(config.statuses, input.to)).pipe(
-    Effect.mapError(() => {
-      return invalidInput('transition', `${input.to} is not a status of ${config.repository}`);
-    }),
-  );
+  const target = yield* Effect.fromOption(findStatus(config.statuses, input.to), () => {
+    return invalidInput('transition', `${input.to} is not a status of ${config.repository}`);
+  });
 
   yield* moveIssue(config, number, target);
 
@@ -253,8 +251,7 @@ const requireLink = (id: LinkId) => {
         type: Option.liftPredicate(groups.type, isLinkType),
       });
     }),
-    Effect.fromOption,
-    Effect.mapError(() => {
+    Effect.fromOption(() => {
       return invalidInput('link', `${id} is not the id of a GitHub sub-issue or blocks link`);
     }),
   );

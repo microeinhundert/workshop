@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../../node_modules/turbo/schema.json",
+  "extends": ["//"],
+  "tags": ["tooling"],
+  "tasks": {
+    "build": {
+      "description": "Bundles the bin (`dist/cli.mjs`) and the library (`dist/release-kit.mjs`, with its declarations) in one `vp pack` run; Effect and `@effect/platform-node` stay dependencies, the workspace packages are bundled."
+    },
+    "lint": {
+      "description": "Lints the package with its type-aware rules, which read the kit's types, imported by its name in release.config.ts, from the declarations the build writes into dist/.",
+      "dependsOn": ["$TURBO_EXTENDS$", "build"]
+    },
+    "typecheck": {
+      "description": "Type-checks the package and its release.config.ts, which imports the kit by its name and so reads its types from the declarations the build writes into dist/.",
+      "dependsOn": ["$TURBO_EXTENDS$", "build"]
+    }
+  }
+}

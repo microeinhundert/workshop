@@ -9,13 +9,6 @@ import type { OxlintConfig } from 'vite-plus/lint';
  */
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
-    // Vite takes its configuration as a default export.
-    files: ['vite.config.ts'],
-    rules: {
-      'import/no-default-export': 'off',
-    },
-  },
-  {
     // The package's entry names each module once, so that a tool imports the foundation from
     // `@microeinhundert/kit-foundation` instead of from deep paths; the same exemption as the entry of
     // `@microeinhundert/effect-kit`. The `./effect/platform-node` module is the curated list of `@effect/platform-node`
@@ -33,6 +26,16 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // use the language's own arrays, strings, numbers and comparisons.
     files: ['src/app/compile-cache.ts', 'src/app/supported-environment.ts'],
     rules: PRE_EFFECT_MODULE_RULES,
+  },
+  {
+    // A kit's command line ends its process once it has answered, also with 0, which Effect's `runMain` leaves to the
+    // event loop: a configuration module that keeps a timer would otherwise hold the kit's caller. Only Node's `process`
+    // ends a process, and importing `node:process` would read standard input when the module loads.
+    files: ['src/app/process-exit.ts'],
+    rules: {
+      'no-restricted-properties': 'off',
+      'unicorn/no-process-exit': 'off',
+    },
   },
 ];
 

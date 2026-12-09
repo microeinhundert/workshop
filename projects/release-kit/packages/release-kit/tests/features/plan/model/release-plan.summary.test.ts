@@ -1,0 +1,104 @@
+import { assert, describe, it } from '@effect/vitest';
+import { unindent } from '@microeinhundert/effect-kit';
+import { Effect, Struct } from 'effect';
+
+import { planSummary } from '#src/features/plan/model/plan-summary.ts';
+import { emptyPlan } from '#src/features/plan/model/release-plan.ts';
+import { planOf, STAGING, WAITING } from '#tests/helpers/observed-widgets.ts';
+import { decodedConfig, VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
+
+describe('Release plan summary', () => {
+  it.effect('plans nothing for a Project before anything is observed', () => {
+    return Effect.gen(function* () {
+      const decoded = yield* decodedConfig(VALID_CONFIG);
+
+      assert.deepStrictEqual(emptyPlan(decoded), planOf());
+    });
+  });
+
+  it('summarizes a plan with no release as nothing to release, named after the Project', () => {
+    assert.strictEqual(planSummary('release.config.ts', planOf()), '## Release plan of widgets\n\nNothing to release.\n');
+  });
+
+  it('summarizes each planned release by its workspace, version and lane, then what awaits approval with its commands, and the notices', () => {
+    const summary = planSummary('release.config.ts', {
+      ...planOf(STAGING),
+      awaitingApproval: [
+        Struct.assign(WAITING, {
+          tag: 'widgets@1.2.0',
+          version: '1.2.0',
+        }),
+      ],
+      notices: ['@acme/widgets 1.1.0 was rejected, so it is never staged again.'],
+    });
+
+    assert.strictEqual(
+      summary,
+      `${unindent`
+        ## Release plan of widgets
+
+        - @acme/widgets 1.3.0 (npm) into prod under \`latest\`
+
+        ### Awaiting approval
+
+        - @acme/widgets 1.2.0 (widgets@1.2.0): approve with \`npx release-kit approve --config release.config.ts @acme/widgets@1.2.0\`, or reject with \`npx release-kit reject --config release.config.ts @acme/widgets@1.2.0\`.
+
+        ### Notices
+
+        - @acme/widgets 1.1.0 was rejected, so it is never staged again.
+      `}\n`,
+    );
+  });
+
+  it('summarizes each site release and site deployment, a sign-off awaited with the manual run that gives it', () => {
+    const summary = planSummary('release.config.ts', {
+      ...planOf(),
+      siteDeploys: [
+        {
+          from: '1.2.0',
+          lane: 'prod',
+          prerelease: false,
+          signOff: false,
+          tag: 'site@1.3.0',
+          version: '1.3.0',
+          workspace: '@acme/site',
+        },
+        {
+          lane: 'stable',
+          prerelease: false,
+          signOff: true,
+          tag: 'site@1.3.0',
+          version: '1.3.0',
+          workspace: '@acme/site',
+        },
+      ],
+      siteReleases: [
+        {
+          commit: 'c0ffee0000000000000000000000000000000001',
+          lane: 'prod',
+          prerelease: false,
+          tag: 'site@1.3.0',
+          version: '1.3.0',
+          workspace: '@acme/site',
+        },
+      ],
+    });
+
+    assert.strictEqual(
+      summary,
+      `${unindent`
+        ## Release plan of widgets
+
+        - @acme/site 1.3.0 (pages) into prod, tagged site@1.3.0
+
+        ### Site deployments
+
+        - @acme/site 1.3.0 to prod from site@1.3.0, replacing 1.2.0
+
+        ### Awaiting approval
+
+        - @acme/site 1.3.0 to stable: sign off with a manual run of the release workflow with \`target\` @acme/site, \`version\` 1.3.0 and \`lane\` stable.
+      `}\n`,
+    );
+  });
+});

@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { neverAnswering, scriptedFetch } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
 import { recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { ConfigProvider, Duration, Effect, Fiber, pipe, Predicate, String } from 'effect';
@@ -26,7 +27,7 @@ layer(NodeServices.layer)('Commons provider failures', (it) => {
 
       const failure = yield* searchThrough(fetch, CONFIGURED).pipe(Effect.flip);
 
-      assert.deepStrictEqual(failure.reason, ProviderRateLimited.make({}));
+      deepStrictEqual(failure.reason, ProviderRateLimited.make({}));
     });
   });
 
@@ -85,7 +86,7 @@ layer(NodeServices.layer)('Commons provider failures', (it) => {
 
       const failure = yield* searchThrough(fetch, CONFIGURED).pipe(Effect.flip);
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failure.reason,
         ProviderRateLimited.make({
           retryAfter: 30,
@@ -109,7 +110,7 @@ layer(NodeServices.layer)('Commons provider failures', (it) => {
 
       const failure = yield* searchThrough(fetch, CONFIGURED).pipe(Effect.flip);
 
-      assert.deepStrictEqual(failure.reason, ProviderRateLimited.make({}));
+      deepStrictEqual(failure.reason, ProviderRateLimited.make({}));
     });
   });
 

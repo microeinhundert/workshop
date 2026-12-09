@@ -1,4 +1,5 @@
-import { assert, describe, it } from '@effect/vitest';
+import { describe, it } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 
 import { ConfigInvalid, ConfigLoosened, ConfigUnloadable } from '#src/features/config/model/config-failures.ts';
 import { invalidConfig, loosenedConfig, unloadableConfig } from '#src/features/config/model/config-file.ts';
@@ -14,7 +15,7 @@ const FILE = {
 
 describe('Config file', () => {
   it('words an invalid configuration in the tool’s terms', () => {
-    assert.deepStrictEqual(
+    deepStrictEqual(
       invalidConfig(DEMO_TOOL, FILE, 'it lists nothing'),
       ConfigInvalid.make({
         files: FILE.files,
@@ -25,7 +26,7 @@ describe('Config file', () => {
   });
 
   it('words an unloadable configuration in the tool’s terms', () => {
-    assert.deepStrictEqual(
+    deepStrictEqual(
       unloadableConfig(DEMO_TOOL, FILE, 'it is empty'),
       ConfigUnloadable.make({
         files: FILE.files,
@@ -36,7 +37,7 @@ describe('Config file', () => {
   });
 
   it('lists every loosening of a configuration that loosens the one it extends', () => {
-    assert.deepStrictEqual(
+    deepStrictEqual(
       loosenedConfig(DEMO_TOOL, FILE, ['rule one lowers its level', 'rule two allows b']),
       ConfigLoosened.make({
         files: FILE.files,

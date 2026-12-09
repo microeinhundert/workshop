@@ -8,11 +8,6 @@ import { unguardedTools } from '#src/features/settings/model/unguarded-tools.ts'
 import { toolMatcherPattern } from '#src/shared/model/tool-matcher.ts';
 
 /**
- * Any other field of a settings object, kept as it is.
- */
-const OtherFieldsSchema = Schema.Record(Schema.String, Schema.Json);
-
-/**
  * One hook handler of Claude Code's settings: a `command` handler runs a shell command.
  */
 const HookHandlerSchema = Schema.StructWithRest(
@@ -20,7 +15,7 @@ const HookHandlerSchema = Schema.StructWithRest(
     command: Schema.optionalKey(Schema.String),
     type: Schema.String,
   }),
-  [OtherFieldsSchema],
+  [Schema.JsonObject],
 );
 
 /**
@@ -32,7 +27,7 @@ const HookGroupSchema = Schema.StructWithRest(
     hooks: Schema.Array(HookHandlerSchema),
     matcher: Schema.optionalKey(Schema.String),
   }),
-  [OtherFieldsSchema],
+  [Schema.JsonObject],
 );
 
 /**
@@ -53,7 +48,7 @@ export const SettingsFileSchema = Schema.StructWithRest(
   Schema.Struct({
     hooks: Schema.optionalKey(Schema.Record(Schema.String, Schema.Array(HookGroupSchema))),
   }),
-  [OtherFieldsSchema],
+  [Schema.JsonObject],
 );
 
 /**

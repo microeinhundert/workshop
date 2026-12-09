@@ -1,0 +1,54 @@
+---
+title: Projects, targets and lanes
+description: The three things a release.config.ts declares, and how a run decides what to release where.
+---
+
+A `release.config.ts` declares one **Project**: what it ships (its **targets**) and where releases go (its **lanes**). Every run of the release workflow plans from that file and from what GitHub and npm already hold, so nothing is stored between runs.
+
+## Projects
+
+A Project is everything one `release.config.ts` declares and one release workflow releases. A repository with one package is one Project. A repository can hold several, each with its own configuration, at the root of what it releases, and its own thin workflow naming that file.
+
+Each Project has its own release pull request (`changeset-release/<name>`), which consumes only the changesets of its own packages. A changeset that names packages of two Projects is refused: split it into one changeset per Project. The Project's `name` is kebab-case and names its branch and its GitHub environments.
+
+## Targets
+
+A target is one workspace shipped one way. Its `kind` says how:
+
+- `npm` publishes the workspace as an npm package. See [npm packages](/docs/targets/npm).
+- `pages` releases the workspace's build as a GitHub Pages site. See [GitHub Pages sites](/docs/targets/pages).
+
+A workspace has at most one target of each kind. Every target's version is its workspace's Changesets version, and each version gets one tag (`<package name>@<version>` unless `targets[].tag` says otherwise) and one GitHub Release.
+
+A target's **feeding workspaces** are the workspaces whose changes reach what it ships: its own, and every workspace it depends on through `dependencies` and `peerDependencies`. A change to any of them needs a changeset covering the target; the [pull request check](/docs/operate/pull-request-check) says so before you merge.
+
+## Lanes
+
+A lane is a named stream of releases, such as `prod` or `staging`. Each target carries a lane its own way: npm moves a dist-tag, Pages serves the site. A lane's name is your choice; npm carries `prod` under `latest` and every other lane under a dist-tag of the lane's name, unless `targets[].distTags` maps it to another.
+
+A lane has one **source**, which says what starts releases into it:
+
+| Source     | What starts it                                                                      |
+| ---------- | ----------------------------------------------------------------------------------- |
+| `release`  | A versioned release: the merge of the release pull request into the default branch. |
+| `dispatch` | A manual run of the release workflow.                                               |
+
+A new stable version goes to the `release` lane that starts a chain (one with no `after`) and that npm carries under `latest`, or to the only such lane. From there it moves on by [promotion](#promote-a-release-through-lanes) or by a [deployment](/docs/operate/deploy-and-roll-back) you start.
+
+The configuration also accepts the sources `{ push: { branches } }` and `pull_request`, meant for snapshot releases of a branch or a pull request. release-kit makes no snapshot releases, so a lane with one of these sources receives no releases.
+
+By default a target carries every lane its kind can carry. To limit it, list the lanes in `targets[].lanes`.
+
+### Promote a release through lanes
+
+A `release` lane with `after` receives only releases that were current on the lane it names. Here a version reaches `staging` first and `prod` after a sign-off:
+
+<include meta='title="release.config.ts"'>../../../../examples/concepts/promotion.config.ts</include>
+
+Every run checks each chain: when `staging`'s current release is newer than `prod`'s, it is deployed to `prod`, or, since `prod` has approval, it waits for a person's sign-off. The run's summary lists the manual run that gives it. See [Approval](/docs/concepts/approval).
+
+## What a lane holds
+
+For each target, a lane has an **intended release**: the version of its newest successful deployment, which release-kit records as a GitHub Deployment to the environment `<name>/<lane>`. Its **current release** is where the platform points, such as the dist-tag's version.
+
+When the two differ, the lane has **drifted**: someone moved the dist-tag by hand, for example. Every run moves the dist-tag back to the intended release and says so in the summary's Drift section. A lane with no intended release is only reported, never guessed at.

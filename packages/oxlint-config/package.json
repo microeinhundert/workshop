@@ -65,5 +65,8 @@
     "@vitest/coverage-v8": "5.1.2",
     "typescript": "7.0.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0"
+  },
+  "engines": {
+    "node": ">=26.0.0"
   }
 }

@@ -1,13 +1,15 @@
 name: CI
 
-# Runs only for main: on every push to it, and when a release workflow calls it for a tag that is on main. It runs the
-# gates of every workspace through Turborepo and names no project: what one project needs beside them is a task of that
-# project, or a workflow named after that project.
+# Runs only for main: on every push to it, when a release workflow calls it for a tag that is on main, and when one
+# starts it by hand (`workflow_dispatch`), as a reusable release workflow does to verify a commit no run verified
+# yet. It runs the gates of every workspace through Turborepo and names no project: what one project needs beside them
+# is a task of that project, or a workflow named after that project.
 # Pull requests and other branches run nothing here.
 on:
   push:
     branches: [main]
   workflow_call:
+  workflow_dispatch:
 
 permissions: {}
 
@@ -200,6 +202,6 @@ jobs:
         with:
           persist-credentials: false
       - name: Lint the workflows
-        uses: docker://rhysd/actionlint:1.7.12
+        uses: docker://rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 # 1.7.12
         with:
           args: -color

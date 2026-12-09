@@ -1,0 +1,44 @@
+---
+title: The pull request check
+description: Catch a missing or misplaced changeset on the pull request, before the merge.
+---
+
+`release-kit check` fails a pull request that changes what a target ships without a changeset covering it, or whose changesets the release would refuse. After the merge, the same change would either ship nothing or block the next release, so the check runs before it.
+
+## Add the check
+
+Create `.github/workflows/release-kit-check.yml`:
+
+<include meta='title=".github/workflows/release-kit-check.yml"'>../../../../examples/operate/release-kit-check.yml</include>
+
+The check needs the full history (`fetch-depth: 0`) to find where the pull request's branch meets its base. It takes no `--config`: it finds every `release.config.ts` of the repository and checks them all. A repository without one passes.
+
+To run it on your machine before you push:
+
+```bash
+npx release-kit check --base origin/main
+```
+
+## What it checks
+
+For each target, the files the pull request changes in its [feeding workspaces](/docs/concepts/projects-targets-and-lanes#targets), counted from where its history meets the base. A change there needs a pending changeset that covers the target:
+
+- a changeset naming the target's package;
+- a changeset naming a target it [follows](/docs/concepts/follow-on-releases);
+- an empty changeset (`npx changeset add --empty`), for a change that ships nothing. It covers only the targets fed by the changes it came with: the files changed up to the commit that adds it, or every change of the pull request while it is not committed yet. A later commit that changes another target needs its own changeset, and an empty changeset already pending before the pull request covers none of its changes.
+
+These changes never need one:
+
+- files matching the target's `targets[].ignore` globs, such as `tests/**`;
+- what versioning writes: a manifest whose only change is its version and its ranges of the repository's own workspaces, a changelog that only gained version sections, and anything under `.changeset/`. A release pull request passes, while a hand edit on its branch is still checked.
+
+It also fails, naming each problem, on what the release would refuse:
+
+- a `.changeset/pre.json` from Changesets' pre mode: use the [`prerelease` key](/docs/concepts/prerelease-trains) instead;
+- a changeset naming packages of two Projects, or a package no Project ships;
+- a workspace that belongs to two Projects, or two Projects with the same name;
+- a changeset whose dependent bump crosses into another Project.
+
+## Fix a failing check
+
+Each failure names the target or changeset and the fix. Usually, add a changeset with `npx changeset` naming the target's package, or an empty one if the change ships nothing, and push again.

@@ -5,6 +5,7 @@ import { formatCommand, type Formatter, INSTALL_PLACEHOLDER, isProgramPath } fro
 import { projectPackageManager } from '#src/features/package-manager/lib/project-package-manager.ts';
 import type { PackageManagerFailure } from '#src/features/package-manager/model/package-manager-failures.ts';
 import type { ProjectPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
+import { existsWhenReadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
 /**
  * Writes a skip note on standard error, where Claude Code shows it to the user and never to the agent as a refusal.
@@ -21,7 +22,7 @@ export const rootHolds = (root: string) => {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
 
-    return yield* fileSystem.exists(path.join(root, file)).pipe(Effect.orElseSucceed(Function.constFalse));
+    return yield* existsWhenReadable(fileSystem.exists(path.join(root, file)));
   });
 };
 

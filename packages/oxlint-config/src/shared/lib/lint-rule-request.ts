@@ -52,16 +52,11 @@ export const lintRuleRequest = (args: readonly string[], packageNames: readonly 
 };
 
 /**
- * A rule table of a configuration as `--print-config` prints it: each rule by its namespaced name (`acme/require-x`),
- * with its severity alone or as the first item beside its options.
- */
-const RuleTableSchema = Schema.Record(Schema.String, Schema.Json);
-
-/**
- * An override of the printed configuration, of which only its rules are read.
+ * An override of the printed configuration, of which only its rules are read: its rule table, each rule by its
+ * namespaced name (`acme/require-x`), with its severity alone or as the first item beside its options.
  */
 const PrintedOverrideSchema = Schema.Struct({
-  rules: Schema.optionalKey(RuleTableSchema),
+  rules: Schema.optionalKey(Schema.JsonObject),
 });
 
 /**
@@ -70,7 +65,7 @@ const PrintedOverrideSchema = Schema.Struct({
  */
 const PrintedConfigSchema = Schema.Struct({
   overrides: PrintedOverrideSchema.pipe(Schema.Array, Schema.optionalKey),
-  rules: Schema.optionalKey(RuleTableSchema),
+  rules: Schema.optionalKey(Schema.JsonObject),
 }).pipe(Schema.fromJsonString);
 
 /**

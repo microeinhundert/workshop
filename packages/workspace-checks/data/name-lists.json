@@ -12,7 +12,7 @@
     },
     {
       "file": ".changeset/",
-      "projects": ["harness-kit"],
+      "projects": ["harness-kit", "release-kit"],
       "reason": "The pending changesets name the published packages they bump, as the release tool reads them."
     },
     {
@@ -21,9 +21,29 @@
       "reason": "The generated hook settings run the harness kit's bin, which the root consumes for its own hooks."
     },
     {
+      "file": ".github/workflows/docs.yml",
+      "projects": ["release-kit"],
+      "reason": "The docs release's thin workflow: it calls release-kit's reusable workflow and builds release-kit's command line before each job."
+    },
+    {
       "file": ".github/workflows/harness-kit-release.yml",
-      "projects": ["harness-kit"],
-      "reason": "harness-kit's release workflow, named after the project."
+      "projects": ["harness-kit", "release-kit"],
+      "reason": "harness-kit's release workflow, named after the project; it calls release-kit's reusable workflow with harness-kit's release configuration and builds release-kit's command line before each job."
+    },
+    {
+      "file": ".github/workflows/release-kit-check.yml",
+      "projects": ["release-kit"],
+      "reason": "release-kit's repository-wide pull request check, named after the project."
+    },
+    {
+      "file": ".github/workflows/release-kit-release.yml",
+      "projects": ["release-kit"],
+      "reason": "release-kit's own thin release workflow, named after the project; it names release-kit's release.config.ts and builds the workspace before the reusable workflow runs it."
+    },
+    {
+      "file": ".github/workflows/release-kit.yml",
+      "projects": ["release-kit"],
+      "reason": "release-kit's reusable release workflow, named after the project; it reads release-kit's version from the package's manifest at its own ref."
     },
     {
       "file": ".github/workflows/studio-browser-tests.yml",
@@ -42,23 +62,58 @@
     },
     {
       "file": "GLOSSARY-MAP.md",
-      "projects": ["harness-kit", "studio"],
+      "projects": ["harness-kit", "release-kit", "studio"],
       "reason": "The glossary map is the one index of the contexts, one per project."
     },
     {
+      "file": "GLOSSARY.md",
+      "projects": ["release-kit"],
+      "reason": "The repository's glossary warns that release-kit's Project is not a project of this repository, the one term both contexts define."
+    },
+    {
+      "file": "apps/docs/README.md",
+      "projects": ["release-kit"],
+      "reason": "The docs shell is released by release-kit: its README names the tool, its reusable workflow and its setup command where it says how the site is deployed."
+    },
+    {
+      "file": "apps/docs/release.config.ts",
+      "projects": ["harness-kit", "release-kit"],
+      "reason": "The docs release's configuration, read by release-kit: its Pages target follows the packages the site documents, by their package names."
+    },
+    {
       "file": "harness.config.ts",
-      "projects": ["harness-kit"],
-      "reason": "The root's harness configuration imports the harness kit and names its paths; a person edits it (the kit's self-protection)."
+      "projects": ["harness-kit", "release-kit"],
+      "reason": "The root's harness configuration imports the harness kit and names its paths, and runs release-kit's changeset check at a stop; a person edits it (the kit's self-protection)."
     },
     {
       "file": "package-lock.json",
-      "projects": ["harness-kit", "studio"],
+      "projects": ["harness-kit", "release-kit", "studio"],
       "reason": "The lockfile names every workspace."
     },
     {
       "file": "package.json",
       "projects": ["harness-kit", "studio"],
       "reason": "The root's dependency on the harness kit, and its scripts that run the Studio's dev server and browser-tests command."
+    },
+    {
+      "file": "projects/harness-kit/AGENTS.md",
+      "projects": ["release-kit"],
+      "reason": "harness-kit is released by release-kit (its ADR 0028): the doc names the tool, its commands and its reusable workflow where it says how the kit is released."
+    },
+    {
+      "file": "projects/harness-kit/docs/adr/0017-harness-kit-is-published-to-npm-by-trusted-publishing.md",
+      "projects": ["release-kit"],
+      "reason": "Its status line points to ADR 0028, which hands harness-kit's releases to release-kit."
+    },
+    {
+      "file": "projects/harness-kit/docs/adr/0018-harness-kit-releases-are-staged-and-approved.md",
+      "projects": ["release-kit"],
+      "reason": "Its status line points to ADR 0028, which hands harness-kit's releases to release-kit."
+    },
+    {
+      "file": "projects/harness-kit/docs/adr/0028-harness-kit-is-released-by-release-kit.md",
+      "projects": ["release-kit"],
+      "reason": "The decision that release-kit releases harness-kit, naming the tool it consumes."
     },
     {
       "file": "projects/harness-kit/docs/reference-harness/inventory/01-core-hooks.md",
@@ -89,6 +144,26 @@
       "file": "projects/harness-kit/docs/reference-harness/spec.md",
       "projects": ["studio"],
       "reason": "Not this project: the reference harness quotes another organisation, refine-studio, as written (its README)."
+    },
+    {
+      "file": "projects/harness-kit/packages/harness-kit/README.md",
+      "projects": ["release-kit"],
+      "reason": "harness-kit is released by release-kit (its ADR 0028): the doc names the tool, its commands and its reusable workflow where it says how the kit is released."
+    },
+    {
+      "file": "projects/harness-kit/packages/harness-kit/package.json",
+      "projects": ["release-kit"],
+      "reason": "A devDependency on @microeinhundert/release-kit, whose defineConfig harness-kit's release configuration imports."
+    },
+    {
+      "file": "projects/harness-kit/packages/harness-kit/release.config.ts",
+      "projects": ["release-kit"],
+      "reason": "harness-kit's release configuration imports release-kit's defineConfig; release-kit reads it as harness-kit's Project."
+    },
+    {
+      "file": "projects/harness-kit/packages/harness-kit/turbo.json",
+      "projects": ["release-kit"],
+      "reason": "harness-kit's lint runs after release-kit's build, whose declarations release.config.ts imports."
     },
     {
       "file": "scripts/prepare.sh",
@@ -148,16 +223,16 @@
         "reason": "The docs contribution's tests assert the links its pages make to this repository on GitHub."
       },
       {
-        "file": "projects/harness-kit/packages/harness-kit/package.json",
-        "reason": "The kit's published manifest names the repository it is published from (`repository.url`) and its issues (`bugs`)."
-      },
-      {
         "file": "projects/harness-kit/packages/harness-kit/README.md",
         "reason": "The kit's release steps name the repository npm's trusted publisher must name."
       },
       {
-        "file": "projects/harness-kit/packages/harness-kit/tests/tooling/pack/package-entries.test.ts",
-        "reason": "The kit's manifest test asserts the repository and issues URLs npm shows."
+        "file": "projects/harness-kit/packages/harness-kit/package.json",
+        "reason": "The kit's published manifest names the repository it is published from (`repository.url`) and its issues (`bugs`)."
+      },
+      {
+        "file": "projects/release-kit/packages/release-kit/package.json",
+        "reason": "release-kit's manifest names the repository it is published from (`repository.url`), which npm's trusted publishing and provenance need."
       }
     ]
   },

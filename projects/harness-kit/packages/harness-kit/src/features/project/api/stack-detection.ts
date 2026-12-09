@@ -1,7 +1,7 @@
 import { Array, Effect, FileSystem, Function, Option, Path, pipe, Record, Result, String } from 'effect';
 
 import type { DetectRule, PolicyScope, Stacks } from '#src/features/project/model/stacks.ts';
-import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
+import { absentWhenUnreadable, existsWhenReadable } from '#src/shared/lib/absent-when-unreadable.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
 
 /**
@@ -70,7 +70,7 @@ const holds: (folder: string, rule: DetectRule) => Effect.Effect<boolean, never,
   const path = yield* Path.Path;
   const depth = rule.depth ?? 0;
 
-  if (yield* fileSystem.exists(path.join(folder, rule.file)).pipe(Effect.orElseSucceed(Function.constFalse))) {
+  if (yield* existsWhenReadable(fileSystem.exists(path.join(folder, rule.file)))) {
     return true;
   }
 

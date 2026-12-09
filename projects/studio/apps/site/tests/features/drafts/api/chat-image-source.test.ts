@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { createRequests, type FetchStub, firstRequest, respondWith, scriptedFetch } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
 import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
 import { Array, ByteSize, Effect, MutableRef, Record, Tuple } from 'effect';
@@ -84,7 +85,7 @@ describe('Chat image source', () => {
       const failure = yield* Effect.flip(downloadFrom(fetch, 'https://untrusted.test/image.png'));
 
       assert.instanceOf(failure, AttachmentError);
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failure.reason,
         AttachmentUrlRejected.make({
           host: 'untrusted.test',
@@ -161,7 +162,7 @@ describe('Chat image source', () => {
       const failure = yield* Effect.flip(downloadWith(fetch));
 
       assert.instanceOf(failure, AttachmentError);
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failure.reason,
         AttachmentHttpFailure.make({
           isRetryable: true,
@@ -208,13 +209,9 @@ describe('Chat image source', () => {
 
       const failure = yield* Effect.flip(downloadWith(fetch));
 
-      assert.deepStrictEqual(
-        failure,
-        AttachmentError.make({
-          message: "Studio can't read this image format. Attach a JPEG, PNG, HEIC, WebP, AVIF, GIF or TIFF image, or convert it to JPEG first.",
-          reason: AttachmentFormatUnsupported.make(),
-        }),
-      );
+      assert.instanceOf(failure, AttachmentError);
+      // The decoder's own error is the failure's cause, which the case does not pin.
+      deepStrictEqual([failure.message, failure.reason], ["Studio can't read this image format. Attach a JPEG, PNG, HEIC, WebP, AVIF, GIF or TIFF image, or convert it to JPEG first.", AttachmentFormatUnsupported.make()]);
     });
   });
 

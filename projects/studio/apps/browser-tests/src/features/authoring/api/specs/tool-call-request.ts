@@ -18,7 +18,7 @@ const ToolCallBodySchema = Schema.fromJsonString(
     jsonrpc: Schema.Literal('2.0'),
     method: Schema.Literal('tools/call'),
     params: Schema.Struct({
-      _meta: Schema.Record(Schema.String, Schema.Json),
+      _meta: Schema.JsonObject,
       arguments: Schema.Json,
       name: Schema.String,
     }),

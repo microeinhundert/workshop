@@ -23,13 +23,6 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // Vite takes its configuration as a default export.
-    files: ['vite.config.ts'],
-    rules: {
-      'import/no-default-export': 'off',
-    },
-  },
-  {
     // The package's entry names each module of the kit once, so that `import { LookupTable } from '@microeinhundert/effect-kit'`
     // reads like an Effect module import; the browser entry, which a browser build resolves the package to, names those
     // that run in a browser.
@@ -41,8 +34,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
 ];
 
 /**
- * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules, with
- * this package's import alias and exemptions.
+ * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules, and this
+ * package's exemptions.
  */
 const PACKAGE_LINT: OxlintConfig = {
   ...HOUSE_PRESET,

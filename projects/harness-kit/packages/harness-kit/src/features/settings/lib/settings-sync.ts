@@ -11,6 +11,7 @@ import { repositoryRoot } from '#src/features/project/api/repository-root.ts';
 import { readSettings, writeSettings } from '#src/features/settings/api/settings-file.ts';
 import { DEFAULT_RUNTIME, type HookBin, hookDrift, type HookTarget, KIT_BIN, KIT_PACKAGE, pluginTarget, PROJECT_TARGET, syncHooks } from '#src/features/settings/model/hook-settings.ts';
 import { SettingsConfigBroken, SettingsDrifted, SettingsScopeConflict } from '#src/features/settings/model/settings-failures.ts';
+import { existsWhenReadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
 /**
  * Which settings file to sync: the `.claude/settings.json` of a project, in the folder `--root` names or else at the
@@ -146,7 +147,7 @@ const pluginPlace = Effect.fn('pluginPlace')(function* (plugin: string, flag: Op
 const fileExists = Effect.fnUntraced(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  return yield* fileSystem.exists(file).pipe(Effect.orElseSucceed(Function.constFalse));
+  return yield* existsWhenReadable(fileSystem.exists(file));
 });
 
 /**

@@ -26,6 +26,7 @@ describe('project files', () => {
       glossaryMap: Option.none(),
       paths: ['projects/atlas/README.md'],
       projects: ['atlas'],
+      untracked: [],
     });
 
     assert.deepStrictEqual(subjects(violations), ['projects/atlas/AGENTS.md']);
@@ -36,6 +37,7 @@ describe('project files', () => {
       glossaryMap: Option.some('- [Beacon](projects/beacon/GLOSSARY.md)'),
       paths: ['projects/atlas/README.md', 'projects/atlas/AGENTS.md', 'projects/atlas/GLOSSARY.md'],
       projects: ['atlas'],
+      untracked: [],
     });
 
     assert.deepStrictEqual(subjects(violations), ['GLOSSARY-MAP.md lacks projects/atlas/GLOSSARY.md', 'GLOSSARY-MAP.md links projects/beacon/GLOSSARY.md']);
@@ -46,9 +48,29 @@ describe('project files', () => {
       glossaryMap: Option.none(),
       paths: ['projects/atlas/README.md', 'projects/atlas/AGENTS.md', 'projects/atlas/GLOSSARY.md'],
       projects: ['atlas'],
+      untracked: [],
     });
 
     assert.deepStrictEqual(subjects(violations), ['GLOSSARY-MAP.md lacks projects/atlas/GLOSSARY.md']);
+  });
+
+  it('says that a missing project file and a linked glossary exist on disk when they are only untracked', () => {
+    const violations = projectFileViolations({
+      glossaryMap: Option.some('- [Atlas](projects/atlas/GLOSSARY.md)'),
+      paths: ['projects/atlas/README.md'],
+      projects: ['atlas'],
+      untracked: ['projects/atlas/AGENTS.md', 'projects/atlas/GLOSSARY.md'],
+    });
+
+    assert.deepStrictEqual(
+      Array.map(violations, ({ message, subject }) => {
+        return [subject, message];
+      }),
+      [
+        ['projects/atlas/AGENTS.md', 'projects/atlas/AGENTS.md exists but is not tracked by git: add it with `git add`, since the checks read tracked files only'],
+        ['GLOSSARY-MAP.md links projects/atlas/GLOSSARY.md', 'GLOSSARY-MAP.md links to projects/atlas/GLOSSARY.md, which exists but is not tracked by git: add it with `git add`, since the checks read tracked files only'],
+      ],
+    );
   });
 
   it('accepts a project with its files and its mapped glossary', () => {
@@ -56,6 +78,7 @@ describe('project files', () => {
       glossaryMap: Option.some('- [Atlas](projects/atlas/GLOSSARY.md)'),
       paths: ['projects/atlas/README.md', 'projects/atlas/AGENTS.md', 'projects/atlas/GLOSSARY.md'],
       projects: ['atlas'],
+      untracked: [],
     });
 
     assert.deepStrictEqual(violations, []);
