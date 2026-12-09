@@ -26,6 +26,7 @@ const PackOutputSchema = Schema.Struct({
   filename: Schema.NonEmptyString,
   integrity: Schema.NonEmptyString,
   name: Schema.NonEmptyString,
+  shasum: Schema.NonEmptyString,
   version: Schema.NonEmptyString,
 }).pipe(Schema.NonEmptyArray, Schema.fromJsonString);
 
@@ -92,6 +93,7 @@ const npmPack = Effect.fnUntraced(function* (packing: Packing, folder: string, g
     gitHead,
     integrity: entry.integrity,
     name: entry.name,
+    shasum: entry.shasum,
     version: entry.version,
   };
 

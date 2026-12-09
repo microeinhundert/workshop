@@ -70,6 +70,7 @@ const publishedEarlier = (stageId: string): RegistryEntry => {
     distTag: 'latest',
     gitHead: 'beef000000000000000000000000000000000001',
     integrity: `sha512-${stageId}`,
+    shasum: `sha1-${stageId}`,
     stageId: StageIdSchema.make(stageId),
     status: 'published',
   };

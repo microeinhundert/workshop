@@ -156,7 +156,7 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('The reusable work
     });
   });
 
-  it.effect('reruns a publish leg that already staged its version without the artifact, which it no longer needs, attesting nothing again', () => {
+  it.effect('reruns a publish leg that already staged its version from the same artifact, attesting nothing again', () => {
     return Effect.gen(function* () {
       const configFile = yield* widgetsRepository('1.3.0');
       const world = yield* makeWorld();
@@ -169,7 +169,7 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('The reusable work
       const first = yield* job(publishJob(pushRun(configFile), downloaded, EVERY_TARGET));
       const staged = yield* factsOf(world);
 
-      const exit = yield* job(publishJob(pushRun(configFile), [], EVERY_TARGET)).pipe(Effect.exit);
+      const exit = yield* job(publishJob(pushRun(configFile), downloaded, EVERY_TARGET)).pipe(Effect.exit);
 
       assert.deepStrictEqual(Array.map(first, Struct.get('version')), ['1.3.0']);
       assert.deepStrictEqual(Option.map(Exit.findErrorOption(exit), Struct.get('_tag')), Option.none());

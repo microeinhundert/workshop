@@ -29,10 +29,11 @@ export const UNRELEASED: ObservedNpmTarget = {
 };
 
 /**
- * `@acme/widgets` 1.3.0 staged on the registry from {@link RELEASED_COMMIT}.
+ * `@acme/widgets` 1.3.0 staged on the registry, which records its tarball's `shasum` and not its commit.
  */
 export const STAGED: Option.Option<RegistryVersion> = Option.some({
-  gitHead: Option.some(RELEASED_COMMIT),
+  gitHead: Option.none(),
+  shasum: Option.some('sha1-widgets'),
   status: 'staged',
   version: '1.3.0',
 });
@@ -106,6 +107,7 @@ export const WAITING: LaneRelease = {
  */
 export const PUBLISHED: Option.Option<RegistryVersion> = Option.some({
   gitHead: Option.some(RELEASED_COMMIT),
+  shasum: Option.some('sha1-widgets'),
   status: 'published',
   version: '1.3.0',
 });
@@ -175,6 +177,7 @@ export const releasedNewer = (...earlier: readonly ObservedVersion[]): ObservedN
     published: ['1.2.0', '1.4.0'],
     registry: Option.some({
       gitHead: Option.some(RELEASED_COMMIT),
+      shasum: Option.some('sha1-widgets-1.4.0'),
       status: 'published',
       version: '1.4.0',
     }),

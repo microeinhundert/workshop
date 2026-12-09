@@ -19,9 +19,11 @@ import { failing, printing } from '#tests/helpers/scripted-processes.ts';
 const COMMIT = 'c0ffee0000000000000000000000000000000001';
 
 /**
- * What `npm stage view --json` prints for the staged version: its record, with the commit it was packed from.
+ * What `npm stage view --json` prints for the staged version, as npm 11 printed it for a real staged publish: its
+ * record, with the tarball's `shasum` and no commit.
  */
-const STAGE_VIEW = '{ "gitHead": "c0ffee0000000000000000000000000000000001" }';
+const STAGE_VIEW =
+  '{"id":"6f1c2a3e-0000-4000-8000-000000000001","packageName":"@acme/widgets","version":"1.3.0","tag":"latest","createdAt":"2026-12-09T20:07:07.674Z","actor":"acme","actorType":"user","access":"public","shasum":"15716b04d3ee7c92e2a52e3960d9804875f4b117","status":"staged"}';
 
 /**
  * A registry that has published `@acme/widgets@1.2.0` from {@link COMMIT}, with `latest` on it.
@@ -40,6 +42,9 @@ const widgetsRegistry = () => {
       },
       versions: {
         '1.2.0': {
+          dist: {
+            shasum: 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678',
+          },
           gitHead: COMMIT,
         },
       },
@@ -140,7 +145,7 @@ layer(NodeServices.layer)('npm over its command line and registry', (it) => {
     });
   });
 
-  it.effect('reads a published version with the commit it was packed from, without the command line', () => {
+  it.effect('reads a published version with the commit it was packed from and its shasum, without the command line', () => {
     return Effect.gen(function* () {
       const run = yield* overScriptedNpm(
         withNpmVersion(() => {
@@ -154,6 +159,7 @@ layer(NodeServices.layer)('npm over its command line and registry', (it) => {
 
       const published: RegistryVersion = {
         gitHead: Option.some(COMMIT),
+        shasum: Option.some('a1b2c3d4e5f60718293a4b5c6d7e8f9012345678'),
         status: 'published',
         version: '1.2.0',
       };
@@ -163,7 +169,7 @@ layer(NodeServices.layer)('npm over its command line and registry', (it) => {
     });
   });
 
-  it.effect('reads a staged version with its commit from its stage record', () => {
+  it.effect('reads a staged version with its tarball’s shasum from its stage record, which names no commit', () => {
     return Effect.gen(function* () {
       const run = yield* overScriptedNpm(
         withNpmVersion((line) => {
@@ -180,7 +186,8 @@ layer(NodeServices.layer)('npm over its command line and registry', (it) => {
       );
 
       const staged: RegistryVersion = {
-        gitHead: Option.some(COMMIT),
+        gitHead: Option.none(),
+        shasum: Option.some('15716b04d3ee7c92e2a52e3960d9804875f4b117'),
         status: 'staged',
         version: '1.3.0',
       };
