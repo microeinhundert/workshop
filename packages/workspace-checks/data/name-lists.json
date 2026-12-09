@@ -12,7 +12,7 @@
     },
     {
       "file": ".changeset/",
-      "projects": ["harness-kit"],
+      "projects": ["harness-kit", "release-kit"],
       "reason": "The pending changesets name the published packages they bump, as the release tool reads them."
     },
     {
