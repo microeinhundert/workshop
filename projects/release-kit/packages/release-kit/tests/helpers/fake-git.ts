@@ -183,16 +183,56 @@ const mergeBase = (revision: string) => {
 };
 
 /**
+ * The paths whose text differs between two commits' trees, a file only one holds included.
+ */
+const treeDifference = (state: World, from: string, to: string) => {
+  const before = treeOf(state, from);
+  const after = treeOf(state, to);
+
+  return Array.filter(Array.dedupe([...Record.keys(before), ...Record.keys(after)]), (path) => {
+    return !Equal.equals(Record.get(before, path), Record.get(after, path));
+  });
+};
+
+/**
  * The paths whose text differs between a commit and the checked-out one, a file only one holds included.
  */
 const changedPaths = (commit: string) => {
   return (state: World) => {
     return Result.map(requireCommit(state, commit), (from) => {
-      const before = treeOf(state, from);
-      const after = treeOf(state, state.commit);
+      return treeDifference(state, from, state.commit);
+    });
+  };
+};
 
-      return Array.filter(Array.dedupe([...Record.keys(before), ...Record.keys(after)]), (path) => {
-        return !Equal.equals(Record.get(before, path), Record.get(after, path));
+/**
+ * Where a commit of the world's history since the given one, up to the checked-out one, adds a file (it holds the file
+ * and the commit before it does not), the paths that differ between the given commit and the newest such commit.
+ */
+const addedWith = (since: string, path: string) => {
+  return (state: World) => {
+    return Result.map(requireCommit(state, since), (from) => {
+      const fromHead = reaches(state, state.commit);
+      const fromSince = reaches(state, from);
+
+      const newer = Array.filter(state.history, (commit) => {
+        return fromHead(commit) && !fromSince(commit);
+      });
+
+      const adding = Array.filter(newer, (commit) => {
+        const before = pipe(
+          placeOf(state, commit),
+          Option.flatMap((place) => {
+            return Array.get(state.history, place - 1);
+          }),
+          Option.getOrElse(Function.constant('')),
+        );
+
+        return Record.has(treeOf(state, commit), path) && !Record.has(treeOf(state, before), path);
+      });
+
+      return Option.map(Array.last(adding), (commit) => {
+        return treeDifference(state, from, commit);
       });
     });
   };
@@ -268,6 +308,9 @@ const readHistoryIn = <Value>(world: FakeWorld, root: string, read: (state: Worl
  */
 export const fakeGit = (world: FakeWorld): GitPort => {
   return {
+    addedWith: (root, since, path) => {
+      return readHistoryIn(world, root, addedWith(since, path));
+    },
     changedPaths: (root, commit) => {
       return readHistoryIn(world, root, changedPaths(commit));
     },

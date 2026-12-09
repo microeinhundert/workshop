@@ -1,7 +1,7 @@
 import { Array, Effect, Function, Path } from 'effect';
 
 import { checkedTargets } from '#src/features/check/lib/checked-targets.ts';
-import { changesSince } from '#src/features/check/lib/feeding-changes.ts';
+import { changesSince, releasingNothingSince } from '#src/features/check/lib/feeding-changes.ts';
 import { CheckFailed } from '#src/features/check/model/check-failures.ts';
 import { uncoveredProblem, uncoveredTargets } from '#src/features/check/model/feeding-coverage.ts';
 import type { LoadedConfig } from '#src/features/config/lib/config-loading.ts';
@@ -106,9 +106,15 @@ const feedingProblems = Effect.fn('feedingProblems')(function* (repository: Chec
   const targets = Array.flatten(perProject);
   const changed = yield* changesSince(repository.root, base, repository.workspaces);
 
+  const releasingNothing = yield* releasingNothingSince(repository.root, base, {
+    changed,
+    pending: repository.pending,
+  });
+
   const uncovered = uncoveredTargets(targets, {
     changed,
     pending: repository.pending,
+    releasingNothing,
     workspaces: repository.workspaces,
   });
 

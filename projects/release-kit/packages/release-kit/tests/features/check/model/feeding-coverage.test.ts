@@ -83,6 +83,7 @@ const patchOf = (id: string, names: readonly string[]): PendingChangeset => {
 interface CoverageRow {
   readonly changed: readonly string[];
   readonly pending: readonly PendingChangeset[];
+  readonly releasingNothing: readonly string[];
   readonly title: string;
   readonly uncovered: readonly string[];
 }
@@ -92,61 +93,78 @@ describe('Feeding coverage', () => {
     {
       changed: ['packages/widgets/src/index.ts'],
       pending: [],
+      releasingNothing: [],
       title: "a change to a target's own workspace without a changeset",
       uncovered: ['@acme/widgets'],
     },
     {
       changed: ['packages/core/src/index.ts'],
       pending: [],
+      releasingNothing: [],
       title: 'a change to a dependency it ships with',
       uncovered: ['@acme/widgets'],
     },
     {
       changed: ['packages/widgets/src/index.ts'],
       pending: [patchOf('brave-cats', ['@acme/widgets'])],
+      releasingNothing: [],
       title: 'a changeset naming the target covers it',
       uncovered: [],
     },
     {
       changed: ['packages/core/src/index.ts'],
       pending: [patchOf('calm-dogs', ['@acme/core'])],
+      releasingNothing: [],
       title: 'a changeset naming only the changed dependency does not',
       uncovered: ['@acme/widgets'],
     },
     {
       changed: ['packages/widgets/src/index.ts', 'apps/docs/index.md'],
       pending: [patchOf('quiet-owls', [])],
-      title: 'an empty changeset covers every target',
-      uncovered: [],
+      releasingNothing: ['.changeset/quiet-owls.md', 'packages/widgets/src/index.ts'],
+      title: 'the files an empty changeset was added with cover the targets they feed, and no other',
+      uncovered: ['@acme/docs'],
+    },
+    {
+      changed: ['packages/widgets/src/index.ts'],
+      pending: [patchOf('quiet-owls', [])],
+      releasingNothing: [],
+      title: 'an empty changeset added with no change covers nothing',
+      uncovered: ['@acme/widgets'],
     },
     {
       changed: ['packages/widgets/tests/index.test.ts', 'packages/core/src/index.test.ts'],
       pending: [],
+      releasingNothing: [],
       title: "files the target's `ignore` globs match, relative to their workspace folder",
       uncovered: [],
     },
     {
       changed: ['README.md', 'packages/other/index.ts'],
       pending: [],
+      releasingNothing: [],
       title: 'files outside every feeding workspace',
       uncovered: [],
     },
     {
       changed: ['packages/widgets/src/index.ts', 'apps/docs/index.md'],
       pending: [patchOf('brave-cats', ['@acme/widgets'])],
+      releasingNothing: [],
       title: 'a changeset on a followed target covers its followers',
       uncovered: [],
     },
     {
       changed: ['apps/docs/index.md'],
       pending: [],
+      releasingNothing: [],
       title: 'a follower changed on its own needs its own changeset',
       uncovered: ['@acme/docs'],
     },
-  ])('$title', ({ changed, pending, uncovered }) => {
+  ])('$title', ({ changed, pending, releasingNothing, uncovered }) => {
     const found = uncoveredTargets([DOCS_TARGET, WIDGETS_TARGET], {
       changed,
       pending,
+      releasingNothing,
       workspaces: WORKSPACES,
     });
 
@@ -168,6 +186,7 @@ describe('Feeding coverage', () => {
         uncoveredTargets([WIDGETS_TARGET], {
           changed,
           pending: [],
+          releasingNothing: [],
           workspaces: WORKSPACES,
         }),
       ),

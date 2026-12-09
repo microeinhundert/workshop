@@ -1,5 +1,5 @@
 import { runProcess } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, Option, String } from 'effect';
+import { Array, Duration, Effect, Option, pipe, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { unfinishedGit } from '#src/shared/api/git-process.ts';
@@ -105,6 +105,25 @@ const changedPaths = (spawner: Spawner) => {
 };
 
 /**
+ * `GitPort.addedWith`: the newest commit adding the path since the given one (`git log --diff-filter=A <since>..HEAD`),
+ * then `git diff --name-only --no-renames -z <since> <commit>`.
+ */
+const addedWith = (spawner: Spawner) => {
+  return Effect.fn('Git.addedWith')(function* (root: string, since: string, path: string) {
+    const log = yield* gitText(spawner, root, ['log', '--no-renames', '--diff-filter=A', '--format=%H', '-1', `${since}..HEAD`, '--', path]);
+    const commit = String.trim(log);
+
+    if (!String.isNonEmpty(commit)) {
+      return Option.none<readonly string[]>();
+    }
+
+    const text = yield* gitText(spawner, root, ['diff', '--name-only', '--no-renames', '-z', since, commit]);
+
+    return pipe(String.split(text, NUL), Array.filter(String.isNonEmpty), Option.some);
+  });
+};
+
+/**
  * `GitPort.fileAt`: the path listed at the revision (`git ls-tree`), then its text (`git cat-file blob`); an unlisted
  * path is none, a failed listing fails.
  */
@@ -142,11 +161,13 @@ const nearestTag = (spawner: Spawner) => {
 };
 
 /**
- * git's reads of the checkout's history (merge base, changed paths, a file at a revision, the nearest tag), through its
- * command line in the repository's root. They reach no remote, so nothing is retried.
+ * git's reads of the checkout's history (merge base, changed paths, the changes a file was added with, a file at a
+ * revision, the nearest tag), through its command line in the repository's root. They reach no remote, so nothing is
+ * retried.
  */
-export const gitReads = (spawner: Spawner): Pick<GitPort, 'changedPaths' | 'fileAt' | 'mergeBase' | 'nearestTag'> => {
+export const gitReads = (spawner: Spawner): Pick<GitPort, 'addedWith' | 'changedPaths' | 'fileAt' | 'mergeBase' | 'nearestTag'> => {
   return {
+    addedWith: addedWith(spawner),
     changedPaths: changedPaths(spawner),
     fileAt: fileAt(spawner),
     mergeBase: mergeBase(spawner),

@@ -44,6 +44,10 @@ export interface FeedingChanges {
    */
   readonly pending: readonly PendingChangeset[];
   /**
+   * The files the pending empty changesets were added with, which they say release nothing.
+   */
+  readonly releasingNothing: readonly string[];
+  /**
    * Every workspace of the repository, which tells the workspace each changed file belongs to.
    */
   readonly workspaces: readonly Workspace[];
@@ -80,15 +84,11 @@ export const checkedTarget = (project: string, workspaces: readonly Workspace[])
 const NAMED_FILES = 5;
 
 /**
- * Whether a pending changeset covers a target: one naming its workspace or a target it follows (a followed target's
- * changeset starts a follow-on release of it), or an empty changeset, which says the change releases nothing.
+ * Whether a pending changeset names a target: its workspace or a target it follows (a followed target's changeset
+ * starts a follow-on release of it).
  */
-const covers = (target: CheckedTarget) => {
+const names = (target: CheckedTarget) => {
   return (changeset: PendingChangeset) => {
-    if (!Array.isReadonlyArrayNonEmpty(changeset.releases)) {
-      return true;
-    }
-
     return Array.some(changeset.releases, (release) => {
       return release.name === target.workspace || Array.contains(target.follows, release.name);
     });
@@ -136,15 +136,18 @@ const feeds = (target: CheckedTarget, workspaces: readonly Workspace[]) => {
 
 /**
  * The targets whose feeding workspaces the changed files touch with no pending changeset covering them, each with the
- * files that feed it, in the order given.
+ * files that feed it, in the order given. A changeset naming the target covers it, and so does an empty changeset
+ * added with a file that feeds it; an empty changeset covers no target its own changes do not reach.
  */
 export const uncoveredTargets = (targets: readonly CheckedTarget[], changes: FeedingChanges): readonly UncoveredTarget[] => {
   return Array.flatMap(targets, (target) => {
-    if (Array.some(changes.pending, covers(target))) {
+    const fed = feeds(target, changes.workspaces);
+
+    if (Array.some(changes.pending, names(target)) || Array.some(changes.releasingNothing, fed)) {
       return [];
     }
 
-    return Array.match(Array.filter(changes.changed, feeds(target, changes.workspaces)), {
+    return Array.match(Array.filter(changes.changed, fed), {
       onEmpty: Function.constant([]),
       onNonEmpty: (files) => {
         return [

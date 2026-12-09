@@ -198,6 +198,18 @@ export const GIT_READ_CONTRACT: readonly GitCase[] = [
   {
     check: Effect.fnUntraced(function* (facts: GitFacts) {
       const git = yield* Git;
+      const added = yield* git.addedWith(facts.root, facts.released, 'src/index.ts');
+      const before = yield* git.addedWith(facts.root, facts.released, 'CHANGELOG.md');
+      const since = yield* git.addedWith(facts.root, facts.head, 'src/index.ts');
+
+      assert.deepStrictEqual(Option.map(added, Array.sort(String.Order)), Option.some(['CHANGELOG.md', 'src/index.ts']));
+      assert.deepStrictEqual([before, since], [Option.none(), Option.none()]);
+    }),
+    title: 'lists the files changed up to the commit that added a file since a commit, none where no commit since adds it',
+  },
+  {
+    check: Effect.fnUntraced(function* (facts: GitFacts) {
+      const git = yield* Git;
       const before = yield* git.fileAt(facts.root, facts.released, 'CHANGELOG.md');
       const after = yield* git.fileAt(facts.root, 'HEAD', 'CHANGELOG.md');
       const added = yield* git.fileAt(facts.root, facts.released, 'src/index.ts');
@@ -223,8 +235,9 @@ export const GIT_READ_CONTRACT: readonly GitCase[] = [
       const base = yield* git.mergeBase(facts.outside, 'widgets@1.0.0').pipe(Effect.flip, Effect.orDie);
       const changed = yield* git.changedPaths(facts.outside, facts.released).pipe(Effect.flip, Effect.orDie);
       const file = yield* git.fileAt(facts.outside, 'HEAD', 'CHANGELOG.md').pipe(Effect.flip, Effect.orDie);
+      const added = yield* git.addedWith(facts.outside, facts.released, 'src/index.ts').pipe(Effect.flip, Effect.orDie);
 
-      assert.deepStrictEqual([tag._tag, base._tag, changed._tag, file._tag], ['GitCommandFailed', 'GitCommandFailed', 'GitCommandFailed', 'GitCommandFailed']);
+      assert.deepStrictEqual([tag._tag, base._tag, changed._tag, file._tag, added._tag], ['GitCommandFailed', 'GitCommandFailed', 'GitCommandFailed', 'GitCommandFailed', 'GitCommandFailed']);
     }),
     title: 'fails every history read outside a checkout, so that no folder git cannot read reads as one without a tag',
   },

@@ -4,7 +4,7 @@ import { unindent } from '@microeinhundert/effect-kit';
 import { Effect, Exit, Path } from 'effect';
 
 import { GitCommandFailed } from '#src/shared/model/git-failures.ts';
-import { checkedFiles, checkedPullRequest, checkIn, EMPTY_CHANGESET, GADGETS_PROJECT, messageOf, patchChangeset, pullRequest, WIDGETS_PROJECT } from '#tests/helpers/checked-repository.ts';
+import { checkedFiles, checkedPullRequest, checkIn, GADGETS_PROJECT, messageOf, patchChangeset, pullRequest, WIDGETS_PROJECT } from '#tests/helpers/checked-repository.ts';
 
 /**
  * The problem of an uncovered target, as far as the test names it.
@@ -59,19 +59,6 @@ layer(NodeServices.layer)('Repository check', (it) => {
       const exit = yield* checkIn(pull, {
         folder: path.join(pull.root, 'packages/gadgets'),
       });
-
-      assert.isTrue(Exit.isSuccess(exit), messageOf(exit));
-    });
-  });
-
-  it.effect('passes a change an empty changeset covers', () => {
-    return Effect.gen(function* () {
-      const pull = yield* checkedPullRequest({
-        '.changeset/quiet-owls.md': EMPTY_CHANGESET,
-        'packages/widgets/src/index.ts': 'export const widget = 2;\n',
-      });
-
-      const exit = yield* checkIn(pull);
 
       assert.isTrue(Exit.isSuccess(exit), messageOf(exit));
     });

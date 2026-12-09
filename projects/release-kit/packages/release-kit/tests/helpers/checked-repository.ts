@@ -1,4 +1,4 @@
-import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { type FileTree, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Cause, Effect, Exit, Function, Option, Predicate, Record, Ref, Schema, Struct, Tuple } from 'effect';
 import { CliError } from 'effect/cli';
 
@@ -24,6 +24,11 @@ export const BASE_COMMIT = 'ba5e000000000000000000000000000000000001';
  * The pull request's commit, on top of {@link BASE_COMMIT}, which the checkout is on.
  */
 export const CHANGE_COMMIT = 'c4a46e0000000000000000000000000000000002';
+
+/**
+ * A later commit of the pull request, on top of {@link CHANGE_COMMIT} ({@link laterCommit}).
+ */
+export const LATER_COMMIT = '1a7e000000000000000000000000000000000003';
 
 /**
  * The widgets Project: its npm package, whose tests never reach the package.
@@ -177,6 +182,23 @@ export const pullRequest = Effect.fn('pullRequest')(function* (base: FileTree, c
   };
 
   return pull;
+});
+
+/**
+ * The pull request's later commit, {@link LATER_COMMIT}, on top of the one checked out: it writes the given files to the
+ * checkout and to the world's history, and the checkout is on it.
+ */
+export const laterCommit = Effect.fn('laterCommit')(function* (pull: PullRequestCheckout, change: FileTree) {
+  yield* writeFiles(pull.root, change).pipe(Effect.orDie);
+  const changeFiles = yield* treeTexts(change).pipe(Effect.orDie);
+
+  yield* Ref.update(pull.world.state, (state) => {
+    return Struct.assign(state, {
+      commit: LATER_COMMIT,
+      history: [...state.history, LATER_COMMIT],
+      trees: Record.set(state.trees, LATER_COMMIT, Struct.assign(state.trees[state.commit] ?? {}, changeFiles)),
+    });
+  });
 });
 
 /**

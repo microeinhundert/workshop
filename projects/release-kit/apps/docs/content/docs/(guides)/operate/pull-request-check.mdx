@@ -25,7 +25,7 @@ For each target, the files the pull request changes in its [feeding workspaces](
 
 - a changeset naming the target's package;
 - a changeset naming a target it [follows](/docs/concepts/follow-on-releases);
-- an empty changeset (`npx changeset add --empty`), for a change that ships nothing.
+- an empty changeset (`npx changeset add --empty`), for a change that ships nothing. It covers only the targets fed by the changes it came with: the files changed up to the commit that adds it, or every change of the pull request while it is not committed yet. A later commit that changes another target needs its own changeset, and an empty changeset already pending before the pull request covers none of its changes.
 
 These changes never need one:
 

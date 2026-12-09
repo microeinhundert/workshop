@@ -13,6 +13,13 @@ import type { GitCommandFailed } from '#src/shared/model/git-failures.ts';
  */
 export interface GitPort {
   /**
+   * Where a commit since the given one (one the checked-out commit reaches and the given one does not) adds a file,
+   * by its path relative to the repository's root: the files that differ between the given commit and the newest such
+   * commit, the file itself included; none where no commit since adds it. A history read: it reads the repository at
+   * the given root.
+   */
+  readonly addedWith: (root: string, since: string, path: string) => Effect.Effect<Option.Option<readonly string[]>, GitCommandFailed>;
+  /**
    * The files, relative to the repository's root, that differ between a commit and the checked-out one; a renamed file
    * counts as both its old and its new path. A history read: it reads the repository at the given root.
    */

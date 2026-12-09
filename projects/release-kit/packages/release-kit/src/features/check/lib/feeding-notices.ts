@@ -1,6 +1,6 @@
 import { Array, Effect, Option } from 'effect';
 
-import { changesSince } from '#src/features/check/lib/feeding-changes.ts';
+import { changesSince, releasingNothingSince } from '#src/features/check/lib/feeding-changes.ts';
 import { checkedTarget, uncoveredNotice, uncoveredTargets } from '#src/features/check/model/feeding-coverage.ts';
 import type { LoadedConfig } from '#src/features/config/lib/config-loading.ts';
 import type { ReleaseConfig, Target } from '#src/features/config/model/release-config.ts';
@@ -82,9 +82,15 @@ const uncoveredSinceRelease = (repository: PlannedRepository, project: string) =
 
     const changed = yield* changedSince(repository, target)(tag.value);
 
+    const releasingNothing = yield* releasingNothingSince(repository.root, tag.value, {
+      changed,
+      pending: repository.pending,
+    });
+
     const uncovered = uncoveredTargets([checkedTarget(project, repository.workspaces)(target)], {
       changed,
       pending: repository.pending,
+      releasingNothing,
       workspaces: repository.workspaces,
     });
 

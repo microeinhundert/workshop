@@ -1,5 +1,7 @@
 import { Array, Equal, Function, Match, Option, pipe, Record, Schema, String } from 'effect';
 
+import type { PendingChangeset } from '#src/shared/model/changeset.ts';
+
 /**
  * A file a pull request (or the commits since a release) changed, by its path relative to the repository root, with
  * its text before and after.
@@ -21,6 +23,13 @@ export interface FileChange {
  * (or moved to `pre/`) by versioning.
  */
 const CHANGESET_FOLDER = '.changeset/';
+
+/**
+ * The file of a pending changeset of `.changeset/`, relative to the repository root.
+ */
+export const changesetFile = (changeset: PendingChangeset) => {
+  return `${CHANGESET_FOLDER}${changeset.id}.md`;
+};
 
 /**
  * The manifest fields whose ranges of the repository's own workspaces versioning moves.
