@@ -107,11 +107,15 @@ const pagesAnswer = (repository: ScriptedRepository) => {
 };
 
 /**
- * GitHub's answer to a read of the repository itself: its default branch and, where it is scripted, its visibility.
+ * GitHub's answer to a read of the repository itself: its default branch, its owner (an organization, so that the
+ * secrets' read lists the organization's too) and, where it is scripted, its visibility.
  */
 const repositoryAnswer = (repository: ScriptedRepository) => {
   return jsonResponse(200, {
     default_branch: repository.defaultBranch,
+    owner: {
+      type: 'Organization',
+    },
     ...Option.match(Option.fromUndefinedOr(repository.settings), {
       onNone: Record.empty,
       onSome: (settings) => {

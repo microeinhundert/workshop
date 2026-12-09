@@ -43,6 +43,17 @@ const decodeVisibility = HttpClientResponse.schemaBodyJson(
 );
 
 /**
+ * The repository, of which release-kit reads whether a person or an organization owns it.
+ */
+const decodeOwner = HttpClientResponse.schemaBodyJson(
+  Schema.Struct({
+    owner: Schema.Struct({
+      type: Schema.String,
+    }),
+  }),
+);
+
+/**
  * The token's person (`GET /user`).
  */
 const decodeUser = HttpClientResponse.schemaBodyJson(
@@ -126,13 +137,28 @@ const secretNames = (response: HttpClientResponse.HttpClientResponse) => {
 };
 
 /**
+ * The listings of the secrets a repository's jobs can read: its own, and where an organization owns it, the
+ * organization's shared with it. GitHub refuses to list the organization's secrets of a person's repository (422).
+ */
+const secretKindsOf = Effect.fnUntraced(function* (connection: GitHubConnection, repository: string) {
+  const body = yield* sendRead(connection, readCall(repository, "reading the repository's owner", 'metadata: read'), decodeOwner);
+
+  if (body.owner.type !== 'Organization') {
+    return ['secrets'];
+  }
+
+  return ['secrets', 'organization-secrets'];
+});
+
+/**
  * The names of the secrets the repository's jobs can read: its own, then its organization's shared with it, once each.
  */
 export const secretNamesOf = Effect.fnUntraced(function* (connection: GitHubConnection) {
   const repository = yield* repositoryUrl(connection);
+  const kinds = yield* secretKindsOf(connection, repository);
 
   const lists = yield* Effect.forEach(
-    ['secrets', 'organization-secrets'],
+    kinds,
     (kind) => {
       const call = readCall(`${repository}/actions/${kind}`, `listing the repository's ${pipe(kind, String.replace('-', ' '))}`, 'secrets: read');
 

@@ -71,9 +71,30 @@ layer(NodeServices.layer)('GitHub over REST: settings', (it) => {
     });
   });
 
-  it.effect('names the repository’s secrets and its organization’s shared with it, once each', () => {
+  it.effect.each([
+    {
+      expected: ['NPM_TOKEN', 'SHARED'],
+      owner: 'Organization',
+      reads: [`GET ${REPOSITORY_URL}`, `GET ${REPOSITORY_URL}/actions/secrets`, `GET ${REPOSITORY_URL}/actions/organization-secrets`],
+      title: 'names the secrets of an organization’s repository and its organization’s shared with it, once each',
+    },
+    {
+      expected: ['NPM_TOKEN'],
+      owner: 'User',
+      reads: [`GET ${REPOSITORY_URL}`, `GET ${REPOSITORY_URL}/actions/secrets`],
+      title: 'names the secrets of a person’s repository without asking for an organization’s it has none of',
+    },
+  ])('$title', ({ expected, owner, reads }) => {
     return Effect.gen(function* () {
       const fetch = respondWith((url) => {
+        if (url === REPOSITORY_URL) {
+          return jsonResponse(200, {
+            owner: {
+              type: owner,
+            },
+          });
+        }
+
         const names = pipe(url, String.includes('/organization-secrets')) ? ['NPM_TOKEN', 'SHARED'] : ['NPM_TOKEN'];
 
         return jsonResponse(200, {
@@ -90,8 +111,8 @@ layer(NodeServices.layer)('GitHub over REST: settings', (it) => {
         return gitHub.secretNames;
       }).pipe(overScriptedHttp(fetch));
 
-      assert.deepStrictEqual(secrets, ['NPM_TOKEN', 'SHARED']);
-      assert.deepStrictEqual(sentAddresses(fetch), [`GET ${REPOSITORY_URL}/actions/secrets`, `GET ${REPOSITORY_URL}/actions/organization-secrets`]);
+      assert.deepStrictEqual(secrets, expected);
+      assert.deepStrictEqual(sentAddresses(fetch), reads);
     });
   });
 
