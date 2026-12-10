@@ -9,8 +9,8 @@ const VERIFIER_COMMANDS = 'The verifier only runs: npm run check|lint|typecheck|
  * The files of harness-kit that make up its public surface, relative to the repository root: its published entries,
  * its command line and flags, its configuration's Schema, the constructors of its built-in Policies and the Schemas of
  * their options, its presets and its protocol, the modules the docs site's reference is generated from
- * (`projects/harness-kit/packages/harness-kit/tooling/reference/`). A change to one updates the kit's docs in the same change (AGENTS.md);
- * `projects/harness-kit/packages/harness-kit/tests/app/cli.repository-docs.test.ts` fails when the reference reads a file this list misses.
+ * (`projects/harness-kit/packages/harness-kit/tooling/reference/`). A change to one updates the kit's 
+ * docs in the same change (AGENTS.md).
  */
 const HARNESS_KIT_PUBLIC_SURFACE = [
   'src/app/harness-kit.ts',
