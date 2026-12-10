@@ -2,12 +2,8 @@ import type { Route } from '@effect/ui';
 import { Array, type Effect, pipe, Record, String } from 'effect';
 import { FindMyWay, HttpRouter, type HttpServerResponse } from 'effect/http';
 
-import { AdminRoute } from '#src/shared/model/routes/admin-route.ts';
-import { AssetRoute } from '#src/shared/model/routes/asset-route.ts';
-import { DataRoute } from '#src/shared/model/routes/data-route.ts';
 import { FileRoute } from '#src/shared/model/routes/file-route.ts';
-import { FormRoute } from '#src/shared/model/routes/form-route.ts';
-import { PlatformRoute } from '#src/shared/model/routes/platform-route.ts';
+import { AdminRoute, AssetRoute, DataRoute, FormRoute, PlatformRoute } from '#src/shared/model/routes/server-route.ts';
 import { SnapshotFileRoute } from '#src/shared/model/routes/snapshot-file-route.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 

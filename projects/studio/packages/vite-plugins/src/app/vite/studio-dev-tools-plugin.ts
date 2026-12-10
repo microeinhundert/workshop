@@ -1,7 +1,9 @@
 import { DevToolsServer } from '@effect/ui-devtools/node';
-import { Cause, Deferred, Effect, Fiber, Function, Layer, MutableHashMap, Option, Record, Schema } from 'effect';
+import { Cause, Deferred, Effect, Fiber, Function, Layer, MutableHashMap, Option, Record } from 'effect';
 import type { HttpServerError } from 'effect/http';
 import type { Plugin, ResolvedConfig, ViteDevServer } from 'vite-plus';
+
+import { configDefines } from '#src/app/vite/config-defines.ts';
 
 /**
  * The expression the Worker and the browser bundle read whether the Effect UI DevTools run from: `'true'` under
@@ -19,37 +21,22 @@ const DEVTOOLS_SERVER = 'import.meta.env.STUDIO_DEVTOOLS_SERVER';
  * Options of {@link studioDevToolsPlugin}: whether the DevTools run under `vp dev`, and the port of their server,
  * `DevToolsServer.defaultPort` by default.
  */
-interface StudioDevToolsOptions {
+export interface StudioDevToolsOptions {
   readonly enabled: boolean;
   readonly port?: number;
 }
 
 /**
- * Encodes the defines' values as JSON literals, which are also valid JavaScript source.
- */
-const encodeDefines = Schema.encodeEffect(
-  Schema.Struct({
-    devTools: Schema.fromJsonString(Schema.String),
-    server: Schema.fromJsonString(Schema.String),
-  }),
-);
-
-/**
  * The defines of a run: whether the DevTools run, which they do under `vp dev` only, and the server's URL.
  */
-const devToolsDefines = Effect.fnUntraced(function* (running: boolean, port: number | undefined) {
-  const { devTools, server } = yield* encodeDefines({
-    devTools: `${running}`,
-    server: DevToolsServer.url({
+const devToolsDefines = (running: boolean, port: number | undefined) => {
+  return Effect.succeed({
+    [DEVTOOLS]: `${running}`,
+    [DEVTOOLS_SERVER]: DevToolsServer.url({
       port,
     }),
   });
-
-  return Record.fromEntries([
-    [DEVTOOLS, devTools],
-    [DEVTOOLS_SERVER, server],
-  ]);
-});
+};
 
 /**
  * The DevTools defines a resolved config carries, for the browser build that ignores the project config; a config
@@ -69,16 +56,9 @@ export const devToolsDefinesOf = (config: Pick<ResolvedConfig, 'define'>) => {
  */
 const definesPlugin = ({ enabled, port }: StudioDevToolsOptions): Plugin => {
   return {
-    config: (_config, { command }) => {
-      return devToolsDefines(enabled && command === 'serve', port).pipe(
-        Effect.map((define) => {
-          return {
-            define,
-          };
-        }),
-        Effect.runPromise,
-      );
-    },
+    config: configDefines((command) => {
+      return devToolsDefines(enabled && command === 'serve', port);
+    }),
     name: 'studio-dev-tools-defines',
   };
 };

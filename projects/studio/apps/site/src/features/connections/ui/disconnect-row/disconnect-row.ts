@@ -3,7 +3,7 @@ import { Button } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
 import { Form } from '@microeinhundert/studio-ui/shared/ui/form/form.ts';
 import { Function } from 'effect';
 
-import { FormRoute } from '#src/shared/model/routes/form-route.ts';
+import { FormRoute } from '#src/shared/model/routes/server-route.ts';
 
 import styles from '#src/features/connections/ui/disconnect-row/disconnect-row.module.css';
 

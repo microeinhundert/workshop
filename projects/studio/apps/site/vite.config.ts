@@ -2,10 +2,7 @@ import { NodeFileSystem, NodeStdio } from '@effect/platform-node';
 import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
 import { sitesVitePlugin } from '@microeinhundert/studio-sites-vite-plugin';
 import { studioAssetsPlugin } from '@microeinhundert/studio-vite-plugins/studio-assets-plugin';
-import { studioClockPlugin } from '@microeinhundert/studio-vite-plugins/studio-clock-plugin';
-import { STUDIO_CSS } from '@microeinhundert/studio-vite-plugins/studio-css';
-import { studioCssModulesPlugin } from '@microeinhundert/studio-vite-plugins/studio-css-modules-plugin';
-import { studioDevToolsPlugin } from '@microeinhundert/studio-vite-plugins/studio-dev-tools-plugin';
+import { studioBuildPreset } from '@microeinhundert/studio-vite-plugins/studio-build-preset';
 import { Array, Cause, Config, Effect, FileSystem, Layer, Option, Schema, Stdio, String } from 'effect';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 import { configDefaults } from 'vite-plus/test/config';
@@ -166,11 +163,23 @@ const SITE_PLUGINS = IS_VITEST
       }).pipe(Effect.runPromise);
     });
 
+/**
+ * The CSS options and the plugins every Studio build shares, with the Worker's clock and DevTools.
+ */
+const STUDIO_BUILD = studioBuildPreset({
+  clock: {
+    start: CLOCK_START,
+  },
+  devTools: {
+    enabled: DEVTOOLS && !IS_VITEST,
+  },
+});
+
 export default defineConfig({
   build: {
     license: true,
   },
-  css: STUDIO_CSS,
+  css: STUDIO_BUILD.css,
   environments: {
     // The Worker deploys as the one self-contained module `dist/server/index.js`. A dependency's dynamic import (such as
     // purejsimage's executor) is inlined instead of becoming a chunk beside it.
@@ -186,17 +195,11 @@ export default defineConfig({
   },
   lint: SITE_LINT,
   plugins: [
-    studioCssModulesPlugin(),
+    ...STUDIO_BUILD.plugins,
     studioAssetsPlugin({
       entries: BROWSER_ENTRIES,
       keptOut: BROWSER_KEPT_OUT,
       widget: WIDGET_ENTRY,
-    }),
-    studioClockPlugin({
-      start: CLOCK_START,
-    }),
-    ...studioDevToolsPlugin({
-      enabled: DEVTOOLS && !IS_VITEST,
     }),
     SITE_PLUGINS,
   ],
