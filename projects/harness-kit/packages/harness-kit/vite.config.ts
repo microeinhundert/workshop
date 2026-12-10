@@ -168,6 +168,9 @@ const PACKAGE_LINT: OxlintConfig = {
 export default defineConfig({
   lint: PACKAGE_LINT,
   pack: {
+    // The shell parser's chunk boundary (what must stay out of the hook path, and what to do when a check names it) is
+    // described in `tooling/pack/shell-syntax-chunk.ts` (`BOUNDARY_ADVICE`).
+    //
     // Every entry in one run: Effect and the kit go into chunks the entries share, so a configuration that imports
     // `@microeinhundert/harness-kit/effect` loads the copy the bin already loaded. Dependencies are bundled too, since
     // loading Effect unbundled from node_modules alone takes longer than a hook's startup budget, and so are the

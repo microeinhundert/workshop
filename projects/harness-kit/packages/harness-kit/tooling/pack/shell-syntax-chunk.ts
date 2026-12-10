@@ -20,3 +20,11 @@ export const OPTION_GRAMMAR_CHUNK = /packages[\\/]shell-syntax[\\/]src[\\/]featu
  * chunk boundary, so a module may call them while it loads.
  */
 export const OFF_CHUNK_EXPORTS: readonly string[] = ['argumentGrammar', 'optionsNamed', 'readArguments'];
+
+/**
+ * What to do about a use across the chunk boundary, for the messages of the checks that find one (`chunk-boundary.ts`, the
+ * import-graph test): a module the hook path imports from the shell parser must not pull the parser's chunk onto it, so
+ * a leaf it needs while it loads goes into a chunk of its own, as the option grammar does.
+ */
+export const BOUNDARY_ADVICE =
+  "move the use inside a function that runs later, or, where it must run while the module loads, put what it comes from in a chunk of its own (a regex like `OPTION_GRAMMAR_CHUNK` in tooling/pack/shell-syntax-chunk.ts and a group for it in vite.config.ts, with its path left out of `SHELL_SYNTAX_CHUNK`), list its exports in `OFF_CHUNK_EXPORTS` there, and keep `sideEffects: false` in the shell parser package's manifest so that the bundler may place the module apart.";

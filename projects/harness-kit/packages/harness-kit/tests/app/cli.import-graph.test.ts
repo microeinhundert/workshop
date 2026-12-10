@@ -3,6 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, FileSystem, HashSet, Path, pipe, type PlatformError, Predicate, Result, String } from 'effect';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
+import { BOUNDARY_ADVICE } from '#tooling/pack/shell-syntax-chunk.ts';
 
 /**
  * A static import of another module of the bundle (`from"./x.mjs"`, `import"./x.mjs"`), as `vp pack` writes it; a
@@ -158,7 +159,11 @@ layer(NodeServices.layer)('Bundled bin import graph', (it) => {
       const hookTexts = yield* hookPathTexts;
       const allTexts = yield* bundleTexts(Array.filter(bundle, String.endsWith('.mjs')));
 
-      assert.deepStrictEqual([excludedTexts(hookTexts), excludedTexts(allTexts)], [[], EXCLUDED_TEXTS]);
+      assert.deepStrictEqual(
+        [excludedTexts(hookTexts), excludedTexts(allTexts)],
+        [[], EXCLUDED_TEXTS],
+        `a hook call loads one of the excluded texts; where it is the shell parser's (${SHELL_PARSER_TEXT}), a module on the hook path imports the parser's chunk: ${BOUNDARY_ADVICE}`,
+      );
     });
   });
 
