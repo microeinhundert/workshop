@@ -1,15 +1,16 @@
 import { assert, describe, it } from '@effect/vitest';
+import type { Workspace } from '@microeinhundert/workspaces';
 import { Array, Record, String, Tuple } from 'effect';
 
 import type { ReleaseConfig, Target } from '#src/features/config/model/release-config.ts';
 import { followers, followOnChangeset, followsProblems, isFollowable } from '#src/features/plan/model/follow-on.ts';
-import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
 
 /**
  * A workspace of the given name shipping with the given packages.
  */
 const workspaceOf = (name: string, dependencies: readonly string[] = []): Workspace => {
   return {
+    directory: `packages/${name}`,
     folder: `packages/${name}`,
     manifest: {
       dependencies: Record.fromEntries(

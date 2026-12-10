@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
-import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
 import siteConfig from '@microeinhundert/studio-site/vite.config.ts';
+import { workspaceRoot } from '@microeinhundert/workspaces';
 import { Effect, Path } from 'effect';
 
 /**

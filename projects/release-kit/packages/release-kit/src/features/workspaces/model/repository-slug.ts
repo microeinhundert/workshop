@@ -1,6 +1,5 @@
+import type { RepositoryField } from '@microeinhundert/workspaces';
 import { Option, pipe, Predicate, String } from 'effect';
-
-import type { RepositoryField } from '#src/features/workspaces/model/package-manifest.ts';
 
 /**
  * A GitHub repository named by an https, ssh or git URL: its `owner/name` after `github.com/` or `github.com:`.

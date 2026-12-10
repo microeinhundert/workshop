@@ -1,6 +1,6 @@
+import { PackageManifestSchema } from '@microeinhundert/workspaces';
 import { Array, Effect, FileSystem, Option, Path, pipe, Record, Ref, Result, Schema, Struct } from 'effect';
 
-import { PackageManifestSchema } from '#src/features/workspaces/model/package-manifest.ts';
 import type { NpmPort } from '#src/shared/api/npm.ts';
 import { NpmCommandFailed, VersionAlreadyExists } from '#src/shared/model/npm-failures.ts';
 import { type RegistryVersion, type StagedPublish, type StagedVersion, type StageId, StageIdSchema, type Tarball, tarballName } from '#src/shared/model/npm-records.ts';

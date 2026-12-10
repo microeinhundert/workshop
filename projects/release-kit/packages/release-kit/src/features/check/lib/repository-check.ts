@@ -1,3 +1,4 @@
+import type { Workspace } from '@microeinhundert/workspaces';
 import { Array, Effect, Function, Option, Path } from 'effect';
 
 import { checkedTargets } from '#src/features/check/lib/checked-targets.ts';
@@ -10,7 +11,6 @@ import { projectWorkspaces, repositoryConfigs } from '#src/features/plan/lib/rep
 import { bumpProblems, partitionProblems, type ProjectWorkspaces } from '#src/features/plan/model/changeset-partition.ts';
 import { preJsonProblems } from '#src/features/plan/model/prerelease-train.ts';
 import { folderRepository } from '#src/features/workspaces/api/workspace-manifests.ts';
-import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
 import { Changesets } from '#src/shared/api/changesets.ts';
 import { shippedWorkflow, WORKFLOW_COPY, workflowCopy } from '#src/shared/api/shipped-workflow.ts';
 import type { PendingChangeset } from '#src/shared/model/changeset.ts';

@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
+import type { Workspace } from '@microeinhundert/workspaces';
 import { Array, Option } from 'effect';
 
 import { type CheckedTarget, uncoveredNotice, uncoveredProblem, uncoveredTargets } from '#src/features/check/model/feeding-coverage.ts';
-import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
 import type { PendingChangeset } from '#src/shared/model/changeset.ts';
 
 /**
@@ -10,6 +10,7 @@ import type { PendingChangeset } from '#src/shared/model/changeset.ts';
  */
 const workspaceOf = (name: string, folder: string): Workspace => {
   return {
+    directory: folder,
     folder,
     manifest: {
       name,

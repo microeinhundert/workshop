@@ -1,3 +1,4 @@
+import type { Workspace } from '@microeinhundert/workspaces';
 import { Array, Effect, Option } from 'effect';
 
 import { changesSince, releasingNothingSince } from '#src/features/check/lib/feeding-changes.ts';
@@ -6,7 +7,6 @@ import type { LoadedConfig } from '#src/features/config/lib/config-loading.ts';
 import type { ReleaseConfig, Target } from '#src/features/config/model/release-config.ts';
 import { followedTargets } from '#src/features/plan/model/follow-on.ts';
 import { releaseTagPattern } from '#src/features/plan/model/release-tag.ts';
-import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
 import { feedingWorkspaces, owningWorkspace } from '#src/features/workspaces/model/workspace-graph.ts';
 import { Git } from '#src/shared/api/git.ts';
 import { Runner } from '#src/shared/api/runner.ts';

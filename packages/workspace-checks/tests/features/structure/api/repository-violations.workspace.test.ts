@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
+import { workspaceRoot } from '@microeinhundert/workspaces';
 import { Effect } from 'effect';
 
 import { recordedViolations, repositoryViolations } from '#src/features/structure/api/repository-violations.ts';

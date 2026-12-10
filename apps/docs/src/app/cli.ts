@@ -1,5 +1,5 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
+import { workspaceRoot } from '@microeinhundert/workspaces';
 import { Array, Console, Effect, Path } from 'effect';
 import { Argument, Command } from 'effect/cli';
 

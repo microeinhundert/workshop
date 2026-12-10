@@ -26,6 +26,7 @@
     "@effect/platform-node": "4.2.0",
     "@microeinhundert/effect-kit": "*",
     "@microeinhundert/oxlint-config": "*",
+    "@microeinhundert/workspaces": "*",
     "@react-router/dev": "8.5.3",
     "@react-router/node": "8.5.3",
     "@tailwindcss/vite": "4.3.5",

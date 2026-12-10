@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
-import { packageRoot } from '@microeinhundert/oxlint-config/workspace-root';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { packageRoot } from '@microeinhundert/workspaces';
 import { Array, Effect, Layer, Path } from 'effect';
 import { Digest } from 'effect/crypto';
 

@@ -1,3 +1,4 @@
+import type { Workspace } from '@microeinhundert/workspaces';
 import { Array, Effect, Option, Path, pipe, Result, Struct } from 'effect';
 
 import { recordRejectionInput } from '#src/features/approval/lib/rejection-input.ts';
@@ -20,7 +21,6 @@ import { type FollowerToCome, type ReleaseOutcome, runSummary } from '#src/featu
 import { ArtifactMismatch, ArtifactMissing } from '#src/features/steps/model/step-failures.ts';
 import { changelogEntry } from '#src/features/workspaces/api/changelog-entry.ts';
 import type { TargetWorkspace } from '#src/features/workspaces/lib/target-workspaces.ts';
-import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
 import { Runner } from '#src/shared/api/runner.ts';
 
 /**

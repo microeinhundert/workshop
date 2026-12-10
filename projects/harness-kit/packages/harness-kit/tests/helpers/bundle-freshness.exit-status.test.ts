@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { runProcess } from '@microeinhundert/effect-kit';
-import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { workspaceRoot } from '@microeinhundert/workspaces';
 import { Array, Duration, Effect, FileSystem, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 

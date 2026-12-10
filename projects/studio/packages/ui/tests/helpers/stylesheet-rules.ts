@@ -1,4 +1,4 @@
-import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
+import { workspaceRoot } from '@microeinhundert/workspaces';
 import { Array, Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
 
 /**

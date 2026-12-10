@@ -33,9 +33,7 @@
     "./rule-kit/scope.ts": "./src/shared/lib/scope.ts",
     "./rule-kit/static-name.ts": "./src/shared/lib/static-name.ts",
     "./rule-kit/ui-commands.ts": "./src/shared/lib/ui-commands.ts",
-    "./rule-plugins": "./src/app/rule-plugins.ts",
-    "./workspace-folders": "./src/shared/lib/workspace-folders.ts",
-    "./workspace-root": "./src/shared/lib/workspace-root.ts"
+    "./rule-plugins": "./src/app/rule-plugins.ts"
   },
   "scripts": {
     "fmt": "vp fmt",

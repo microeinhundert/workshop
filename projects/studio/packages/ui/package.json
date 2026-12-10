@@ -48,6 +48,7 @@
     "@microeinhundert/studio-vite-plugins": "*",
     "@microeinhundert/test-kit": "*",
     "@microeinhundert/typescript-config": "*",
+    "@microeinhundert/workspaces": "*",
     "@types/node": "26.6.11",
     "@vitest/browser-playwright": "5.1.2",
     "@vitest/coverage-v8": "5.1.2",
