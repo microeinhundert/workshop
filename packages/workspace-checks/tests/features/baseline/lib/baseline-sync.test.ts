@@ -54,30 +54,23 @@ const syncedIn = Effect.fnUntraced(function* (times: number, options: Omit<RunOp
   const root = yield* temporaryRepository(RECORDED_REPOSITORY);
   const config = yield* loadConfig([FORBIDDEN_FILE], path.join(root, 'workspace-checks.config.json'));
 
-  const syncs = yield* Effect.forEach(
-    Array.from({
-      length: times,
-    }),
-    () => {
-      return Effect.zipWith(
-        syncBaseline(
-          config,
-          Struct.assign(options, {
-            root,
-          }),
-        ),
-        fileSystem.readFileString(path.join(root, 'workspace-checks.baseline.json')),
-        (change, text) => {
-          return {
-            change,
-            text,
-          };
-        },
-      );
-    },
-    {
-      concurrency: 1,
-    },
+  const syncs = yield* Effect.replicateEffect(
+    Effect.zipWith(
+      syncBaseline(
+        config,
+        Struct.assign(options, {
+          root,
+        }),
+      ),
+      fileSystem.readFileString(path.join(root, 'workspace-checks.baseline.json')),
+      (change, text) => {
+        return {
+          change,
+          text,
+        };
+      },
+    ),
+    times,
   );
 
   return syncs;

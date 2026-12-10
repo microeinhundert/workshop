@@ -1,4 +1,4 @@
-import { Array, Order, pipe, Record, Schema, Struct, Tuple } from 'effect';
+import { Array, Order, pipe, Record, Schema, Struct } from 'effect';
 
 import type { Violation } from '#src/features/check/model/check.ts';
 
@@ -62,39 +62,34 @@ const sameEntry = (left: BaselineEntry, right: BaselineEntry) => {
  * Whether one of the baseline's entries records the Violation.
  */
 const isRecorded = (entries: readonly BaselineEntry[], violation: Violation) => {
-  return Array.some(entries, (entry) => {
-    return sameEntry(entry, violation);
-  });
+  return Array.containsWith(sameEntry)(entries, violation);
 };
 
 /**
  * The baseline of a list of Violations: the subjects of each entry, sorted and each once, under the ids sorted.
  */
 export const baselineOf = (violations: readonly Violation[]): Baseline => {
-  const ids = pipe(
-    violations,
-    Array.map((violation): string => {
-      return violation.entry;
-    }),
-    Array.dedupe,
-    Array.sort(Order.String),
-  );
+  const byEntry = Array.groupBy(violations, (violation): string => {
+    return violation.entry;
+  });
 
-  return Record.fromEntries(
-    Array.map(ids, (id) => {
-      const subjects = pipe(
-        Array.filter(violations, (violation) => {
-          return violation.entry === id;
-        }),
-        Array.map((violation) => {
-          return violation.subject;
-        }),
-        Array.dedupe,
-        Array.sort(Order.String),
-      );
+  const subjects = Record.map(byEntry, (entryViolations) => {
+    return pipe(
+      entryViolations,
+      Array.map((violation) => {
+        return violation.subject;
+      }),
+      Array.dedupe,
+      Array.sort(Order.String),
+    );
+  });
 
-      return Tuple.make(id, subjects);
-    }),
+  return pipe(
+    Record.toEntries(subjects),
+    Array.sortWith(([id]) => {
+      return id;
+    }, Order.String),
+    Record.fromEntries,
   );
 };
 
@@ -153,11 +148,7 @@ export const compareWithBaseline = (violations: readonly Violation[], baseline: 
     newViolations: Array.filter(violations, (violation) => {
       return !isRecorded(recorded, violation);
     }),
-    staleEntries: Array.filter(recorded, (entry) => {
-      return !Array.some(violations, (violation) => {
-        return sameEntry(entry, violation);
-      });
-    }),
+    staleEntries: Array.differenceWith<BaselineEntry>(sameEntry)(recorded, violations),
   };
 };
 
@@ -179,11 +170,7 @@ export interface BaselineChange {
  * The entries of the first list the second lacks.
  */
 const missingFrom = (entries: readonly BaselineEntry[], other: readonly BaselineEntry[]) => {
-  return Array.filter(entries, (entry) => {
-    return !Array.some(other, (otherEntry) => {
-      return sameEntry(entry, otherEntry);
-    });
-  });
+  return Array.differenceWith(sameEntry)(entries, other);
 };
 
 /**
