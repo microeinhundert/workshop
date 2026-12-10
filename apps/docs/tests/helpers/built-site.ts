@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Path, pipe, Result, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Path, pipe, Result, String } from 'effect';
 
 import type { BuiltPage } from '#src/shared/model/site-links.ts';
 import { SiteNotBuilt } from '#tests/helpers/built-site-failures.ts';
@@ -14,16 +14,96 @@ export const BUILT_SITE = 'dist/pages';
 const INDEX_FILE = 'index.html';
 
 /**
- * Fails with the command that builds the site when the folder of the built site is missing, as it is in a checkout that
- * has not been built, instead of the bare `ENOENT` of reading it or the 404 of serving it.
+ * The folders of a docs app that its build reads, below the app: the pages, written, and the examples they embed.
  */
-export const checkBuiltSite = Effect.fn('checkBuiltSite')(function* (folder: string) {
+export const SITE_SOURCES = ['content', 'examples'];
+
+/**
+ * The modification time of a file, in milliseconds; zero where the file system does not report one.
+ */
+const changedAt = Effect.fn('changedAt')(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
+  const info = yield* fileSystem.stat(file);
+
+  return Option.match(info.mtime, {
+    onNone: Function.constant(0),
+    onSome: (time) => {
+      return time.getTime();
+    },
+  });
+});
+
+/**
+ * The modification times of the files below a folder, none where it is not there.
+ */
+const changesBelow = Effect.fn('changesBelow')(function* (folder: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const there = yield* fileSystem.exists(folder);
+
+  if (!there) {
+    return [];
+  }
+
+  const files = yield* fileSystem.readDirectory(folder, {
+    recursive: true,
+  });
+
+  return yield* Effect.forEach(
+    files,
+    (file) => {
+      return changedAt(path.join(folder, file));
+    },
+    {
+      concurrency: 8,
+    },
+  );
+});
+
+/**
+ * Whether a file of the source folders was changed after the built site's index page was written; not where the site
+ * has no index page, which is no site built.
+ */
+const isStale = Effect.fn('isStale')(function* (index: string, sources: readonly string[]) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const indexed = yield* fileSystem.exists(index);
+
+  if (!indexed) {
+    return false;
+  }
+
+  const builtAt = yield* changedAt(index);
+
+  const changes = yield* Effect.forEach(sources, changesBelow, {
+    concurrency: 1,
+  });
+
+  return Array.some(Array.flatten(changes), (changedAtTime) => {
+    return changedAtTime > builtAt;
+  });
+});
+
+/**
+ * Fails with the command that builds the site when the folder of the built site is missing, as it is in a checkout that
+ * has not been built, instead of the bare `ENOENT` of reading it or the 404 of serving it; and, with the folders the
+ * build reads, when one of their files is newer than the build, which a suite would read as a site the change broke.
+ */
+export const checkBuiltSite = Effect.fn('checkBuiltSite')(function* (folder: string, sources: readonly string[] = []) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
   const built = yield* fileSystem.exists(folder);
 
   if (!built) {
     return yield* SiteNotBuilt.make({
       message: `${folder} is missing: the suites of the built site read the build, so build it first with \`npm run build\` in the docs app of the project (or \`npx turbo run build --filter=...@microeinhundert/docs\`).`,
+    });
+  }
+
+  const stale = yield* isStale(path.join(folder, INDEX_FILE), sources);
+
+  if (stale) {
+    return yield* SiteNotBuilt.make({
+      message: `${folder} is older than the files it is built from: the suites of the built site read the build, so rebuild it with \`npm run build\` in the docs app of the project (or \`npx turbo run build --filter=...@microeinhundert/docs\`).`,
     });
   }
 

@@ -6,7 +6,7 @@ import { staticClient } from 'fumadocs-core/search/client/orama-static';
 import { SITE_BASE } from 'virtual:docs-site';
 
 import { SEARCH_INDEX_PATH } from '#src/shared/model/site-paths.ts';
-import { BUILT_SITE, checkBuiltSite } from '#tests/helpers/built-site.ts';
+import { BUILT_SITE, checkBuiltSite, SITE_SOURCES } from '#tests/helpers/built-site.ts';
 
 /**
  * The site the build laid out for GitHub Pages, served as Pages serves it: files only, below the base path; with Node's
@@ -21,7 +21,7 @@ export const builtSiteLayer = HttpRouter.serve(
     disableListenLog: true,
     disableLogger: true,
   },
-).pipe(Layer.provide(Layer.effectDiscard(checkBuiltSite(BUILT_SITE))), Layer.provideMerge(NodeHttpServer.layerTest), Layer.provideMerge(NodeServices.layer));
+).pipe(Layer.provide(Layer.effectDiscard(checkBuiltSite(BUILT_SITE, SITE_SOURCES))), Layer.provideMerge(NodeHttpServer.layerTest), Layer.provideMerge(NodeServices.layer));
 
 /**
  * The status the built site answers a path with.

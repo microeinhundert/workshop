@@ -27,4 +27,54 @@ layer(NodeServices.layer)('checkBuiltSite', (it) => {
       yield* checkBuiltSite(folder);
     });
   });
+
+  it.effect('fails with the command that rebuilds the site when a source is newer than the build', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const folder = yield* fileSystem.makeTempDirectoryScoped();
+      const built = path.join(folder, 'pages');
+      const content = path.join(folder, 'content');
+
+      yield* fileSystem.makeDirectory(built, {
+        recursive: true,
+      });
+      yield* fileSystem.makeDirectory(content, {
+        recursive: true,
+      });
+      yield* fileSystem.writeFileString(path.join(built, 'index.html'), '<html/>');
+      yield* fileSystem.writeFileString(path.join(content, 'page.mdx'), '# Page');
+      yield* fileSystem.utimes(path.join(built, 'index.html'), 1000, 1000);
+      yield* fileSystem.utimes(path.join(content, 'page.mdx'), 2000, 2000);
+
+      const failure = yield* Effect.flip(checkBuiltSite(built, [content]));
+
+      assert.strictEqual(failure._tag, 'SiteNotBuilt');
+      assert.include(failure.message, 'older than');
+      assert.include(failure.message, 'npm run build');
+    });
+  });
+
+  it.effect('passes when the build is newer than every source, and skips a source folder that is not there', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const folder = yield* fileSystem.makeTempDirectoryScoped();
+      const built = path.join(folder, 'pages');
+      const content = path.join(folder, 'content');
+
+      yield* fileSystem.makeDirectory(built, {
+        recursive: true,
+      });
+      yield* fileSystem.makeDirectory(content, {
+        recursive: true,
+      });
+      yield* fileSystem.writeFileString(path.join(built, 'index.html'), '<html/>');
+      yield* fileSystem.writeFileString(path.join(content, 'page.mdx'), '# Page');
+      yield* fileSystem.utimes(path.join(content, 'page.mdx'), 1000, 1000);
+      yield* fileSystem.utimes(path.join(built, 'index.html'), 2000, 2000);
+
+      yield* checkBuiltSite(built, [content, path.join(folder, 'examples')]);
+    });
+  });
 });
