@@ -43,15 +43,14 @@
 }
 
 /**
- * Lane lines across the foot of every page's opening, so the site reads as release-kit's and not as plain paper.
+ * Lane lines behind the homepage's lanes, ruled across the backdrop and faded with it, so the opening reads as
+ * release-kit's and not as plain paper. They stay off every other page.
  */
-body {
+.lane-lines {
   background-image: repeating-linear-gradient(to bottom, transparent 0 46px, hsla(30, 60%, 40%, 6%) 46px 47px);
-  background-size: 100% 18rem;
-  background-repeat: no-repeat;
 }
 
-.dark body {
+.dark .lane-lines {
   background-image: repeating-linear-gradient(to bottom, transparent 0 46px, hsla(35, 80%, 60%, 6%) 46px 47px);
 }
 
