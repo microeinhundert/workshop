@@ -26,13 +26,6 @@ const CONTENT_FOLDER = 'content';
 export const SITE_SOURCES = [CONTENT_FOLDER, 'examples'];
 
 /**
- * The pages below `content` that the build generates from the kit's code and the repository's glossary, ignored by git:
- * a test run's setup writes them again after the build, so they are never newer than the build in any sense that a
- * change of the pages is.
- */
-const GENERATED_PAGES = ['docs/reference', 'docs/(guides)/glossary.mdx'];
-
-/**
  * The modification time of a file, in milliseconds; zero for a folder, whose own time moves with whatever is written in
  * it, and where the file system does not report one.
  */
@@ -68,17 +61,8 @@ const changesBelow = Effect.fnUntraced(function* (folder: string) {
     recursive: true,
   });
 
-  const written = Array.filter(files, (file) => {
-    return (
-      path.basename(folder) !== CONTENT_FOLDER ||
-      !Array.some(GENERATED_PAGES, (generated) => {
-        return pipe(file, String.startsWith(generated));
-      })
-    );
-  });
-
   return yield* Effect.forEach(
-    written,
+    files,
     (file) => {
       return changedAt(path.join(folder, file));
     },
