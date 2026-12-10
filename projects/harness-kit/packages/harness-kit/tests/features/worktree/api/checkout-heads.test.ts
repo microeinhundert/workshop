@@ -2,6 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { structuredLogs } from '@microeinhundert/test-kit/features/logs/lib/structured-logs.ts';
 import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
+import { unspawnableSpawner } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, Layer, Option, Path } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
@@ -9,7 +10,6 @@ import { TestConsole } from 'effect/testing';
 
 import { checkoutBase } from '#src/features/worktree/api/checkout-heads.ts';
 import { clonedRepository, commitAll, GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
-import { unspawnableSpawner } from '#tests/helpers/scripted-spawner.ts';
 
 /**
  * Runs the effect with a spawner that cannot start a git that asks `merge-base`; every other command runs for real.

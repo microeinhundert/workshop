@@ -1,12 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
+import { unspawnableSpawner } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, FileSystem, Option, Path } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { targetIgnoreWarning } from '#src/features/rules/api/target-ignore.ts';
-import { unspawnableSpawner } from '#tests/helpers/scripted-spawner.ts';
 
 /**
  * Runs the effect with a spawner that cannot start a git that asks `check-ignore`; every other command runs for real.
