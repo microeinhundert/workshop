@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
+import { hydrated } from '#src/shared/api/specs/hydrated.ts';
 import { tabTo } from '#src/shared/api/specs/snapshot-gallery.ts';
 
 /**
@@ -50,45 +51,23 @@ export const filterSelect = (page: Page, label: string): Locator => {
 };
 
 /**
- * How long the presses on the button get to open the dialog, in milliseconds: a press that lands before the page is
- * hydrated does nothing, so it is made again until the dialog shows.
- */
-const OPEN_TIME = 15_000;
-
-/**
- * How long the dialog gets to show after one press, in milliseconds.
- */
-const SHOW_TIME = 1000;
-
-/**
- * Opens the search and filter dialog with a click on its button, pressing again until it shows, since a press before
- * the page is hydrated does nothing.
+ * Opens the search and filter dialog with a click on its button, once the page is hydrated.
  */
 export const openFilters = async (page: Page) => {
-  await expect(async () => {
-    await filtersButton(page).click();
-    await expect(filtersTitle(page)).toBeVisible({
-      timeout: SHOW_TIME,
-    });
-  }).toPass({
-    timeout: OPEN_TIME,
-  });
+  await hydrated(page);
+  await filtersButton(page).click();
+  await expect(filtersTitle(page)).toBeVisible();
 };
 
 /**
- * Opens the search and filter dialog with the keyboard: the button is reached with Tab and pressed with Enter, again
- * until the dialog shows, since a press before the page is hydrated does nothing.
+ * Opens the search and filter dialog with the keyboard, once the page is hydrated: the button is reached with Tab and
+ * pressed with Enter.
  */
 export const openFiltersWithEnter = async (page: Page) => {
+  await hydrated(page);
   await tabTo(page, filtersButton(page));
-  await expect(async () => {
-    await page.keyboard.press('Enter');
-    await expect(filtersTitle(page)).toBeVisible({
-      timeout: SHOW_TIME,
-    });
-  }).toPass({
-    timeout: OPEN_TIME,
-  });
+  await page.keyboard.press('Enter');
+  await expect(filtersTitle(page)).toBeVisible();
 };
 
 /**
