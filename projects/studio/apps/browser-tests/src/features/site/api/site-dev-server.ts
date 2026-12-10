@@ -1,5 +1,5 @@
 import { ownProcessId, WRITE_GRACE } from '@microeinhundert/effect-kit';
-import { Array, Deferred, Duration, Effect, Function, type PlatformError, Ref, Schedule, Stream } from 'effect';
+import { Array, Deferred, Duration, Effect, Function, type PlatformError, Ref, Schedule, Stream, String } from 'effect';
 import { HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 import { ChildProcess } from 'effect/process';
 
@@ -41,6 +41,13 @@ const PROBE_INTERVAL = Duration.millis(250);
  * Lines of the dev server's output kept for a start failure.
  */
 const OUTPUT_TAIL_LINES = 40;
+
+/**
+ * How long the migration of the dev server's database is asked for again while the route refuses or cannot be reached:
+ * a dev server that answered its first request can still be loading its Worker, or reloading it for the dependencies it
+ * optimized, and a request that meets that fails without the database being at fault.
+ */
+const MIGRATION_LIMIT = Duration.seconds(60);
 
 /**
  * What a dev server is started with: the port it listens on and the environment its Site runs with (whether it runs
@@ -98,14 +105,18 @@ const runServer = Effect.fnUntraced(function* (server: DevServerRun, output: Ref
 });
 
 /**
- * Fails with the dev server's last output, for the given reason.
+ * Fails for the given reason, with the dev server's last output below it in the message: a test report prints the
+ * message and the stack of a failure, not its `output`, and the command line prints the message and the output, so the
+ * output is carried once, in the message.
  */
-const startFailed = Effect.fnUntraced(function* (output: Ref.Ref<readonly string[]>, reason: string) {
+export const startFailed = Effect.fnUntraced(function* (output: Ref.Ref<readonly string[]>, reason: string) {
   const lines = yield* Ref.get(output);
+  const written = String.trim(Array.join(lines, '\n'));
+  const message = `The Site's dev server did not start: ${reason}.`;
 
   return yield* ToolFailed.make({
-    message: `The Site's dev server did not start: ${reason}.`,
-    output: Array.join(lines, '\n'),
+    message: String.isEmpty(written) ? message : `${message}\n\n${written}`,
+    output: '',
   });
 });
 
@@ -191,9 +202,11 @@ const awaitStart = (ended: Deferred.Deferred<void, PlatformError.PlatformError>,
 
 /**
  * Applies the Site's schema migrations to the dev server's fresh database, as `studio-db migrate` does, so its pages
- * serve instead of answering 503 while migrations are pending.
+ * serve instead of answering 503 while migrations are pending. Each dev server migrates a database of its own
+ * (`STUDIO_STATE_FOLDER`), so two at once never contend for one; a request that fails is asked again until the
+ * migration limit, since the Worker of a dev server under load may still be loading or reloading when the first comes.
  */
-const migrateDatabase = Effect.fnUntraced(function* (origin: string, output: Ref.Ref<readonly string[]>) {
+export const migrateDatabase = Effect.fnUntraced(function* (origin: string, output: Ref.Ref<readonly string[]>) {
   const request = HttpClientRequest.post(`${origin}/admin/migrate`).pipe(HttpClientRequest.setHeader('studio-migration-token', TEST_MIGRATION_TOKEN));
 
   yield* Effect.gen(function* () {
@@ -201,6 +214,8 @@ const migrateDatabase = Effect.fnUntraced(function* (origin: string, output: Ref
 
     return yield* HttpClientResponse.filterStatusOk(response);
   }).pipe(
+    Effect.retry(Schedule.spaced(PROBE_INTERVAL)),
+    Effect.timeout(MIGRATION_LIMIT),
     Effect.catch(() => {
       return startFailed(output, 'its database could not be migrated');
     }),
