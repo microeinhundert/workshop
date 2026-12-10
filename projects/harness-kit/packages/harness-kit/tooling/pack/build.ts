@@ -9,6 +9,7 @@ import { writeReference } from '../reference/write-reference.ts';
 import { withBuildDebug } from './build-debug.ts';
 import { writeBuildFiles } from './build-files.ts';
 import { underBuildLock } from './build-lock.ts';
+import { packEnvironment } from './pack-environment.ts';
 import { PackFailed } from './pack-failures.ts';
 import { buildInStaging } from './staged-build.ts';
 import { writeSourceHashes } from './write-source-hashes.ts';
@@ -23,9 +24,13 @@ const SHUTDOWN_GRACE = Duration.seconds(5);
  * fails unless it exits 0.
  */
 const pack = Effect.fn('pack')(function* (packageRoot: string, folder: string) {
+  const environment = yield* packEnvironment(packageRoot);
+
   const ended = yield* runProcess(
     ChildProcess.make('vp', ['pack', '--out-dir', folder], {
       cwd: packageRoot,
+      env: environment,
+      extendEnv: true,
       forceKillAfter: SHUTDOWN_GRACE,
       stderr: 'inherit',
       stdin: 'ignore',
