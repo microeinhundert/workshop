@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { runProcess, unindent } from '@microeinhundert/effect-kit';
 import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Duration, Effect, Path, pipe, Predicate, String } from 'effect';
+import { Config, Duration, Effect, FileSystem, Path, pipe, Predicate, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import manifest from '#package.json' with { type: 'json' };
@@ -224,7 +224,7 @@ layer(NodeServices.layer, {
         assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(1));
         assert.strictEqual(run.stdout, '');
         assert.include(run.stderr, `The workflow file this job runs, release-kit.yml, differs from the workflow release-kit ${manifest.version} ships`);
-        assert.include(run.stderr, '\nFix: Run `npx release-kit setup');
+        assert.include(run.stderr, '\nFix: Run `npx release-kit workflow`');
       });
     },
     CASE_TIMEOUT,
@@ -263,6 +263,51 @@ layer(NodeServices.layer, {
 
         assert.notInclude(run.stderr, 'RELEASE_KIT_WORKFLOW');
         assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(0));
+      });
+    },
+    CASE_TIMEOUT,
+  );
+
+  it.effect(
+    'writes the workflow it ships with no GitHub token or repository set, never asking `gh` for one',
+    () => {
+      return Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const inherited = yield* Config.String('PATH');
+
+        const root = yield* temporaryDirectory({
+          // A `gh` that leaves a mark where it is run, since release-kit keeps the output of `gh` to itself.
+          'bin/gh': '#!/bin/sh\ntouch "$(dirname "$0")/../gh-was-called"\nexit 1\n',
+          'package.json': WIDGETS_MANIFEST,
+        });
+
+        yield* fileSystem.chmod(path.join(root, 'bin', 'gh'), 0o755);
+
+        const bin = path.join(import.meta.dirname, '..', '..', 'src', 'app', 'bin.ts');
+
+        const run = yield* runProcess(
+          ChildProcess.make('node', ['--no-warnings', bin, 'workflow'], {
+            cwd: root,
+            env: {
+              GH_TOKEN: undefined,
+              GITHUB_ACTIONS: undefined,
+              GITHUB_REPOSITORY: undefined,
+              GITHUB_TOKEN: undefined,
+              NODE_V8_COVERAGE: undefined,
+              PATH: `${path.join(root, 'bin')}:${inherited}`,
+            },
+            extendEnv: true,
+            forceKillAfter: Duration.seconds(1),
+            stdin: 'ignore',
+          }),
+        ).pipe(Effect.timeout(RUN_DEADLINE));
+
+        assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(0), run.stderr);
+        const askedGh = yield* fileSystem.exists(path.join(root, 'gh-was-called'));
+
+        assert.isFalse(askedGh, 'release-kit asked `gh` for a token');
+        assert.include(run.stdout, 'Wrote the workflow the installed release-kit ships to `.github/workflows/release-kit.yml`');
       });
     },
     CASE_TIMEOUT,

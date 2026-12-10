@@ -25,7 +25,7 @@ layer(NodeServices.layer)("Repository check of the workflow's copy", (it) => {
       const message = messageOf(exit);
 
       assert.include(message, `the repository has no copy of the workflow the installed release-kit ships at \`.github/workflows/release-kit.yml\``);
-      assert.include(message, 'release-kit setup');
+      assert.include(message, 'npx release-kit workflow');
     });
   });
 
@@ -39,7 +39,7 @@ layer(NodeServices.layer)("Repository check of the workflow's copy", (it) => {
       const message = messageOf(exit);
 
       assert.include(message, `\`.github/workflows/release-kit.yml\` differs from the workflow the installed release-kit ships`);
-      assert.include(message, 'release-kit setup');
+      assert.include(message, 'npx release-kit workflow');
     });
   });
 

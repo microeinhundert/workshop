@@ -137,7 +137,7 @@ const workflowProblems = Effect.fn('workflowProblems')(function* (repository: Ch
 
   const shipped = yield* shippedWorkflow();
   const copy = yield* workflowCopy(repository.root);
-  const write = `run \`npx release-kit setup --config <file>\`, which writes it, and commit it`;
+  const write = `run \`npx release-kit workflow\`, which writes it and needs no token, and commit it`;
 
   if (Option.isNone(copy)) {
     return [`the repository has no copy of the workflow the installed release-kit ships at \`${WORKFLOW_COPY}\`, which its thin workflows call: ${write}`];
