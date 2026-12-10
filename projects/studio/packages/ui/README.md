@@ -1,6 +1,6 @@
 # @microeinhundert/studio-ui
 
-A design system and a kit of Effect UI primitives (`@effect/ui`, `@effect/ui-kit`), reusable by any Effect UI application. The Studio Site builds its pages on it and bundles it into the Worker and the browser bundle. An application restyles the kit by overriding the tokens' custom properties. The tokens stylesheet ships one such override, the chat theme: `.chat` beside `.tokens` on the document root draws the kit flat on a chat host's own surfaces (no glass, sheen or drop shadow, the system font, pill buttons through `--radius-button`) in the host's dark theme, and `.chat.light` in its light one.
+A design system and a kit of Effect UI primitives (`@effect/ui`, `@effect/ui-kit`), reusable by any Effect UI application. An application restyles the kit by overriding the tokens' custom properties. The tokens stylesheet ships one such override, the chat theme: `.chat` beside `.tokens` on the document root draws the kit flat on a chat host's own surfaces (no glass, sheen or drop shadow, the system font, pill buttons through `--radius-button`) in the host's dark theme, and `.chat.light` in its light one.
 
 ## Naming
 
