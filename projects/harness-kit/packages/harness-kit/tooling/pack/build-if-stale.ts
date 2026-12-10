@@ -1,9 +1,11 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
+import { withLayerFailureReport } from '@microeinhundert/kit-foundation';
 import { Console, Effect, Layer, Path } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { withBuildDebug } from './build-debug.ts';
 import { ensureBuilt } from './ensure-built.ts';
+import { withBuildFailureReport } from './pack-failures.ts';
 import { runBuild } from './run-build.ts';
 import { bundledSources } from './source-hashes.ts';
 
@@ -25,4 +27,11 @@ const buildIfStale = Effect.gen(function* () {
   }
 });
 
-buildIfStale.pipe(withBuildDebug, Effect.provide(Layer.merge(NodeServices.layer, Digest.layerWebCrypto)), NodeRuntime.runMain());
+buildIfStale.pipe(
+  withBuildDebug,
+  withBuildFailureReport,
+  Effect.provide(withLayerFailureReport(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))),
+  NodeRuntime.runMain({
+    disableErrorReporting: true,
+  }),
+);

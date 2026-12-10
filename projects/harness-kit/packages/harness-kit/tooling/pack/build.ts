@@ -1,5 +1,6 @@
 import { NodeRuntime } from '@effect/platform-node';
 import { runProcess } from '@microeinhundert/effect-kit';
+import { withLayerFailureReport } from '@microeinhundert/kit-foundation';
 import { Duration, Effect, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
@@ -10,7 +11,7 @@ import { withBuildDebug } from './build-debug.ts';
 import { writeBuildFiles } from './build-files.ts';
 import { underBuildLock } from './build-lock.ts';
 import { packEnvironment } from './pack-environment.ts';
-import { PackFailed } from './pack-failures.ts';
+import { PackFailed, withBuildFailureReport } from './pack-failures.ts';
 import { buildInStaging } from './staged-build.ts';
 import { writeSourceHashes } from './write-source-hashes.ts';
 
@@ -78,4 +79,11 @@ const build = Effect.gen(function* () {
   );
 });
 
-build.pipe(withBuildDebug, Effect.provide(REFERENCE_LAYER), NodeRuntime.runMain());
+build.pipe(
+  withBuildDebug,
+  withBuildFailureReport,
+  Effect.provide(withLayerFailureReport(REFERENCE_LAYER)),
+  NodeRuntime.runMain({
+    disableErrorReporting: true,
+  }),
+);
