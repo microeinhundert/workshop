@@ -46,7 +46,13 @@ Create `.github/workflows/release.yml`. It runs on every push to `main` and on a
 
 <include meta='title=".github/workflows/release.yml"'>../../../../examples/getting-started/release.yml</include>
 
-The reusable workflow ships in the `@microeinhundert/release-kit` package, and your repository keeps a copy of it: `release-kit setup`, in the next step, writes it to `.github/workflows/release-kit.yml`, and you commit it. Each job compares that copy with the workflow the installed release-kit ships and fails at once when they differ, so after updating release-kit, run `npx release-kit workflow`, which writes the new copy and needs no token, and commit it with the update. `release-kit check` reports a stale copy on the pull request.
+The reusable workflow ships in the `@microeinhundert/release-kit` package, and your repository keeps a copy of it. Write it now and commit it with `release.yml`, so the first run finds it:
+
+```bash
+npx release-kit workflow
+```
+
+It writes `.github/workflows/release-kit.yml` and needs no token; `release-kit setup`, in a later step, writes it too. Each job compares that copy with the workflow the installed release-kit ships and fails at once when they differ, so after updating release-kit, run `npx release-kit workflow`, which writes the new copy and needs no token, and commit it with the update. `release-kit check` reports a stale copy on the pull request.
 
 The `permissions` block is the most any job gets; each job of the reusable workflow asks only for what it needs. The manual run's inputs are what [deploying](/docs/operate/deploy-and-roll-back) and [recording a rejection](/docs/operate/approve-and-reject) use.
 
@@ -57,7 +63,7 @@ The `permissions` block is the most any job gets; each job of the reusable workf
 
 Choose one:
 
-- **Trusted publishing.** On npmjs.com, in the package's settings, add a trusted publisher for GitHub Actions naming your repository and the workflow file `release.yml`. npm names the workflow that calls the reusable one, so keep that file name.
+- **Trusted publishing.** On npmjs.com, in the package's settings, add a trusted publisher for GitHub Actions naming your repository and the workflow file `release.yml`. npm names the workflow that calls the reusable one, so keep that file name. Leave its environment empty, and turn on **Allow npm dist-tag**: the deploy job moves the lanes' dist-tags with the same OIDC token.
 - **A token.** Store an npm token in the repository secret `NPM_TOKEN`. To use another secret name, set `targets[].secrets.npmToken` and keep `secrets: inherit` in the workflow.
 
 </Step>
@@ -94,4 +100,4 @@ npx release-kit setup --config release.config.ts
 
 ## If the first run fails
 
-Every failure ends with a `Fix:` line naming the step that clears it. The most common ones on a first run are a workflow that does not accept `workflow_dispatch`, a manifest whose `repository.url` names another repository, and a reusable workflow pinned to another release than the installed one. [Troubleshooting](/docs/troubleshooting) lists them with their fixes.
+Every failure ends with a `Fix:` line naming the step that clears it. The most common ones on a first run are a workflow that does not accept `workflow_dispatch`, a manifest whose `repository.url` names another repository, and a copy of the reusable workflow, `.github/workflows/release-kit.yml`, that is missing or differs from the one the installed release-kit ships. [Troubleshooting](/docs/troubleshooting) lists them with their fixes.

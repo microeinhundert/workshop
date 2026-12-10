@@ -19,7 +19,7 @@ It is safe to repeat: a second run changes nothing. Run it after every change to
 - creates or updates the environment `<name>/<lane>` of each lane: a `release` lane accepts only the default branch and the tags of the targets carrying it, a `dispatch` lane any ref;
 - gives a lane with approval the environment's required reviewers where they decide its approval (a Pages target's lane on a repository whose environments can have reviewers), adding you where it has none;
 - turns on immutable releases;
-- names each secret the Project needs that the repository lacks, such as `NPM_TOKEN`;
+- names each secret the Project needs that the repository lacks, such as `NPM_TOKEN`. With trusted publishing and no token, the note about `NPM_TOKEN` stays: publishing works without it, but the release job reads the versions npm holds staged only with a token, and without one a version's tag marks it as handled;
 - for a Pages target, names the step that turns GitHub Pages on with GitHub Actions as its source, where it is off or builds from a branch.
 
 What `setup` never changes:
@@ -27,6 +27,17 @@ What `setup` never changes:
 - It never writes a secret. Add the secrets it names yourself.
 - It never removes an environment's reviewers, and leaves its wait timer and self-review rule as they are.
 - It never changes the GitHub Pages settings.
+
+## Update release-kit
+
+Install the new version, then write its workflow and commit both in one pull request:
+
+```bash
+npm install --save-dev @microeinhundert/release-kit@latest
+npx release-kit workflow
+```
+
+`release-kit workflow` needs no token and no configuration. A pull request from a dependency bot, such as Dependabot, updates only the dependency, and the [pull request check](/docs/operate/pull-request-check) fails on it until the copy matches: check out its branch, run `npm ci` and `npx release-kit workflow`, and push the copy.
 
 ## See where each lane stands
 

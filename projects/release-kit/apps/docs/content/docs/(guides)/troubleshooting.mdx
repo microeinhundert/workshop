@@ -13,7 +13,19 @@ Every failure release-kit ends with prints what is wrong, then a `Fix:` line wit
 The workflow file this job runs, /home/runner/work/widgets/widgets/.github/workflows/release-kit.yml, differs from the workflow release-kit 1.4.0 ships, so its jobs may expect other commands and outputs.
 ```
 
-Your copy of the reusable workflow, `.github/workflows/release-kit.yml`, is not the one the installed release-kit ships, as after updating `@microeinhundert/release-kit` without its workflow. Run `npx release-kit workflow`, which writes the shipped workflow there and needs no token, and commit it. `release-kit check` reports the same on the pull request, before any job runs.
+Your copy of the reusable workflow, `.github/workflows/release-kit.yml`, is not the one the installed release-kit ships, as after updating `@microeinhundert/release-kit` without its workflow. Run `npx release-kit workflow`, which writes the shipped workflow there and needs no token, and commit it. `release-kit check` reports the same on the pull request, before any job runs:
+
+```text
+`.github/workflows/release-kit.yml` differs from the workflow the installed release-kit ships, so its jobs may expect other commands and outputs: run `npx release-kit workflow`, which writes it and needs no token, and commit it
+```
+
+### The workflow copy is missing
+
+```text
+the repository has no copy of the workflow the installed release-kit ships at `.github/workflows/release-kit.yml`, which its thin workflows call: run `npx release-kit workflow`, which writes it and needs no token, and commit it
+```
+
+The pull request check prints this; on the default branch, GitHub itself fails the release workflow before any job runs, since the workflow it calls is not there. Run `npx release-kit workflow` and commit `.github/workflows/release-kit.yml`.
 
 ### The verify workflow did not start
 
@@ -55,7 +67,19 @@ The npm target @acme/widgets names the repository `acme/old-widgets` in its mani
 
 npm's trusted publishing and provenance compare the package's `repository.url` with the repository that publishes. Set `repository.url` in the workspace's `package.json` to your repository, such as `git+https://github.com/acme/widgets.git`.
 
+### A package names no repository
+
+```text
+The npm target @acme/widgets names no `repository.url` of a GitHub repository in its manifest, which npm's trusted publishing and provenance need to match `acme/widgets`.
+```
+
+Set `repository.type` to `git` and `repository.url` to your repository in the workspace's `package.json`, as above.
+
 ### A target names a workspace the repository does not have
+
+```text
+The npm target names the workspace `@acme/widgets`, which the repository does not have; its workspaces are @acme/site, @acme/tools.
+```
 
 The target's `workspace` must be the package name of a workspace that the root manifest's `workspaces` globs include. Correct the name or add the workspace's folder to `workspaces`.
 
@@ -71,11 +95,53 @@ A changeset names packages of two Projects, a workspace belongs to two Projects,
 
 ### A .changeset/pre.json is found
 
+```text
+`.changeset/pre.json` puts the whole repository in Changesets' pre mode (tag `next`), which release-kit never reads: …
+```
+
 Changesets' own pre mode would put every Project into one train. Delete `.changeset/pre.json` and set `prerelease` in the configuration of the Project the train is for. See [Prerelease trains](/docs/concepts/prerelease-trains).
 
 ### A prerelease train cannot start
 
+```text
+`@acme/widgets` has no stable version on the registry, and npm makes a package's first version `latest`, so the `next` train would publish a prerelease as `latest`: …
+```
+
 A package of the train has no stable version on npm yet. Release a stable version first, or end the train by removing `prerelease`.
+
+## Publishing and releasing
+
+### npm is too old
+
+```text
+release-kit needs npm 11.21.0 or later, whose `npm dist-tag` signs in with the job's OIDC token, but found npm 10.9.2.
+```
+
+Install a newer npm where release-kit runs, on your machine or in the job: `npm install --global npm@^11.21.0`.
+
+### npm refuses to move a dist-tag
+
+```text
+npm refused moving the dist-tag latest of @acme/widgets to 1.4.0: …
+```
+
+With trusted publishing, turn on **Allow npm dist-tag** for the release workflow's trusted publisher on npmjs.com (the package's Settings, Trusted publishing). The deploy job moves the lanes' dist-tags with its OIDC token.
+
+### A job finds no artifact
+
+```text
+The build job made no artifact of @acme/widgets 1.4.0 from commit 3f9c2d1…, or this job could not download it.
+```
+
+Where the job's "Download the artifacts" step failed, rerun the failed jobs. Otherwise rerun the whole workflow, so its build job builds the release the job plans.
+
+### A tag points at another commit
+
+```text
+The tag @acme/widgets@1.4.0 points at commit 9b1e0aa…, but this run releases commit 3f9c2d1….
+```
+
+The version was already tagged on another commit. Delete the tag if it was made by mistake, or add a changeset that bumps the version, so the release gets a tag of its own.
 
 ## Approval and deployments
 

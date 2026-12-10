@@ -8,7 +8,7 @@ A version staged on npm waits until a maintainer approves or rejects it. Every r
 <Callout title="Before you start">
 
 - You run the commands from the root of a checkout of the repository, with release-kit installed (`npm ci`).
-- You are signed in to npm (`npm login`) as a maintainer of the package, with two-factor authentication.
+- You are signed in to npm (`npm login`) as a maintainer of the package, with two-factor authentication, using npm 11.21 or later (`npm install --global npm@^11.21.0`), whose `npm stage` the commands run.
 - You are signed in to the GitHub command line (`gh auth login`). release-kit takes the repository from the checkout's `origin` remote and the token from `gh auth token`; the variables `GITHUB_REPOSITORY` and `GITHUB_TOKEN` override both.
 
 </Callout>

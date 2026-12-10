@@ -43,13 +43,14 @@ const Track = ({ index, track }: TrackProps): ReactElement => {
 };
 
 /**
- * The landing page's backdrop: the lanes of a Project as dashed tracks, release versions drifting slowly along each,
- * fading out towards the words in front and the edges of the opening. It is decoration: the page hides it from assistive
+ * The landing page's backdrop: the lanes of a Project as dashed tracks over faint ruled lines, release versions drifting
+ * slowly along each, fading out towards the words in front and the edges of the opening. It is decoration: the page hides it from assistive
  * technology.
  */
 export const LaneTracks = (): ReactElement => {
   return (
     <div className="absolute inset-0 flex flex-col justify-center gap-[0.9em] overflow-hidden font-mono text-[clamp(1.25rem,2.6vw,2rem)] leading-none whitespace-nowrap text-fd-muted-foreground/30 [mask-composite:intersect] [mask-image:linear-gradient(to_right,transparent,rgb(0_0_0/0.15)_15%,rgb(0_0_0/0.5)_35%,black_55%,black_70%,rgb(0_0_0/0.4)_88%,transparent),linear-gradient(to_bottom,transparent,black_25%,black_75%,transparent)]">
+      <div className="lane-lines absolute inset-0" />
       {Array.map(LANE_TRACKS, (track, index) => {
         return <Track index={index} key={track.lane} track={track} />;
       })}

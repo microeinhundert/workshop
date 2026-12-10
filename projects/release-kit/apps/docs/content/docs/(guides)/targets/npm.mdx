@@ -9,6 +9,7 @@ An npm target publishes one workspace as an npm package. Each version is built o
 
 - The workspace's manifest names your repository in `repository.url`. npm's trusted publishing and provenance compare it with the repository that publishes, and release-kit refuses a target whose manifest names none or another.
 - The release workflow can publish: a trusted publisher on npmjs.com naming your release workflow's file, or an npm token in a repository secret. See [Your first release](/docs/getting-started/first-release).
+- `npm pack` in the workspace makes the finished package: the build job packs the workspace and builds nothing. Build it in the workspace's `prepack` script, or give the reusable workflow's `setup` input a build command (`setup: npx turbo run build --filter=@acme/widgets`), which runs after `npm ci` in every job.
 
 </Callout>
 
@@ -25,7 +26,7 @@ This target ships `@acme/widgets` into two lanes, with every optional key set:
 | `targets[].secrets.npmToken` | The repository secret holding the npm token, where it is not `NPM_TOKEN`. Its publish and deploy jobs read it (the workflow needs `secrets: inherit`). |
 | `targets[].tag`              | The tag of each release, holding `{version}`. Without it, the tag is `<package name>@<version>`, such as `@acme/widgets@1.4.0`.                        |
 | `targets[].ignore`           | Files of the feeding workspaces that never reach the package, as globs relative to each workspace's folder. A change to only these needs no changeset. |
-| `github.latest`              | Whether the Project's stable GitHub Releases take GitHub's latest badge.                                                                               |
+| `github.latest`              | Whether the Project's stable GitHub Releases take GitHub's latest badge; `false` when absent.                                                          |
 
 The [configuration reference](/docs/reference/configuration) lists every key.
 
