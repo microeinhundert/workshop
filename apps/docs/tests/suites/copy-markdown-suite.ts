@@ -30,9 +30,11 @@ const COPIED_TIMEOUT = Duration.toMillis(Duration.seconds(10));
 const HYDRATED_BUTTON = "Array.from(document.querySelectorAll('button')).some((button) => button.textContent === 'Copy Markdown' && Object.keys(button).some((key) => key.startsWith('__reactProps$')))";
 
 /**
- * How long a page's "Copy Markdown" button may take to show up and take the click.
+ * How long a page's "Copy Markdown" button may take to show up and take the click: 15 s, as long as its hydration may
+ * take, since a click on a hydrated button took over 3 s while the axe and phone-width suites drove their own browsers
+ * beside this one on a runner with two cores.
  */
-const CLICK_TIMEOUT = Duration.seconds(3);
+const CLICK_TIMEOUT = Duration.seconds(15);
 
 /**
  * How long reading the clipboard back may take, a `page.evaluate` that takes no timeout of its own.
