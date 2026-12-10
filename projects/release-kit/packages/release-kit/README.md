@@ -100,7 +100,7 @@ release-kit releases itself through the same workflow:
 
 ## The pull request workflow
 
-Pull requests otherwise run nothing in this repository. `.github/workflows/release-kit-check.yml` runs `release-kit check` on every pull request, from the pull request's own sources (built in the job, with the full history so the base is found), because a missing changeset or an ambiguous `.changeset/` is cheapest to fix before the merge: after it, the change either ships nothing or blocks the next release's plan. On this private repository a check cannot be required, so it advises.
+`.github/workflows/release-kit-check.yml` runs `release-kit check` on every pull request, from the pull request's own sources (built in the job, with the full history so the base is found), because a missing changeset or an ambiguous `.changeset/` is cheapest to fix before the merge: after it, the change either ships nothing or blocks the next release's plan. On this private repository a check cannot be required; the repository's merge gate reads it beside CI's checks.
 
 ## Changesets and release pull requests
 
