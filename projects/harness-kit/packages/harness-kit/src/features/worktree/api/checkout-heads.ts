@@ -89,7 +89,7 @@ const baseOf = Effect.fnUntraced(function* (root: string, { commonDirectory, git
     return Option.none<CheckoutBase>();
   }
 
-  const ancestry = yield* gitFind(root, ['merge-base', '--is-ancestor', mainHead.value, head], GIT_DEADLINE).pipe(Effect.asSome, Effect.tapError(logGitReadFailed), Effect.orElseSucceed(Option.none<Option.Option<string>>));
+  const ancestry = yield* gitFind(root, ['merge-base', '--is-ancestor', mainHead.value, head], GIT_DEADLINE).pipe(Effect.tapError(logGitReadFailed), Effect.option);
 
   // Where git cannot tell how the HEADs relate, the checkout is not reported as behind.
   if (Option.isNone(ancestry)) {

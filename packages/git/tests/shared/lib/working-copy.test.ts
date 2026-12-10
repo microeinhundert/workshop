@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Clock, Duration, Effect, FileSystem, Option, Path, Struct } from 'effect';
+import { Clock, Duration, Effect, FileSystem, Option, Path, type PlatformError, type Scope, Struct } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { GitFailed, GitRefused } from '#src/shared/lib/git-failures.ts';
@@ -32,35 +32,33 @@ const hermeticEnvironment = (globalConfig: string) => {
  * Runs the code under test with a spawner that starts every command in the hermetic environment, so that a machine that
  * rewrites remote URLs (`url.<base>.insteadOf`) does not change what a read gives.
  */
-const isolatedFromMachineConfiguration = <Success, Failure>(effect: Effect.Effect<Success, Failure, ChildProcessSpawner.ChildProcessSpawner>) => {
-  return Effect.scoped(
-    Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const globalConfig = yield* fileSystem.makeTempFileScoped();
-      const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+const isolatedFromMachineConfiguration = Effect.fnUntraced(function* <Success, Failure>(
+  effect: Effect.Effect<Success, Failure, ChildProcessSpawner.ChildProcessSpawner>,
+): Effect.fn.Return<Success, Failure | PlatformError.PlatformError, ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Scope.Scope> {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const globalConfig = yield* fileSystem.makeTempFileScoped();
+  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 
-      const hermetic = ChildProcessSpawner.make((command) => {
-        if (!ChildProcess.isStandardCommand(command)) {
-          return childProcessSpawner.spawn(command);
-        }
+  const hermetic = ChildProcessSpawner.make((command) => {
+    if (!ChildProcess.isStandardCommand(command)) {
+      return childProcessSpawner.spawn(command);
+    }
 
-        return childProcessSpawner.spawn(
-          ChildProcess.make(command.command, command.args, {
-            ...command.options,
-            env: Struct.assign(
-              {
-                ...command.options.env,
-              },
-              hermeticEnvironment(globalConfig),
-            ),
-          }),
-        );
-      });
+    return childProcessSpawner.spawn(
+      ChildProcess.make(command.command, command.args, {
+        ...command.options,
+        env: Struct.assign(
+          {
+            ...command.options.env,
+          },
+          hermeticEnvironment(globalConfig),
+        ),
+      }),
+    );
+  });
 
-      return yield* effect.pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, hermetic));
-    }),
-  );
-};
+  return yield* effect.pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, hermetic));
+}, Effect.scoped);
 
 // A live clock, since the deadline of a bounded process only a real clock fires.
 layer(NodeServices.layer, {

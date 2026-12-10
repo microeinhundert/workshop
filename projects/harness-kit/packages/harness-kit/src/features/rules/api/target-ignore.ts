@@ -15,7 +15,7 @@ const GIT_DEADLINE = Duration.seconds(5);
  * of nothing.
  */
 const ignored = (folder: string, file: string) => {
-  return isIgnored(folder, file, GIT_DEADLINE).pipe(Effect.asSome, Effect.tapError(logGitReadFailed), Effect.orElseSucceed(Option.none<boolean>));
+  return isIgnored(folder, file, GIT_DEADLINE).pipe(Effect.tapError(logGitReadFailed), Effect.option);
 };
 
 /**

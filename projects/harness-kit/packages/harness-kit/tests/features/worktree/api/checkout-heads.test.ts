@@ -1,9 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { structuredLogs } from '@microeinhundert/test-kit/features/logs/lib/structured-logs.ts';
 import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Array, Effect, Option, Path } from 'effect';
+import { Array, Effect, Layer, Option, Path } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { TestConsole } from 'effect/testing';
 
 import { checkoutBase } from '#src/features/worktree/api/checkout-heads.ts';
 import { clonedRepository, commitAll, GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
@@ -22,7 +24,10 @@ const withoutMergeBase = Effect.updateService(ChildProcessSpawner.ChildProcessSp
   });
 });
 
-layer(NodeServices.layer)('checkoutBase', (it) => {
+// A test console per case, so each reads only what its own run logged.
+layer(Layer.merge(NodeServices.layer, structuredLogs), {
+  buildPerTest: true,
+})('checkoutBase', (it) => {
   it.effect('reads none where git cannot be run, so the worktree check only adds no warning, and blocks nothing', () => {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory();
@@ -30,6 +35,30 @@ layer(NodeServices.layer)('checkoutBase', (it) => {
       const base = yield* checkoutBase(root).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, unspawnableSpawner));
 
       assert.deepStrictEqual(base, Option.none());
+    });
+  });
+
+  it.effect('logs git_read_failed with the reason of a git that cannot be run, and no message', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory();
+
+      yield* checkoutBase(root).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, unspawnableSpawner));
+      const lines = yield* TestConsole.logLines;
+
+      assert.deepStrictEqual(lines, [
+        {
+          annotations: {
+            reason: 'ProcessNotStarted',
+          },
+          message: 'git_read_failed',
+        },
+        {
+          annotations: {
+            reason: 'ProcessNotStarted',
+          },
+          message: 'git_read_failed',
+        },
+      ]);
     });
   });
 
