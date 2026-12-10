@@ -76,6 +76,10 @@ The miss works both ways: a rule that reports a call misses it under such a spel
 
 - `house/no-mutation` does not look through `Function.prototype.call` and `apply`: `Object.assign.call(null, target, source)` and `Array.prototype.push.call(items, 1)` are not reported. Nobody writes them to mutate; they would be written to get past the rule.
 
+### Vite plugin factories (`house/vite-plugin-naming`)
+
+The rule treats a top-level function as a plugin factory when its declared return type names Vite's `Plugin` (imported from `vite` or `vite-plus`) anywhere (`Plugin`, `readonly Plugin[]`, `Effect<Plugin>`), or when it builds an object `satisfies Plugin`. A preset that returns several plugins is written as `export const <name>Plugin = (): readonly Plugin[] => { … }` in `<name>-plugin.ts` under `app/vite/`: keep the explicit return type, which is what the rule matches; its private plugins are named `<name>-<role>`. Dropping the return type hides the factory from the rule instead of satisfying it.
+
 ### Rules that match their common form
 
 Four rules once followed every form of what they look for, and each form came with its own code and tests. They now match the forms the workspace writes, which `npm run lint:rule` showed by reporting the same before and after the cut. A reviewer catches the rest; a form that turns up in real code goes back into the rule with its test.
