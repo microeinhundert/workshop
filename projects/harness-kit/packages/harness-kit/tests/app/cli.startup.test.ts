@@ -11,9 +11,26 @@ import { repositoryText } from '#tests/helpers/repository-files.ts';
 
 /**
  * The most CPU time a warm `PreToolUse` hook may use, from starting Node to its exit, user and system together, on an
- * idle machine; Claude Code waits for it before every tool call. Under load the budget grows by {@link loadFactor}.
+ * idle machine; Claude Code waits for it before every tool call (docs/bin.md). No case's budget exceeds it.
  */
 const STARTUP_BUDGET = Duration.millis(200);
+
+/**
+ * The budget of the stand-in configuration's call: its fastest of {@link MEASURED_RUNS} runs was 140.8 to 147.3 ms in
+ * eight runs of the suite on a 4-core cloud container (a spread of 6.5 ms; one run at load factor 1.33 reached 178.2 ms,
+ * which its factor scales the budget to 226 ms for), so 170 ms leaves 23 ms (about 16 %) of room above the worst idle run
+ * and a regression of 25 ms or more fails, where the limit of 200 ms let one of 55 ms by (#1713). Under load the budget
+ * grows by {@link loadFactor}.
+ */
+const STAND_IN_BUDGET = Duration.millis(170);
+
+/**
+ * The budget of the verifier's call under the repository's configuration: its fastest run was 155.3 to 168.5 ms in the
+ * same runs but one at load factor 1.29 (212.6 ms, held to 246 ms), a spread of 13 ms, so 195 ms leaves 27 ms above the
+ * worst of them and 18 ms above a ninth run (176.6 ms, with other workers busy and the reference at idle speed). Its median reached 206.5 ms while
+ * its fastest stayed at 165.7 ms, which is why the median is printed and held to nothing.
+ */
+const VERIFIER_BUDGET = Duration.millis(195);
 
 /**
  * The CPU time of the reference run (`tests/fixtures/spawned/reference-work.mjs`, fixed work that uses no code of the kit) on an idle
@@ -104,7 +121,7 @@ const measuredPair = Effect.fn('measuredPair')(function* (project: string, paylo
  * CPU and wall time of the hook and the CPU time of the reference, and fails when the hook's fastest CPU time exceeds
  * the budget grown by the load factor or a run does not allow the call.
  */
-const assertWithinBudget = Effect.fn('assertWithinBudget')(function* (name: string, project: string, payload: Effect.Effect<string>) {
+const assertWithinBudget = Effect.fn('assertWithinBudget')(function* (project: string, payload: Effect.Effect<string>, { budget: caseBudget, name }: { readonly budget: Duration.Duration; readonly name: string }) {
   yield* measuredPair(project, payload);
 
   const pairs = yield* Effect.forEach(Array.range(1, MEASURED_RUNS), Function.constant(measuredPair(project, payload)), {
@@ -128,9 +145,9 @@ const assertWithinBudget = Effect.fn('assertWithinBudget')(function* (name: stri
   });
 
   const factor = loadFactor(reference);
-  const budget = Duration.times(STARTUP_BUDGET, factor);
+  const budget = Duration.times(caseBudget, factor);
 
-  const measured = `${name} over ${MEASURED_RUNS} runs: CPU median ${inMillis(median(cpu))} (fastest ${inMillis(fastest(cpu))}), wall median ${inMillis(median(wall))} (fastest ${inMillis(fastest(wall))}); reference CPU fastest ${inMillis(fastest(reference))} (idle ${inMillis(REFERENCE_IDLE)}, load factor ${factor.toFixed(2)}); CPU budget ${inMillis(STARTUP_BUDGET)}, held to ${inMillis(budget)}`;
+  const measured = `${name} over ${MEASURED_RUNS} runs: CPU median ${inMillis(median(cpu))} (fastest ${inMillis(fastest(cpu))}), wall median ${inMillis(median(wall))} (fastest ${inMillis(fastest(wall))}); reference CPU fastest ${inMillis(fastest(reference))} (idle ${inMillis(REFERENCE_IDLE)}, load factor ${factor.toFixed(2)}); CPU budget ${inMillis(caseBudget)} (limit ${inMillis(STARTUP_BUDGET)}), held to ${inMillis(budget)}`;
 
   // Printed on every run, so a passing run can be compared with a failing one.
   yield* Console.log(measured);
@@ -148,21 +165,24 @@ layer(NodeServices.layer, {
   excludeTestServices: true,
 })('Bundled bin startup', (it) => {
   it.effect(
-    `answers a warm PreToolUse hook configured in TypeScript within ${Duration.format(STARTUP_BUDGET)} of CPU time`,
+    `answers a warm PreToolUse hook configured in TypeScript within ${Duration.format(STAND_IN_BUDGET)} of CPU time`,
     () => {
       return Effect.gen(function* () {
         const project = yield* configProject({
           'harness.config.ts': NO_PUSH_CONFIG,
         });
 
-        yield* assertWithinBudget('warm PreToolUse', project, hookPayload('PreToolUse'));
+        yield* assertWithinBudget(project, hookPayload('PreToolUse'), {
+          budget: STAND_IN_BUDGET,
+          name: 'warm PreToolUse',
+        });
       });
     },
     Duration.toMillis(SUITE_TIMEOUT),
   );
 
   it.effect(
-    `answers a warm PreToolUse hook of the verifier under the repository's own configuration within ${Duration.format(STARTUP_BUDGET)} of CPU time`,
+    `answers a warm PreToolUse hook of the verifier under the repository's own configuration within ${Duration.format(VERIFIER_BUDGET)} of CPU time`,
     () => {
       return Effect.gen(function* () {
         const config = yield* repositoryText('harness.config.ts');
@@ -178,7 +198,10 @@ layer(NodeServices.layer, {
           }),
         );
 
-        yield* assertWithinBudget("warm verifier PreToolUse with the repository's configuration", project, payload);
+        yield* assertWithinBudget(project, payload, {
+          budget: VERIFIER_BUDGET,
+          name: "warm verifier PreToolUse with the repository's configuration",
+        });
       });
     },
     Duration.toMillis(SUITE_TIMEOUT),
