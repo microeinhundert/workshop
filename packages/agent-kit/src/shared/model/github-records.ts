@@ -15,10 +15,11 @@ export const ChangedFileSchema = Schema.Struct({
 export type ChangedFile = typeof ChangedFileSchema.Type;
 
 /**
- * A pull request (`repos/<owner>/<name>/pulls/<n>`), as far as the commands read it: whether it is open or a draft, the
- * commit its branch ends in and its labels.
+ * A pull request (`repos/<owner>/<name>/pulls/<n>`), as far as the commands read it: how many files it changes, whether
+ * it is open or a draft, the commit its branch ends in and its labels.
  */
 export const PullRequestSchema = Schema.Struct({
+  changed_files: Schema.Int,
   draft: Schema.Boolean,
   head: Schema.Struct({
     sha: Schema.String,

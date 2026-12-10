@@ -18,17 +18,21 @@ const decodeIssueEvents = Schema.decodeUnknownEffect(Schema.Array(IssueEventSche
 
 /**
  * The reasons the owner approval refuses a pull request, none where it passes, read from GitHub: the changed files, the
- * pull request's labels, the label's latest `labeled` event and the owner of the repository. Where no changed path is
- * protected, only the files are read.
+ * pull request's labels, the label's latest `labeled` event and the owner of the repository. The files are all of them,
+ * since fewer files than the pull request's `changed_files` (GitHub lists at most 3000) fail the read; where no changed
+ * path is protected, nothing else is read.
  */
 export const ownerApprovalOf = Effect.fn('ownerApprovalOf')(function* (repository: string, pull: number) {
   const gitHub = yield* GitHub;
   const protectedFile = yield* decodeProtectedPaths(protectedPathsFile).pipe(Effect.orDie);
 
+  const pullRequest = yield* gitHub.read(`repos/${repository}/pulls/${pull}`, decodePullRequest);
+
   const files = yield* gitHub.pages({
     decode: decodeChangedFiles,
     itemsOf: Function.identity,
     path: `repos/${repository}/pulls/${pull}/files`,
+    totalOf: Function.constant(pullRequest.changed_files),
   });
 
   const paths = changedPaths(files);
@@ -36,8 +40,6 @@ export const ownerApprovalOf = Effect.fn('ownerApprovalOf')(function* (repositor
   if (Array.isReadonlyArrayEmpty(protectedChanges(paths, protectedFile.paths))) {
     return [];
   }
-
-  const pullRequest = yield* gitHub.read(`repos/${repository}/pulls/${pull}`, decodePullRequest);
 
   const events = yield* gitHub.pages({
     decode: decodeIssueEvents,

@@ -42,7 +42,7 @@ layer(
       );
 
       assert.instanceOf(failure, GitHubFailed);
-      assert.include(failure.message, 'more than 100 pages');
+      assert.include(failure.message, 'does not end within the first 100 pages');
     });
   });
 });

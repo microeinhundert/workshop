@@ -6,6 +6,7 @@ import { Array, Effect, Layer, Option } from 'effect';
 import { Command } from 'effect/cli';
 
 import { agentKitCommand } from '#src/app/cli/agent-kit-command.ts';
+import { AnswerRecord } from '#src/shared/api/answer-record.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import { GateRefused, GitHubFailed } from '#src/shared/model/gate-failures.ts';
 
@@ -13,6 +14,7 @@ import { GateRefused, GitHubFailed } from '#src/shared/model/gate-failures.ts';
  * A pull request of `acme/widgets` that is open, not a draft, and ends in the commit `abc`.
  */
 const OPEN_PULL = {
+  changed_files: 1,
   draft: false,
   head: {
     sha: 'abc',
@@ -75,6 +77,11 @@ const ANSWERS = LookupTable.make({
       sha: 'def',
     },
   },
+  'repos/acme/widgets/pulls/10': {
+    ...OPEN_PULL,
+    changed_files: 3,
+  },
+  'repos/acme/widgets/pulls/10/files?per_page=100&page=1': [{ filename: 'README.md' }],
 });
 
 /**
@@ -88,6 +95,7 @@ const agentKit = Command.runWith(agentKitCommand, {
 layer(
   Layer.mergeAll(
     NodeServices.layer,
+    AnswerRecord.layer,
     GitHub.layerFrom((path) => {
       return Option.match(ANSWERS.lookup(path), {
         onNone: () => {
@@ -133,6 +141,15 @@ layer(
 
       assert.instanceOf(printed.value, GateRefused);
       assert.include(printed.logLines[0], 'merge-gate: refused\n- Required check "Tasks" has not run on the head commit.');
+    });
+  });
+
+  it.effect("owner-approval fails with GitHubFailed where the files listed are fewer than the pull request changed, as past GitHub's cap", () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(agentKit(['owner-approval', '--pr', '10', '--repository', 'acme/widgets']));
+
+      assert.instanceOf(failure, GitHubFailed);
+      assert.include(failure.message, 'fewer than the 3');
     });
   });
 });

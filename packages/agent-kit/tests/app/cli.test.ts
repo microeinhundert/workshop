@@ -36,6 +36,7 @@ const GH_STUB = unindent`
  * A pull request of `acme/widgets` that is open, not a draft, and ends in the commit `abc`.
  */
 const OPEN_PULL = {
+  changed_files: 1,
   draft: false,
   head: {
     sha: 'abc',
@@ -145,6 +146,7 @@ layer(NodeServices.layer, {
       return Effect.gen(function* () {
         const result = yield* run(
           {
+            'answers/repos_acme_widgets_pulls_7': OPEN_PULL,
             'answers/repos_acme_widgets_pulls_7_files_per_page_100_page_1': [{ filename: 'README.md' }],
           },
           ['owner-approval', ...ARGS],
@@ -247,14 +249,29 @@ layer(NodeServices.layer, {
   );
 
   it.effect(
-    'does not exit 0 (passed) without a subcommand, and exits 0 for --help',
+    'does not exit 0 (passed) without a subcommand or for --help alone',
     () => {
       return Effect.gen(function* () {
         const bare = yield* run({}, []);
         const help = yield* run({}, ['--help']);
 
         assert.strictEqual(bare.exitCode, ChildProcessSpawner.ExitCode(2));
-        assert.strictEqual(help.exitCode, ChildProcessSpawner.ExitCode(0));
+        assert.strictEqual(help.exitCode, ChildProcessSpawner.ExitCode(2));
+      });
+    },
+    CASE_TIMEOUT,
+  );
+
+  it.effect(
+    'exits 2, not 0 (passed), where a built-in flag ends the program as a success before any verdict',
+    () => {
+      return Effect.gen(function* () {
+        const help = yield* run(GREEN, ['merge-gate', ...ARGS, '--help']);
+        const version = yield* run(GREEN, ['merge-gate', ...ARGS, '--version']);
+
+        assert.deepStrictEqual([help.exitCode, version.exitCode], Array.map([2, 2], ChildProcessSpawner.ExitCode));
+        assert.notInclude(help.stdout, 'passed');
+        assert.include(help.stderr, 'no verdict');
       });
     },
     CASE_TIMEOUT,

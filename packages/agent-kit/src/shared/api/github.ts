@@ -85,16 +85,6 @@ export type AnswerDecoder<Answer> = (answer: Schema.Json) => Effect.Effect<Answe
 type Read = <Answer>(path: string, decode: AnswerDecoder<Answer>) => Effect.Effect<Answer, GitHubFailed>;
 
 /**
- * What a paginated read asks for: the path of the list, the decoder of one page and how the items are taken from a
- * page (`check_runs` of a check-runs page).
- */
-interface PagesRequest<Page, Item> {
-  readonly decode: AnswerDecoder<Page>;
-  readonly itemsOf: (page: Page) => readonly Item[];
-  readonly path: string;
-}
-
-/**
  * A function that reads a path of GitHub's REST API as JSON.
  */
 type Get = (path: string) => Effect.Effect<Schema.Json, GitHubFailed>;
@@ -146,7 +136,7 @@ const pagesStream = <Page, Item>(read: Read, request: PagesRequest<Page, Item>) 
 
       if (number >= MOST_PAGES) {
         return yield* GitHubFailed.make({
-          message: `${request.path} has more than ${MOST_PAGES} pages of ${PAGE_SIZE}, which the commands do not read.`,
+          message: `${request.path} does not end within the first ${MOST_PAGES} pages of ${PAGE_SIZE}, which the commands do not read past.`,
         });
       }
 
