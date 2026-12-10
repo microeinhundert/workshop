@@ -1,64 +1,13 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
+import { git, hermeticGit } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Clock, Duration, Effect, FileSystem, Option, Path, type PlatformError, type Scope, Struct } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { Clock, Duration, Effect, FileSystem, Option, Path } from 'effect';
+import { ChildProcessSpawner } from 'effect/process';
 
 import { GitFailed, GitRefused } from '#src/shared/lib/git-failures.ts';
 import { gitFind, gitRead, gitRun, gitRunWithin, gitStdout, gitText, originUrl } from '#src/shared/lib/working-copy.ts';
 import { DEADLINE, repository } from '#tests/helpers/working-copy-repository.ts';
-
-/**
- * The environment that cuts a git off from the machine's configuration, as test-kit's hermetic `git` does for its own
- * calls: an empty global configuration, no system configuration, none given in variables, and no variable that points
- * it at another repository, work tree or index.
- */
-const hermeticEnvironment = (globalConfig: string) => {
-  return {
-    GIT_COMMON_DIR: undefined,
-    GIT_CONFIG_COUNT: '0',
-    GIT_CONFIG_GLOBAL: globalConfig,
-    GIT_CONFIG_NOSYSTEM: '1',
-    GIT_CONFIG_PARAMETERS: undefined,
-    GIT_DIR: undefined,
-    GIT_INDEX_FILE: undefined,
-    GIT_PREFIX: undefined,
-    GIT_WORK_TREE: undefined,
-  };
-};
-
-/**
- * Runs the code under test with a spawner that starts every command in the hermetic environment, so that a machine that
- * rewrites remote URLs (`url.<base>.insteadOf`) does not change what a read gives.
- */
-const isolatedFromMachineConfiguration = Effect.fnUntraced(function* <Success, Failure>(
-  effect: Effect.Effect<Success, Failure, ChildProcessSpawner.ChildProcessSpawner>,
-): Effect.fn.Return<Success, Failure | PlatformError.PlatformError, ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Scope.Scope> {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const globalConfig = yield* fileSystem.makeTempFileScoped();
-  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-
-  const hermetic = ChildProcessSpawner.make((command) => {
-    if (!ChildProcess.isStandardCommand(command)) {
-      return childProcessSpawner.spawn(command);
-    }
-
-    return childProcessSpawner.spawn(
-      ChildProcess.make(command.command, command.args, {
-        ...command.options,
-        env: Struct.assign(
-          {
-            ...command.options.env,
-          },
-          hermeticEnvironment(globalConfig),
-        ),
-      }),
-    );
-  });
-
-  return yield* effect.pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, hermetic));
-}, Effect.scoped);
 
 // A live clock, since the deadline of a bounded process only a real clock fires.
 layer(NodeServices.layer, {
@@ -204,7 +153,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const root = yield* repository();
 
-      const read = isolatedFromMachineConfiguration(originUrl(root, DEADLINE));
+      const read = hermeticGit(originUrl(root, DEADLINE));
 
       const before = yield* read;
       yield* git(root, ['remote', 'add', 'origin', 'git@github.com:acme/widgets.git']);

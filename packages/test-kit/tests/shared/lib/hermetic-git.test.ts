@@ -1,8 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, pipe, String } from 'effect';
+import { runProcess } from '@microeinhundert/effect-kit';
+import { Array, Duration, Effect, FileSystem, pipe, String } from 'effect';
+import { ChildProcess } from 'effect/process';
 
-import { git } from '#src/shared/lib/hermetic-git.ts';
+import { git, hermeticGit } from '#src/shared/lib/hermetic-git.ts';
 import { temporaryDirectory } from '#src/shared/lib/temporary-files.ts';
 
 /**
@@ -117,6 +119,32 @@ layer(NodeServices.layer)('Hermetic git', (it) => {
       );
 
       assert.match(defect, /^git rev-parse HEAD exited with 128 in .+: fatal: not a git repository/u);
+    });
+  });
+
+  it.effect('runs the code under test with the same environment, whatever configuration its own command brings', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory();
+      yield* git(root, ['init', '--quiet']);
+
+      const underTest = runProcess(
+        ChildProcess.make('git', ['config', '--list', '--show-scope'], {
+          cwd: root,
+          env: {
+            GIT_CONFIG_PARAMETERS: "'url.https://example.invalid/.insteadOf'='git@example.invalid:'",
+          },
+          extendEnv: true,
+          forceKillAfter: Duration.seconds(1),
+          stdin: 'ignore',
+        }),
+      );
+
+      const plain = yield* underTest;
+      const hermetic = yield* hermeticGit(underTest);
+
+      assert.include(plain.stdout, 'insteadof');
+      assert.notInclude(hermetic.stdout, 'insteadof');
+      assert.include(hermetic.stdout, 'init.defaultbranch=main');
     });
   });
 });
