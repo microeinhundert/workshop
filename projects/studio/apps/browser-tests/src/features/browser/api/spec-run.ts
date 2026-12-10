@@ -73,7 +73,7 @@ export const runSpec = Effect.fn('runSpec')(function* ({ args = [], output, site
     stdin: 'ignore',
   });
 
-  // No deadline of its own: a spec's length is what the spec does, and the run's time limit (`--time-limit`) bounds the suite.
+  // No deadline of its own: a spec's length is what the spec does. `run` bounds the suite with its `--time-limit`; `capture`, `e2e` and `serve` run what the person asked for, and Ctrl-C stops them.
   const run = yield* runTool(`Playwright (${spec})`, command, Duration.infinity);
   const report = yield* readReport(run, output);
 

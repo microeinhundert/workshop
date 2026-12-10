@@ -48,7 +48,10 @@ const describeVideo = Effect.fnUntraced(function* (file: string) {
  */
 const ENCODING_TIMEOUT = 30_000;
 
-layer(NodeServices.layer)('MP4 encoding', (it) => {
+// A live clock: the deadline of `runTool` never fires on the test clock, which a real ffmpeg of about 3 seconds would also warn about.
+layer(NodeServices.layer, {
+  excludeTestServices: true,
+})('MP4 encoding', (it) => {
   it.effect(
     'encodes a recording as a silent 1280×720 H.264 MP4 within the size limit',
     () => {

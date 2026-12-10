@@ -2,7 +2,7 @@ import { Array, Function, Match, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { MAKE, optionsArgument } from '../../shared/lib/child-process-options.ts';
-import { isReferenceTo, packageAndGlobalReferences } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageAndGlobalReferences, packageReferences, type References } from '../../shared/lib/references.ts';
 import { staticKeyName } from '../../shared/lib/static-name.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
@@ -12,23 +12,27 @@ import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 const FORCE_KILL_OPTION = 'forceKillAfter';
 
 /**
+ * The package the grace constants come from.
+ */
+const EFFECT_KIT = '@microeinhundert/effect-kit';
+
+/**
  * The grace constants of `@microeinhundert/effect-kit`: the default, and the longer one for a command that writes.
  */
 const GRACE_CONSTANTS = ['PROCESS_GRACE', 'WRITE_GRACE'];
 
 /**
- * Whether a value is one of the grace constants, or a fallback to one (`limits.grace ?? PROCESS_GRACE`), which is how a
+ * Whether a value is one of the grace constants imported from effect-kit (under any local name, or as a member of a namespace import), or a fallback to one (`limits.grace ?? PROCESS_GRACE`), which is how a
  * caller's own choice still ends in a constant.
  */
-const isGraceConstant = (value: ESTree.Node): boolean => {
+const isGraceConstant = (references: References, value: ESTree.Node): boolean => {
   return Match.value(unwrapSyntax(value)).pipe(
-    Match.discriminator('type')('Identifier', ({ name }) => {
-      return Array.contains(GRACE_CONSTANTS, name);
-    }),
     Match.discriminator('type')('LogicalExpression', ({ operator, right }) => {
-      return operator === '??' && isGraceConstant(right);
+      return operator === '??' && isGraceConstant(references, right);
     }),
-    Match.orElse(Function.constFalse),
+    Match.orElse((node) => {
+      return isReferenceTo(references, node, GRACE_CONSTANTS);
+    }),
   );
 };
 
@@ -42,11 +46,11 @@ const isForceKill = (member: ESTree.ObjectExpression['properties'][number]): mem
 /**
  * The `forceKillAfter` properties of an object of options that give a value other than a grace constant.
  */
-const unlistedGraces = (options: ESTree.Node): readonly ESTree.Node[] => {
+const unlistedGraces = (references: References, options: ESTree.Node): readonly ESTree.Node[] => {
   return Match.value(unwrapSyntax(options)).pipe(
     Match.discriminator('type')('ObjectExpression', ({ properties }) => {
       return Array.filter(Array.filter(properties, isForceKill), (property) => {
-        return !isGraceConstant(property.value);
+        return !isGraceConstant(references, property.value);
       });
     }),
     Match.orElse(Function.constant([])),
@@ -66,6 +70,8 @@ export const requireProcessGraceConstant = defineRule({
   create: (context) => {
     const references = packageAndGlobalReferences(context.sourceCode, 'effect', 'effect/process');
 
+    const effectKit = packageReferences(context.sourceCode, EFFECT_KIT);
+
     const scope = {
       references,
       sourceCode: context.sourceCode,
@@ -80,7 +86,7 @@ export const requireProcessGraceConstant = defineRule({
         Option.match(optionsArgument(scope, node), {
           onNone: Function.constVoid,
           onSome: (options) => {
-            Array.forEach(unlistedGraces(options), (property) => {
+            Array.forEach(unlistedGraces(effectKit, options), (property) => {
               context.report({
                 messageId: 'unlistedGrace',
                 node: property,

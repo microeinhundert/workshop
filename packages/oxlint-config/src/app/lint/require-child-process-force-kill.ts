@@ -54,7 +54,8 @@ export const requireChildProcessForceKill = defineRule({
       description: 'Require forceKillAfter on ChildProcess.make, so stopping a process has a time limit.',
     },
     messages: {
-      missingForceKill: 'Without `forceKillAfter`, stopping this process waits for it to exit with no time limit. Pass `{ forceKillAfter: Duration… }` in its options.',
+      missingForceKill:
+        'Without `forceKillAfter`, stopping this process waits for it to exit with no time limit. Pass `{ forceKillAfter: PROCESS_GRACE }` (or `WRITE_GRACE` for a command that writes) from `@microeinhundert/effect-kit` in its options; a package that cannot import it passes a `Duration`.',
     },
     type: 'problem',
   },

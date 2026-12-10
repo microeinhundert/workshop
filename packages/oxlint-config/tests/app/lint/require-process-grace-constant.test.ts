@@ -4,6 +4,33 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 ruleTester.run('house/require-process-grace-constant', requireProcessGraceConstant, {
   invalid: [
     {
+      code: "const PROCESS_GRACE = Duration.seconds(5); const command = ChildProcess.make('git', args, { forceKillAfter: PROCESS_GRACE });",
+      errors: [
+        {
+          messageId: 'unlistedGrace',
+        },
+      ],
+      name: 'a local constant of the same name',
+    },
+    {
+      code: "import { PROCESS_GRACE } from './grace.ts'; const command = ChildProcess.make('git', args, { forceKillAfter: PROCESS_GRACE });",
+      errors: [
+        {
+          messageId: 'unlistedGrace',
+        },
+      ],
+      name: 'an import of the name from another module',
+    },
+    {
+      code: "import * as Other from './grace.ts'; const command = ChildProcess.make('git', args, { forceKillAfter: Other.PROCESS_GRACE });",
+      errors: [
+        {
+          messageId: 'unlistedGrace',
+        },
+      ],
+      name: 'a member of another module',
+    },
+    {
       code: "const command = ChildProcess.make('git', args, { forceKillAfter: Duration.seconds(5) });",
       errors: [
         {
@@ -77,13 +104,21 @@ ruleTester.run('house/require-process-grace-constant', requireProcessGraceConsta
     },
   ],
   valid: [
-    "const command = ChildProcess.make('git', args, { cwd, forceKillAfter: PROCESS_GRACE });",
-    "const command = ChildProcess.make('git', args, { forceKillAfter: WRITE_GRACE });",
-    "const command = ChildProcess.make('git', args, { forceKillAfter: limits.grace ?? PROCESS_GRACE });",
-    "const command = ChildProcess.make('git', args, { forceKillAfter: (PROCESS_GRACE) });",
-    'const command = ChildProcess.make({ forceKillAfter: WRITE_GRACE })`vp dev`;',
     {
-      code: "const command = ChildProcess.make('git', args, { ...command.options, forceKillAfter: PROCESS_GRACE });",
+      code: "import * as EffectKit from '@microeinhundert/effect-kit'; const command = ChildProcess.make('git', args, { forceKillAfter: EffectKit.PROCESS_GRACE });",
+      name: 'a member of a namespace import',
+    },
+    {
+      code: "import { WRITE_GRACE as GRACE } from '@microeinhundert/effect-kit'; const command = ChildProcess.make('git', args, { forceKillAfter: GRACE });",
+      name: 'an aliased import',
+    },
+    "import { PROCESS_GRACE, WRITE_GRACE } from '@microeinhundert/effect-kit'; const command = ChildProcess.make('git', args, { cwd, forceKillAfter: PROCESS_GRACE });",
+    "import { PROCESS_GRACE, WRITE_GRACE } from '@microeinhundert/effect-kit'; const command = ChildProcess.make('git', args, { forceKillAfter: WRITE_GRACE });",
+    "import { PROCESS_GRACE, WRITE_GRACE } from '@microeinhundert/effect-kit'; const command = ChildProcess.make('git', args, { forceKillAfter: limits.grace ?? PROCESS_GRACE });",
+    "import { PROCESS_GRACE, WRITE_GRACE } from '@microeinhundert/effect-kit'; const command = ChildProcess.make('git', args, { forceKillAfter: (PROCESS_GRACE) });",
+    "import { PROCESS_GRACE, WRITE_GRACE } from '@microeinhundert/effect-kit'; const command = ChildProcess.make({ forceKillAfter: WRITE_GRACE })`vp dev`;",
+    {
+      code: "import { PROCESS_GRACE, WRITE_GRACE } from '@microeinhundert/effect-kit'; const command = ChildProcess.make('git', args, { ...command.options, forceKillAfter: PROCESS_GRACE });",
       name: 'a spread beside the option',
     },
     {

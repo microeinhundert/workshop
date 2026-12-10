@@ -40,6 +40,6 @@ export const seedSite = Effect.fn('seedSite')(function* (target: SeedTarget, sce
     stdin: 'ignore',
   });
 
-  // No deadline of its own: the seeding takes as long as its scenario, and the run's time limit bounds the run.
+  // No deadline of its own: the seeding takes as long as its scenario. `run` bounds the run with its `--time-limit`; `capture`, `e2e` and `serve` run what the person asked for, and Ctrl-C stops them.
   yield* Effect.flatMap(runTool('the seeding', command, Duration.infinity), checkSuccess);
 });
