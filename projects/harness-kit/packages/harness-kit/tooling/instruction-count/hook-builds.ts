@@ -3,6 +3,7 @@ import { workspaceRoot } from '@microeinhundert/workspaces';
 import { Array, Console, Effect, FileSystem, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
+import { linkConfigImports } from '../test/config-imports.ts';
 import { MeasurementFailed } from './measurement-failures.ts';
 import { BuildSource, labelOf, type MeasurementRequest } from './measurement-request.ts';
 
@@ -59,14 +60,9 @@ const checkoutAt = Effect.fn('checkoutAt')(function* (repository: string, revisi
 });
 
 /**
- * The workspace package the repository's configuration imports beside the kit, to read markers with.
- */
-const CONFIG_IMPORT = ['node_modules', '@microeinhundert', 'workspaces'];
-
-/**
  * A project whose hooks run the given build: the repository's `harness.config.ts`, `@microeinhundert/harness-kit`
- * linked to the build's package folder, so the configuration loads the same build as the bin, and the workspace
- * package the configuration imports linked to the repository's.
+ * linked to the build's package folder, so the configuration loads the same build as the bin, and the packages
+ * the configuration imports beside it linked to the repository's.
  */
 const projectFor = Effect.fn('projectFor')(function* (repository: string, packageRoot: string, project: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -77,7 +73,7 @@ const projectFor = Effect.fn('projectFor')(function* (repository: string, packag
   });
   yield* fileSystem.copyFile(path.join(repository, 'harness.config.ts'), path.join(project, 'harness.config.ts'));
   yield* fileSystem.symlink(packageRoot, path.join(project, 'node_modules', '@microeinhundert', 'harness-kit'));
-  yield* fileSystem.symlink(path.join(repository, ...CONFIG_IMPORT), path.join(project, ...CONFIG_IMPORT));
+  yield* linkConfigImports(repository, project);
 
   return project;
 });

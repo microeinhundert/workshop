@@ -6,34 +6,7 @@ import type { OxlintConfig } from 'vite-plus/lint';
 /**
  * Where a house rule does not apply in this package, with its reason.
  */
-const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
-  {
-    // `markedFiles` is called at the top level of a harness configuration, which every hook call imports again in a new
-    // process: it imports nothing but Node and runs git synchronously, since an import of Effect from source would
-    // cost more than the hook may take. Its test builds its fixture repositories the same way.
-    files: ['tooling/marked-files.ts', 'tests/tooling/marked-files.test.ts'],
-    rules: {
-      'effecttsgo/node-builtin-import': 'off',
-      'import/no-nodejs-modules': [
-        'error',
-        {
-          allow: ['node:child_process', 'node:process'],
-        },
-      ],
-    },
-  },
-  {
-    // The same module, for the same reason, uses the native string and array methods and comparisons instead of
-    // Effect's.
-    files: ['tooling/marked-files.ts'],
-    rules: {
-      'effecttsgo/prefer-effect-array': 'off',
-      'effecttsgo/prefer-effect-string': 'off',
-      'house/prefer-predicate-guard': 'off',
-      'house/prefer-string-emptiness': 'off',
-    },
-  },
-];
+const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [];
 
 /**
  * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules,

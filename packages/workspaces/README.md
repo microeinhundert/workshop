@@ -20,15 +20,14 @@ const { root, manifest, workspaces } = yield * repositoryAt(import.meta.dirname)
 A module can say what it is in its own text, with a marker on a line of its own: `// @node-only: <why>` on the first line of a module that runs only in Node.js, `// @public-surface: <why>` on a module of a kit's public surface. `markedFiles` maps a marker back to the files that carry it, so no list of paths is kept beside them:
 
 ```ts
-import { markedFiles } from '@microeinhundert/workspaces/marked-files';
+import { markedFiles } from '@microeinhundert/workspaces';
 
-const surface = markedFiles({ folder: import.meta.dirname, marker: 'public-surface', pathspecs: ['src'] });
-// ['src/app/cli.ts', …]: relative to the folder, in alphabetical order
+const surface = yield * markedFiles({ folder: path.join(import.meta.dirname, 'src'), marker: 'public-surface' });
+// ['app/cli.ts', …]: relative to the folder, with `/` between the parts, in alphabetical order
 ```
 
-- A file carries the marker when a line starts `// @<marker>` and the name ends there (`// @node-only-ish` and a marker quoted inside a line do not count). The marker is a name of lower-case words joined by hyphens; any other text throws.
-- One `git grep` finds the files: those git tracks and the new ones it does not ignore, so a build's output is left out. A folder in no git repository holds none. Any other failure throws, naming the folder.
-- It is an entry of its own (`tooling/marked-files.ts`) that imports nothing but Node and runs synchronously, unlike the rest of the package: the repository's harness configuration calls it at its top level, and every hook call imports that configuration again in a new process, where the search costs a few milliseconds and an import of Effect from source would cost more than the hook may take. Code that already runs in Effect wraps the call in `Effect.try`, since it throws; a test may use `Effect.sync`, where a defect fails the test.
-- Every reader of a marker uses it: the harness configuration (the modules of harness-kit's public surface, which its docs reminder watches) and effect-kit's browser-entry test (the Node.js-only modules).
+- A file carries the marker when a line starts `// @<marker>` and the name ends there (`// @node-only-ish` and a marker quoted inside a line do not count). The marker is a name of lower-case words joined by hyphens; any other text fails with `MarkerNameInvalid`.
+- It is an Effect that needs a `FileSystem` and a `Path`, like the rest of the package, and reads every file below the folder, but those of `node_modules` and of hidden folders: give it a package's source folder rather than a whole repository. A folder or file that cannot be read fails with the platform's error.
+- Every reader of a marker uses it: the harness configuration (the modules of harness-kit's public surface, which its docs reminder watches), which runs it at its top level with `await Effect.runPromise(…)`, and effect-kit's browser-entry test (the Node.js-only modules).
 
 `@microeinhundert/oxlint-config` lints this package, so it cannot depend on it: it keeps a copy of the root finder and the folder list for its own rules and scripts, which is the only copy. The package is tagged `config`, like `@microeinhundert/effect-kit`, so any workspace can depend on it. The tools that publish bundle it like `effect-kit`.

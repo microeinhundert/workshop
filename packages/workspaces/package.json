@@ -5,12 +5,10 @@
   "type": "module",
   "imports": {
     "#src/*": "./src/*",
-    "#tests/*": "./tests/*",
-    "#tooling/*": "./tooling/*"
+    "#tests/*": "./tests/*"
   },
   "exports": {
-    ".": "./src/app/workspaces.ts",
-    "./marked-files": "./tooling/marked-files.ts"
+    ".": "./src/app/workspaces.ts"
   },
   "scripts": {
     "fmt": "vp fmt",

@@ -1,10 +1,18 @@
+import * as NodeFileSystem from '@effect/platform-node/NodeFileSystem';
+import * as NodePath from '@effect/platform-node/NodePath';
 import { defineConfig } from '@microeinhundert/harness-kit';
-import { markedFiles } from '@microeinhundert/workspaces/marked-files';
+import { markedFiles } from '@microeinhundert/workspaces';
+import { Array, Effect, Layer, Path } from 'effect';
 
 /**
  * What the verifier reads when a command is refused: the commands it may run.
  */
 const VERIFIER_COMMANDS = 'The verifier only runs: npm run check|lint|typecheck|test|fmt:check|boundaries, with no option but --filter and --; git status|diff|log|show, without --output; node -v.';
+
+/**
+ * The folder of harness-kit's source, relative to the repository root.
+ */
+const HARNESS_KIT_SOURCE = 'projects/harness-kit/packages/harness-kit/src';
 
 /**
  * The files of harness-kit that make up its public surface, relative to the repository root: its published entries,
@@ -15,12 +23,23 @@ const VERIFIER_COMMANDS = 'The verifier only runs: npm run check|lint|typecheck|
  *
  * Each of them starts with the marker `// @public-surface`, and the list is read from the markers, so no path is
  * written here: a new module of the surface joins by its marker, and a deleted one leaves the list.
+ * The search is an Effect, run here once as the configuration loads: a failure of it (the folder missing or
+ * unreadable) fails the load, which the kit reports.
  */
-const HARNESS_KIT_PUBLIC_SURFACE = markedFiles({
-  folder: import.meta.dirname,
-  marker: 'public-surface',
-  pathspecs: ['projects/harness-kit/packages/harness-kit/src'],
-});
+const HARNESS_KIT_PUBLIC_SURFACE = await Effect.runPromise(
+  Effect.gen(function* () {
+    const path = yield* Path.Path;
+
+    const marked = yield* markedFiles({
+      folder: path.join(import.meta.dirname, HARNESS_KIT_SOURCE),
+      marker: 'public-surface',
+    });
+
+    return Array.map(marked, (file) => {
+      return `${HARNESS_KIT_SOURCE}/${file}`;
+    });
+  }).pipe(Effect.provide(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer))),
+);
 
 /**
  * The public surface as git pathspecs, each a glob as `whenChanged` reads it.

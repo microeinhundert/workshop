@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { markedFiles } from '@microeinhundert/workspaces/marked-files';
+import { markedFiles } from '@microeinhundert/workspaces';
 import { Array, Effect, FileSystem, Order, Path, Predicate, String, Struct } from 'effect';
 
 /**
@@ -24,11 +24,9 @@ const nodeOnlyNames = Effect.gen(function* () {
   const path = yield* Path.Path;
   const source = yield* fileSystem.readFileString(path.join(import.meta.dirname, '..', '..', 'src', 'app', 'effect-kit.ts'));
 
-  const nodeOnlyModules = yield* Effect.sync(() => {
-    return markedFiles({
-      folder: path.join(import.meta.dirname, '..', '..', 'src'),
-      marker: NODE_ONLY_MARKER,
-    });
+  const nodeOnlyModules = yield* markedFiles({
+    folder: path.join(import.meta.dirname, '..', '..', 'src'),
+    marker: NODE_ONLY_MARKER,
   });
 
   const exported = Array.fromIterable(String.matchAll(source, ENTRY_EXPORT));

@@ -1,3 +1,5 @@
+export { markedFiles, type MarkedFilesOptions } from '#src/shared/api/marked-files.ts';
+
 export { packageRoot, repositoryRoot, workspaceRoot } from '#src/shared/api/repository-root.ts';
 
 export { type ReadOptions, repositoryAt, workspacesAt, workspacesMatching } from '#src/shared/api/repository.ts';
@@ -8,4 +10,4 @@ export { decodeManifest, type PackageManifest, PackageManifestSchema, type Repos
 
 export type { Repository, Workspace } from '#src/shared/model/workspace.ts';
 
-export { ManifestFolderMissing, WorkspaceGlobInvalid } from '#src/shared/model/workspaces-failures.ts';
+export { ManifestFolderMissing, MarkerNameInvalid, WorkspaceGlobInvalid } from '#src/shared/model/workspaces-failures.ts';

@@ -27,3 +27,16 @@ export class WorkspaceGlobInvalid extends Schema.TaggedError<
   glob: Schema.String,
   message: Schema.String,
 }) {}
+
+/**
+ * A marker that is not a name of lower-case words joined by hyphens, so no line could start with it as a marker.
+ */
+export class MarkerNameInvalid extends Schema.TaggedError<
+  MarkerNameInvalid,
+  {
+    readonly brand: unique symbol;
+  }
+>()('MarkerNameInvalid', {
+  marker: Schema.String,
+  message: Schema.String,
+}) {}
