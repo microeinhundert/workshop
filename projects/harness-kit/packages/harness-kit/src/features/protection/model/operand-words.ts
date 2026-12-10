@@ -1,19 +1,15 @@
-import { Array, Option, Predicate, String } from 'effect';
+import { type ArgumentGrammar, argumentGrammar, readArguments } from '@microeinhundert/harness-kit-shell-syntax';
 
 /**
- * The operands of a command: its arguments that are no options, every one after `--`.
+ * The grammar of a program whose options are not known: every dashed word is an option without a value, so every other
+ * word is an operand.
  */
-export const operandsOf = (args: readonly string[]) => {
-  const end = Array.findFirstIndex(args, (arg) => {
-    return arg === '--';
-  });
+export const UNKNOWN_OPTIONS = argumentGrammar([]);
 
-  return Option.match(end, {
-    onNone: () => {
-      return Array.filter(args, Predicate.not(String.startsWith('-')));
-    },
-    onSome: (index) => {
-      return [...Array.filter(Array.take(args, index), Predicate.not(String.startsWith('-'))), ...Array.drop(args, index + 1)];
-    },
-  });
+/**
+ * The operands of a command: its arguments that are no options, nor the value of an option its grammar says takes one,
+ * every one after `--`.
+ */
+export const operandsOf = (args: readonly string[], grammar: ArgumentGrammar = UNKNOWN_OPTIONS) => {
+  return readArguments(args, grammar).operands;
 };

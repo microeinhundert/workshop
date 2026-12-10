@@ -5,7 +5,7 @@ import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
 import { DECLARATIONS_TSCONFIG, PACKAGE_ENTRIES } from './tooling/pack/package-entries.ts';
-import { SHELL_SYNTAX_CHUNK } from './tooling/pack/shell-syntax-chunk.ts';
+import { OPTION_GRAMMAR_CHUNK, SHELL_SYNTAX_CHUNK } from './tooling/pack/shell-syntax-chunk.ts';
 import { TEST_SETTINGS } from './tooling/test/test-settings.ts';
 
 /**
@@ -214,6 +214,13 @@ export default defineConfig({
             includeDependenciesRecursively: false,
             name: 'shell-syntax',
             test: SHELL_SYNTAX_CHUNK,
+          },
+          {
+            // The parser's option grammar, a leaf both the hook path and the shell parser's chunk import: left to the
+            // automatic chunking it lands in a chunk that imports the shell parser's, which imports it back.
+            includeDependenciesRecursively: false,
+            name: 'option-grammar',
+            test: OPTION_GRAMMAR_CHUNK,
           },
         ],
       },

@@ -3,6 +3,7 @@
   "private": true,
   "description": "A hand-written POSIX shell parser on Effect: a syntax tree of Schema classes with source spans, and the commands a shell command line would run as effect/process commands, with their folder, environment and the wrappers they hide behind, for the guards that screen shell commands.",
   "type": "module",
+  "sideEffects": false,
   "imports": {
     "#src/*": "./src/*",
     "#tests/*": "./tests/*"

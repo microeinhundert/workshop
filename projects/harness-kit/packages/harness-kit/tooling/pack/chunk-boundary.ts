@@ -3,7 +3,7 @@ import { Url } from 'effect/http';
 import { type Node, parseSync, visitorKeys } from 'oxc-parser';
 
 import { nodesInField, stringField } from '../compile-hints/chunk-syntax.ts';
-import { SHELL_SYNTAX_CHUNK } from './shell-syntax-chunk.ts';
+import { OFF_CHUNK_EXPORTS, SHELL_SYNTAX_CHUNK } from './shell-syntax-chunk.ts';
 
 /**
  * Where the shell parser's entry module lies in the repository, which `@microeinhundert/harness-kit-shell-syntax` names.
@@ -84,6 +84,10 @@ const boundaryImports = (file: string, program: Node): readonly string[] => {
 
     return Array.flatMap(statement.specifiers, (specifier) => {
       if (specifier.type === 'ImportSpecifier' && specifier.importKind === 'type') {
+        return [];
+      }
+
+      if (specifier.type === 'ImportSpecifier' && Array.contains(OFF_CHUNK_EXPORTS, Option.getOrElse(Array.head(stringField(specifier.imported, 'name')), Function.constant('')))) {
         return [];
       }
 

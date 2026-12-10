@@ -1,4 +1,5 @@
-import { Array, Effect, Function, Match, Option, pipe, Predicate, Result, Schema, String } from 'effect';
+import { argumentGrammar, optionsNamed, type ParsedOption, readArguments } from '@microeinhundert/harness-kit-shell-syntax';
+import { Array, Effect, Function, Match, Option, pipe, Result, Schema, String } from 'effect';
 
 import type { GitCommand } from '#src/shared/model/git-commands.ts';
 
@@ -39,72 +40,34 @@ export interface BroadAdd {
 }
 
 /**
- * The words of a command line before its `--`, and the pathspecs after it.
+ * How the arguments of `git add` read: a cluster of flags (`-Av`) is one flag per letter, and the options that take the
+ * next word (or `=`) as their value are named.
  */
-const splitAtDashes = (args: readonly string[]) => {
-  const [options, rest] = Array.span(args, (word) => {
-    return word !== '--';
-  });
-
-  return {
-    options,
-    rest: Array.drop(rest, 1),
-  };
-};
+const ADD_GRAMMAR = argumentGrammar(['--chmod', '--pathspec-from-file'], {
+  clusters: true,
+});
 
 /**
- * Whether a word is an option: it starts with `-`.
+ * The short options of `git commit` that take a value, which may follow in the same word (`-m`, `-mfix`, `-am fix`).
  */
-const isOption = String.startsWith('-');
+const COMMIT_GRAMMAR = argumentGrammar(['-C', '-F', '-S', '-c', '-m', '-t', '-u'], {
+  attached: true,
+  clusters: true,
+});
 
 /**
- * The single-letter flags of the option words that are clusters (`-Av`), each as its letter; a long option gives none.
+ * Whether any of the options is one of the wanted ones.
  */
-const shortFlags = (options: readonly string[]) => {
-  return Array.flatMap(options, (word) => {
-    if (!isOption(word) || pipe(word, String.startsWith('--'))) {
-      return [];
-    }
-
-    return Array.drop(String.split(word, ''), 1);
-  });
-};
-
-/**
- * Whether any of the flags is among the wanted ones.
- */
-const hasFlag = (flags: readonly string[], wanted: readonly string[]) => {
-  return Array.some(wanted, (flag) => {
-    return Array.contains(flags, flag);
-  });
-};
-
-/**
- * Whether any of the long options is written, with or without `=<value>`.
- */
-const hasLong = (options: readonly string[], names: readonly string[]) => {
-  return Array.some(options, (word) => {
-    return Array.contains(names, pipe(word, String.split('='), Array.headNonEmpty));
-  });
+const given = (options: readonly ParsedOption[], wanted: readonly string[]) => {
+  return Array.isReadonlyArrayNonEmpty(optionsNamed(options, wanted));
 };
 
 /**
  * Whether a `git add`'s options make it stage nothing at once or read what to stage elsewhere: a dry run, an interactive
  * stage and a pathspec file.
  */
-const addsNothingAtOnce = (options: readonly string[]) => {
-  const short = hasFlag(shortFlags(options), ['e', 'i', 'n', 'p']);
-
-  return short || hasLong(options, ['--dry-run', '--edit', '--interactive', '--patch', '--pathspec-from-file']);
-};
-
-/**
- * The words of a `git add` after its options: the pathspecs, those after `--` too.
- */
-const addPathspecs = (words: readonly string[]) => {
-  const { options, rest } = splitAtDashes(words);
-
-  return [...Array.filter(options, Predicate.not(isOption)), ...rest];
+const addsNothingAtOnce = (options: readonly ParsedOption[]) => {
+  return given(options, ['-e', '-i', '-n', '-p', '--dry-run', '--edit', '--interactive', '--patch', '--pathspec-from-file']);
 };
 
 /**
@@ -113,81 +76,22 @@ const addPathspecs = (words: readonly string[]) => {
  */
 export const broadAdd = (command: GitCommand): Option.Option<BroadAdd> => {
   const { args } = command.invocation;
-  const { options } = splitAtDashes(args);
+  const { operands, options } = readArguments(args, ADD_GRAMMAR);
 
   if (!Option.contains(command.invocation.subcommand, 'add') || addsNothingAtOnce(options)) {
     return Option.none();
   }
 
-  const sweeps = hasLong(options, ['--all', '--update']) || hasFlag(shortFlags(options), ['A', 'u']);
-  const pathspecs = addPathspecs(args);
+  const sweeps = given(options, ['-A', '-u', '--all', '--update']);
 
-  if (!sweeps && !Array.isReadonlyArrayNonEmpty(pathspecs)) {
+  if (!sweeps && !Array.isReadonlyArrayNonEmpty(operands)) {
     return Option.none();
   }
 
   return Option.some({
     args,
-    pathspecs,
+    pathspecs: operands,
     sweeps,
-  });
-};
-
-/**
- * The short options of `git commit` that take a value, which may follow in the same word.
- */
-const COMMIT_VALUE_FLAGS = ['C', 'F', 'S', 'c', 'm', 't', 'u'];
-
-/**
- * What one option word of `git commit` says: whether it stages every tracked change (`--all`, or `-a` in a cluster of
- * letters read up to the first that takes a value), and whether its value is the next word, as the last letter of
- * `-m` is.
- */
-const commitWord = (word: string) => {
-  if (!isOption(word) || pipe(word, String.startsWith('--'))) {
-    return {
-      all: word === '--all',
-      takesNext: false,
-    };
-  }
-
-  const letters = Array.drop(String.split(word, ''), 1);
-
-  const valueAt = Array.findFirstIndex(letters, (letter) => {
-    return Array.contains(COMMIT_VALUE_FLAGS, letter);
-  });
-
-  const before = Option.match(valueAt, {
-    onNone: Function.constant(letters),
-    onSome: (index) => {
-      return Array.take(letters, index);
-    },
-  });
-
-  return {
-    all: Array.contains(before, 'a'),
-    takesNext: Option.exists(valueAt, (index) => {
-      return index === letters.length - 1;
-    }),
-  };
-};
-
-/**
- * Whether the option words of a `git commit` hold `-a` or `--all`; a word that is no option, or a long option other than
- * `--all`, says nothing.
- */
-const commitAllIn = (words: readonly string[]): boolean => {
-  return Array.matchLeft(words, {
-    onEmpty: Function.constFalse,
-    onNonEmpty: (word, rest) => {
-      const read = commitWord(word);
-
-      if (read.all) {
-        return true;
-      }
-
-      return commitAllIn(Array.drop(rest, read.takesNext ? 1 : 0));
-    },
   });
 };
 
@@ -199,7 +103,7 @@ export const commitsAll = (command: GitCommand) => {
     return false;
   }
 
-  return commitAllIn(splitAtDashes(command.invocation.args).options);
+  return given(readArguments(command.invocation.args, COMMIT_GRAMMAR).options, ['-a', '--all']);
 };
 
 /**

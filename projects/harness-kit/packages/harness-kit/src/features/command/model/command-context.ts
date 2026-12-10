@@ -1,4 +1,5 @@
-import { Array, Data, Function, Option, pipe, String } from 'effect';
+import { argumentGrammar, optionsNamed, readArguments } from '@microeinhundert/harness-kit-shell-syntax';
+import { Array, Data, Function, Option } from 'effect';
 
 import type { CommandCall } from '#src/features/command/model/command-call.ts';
 import type { CommandTable } from '#src/features/command/model/command-table.ts';
@@ -22,17 +23,12 @@ export type ContextSource = Data.TaggedEnum<{
 export const ContextSource = Data.taggedEnum<ContextSource>();
 
 /**
- * The value of an option of a command, written as `<flag> <value>` or `<flag>=<value>`, anywhere in its arguments.
+ * The value of an option of a command, written as `<flag> <value>` or `<flag>=<value>`, anywhere in its options: the
+ * first one given, and none for an option after `--` or taken as the value of another.
  */
 export const optionValue = (args: readonly string[], flag: string) => {
-  const joined = String.concat(flag, '=');
-
-  return Array.findFirst(args, (arg, index) => {
-    if (arg === flag) {
-      return Array.get(args, index + 1);
-    }
-
-    return pipe(arg, Option.liftPredicate(String.startsWith(joined)), Option.map(String.slice(joined.length)));
+  return Option.flatMap(Array.head(optionsNamed(readArguments(args, argumentGrammar([flag])).options, [flag])), ({ value }) => {
+    return value;
   });
 };
 
