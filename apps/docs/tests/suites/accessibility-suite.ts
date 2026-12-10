@@ -22,7 +22,7 @@ export const accessibilitySuite = () => {
   // The live clock, so that the caps of the page waits (`withinTime`) run out.
   layer(builtSiteLayer, {
     excludeTestServices: true,
-  })('The built site in a browser', (it) => {
+  })('The built site in a browser, checked for accessibility', (it) => {
     it.effect(
       'passes axe for WCAG 2.2 AA and its best practices, headings in order, on every page in the light and the dark theme',
       () => {

@@ -121,7 +121,7 @@ export const copyMarkdownSuite = () => {
   // The live clock, so that the caps of the page waits (`withinTime`) run out.
   layer(builtSiteLayer, {
     excludeTestServices: true,
-  })('The built site in a browser', (it) => {
+  })('The built site in a browser, copied as Markdown', (it) => {
     it.effect(
       'copies the Markdown the site serves of every docs page with its "Copy Markdown" button',
       () => {
