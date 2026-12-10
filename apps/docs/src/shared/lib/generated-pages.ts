@@ -76,9 +76,9 @@ const writePageIfChanged = Effect.fn('writePageIfChanged')(function* (contentFol
 });
 
 /**
- * Removes a folder when it is one and holds nothing.
+ * Removes a folder when it is one and holds nothing: the removal refuses a folder that holds something.
  */
-const removeIfEmptyFolder = Effect.fn('removeIfEmptyFolder')(function* (folder: string) {
+const removeIfEmptyFolder = Effect.fnUntraced(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const info = yield* fileSystem.stat(folder);
 
@@ -86,13 +86,7 @@ const removeIfEmptyFolder = Effect.fn('removeIfEmptyFolder')(function* (folder: 
     return;
   }
 
-  const entries = yield* fileSystem.readDirectory(folder);
-
-  if (entries.length > 0) {
-    return;
-  }
-
-  yield* fileSystem.remove(folder);
+  yield* fileSystem.remove(folder).pipe(Effect.catchReason('PlatformError', 'DirectoryNotEmpty', Function.constant(Effect.void)));
 });
 
 /**
@@ -202,8 +196,9 @@ const removeUngenerated = Effect.fn('removeUngenerated')(function* (contentFolde
 
 /**
  * Writes the generated pages into the given content folder and returns their files: a page only where its text changed,
- * and removing the files of the generated folders (and the generated files) that no page is generated for any more, so
- * a page whose source went away goes with it; it writes and removes nowhere else.
+ * and removing the files of the generated folders (and the generated files) that no page is generated for any more,
+ * then the empty folders below a generated folder, so a page whose source went away goes with it; it writes and removes
+ * nowhere else.
  */
 export const writeChangedPages = Effect.fn('writeChangedPages')(function* (contentFolder: string, generated: readonly string[], pages: readonly GeneratedPage[]) {
   yield* removeUngenerated(contentFolder, generated, pages);

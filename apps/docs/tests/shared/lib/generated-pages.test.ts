@@ -102,6 +102,13 @@ layer(NodeServices.layer)('writeChangedPages', (it) => {
         { file: 'reference/a.mdx', text: 'a' },
         { file: 'glossary.mdx', text: 'glossary' },
       ]);
+      const deep = path.join(content, 'reference', 'a', 'b', 'gone.mdx');
+
+      yield* fileSystem.makeDirectory(path.dirname(deep), {
+        recursive: true,
+      });
+      yield* fileSystem.writeFileString(deep, 'stale');
+
       yield* writeChangedPages(content, GENERATED, [{ file: 'reference/b.mdx', text: 'b' }]);
 
       const nestedThere = yield* fileSystem.exists(nested);
@@ -114,6 +121,9 @@ layer(NodeServices.layer)('writeChangedPages', (it) => {
       const guideThere = yield* fileSystem.exists(guide);
       const notesThere = yield* fileSystem.exists(notes);
 
+      const deepFolderThere = yield* fileSystem.exists(path.join(content, 'reference', 'a'));
+
+      assert.isFalse(deepFolderThere);
       assert.isFalse(nestedFolderThere);
       assert.isTrue(referenceThere);
       assert.isTrue(guideThere);
