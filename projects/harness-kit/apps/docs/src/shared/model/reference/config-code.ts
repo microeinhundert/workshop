@@ -1,9 +1,10 @@
 import { codeBlock } from '@microeinhundert/docs/shared/model/markdown.ts';
+import { alternativesOf, documentOf, type JsonRecord, keywordsOf, type SchemaDocument } from '@microeinhundert/docs/shared/model/schema-reference.ts';
 import { Array, Function, Option, pipe, Record, type Schema, Struct } from 'effect';
 
 import type { HarnessKitReference } from '#src/shared/model/harness-kit-reference.ts';
 import { type CodeStyle, commentedCode, type SchemaExample } from '#src/shared/model/reference/commented-code.ts';
-import { alternativesOf, documentOf, isJsonObject, type JsonRecord, keywordsOf, type SchemaDocument } from '#src/shared/model/reference/schema-example.ts';
+import { isJsonObject } from '#src/shared/model/reference/schema-example.ts';
 
 /**
  * The import a configuration in TypeScript starts with.

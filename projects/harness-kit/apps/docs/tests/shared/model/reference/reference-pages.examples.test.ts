@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { documentOf } from '@microeinhundert/docs/shared/model/schema-reference.ts';
 import { runProcess } from '@microeinhundert/effect-kit';
 import { DECIDE_OPERATION } from '@microeinhundert/harness-kit';
 import { Array, Duration, Effect, FileSystem, Path, pipe, Record, Result, Schema, String } from 'effect';
@@ -10,7 +11,6 @@ import { harnessKitDist, harnessKitReference } from '#src/shared/lib/generated-p
 import type { HarnessKitReference } from '#src/shared/model/harness-kit-reference.ts';
 import { exampleValue } from '#src/shared/model/reference/example-value.ts';
 import { referencePages } from '#src/shared/model/reference/reference-pages.ts';
-import { documentOf } from '#src/shared/model/reference/schema-example.ts';
 import { undescribedProperties } from '#src/shared/model/reference/schema-fit.ts';
 
 /**

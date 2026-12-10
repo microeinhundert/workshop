@@ -1,7 +1,7 @@
 import { codeTexts, commandLineProblems } from '@microeinhundert/docs/shared/model/command-line-reference.ts';
+import { alternatives, itemsOf, type Keywords, keywordsOf, propertiesOf, recordValueOf } from '@microeinhundert/docs/shared/model/schema-reference.ts';
 import { Array, Option, pipe, Record, String } from 'effect';
 
-import { alternatives, itemsOf, propertiesOf, recordValueOf, type SchemaNode, schemaNode } from '#src/shared/model/reference/schema-node.ts';
 import type { ReleaseKitReference } from '#src/shared/model/release-kit-reference.ts';
 
 /**
@@ -43,7 +43,7 @@ const keySteps = (path: string): readonly KeyStep[] => {
 /**
  * The JSON Schemas a key of any of the given objects holds: its property, or a record's value for any key.
  */
-const stepInto = (nodes: readonly SchemaNode[], step: KeyStep): readonly SchemaNode[] => {
+const stepInto = (nodes: readonly Keywords[], step: KeyStep): readonly Keywords[] => {
   const values = pipe(
     nodes,
     Array.flatMap(alternatives),
@@ -75,14 +75,14 @@ const stepInto = (nodes: readonly SchemaNode[], step: KeyStep): readonly SchemaN
 /**
  * Whether a key path names a key the configuration has.
  */
-const hasKeyPath = (configuration: SchemaNode, path: string) => {
+const hasKeyPath = (configuration: Keywords, path: string) => {
   return Array.isReadonlyArrayNonEmpty(Array.reduce(keySteps(path), [configuration], stepInto));
 };
 
 /**
  * Every key name anywhere in a JSON Schema.
  */
-const keyNames = (node: SchemaNode): readonly string[] => {
+const keyNames = (node: Keywords): readonly string[] => {
   const nodes = Array.flatMap([node, ...Option.toArray(recordValueOf(node)), ...Option.toArray(itemsOf(node))], alternatives);
 
   return Array.flatMap(nodes, (each) => {
@@ -96,7 +96,7 @@ const keyNames = (node: SchemaNode): readonly string[] => {
  * Whether a code span is a key path that starts at a top-level key of the configuration, rather than other code
  * (`release.config.ts`, `@acme/widgets@1.4.0`).
  */
-const isConfigPath = (configuration: SchemaNode, code: string) => {
+const isConfigPath = (configuration: Keywords, code: string) => {
   if (!KEY_PATH.test(code) || !NESTED.test(code)) {
     return false;
   }
@@ -125,7 +125,7 @@ const namedKeys = (text: string) => {
  * each key it calls one that the configuration does not have anywhere.
  */
 const keyProblems = (reference: ReleaseKitReference, text: string): readonly string[] => {
-  const configuration = schemaNode(reference.configuration);
+  const configuration = keywordsOf(reference.configuration);
   const names = keyNames(configuration);
 
   const paths = Array.filter(codeTexts(text), (code) => {

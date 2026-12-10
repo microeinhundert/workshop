@@ -1,7 +1,8 @@
+import type { JsonRecord, Keywords, SchemaDocument } from '@microeinhundert/docs/shared/model/schema-reference.ts';
 import { Array, Function, Match, Number, Option, pipe, Predicate, Record, Schema, String } from 'effect';
 
 import { exampleValue } from '#src/shared/model/reference/example-value.ts';
-import { descriptionOf, isJsonArray, isJsonObject, isNever, type JsonRecord, type Keywords, type SchemaDocument } from '#src/shared/model/reference/schema-example.ts';
+import { descriptionOf, isJsonArray, isJsonObject, isNever } from '#src/shared/model/reference/schema-example.ts';
 import { itemSchema, keywordsFor, propertySchema } from '#src/shared/model/reference/schema-fit.ts';
 
 /**

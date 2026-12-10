@@ -1,10 +1,11 @@
 import { frontMatter, type GeneratedPage, inlineCode, pageText } from '@microeinhundert/docs/shared/model/markdown.ts';
+import { documentOf, type JsonRecord } from '@microeinhundert/docs/shared/model/schema-reference.ts';
 import { Array, Effect, Function, Option, Record, type Schema } from 'effect';
 
 import type { HarnessKitReference } from '#src/shared/model/harness-kit-reference.ts';
 import { configBlock, objectSchema } from '#src/shared/model/reference/config-code.ts';
 import { exampleValue } from '#src/shared/model/reference/example-value.ts';
-import { descriptionOf, documentOf, isJsonObject, type JsonRecord } from '#src/shared/model/reference/schema-example.ts';
+import { descriptionOf, isJsonObject } from '#src/shared/model/reference/schema-example.ts';
 
 /**
  * A JSON Schema without its own description, which the section's text already gives.
