@@ -1,0 +1,160 @@
+import { type ConfigFile, type ConfigInvalid, invalidConfig, loosenedConfig, mergeEntries, overriddenEntries, requireConstructor, requireUniqueIds, undecodableOptions } from '@microeinhundert/kit-foundation';
+import { Array, Effect, Function, Option, Result } from 'effect';
+
+import type { Check, CheckId } from '#src/features/check/model/check.ts';
+import { withEntryText } from '#src/features/check/model/entry-text.ts';
+import type { CheckConstructor } from '#src/features/config/model/check-constructor.ts';
+import { type CheckEntry, type ConfigEntry, isCheckEntry } from '#src/features/config/model/workspace-checks-config.ts';
+import { WORKSPACE_CHECKS_TOOL } from '#src/features/config/model/workspace-checks-tool.ts';
+
+/**
+ * The problem of a Check id listed twice in one file: an id names one entry of a file, and replacing an entry by its id
+ * is what a configuration that `extend`s another does, where it may only tighten.
+ */
+const repeatedCheckId = (id: CheckId) => {
+  return `the Check id ${id} is listed twice; an id names one entry of a file, so remove one of them or give it an id of its own`;
+};
+
+/**
+ * The entries of one configuration file, with each id listed once.
+ */
+export const uniqueEntries = (file: ConfigFile, entries: readonly ConfigEntry[]) => {
+  return Effect.fromResult(requireUniqueIds(entries, repeatedCheckId)).pipe(
+    Effect.mapError((problem) => {
+      return invalidConfig(WORKSPACE_CHECKS_TOOL, file, problem);
+    }),
+  );
+};
+
+/**
+ * The constructor an entry names, or the configuration's failure.
+ */
+const entryConstructor = (constructors: readonly CheckConstructor[], file: ConfigFile, entry: CheckEntry) => {
+  return Effect.fromResult(requireConstructor(WORKSPACE_CHECKS_TOOL, constructors, entry)).pipe(
+    Effect.mapError((problem) => {
+      return invalidConfig(WORKSPACE_CHECKS_TOOL, file, problem);
+    }),
+  );
+};
+
+/**
+ * A local entry that overrides the extended configuration's entry with its id.
+ */
+interface OverridingPair {
+  readonly central: ConfigEntry;
+  readonly local: ConfigEntry;
+}
+
+/**
+ * Each way a local entry loosens the extended configuration's entry with its id, each naming the Check.
+ */
+const entryLoosenings = Effect.fn('entryLoosenings')(function* (constructors: readonly CheckConstructor[], file: ConfigFile, pair: OverridingPair) {
+  const { central, local } = pair;
+
+  if (!isCheckEntry(central) || !isCheckEntry(local) || central.use !== local.use) {
+    return [`Check ${central.id} is replaced instead of tightened: only an entry of the same constructor may override it, changing its options`];
+  }
+
+  const constructor = yield* entryConstructor(constructors, file, central);
+
+  const loosenings = yield* Effect.fromResult(constructor.requireLoosenings(central.options ?? {}, local.options ?? {})).pipe(
+    Effect.mapError((error) => {
+      return invalidConfig(WORKSPACE_CHECKS_TOOL, file, undecodableOptions(central.id, error));
+    }),
+  );
+
+  return Array.map(loosenings, (loosening) => {
+    return `Check ${central.id} ${loosening}`;
+  });
+});
+
+/**
+ * The entries of a configuration once the configuration it extends, whose entries are given, is applied: fails with
+ * `ConfigLoosened`, listing every loosening, when a local entry loosens one of the extended configuration's Checks.
+ */
+export const extendEntries = Effect.fn('extendEntries')(function* (constructors: readonly CheckConstructor[], file: ConfigFile, entries: { readonly central: readonly ConfigEntry[]; readonly local: readonly ConfigEntry[] }) {
+  const loosenings = yield* Effect.forEach(
+    overriddenEntries(entries.central, entries.local),
+    (pair) => {
+      return entryLoosenings(constructors, file, pair);
+    },
+    {
+      concurrency: 1,
+    },
+  ).pipe(Effect.map(Array.flatten));
+
+  if (Array.isReadonlyArrayNonEmpty(loosenings)) {
+    return yield* loosenedConfig(WORKSPACE_CHECKS_TOOL, file, loosenings);
+  }
+
+  return mergeEntries(entries.central, entries.local);
+});
+
+/**
+ * The entries of the root of an `extend` chain with the Checks that are on by default: for each constructor with a
+ * `defaultId` that no entry uses, an entry with its default options. A configuration changes one with an entry of its
+ * own that uses the constructor.
+ */
+export const withDefaultEntries = (constructors: readonly CheckConstructor[], entries: readonly ConfigEntry[]): readonly ConfigEntry[] => {
+  const used = Array.filterMap(entries, (entry) => {
+    if (!isCheckEntry(entry)) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed(entry.use);
+  });
+
+  const defaults = Array.filterMap(constructors, (constructor) => {
+    if (Array.contains(used, constructor.name)) {
+      return Result.failVoid;
+    }
+
+    return Result.fromOption(
+      Option.map(constructor.defaultId, (id): CheckEntry => {
+        return {
+          id,
+          use: constructor.name,
+        };
+      }),
+      Function.constVoid,
+    );
+  });
+
+  return Array.appendAll(entries, defaults);
+};
+
+/**
+ * The Check an entry configures: a Check written in code as it is, an entry's built by its constructor, with the
+ * entry's `hint` and `ruleDoc` applied; the configuration's failure when the constructor is unknown or the options do
+ * not decode.
+ */
+const entryCheck = Effect.fn('entryCheck')(function* (constructors: readonly CheckConstructor[], file: ConfigFile, entry: ConfigEntry) {
+  if (!isCheckEntry(entry)) {
+    return entry;
+  }
+
+  const constructor = yield* entryConstructor(constructors, file, entry);
+
+  const check = yield* Effect.fromResult(constructor.requireCheck(entry.options ?? {}, entry.id)).pipe(
+    Effect.mapError((error) => {
+      return invalidConfig(WORKSPACE_CHECKS_TOOL, file, undecodableOptions(entry.id, error));
+    }),
+  );
+
+  return withEntryText(check, entry);
+});
+
+/**
+ * The Checks a configuration's entries configure, in their order.
+ */
+export const entryChecks = (constructors: readonly CheckConstructor[], file: ConfigFile, entries: readonly ConfigEntry[]) => {
+  return Effect.forEach(
+    entries,
+    (entry): Effect.Effect<Check, ConfigInvalid> => {
+      return entryCheck(constructors, file, entry);
+    },
+    {
+      concurrency: 1,
+    },
+  );
+};

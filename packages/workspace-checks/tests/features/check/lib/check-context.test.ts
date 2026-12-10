@@ -1,0 +1,115 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { Array, Effect, Path, Schema } from 'effect';
+
+import { runChecks } from '#src/features/check/lib/check-run.ts';
+import type { CheckContext } from '#src/features/check/model/check.ts';
+import { loadConfig } from '#src/features/config/lib/config-loading.ts';
+import { checkConstructor } from '#src/features/config/model/check-constructor.ts';
+import { temporaryRepository } from '#src/features/testing/lib/temporary-repository.ts';
+
+/**
+ * The subjects a Check reports to show what the check context holds: each tracked text file, project, untracked path
+ * and workspace, after the part it belongs to.
+ */
+const contextSubjects = (context: CheckContext) => {
+  return [
+    ...Array.map(context.files, (file) => {
+      return `file ${file.path}`;
+    }),
+    ...Array.map(context.projects, (project) => {
+      return `project ${project}`;
+    }),
+    ...Array.map(context.untrackedPaths, (untracked) => {
+      return `untracked ${untracked}`;
+    }),
+    ...Array.map(context.workspaces, (workspace) => {
+      return `workspace ${workspace.folder} ${workspace.name}`;
+    }),
+  ];
+};
+
+/**
+ * A constructor whose Check reports what the check context holds, so a test reads the context through what a run
+ * returns.
+ */
+const CONTEXT_LISTING = checkConstructor({
+  make: (_options, entry) => {
+    return {
+      id: entry.id,
+      run: (context) => {
+        return Effect.succeed(
+          Array.map(contextSubjects(context), (subject) => {
+            return {
+              fix: 'None.',
+              message: subject,
+              subject,
+            };
+          }),
+        );
+      },
+    };
+  },
+  name: 'context-listing',
+  options: Schema.Struct({}),
+});
+
+layer(NodeServices.layer)('Check context', (it) => {
+  it.effect('holds the workspaces, the projects, the untracked paths and the tracked text files without binaries, symbolic links, configuration files or the baseline', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryRepository(
+        {
+          'central.config.json': {
+            checks: [],
+          },
+          'image.png': 'PNG\u0000\u0001',
+          'package.json': {
+            name: 'root',
+            workspaces: ['packages/*', 'projects/*/packages/*'],
+          },
+          'packages/kit/package.json': {
+            name: '@acme/kit',
+          },
+          'projects/atlas/packages/ui/package.json': {
+            name: '@acme/atlas-ui',
+          },
+          'README.md': '# Root\n',
+          'records/baseline.json': {},
+          'workspace-checks.config.json': {
+            baseline: 'records/baseline.json',
+            checks: [
+              {
+                id: 'context',
+                use: 'context-listing',
+              },
+            ],
+            extend: './central.config.json',
+          },
+        },
+        {
+          links: {
+            'docs/readme-link.md': '../README.md',
+          },
+          untracked: {
+            'notes.md': 'draft\n',
+          },
+        },
+      );
+
+      const config = yield* loadConfig([CONTEXT_LISTING], path.join(root, 'workspace-checks.config.json'));
+
+      const run = yield* runChecks(config, {
+        root,
+      });
+
+      assert.deepStrictEqual(
+        Array.map(run.violations, (violation) => {
+          return violation.subject;
+        }),
+        ['file README.md', 'file package.json', 'file packages/kit/package.json', 'file projects/atlas/packages/ui/package.json', 'project atlas', 'untracked notes.md', 'workspace packages/kit @acme/kit', 'workspace projects/atlas/packages/ui @acme/atlas-ui'],
+      );
+    });
+  });
+});

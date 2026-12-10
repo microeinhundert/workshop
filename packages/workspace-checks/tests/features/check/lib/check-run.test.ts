@@ -1,0 +1,168 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { assertTrue } from '@effect/vitest/utils';
+import { Array, Effect, Path, Predicate, Struct } from 'effect';
+
+import { runChecks, type RunOptions } from '#src/features/check/lib/check-run.ts';
+import { CheckIdSchema } from '#src/features/check/model/check.ts';
+import { loadConfig } from '#src/features/config/lib/config-loading.ts';
+import { type FileTree, temporaryRepository } from '#src/features/testing/lib/temporary-repository.ts';
+import { FORBIDDEN_FILE } from '#tests/helpers/stand-in-check.ts';
+
+/**
+ * A repository that tracks a secret and a key, configured to forbid both: the secret's entry with a hint and a rule
+ * document, the key's without.
+ */
+const FORBIDDING_REPOSITORY: FileTree = {
+  '.env': 'TOKEN=1\n',
+  id_rsa: 'key\n',
+  'package.json': {
+    name: 'root',
+    workspaces: ['packages/*'],
+  },
+  'workspace-checks.config.json': {
+    checks: [
+      {
+        hint: 'Move it to the vault.',
+        id: 'secrets',
+        options: {
+          files: ['.env'],
+        },
+        ruleDoc: 'docs/secrets.md',
+        use: 'forbidden-file',
+      },
+      {
+        id: 'keys',
+        options: {
+          files: ['id_rsa'],
+        },
+        use: 'forbidden-file',
+      },
+    ],
+  },
+};
+
+/**
+ * The Violations of the repository with the given files beside the forbidding one, run as the command line runs them.
+ */
+const runIn = Effect.fnUntraced(function* (files: FileTree, options: Omit<RunOptions, 'root'> = {}) {
+  const path = yield* Path.Path;
+  const root = yield* temporaryRepository(Struct.assign(FORBIDDING_REPOSITORY, files));
+  const config = yield* loadConfig([FORBIDDEN_FILE], path.join(root, 'workspace-checks.config.json'));
+
+  return yield* runChecks(
+    config,
+    Struct.assign(options, {
+      root,
+    }),
+  );
+});
+
+layer(NodeServices.layer)('runChecks', (it) => {
+  it.effect("reports each Violation with its entry's id, subject, message and fix, the entry's hint replacing the fix and its ruleDoc named after it", () => {
+    return Effect.gen(function* () {
+      const run = yield* runIn({});
+
+      assert.deepStrictEqual(run.violations, [
+        {
+          entry: CheckIdSchema.make('secrets'),
+          fix: 'Move it to the vault.\nSee docs/secrets.md.',
+          message: '.env is tracked, but the repository must not hold it.',
+          subject: '.env',
+        },
+        {
+          entry: CheckIdSchema.make('keys'),
+          fix: 'Delete id_rsa.',
+          message: 'id_rsa is tracked, but the repository must not hold it.',
+          subject: 'id_rsa',
+        },
+      ]);
+
+      assert.deepStrictEqual(run.ran, [CheckIdSchema.make('secrets'), CheckIdSchema.make('keys')]);
+    });
+  });
+
+  it.effect('compares the Violations with the baseline: those it lacks are new, and recorded ones that no longer occur are stale', () => {
+    return Effect.gen(function* () {
+      const run = yield* runIn({
+        'workspace-checks.baseline.json': {
+          retired: ['notes.txt'],
+          secrets: ['.env', 'gone.txt'],
+        },
+      });
+
+      assert.deepStrictEqual(
+        Array.map(run.newViolations, (violation) => {
+          return violation.subject;
+        }),
+        ['id_rsa'],
+      );
+
+      assert.deepStrictEqual(run.staleEntries, [
+        {
+          entry: CheckIdSchema.make('retired'),
+          subject: 'notes.txt',
+        },
+        {
+          entry: CheckIdSchema.make('secrets'),
+          subject: 'gone.txt',
+        },
+      ]);
+    });
+  });
+
+  it.effect('reads a missing baseline as empty', () => {
+    return Effect.gen(function* () {
+      const run = yield* runIn({});
+
+      assert.deepStrictEqual(run.newViolations, run.violations);
+      assert.deepStrictEqual(run.staleEntries, []);
+    });
+  });
+
+  it.effect('runs only the given Checks and compares only their part of the baseline', () => {
+    return Effect.gen(function* () {
+      const run = yield* runIn(
+        {
+          'workspace-checks.baseline.json': {
+            keys: ['old_key'],
+            secrets: ['gone.txt'],
+          },
+        },
+        {
+          checks: ['secrets'],
+        },
+      );
+
+      assert.deepStrictEqual(run.ran, [CheckIdSchema.make('secrets')]);
+
+      assert.deepStrictEqual(
+        Array.map(run.newViolations, (violation) => {
+          return violation.entry;
+        }),
+        ['secrets'],
+      );
+
+      assert.deepStrictEqual(run.staleEntries, [
+        {
+          entry: CheckIdSchema.make('secrets'),
+          subject: 'gone.txt',
+        },
+      ]);
+    });
+  });
+
+  it.effect('fails with BaselineInvalid when the baseline file holds no baseline', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(
+        runIn({
+          'workspace-checks.baseline.json': {
+            secrets: '.env',
+          },
+        }),
+      );
+
+      assertTrue(Predicate.isTagged(failure, 'BaselineInvalid'));
+    });
+  });
+});

@@ -26,6 +26,7 @@
   "devDependencies": {
     "@effect/tsgo": "0.74.3",
     "@effect/vitest": "4.2.0",
+    "@microeinhundert/kit-foundation": "*",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/test-kit": "*",
     "@microeinhundert/typescript-config": "*",
