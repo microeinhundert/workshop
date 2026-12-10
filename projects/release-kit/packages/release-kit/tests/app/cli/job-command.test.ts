@@ -181,7 +181,7 @@ layer(NodeServices.layer, {
       assert.strictEqual(run.exit._tag, 'Failure');
       assert.deepStrictEqual(run.report.outputs, {});
       assert.include(String(run.errors[0]), `${folder}/release-kit.yml, differs from the workflow release-kit`);
-      assert.include(String(run.errors[0]), 'release-kit setup');
+      assert.include(String(run.errors[0]), 'npx release-kit workflow');
     });
   });
 

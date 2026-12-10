@@ -13,9 +13,9 @@ Run `setup` as a repository admin, from the repository root, signed in to the Gi
 npx release-kit setup --config release.config.ts
 ```
 
-It is safe to repeat: a second run changes nothing. Run it after every change to the lanes or targets, and after updating release-kit. It:
+It is safe to repeat: a second run changes nothing. Run it after every change to the lanes or targets. It:
 
-- writes the reusable workflow the installed release-kit ships to `.github/workflows/release-kit.yml`, where it is missing or differs; commit it, since your release workflow calls it;
+- writes the reusable workflow the installed release-kit ships to `.github/workflows/release-kit.yml`, where it is missing or differs; commit it, since your release workflow calls it (after updating release-kit, `npx release-kit workflow` does this alone, with no token);
 - creates or updates the environment `<name>/<lane>` of each lane: a `release` lane accepts only the default branch and the tags of the targets carrying it, a `dispatch` lane any ref;
 - gives a lane with approval the environment's required reviewers where they decide its approval (a Pages target's lane on a repository whose environments can have reviewers), adding you where it has none;
 - turns on immutable releases;

@@ -12,7 +12,7 @@ ADR 0022 had other repositories call the reusable workflow in release-kit's own 
 
 The reusable workflow ships in the npm package (`workflow/release-kit.yml`). A repository keeps it unchanged as `.github/workflows/release-kit.yml`, and its thin workflows call it as `./.github/workflows/release-kit.yml`.
 
-- `release-kit setup` writes the copy where it is missing or differs.
+- `release-kit workflow`, which needs no token, writes the copy where it is missing or differs, and `release-kit setup` does too.
 - Each job passes the path of the workflow file it runs as `RELEASE_KIT_WORKFLOW`, and the command line refuses to run under a file other than the one it ships.
 - `release-kit check` fails a pull request whose copy is missing or differs.
 
@@ -27,5 +27,5 @@ The file holds no version, so the comparison is of the whole file, and a release
 ## Consequences
 
 - ADR 0022 rejected generated workflow files because a copy drifts and needs a check in every consumer. That check is now part of release-kit: the jobs refuse a stale copy, and the pull request check reports it first.
-- Updating release-kit is two changes in one pull request: the dependency and the copy that `setup` rewrites.
-- Dependabot can update the dependency but not the copy, so its pull request fails the check until someone runs `setup` on its branch.
+- Updating release-kit is two changes in one pull request: the dependency and the copy that `release-kit workflow` rewrites.
+- Dependabot can update the dependency but not the copy, so its pull request fails the check until someone runs `npx release-kit workflow` on its branch and pushes the copy, which needs no token (#1683).

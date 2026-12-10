@@ -13,7 +13,7 @@ Every failure release-kit ends with prints what is wrong, then a `Fix:` line wit
 The workflow file this job runs, /home/runner/work/widgets/widgets/.github/workflows/release-kit.yml, differs from the workflow release-kit 1.4.0 ships, so its jobs may expect other commands and outputs.
 ```
 
-Your copy of the reusable workflow, `.github/workflows/release-kit.yml`, is not the one the installed release-kit ships, as after updating `@microeinhundert/release-kit` without its workflow. Run `npx release-kit setup --config <file>`, which writes the shipped workflow there, and commit it. `release-kit check` reports the same on the pull request, before any job runs.
+Your copy of the reusable workflow, `.github/workflows/release-kit.yml`, is not the one the installed release-kit ships, as after updating `@microeinhundert/release-kit` without its workflow. Run `npx release-kit workflow`, which writes the shipped workflow there and needs no token, and commit it. `release-kit check` reports the same on the pull request, before any job runs.
 
 ### The verify workflow did not start
 
