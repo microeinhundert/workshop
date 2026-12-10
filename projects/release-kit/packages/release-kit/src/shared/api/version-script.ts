@@ -1,4 +1,4 @@
-import { runProcess } from '@microeinhundert/effect-kit';
+import { runBoundedProcess } from '@microeinhundert/effect-kit';
 import { Duration, Effect, FileSystem, Path, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
@@ -30,18 +30,18 @@ interface NpmCommand {
  * standard error, with the command's fix.
  */
 const runNpm = Effect.fn('runNpm')(function* ({ args, fix, folder, what }: NpmCommand) {
-  const run = yield* runProcess(
+  const run = yield* runBoundedProcess(
     ChildProcess.make('npm', args, {
       cwd: folder,
       forceKillAfter: SCRIPT_GRACE,
       stdin: 'ignore',
     }),
+    SCRIPT_TIMEOUT,
   ).pipe(
-    Effect.timeout(SCRIPT_TIMEOUT),
     Effect.mapError((error) => {
       return ChangesetsFailed.make({
         fix,
-        message: `${what} could not run: ${error.message}.`,
+        message: `${what} ${error.message}.`,
       });
     }),
   );

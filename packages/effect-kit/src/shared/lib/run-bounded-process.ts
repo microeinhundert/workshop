@@ -1,9 +1,8 @@
-import { Duration, Effect } from 'effect';
-import type { PlatformError } from 'effect/PlatformError';
+import { Duration, Effect, Match } from 'effect';
 import type { ChildProcess } from 'effect/process';
 
-import { ProcessNotStarted, type ProcessSignalled, ProcessTimedOut, ProcessUnfinished } from '#src/shared/lib/process-failures.ts';
-import { runProcess } from '#src/shared/lib/run-process.ts';
+import { type ProcessLost, type ProcessNotStarted, type ProcessSignalled, ProcessTimedOut, ProcessUnfinished } from '#src/shared/lib/process-failures.ts';
+import { runProcessStaged } from '#src/shared/lib/run-process.ts';
 
 /**
  * How long a process that is being stopped gets to end after `SIGTERM` before it is killed, for a command that has no
@@ -13,30 +12,31 @@ import { runProcess } from '#src/shared/lib/run-process.ts';
 export const PROCESS_GRACE = Duration.seconds(1);
 
 /**
- * The failure with the outcome of a command that could not be run.
+ * The words of a failure that ended the process before its deadline, which `ProcessUnfinished.message` carries.
  */
-const notStarted = (error: PlatformError) => {
-  return Effect.fail(
-    ProcessUnfinished.make({
-      message: `could not be run: ${error.message}`,
-      reason: ProcessNotStarted.make({
-        cause: error,
-        message: error.message,
-      }),
+const wordsOf = (reason: ProcessLost | ProcessNotStarted | ProcessSignalled) => {
+  return Match.value(reason).pipe(
+    Match.tag('ProcessLost', ({ message }) => {
+      return `was lost: ${message}`;
     }),
+    Match.tag('ProcessNotStarted', ({ message }) => {
+      return `could not be run: ${message}`;
+    }),
+    Match.tag('ProcessSignalled', ({ signal }) => {
+      return `was ended by ${signal}`;
+    }),
+    Match.exhaustive,
   );
 };
 
 /**
- * The failure with the outcome of a process a signal ended.
+ * The failure with the outcome of a process that did not run to an exit code before its deadline.
  */
-const signalled = (error: ProcessSignalled) => {
-  return Effect.fail(
-    ProcessUnfinished.make({
-      message: `was ended by ${error.signal}`,
-      reason: error,
-    }),
-  );
+const unfinished = (reason: ProcessLost | ProcessNotStarted | ProcessSignalled) => {
+  return ProcessUnfinished.make({
+    message: wordsOf(reason),
+    reason,
+  });
 };
 
 /**
@@ -57,17 +57,15 @@ const timedOut = (after: Duration.Duration) => {
 /**
  * Runs a command to its end within a deadline and gives one closed outcome: the run (exit code, both outputs, as
  * `runProcess` reads them) when the process exited, or `ProcessUnfinished` whose `reason` is a `ProcessNotStarted` (the
- * command could not be run), a `ProcessSignalled` (a signal ended it, naming the signal and what it wrote) or a
- * `ProcessTimedOut` (the deadline passed; the process is stopped, and killed after the command's `forceKillAfter`, before
- * the call ends). What a non-zero exit code means is the caller's to decide; a caller maps the three reasons, with its
- * own error type and wording, in one place.
+ * command could not be run), a `ProcessLost` (it started, but the platform could not observe its end or output), a
+ * `ProcessSignalled` (a signal ended it, naming the signal and what it wrote) or a `ProcessTimedOut` (the deadline
+ * passed; the process is stopped, and killed after the command's `forceKillAfter`, before the call ends). What a
+ * non-zero exit code means is the caller's to decide; a caller maps the reasons, with its own error type and wording, in
+ * one place.
  */
-export const runBoundedProcess = (command: ChildProcess.Command, deadline: Duration.Duration) => {
-  return runProcess(command).pipe(
-    Effect.catchTags({
-      PlatformError: notStarted,
-      ProcessSignalled: signalled,
-    }),
+export const runBoundedProcess = Effect.fn('runBoundedProcess')(function* (command: ChildProcess.Command, deadline: Duration.Duration) {
+  return yield* runProcessStaged(command).pipe(
+    Effect.mapError(unfinished),
     Effect.timeoutOrElse({
       duration: deadline,
       orElse: () => {
@@ -75,4 +73,4 @@ export const runBoundedProcess = (command: ChildProcess.Command, deadline: Durat
       },
     }),
   );
-};
+});

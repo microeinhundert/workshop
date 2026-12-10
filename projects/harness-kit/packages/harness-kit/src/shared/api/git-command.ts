@@ -43,6 +43,9 @@ export const gitRun = Effect.fn('gitRun')(function* (root: string, args: readonl
   ).pipe(
     Effect.mapError((error) => {
       return Match.value(error.reason).pipe(
+        Match.tag('ProcessLost', ({ message }) => {
+          return gitFailed(root, args, `lost after it started: ${message}`);
+        }),
         Match.tag('ProcessNotStarted', ({ message }) => {
           return gitFailed(root, args, message);
         }),

@@ -75,6 +75,18 @@ const answer = <Input, InputEncoded, Output, OutputEncoded>(external: ExternalEx
 };
 
 /**
+ * The setup failure of a process that cannot be run or was lost, for the given problem, keeping the platform error.
+ */
+const setupFailed = (executable: string, operation: string) => {
+  return (problem: string, reason: { readonly cause?: unknown; readonly message: string }) => {
+    return ExternalSetupFailed.make({
+      ...callFailureFields(executable, operation, `it ${problem}: ${reason.message}`),
+      cause: reason.cause,
+    });
+  };
+};
+
+/**
  * Runs the executable on the operation alone, with the request on its standard input, under its timeout: a process that
  * cannot be started is a setup failure, one a signal ends breaks the protocol, and one still running at the timeout is
  * stopped.
@@ -89,11 +101,11 @@ const runOperation = (external: ExternalExecutable, operation: string, request: 
   ).pipe(
     Effect.mapError((error) => {
       return Match.value(error.reason).pipe(
+        Match.tag('ProcessLost', (reason) => {
+          return setupFailed(external.executable, operation)('was lost after it started', reason);
+        }),
         Match.tag('ProcessNotStarted', (reason) => {
-          return ExternalSetupFailed.make({
-            ...callFailureFields(external.executable, operation, `it could not be run: ${reason.message}`),
-            cause: reason.cause,
-          });
+          return setupFailed(external.executable, operation)('could not be run', reason);
         }),
         Match.tag('ProcessSignalled', (reason) => {
           return violated(external, operation, `it was ended by ${reason.signal}`);

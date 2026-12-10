@@ -1,9 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Clock, Duration, Effect } from 'effect';
+import { Clock, Duration, Effect, Function, PlatformError, Sink, Stream } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { ProcessNotStarted, ProcessSignalled, ProcessTimedOut, ProcessUnfinished } from '#src/shared/lib/process-failures.ts';
+import { ProcessLost, ProcessNotStarted, ProcessSignalled, ProcessTimedOut, ProcessUnfinished } from '#src/shared/lib/process-failures.ts';
 import { runBoundedProcess } from '#src/shared/lib/run-bounded-process.ts';
 
 /**
@@ -23,6 +23,31 @@ const node = (script: string) => {
   return ChildProcess.make('node', ['-e', script], {
     forceKillAfter: SHUTDOWN_GRACE,
     stdin: 'ignore',
+  });
+};
+
+/**
+ * A spawner whose process starts, ends with no output and whose exit cannot be observed: its `exitStatus` fails with the
+ * given error.
+ */
+const lostSpawner = (failure: PlatformError.PlatformError) => {
+  return ChildProcessSpawner.make(() => {
+    return Effect.succeed(
+      ChildProcessSpawner.makeHandle({
+        all: Stream.empty,
+        exitCode: Effect.fail(failure),
+        exitStatus: Effect.fail(failure),
+        getInputFd: Function.constant(Sink.drain),
+        getOutputFd: Function.constant(Stream.empty),
+        isRunning: Effect.succeed(false),
+        kill: Function.constant(Effect.void),
+        pid: ChildProcessSpawner.ProcessId(1),
+        stderr: Stream.empty,
+        stdin: Sink.drain,
+        stdout: Stream.empty,
+        unref: Effect.succeed(Effect.void),
+      }),
+    );
   });
 };
 
@@ -85,6 +110,25 @@ layer(NodeServices.layer, {
 
       assert.instanceOf(failure.reason, ProcessNotStarted);
       assert.include(failure.message, failure.reason.message);
+      assert.isDefined(failure.reason.cause);
+      assert.strictEqual(PlatformError.isPlatformError(failure.reason.cause), true);
+    });
+  });
+
+  it.effect('fails as lost, not as not started, when a process that started cannot be observed to its end', () => {
+    return Effect.gen(function* () {
+      const lost = PlatformError.systemError({
+        _tag: 'Unknown',
+        cause: new Error('Process was lost'),
+        method: 'exitStatus',
+        module: 'ChildProcess',
+      });
+
+      const failure = yield* runBoundedProcess(node(''), Duration.seconds(20)).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, lostSpawner(lost)), Effect.flip);
+
+      assert.instanceOf(failure.reason, ProcessLost);
+      assert.strictEqual(failure.reason.cause, lost);
+      assert.include(failure.message, lost.message);
     });
   });
 });

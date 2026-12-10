@@ -2,7 +2,7 @@ export { LookupTable } from '#src/shared/lib/lookup-table.ts';
 
 export { ownProcessId } from '#src/shared/lib/own-process-id.ts';
 
-export { ProcessNotStarted, ProcessSignalled, ProcessTimedOut, ProcessUnfinished } from '#src/shared/lib/process-failures.ts';
+export { ProcessLost, ProcessNotStarted, ProcessSignalled, ProcessTimedOut, ProcessUnfinished } from '#src/shared/lib/process-failures.ts';
 
 export { provideBuilt } from '#src/shared/lib/provide-built.ts';
 

@@ -43,7 +43,7 @@ const status = runProcess(ChildProcess.make('git', ['status'], { forceKillAfter,
 
 - `ProcessRun` is `{ exitCode, pid, stderr, stdout }`; `pid` is the process's id, which is also its process group's id (the spawner starts a command as the leader of its own group, except on Windows), so `kill -- -<pid>` signals what it started; a stream the command does not pipe (`'ignore'`, `'inherit'`) reads as an empty text. What a non-zero exit code means is the caller's to decide.
 - It fails with the platform's error when the command cannot be run, and with `ProcessSignalled`, which names the signal (`signal`, such as `'SIGKILL'`, read from the handle's `exitStatus`) and carries what the process wrote, when a signal ended it. A failure to observe the exit (a lost child, a failed input stream) stays the platform's error.
-- It returns when both pipes have closed. A tool that exits and leaves a descendant holding a pipe keeps the call waiting; bound the call with `Effect.timeout`.
+- It returns when both pipes have closed. A tool that exits and leaves a descendant holding a pipe keeps the call waiting; bound the call with `runBoundedProcess`.
 
 ## runBoundedProcess
 

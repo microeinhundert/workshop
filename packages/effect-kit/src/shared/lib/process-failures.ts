@@ -33,6 +33,21 @@ export class ProcessNotStarted extends Schema.TaggedError<
 }) {}
 
 /**
+ * A process that started but whose end or output could not be observed (the platform lost the child, or a pipe or the
+ * input failed): the command is there, so the tool is not missing. The platform error is kept for diagnostics and never
+ * encoded.
+ */
+export class ProcessLost extends Schema.TaggedError<
+  ProcessLost,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ProcessLost', {
+  cause: ServerOnlyCause,
+  message: Schema.String,
+}) {}
+
+/**
  * A process that had not ended when its deadline passed, and was stopped (and killed after its grace). It names the
  * deadline.
  */
@@ -47,8 +62,8 @@ export class ProcessTimedOut extends Schema.TaggedError<
 }) {}
 
 /**
- * A bounded process that did not run to an exit code, and why: it was not started, a signal ended it, or it was stopped
- * at its deadline.
+ * A bounded process that did not run to an exit code, and why: it was not started, it was lost after it started, a
+ * signal ended it, or it was stopped at its deadline.
  */
 export class ProcessUnfinished extends Schema.TaggedError<
   ProcessUnfinished,
@@ -57,5 +72,5 @@ export class ProcessUnfinished extends Schema.TaggedError<
   }
 >()('ProcessUnfinished', {
   message: Schema.String,
-  reason: Schema.Union([ProcessNotStarted, ProcessSignalled, ProcessTimedOut]),
+  reason: Schema.Union([ProcessLost, ProcessNotStarted, ProcessSignalled, ProcessTimedOut]),
 }) {}

@@ -10,9 +10,10 @@ import type { ExternalExecutable } from '#src/shared/model/protocol-message.ts';
 
 /**
  * How much longer than its call's timeout and the call's kill grace an external Policy may run, so that the call's own
- * `ExternalTimedOut` always answers a slow executable, never the dispatcher's timeout.
+ * `ExternalTimedOut` always answers a slow executable, never the dispatcher's timeout: the spawner waits up to a second
+ * after the kill for the process to be gone, and a second more is left for the answer.
  */
-const DISPATCH_MARGIN = Duration.seconds(1);
+const DISPATCH_MARGIN = Duration.seconds(2);
 
 /**
  * The timeout of a Policy whose executable may take the given time for one call: the call's with room for the call to

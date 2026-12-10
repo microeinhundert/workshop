@@ -21,30 +21,34 @@ interface UnfinishedCommand {
 }
 
 /**
+ * A message with its fix.
+ */
+const words = (fix: string, message: string) => {
+  return {
+    fix,
+    message,
+  };
+};
+
+/**
  * The message and the fix of a command that did not run to its end: one that had not ended after its deadline or that a
- * signal ended (the runner out of memory, a cancelled job) needs a rerun; one that could not start needs the tool. Each
+ * signal ended (the runner out of memory, a cancelled job) needs a rerun; one that was lost after it started needs a rerun too; one that could not start needs the tool. Each
  * caller puts them in its own failure.
  */
 export const unfinishedWords = ({ line, tool, within }: UnfinishedCommand) => {
   return (error: ProcessUnfinished) => {
     return Match.value(error.reason).pipe(
       Match.tag('ProcessTimedOut', () => {
-        return {
-          fix: 'Rerun the job; should the command keep hanging, run it by hand to see what it waits for.',
-          message: `\`${line}\` had not ended after ${within}, so release-kit stopped it.`,
-        };
+        return words('Rerun the job; should the command keep hanging, run it by hand to see what it waits for.', `\`${line}\` had not ended after ${within}, so release-kit stopped it.`);
       }),
       Match.tag('ProcessSignalled', ({ signal }) => {
-        return {
-          fix: 'Rerun the job; should the runner keep ending it, give the job more memory.',
-          message: `\`${line}\` was ended by ${signal}.`,
-        };
+        return words('Rerun the job; should the runner keep ending it, give the job more memory.', `\`${line}\` was ended by ${signal}.`);
+      }),
+      Match.tag('ProcessLost', ({ message }) => {
+        return words('Rerun the job; should it keep failing, run the command by hand to see what it does.', `\`${line}\` was lost after it started: ${message}.`);
       }),
       Match.tag('ProcessNotStarted', ({ message }) => {
-        return {
-          fix: `Install ${tool} on the runner, then rerun the job.`,
-          message: `\`${line}\` could not run: ${message}.`,
-        };
+        return words(`Install ${tool} on the runner, then rerun the job.`, `\`${line}\` could not run: ${message}.`);
       }),
       Match.exhaustive,
     );
