@@ -6,16 +6,7 @@ import type { OxlintConfig } from 'vite-plus/lint';
 /**
  * Where a house rule does not apply in this package, with its reason.
  */
-const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
-  {
-    // The package's entry names each module of the package once, so that `import { repositoryAt } from
-    // '@microeinhundert/workspaces'` reads like an Effect module import.
-    files: ['src/app/workspaces.ts'],
-    rules: {
-      'house/no-re-export': 'off',
-    },
-  },
-];
+const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [];
 
 /**
  * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules, and this

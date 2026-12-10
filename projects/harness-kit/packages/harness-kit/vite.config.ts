@@ -13,16 +13,6 @@ import { TEST_SETTINGS } from './tooling/test/test-settings.ts';
  */
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
-    // Each published entry names the modules of its subpath once, so that a consumer imports them from
-    // `@microeinhundert/harness-kit`, `@microeinhundert/harness-kit/testing`, `@microeinhundert/harness-kit/effect`
-    // (and its subpaths) or an adapter's subpath such as `@microeinhundert/harness-kit/jira` instead of from deep
-    // paths; the same exemption as the entry of `@microeinhundert/effect-kit`.
-    files: ['src/app/effect.ts', 'src/app/effect-cli.ts', 'src/app/effect-platform-node.ts', 'src/app/effect-process.ts', 'src/app/effect-testing.ts', 'src/app/github.ts', 'src/app/harness-kit.ts', 'src/app/jira.ts', 'src/app/testing.ts'],
-    rules: {
-      'house/no-re-export': 'off',
-    },
-  },
-  {
     // The coverage check and the instruction measurement run as local scripts, and an external call's or the keep-awake
     // command's failure goes back to the hook or command that made the call in the same process; none crosses a wire, so
     // their causes may encode.

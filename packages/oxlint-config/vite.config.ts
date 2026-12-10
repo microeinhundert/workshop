@@ -64,6 +64,7 @@ const PACKAGE_FILE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = 
   files: [
     'src/app/lint/command-in-issuer-file.ts',
     'src/app/lint/declared-dependencies.ts',
+    'src/app/lint/no-re-export.ts',
     'src/app/lint/package-layout.ts',
     'src/shared/lib/local-module.ts',
     'src/shared/lib/misfiled-tests.ts',
@@ -72,6 +73,7 @@ const PACKAGE_FILE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = 
     'src/shared/lib/rule-tester.ts',
     'tests/app/lint/command-in-issuer-file.test.ts',
     'tests/app/lint/declared-dependencies.test.ts',
+    'tests/app/lint/no-re-export.test.ts',
     'tests/app/lint/no-service-constructor-imports.test.ts',
     'tests/app/lint/package-layout.test.ts',
     'tests/shared/lib/misfiled-tests.test.ts',

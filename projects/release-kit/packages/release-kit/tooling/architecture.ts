@@ -2,6 +2,8 @@ import type { Architecture, RoleRule } from '@microeinhundert/architecture-lint/
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { HashMap, Tuple } from 'effect';
 
+import { BUNDLED_PACKAGES } from './bundled-packages.ts';
+
 /**
  * Source layers from lowest to highest: what no single slice owns, the slices (configuration, the workspace graph, the
  * planner, later observing, steps and target kinds), and the composition root with the command line. A module may
@@ -27,7 +29,7 @@ type SourceRole = 'application' | 'composition' | 'domain' | 'outbound';
  */
 const ROLE_RULES = LookupTable.make<SourceRole, RoleRule<SourceRole>>({
   application: {
-    packages: ['@microeinhundert/effect-kit', '@microeinhundert/git', '@microeinhundert/kit-foundation', '@microeinhundert/workspaces', 'effect'],
+    packages: [...BUNDLED_PACKAGES, 'effect'],
     roles: ['application', 'domain', 'outbound'],
   },
   composition: {
@@ -35,25 +37,13 @@ const ROLE_RULES = LookupTable.make<SourceRole, RoleRule<SourceRole>>({
     roles: ['application', 'composition', 'domain', 'outbound'],
   },
   domain: {
-    packages: ['@microeinhundert/effect-kit', '@microeinhundert/git', '@microeinhundert/kit-foundation', '@microeinhundert/workspaces', 'effect'],
+    packages: [...BUNDLED_PACKAGES, 'effect'],
     roles: ['domain'],
   },
   outbound: {
     // Changesets and the workspace reader it plans over are imported by the Changesets adapter alone
     // (`src/shared/api/changesets.ts`); effect-kit runs processes.
-    packages: [
-      '@changesets/apply-release-plan',
-      '@changesets/assemble-release-plan',
-      '@changesets/config',
-      '@changesets/read',
-      '@changesets/types',
-      '@manypkg/get-packages',
-      '@microeinhundert/effect-kit',
-      '@microeinhundert/git',
-      '@microeinhundert/kit-foundation',
-      '@microeinhundert/workspaces',
-      'effect',
-    ],
+    packages: ['@changesets/apply-release-plan', '@changesets/assemble-release-plan', '@changesets/config', '@changesets/read', '@changesets/types', '@manypkg/get-packages', ...BUNDLED_PACKAGES, 'effect'],
     roles: ['domain', 'outbound'],
   },
 });

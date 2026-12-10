@@ -1,0 +1,21 @@
+{
+  "name": "@acme/entry-fixture",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "browser": "./src/app/entry-browser.ts",
+      "default": "./src/app/entry.ts"
+    },
+    "./testing": "./src/app/entry-testing.ts",
+    "./helpers": "./src/shared/lib/helpers.ts",
+    "./built": {
+      "types": "./dist/built.d.mts",
+      "default": "./dist/built.mjs"
+    },
+    "./built/sub": {
+      "types": "./dist/built/sub.d.mts",
+      "default": "./dist/built/sub.mjs"
+    }
+  }
+}

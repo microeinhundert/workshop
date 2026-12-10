@@ -9,13 +9,12 @@ import type { OxlintConfig } from 'vite-plus/lint';
  */
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
-    // The package's entry names each module once, so that a tool imports the foundation from
-    // `@microeinhundert/kit-foundation` instead of from deep paths; the same exemption as the entry of
-    // `@microeinhundert/effect-kit`. The `./effect/platform-node` module is the curated list of `@effect/platform-node`
-    // modules a tool's own `./effect/platform-node` subpath exposes, so it is a barrel by design.
+    // The package's entries name each module once, so that a tool imports the foundation from
+    // `@microeinhundert/kit-foundation` instead of from deep paths, so they are barrels by design. The
+    // `./effect/platform-node` module is the curated list of `@effect/platform-node` modules a tool's own
+    // `./effect/platform-node` subpath exposes.
     files: ['src/app/kit-foundation.ts', 'src/app/effect-platform-node.ts'],
     rules: {
-      'house/no-re-export': 'off',
       'oxc/no-barrel-file': 'off',
     },
   },
