@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Duration, Effect } from 'effect';
 
-import { withinTime } from '#tests/helpers/settled-in-time.ts';
+import { withinTime } from '#src/features/browsers/lib/settled-in-time.ts';
 
 /**
  * How long the cases give a wait: short, so that the hung case shows the wait ends at it.

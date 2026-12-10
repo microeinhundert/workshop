@@ -1,7 +1,7 @@
 import { Duration, Effect, Function, pipe, Predicate, String } from 'effect';
 import { errors } from 'playwright';
 
-import { WaitRejected, WaitTimedOut } from '#tests/helpers/settled-in-time-failures.ts';
+import { WaitRejected, WaitTimedOut } from '#src/features/browsers/lib/settled-in-time-failures.ts';
 
 /**
  * The name Playwright gives its timeout errors (its bundled class itself is named otherwise).

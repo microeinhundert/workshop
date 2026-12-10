@@ -1,10 +1,11 @@
 import { assert, layer } from '@effect/vitest';
+import { scopedBrowser } from '@microeinhundert/test-kit/features/browsers/lib/scoped-browser.ts';
 import { Array, Duration, Effect, pipe, String } from 'effect';
 import { HttpServer } from 'effect/http';
 import { SITE_BASE } from 'virtual:docs-site';
 
 import { docsSource } from '#src/shared/lib/docs-source.ts';
-import { accessibilityProblems, COLOR_SCHEMES, scopedBrowser } from '#tests/helpers/accessibility.ts';
+import { accessibilityProblems, COLOR_SCHEMES } from '#tests/helpers/accessibility.ts';
 import { builtPagePaths } from '#tests/helpers/built-site.ts';
 import { builtSiteLayer } from '#tests/helpers/served-site.ts';
 

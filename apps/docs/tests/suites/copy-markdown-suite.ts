@@ -1,4 +1,6 @@
 import { assert, layer } from '@effect/vitest';
+import { scopedBrowser, scopedContext, scopedPage } from '@microeinhundert/test-kit/features/browsers/lib/scoped-browser.ts';
+import { settledInTime, waitedInTime, withinTime } from '@microeinhundert/test-kit/features/browsers/lib/settled-in-time.ts';
 import { Array, Duration, Effect, Option, pipe, String } from 'effect';
 import { HttpServer } from 'effect/http';
 import type { BrowserContext } from 'playwright';
@@ -6,11 +8,9 @@ import { SITE_BASE } from 'virtual:docs-site';
 
 import { docsSource } from '#src/shared/lib/docs-source.ts';
 import { markdownUrl } from '#src/shared/model/site-paths.ts';
-import { scopedBrowser, scopedContext, scopedPage } from '#tests/helpers/accessibility.ts';
 import { builtPagePaths } from '#tests/helpers/built-site.ts';
 import { hydrated } from '#tests/helpers/hydrated.ts';
 import { builtSiteLayer, servedText } from '#tests/helpers/served-site.ts';
-import { settledInTime, waitedInTime, withinTime } from '#tests/helpers/settled-in-time.ts';
 
 /**
  * How long copying every docs page may take: some 60 pages, one at a time, since they share the clipboard.

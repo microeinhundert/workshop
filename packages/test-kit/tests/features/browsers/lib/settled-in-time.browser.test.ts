@@ -2,8 +2,8 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Duration, Effect } from 'effect';
 
-import { BROWSER_CASE_TIMEOUT, scopedBrowser } from '#tests/helpers/accessibility.ts';
-import { waitedInTime } from '#tests/helpers/settled-in-time.ts';
+import { BROWSER_CASE_TIMEOUT, scopedBrowser } from '#src/features/browsers/lib/scoped-browser.ts';
+import { waitedInTime } from '#src/features/browsers/lib/settled-in-time.ts';
 
 /**
  * How long the browser case gives a missing element: short, so that the case shows the wait ends at it.

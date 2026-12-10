@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { hangingSpawner, signalledSpawner } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
 import { forkUntilSleeping } from '@microeinhundert/test-kit/shared/lib/sleeping-fiber.ts';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Duration, Effect, Fiber, Layer, Option } from 'effect';
@@ -8,7 +9,6 @@ import { TestClock } from 'effect/testing';
 
 import { GitReads, outputLines } from '#src/features/git/api/git-reads.ts';
 import { folderLocation } from '#src/features/git/lib/command-start.ts';
-import { hangingSpawner, signalledSpawner } from '#tests/helpers/scripted-spawner.ts';
 
 /**
  * A repository's minimal files, which git reads as a repository with `HEAD` on `develop`.

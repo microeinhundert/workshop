@@ -1,4 +1,5 @@
-import { Effect, FileSystem, Path } from 'effect';
+import { type FileTree, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { Effect, Path } from 'effect';
 
 import { encodeProjectMetadata } from '#src/shared/model/project-metadata.ts';
 
@@ -19,41 +20,37 @@ export interface FixtureApp {
 }
 
 /**
- * Writes a file below the fixture workspace, making its folder.
- */
-export const writeFixtureFile = Effect.fn('writeFixtureFile')(function* (root: string, file: string, text: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const target = path.join(root, file);
-
-  yield* fileSystem.makeDirectory(path.dirname(target), {
-    recursive: true,
-  });
-  yield* fileSystem.writeFileString(target, text);
-});
-
-/**
  * Writes the docs app of a fixture project: its manifest, and as far as its build got, its pages and metadata.
  */
 export const writeApp = Effect.fn('writeApp')(function* (root: string, app: FixtureApp) {
   const folder = `projects/${app.project}/apps/docs`;
 
-  yield* writeFixtureFile(root, `${folder}/package.json`, '{}');
+  const manifest: FileTree = {
+    [`${folder}/package.json`]: '{}',
+  };
 
-  if (app.pages) {
-    yield* writeFixtureFile(root, `${folder}/dist/pages/index.html`, `<html>${app.title}</html>`);
-    yield* writeFixtureFile(root, `${folder}/dist/pages/sitemap.xml`, '<urlset/>');
-  }
+  const pages: FileTree = app.pages
+    ? {
+        [`${folder}/dist/pages/index.html`]: `<html>${app.title}</html>`,
+        [`${folder}/dist/pages/sitemap.xml`]: '<urlset/>',
+      }
+    : {};
 
-  if (app.metadata) {
-    const text = yield* encodeProjectMetadata({
-      description: app.description,
-      project: app.project,
-      title: app.title,
-    });
+  const metadata: FileTree = app.metadata
+    ? {
+        [`${folder}/dist/project.json`]: yield* encodeProjectMetadata({
+          description: app.description,
+          project: app.project,
+          title: app.title,
+        }),
+      }
+    : {};
 
-    yield* writeFixtureFile(root, `${folder}/dist/project.json`, text);
-  }
+  yield* writeFiles(root, {
+    ...manifest,
+    ...pages,
+    ...metadata,
+  });
 });
 
 /**
@@ -61,9 +58,8 @@ export const writeApp = Effect.fn('writeApp')(function* (root: string, app: Fixt
  * for the deployment beside it.
  */
 export const fixtureWorkspace = Effect.fn('fixtureWorkspace')(function* (apps: readonly FixtureApp[]) {
-  const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const folder = yield* fileSystem.makeTempDirectoryScoped();
+  const folder = yield* temporaryDirectory();
   const root = path.join(folder, 'workspace');
 
   yield* Effect.forEach(
@@ -76,7 +72,9 @@ export const fixtureWorkspace = Effect.fn('fixtureWorkspace')(function* (apps: r
       discard: true,
     },
   );
-  yield* writeFixtureFile(root, 'projects/without-docs/apps/site/package.json', '{}');
+  yield* writeFiles(root, {
+    'projects/without-docs/apps/site/package.json': '{}',
+  });
 
   return {
     out: path.join(folder, 'deployment'),

@@ -1,3 +1,4 @@
+import { fixtureRepository } from '@microeinhundert/test-kit/shared/lib/fixture-repository.ts';
 import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
 import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Effect, FileSystem, Path, type Schema } from 'effect';
@@ -52,12 +53,14 @@ export const fakeWorkspace = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  const repository = yield* temporaryDirectory({
-    ...WORKSPACE_FILES,
-    'packages/alpha/stale.js': 'stale\n',
+  const repository = yield* fixtureRepository({
+    files: {
+      ...WORKSPACE_FILES,
+      'packages/alpha/stale.js': 'stale\n',
+    },
+    git: 'init',
   });
 
-  yield* git(repository, ['init', '--quiet']);
   yield* git(repository, ['add', 'packages/alpha/index.js', 'packages/alpha/stale.js']);
 
   yield* fileSystem.remove(path.join(repository, 'packages/alpha/stale.js'));

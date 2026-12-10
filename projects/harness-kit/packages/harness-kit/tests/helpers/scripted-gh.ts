@@ -1,7 +1,6 @@
+import { exitStatusOf } from '@microeinhundert/test-kit/shared/lib/process-exits.ts';
 import { Array, Effect, Function, Layer, MutableRef, Option, PlatformError, Schema, Sink, Stream } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
-
-import { exitStatusOf } from '#tests/helpers/exit-status.ts';
 
 /**
  * One call of the scripted `gh`: its arguments, the folder it ran in (none for the process's own) and what it read on standard input.

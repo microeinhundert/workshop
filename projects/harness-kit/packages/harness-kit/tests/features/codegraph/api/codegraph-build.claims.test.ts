@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { pausingSpawner, printingSpawner, signalledSpawner, unspawnableSpawner } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
 import { writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, Exit, FileSystem, Number, Option, Order, Path, PlatformError, Ref, Struct } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
@@ -8,7 +9,6 @@ import { latestGeneration, startIndexBuild } from '#src/features/codegraph/api/c
 import { buildStarted, checkout, firstBuild, logsIn, secondBuild } from '#tests/helpers/build-logs.ts';
 import { interruptedWhilePaused, PAUSE, pausingListing, pausingOpen } from '#tests/helpers/claim-interruption.ts';
 import { awaitRecordedBuilds } from '#tests/helpers/fake-codegraph.ts';
-import { pausingSpawner, printingSpawner, signalledSpawner, unspawnableSpawner } from '#tests/helpers/scripted-spawner.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 layer(SESSION_STATE_LAYER)('The build logs the codegraph Policy claims', (it) => {

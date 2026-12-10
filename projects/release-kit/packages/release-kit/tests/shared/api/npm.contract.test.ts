@@ -1,6 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { describe, layer } from '@effect/vitest';
 import { respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
+import { printing } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
 import { Effect, Function, Layer, Option, pipe, String } from 'effect';
 import { HttpClientRequest } from 'effect/http';
 
@@ -12,7 +13,6 @@ import { jsonResponse } from '#tests/helpers/json-response.ts';
 import { LIVE_PLATFORM, liveContractsRun } from '#tests/helpers/live-contracts.ts';
 import { MISSING_PACKAGE, type NpmFacts, npmReadContract } from '#tests/helpers/platform-contracts.ts';
 import { overScriptedNpm, withNpmVersion } from '#tests/helpers/scripted-npm.ts';
-import { printing } from '#tests/helpers/scripted-processes.ts';
 import { inWorld } from '#tests/helpers/world-services.ts';
 
 /**

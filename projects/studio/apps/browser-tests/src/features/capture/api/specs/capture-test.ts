@@ -1,4 +1,5 @@
-import { AxeBuilder } from '@axe-core/playwright';
+import { analyzedPage } from '@microeinhundert/test-kit/features/accessibility/lib/analyzed-page.ts';
+import { axeProblems } from '@microeinhundert/test-kit/features/accessibility/lib/axe-problems.ts';
 import { test as base, type Browser, expect, type Page } from '@playwright/test';
 import { Array, Duration, Effect, MutableRef, Option } from 'effect';
 
@@ -13,7 +14,6 @@ import { steppedBy } from '#src/features/capture/api/specs/stepped.ts';
 import { CAPTURE_TIMEOUT, CAPTURE_VIEWPORT, CAPTURE_VIEWPORTS, RESIZE_TIME, SETTLE_TIME } from '#src/features/capture/model/capture-viewports.ts';
 import { CapturedCheckSchema, CapturedVisitSchema } from '#src/features/capture/model/captured-page.ts';
 import { buildHash, decodeResourceAddresses } from '#src/features/capture/model/page-build.ts';
-import { axeProblems, WCAG_22_AA } from '#src/features/capture/model/page-checks.ts';
 import { isSelectedPage } from '#src/features/capture/model/state-selection.ts';
 
 /**
@@ -77,11 +77,7 @@ interface CaptureTarget {
 const accessibilityProblems = (page: Page) => {
   return Effect.map(
     attempt('run axe', () => {
-      return new AxeBuilder({
-        page,
-      })
-        .withTags(WCAG_22_AA)
-        .analyze();
+      return analyzedPage(page);
     }),
     (results) => {
       return axeProblems(results.violations);

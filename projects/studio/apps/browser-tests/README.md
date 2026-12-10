@@ -123,7 +123,7 @@ The Snapshot Finder searches Wikimedia Commons and Openverse from the Worker. Un
 
 ## How the Site is verified
 
-`verify` (`src/app/cli/verify-command.ts`) runs the capture specs with `BROWSER_TESTS_BASELINE_FOLDER` set (`BASELINE_FOLDER_VARIABLE`, `src/features/browser/model/spec-environment.ts`). With it, the Playwright configuration reads the screenshots from that folder and never updates them, and every page check (`src/features/capture/model/page-checks.ts`) compares the page with Playwright's `toHaveScreenshot` (at most 0.5% of the pixels may differ, `SCREENSHOT_TOLERANCE`, for the font rasterisation and image decoding of two runs) and runs `@axe-core/playwright` with the WCAG 2.0 and 2.1 A and AA and the WCAG 2.2 AA tags (`WCAG_22_AA`). `verificationProblems` (`src/features/capture/model/verification.ts`) then lists every page check's problems under `<state>/<page>.<width>`.
+`verify` (`src/app/cli/verify-command.ts`) runs the capture specs with `BROWSER_TESTS_BASELINE_FOLDER` set (`BASELINE_FOLDER_VARIABLE`, `src/features/browser/model/spec-environment.ts`). With it, the Playwright configuration reads the screenshots from that folder and never updates them, and every page check (`src/features/capture/model/page-checks.ts`) compares the page with Playwright's `toHaveScreenshot` (at most 0.5% of the pixels may differ, `SCREENSHOT_TOLERANCE`, for the font rasterisation and image decoding of two runs) and runs axe through `@microeinhundert/test-kit` (`analyzedPage`) with the WCAG 2.0 and 2.1 A and AA and the WCAG 2.2 AA tags (`WCAG_22_AA`). `verificationProblems` (`src/features/capture/model/verification.ts`) then lists every page check's problems under `<state>/<page>.<width>`.
 
 ## In continuous integration
 

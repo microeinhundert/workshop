@@ -1,11 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { HANGING, type ProcessAnswer, signalled } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
 import { Effect, Exit, Function, Schema } from 'effect';
 
 import type { Npm } from '#src/shared/api/npm.ts';
 import { NpmCommandFailed } from '#src/shared/model/npm-failures.ts';
 import { emptyRegistry, overScriptedNpm, withNpmVersion } from '#tests/helpers/scripted-npm.ts';
-import { HANGING, type ProcessAnswer, signalled } from '#tests/helpers/scripted-processes.ts';
 
 /**
  * Moves `latest` of `@acme/widgets`, an npm command.

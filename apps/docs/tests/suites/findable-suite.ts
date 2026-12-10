@@ -1,11 +1,11 @@
 import { assert, layer } from '@effect/vitest';
+import { pngSize } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
 import { Array, Effect, Option, pipe, Result, String, Tuple } from 'effect';
 import { HttpClient } from 'effect/http';
 import { SITE_BASE, SITE_URL } from 'virtual:docs-site';
 
 import { docsSource } from '#src/shared/lib/docs-source.ts';
 import { markdownUrl, SOCIAL_CARD_PATH } from '#src/shared/model/site-paths.ts';
-import { pngSize } from '#tests/helpers/png-size.ts';
 import { builtSiteLayer, servedText } from '#tests/helpers/served-site.ts';
 
 /**
