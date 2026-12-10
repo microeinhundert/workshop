@@ -27,8 +27,8 @@ const STAND_IN_BUDGET = Duration.millis(170);
 /**
  * The budget of the verifier's call under the repository's configuration: its fastest run was 155.3 to 168.5 ms in the
  * same runs but one at load factor 1.29 (212.6 ms, held to 246 ms), a spread of 13 ms, so 195 ms leaves 27 ms above the
- * worst of them and 18 ms above a ninth run (176.6 ms, with other workers busy and the reference at idle speed). Its median reached 206.5 ms while
- * its fastest stayed at 165.7 ms, which is why the median is printed and held to nothing.
+ * worst of them and 18 ms above a ninth run (176.6 ms, with other workers busy and the reference at idle speed). Its
+ * median reached 206.5 ms while its fastest stayed at 165.7 ms, which is why the median is printed and held to nothing.
  */
 const VERIFIER_BUDGET = Duration.millis(195);
 

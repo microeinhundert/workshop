@@ -32,7 +32,8 @@ const lockEnvironment = (token: Option.Option<string>) => {
 
 /**
  * Where the build's output goes: `inherit` writes it as it comes, to the run's own output, as a person running the build
- * reads it; `capture` collects it, and a failure names what the build wrote to standard error, as a test reads it.
+ * reads it; `capture` collects it, and a failure names what the build wrote (standard error, or standard output where
+ * standard error is empty, as `vp pack` reports there), as a test reads it.
  */
 export type BuildOutput = 'capture' | 'inherit';
 
@@ -45,7 +46,8 @@ const STREAMS = LookupTable.make<BuildOutput, 'inherit' | 'pipe'>({
 });
 
 /**
- * How a build that exited with the given code and wrote the given standard error failed, for its output mode.
+ * How a build that exited with the given code and wrote the given output failed, for its output mode: its standard
+ * error, or its standard output where standard error is empty.
  */
 const exitMessage = (output: BuildOutput, exitCode: number, written: { readonly stderr: string; readonly stdout: string }) => {
   return Match.value(output).pipe(
