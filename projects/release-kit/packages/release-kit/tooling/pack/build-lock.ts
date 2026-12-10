@@ -1,5 +1,5 @@
 import { ownProcessId, signalProcess } from '@microeinhundert/effect-kit';
-import { Console, Duration, Effect, FileSystem, Number as Numbers, Option, Path, type PlatformError, Predicate, Ref, Schedule, Scope, String } from 'effect';
+import { Console, Duration, Effect, FileSystem, Number as Numbers, Option, Path, type PlatformError, Predicate, Ref, Schedule, String } from 'effect';
 
 import { BuildFailed } from '#tooling/pack/build-failures.ts';
 
@@ -116,19 +116,40 @@ const noteTakeOver = Effect.fn('noteTakeOver')(function* (lock: string, reclaime
 const WAITING = "waiting for another run's build of dist/ (dist.lock)";
 
 /**
- * One try at the lock: creates it with this process's id, which fails while another run holds it. The creation and the
- * registration of its release in the scope are one uninterruptible step, so an interrupt never leaves a lock behind.
+ * The log event of a stale lock that could not be taken over, so that a wait that ends in a timeout has its cause.
  */
-const attempt = Effect.fn('attempt')(function* (lock: string, pid: number, scope: Scope.Scope) {
+const TAKE_OVER_FAILED = 'build_lock_take_over_failed';
+
+/**
+ * Logs a failure to take a lock over.
+ */
+const logTakeOverFailed = (lock: string) => {
+  return (error: PlatformError.PlatformError) => {
+    return Effect.logWarning(TAKE_OVER_FAILED).pipe(
+      Effect.annotateLogs({
+        lock,
+        reason: error.message,
+      }),
+    );
+  };
+};
+
+/**
+ * One try at the lock: creates it with this process's id, which fails while another run holds it. The creation is the
+ * acquisition of the scope, which is uninterruptible, so an interrupt never leaves a lock behind; the waiting around it
+ * is not.
+ */
+const attempt = Effect.fn('attempt')(function* (lock: string, pid: number) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  const released = release(lock, pid).pipe(Effect.provideService(FileSystem.FileSystem, fileSystem), Effect.orDie);
-
-  yield* fileSystem
-    .writeFileString(lock, `${pid}`, {
+  yield* Effect.acquireRelease(
+    fileSystem.writeFileString(lock, `${pid}`, {
       flag: 'wx',
-    })
-    .pipe(Effect.andThen(Scope.addFinalizer(scope, released)), Effect.uninterruptible);
+    }),
+    () => {
+      return release(lock, pid).pipe(Effect.orDie, Effect.provideService(FileSystem.FileSystem, fileSystem));
+    },
+  );
 });
 
 /**
@@ -137,20 +158,20 @@ const attempt = Effect.fn('attempt')(function* (lock: string, pid: number, scope
  * {@link LOCK_TIMEOUT}; the wait is interruptible. The lock goes with the scope, however the build ends.
  */
 const holdLock = Effect.fn('holdLock')(function* (lock: string) {
-  const scope = yield* Scope.Scope;
   const pid = yield* ownProcessId;
   const reclaimed = yield* Ref.make(false);
 
   const waitFor = noteTakeOver(lock, reclaimed).pipe(
+    Effect.tapError(logTakeOverFailed(lock)),
     Effect.ignore,
-    Effect.andThen(attempt(lock, pid, scope)),
+    Effect.andThen(attempt(lock, pid)),
     Effect.retry({
       schedule: Schedule.spaced(LOCK_POLL),
       while: isTaken,
     }),
   );
 
-  yield* attempt(lock, pid, scope).pipe(
+  yield* attempt(lock, pid).pipe(
     Effect.catchIf(isTaken, () => {
       return Console.error(WAITING).pipe(Effect.andThen(waitFor));
     }),

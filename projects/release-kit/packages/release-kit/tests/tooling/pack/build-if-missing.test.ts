@@ -161,7 +161,14 @@ layer(NodeServices.layer, {
 
       const waiting = yield* Effect.forkChild(buildIfMissing(root, 'dist/built.txt'));
 
-      yield* Effect.sleep(Duration.millis(300));
+      yield* TestConsole.errorLines.pipe(
+        Effect.repeat({
+          schedule: Schedule.spaced(Duration.millis(20)),
+          until: (lines) => {
+            return lines.length > 0;
+          },
+        }),
+      );
 
       const started = yield* Clock.currentTimeMillis;
 
