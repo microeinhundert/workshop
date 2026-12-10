@@ -67,6 +67,7 @@ run.pipe(
 ```
 
 - The unfinished outcome is in the error channel, so the success stays a `ProcessRun` and "what does exit code N mean" stays the caller's `if`; the reason classes are `Schema.TaggedError`s joined in a `Schema.Union`, as the repository's other failures with reasons are, and `ProcessUnfinished.message` words it (`had not ended after 10 seconds`).
+- Never bound `runProcess(…)` with `Effect.timeout`, `Effect.timeoutOption` or `Effect.timeoutOrElse` yourself: `house/prefer-run-bounded-process` reports a `runProcess` call piped into or passed to one of them (a process held in a variable first is not followed; write `runBoundedProcess`).
 - At the deadline the process is stopped and, if it ignores `SIGTERM`, killed after the command's `forceKillAfter`; the call ends only then. The grace is the command's own option (`house/require-child-process-force-kill` asks for it on every command, and the spawner reads it there); `PROCESS_GRACE` (one second) is the default to give it, instead of a constant per module.
 
 ## streamProcessLines

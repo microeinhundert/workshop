@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { ByteSize, Duration, Effect, Function, PlatformError, Ref, Sink, Stream } from 'effect';
+import { ByteSize, Duration, Effect, Fiber, Function, PlatformError, Ref, Sink, Stream } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { ProcessSignalled } from '#src/shared/lib/process-failures.ts';
@@ -207,10 +207,12 @@ layer(NodeServices.layer, {
         const pids = yield* Ref.make<readonly number[]>([]);
         const recording = yield* recordingSpawner(pids);
 
-        const outcome = yield* runProcess(node('setInterval(() => {}, 1000);')).pipe(Effect.timeout(Duration.millis(500)), Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, recording), Effect.flip);
+        const running = yield* runProcess(node('setInterval(() => {}, 1000);')).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, recording), Effect.forkChild);
+
+        yield* Effect.sleep(Duration.millis(500));
+        yield* Fiber.interrupt(running);
 
         const recorded = yield* Ref.get(pids);
-        assert.strictEqual(outcome._tag, 'TimeoutError');
         assert.strictEqual(recorded.length, 1);
 
         const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
