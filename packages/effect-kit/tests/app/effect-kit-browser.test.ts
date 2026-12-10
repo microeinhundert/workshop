@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, Order, Path, String, Struct } from 'effect';
+import { Array, Effect, FileSystem, Order, Path, Predicate, String, Struct } from 'effect';
 
 /**
  * The line a module starts with when what it exports runs only on Node (a child process): the browser entry leaves out
@@ -28,13 +28,17 @@ const nodeOnlyNames = Effect.gen(function* () {
     exported,
     ({ groups }) => {
       return Effect.gen(function* () {
-        const text = yield* fileSystem.readFileString(path.join(import.meta.dirname, '..', '..', 'src', groups?.module ?? ''));
+        if (Predicate.isUndefined(groups?.module) || Predicate.isUndefined(groups.names)) {
+          return assert.fail('a line of src/app/effect-kit.ts matched the export pattern without its names and module');
+        }
+
+        const text = yield* fileSystem.readFileString(path.join(import.meta.dirname, '..', '..', 'src', groups.module));
 
         if (!String.includes(text, NODE_ONLY_MARKER)) {
           return [];
         }
 
-        return Array.filter(String.split(groups?.names ?? '', ', '), (name) => {
+        return Array.filter(String.split(groups.names, ', '), (name) => {
           return !String.startsWith(name, 'type ');
         });
       });

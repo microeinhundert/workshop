@@ -83,6 +83,16 @@ describe('the rule scaffold', () => {
     assert.include(registered, "  'beta-rule': {\n    level: 'off',\n    note: 'Enabled by the site package.',\n    rule: betaRule,\n  },");
   });
 
+  it('escapes an apostrophe and a backslash in the note, so the registry still parses', () => {
+    const registered = registerRule(REGISTRY, {
+      level: 'off',
+      name: 'beta-rule',
+      note: Option.some("Enabled by the site's package, not C:\\dir."),
+    });
+
+    assert.include(registered, "    note: 'Enabled by the site\\'s package, not C:\\\\dir.',\n");
+  });
+
   it('writes a rule module that exports the rule under its camel-case name', () => {
     const source = ruleModule('beta-rule');
 

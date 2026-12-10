@@ -6,11 +6,16 @@ import { Array, Function, Number, Option, Order, pipe, Schema, String } from 'ef
 export const RuleArea = Schema.Literals(['effect', 'effect-ban', 'effect-prefer', 'project', 'style', 'tests', 'types', 'ui']);
 
 /**
+ * The level a rule's entry enables it at: an error, or off for a rule a package or some files enable.
+ */
+export const RuleLevel = Schema.Literals(['error', 'off']);
+
+/**
  * A new rule as the registry names it: its name, the level its entry enables it at and, for a rule that is not an error,
  * why.
  */
 export interface NewRule {
-  readonly level: 'error' | 'off';
+  readonly level: typeof RuleLevel.Type;
   readonly name: string;
   readonly note: Option.Option<string>;
 }
@@ -60,6 +65,13 @@ const importLine = (name: string): string => {
 };
 
 /**
+ * A text as the inside of a single-quoted string: backslashes and apostrophes escaped.
+ */
+const quoted = (text: string): string => {
+  return pipe(text, String.replaceAll('\\', '\\\\'), String.replaceAll("'", "\\'"));
+};
+
+/**
  * The lines of a rule's entry in a registry's table.
  */
 const entryLines = ({ level, name, note }: NewRule): readonly string[] => {
@@ -69,7 +81,7 @@ const entryLines = ({ level, name, note }: NewRule): readonly string[] => {
     ...Option.match(note, {
       onNone: Function.constant([]),
       onSome: (text) => {
-        return [`    note: '${text}',`];
+        return [`    note: '${quoted(text)}',`];
       },
     }),
     `    rule: ${constantName(name)},`,

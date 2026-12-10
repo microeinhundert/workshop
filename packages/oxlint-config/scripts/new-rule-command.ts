@@ -1,7 +1,7 @@
 import { Array, Console, Effect, FileSystem, Option, Path, String } from 'effect';
 import { Argument, Command, Flag } from 'effect/cli';
 
-import { isRuleName, type NewRule, registerRule, RuleArea, ruleModule, ruleSuite } from '../src/shared/lib/rule-scaffold.ts';
+import { isRuleName, type NewRule, registerRule, RuleArea, RuleLevel, ruleModule, ruleSuite } from '../src/shared/lib/rule-scaffold.ts';
 import { RuleNotScaffolded } from './lint-request-failures.ts';
 
 /**
@@ -106,7 +106,7 @@ export const newRuleCommand = Command.make(
   'new-rule',
   {
     area: Argument.Literals('area', RuleArea.literals).pipe(Argument.withDescription('The area of the registry that holds the rule: the module `src/app/lint/registry/<area>-rules.ts`')),
-    level: Flag.Literals('level', ['error', 'off']).pipe(Flag.withDescription('The level the rule is enabled at'), Flag.withDefault('error')),
+    level: Flag.Literals('level', RuleLevel.literals).pipe(Flag.withDescription('The level the rule is enabled at'), Flag.withDefault('error')),
     name: Argument.String('name').pipe(Argument.withDescription('The rule name in kebab-case, as `house/<name>` names it')),
     note: Flag.String('note').pipe(Flag.optional, Flag.withDescription('Who enables a rule that is off (the `note` of its entry); required with `--level off`')),
   },
