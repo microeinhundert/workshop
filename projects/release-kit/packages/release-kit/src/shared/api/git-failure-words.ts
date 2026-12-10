@@ -36,7 +36,7 @@ export const gitCommandFailed = (deadline: Duration.Duration, refused: (reason: 
       Match.tag('GitRefused', (reason) => {
         return GitCommandFailed.make(refused(reason, failure));
       }),
-      Match.orElse((reason) => {
+      Match.tag('ProcessLost', 'ProcessNotStarted', 'ProcessSignalled', 'ProcessTimedOut', (reason) => {
         return GitCommandFailed.make(
           unfinishedWords({
             line: `git ${Array.join(failure.args, ' ')}`,
@@ -47,6 +47,7 @@ export const gitCommandFailed = (deadline: Duration.Duration, refused: (reason: 
           }),
         );
       }),
+      Match.exhaustive,
     );
   };
 };

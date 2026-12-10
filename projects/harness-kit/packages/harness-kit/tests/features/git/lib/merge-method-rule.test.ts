@@ -135,6 +135,27 @@ layer(NodeServices.layer)('mergeMethodRule', (it) => {
     });
   });
 
+  it.effect('reads the repository of a `-R host/owner/name` as owner/name', () => {
+    return Effect.gen(function* () {
+      const targets = yield* Ref.make<readonly ForgeTargetValue[]>([]);
+      const { forge: based } = yield* basedForge('staging');
+
+      const forge = standInForge({
+        prGet: (input) => {
+          return Effect.flatMap(Effect.service(ForgeTarget), (target) => {
+            return Effect.andThen(Ref.update(targets, Array.append(target)), based.prGet(input));
+          });
+        },
+      });
+
+      yield* judge(RULE, on('feature/abc-1-x'), bashIn('gh pr merge 123 --squash -R github.com/other/repo')).pipe(Effect.provideService(Forge, forge));
+
+      const asked = yield* Ref.get(targets);
+
+      assert.deepStrictEqual(Array.map(asked, Struct.get('repository')), [Option.some('other/repo')]);
+    });
+  });
+
   it.effect('refuses a git squash on staging or a stage/* branch, naming git merge --no-ff, and after a switch, a checkout, a quoted name or git options before the switch', () => {
     return Effect.gen(function* () {
       const onStaging = yield* inOrder(GIT_SQUASHES, (command) => {

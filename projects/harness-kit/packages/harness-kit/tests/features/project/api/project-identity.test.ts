@@ -18,8 +18,12 @@ describe('remoteBasename', () => {
       url: 'ssh://git@host.example/team/api/',
     },
     {
+      expected: Option.some('api'),
+      url: 'https://host.example/api.git',
+    },
+    {
       expected: Option.none(),
-      url: 'api',
+      url: '',
     },
   ])('reads the name of $url', ({ expected, url }) => {
     assert.deepStrictEqual(remoteBasename(url), expected);

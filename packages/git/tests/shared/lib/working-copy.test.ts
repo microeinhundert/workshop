@@ -2,32 +2,65 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Duration, Effect, FileSystem, Option, Path } from 'effect';
-import { ChildProcessSpawner } from 'effect/process';
+import { Clock, Duration, Effect, FileSystem, Option, Path, Struct } from 'effect';
+import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { GitFailed, GitRefused } from '#src/shared/lib/git-failures.ts';
-import { changedPaths, gitFind, gitRead, gitRun, gitStdout, gitText, headCommit, isIgnored, mergeBase, originUrl, verifyCommit } from '#src/shared/lib/working-copy.ts';
+import { gitFind, gitRead, gitRun, gitRunWithin, gitStdout, gitText, originUrl } from '#src/shared/lib/working-copy.ts';
+import { DEADLINE, repository } from '#tests/helpers/working-copy-repository.ts';
 
 /**
- * How long a read gets in a case that expects an answer.
+ * The environment that cuts a git off from the machine's configuration, as test-kit's hermetic `git` does for its own
+ * calls: an empty global configuration, no system configuration, none given in variables, and no variable that points
+ * it at another repository, work tree or index.
  */
-const DEADLINE = Duration.seconds(20);
+const hermeticEnvironment = (globalConfig: string) => {
+  return {
+    GIT_COMMON_DIR: undefined,
+    GIT_CONFIG_COUNT: '0',
+    GIT_CONFIG_GLOBAL: globalConfig,
+    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_CONFIG_PARAMETERS: undefined,
+    GIT_DIR: undefined,
+    GIT_INDEX_FILE: undefined,
+    GIT_PREFIX: undefined,
+    GIT_WORK_TREE: undefined,
+  };
+};
 
 /**
- * A repository whose branch `main` holds one commit that adds `README.md`.
+ * Runs the code under test with a spawner that starts every command in the hermetic environment, so that a machine that
+ * rewrites remote URLs (`url.<base>.insteadOf`) does not change what a read gives.
  */
-const repository = Effect.fnUntraced(function* () {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const root = yield* temporaryDirectory();
+const isolatedFromMachineConfiguration = <Success, Failure>(effect: Effect.Effect<Success, Failure, ChildProcessSpawner.ChildProcessSpawner>) => {
+  return Effect.scoped(
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const globalConfig = yield* fileSystem.makeTempFileScoped();
+      const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 
-  yield* git(root, ['init', '--quiet']);
-  yield* fileSystem.writeFileString(path.join(root, 'README.md'), '# Widgets\n');
-  yield* git(root, ['add', '--all']);
-  yield* git(root, ['commit', '--quiet', '--message', 'Add the readme']);
+      const hermetic = ChildProcessSpawner.make((command) => {
+        if (!ChildProcess.isStandardCommand(command)) {
+          return childProcessSpawner.spawn(command);
+        }
 
-  return root;
-});
+        return childProcessSpawner.spawn(
+          ChildProcess.make(command.command, command.args, {
+            ...command.options,
+            env: Struct.assign(
+              {
+                ...command.options.env,
+              },
+              hermeticEnvironment(globalConfig),
+            ),
+          }),
+        );
+      });
+
+      return yield* effect.pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, hermetic));
+    }),
+  );
+};
 
 // A live clock, since the deadline of a bounded process only a real clock fires.
 layer(NodeServices.layer, {
@@ -52,6 +85,40 @@ layer(NodeServices.layer, {
 
       assert.include(ran.stdout, 'GIT_OPTIONAL_LOCKS=0');
       assert.include(ran.stdout, 'GIT_TERMINAL_PROMPT=0');
+
+      const written = yield* gitRunWithin(root, ['-c', 'alias.environment=!env', 'environment'], {
+        deadline: DEADLINE,
+        grace: Duration.seconds(5),
+      });
+
+      assert.include(written.stdout, 'GIT_TERMINAL_PROMPT=0');
+    });
+  });
+
+  it.effect('gitRunWithin kills a git that ignores the stop after the grace it is given, not after the default one', () => {
+    return Effect.gen(function* () {
+      const root = yield* repository();
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const hook = path.join(root, '.git', 'hooks', 'post-checkout');
+
+      yield* fileSystem.writeFileString(hook, "#!/bin/sh\ntrap '' TERM\nwhile :; do sleep 1; done\n", {
+        mode: 0o755,
+      });
+
+      const started = yield* Clock.currentTimeMillis;
+
+      const failure = yield* Effect.flip(
+        gitRunWithin(root, ['checkout', '--quiet', '-b', 'other'], {
+          deadline: Duration.millis(300),
+          grace: Duration.millis(2500),
+        }),
+      );
+
+      const elapsed = (yield* Clock.currentTimeMillis) - started;
+
+      assert.strictEqual(failure.reason._tag, 'ProcessTimedOut');
+      assert.isAtLeast(elapsed, 2500);
     });
   });
 
@@ -135,158 +202,18 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('head gives the commit checked out, and fails before the first commit', () => {
-    return Effect.gen(function* () {
-      const root = yield* repository();
-      const expected = yield* git(root, ['rev-parse', 'HEAD']);
-      const empty = yield* temporaryDirectory();
-      yield* git(empty, ['init', '--quiet']);
-
-      const commit = yield* headCommit(root, DEADLINE);
-      const failure = yield* Effect.flip(headCommit(empty, DEADLINE));
-
-      assert.strictEqual(commit, expected);
-      assert.strictEqual(failure.reason._tag, 'GitRefused');
-    });
-  });
-
-  it.effect('verifyCommit gives the commit a ref names, and none for a ref that names none', () => {
-    return Effect.gen(function* () {
-      const root = yield* repository();
-      const expected = yield* git(root, ['rev-parse', 'HEAD']);
-
-      const named = yield* verifyCommit(root, 'main', DEADLINE);
-      const unknown = yield* verifyCommit(root, 'origin/missing', DEADLINE);
-
-      assert.deepStrictEqual(named, Option.some(expected));
-      assert.deepStrictEqual(unknown, Option.none());
-    });
-  });
-
-  it.effect('mergeBase gives the fork point, none for histories with no commit in common, and a failure for a revision the repository lacks', () => {
-    return Effect.gen(function* () {
-      const root = yield* repository();
-      const first = yield* git(root, ['rev-parse', 'HEAD']);
-
-      yield* git(root, ['switch', '--quiet', '--create', 'topic']);
-      yield* git(root, ['commit', '--quiet', '--allow-empty', '--message', 'Topic']);
-
-      const forked = yield* mergeBase(root, 'main', DEADLINE);
-
-      yield* git(root, ['switch', '--quiet', '--orphan', 'unrelated']);
-      yield* git(root, ['commit', '--quiet', '--allow-empty', '--message', 'Unrelated']);
-
-      const unrelated = yield* mergeBase(root, 'main', DEADLINE);
-      const failure = yield* Effect.flip(mergeBase(root, 'origin/missing', DEADLINE));
-
-      assert.deepStrictEqual(forked, Option.some(first));
-      assert.deepStrictEqual(unrelated, Option.none());
-      assert.strictEqual(failure.reason._tag, 'GitRefused');
-      assert.include(failure.message, 'git merge-base origin/missing HEAD');
-    });
-  });
-
-  it.effect('changedPaths lists the paths between two commits exactly, a name with a space and a rename as both its paths', () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const root = yield* repository();
-      const start = yield* git(root, ['rev-parse', 'HEAD']);
-
-      yield* fileSystem.makeDirectory(path.join(root, 'docs'));
-      yield* fileSystem.writeFileString(path.join(root, 'docs', 'a b.md'), 'two words\n');
-      yield* git(root, ['mv', 'README.md', 'docs/README.md']);
-      yield* git(root, ['add', '--all']);
-      yield* git(root, ['commit', '--quiet', '--message', 'Move the readme']);
-
-      const all = yield* changedPaths(
-        root,
-        {
-          base: start,
-          to: 'HEAD',
-        },
-        DEADLINE,
-      );
-
-      const followed = yield* changedPaths(
-        root,
-        {
-          base: start,
-          followRenames: true,
-          to: 'HEAD',
-        },
-        DEADLINE,
-      );
-
-      assert.sameMembers([...all], ['README.md', 'docs/README.md', 'docs/a b.md']);
-      assert.sameMembers([...followed], ['docs/README.md', 'docs/a b.md']);
-    });
-  });
-
-  it.effect('changedPaths compares with the working tree when no commit is given, relative to the folder it runs in when asked', () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const root = yield* repository();
-
-      yield* fileSystem.makeDirectory(path.join(root, 'docs'));
-      yield* fileSystem.writeFileString(path.join(root, 'docs', 'guide.md'), 'guide\n');
-      yield* git(root, ['add', '--all']);
-      yield* git(root, ['commit', '--quiet', '--message', 'Add the guide']);
-      yield* fileSystem.writeFileString(path.join(root, 'docs', 'guide.md'), 'changed\n');
-      yield* fileSystem.writeFileString(path.join(root, 'README.md'), '# Changed\n');
-
-      const fromRoot = yield* changedPaths(
-        root,
-        {
-          base: 'HEAD',
-        },
-        DEADLINE,
-      );
-
-      const fromDocs = yield* changedPaths(
-        path.join(root, 'docs'),
-        {
-          base: 'HEAD',
-          relative: true,
-        },
-        DEADLINE,
-      );
-
-      assert.sameMembers([...fromRoot], ['README.md', 'docs/guide.md']);
-      assert.deepStrictEqual(fromDocs, ['guide.md']);
-    });
-  });
-
-  it.effect('originUrl gives the origin remote, and none where there is none', () => {
+  it.effect('originUrl gives the origin remote as configured, whatever the machine’s own git configuration rewrites, and none where there is none', () => {
     return Effect.gen(function* () {
       const root = yield* repository();
 
-      const before = yield* originUrl(root, DEADLINE);
-      yield* git(root, ['remote', 'add', 'origin', 'https://example.com/acme/widgets.git']);
-      const after = yield* originUrl(root, DEADLINE);
+      const read = isolatedFromMachineConfiguration(originUrl(root, DEADLINE));
+
+      const before = yield* read;
+      yield* git(root, ['remote', 'add', 'origin', 'git@github.com:acme/widgets.git']);
+      const after = yield* read;
 
       assert.deepStrictEqual(before, Option.none());
-      assert.deepStrictEqual(after, Option.some('https://example.com/acme/widgets.git'));
-    });
-  });
-
-  it.effect('isIgnored tells an ignored path from one that is not, and fails outside a working copy', () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const root = yield* repository();
-      const outside = yield* temporaryDirectory();
-
-      yield* fileSystem.writeFileString(path.join(root, '.gitignore'), 'dist/\n');
-
-      const ignored = yield* isIgnored(root, 'dist/out.js', DEADLINE);
-      const tracked = yield* isIgnored(root, 'README.md', DEADLINE);
-      const failure = yield* Effect.flip(isIgnored(outside, 'README.md', DEADLINE));
-
-      assert.isTrue(ignored);
-      assert.isFalse(tracked);
-      assert.strictEqual(failure.reason._tag, 'GitRefused');
+      assert.deepStrictEqual(after, Option.some('git@github.com:acme/widgets.git'));
     });
   });
 });

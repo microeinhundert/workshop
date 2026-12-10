@@ -3,6 +3,7 @@ import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Array, Duration, Effect, FileSystem, Function, Match, Option, Path, pipe, String } from 'effect';
 
 import type { IgnoreMode } from '#src/features/rules/model/rules-options.ts';
+import { logGitReadFailed } from '#src/shared/api/git-failure-log.ts';
 
 /**
  * How long one git lookup may take; git answers from the repository's files, far sooner.
@@ -10,10 +11,11 @@ import type { IgnoreMode } from '#src/features/rules/model/rules-options.ts';
 const GIT_DEADLINE = Duration.seconds(5);
 
 /**
- * Whether git ignores a path below the folder; false when it does not or cannot tell.
+ * Whether git ignores a path below the folder; none when it cannot tell, which leaves the exclude file alone and warns
+ * of nothing.
  */
 const ignored = (folder: string, file: string) => {
-  return isIgnored(folder, file, GIT_DEADLINE).pipe(Effect.orElseSucceed(Function.constFalse));
+  return isIgnored(folder, file, GIT_DEADLINE).pipe(Effect.asSome, Effect.tapError(logGitReadFailed), Effect.orElseSucceed(Option.none<boolean>));
 };
 
 /**
@@ -22,7 +24,7 @@ const ignored = (folder: string, file: string) => {
  */
 const workingCopyPlace = Effect.fnUntraced(function* (folder: string) {
   const path = yield* Path.Path;
-  const answer = yield* gitRead(folder, ['rev-parse', '--show-prefix', '--git-path', 'info/exclude'], GIT_DEADLINE).pipe(Effect.orElseSucceed(Option.none<string>));
+  const answer = yield* gitRead(folder, ['rev-parse', '--show-prefix', '--git-path', 'info/exclude'], GIT_DEADLINE).pipe(Effect.tapError(logGitReadFailed), Effect.orElseSucceed(Option.none<string>));
   const lines = Option.map(answer, String.split('\n'));
 
   return Option.flatMap(lines, (found) => {
@@ -87,7 +89,9 @@ const unignoredTarget = Effect.fnUntraced(function* (folder: string, target: str
   const place = yield* workingCopyPlace(folder);
   const probe = `${target}/probe.md`;
 
-  if (Option.isNone(place) || (yield* ignored(folder, probe))) {
+  const alreadyIgnored = Option.isSome(place) ? yield* ignored(folder, probe) : Option.none<boolean>();
+
+  if (Option.isNone(place) || !Option.contains(alreadyIgnored, false)) {
     return Option.none<UnignoredTarget>();
   }
 
@@ -104,7 +108,10 @@ const unignoredTarget = Effect.fnUntraced(function* (folder: string, target: str
 const ignoredOnceExcluded = Effect.fnUntraced(function* (folder: string, unignored: UnignoredTarget) {
   yield* appendPattern(unignored.excludeFile, unignored.pattern);
 
-  return yield* ignored(folder, unignored.probe);
+  const nowIgnored = yield* ignored(folder, unignored.probe);
+
+  // Where git cannot tell, the target counts as fixed: a warning to add the line by hand would be a guess.
+  return !Option.contains(nowIgnored, false);
 });
 
 /**

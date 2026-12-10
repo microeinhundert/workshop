@@ -26,6 +26,10 @@ describe('ghNamedRepository', () => {
       words: ['gh', 'pr', 'merge', '-R', 'o/one', '--repo', 'o/two'],
     },
     {
+      expected: Option.some('o/r'),
+      words: ['gh', 'pr', 'merge', '--repo', 'github.com/o/r'],
+    },
+    {
       expected: Option.none(),
       words: ['gh', 'pr', 'merge', '--repo', '$REPO'],
     },

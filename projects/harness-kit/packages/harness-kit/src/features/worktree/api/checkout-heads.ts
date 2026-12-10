@@ -1,6 +1,8 @@
 import { gitFind, gitRead } from '@microeinhundert/git';
 import { Array, Duration, Effect, Option, Path, String } from 'effect';
 
+import { logGitReadFailed } from '#src/shared/api/git-failure-log.ts';
+
 /**
  * Where a checkout stands against the main checkout it belongs to: the main checkout's folder and how the HEADs relate.
  */
@@ -25,7 +27,7 @@ const GIT_DEADLINE = Duration.seconds(5);
  * or cannot be run.
  */
 const gitLines = Effect.fnUntraced(function* (root: string, args: readonly string[]) {
-  const output = yield* gitRead(root, args, GIT_DEADLINE).pipe(Effect.orElseSucceed(Option.none<string>));
+  const output = yield* gitRead(root, args, GIT_DEADLINE).pipe(Effect.tapError(logGitReadFailed), Effect.orElseSucceed(Option.none<string>));
 
   return Option.map(output, String.split('\n'));
 });
@@ -75,7 +77,7 @@ interface Directories {
 
 /**
  * The checkout at `root`, whose HEAD is `head`, against the main checkout of its repository, none when the main
- * checkout's HEAD cannot be read.
+ * checkout's HEAD cannot be read or git cannot tell how the two relate.
  */
 const baseOf = Effect.fnUntraced(function* (root: string, { commonDirectory, gitDirectory }: Directories, head: string) {
   const path = yield* Path.Path;
@@ -87,10 +89,15 @@ const baseOf = Effect.fnUntraced(function* (root: string, { commonDirectory, git
     return Option.none<CheckoutBase>();
   }
 
-  const ancestry = yield* gitFind(root, ['merge-base', '--is-ancestor', mainHead.value, head], GIT_DEADLINE).pipe(Effect.orElseSucceed(Option.none<string>));
+  const ancestry = yield* gitFind(root, ['merge-base', '--is-ancestor', mainHead.value, head], GIT_DEADLINE).pipe(Effect.asSome, Effect.tapError(logGitReadFailed), Effect.orElseSucceed(Option.none<Option.Option<string>>));
+
+  // Where git cannot tell how the HEADs relate, the checkout is not reported as behind.
+  if (Option.isNone(ancestry)) {
+    return Option.none<CheckoutBase>();
+  }
 
   return Option.some<CheckoutBase>({
-    current: Option.isSome(ancestry),
+    current: Option.isSome(ancestry.value),
     head,
     mainHead: mainHead.value,
     mainRoot,

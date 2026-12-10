@@ -57,17 +57,23 @@ export const ghToken = (spawner: Spawner) => {
 };
 
 /**
- * The repository of the checkout's `origin` (`git remote get-url origin`), none where the checkout has none on GitHub.
+ * The repository of the checkout's `origin` (`git remote get-url origin`), none where the checkout has none on GitHub;
+ * fails with `GitFailed` where git does not run to an answer (not started, lost, signalled, out of time), which says
+ * nothing about the origin. A git that exits with an error, as outside a checkout, has no origin.
  */
 const originRepository = (spawner: Spawner) => {
   return originUrl('.', LOOKUP_TIMEOUT).pipe(
     Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
-    Effect.option,
     Effect.map((address) => {
-      return pipe(address, Option.flatten, Option.flatMap(parseRepositorySlug), Option.map(repositorySlugText));
+      return pipe(address, Option.flatMap(parseRepositorySlug), Option.map(repositorySlugText));
     }),
   );
 };
+
+/**
+ * The fix of a git that does not run where release-kit reads the checkout's `origin`.
+ */
+const GIT_FIX = "Run the command where git works, or export `GITHUB_REPOSITORY=<owner>/<name>` and a token in `GITHUB_TOKEN` (such as `gh auth token`'s).";
 
 /**
  * The fix of a repository release-kit cannot tell on a maintainer's machine: both variables a command there reads.
@@ -86,7 +92,14 @@ export const repositoryOn = (spawner: Spawner, inJob: boolean) => {
   return Effect.catch(
     currentRepository,
     Effect.fnUntraced(function* (failure) {
-      const origin = yield* originRepository(spawner);
+      const origin = yield* originRepository(spawner).pipe(
+        Effect.catchTag('GitFailed', (gitFailure) => {
+          return RepositoryUnknown.make({
+            fix: GIT_FIX,
+            message: `${failure.message} Reading the checkout's origin failed too: ${gitFailure.message}.`,
+          });
+        }),
+      );
 
       if (Option.isSome(origin)) {
         return origin.value;

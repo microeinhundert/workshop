@@ -1,4 +1,4 @@
-import { gitRun } from '@microeinhundert/git';
+import { gitRunWithin } from '@microeinhundert/git';
 import { Array, Duration, Effect, Schema, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
@@ -12,6 +12,11 @@ import { GitCommandFailed, GitUnavailable } from '#src/shared/model/git-failures
  * How long a git command may take before it is stopped: a push of a release pull request's branch takes seconds.
  */
 const GIT_TIMEOUT = Duration.minutes(5);
+
+/**
+ * How long a stopped git command has to end before it is killed.
+ */
+const GIT_GRACE = Duration.seconds(5);
 
 /**
  * The author of a release pull request's commit: GitHub Actions' bot, since a job's checkout has no identity of its own.
@@ -33,7 +38,10 @@ const UNREACHABLE = /could not resolve host|connection (?:reset|refused|timed ou
  * that does not run to its end fails as `unfinishedWords` says.
  */
 const spawnGit = (spawner: ChildProcessSpawner.ChildProcessSpawner['Service'], args: readonly string[]) => {
-  return gitRun('.', args, GIT_TIMEOUT).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner), Effect.mapError(gitCommandFailed(GIT_TIMEOUT, refusedWords(CHECKOUT_FIX))));
+  return gitRunWithin('.', args, {
+    deadline: GIT_TIMEOUT,
+    grace: GIT_GRACE,
+  }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner), Effect.mapError(gitCommandFailed(GIT_TIMEOUT, refusedWords(CHECKOUT_FIX))));
 };
 
 /**

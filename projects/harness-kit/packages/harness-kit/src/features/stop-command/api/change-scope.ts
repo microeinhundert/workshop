@@ -32,7 +32,7 @@ const sessionStartCommit = Effect.fnUntraced(function* (root: string, start: Opt
 });
 
 /**
- * The fork point of `HEAD` from a ref, or the ref's own commit when they share none; none when the ref names no commit.
+ * The fork point of `HEAD` from a ref, or the ref's own commit when they share none or git cannot tell (it exits with an error, as with no commit on `HEAD` yet); none when the ref names no commit.
  */
 const mergeBaseCommit = Effect.fnUntraced(function* (root: string, ref: string) {
   const commit = yield* commitOf(root, ref);
@@ -41,7 +41,7 @@ const mergeBaseCommit = Effect.fnUntraced(function* (root: string, ref: string) 
     return commit;
   }
 
-  const forkPoint = yield* mergeBase(root, commit.value, GIT_READ_DEADLINE);
+  const forkPoint = yield* mergeBase(root, commit.value, GIT_READ_DEADLINE).pipe(Effect.catchReason('GitFailed', 'GitRefused', Function.constant(Effect.succeedNone)));
 
   return Option.some(Option.getOrElse(forkPoint, Function.constant(commit.value)));
 });

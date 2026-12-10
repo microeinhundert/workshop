@@ -5,9 +5,10 @@ import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { GitFailed, GitRefused } from '#src/shared/lib/git-failures.ts';
 
 /**
- * The environment every read of a working copy runs with beside the inherited one: no optional locks, so `git status`
- * never writes the index another git holds, and no prompt for credentials, so a git that needs a password fails at once
- * instead of waiting for input that never comes.
+ * The environment every command of a working copy runs with beside the inherited one, a write (a tool's add,
+ * commit and push) as much as a read: no optional locks, so `git status` never writes the index another git holds, and
+ * no prompt for credentials, so a git that needs a password fails at once instead of waiting for input that never
+ * comes.
  */
 const GIT_ENVIRONMENT = {
   GIT_OPTIONAL_LOCKS: '0',
@@ -83,20 +84,34 @@ const unfinished = (command: GitCommand) => {
 };
 
 /**
- * Runs git with the given arguments in a working copy and gives its exit code and both outputs, whatever the exit code;
- * fails with `GitFailed` when git cannot run, is lost, is stopped by a signal or has not ended after the deadline. A
- * caller that reads an answer from a non-zero exit code (`1` for no, `128` for no repository) uses this.
+ * How long a git command may take, and how long it has to end once it is stopped before it is killed.
  */
-export const gitRun = Effect.fn('gitRun')(function* (root: string, args: readonly string[], deadline: Duration.Duration) {
+export interface GitLimits {
+  /**
+   * How long the command may take before it is stopped.
+   */
+  readonly deadline: Duration.Duration;
+  /**
+   * How long the process has to end after `SIGTERM` before it is killed; `PROCESS_GRACE` when not given.
+   */
+  readonly grace?: Duration.Duration;
+}
+
+/**
+ * Runs git with the given arguments in a working copy under the given limits and gives its exit code and both outputs,
+ * whatever the exit code; fails with `GitFailed` when git cannot run, is lost, is stopped by a signal or has not ended
+ * after the deadline.
+ */
+export const gitRunWithin = Effect.fn('gitRunWithin')(function* (root: string, args: readonly string[], limits: GitLimits) {
   return yield* runBoundedProcess(
     ChildProcess.make('git', args, {
       cwd: root,
       env: GIT_ENVIRONMENT,
       extendEnv: true,
-      forceKillAfter: PROCESS_GRACE,
+      forceKillAfter: limits.grace ?? PROCESS_GRACE,
       stdin: 'ignore',
     }),
-    deadline,
+    limits.deadline,
   ).pipe(
     Effect.mapError(
       unfinished({
@@ -106,6 +121,17 @@ export const gitRun = Effect.fn('gitRun')(function* (root: string, args: readonl
     ),
   );
 });
+
+/**
+ * Runs git with the given arguments in a working copy and gives its exit code and both outputs, whatever the exit code;
+ * fails with `GitFailed` when git cannot run, is lost, is stopped by a signal or has not ended after the deadline. A
+ * caller that reads an answer from a non-zero exit code (`1` for no, `128` for no repository) uses this.
+ */
+export const gitRun = (root: string, args: readonly string[], deadline: Duration.Duration) => {
+  return gitRunWithin(root, args, {
+    deadline,
+  });
+};
 
 /**
  * Runs git and gives its standard output as written; fails with `GitFailed` (a `GitRefused` reason, naming the exit code
@@ -128,7 +154,7 @@ export const gitStdout = Effect.fn('gitStdout')(function* (root: string, args: r
 });
 
 /**
- * {@link stdout}, trimmed.
+ * {@link gitStdout}, trimmed.
  */
 export const gitText = Effect.fn('gitText')(function* (root: string, args: readonly string[], deadline: Duration.Duration) {
   const output = yield* gitStdout(root, args, deadline);
