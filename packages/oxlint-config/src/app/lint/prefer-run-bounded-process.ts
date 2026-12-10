@@ -67,7 +67,9 @@ const boundsProcess = (references: { readonly effect: References; readonly kit: 
 /**
  * Requires `runBoundedProcess(command, deadline)` of `@microeinhundert/effect-kit` to bound a process by a deadline, not
  * `Effect.timeout`, `Effect.timeoutOption`, or `Effect.timeoutOrElse` applied to a `runProcess(…)`
- * call, which interrupts the process without a grace period for it to exit and leaves the outcome to each caller. The
+ * call. The timeout stops the process as well (it waits for the finalizers, so the spawner's grace and kill apply); the
+ * choice is the one closed outcome of `runBoundedProcess` (`ProcessUnfinished` with a `ProcessTimedOut` reason) in place
+ * of a `TimeoutError`, an `Option.none` or an `orElse` that each caller handles in its own way. The
  * rule sees the call piped (`runProcess(x).pipe(…, Effect.timeout(d))`, `pipe(runProcess(x), …)`) or passed
  * (`Effect.timeout(runProcess(x), d)`) to the timeout, `runProcess` imported from the package or from the module of
  * `@microeinhundert/effect-kit` itself; a process started in a variable, a function or a `yield*` first is not followed.
@@ -98,7 +100,7 @@ export const preferRunBoundedProcess = defineRule({
     },
     messages: {
       runBoundedProcess:
-        'Do not bound `runProcess(…)` with an Effect `timeout` function: it interrupts the process without a grace period and leaves the timed-out outcome to this caller. Use `runBoundedProcess(command, deadline)` from `@microeinhundert/effect-kit`, which signals the process, kills it after a grace period and returns one closed outcome (`ProcessTimedOut` among them) to match on.',
+        "Do not bound `runProcess(…)` with an Effect `timeout` function: the timed-out outcome would be this caller's own `TimeoutError`, `Option.none` or `orElse`. Use `runBoundedProcess(command, deadline)` from `@microeinhundert/effect-kit`, which returns one closed outcome (`ProcessUnfinished`, whose `reason` is a `ProcessTimedOut` among the other ways a process does not finish) to match on.",
     },
     type: 'suggestion',
   },

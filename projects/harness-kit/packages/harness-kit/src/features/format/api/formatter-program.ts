@@ -1,5 +1,5 @@
 import { PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
-import { Array, type Duration, Effect, FileSystem, Function, Match, Option, Path, pipe, String } from 'effect';
+import { Array, type Duration, Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { isProgramPath } from '#src/features/format/model/formatter.ts';
@@ -100,17 +100,5 @@ export const runFormatter = Effect.fn('runFormatter')(function* (root: string, [
     stdout: 'ignore',
   });
 
-  return yield* runBoundedProcess(command, deadline).pipe(
-    Effect.as(true),
-    Effect.catchTag('ProcessUnfinished', ({ reason }) => {
-      return Match.value(reason).pipe(
-        Match.tag('ProcessTimedOut', () => {
-          return Effect.succeed(false);
-        }),
-        Match.orElse((other) => {
-          return Effect.fail(other);
-        }),
-      );
-    }),
-  );
+  return yield* runBoundedProcess(command, deadline).pipe(Effect.as(true), Effect.catchReason('ProcessUnfinished', 'ProcessTimedOut', Function.constant(Effect.succeed(false))), Effect.unwrapReason('ProcessUnfinished'));
 });

@@ -137,7 +137,7 @@ export const formatWith = Effect.fnUntraced(function* (formatter: Formatter, pla
   const ended = yield* runFormatter(place.root, [found.value, ...args], deadline).pipe(
     Effect.catchTags({
       ProcessLost: (lost) => {
-        return Effect.as(skipNote(`${program} could not be started, so the edited file was not formatted: ${lost.message}`), true);
+        return Effect.as(skipNote(`${program} was lost after it started, so the edited file may be formatted in part: ${lost.message}`), true);
       },
       ProcessNotStarted: (notStarted) => {
         return Effect.as(skipNote(`${program} could not be started, so the edited file was not formatted: ${notStarted.message}`), true);

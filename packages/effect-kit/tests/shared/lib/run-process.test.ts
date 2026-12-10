@@ -90,7 +90,7 @@ const failureOfExit = (failure: PlatformError.PlatformError) => {
   return runProcess(node('')).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, failingExitSpawner(failure)), Effect.flip);
 };
 
-// A live clock, since the timeout of the interrupt case never fires on the test clock.
+// A live clock, since the sleep before the interrupt of the interrupt case never ends on the test clock.
 layer(NodeServices.layer, {
   excludeTestServices: true,
 })('runProcess', (it) => {
