@@ -234,13 +234,25 @@ layer(NodeServices.layer)('repository', (it) => {
     });
   });
 
-  it.effect('fails when no folder up to the file system root holds a package.json', () => {
+  it.effect('fails when no folder up to its boundary holds a package.json, whatever sits above the boundary', () => {
     return Effect.gen(function* () {
-      const root = yield* fileTree({
-        'notes.md': '',
+      const path = yield* Path.Path;
+
+      const above = yield* fileTree({
+        'inner/notes.md': '',
+        'package.json': {
+          name: 'above',
+        },
       });
 
-      const failure = yield* Effect.flip(repositoryAt(root));
+      const folder = path.join(above, 'inner');
+
+      const failure = yield* Effect.flip(
+        repositoryAt(folder, {
+          ceiling: folder,
+          nameless: 'fail',
+        }),
+      );
 
       assert.strictEqual(failure._tag, 'ManifestFolderMissing');
     });

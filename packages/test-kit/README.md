@@ -16,6 +16,10 @@ A test's `console` output shows in an agent session only with `npx vp test run -
 
 `fixtureRepository({ workspaces, files, git })` writes a temporary folder of workspace manifests (and the root manifest that lists them) and files, as a git repository on `main` with `git: 'init'` or with one commit with `git: 'commit'`; `fixtureTree` gives the same files without a folder. It only writes files and knows no workspace discovery (`@microeinhundert/workspaces` would make a cycle), so installing or linking the workspaces stays in a project's own helper.
 
+## Hermetic git
+
+`git` (`shared/lib/hermetic-git.ts`) runs the git calls a test makes itself with no configuration of the machine's, a fixed identity and `main` as the first branch. `hermeticGit(effect)` gives the code under test the same environment: every git it starts runs with an empty global configuration of its own, no system configuration and none of the variables that point git elsewhere. Wrap the effect with it where a test reads what git reports through the code under test (a remote's URL, a configured value): a developer's global `url.<base>.insteadOf` would otherwise make the test pass on one machine and fail on another. The wrapped effect shares the caller's scope, so the empty config file lives until that scope closes and a resource the effect leaves in scope stays open. A piped command (`PipedCommand`) passes through unchanged, and a service that captured the spawner when its layer was built does not see the replacement: build such a service inside the wrapped effect.
+
 ## Running an effect under another environment variable
 
 The kit has no helper for it: Effect reads configuration through the `ConfigProvider` service, so a test replaces the provider for the effect under test, with no process state to set or restore:

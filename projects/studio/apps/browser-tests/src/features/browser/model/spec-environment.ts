@@ -11,6 +11,18 @@ export const SITE_ORIGIN_VARIABLE = 'BROWSER_TESTS_SITE_ORIGIN';
 export const SPEC_OUTPUT_VARIABLE = 'BROWSER_TESTS_SPEC_OUTPUT';
 
 /**
+ * The origin the Site's dev server listens on by default (`serve`), which a Playwright run that the CLI did not start,
+ * such as `playwright test --list`, takes where `BROWSER_TESTS_SITE_ORIGIN` is not set.
+ */
+export const DEFAULT_SITE_ORIGIN = 'http://localhost:5173';
+
+/**
+ * The folder a Playwright run that the CLI did not start writes its report and artifacts to where
+ * `BROWSER_TESTS_SPEC_OUTPUT` is not set: the CLI's default results folder, which a listing never writes to.
+ */
+export const DEFAULT_SPEC_OUTPUT = 'results';
+
+/**
  * Environment variable that names the folder a capture spec writes its screenshots and measurements to.
  */
 export const CAPTURE_FOLDER_VARIABLE = 'BROWSER_TESTS_CAPTURE_FOLDER';

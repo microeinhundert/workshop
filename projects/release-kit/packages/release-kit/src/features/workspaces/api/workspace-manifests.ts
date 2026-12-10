@@ -1,5 +1,5 @@
 import { repositoryAt, repositoryRoot } from '@microeinhundert/workspaces';
-import { Effect, Path } from 'effect';
+import { Effect, Path, Predicate } from 'effect';
 
 import { WorkspaceNotFound } from '#src/features/workspaces/model/workspace-failures.ts';
 
@@ -25,10 +25,11 @@ const unreadable = (error: { readonly message: string }) => {
 
 /**
  * The repository root at or above a folder, which must hold one, read from the root manifest alone
- * (`repositoryRoot` of `@microeinhundert/workspaces`).
+ * (`repositoryRoot` of `@microeinhundert/workspaces`). The search climbs to the file system's root, or stops at `ceiling`
+ * where a test gives one.
  */
-export const rootOf = Effect.fn('rootOf')(function* (folder: string) {
-  return yield* repositoryRoot(folder).pipe(
+export const rootOf = Effect.fn('rootOf')(function* (folder: string, ceiling?: string) {
+  return yield* repositoryRoot(folder, ceiling).pipe(
     Effect.catchTags({
       ManifestFolderMissing: () => {
         return notFound(folder);
@@ -45,10 +46,18 @@ export const rootOf = Effect.fn('rootOf')(function* (folder: string) {
  * name, or the root package alone where it declares none; a workspace whose manifest has no name is left out, as
  * release-kit, which runs on repositories it does not own, always did.
  */
-export const folderRepository = Effect.fn('folderRepository')(function* (folder: string) {
-  const repository = yield* repositoryAt(folder, {
-    nameless: 'drop',
-  }).pipe(
+export const folderRepository = Effect.fn('folderRepository')(function* (folder: string, ceiling?: string) {
+  const repository = yield* repositoryAt(
+    folder,
+    Predicate.isUndefined(ceiling)
+      ? {
+          nameless: 'drop',
+        }
+      : {
+          ceiling,
+          nameless: 'drop',
+        },
+  ).pipe(
     Effect.catchTags({
       ManifestFolderMissing: () => {
         return notFound(folder);

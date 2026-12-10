@@ -66,18 +66,53 @@ layer(NodeServices.layer)('workspaceRoot', (it) => {
     });
   });
 
-  it.effect('fails when no folder up to the file system root declares workspaces', () => {
+  it.effect('fails when no folder up to its boundary declares workspaces, whatever sits above the boundary', () => {
     return Effect.gen(function* () {
-      const folder = yield* fileTree({
-        'package.json': {
+      const path = yield* Path.Path;
+
+      const above = yield* fileTree({
+        'inner/package.json': {
           name: 'alone',
+        },
+        'package.json': {
+          name: 'above',
+          workspaces: ['packages/*'],
         },
       });
 
-      const failure = yield* Effect.flip(workspaceRoot(folder));
+      const folder = path.join(above, 'inner');
+
+      const failure = yield* Effect.flip(workspaceRoot(folder, folder));
+      const found = yield* workspaceRoot(folder);
 
       assert.strictEqual(failure._tag, 'ManifestFolderMissing');
       assert.include(failure.message, folder);
+      assert.strictEqual(found, above);
+    });
+  });
+
+  it.effect('finds no package above its boundary, and the one at the boundary itself', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const above = yield* fileTree({
+        'inner/deep/notes.md': '',
+        'other/deep/notes.md': '',
+        'other/package.json': {
+          name: 'other',
+        },
+        'package.json': {
+          name: 'above',
+        },
+      });
+
+      const missing = yield* Effect.flip(packageRoot(path.join(above, 'inner', 'deep'), path.join(above, 'inner')));
+      const atBoundary = yield* packageRoot(path.join(above, 'other', 'deep'), path.join(above, 'other'));
+      const repositoryMissing = yield* Effect.flip(repositoryRoot(path.join(above, 'inner', 'deep'), path.join(above, 'inner')));
+
+      assert.strictEqual(missing._tag, 'ManifestFolderMissing');
+      assert.strictEqual(repositoryMissing._tag, 'ManifestFolderMissing');
+      assert.strictEqual(atBoundary, path.join(above, 'other'));
     });
   });
 

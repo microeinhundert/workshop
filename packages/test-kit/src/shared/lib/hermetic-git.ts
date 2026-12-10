@@ -1,5 +1,5 @@
 import { runProcess } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, FileSystem, String, Struct } from 'effect';
+import { Array, Duration, Effect, FileSystem, type PlatformError, type Scope, String, Struct } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 /**
@@ -42,6 +42,17 @@ const REDIRECTING_GIT = {
 } as const satisfies { readonly [Name in string]: undefined };
 
 /**
+ * The environment a hermetic git runs with, given the empty file it reads as its global configuration.
+ */
+const hermeticEnvironment = (globalConfig: string) => {
+  return {
+    ...REDIRECTING_GIT,
+    ...HERMETIC_GIT,
+    GIT_CONFIG_GLOBAL: globalConfig,
+  };
+};
+
+/**
  * Runs git in `cwd` with no configuration of the machine's and a fixed identity, beside the given environment, and
  * returns its trimmed standard output, with no variable inherited from a git that runs the test pointing it elsewhere. Its global configuration is an empty temporary file of its own, removed once it
  * ends: never `/dev/null`, which a `git config --global` would replace with a regular file for every process of the
@@ -56,14 +67,7 @@ export const git = Effect.fnUntraced(function* (cwd: string, args: readonly stri
       return runProcess(
         ChildProcess.make('git', args, {
           cwd,
-          env: Struct.assign(
-            {
-              ...REDIRECTING_GIT,
-              ...HERMETIC_GIT,
-              GIT_CONFIG_GLOBAL: globalConfig,
-            },
-            env,
-          ),
+          env: Struct.assign(hermeticEnvironment(globalConfig), env),
           extendEnv: true,
           forceKillAfter: Duration.seconds(1),
           stdin: 'ignore',
@@ -77,4 +81,44 @@ export const git = Effect.fnUntraced(function* (cwd: string, args: readonly stri
   }
 
   return String.trim(stdout);
+});
+
+/**
+ * Runs the code under test, whichever git it starts, in the environment `git` gives a test's own calls: the spawner it
+ * uses starts every standard command with no configuration of the machine's (an empty global configuration of its own,
+ * removed when the caller's scope closes), the fixed identity and none of the variables that point git elsewhere, over the
+ * command's own environment. Use it where a test reads what git reports through the code under test (a remote's URL, a
+ * configured value), since a developer's `url.<base>.insteadOf` or signing setting would otherwise change the result
+ * on one machine and not on another.
+ *
+ * Only a standard command is changed: a piped command (`PipedCommand`) passes through unchanged. Only the effect given
+ * sees the replacement: a service that captured the spawner when its layer was built keeps the real one. The effect
+ * shares the caller's scope (the file included), so a resource it leaves in scope stays open for the caller.
+ */
+export const hermeticGit = Effect.fnUntraced(function* <Success, Failure, Requirements>(
+  effect: Effect.Effect<Success, Failure, Requirements>,
+): Effect.fn.Return<Success, Failure | PlatformError.PlatformError, ChildProcessSpawner.ChildProcessSpawner | Exclude<Requirements, ChildProcessSpawner.ChildProcessSpawner> | FileSystem.FileSystem | Scope.Scope> {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const globalConfig = yield* fileSystem.makeTempFileScoped();
+  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+
+  const hermetic = ChildProcessSpawner.make((command) => {
+    if (!ChildProcess.isStandardCommand(command)) {
+      return childProcessSpawner.spawn(command);
+    }
+
+    return childProcessSpawner.spawn(
+      ChildProcess.make(command.command, command.args, {
+        ...command.options,
+        env: Struct.assign(
+          {
+            ...command.options.env,
+          },
+          hermeticEnvironment(globalConfig),
+        ),
+      }),
+    );
+  });
+
+  return yield* Effect.provideService(effect, ChildProcessSpawner.ChildProcessSpawner, hermetic);
 });

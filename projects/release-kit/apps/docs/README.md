@@ -15,7 +15,7 @@ How a docs app plugs into the shell (the contribution module, `vite.config.ts`, 
 
 ## The gates run through the package scripts
 
-Lint, the type check and the tests read release-kit's types and run its reference tooling, so in a fresh checkout build release-kit first, or let turbo do it:
+Lint, the type check and the tests read release-kit's types and run its reference tooling. `npm run lint` and `npm run typecheck` build release-kit first where its `dist/` is missing (their `pre` scripts, as `npm test` builds the pages), so a fresh checkout needs no separate build; turbo builds it for every task:
 
 ```sh
 npx turbo run lint typecheck test # release-kit's build, then this package's lint, type check and tests
