@@ -204,8 +204,8 @@ export const outcomeOf = Effect.fn('outcomeOf')(function* (list: HookPolicyList,
 });
 
 /**
- * How the given Policies answer each of the given Bash commands, run at the given folder: one {@link Outcome} per command
- * in order, `'refuse'`, `'ask'` or `'allow'` (`refusals` answers `boolean`s instead).
+ * How the given Policies answer each of the given Bash commands, run at the given folder: one {@link Outcome} per
+ * command in order, `'refuse'`, `'ask'` or `'allow'` (`refusals` answers `boolean`s instead).
  */
 export const outcomes = (list: HookPolicyList, cwd: string, commands: readonly string[]) => {
   return Effect.forEach(

@@ -62,8 +62,9 @@ export interface RuleEntry {
  */
 export interface PolicyConstructor {
   /**
-   * The id of the entry with its default options that every configuration holds, added to the root of its `extend` chain
-   * when no entry of that file uses the constructor; none for a constructor that runs only where an entry names it.
+   * The id of the entry with its default options that every configuration holds, added to the root of its `extend`
+   * chain when no entry of that file uses the constructor; none for a constructor that runs only where an entry names
+   * it.
    */
   readonly defaultId: Option.Option<PolicyId>;
   /**
@@ -114,9 +115,9 @@ export interface PolicyConstructorDefinition<Options> {
    */
   readonly hintFacts?: readonly string[];
   /**
-   * Names each way the local options loosen the central ones (narrower allows are fine, wider ones are not). Without it,
-   * a local entry must keep the central options unchanged, since nothing can tell a change that tightens from one that
-   * loosens.
+   * Names each way the local options loosen the central ones (narrower allows are fine, wider ones are not). Without
+   * it, a local entry must keep the central options unchanged, since nothing can tell a change that tightens from one
+   * that loosens.
    */
   readonly loosenings?: (central: Options, local: Options) => readonly string[];
   /**
@@ -133,8 +134,8 @@ export interface PolicyConstructorDefinition<Options> {
    */
   readonly timeout: Duration.Duration;
   /**
-   * Derives the Policy's timeout from decoded options, such as a deadline of its own that the timeout must cover, so the
-   * Policy says why it could not finish before the dispatcher stops it.
+   * Derives the Policy's timeout from decoded options, such as a deadline of its own that the timeout must cover, so
+   * the Policy says why it could not finish before the dispatcher stops it.
    */
   readonly timeoutOf?: (options: Options) => Duration.Duration;
 }

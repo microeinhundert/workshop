@@ -5,7 +5,7 @@ import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
 import { DECLARATIONS_TSCONFIG, PACKAGE_ENTRIES } from './tooling/pack/package-entries.ts';
-import { SHELL_SYNTAX_CHUNK } from './tooling/pack/shell-syntax-chunk.ts';
+import { OPTION_GRAMMAR_CHUNK, SHELL_SYNTAX_CHUNK } from './tooling/pack/shell-syntax-chunk.ts';
 import { TEST_SETTINGS } from './tooling/test/test-settings.ts';
 
 /**
@@ -13,19 +13,9 @@ import { TEST_SETTINGS } from './tooling/test/test-settings.ts';
  */
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
-    // Each published entry names the modules of its subpath once, so that a consumer imports them from
-    // `@microeinhundert/harness-kit`, `@microeinhundert/harness-kit/testing`, `@microeinhundert/harness-kit/effect`
-    // (and its subpaths) or an adapter's subpath such as `@microeinhundert/harness-kit/jira` instead of from deep
-    // paths; the same exemption as the entry of `@microeinhundert/effect-kit`.
-    files: ['src/app/effect.ts', 'src/app/effect-cli.ts', 'src/app/effect-platform-node.ts', 'src/app/effect-process.ts', 'src/app/effect-testing.ts', 'src/app/github.ts', 'src/app/harness-kit.ts', 'src/app/jira.ts', 'src/app/testing.ts'],
-    rules: {
-      'house/no-re-export': 'off',
-    },
-  },
-  {
     // The coverage check and the instruction measurement run as local scripts, and an external call's or the keep-awake
-    // command's failure goes back to the hook or command that made the call in the same process; none crosses a wire, so
-    // their causes may encode.
+    // command's failure goes back to the hook or command that made the call in the same process; none crosses a wire,
+    // so their causes may encode.
     files: ['src/features/power/model/power-failures.ts', 'src/shared/model/protocol-failures.ts', 'tooling/coverage-matrix/coverage-matrix-failures.ts', 'tooling/instruction-count/measurement-failures.ts'],
     rules: {
       'house/no-encoded-failure-cause': 'off',
@@ -39,9 +29,9 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // The case folding of the code an interpreter runs reads megabytes of text with one native replacement, whose callback
-    // the string functions of `effect` do not take, and `HostPlatform` is the one place the kit reads Node's `process`
-    // for the platform it runs on.
+    // The case folding of the code an interpreter runs reads megabytes of text with one native replacement, whose
+    // callback the string functions of `effect` do not take, and `HostPlatform` is the one place the kit reads Node's
+    // `process` for the platform it runs on.
     files: ['src/shared/model/case-folding.ts'],
     rules: {
       'effecttsgo/prefer-effect-string': 'off',
@@ -63,30 +53,30 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // The session state is refused when another user owns it, and Effect has no API for the user the process runs as. It
-    // reads Node's `process` global rather than importing `node:process`, whose module facade reads every property of
-    // `process`, standard input included, when the bin loads.
+    // The session state is refused when another user owns it, and Effect has no API for the user the process runs as.
+    // It reads Node's `process` global rather than importing `node:process`, whose module facade reads every property
+    // of `process`, standard input included, when the bin loads.
     files: ['src/features/session/api/state-entry.ts'],
     rules: {
       'no-restricted-properties': 'off',
     },
   },
   {
-    // The `/effect` exports are the pinned Effect itself, all of it, so that a custom policy has every module of the copy the
-    // bin runs on. Its cost is paid once, in `vp pack`, which bundles the modules into shared chunks: nothing loads the
-    // barrel's modules one by one.
+    // The `/effect` exports are the pinned Effect itself, all of it, so that a custom policy has every module of the
+    // copy the bin runs on. Its cost is paid once, in `vp pack`, which bundles the modules into shared chunks: nothing
+    // loads the barrel's modules one by one.
     files: ['src/app/effect.ts', 'src/app/effect-cli.ts', 'src/app/effect-platform-node.ts', 'src/app/effect-process.ts', 'src/app/effect-testing.ts'],
     rules: {
       'oxc/no-barrel-file': 'off',
     },
   },
   {
-    // The bin checks the platform and Node version before it loads anything else, on whatever Node starts it, so neither
-    // it nor its check may import Effect or a module that does: they read Node's `process` global and use the language's
-    // own arrays, strings, numbers and comparisons. Only once the check has passed does the bin turn on Node's compile
-    // cache and registers its resolution of the bundle's chunks (`bundle-resolution.ts`), which only `node:module` offers,
-    // through `process.getBuiltinModule`, since an old Node fails to link a static import of an export it lacks before
-    // any code runs.
+    // The bin checks the platform and Node version before it loads anything else, on whatever Node starts it, so
+    // neither it nor its check may import Effect or a module that does: they read Node's `process` global and use the
+    // language's own arrays, strings, numbers and comparisons. Only once the check has passed does the bin turn on
+    // Node's compile cache and registers its resolution of the bundle's chunks (`bundle-resolution.ts`), which only
+    // `node:module` offers, through `process.getBuiltinModule`, since an old Node fails to link a static import of an
+    // export it lacks before any code runs.
     files: ['src/app/bin.ts', 'src/app/bundle-resolution.ts', 'src/app/supported-environment.ts'],
     rules: PRE_EFFECT_MODULE_RULES,
   },
@@ -103,8 +93,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // A timing test reads the CPU time of its own thread, which only Node's `process` reports and which, unlike the time
-    // a piece of code takes, does not grow while other processes wait for the machine (#1356).
+    // A timing test reads the CPU time of its own thread, which only Node's `process` reports and which, unlike the
+    // time a piece of code takes, does not grow while other processes wait for the machine (#1356).
     files: ['tests/helpers/thread-cpu-time.ts'],
     rules: {
       'eslint/no-restricted-properties': 'off',
@@ -118,9 +108,10 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     rules: PRE_EFFECT_MODULE_RULES,
   },
   {
-    // A script a test spawns as a process of its own (`tests/fixtures/spawned/`, named in the README's "Testing") is plain
-    // Node, not module code of the kit: it imports nothing of the kit or of Effect, so that what it runs, and what a
-    // test measures it by, is only the language and Node, and it is held to the same rules as the bin's own check.
+    // A script a test spawns as a process of its own (`tests/fixtures/spawned/`, named in the README's "Testing") is
+    // plain Node, not module code of the kit: it imports nothing of the kit or of Effect, so that what it runs, and
+    // what a test measures it by, is only the language and Node, and it is held to the same rules as the bin's own
+    // check.
     files: ['tests/fixtures/spawned/*.mjs'],
     rules: PRE_EFFECT_MODULE_RULES,
   },
@@ -137,8 +128,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // The scan of the code an interpreter runs for a protected path reads up to megabytes of text a character at a time
     // under a Policy's timeout: a state machine over typed buffers it fills in place, with loops, one code unit at a
     // time, that no function of `Array` can match in cost (measured: the immutable form read 0.35 µs per character and
-    // glob element, 4 MiB took seconds). Only this file holds the buffers, and its steps stay short so that the fiber that
-    // runs them gives way between steps (`code-matcher.ts`).
+    // glob element, 4 MiB took seconds). Only this file holds the buffers, and its steps stay short so that the fiber
+    // that runs them gives way between steps (`code-matcher.ts`).
     files: ['src/features/paths/model/code-scan.ts', 'src/features/paths/model/code-automaton.ts'],
     rules: {
       ...PERFORMANCE_KERNEL_RULES,
@@ -153,11 +144,11 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
  * The workspace packages the kit imports, which are not published, so the bundle and its declarations carry them: named
  * one by one, since the repository's private packages share the kit's published scope.
  */
-const BUNDLED_WORKSPACES = [/^@microeinhundert\/effect-kit(?:\/|$)/u, /^@microeinhundert\/harness-kit-shell-syntax(?:\/|$)/u, /^@microeinhundert\/kit-foundation(?:\/|$)/u];
+const BUNDLED_WORKSPACES = [/^@microeinhundert\/effect-kit(?:\/|$)/u, /^@microeinhundert\/git(?:\/|$)/u, /^@microeinhundert\/harness-kit-shell-syntax(?:\/|$)/u, /^@microeinhundert\/kit-foundation(?:\/|$)/u, /^@microeinhundert\/workspaces(?:\/|$)/u];
 
 /**
- * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules, and this
- * package's exemptions.
+ * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules,
+ * and this package's exemptions.
  */
 const PACKAGE_LINT: OxlintConfig = {
   ...HOUSE_PRESET,
@@ -168,11 +159,15 @@ const PACKAGE_LINT: OxlintConfig = {
 export default defineConfig({
   lint: PACKAGE_LINT,
   pack: {
+    // The shell parser's chunk boundary (what must stay out of the hook path, and what to do when a check names it) is
+    // described in `tooling/pack/shell-syntax-chunk.ts` (`BOUNDARY_ADVICE`).
+    //
     // Every entry in one run: Effect and the kit go into chunks the entries share, so a configuration that imports
     // `@microeinhundert/harness-kit/effect` loads the copy the bin already loaded. Dependencies are bundled too, since
     // loading Effect unbundled from node_modules alone takes longer than a hook's startup budget, and so are the
     // workspace packages the kit uses (`@microeinhundert/harness-kit-shell-syntax`, `@microeinhundert/effect-kit`,
-    // `@microeinhundert/kit-foundation`), which are not published.
+    // `@microeinhundert/git`, `@microeinhundert/kit-foundation`, `@microeinhundert/workspaces`), which are not
+    // published.
     deps: {
       alwaysBundle: [/.*/u],
       // The declarations carry the types of the workspace packages too, and name Effect's by import: Effect and
@@ -209,11 +204,18 @@ export default defineConfig({
             // The shell parser and the kit's modules that only read a command with it, in one chunk off the hook path,
             // which a Bash call loads as one file with the rule or Policy that reads its command; left to the automatic
             // chunking, the modules the rules share split into a chunk each, every one a file more on a Bash call
-            // (docs/bin.md, "A hook call loads only what answering it needs"). Their Effect dependencies stay in the chunks
-            // the hook path already loads.
+            // (docs/bin.md, "A hook call loads only what answering it needs"). Their Effect dependencies stay in the
+            // chunks the hook path already loads.
             includeDependenciesRecursively: false,
             name: 'shell-syntax',
             test: SHELL_SYNTAX_CHUNK,
+          },
+          {
+            // The parser's option grammar, a leaf both the hook path and the shell parser's chunk import: left to the
+            // automatic chunking it lands in a chunk that imports the shell parser's, which imports it back.
+            includeDependenciesRecursively: false,
+            name: 'option-grammar',
+            test: OPTION_GRAMMAR_CHUNK,
           },
         ],
       },

@@ -40,8 +40,8 @@ const Rail = ({ index, names }: RailProps): ReactElement => {
 
 /**
  * The homepage's backdrop: the names of every built-in Policy set large on five rails that slide slowly, in turn one
- * way and the other, fading out softly towards the words in front, the edges of the hero and its top and bottom. It is decoration: the page hides it from assistive
- * technology.
+ * way and the other, fading out softly towards the words in front, the edges of the hero and its top and bottom. It is
+ * decoration: the page hides it from assistive technology.
  */
 export const PolicyRails = (): ReactElement => {
   return (

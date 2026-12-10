@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Duration, Effect, FileSystem, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
@@ -21,7 +21,7 @@ const reportOfTimedOutSuite = Effect.fn('reportOfTimedOutSuite')(function* () {
   const run = yield* runProcess(
     ChildProcess.make('sh', ['-c', 'npx vitest run --root "$1" --config "$2" 2>&1', 'timeout-report', root, config], {
       cwd: root,
-      forceKillAfter: Duration.seconds(1),
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );

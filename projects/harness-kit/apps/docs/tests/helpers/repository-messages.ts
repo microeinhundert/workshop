@@ -1,4 +1,4 @@
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
 import { Array, Config, Duration, Effect, FileSystem, Function, Option, Path, pipe, Record, Schema, String } from 'effect';
 import { ChildProcess } from 'effect/process';
@@ -31,9 +31,9 @@ export interface HookStep {
 }
 
 /**
- * A message that needs a real repository: the pages that quote it and its configuration, the folder they name as the project, the
- * branch the repository holds with the subjects of the commits on it and its files, the hook calls of the session, and
- * what the agent reads after the last one, as the page quotes it.
+ * A message that needs a real repository: the pages that quote it and its configuration, the folder they name as the
+ * project, the branch the repository holds with the subjects of the commits on it and its files, the hook calls of the
+ * session, and what the agent reads after the last one, as the page quotes it.
  */
 export interface RepositoryMessage {
   readonly branch: string;
@@ -169,8 +169,8 @@ const gitIn = (folder: string, args: readonly string[]) => {
 };
 
 /**
- * A repository like the reader's in the given folder: a first commit on `main`, an `origin` whose `HEAD` names it as the
- * default branch (the git guards tell shared branches by it), and the given branch with empty commits of the given
+ * A repository like the reader's in the given folder: a first commit on `main`, an `origin` whose `HEAD` names it as
+ * the default branch (the git guards tell shared branches by it), and the given branch with empty commits of the given
  * subjects.
  */
 const initRepository = Effect.fn('initRepository')(function* (folder: string, branch: string, commits: readonly string[]) {
@@ -267,7 +267,7 @@ const runStep = Effect.fn('runStep')(function* (folder: string, message: Reposit
         PATH: `${path.join(folder, 'node_modules', '.bin')}:${programs}`,
       },
       extendEnv: true,
-      forceKillAfter: Duration.seconds(1),
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );

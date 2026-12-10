@@ -106,7 +106,8 @@ interface UserDataSources {
 
 /**
  * Opens the repositories and encrypted credential vault of the request's users on the request's bucket and database,
- * once the schema gate admits the database. The vault reads the credential key from the request's configuration only when it seals or opens a credential.
+ * once the schema gate admits the database. The vault reads the credential key from the request's configuration only
+ * when it seals or opens a credential.
  */
 export const storedUserData = ({ crypto, databases, environment, gate }: UserDataSources) => {
   return UserData.of({

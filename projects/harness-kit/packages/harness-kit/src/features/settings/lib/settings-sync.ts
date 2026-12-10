@@ -207,8 +207,8 @@ const configuredTarget = (target: HookTarget, hookRuntime: Option.Option<string>
 };
 
 /**
- * The settings file of the scope, as it is (with its JSON) and as it is once synced with its configuration, beside the configuration
- * itself and the project's package manager, which lays out where the hooks find the kit; fails with
+ * The settings file of the scope, as it is (with its JSON) and as it is once synced with its configuration, beside the
+ * configuration itself and the project's package manager, which lays out where the hooks find the kit; fails with
  * `SettingsConfigBroken` when the configuration cannot be used or the package manager cannot be named.
  */
 export const settingsOf = Effect.fn('settingsOf')(function* (scope: SettingsScope, flag: Option.Option<string>) {

@@ -18,9 +18,9 @@ const readsInput = (redirection: AnyRedirection) => {
 };
 
 /**
- * The words of a command that carry text or a file name into an interpreter that reads its code from its input: those of
- * its input redirections (a process substitution after `<`, a here-string, an unquoted heredoc body) and, for `echo` and
- * `printf`, its arguments.
+ * The words of a command that carry text or a file name into an interpreter that reads its code from its input: those
+ * of its input redirections (a process substitution after `<`, a here-string, an unquoted heredoc body) and, for `echo`
+ * and `printf`, its arguments.
  */
 const inputWords = (command: Command) => {
   if (Predicate.isTagged(command, 'FunctionDefinition')) {

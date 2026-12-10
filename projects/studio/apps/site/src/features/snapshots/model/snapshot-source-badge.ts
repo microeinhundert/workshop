@@ -4,8 +4,8 @@ import { type Originated, originsOf } from '@microeinhundert/studio-image-search
 import { Array, pipe } from 'effect';
 
 /**
- * What the source badge of a snapshot shows: the provider that listed the snapshot first, whose glyph leads, and the badge's
- * words.
+ * What the source badge of a snapshot shows: the provider that listed the snapshot first, whose glyph leads, and the
+ * badge's words.
  */
 export interface SnapshotSourceBadge {
   readonly label: string;

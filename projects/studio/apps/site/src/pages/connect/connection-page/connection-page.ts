@@ -146,8 +146,8 @@ const failedNotice = (message: string) => {
 
 /**
  * The connection page without its query and command layers, where the user saves, replaces or removes their BFL key.
- * With JavaScript the forms run {@link ConnectKey} and {@link Disconnect} and update the page in place; without it they post to the
- * server, which answers with this page. Its Model holds no copy of the connection status it queries.
+ * With JavaScript the forms run {@link ConnectKey} and {@link Disconnect} and update the page in place; without it they
+ * post to the server, which answers with this page. Its Model holds no copy of the connection status it queries.
  */
 export const ConnectionPageNoDeps = Html.component({
   message: ConnectionPageMessage,

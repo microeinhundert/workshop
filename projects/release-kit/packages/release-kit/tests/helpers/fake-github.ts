@@ -262,8 +262,8 @@ const fakePullRequests = (world: FakeWorld): Pick<GitHubPort, 'closePullRequest'
 };
 
 /**
- * GitHub over the world: pull requests, tags, Releases (a second draft on a tag is accepted, as GitHub does), Deployments
- * (newest first, with `auto_inactive`), workflow runs, manual runs and the Pages configuration.
+ * GitHub over the world: pull requests, tags, Releases (a second draft on a tag is accepted, as GitHub does),
+ * Deployments (newest first, with `auto_inactive`), workflow runs, manual runs and the Pages configuration.
  */
 export const fakeGitHub = (world: FakeWorld): GitHubPort => {
   return {

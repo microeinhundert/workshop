@@ -1,4 +1,4 @@
-import { type ProcessSignalled, runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, type ProcessSignalled, runProcess } from '@microeinhundert/effect-kit';
 import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Array, Effect, FileSystem, Function, Option, Path, type PlatformError, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
@@ -8,7 +8,6 @@ import { type LockLook, LockLookSchema } from '#src/features/codegraph/model/cod
 import { isAlive } from '#src/features/gate/api/gate-processes.ts';
 import type { GateFailed } from '#src/features/gate/model/gate-failures.ts';
 import { pidOf } from '#src/features/gate/model/gate-run-id.ts';
-import { COMMAND_SHUTDOWN_GRACE } from '#src/features/session/model/session-start-deadline.ts';
 
 /**
  * Fails with what a sync printed when it exited with an error.
@@ -27,16 +26,16 @@ const checkSynced = (exitCode: ChildProcessSpawner.ExitCode, output: string) => 
 
 /**
  * Brings the CodeGraph index of the repository at `root` up to date with its working tree with the `codegraph` command
- * at `bin`, running `codegraph sync` to its end, which absorbs every edit made while no CodeGraph MCP server watched it.
- * Two syncs of one index may run at once: SQLite locks the index itself, and the one it turns away exits with an error
- * ("database is locked"). A sync that exits with an error fails with `CodeGraphSyncFailed`, with what it printed; one
- * that cannot be run or that a signal ends fails as its process does.
+ * at `bin`, running `codegraph sync` to its end, which absorbs every edit made while no CodeGraph MCP server watched
+ * it. Two syncs of one index may run at once: SQLite locks the index itself, and the one it turns away exits with an
+ * error ("database is locked"). A sync that exits with an error fails with `CodeGraphSyncFailed`, with what it printed;
+ * one that cannot be run or that a signal ends fails as its process does.
  */
 export const syncIndex = Effect.fn('syncIndex')(function* (bin: string, root: string) {
   const { exitCode, stderr, stdout } = yield* runProcess(
     ChildProcess.make(bin, ['sync', root], {
       cwd: root,
-      forceKillAfter: COMMAND_SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );
@@ -103,9 +102,9 @@ const logUnreadable = (root: string, error: GateFailed | PlatformError.PlatformE
 /**
  * Looks at the lock file of the index at `root` without touching it ({@link LockLook}): `Held` where the process it
  * names lives, `Gone` where that process is gone, `Unknown` where the file is gone, names no process or cannot be read,
- * or where the check cannot be run. The check is of this host: a process id on another host
- * that shares the checkout may look gone, and the id of a process that died may be reused by a live one, whose lock then
- * stays and the sync fails as before.
+ * or where the check cannot be run. The check is of this host: a process id on another host that shares the checkout
+ * may look gone, and the id of a process that died may be reused by a live one, whose lock then stays and the sync
+ * fails as before.
  */
 export const lockLook = (root: string) => {
   return readLock(root).pipe(
@@ -139,7 +138,7 @@ const unlock = Effect.fn('unlock')(function* (bin: string, root: string) {
   const exited = yield* runProcess(
     ChildProcess.make(bin, ['unlock', root], {
       cwd: root,
-      forceKillAfter: COMMAND_SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   ).pipe(

@@ -7,7 +7,8 @@ import { ViewerSlide } from '#src/features/results/ui/viewer-slide/viewer-slide.
 import { imageCard } from '#tests/helpers/listing-cards.ts';
 
 /**
- * The images a test draws a slide of, by name: a ready one, one still generating, one that did not finish and one a moderation refused.
+ * The images a test draws a slide of, by name: a ready one, one still generating, one that did not finish and one a
+ * moderation refused.
  */
 export const IMAGES = LookupTable.make<'failed' | 'generating' | 'moderated' | 'ready', ViewerImage>({
   failed: cardImage(

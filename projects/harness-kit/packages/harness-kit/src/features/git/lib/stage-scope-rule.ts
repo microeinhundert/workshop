@@ -94,7 +94,8 @@ const trackedChanges = Effect.fnUntraced(function* (location: GitLocation) {
 });
 
 /**
- * The paths a command would stage beyond its own words: a broad `git add`'s, or a `git commit -a`'s; none for any other.
+ * The paths a command would stage beyond its own words: a broad `git add`'s, or a `git commit -a`'s; none for any
+ * other.
  */
 const stagedNames = Effect.fnUntraced(function* (command: GitCommand, location: GitLocation) {
   const add = broadAdd(command);
@@ -183,8 +184,9 @@ const refusedBefore = Effect.fnUntraced(function* (input: HookInput, foreign: re
 });
 
 /**
- * The Decision of `stage-scope` for a Bash call: the first broad stage of the line that would sweep in files the session
- * never wrote, refused once for each set of them. A session whose record of written files never began is not judged.
+ * The Decision of `stage-scope` for a Bash call: the first broad stage of the line that would sweep in files the
+ * session never wrote, refused once for each set of them. A session whose record of written files never began is not
+ * judged.
  */
 const stageDecision = (options: StageScopeOptions) => {
   return Effect.fnUntraced(function* (call: BashCall, start: Location, input: HookInput) {

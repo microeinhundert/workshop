@@ -1,5 +1,6 @@
 import { inlineCode, table, tableCell } from '@microeinhundert/docs/shared/model/markdown.ts';
-import { Array, Effect, Function, Match, Option, pipe, Predicate, Record, Schema, String } from 'effect';
+import { type Keywords, keywordsOf, typeText, valueText } from '@microeinhundert/docs/shared/model/schema-reference.ts';
+import { Array, Effect, Option, pipe, Predicate, Record, Schema } from 'effect';
 
 import type { ReferencePolicy } from '#src/shared/model/harness-kit-reference.ts';
 
@@ -14,93 +15,9 @@ const decodeOptionsJsonSchema = Schema.decodeUnknownOption(
 );
 
 /**
- * The keywords of an option's JSON Schema its table row is read from.
- */
-const OptionJsonSchema = Schema.Struct({
-  $ref: Schema.optionalKey(Schema.String),
-  anyOf: Schema.Json.pipe(Schema.Array, Schema.optionalKey),
-  default: Schema.optionalKey(Schema.Json),
-  description: Schema.optionalKey(Schema.String),
-  enum: Schema.Json.pipe(Schema.Array, Schema.optionalKey),
-  items: Schema.optionalKey(Schema.Json),
-  type: Schema.optionalKey(Schema.Union([Schema.String, Schema.Array(Schema.String)])),
-});
-
-/**
- * An option's JSON Schema, as its table row reads it.
- */
-type OptionJsonSchema = typeof OptionJsonSchema.Type;
-
-/**
- * Reads an option's JSON Schema; none for one that is no object.
- */
-const decodeOptionJsonSchema = Schema.decodeUnknownOption(OptionJsonSchema);
-
-/**
- * A JSON value as compact text, for a table cell.
- */
-const jsonText = Schema.encodeOption(Schema.fromJsonString(Schema.Json));
-
-/**
- * A JSON value as compact text, or `?` for one that does not encode.
- */
-const valueText = (value: Schema.Json) => {
-  return Option.getOrElse(jsonText(value), Function.constant('?'));
-};
-
-/**
- * The type of an array of elements of the given type: `string[]`, `("a" | "b")[]`.
- */
-const arrayText = (element: string) => {
-  if (pipe(element, String.includes(' | '))) {
-    return `(${element})[]`;
-  }
-
-  return `${element}[]`;
-};
-
-/**
- * The type of an option as its JSON Schema states it: its literals, the types of its alternatives, the name of the
- * definition it refers to, its elements' type with `[]`, or its JSON type; `any` when it states none.
- */
-const typeText = (schema: Schema.Json): string => {
-  const option = Option.getOrElse(decodeOptionJsonSchema(schema), Function.constant<OptionJsonSchema>({}));
-
-  if (Predicate.isNotUndefined(option.enum)) {
-    return Array.join(Array.map(option.enum, valueText), ' | ');
-  }
-
-  if (Predicate.isNotUndefined(option.anyOf)) {
-    return Array.join(Array.map(option.anyOf, typeText), ' | ');
-  }
-
-  if (Predicate.isNotUndefined(option.$ref)) {
-    return Array.lastNonEmpty(String.split(option.$ref, '/'));
-  }
-
-  return Match.value(option.type).pipe(
-    Match.when('array', () => {
-      return arrayText(
-        Option.match(Option.fromUndefinedOr(option.items), {
-          onNone: Function.constant('any'),
-          onSome: typeText,
-        }),
-      );
-    }),
-    Match.when(Match.string, (type) => {
-      return type;
-    }),
-    Match.when(Match.undefined, Function.constant('any')),
-    Match.orElse((types) => {
-      return Array.join(types, ' | ');
-    }),
-  );
-};
-
-/**
  * What an option's row says of its default: the default, `required` when an entry must write it, and nothing else.
  */
-const defaultText = (option: OptionJsonSchema, required: boolean) => {
+const defaultText = (option: Keywords, required: boolean) => {
   if (Predicate.isNotUndefined(option.default)) {
     return inlineCode(valueText(option.default));
   }
@@ -116,7 +33,7 @@ const defaultText = (option: OptionJsonSchema, required: boolean) => {
  * One option's row: its name, its type, its default and its description.
  */
 const optionRow = (name: string, schema: Schema.Json, required: readonly string[]) => {
-  const option = Option.getOrElse(decodeOptionJsonSchema(schema), Function.constant<OptionJsonSchema>({}));
+  const option = keywordsOf(schema);
 
   return [tableCell(inlineCode(name)), tableCell(inlineCode(typeText(schema))), tableCell(defaultText(option, Array.contains(required, name))), tableCell(option.description ?? '')];
 };

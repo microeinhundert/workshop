@@ -5,8 +5,8 @@ import { Generations } from '#src/features/generations/model/generation-reposito
 import type { HistoryStartSchema } from '#src/features/generations/model/listing-views.ts';
 
 /**
- * Builds the operation that lists one draft's generation history from where the page starts, newest first, one entry per
- * group, reading the draft and its page at once.
+ * Builds the operation that lists one draft's generation history from where the page starts, newest first, one entry
+ * per group, reading the draft and its page at once.
  */
 export const historyOperation = (draftAccess: (typeof DraftAccess)['Service']) => {
   return Effect.fn('Generations.history')(function* (start: typeof HistoryStartSchema.Type) {

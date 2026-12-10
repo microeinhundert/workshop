@@ -27,8 +27,8 @@ const readText = Option.liftThrowable((path: string) => {
 
 /**
  * Whether a module is `<c>-commands.ts` in the directory `<c>/` of a component that defines it and imports it: `<c>.ts`
- * beside it holds an `Html.component` and an import whose specifier ends in `/<c>-commands.ts` (the `#src/…` alias, since
- * relative imports are forbidden).
+ * beside it holds an `Html.component` and an import whose specifier ends in `/<c>-commands.ts` (the `#src/…` alias,
+ * since relative imports are forbidden).
  */
 const isCommandsOfIssuer = (filename: string): boolean => {
   const { directory, stem } = modulePlace(filename);
@@ -59,9 +59,9 @@ const reportCommand = (context: Context, references: References, node: ESTree.No
 /**
  * Keeps each Command in the module of the component that issues it: a `Command.Service` or `Command.make` in a module
  * that defines no `Html.component` is reported, whether read from the `Command` module or imported by name from
- * `@effect/ui/Command` (`import { make } from '@effect/ui/Command'`), also in a `client/` directory. What several issuers
- * share there are the pieces a Command is built from (its options, its save function), never a Command, which only the
- * issuing component's module defines. A component whose module outgrows the size limits keeps its Commands in
+ * `@effect/ui/Command` (`import { make } from '@effect/ui/Command'`), also in a `client/` directory. What several
+ * issuers share there are the pieces a Command is built from (its options, its save function), never a Command, which
+ * only the issuing component's module defines. A component whose module outgrows the size limits keeps its Commands in
  * `<c>-commands.ts` of its directory `<c>/`, accepted when `<c>.ts` beside it defines the component and imports it.
  */
 export const commandInIssuerFile = defineRule({

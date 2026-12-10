@@ -1,3 +1,4 @@
+import type { RuleTable } from '../../../shared/lib/rule-plugin.ts';
 import { declaredDependencies } from '../declared-dependencies.ts';
 import { noImportInPageFunction } from '../no-import-in-page-function.ts';
 import { noReExport } from '../no-re-export.ts';
@@ -10,13 +11,38 @@ import { vitePluginNaming } from '../vite-plugin-naming.ts';
 /**
  * Rules on the layout of a package, its dependencies, its modules, its configuration and its Vite plugins.
  */
-export const projectRules = {
-  'declared-dependencies': declaredDependencies,
-  'no-import-in-page-function': noImportInPageFunction,
-  'no-re-export': noReExport,
-  'no-redundant-config-exemption': noRedundantConfigExemption,
-  'no-worker-environment-import': noWorkerEnvironmentImport,
-  'package-layout': packageLayout,
-  'page-placement': pagePlacement,
-  'vite-plugin-naming': vitePluginNaming,
+export const projectRules: RuleTable = {
+  'declared-dependencies': {
+    level: 'error',
+    rule: declaredDependencies,
+  },
+  'no-import-in-page-function': {
+    level: 'error',
+    rule: noImportInPageFunction,
+  },
+  'no-re-export': {
+    level: 'error',
+    rule: noReExport,
+  },
+  'no-redundant-config-exemption': {
+    level: 'error',
+    rule: noRedundantConfigExemption,
+  },
+  'no-worker-environment-import': {
+    level: 'off',
+    note: 'A package enables it where its rule applies: an application that runs as a Worker.',
+    rule: noWorkerEnvironmentImport,
+  },
+  'package-layout': {
+    level: 'error',
+    rule: packageLayout,
+  },
+  'page-placement': {
+    level: 'error',
+    rule: pagePlacement,
+  },
+  'vite-plugin-naming': {
+    level: 'error',
+    rule: vitePluginNaming,
+  },
 };

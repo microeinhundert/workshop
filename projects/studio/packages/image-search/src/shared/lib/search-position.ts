@@ -55,9 +55,9 @@ export const positionAfterPage = (page: ProviderPage): ProviderPosition => {
 };
 
 /**
- * Checks that a provider's page fits a search cursor: one holding more candidates than the page size the finder asks for,
- * or whose continuation does not fit (past its longest length, or not what the provider continues with), fails as an
- * invalid response of that provider, so the round it joins never outgrows what a cursor holds.
+ * Checks that a provider's page fits a search cursor: one holding more candidates than the page size the finder asks
+ * for, or whose continuation does not fit (past its longest length, or not what the provider continues with), fails as
+ * an invalid response of that provider, so the round it joins never outgrows what a cursor holds.
  */
 export const requireContinuationFits = (provider: SnapshotProviderPort, page: ProviderPage) => {
   if (page.candidates.length > PROVIDER_PAGE_SIZES.get(provider.name)) {
@@ -105,8 +105,8 @@ const resumedEntries = (resumed: ResumedRound): readonly (readonly [string, Resu
 /**
  * The cursor of the page after a scan, as a field of the page, or no field once every provider's results end: the
  * positions of all providers in one cursor, and the round the scan ended inside with the origin keys of the photographs
- * of it shown, so the next page asks the same providers and continues right after the last snapshot of this one. A provider's position that
- * failed stays where it was, so the next page asks it again.
+ * of it shown, so the next page asks the same providers and continues right after the last snapshot of this one. A
+ * provider's position that failed stays where it was, so the next page asks it again.
  */
 export const nextCursorField = (positions: readonly ProviderPositionEntry[], resumed: ResumedRound) => {
   if (isEveryEnded(positions)) {
@@ -119,9 +119,9 @@ export const nextCursorField = (positions: readonly ProviderPositionEntry[], res
         nextCursor,
       };
     }),
-    // A position is a fixed shape of short values (the longest, a Commons parameter, is 200 characters), and the round is at most
-    // three provider names and the origin keys of at most MAX_ROUND_CANDIDATES photographs, which every provider page is held
-    // to by requireContinuationFits, so the cursor never outgrows its length.
+    // A position is a fixed shape of short values (the longest, a Commons parameter, is 200 characters), and the round
+    // is at most three provider names and the origin keys of at most MAX_ROUND_CANDIDATES photographs, which every
+    // provider page is held to by requireContinuationFits, so the cursor never outgrows its length.
     Effect.orDie,
   );
 };

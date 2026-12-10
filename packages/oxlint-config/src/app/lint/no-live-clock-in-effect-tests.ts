@@ -72,8 +72,8 @@ const isInTestClockBody = (references: References, node: ESTree.Node): boolean =
 /**
  * Bans `TestClock.withLive` in an `it.effect` body: it makes the test wait on real time and the machine's timers
  * instead of moving the test clock, which is slow and fails on a loaded machine. The `TestClock` documentation
- * prescribes forking the effect that sleeps, `TestClock.adjust` past its wait, and joining it. A test that must wait on a
- * real child process, whose deadline never comes on the test clock, states why in a `// Live clock: <why>` comment
+ * prescribes forking the effect that sleeps, `TestClock.adjust` past its wait, and joining it. A test that must wait on
+ * a real child process, whose deadline never comes on the test clock, states why in a `// Live clock: <why>` comment
  * before the statement that holds it. A helper outside a test body, and `it.live`, which runs on the live clock anyway,
  * are not checked.
  */
@@ -106,7 +106,7 @@ export const noLiveClockInEffectTests = defineRule({
     },
     messages: {
       liveClock:
-        '`TestClock.withLive` in an `it.effect` body waits on real time, which is slow and fails on a loaded machine. Fork the effect that sleeps, move the test clock past its wait with `TestClock.adjust`, then join it. A test that must wait on a real child process, whose deadline never comes on the test clock, states why in a `// Live clock: <why>` comment before the statement.',
+        '`TestClock.withLive` in an `it.effect` body waits on real time, which is slow and fails on a loaded machine. Fork the effect that sleeps, move the test clock past its wait with `TestClock.adjust`, then join it. A test that must wait on a real child process, whose deadline never comes on the test clock, states why in a `// Live clock: <why>` comment on the line above the statement that holds the call (or above the call itself); a suite of such tests passes `excludeTestServices: true` to its top-level `layer(…)` instead.',
     },
     type: 'problem',
   },

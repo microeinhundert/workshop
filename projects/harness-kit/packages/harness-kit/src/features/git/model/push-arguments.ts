@@ -1,3 +1,4 @@
+import { argumentGrammar, optionsNamed, type ParsedOption, readArguments } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Function, Match, Option, pipe, String } from 'effect';
 
 /**
@@ -35,14 +36,9 @@ export interface PushArguments {
 }
 
 /**
- * The options of `git push` that take the next word as their value.
+ * How the arguments of `git push` read: the options that take the next word (or `=`) as their value.
  */
-const VALUE_OPTIONS = ['-o', '--exec', '--push-option', '--receive-pack', '--repo'];
-
-/**
- * The word after which every word is positional.
- */
-const END_OF_OPTIONS = '--';
+const PUSH_GRAMMAR = argumentGrammar(['-o', '--exec', '--push-option', '--receive-pack', '--repo']);
 
 /**
  * The flags of `git push` the guard reads, by what they set.
@@ -56,79 +52,10 @@ const FLAGS = {
 };
 
 /**
- * A push read so far: what its flags set, the remote `--repo` names and the positional words.
+ * Whether any of the options is one of the flags.
  */
-interface PushReading {
-  readonly deleting: boolean;
-  readonly dryRun: boolean;
-  readonly everyBranch: boolean;
-  readonly mirror: boolean;
-  readonly positional: readonly string[];
-  readonly repo: Option.Option<string>;
-  readonly wholeRemote: boolean;
-}
-
-/**
- * The reading with one flag word applied: `--repo=<remote>`, or a flag the guard reads; any other option is skipped.
- */
-const withFlag = (reading: PushReading, word: string): PushReading => {
-  if (pipe(word, String.startsWith('--repo='))) {
-    return {
-      ...reading,
-      repo: Option.some(pipe(word, String.slice('--repo='.length))),
-    };
-  }
-
-  return {
-    ...reading,
-    deleting: reading.deleting || Array.contains(FLAGS.deleting, word),
-    dryRun: reading.dryRun || Array.contains(FLAGS.dryRun, word),
-    everyBranch: reading.everyBranch || Array.contains(FLAGS.everyBranch, word),
-    mirror: reading.mirror || Array.contains(FLAGS.mirror, word),
-    wholeRemote: reading.wholeRemote || Array.contains(FLAGS.wholeRemote, word),
-  };
-};
-
-/**
- * The reading after an option that takes the next word as its value: `--repo` names the remote, the others are
- * skipped with their value.
- */
-const withValueOption = (reading: PushReading, option: string, value: Option.Option<string>): PushReading => {
-  if (option !== '--repo') {
-    return reading;
-  }
-
-  return {
-    ...reading,
-    repo: value,
-  };
-};
-
-/**
- * Reads the arguments of a push word by word; after `--` every word is positional.
- */
-const readPush = (args: readonly string[], reading: PushReading): PushReading => {
-  if (!Array.isReadonlyArrayNonEmpty(args)) {
-    return reading;
-  }
-
-  const word = Array.headNonEmpty(args);
-  const rest = Array.tailNonEmpty(args);
-
-  if (Array.contains(VALUE_OPTIONS, word)) {
-    return readPush(Array.drop(rest, 1), withValueOption(reading, word, Array.head(rest)));
-  }
-
-  if (pipe(word, String.startsWith('-')) && word !== END_OF_OPTIONS) {
-    return readPush(rest, withFlag(reading, word));
-  }
-
-  const ended = word === END_OF_OPTIONS;
-
-  return readPush(ended ? [] : rest, {
-    ...reading,
-    positional: [...reading.positional, ...(ended ? rest : [word])],
-  });
+const given = (options: readonly ParsedOption[], flags: readonly string[]) => {
+  return Array.isReadonlyArrayNonEmpty(optionsNamed(options, flags));
 };
 
 /**
@@ -136,26 +63,20 @@ const readPush = (args: readonly string[], reading: PushReading): PushReading =>
  * it, even beside `--repo`, which names the remote only when no positional word does.
  */
 export const pushArguments = (args: readonly string[]): PushArguments => {
-  const reading = readPush(args, {
-    deleting: false,
-    dryRun: false,
-    everyBranch: false,
-    mirror: false,
-    positional: [],
-    repo: Option.none(),
-    wholeRemote: false,
-  });
+  const { operands, options } = readArguments(args, PUSH_GRAMMAR);
 
   return {
-    deleting: reading.deleting,
-    dryRun: reading.dryRun,
-    everyBranch: reading.everyBranch,
-    mirror: reading.mirror,
-    refspecs: Array.drop(reading.positional, 1),
-    remote: Option.orElse(Array.head(reading.positional), () => {
-      return reading.repo;
+    deleting: given(options, FLAGS.deleting),
+    dryRun: given(options, FLAGS.dryRun),
+    everyBranch: given(options, FLAGS.everyBranch),
+    mirror: given(options, FLAGS.mirror),
+    refspecs: Array.drop(operands, 1),
+    remote: Option.orElse(Array.head(operands), () => {
+      return Option.flatMap(Array.last(optionsNamed(options, ['--repo'])), ({ value }) => {
+        return value;
+      });
     }),
-    wholeRemote: reading.wholeRemote,
+    wholeRemote: given(options, FLAGS.wholeRemote),
   };
 };
 

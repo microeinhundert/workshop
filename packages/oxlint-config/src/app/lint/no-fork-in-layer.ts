@@ -7,8 +7,8 @@ import { isPipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 
 /**
- * The functions that run an effect in a fiber of a fiber collection, which forks it as `Effect.fork*` does, and the ones
- * that return a function that does.
+ * The functions that run an effect in a fiber of a fiber collection, which forks it as `Effect.fork*` does, and the
+ * ones that return a function that does.
  */
 const FIBER_COLLECTION_RUNS = [
   'FiberHandle.makeRuntime',

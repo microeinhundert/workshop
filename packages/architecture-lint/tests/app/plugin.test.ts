@@ -1,0 +1,57 @@
+import { assert, describe, it } from '@effect/vitest';
+import { ruleTester } from '@microeinhundert/oxlint-config/rule-tester';
+import { Option, Record } from 'effect';
+
+import { architecturePlugin } from '#src/app/plugin.ts';
+import type { Architecture } from '#src/shared/model/architecture.ts';
+import { LAYERED_ARCHITECTURE, type LayeredRole } from '#tests/helpers/layered-architecture.ts';
+
+/**
+ * An architecture whose layers cannot be read, so the rule crashes on every file it checks.
+ */
+const UNREADABLE_ARCHITECTURE: Architecture<LayeredRole> = {
+  ...LAYERED_ARCHITECTURE,
+  get layers(): readonly string[] {
+    throw new Error('the layers cannot be read');
+  },
+};
+
+/**
+ * The plugin of a package whose architecture cannot be read.
+ */
+const crashing = architecturePlugin('atlas', UNREADABLE_ARCHITECTURE);
+
+/**
+ * The rule of a crashing plugin.
+ */
+const crashingRule = Option.getOrThrow(Record.get(crashing.rules, 'hexagonal-architecture'));
+
+describe('architecturePlugin', () => {
+  it('names the plugin by the package and holds the one rule', () => {
+    const plugin = architecturePlugin('atlas', LAYERED_ARCHITECTURE);
+
+    assert.strictEqual(plugin.meta?.name, 'atlas');
+    assert.deepStrictEqual(Record.keys(plugin.rules), ['hexagonal-architecture']);
+  });
+});
+
+ruleTester.run('atlas/hexagonal-architecture crash', crashingRule, {
+  invalid: [
+    {
+      code: "import { saveDraft } from '#src/features/drafts/lib/save-draft.ts';",
+      errors: [{ message: /^the layers cannot be read .*\(the rule atlas\/hexagonal-architecture crashed and reports no more in this run\)$/u }],
+      name: 'the first crash is reported once under the rule name',
+    },
+  ],
+  valid: [],
+});
+
+ruleTester.run('atlas/hexagonal-architecture crash, next file', crashingRule, {
+  invalid: [],
+  valid: [
+    {
+      code: "import { saveDraft } from '#src/features/drafts/lib/save-draft.ts';",
+      name: 'a crashed rule stays quiet on the next file',
+    },
+  ],
+});

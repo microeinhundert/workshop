@@ -57,8 +57,8 @@ const NO_VIEWER_IMAGES: Omit<ViewerStageProps, 'shown'> = {
 };
 
 /**
- * The props of the library listing for the listing query's result, the library query of the page it asked for. A refetch
- * that fails keeps the page it held, so only a query that never held one shows its failure.
+ * The props of the library listing for the listing query's result, the library query of the page it asked for. A
+ * refetch that fails keeps the page it held, so only a query that never held one shows its failure.
  */
 export const libraryImagesProps = (result: AsyncResult.AsyncResult<ListingPage, StreamFailure>, query: LibraryQuery, zone: Option.Option<DateTime.TimeZone>): LibraryImagesProps => {
   return Result.match(requireShownResult(result, STAND_IN_PAGE), {

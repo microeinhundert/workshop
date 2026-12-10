@@ -247,7 +247,8 @@ const allowedPathsDecision = (options: AllowedPathsOptions, configFolder: Option
 };
 
 /**
- * The rule of `allowed-paths` (`allowed-paths-constructor.ts`): it decides the `PreToolUse` calls its constructor's matchers name.
+ * The rule of `allowed-paths` (`allowed-paths-constructor.ts`): it decides the `PreToolUse` calls its constructor's
+ * matchers name.
  */
 export const allowedPathsRule = (options: AllowedPathsOptions, { configFolder }: ConstructedEntry): RuleRun => {
   return toolCallRule(allowedPathsDecision(options, configFolder));

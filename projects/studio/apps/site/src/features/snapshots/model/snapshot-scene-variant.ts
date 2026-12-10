@@ -34,8 +34,8 @@ interface SceneFileFacts {
 }
 
 /**
- * Why a file does not fit a scene, in words, naming the limit it exceeds, or none when it fits: its stated size in bytes
- * against the attachment cap, then its pixels against the pixel limit.
+ * Why a file does not fit a scene, in words, naming the limit it exceeds, or none when it fits: its stated size in
+ * bytes against the attachment cap, then its pixels against the pixel limit.
  */
 const excess = (name: string, { bytes, height, width }: SceneFileFacts): Option.Option<string> => {
   if (Predicate.isNotUndefined(bytes) && bytes > MAX_ATTACHMENT_BYTES) {
@@ -62,8 +62,8 @@ const tooLarge = (detail: SnapshotDetail, reasons: string) => {
 
 /**
  * The file a snapshot is attached as a scene from, decided before anything is fetched from what the detail states: the
- * original when it fits the attachment size and pixel limits, else the preview when that fits, else the refusal that names
- * the snapshot and the limits.
+ * original when it fits the attachment size and pixel limits, else the preview when that fits, else the refusal that
+ * names the snapshot and the limits.
  */
 export const requireSceneVariant = (detail: SnapshotDetail): Result.Result<SnapshotDownloadVariant, SnapshotDownloadRefusedError> => {
   const original = excess('original', {

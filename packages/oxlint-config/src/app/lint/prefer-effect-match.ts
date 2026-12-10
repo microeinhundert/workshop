@@ -249,13 +249,13 @@ const reportBooleanMatch = (context: Context, references: References, node: ESTr
  * Requires `Match` for branching that compares one value against literals: a ternary over a literal comparison and an
  * `if` statement that returns when a value equals a literal and goes on otherwise, an `||` of comparisons of one value
  * included (`Match.whenOr`), and an `||` or `&&` of equality tests that all compare one value, one of them against a
- * literal (`setting === 'any' || status === setting`). A ternary chain, or a ternary over an `||` of several literals (`Match.whenOr`), gets the `Match` message; a
- * single ternary over one comparison, which chooses between two values, gets the message that names a helper with an
- * early return. Every message names both rewrites the rule accepts:
+ * literal (`setting === 'any' || status === setting`). A ternary chain, or a ternary over an `||` of several literals
+ * (`Match.whenOr`), gets the `Match` message; a single ternary over one comparison, which chooses between two values,
+ * gets the message that names a helper with an early return. Every message names both rewrites the rule accepts:
  *
  * - `Match`, for three or more cases or a union:
- *   `Match.value(kind).pipe(Match.when('a', () => first), Match.when('b', () => second), Match.exhaustive)` for a literal
- *   union, `Match.discriminatorsExhaustive('type')({ … })` for a discriminated one.
+ *   `Match.value(kind).pipe(Match.when('a', () => first), Match.when('b', () => second), Match.exhaustive)` for a
+ *   literal union, `Match.discriminatorsExhaustive('type')({ … })` for a discriminated one.
  * - An early return, for a choice of two, in a helper or the enclosing block-bodied function:
  *   `if (kind !== 'a') { return otherwise; } return onA;` instead of `kind === 'a' ? onA : otherwise`.
  *

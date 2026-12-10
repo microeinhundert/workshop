@@ -29,8 +29,8 @@ const deletionDescription = ({ name, size }: SnapshotCollection) => {
 };
 
 /**
- * The alert dialog of the collection (`#delete-collection-dialog`), which asks before it deletes the collection with the
- * snapshots listed in it, under a trash icon: Keep closes it and the confirm asks for the deletion.
+ * The alert dialog of the collection (`#delete-collection-dialog`), which asks before it deletes the collection with
+ * the snapshots listed in it, under a trash icon: Keep closes it and the confirm asks for the deletion.
  */
 const SnapshotCollectionToolsDialog = (h: Html.H<typeof SnapshotCollectionToolsMessage.Type>, options: SnapshotCollectionToolsDeletionOptions) => {
   return AlertModal(h, {

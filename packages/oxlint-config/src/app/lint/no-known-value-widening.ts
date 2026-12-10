@@ -47,7 +47,8 @@ const targetWhen = (target: Target, holds: boolean): Option.Option<Target> => {
 };
 
 /**
- * Broad or anonymous target a written type is: `unknown`, `object`, a type literal, `Record` or a mapped type over a broad key.
+ * Broad or anonymous target a written type is: `unknown`, `object`, a type literal, `Record` or a mapped type over a
+ * broad key.
  */
 const targetOf = (type: ESTree.TSType): Option.Option<Target> => {
   return Match.value(type).pipe(
@@ -274,7 +275,8 @@ const checkDeclarator = (context: Context) => {
 };
 
 /**
- * Detects the written forms where a known value is explicitly widened and loses evidence: an annotated `const`, class property, return value and an `as` assertion.
+ * Detects the written forms where a known value is explicitly widened and loses evidence: an annotated `const`, class
+ * property, return value and an `as` assertion.
  */
 export const noKnownValueWidening = defineRule({
   create: (context) => {

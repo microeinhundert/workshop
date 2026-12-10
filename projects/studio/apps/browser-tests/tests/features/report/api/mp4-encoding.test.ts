@@ -1,12 +1,13 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { WRITE_GRACE } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { ByteSize, Effect, FileSystem, Path } from 'effect';
+import { ByteSize, Duration, Effect, FileSystem, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 import ffmpegPath from 'ffmpeg-static';
 
 import { encodeMp4, VIDEO_SIZE_LIMIT } from '#src/features/report/api/mp4-encoding.ts';
-import { checkSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
+import { checkSuccess, runTool } from '#src/shared/api/tool-run.ts';
 
 /**
  * Records one second of a moving test pattern as WebM, the format the browser records in, at a size other than the
@@ -16,11 +17,11 @@ const recordWebm = Effect.fnUntraced(function* (target: string) {
   const executable = yield* Effect.fromNullishOr(ffmpegPath);
 
   const command = ChildProcess.make(executable, ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc=duration=1:size=640x360:rate=25', '-c:v', 'libvpx', target], {
-    forceKillAfter: TOOL_SHUTDOWN_GRACE,
+    forceKillAfter: WRITE_GRACE,
     stdin: 'ignore',
   });
 
-  yield* Effect.flatMap(runTool('ffmpeg', command), checkSuccess);
+  yield* Effect.flatMap(runTool('ffmpeg', command, Duration.infinity), checkSuccess);
 });
 
 /**
@@ -32,9 +33,10 @@ const describeVideo = Effect.fnUntraced(function* (file: string) {
   const probe = yield* runTool(
     'ffmpeg',
     ChildProcess.make(executable, ['-hide_banner', '-i', file], {
-      forceKillAfter: TOOL_SHUTDOWN_GRACE,
+      forceKillAfter: WRITE_GRACE,
       stdin: 'ignore',
     }),
+    Duration.infinity,
   );
 
   return probe.output;
@@ -46,7 +48,11 @@ const describeVideo = Effect.fnUntraced(function* (file: string) {
  */
 const ENCODING_TIMEOUT = 30_000;
 
-layer(NodeServices.layer)('MP4 encoding', (it) => {
+// A live clock: the deadline of `runTool` never fires on the test clock, which a real ffmpeg of about 3 seconds would
+// also warn about.
+layer(NodeServices.layer, {
+  excludeTestServices: true,
+})('MP4 encoding', (it) => {
   it.effect(
     'encodes a recording as a silent 1280×720 H.264 MP4 within the size limit',
     () => {

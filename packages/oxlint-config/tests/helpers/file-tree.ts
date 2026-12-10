@@ -23,8 +23,8 @@ const fileText = (content: Schema.Json) => {
 };
 
 /**
- * A temporary directory, removed when the test's scope closes, holding the files of a tree. The test-kit package has the
- * same helper, but it lints with this package, so this package cannot depend on it.
+ * A temporary directory, removed when the test's scope closes, holding the files of a tree. The test-kit package has
+ * the same helper, but it lints with this package, so this package cannot depend on it.
  */
 export const fileTree = Effect.fn('fileTree')(function* (files: FileTree) {
   const fileSystem = yield* FileSystem.FileSystem;

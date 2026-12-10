@@ -1,6 +1,11 @@
-import { Array, Effect, FileSystem, Path, pipe, String } from 'effect';
+import { Array, Duration, Effect, FileSystem, Path, pipe, String } from 'effect';
 
 import { runTool } from '#src/shared/api/tool-run.ts';
+
+/**
+ * How long `git ls-files` of one package may take: it reads the index and the folder, which takes a moment.
+ */
+const LISTING_DEADLINE = Duration.minutes(1);
 
 /**
  * How many files are copied at once.
@@ -18,6 +23,7 @@ const packageFiles = Effect.fnUntraced(function* (source: string) {
   const listing = yield* runTool({
     args: ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
     cwd: source,
+    deadline: LISTING_DEADLINE,
     tool: 'git',
   });
 

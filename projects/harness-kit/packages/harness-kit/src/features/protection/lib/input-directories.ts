@@ -23,8 +23,9 @@ const isDirectory = Effect.fnUntraced(function* (file: string) {
 });
 
 /**
- * What a command's writes are with the folders that feed its interpreters added as constructs the guards ask about: a file
- * operand of a stage before an interpreter that reads its code from its input (`InterpreterRun.input`) that is a folder.
+ * What a command's writes are with the folders that feed its interpreters added as constructs the guards ask about: a
+ * file operand of a stage before an interpreter that reads its code from its input (`InterpreterRun.input`) that is a
+ * folder.
  */
 export const withDirectoryInputs = Effect.fnUntraced(function* (found: ShellWrites) {
   const files = pipe(

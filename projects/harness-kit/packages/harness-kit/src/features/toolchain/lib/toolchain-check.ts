@@ -64,8 +64,8 @@ interface ExpectedVersion {
 const isValuePin: Predicate.Refinement<ToolPin, ValuePin> = Schema.is(ValuePinSchema);
 
 /**
- * The version in a pin file's text: the first group of the pin's `pattern` when it has one, else the first run of dotted
- * numbers; none when the pattern does not match or the text names no version.
+ * The version in a pin file's text: the first group of the pin's `pattern` when it has one, else the first run of
+ * dotted numbers; none when the pattern does not match or the text names no version.
  */
 const versionIn = (text: string, pattern: Option.Option<RegExpText>) => {
   return Option.match(pattern, {

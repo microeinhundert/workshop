@@ -1,12 +1,12 @@
 /**
- * `@microeinhundert/kit-foundation`: the configuration and command-line machinery of the repository's configurable kits,
- * each module named once. The bin's own modules, which import nothing, are the `./supported-environment` and
+ * `@microeinhundert/kit-foundation`: the configuration and command-line machinery of the repository's configurable
+ * kits, each module named once. The bin's own modules, which import nothing, are the `./supported-environment` and
  * `./compile-cache` subpaths, and the curated `@effect/platform-node` modules the `./effect/platform-node` subpath.
  */
 
 export { configFlag, rootFlag } from '#src/app/cli/config-flags.ts';
 
-export { isUnreportedFailure, withFailureReport, withLayerFailureReport, writeUnreportedCause } from '#src/app/cli/failure-report.ts';
+export { isUnreportedFailure, withFailureReport, withLayerFailureReport, withMessageReport, writeUnreportedCause } from '#src/app/cli/failure-report.ts';
 
 export { exitingTeardown, type ExitProcess, exitProcess } from '#src/app/process-exit.ts';
 

@@ -40,8 +40,8 @@ export interface InterpreterRun {
 }
 
 /**
- * What reaches the input of one interpreter run: the text of the heredocs, here-strings and echoed arguments joined, and
- * the files as absolute paths.
+ * What reaches the input of one interpreter run: the text of the heredocs, here-strings and echoed arguments joined,
+ * and the files as absolute paths.
  */
 export interface RunInput {
   readonly files: readonly string[];
@@ -68,8 +68,8 @@ export const fedRun = (run: InterpreterRun): InterpreterRun => {
 };
 
 /**
- * The absolute paths, normalised, that name an open file descriptor of the interpreter, which may be its input or any file
- * the line opened onto a descriptor (`3< held.py`): `/dev/stdin`, `/dev/fd/<n>`, `/proc/self/fd/<n>`,
+ * The absolute paths, normalised, that name an open file descriptor of the interpreter, which may be its input or any
+ * file the line opened onto a descriptor (`3< held.py`): `/dev/stdin`, `/dev/fd/<n>`, `/proc/self/fd/<n>`,
  * `/proc/thread-self/fd/<n>` and `/proc/<pid>/fd/<n>`.
  */
 const INPUT_FILE = /^\/(?:dev\/(?:stdin|fd\/\d+)|proc\/(?:self|thread-self|\d+)\/fd\/\d+)$/u;
@@ -90,10 +90,10 @@ const isInputOperand = (arg: string) => {
 };
 
 /**
- * What the arguments of an interpreter hold, by its option table: whether an option gave code, whether it runs a module,
- * whether an option the table does not know (written without `=`) comes before the operand, whose value the table cannot
- * skip, and the script operand, the first argument that is no option nor an option's value; none for the input (`-`,
- * `/dev/stdin`, `/dev/fd/0`).
+ * What the arguments of an interpreter hold, by its option table: whether an option gave code, whether it runs a
+ * module, whether an option the table does not know (written without `=`) comes before the operand, whose value the
+ * table cannot skip, and the script operand, the first argument that is no option nor an option's value; none for the
+ * input (`-`, `/dev/stdin`, `/dev/fd/0`).
  */
 interface ReadArguments {
   readonly code: boolean;
@@ -157,8 +157,8 @@ const isKnownLetter = (table: OptionTable, letter: string) => {
 
 /**
  * What a short option or a cluster (`-c`, `-pe`, `-Xutf8`, `-ve`) does: its first letter the table knows that is no
- * information option decides (an information letter does not end the reading of the cluster, so `-ve` still gives code),
- * and its value is the next argument unless letters follow it in the cluster.
+ * information option decides (an information letter does not end the reading of the cluster, so `-ve` still gives
+ * code), and its value is the next argument unless letters follow it in the cluster.
  */
 const shortStep = (table: OptionTable, arg: string): OptionStep => {
   const letters = pipe(arg, String.slice(1), String.split(''));
@@ -260,8 +260,8 @@ const readArguments = (table: OptionTable, args: readonly string[]): ReadArgumen
 };
 
 /**
- * Whether an argument is an option that gives code (`-e`, `-pe`, `--eval`), wherever it stands: after an option the table
- * does not know, the walk of the arguments cannot tell where the operands begin.
+ * Whether an argument is an option that gives code (`-e`, `-pe`, `--eval`), wherever it stands: after an option the
+ * table does not know, the walk of the arguments cannot tell where the operands begin.
  */
 const givesCode = (table: OptionTable, arg: string): boolean => {
   if (arg === '-' || arg === '--' || !pipe(arg, String.startsWith('-'))) {
@@ -328,9 +328,9 @@ const scriptCandidates = (name: string, read: ReadArguments, args: readonly stri
 };
 
 /**
- * Whether an interpreter reads its code from its input: it is told to (`-`, a file that is its input, `-- -`), or it has no
- * script operand and no option that only prints information (`--version`, `node --test`), or the options before the
- * operand are ones the table does not know.
+ * Whether an interpreter reads its code from its input: it is told to (`-`, a file that is its input, `-- -`), or it
+ * has no script operand and no option that only prints information (`--version`, `node --test`), or the options before
+ * the operand are ones the table does not know.
  */
 const readsOwnInput = (read: ReadArguments) => {
   if (read.input) {
@@ -345,8 +345,8 @@ const readsOwnInput = (read: ReadArguments) => {
 };
 
 /**
- * What the given interpreter program (by its name) runs with the given arguments, from the folder it runs in; none for a
- * program that is no language interpreter.
+ * What the given interpreter program (by its name) runs with the given arguments, from the folder it runs in; none for
+ * a program that is no language interpreter.
  */
 const interpreterOf = (name: string, args: readonly string[], folder: string): Option.Option<InterpreterRun> => {
   if (!INTERPRETER_PROGRAM.test(name)) {
@@ -378,8 +378,8 @@ const interpreterOf = (name: string, args: readonly string[], folder: string): O
 /**
  * What the given command of a line runs, if it is a language interpreter: its code as the line holds it, from the
  * folder it runs in. Behind a package launcher, the command it runs (`uv run edit.py` runs a file ending in `.py` as
- * Python), from the folder its `--directory` option names; when an option the launcher table does not know comes first, all of the
- * commands it may run that are interpreters, merged (`mergedRun`).
+ * Python), from the folder its `--directory` option names; when an option the launcher table does not know comes first,
+ * all of the commands it may run that are interpreters, merged (`mergedRun`).
  */
 export const interpreterRun = (program: string, args: readonly string[], folder: string): Option.Option<InterpreterRun> => {
   const name = programName(program);

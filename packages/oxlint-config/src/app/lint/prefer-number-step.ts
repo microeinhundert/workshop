@@ -221,12 +221,12 @@ const refStepOf = (references: References, arrow: ESTree.ArrowFunctionExpression
 
 /**
  * Requires `Number.increment` and `Number.decrement` where a number is stepped by one, not an arrow function that only
- * returns its parameter plus one (`(count) => count + 1`, `(count) => 1 + count`) or minus one (`(count) => count - 1`),
- * which restate them; `BigInt.increment` and `BigInt.decrement` for `1n`. Where the arrow is the step of
- * `MutableRef.update`, `updateAndGet` or `getAndUpdate`, the whole call is reported, to be replaced by the primitive of
- * `MutableRef` that takes the ref (`MutableRef.increment(ref)`, `incrementAndGet`, `getAndIncrement`, or the bare
- * function in a pipeline). The rule has no type information: it also reports a string concatenation (`(s) => s + 1`);
- * disable such a case with a reason.
+ * returns its parameter plus one (`(count) => count + 1`, `(count) => 1 + count`) or minus one
+ * (`(count) => count - 1`), which restate them; `BigInt.increment` and `BigInt.decrement` for `1n`. Where the arrow is
+ * the step of `MutableRef.update`, `updateAndGet` or `getAndUpdate`, the whole call is reported, to be replaced by the
+ * primitive of `MutableRef` that takes the ref (`MutableRef.increment(ref)`, `incrementAndGet`, `getAndIncrement`, or
+ * the bare function in a pipeline). The rule has no type information: it also reports a string concatenation
+ * (`(s) => s + 1`); disable such a case with a reason.
  */
 export const preferNumberStep = defineRule({
   create: (context) => {

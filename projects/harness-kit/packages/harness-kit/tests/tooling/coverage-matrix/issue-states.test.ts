@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
+import { exitStatusOf } from '@microeinhundert/test-kit/shared/lib/process-exits.ts';
 import { Array, Effect, Fiber, Function, Predicate, Ref, Sink, Stream } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
-import { exitStatusOf } from '#tests/helpers/exit-status.ts';
 import { GH_DEADLINE, IssueStates } from '#tooling/coverage-matrix/issue-states.ts';
 
 /**
@@ -71,8 +71,8 @@ const fakeSpawner = (run: FakeRun, commandLines: Ref.Ref<readonly string[]>) => 
 };
 
 /**
- * The issue states `IssueStates` builds (`IssueStates.layerNoDeps` is this, as a layer) on a spawner that hands out the given
- * run.
+ * The issue states `IssueStates` builds (`IssueStates.layerNoDeps` is this, as a layer) on a spawner that hands out the
+ * given run.
  */
 const issueStatesFrom = Effect.fn('issueStatesFrom')(function* (run: FakeRun, commandLines: Ref.Ref<readonly string[]>) {
   return yield* Effect.provideService(IssueStates.make, ChildProcessSpawner.ChildProcessSpawner, fakeSpawner(run, commandLines));

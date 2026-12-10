@@ -21,8 +21,9 @@ const SERVICE_THUNK_CALLS = ['Layer.sync'];
 const SERVICE_EFFECT_CALLS = ['Layer.effect'];
 
 /**
- * The constructor a call names and the service value it gives: the last of several arguments (`Layer.succeed(Service, value)`), or
- * the argument of the call a one-argument call returns (`Layer.succeed(Service)(value)`).
+ * The constructor a call names and the service value it gives: the last of several arguments
+ * (`Layer.succeed(Service, value)`), or the argument of the call a one-argument call returns
+ * (`Layer.succeed(Service)(value)`).
  */
 interface ServiceCall {
   readonly callee: ESTree.Node;

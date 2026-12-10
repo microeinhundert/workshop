@@ -22,7 +22,8 @@ layer(SESSION_STATE_LAYER)('self-protection over commands that name a guarded na
       const found = yield* outcomes(list, project.root, named);
       const expected = yield* outcomes(list, project.root, neutral);
 
-      // The name alone no longer refuses: a variable target, whatever it is called, is a question (an unresolved write), never a refusal of a place it cannot name.
+      // The name alone no longer refuses: a variable target, whatever it is called, is a question (an unresolved
+      // write), never a refusal of a place it cannot name.
       assert.notInclude(found, 'refuse');
       assert.deepStrictEqual(found, expected);
     });

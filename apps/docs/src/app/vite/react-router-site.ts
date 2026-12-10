@@ -59,9 +59,9 @@ const writeProjectMetadata = Effect.fn('writeProjectMetadata')(function* (buildD
 });
 
 /**
- * A static sub-site under the project's path below the deployment's base: no server rendering at request time, every page
- * and the search index prerendered, then laid out in `dist/pages/` as Pages serves it, with the project's metadata beside
- * it. The app (root layout, routes, pages) is the shell's, whose folder `appDirectory` names.
+ * A static sub-site under the project's path below the deployment's base: no server rendering at request time, every
+ * page and the search index prerendered, then laid out in `dist/pages/` as Pages serves it, with the project's metadata
+ * beside it. The app (root layout, routes, pages) is the shell's, whose folder `appDirectory` names.
  */
 export const docsRouterConfig = ({ directory, profile }: DocsRouterOptions): Config => {
   const location = siteLocation(directory, DOCS_BASE_PATH);

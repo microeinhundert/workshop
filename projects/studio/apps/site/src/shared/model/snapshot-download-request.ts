@@ -4,9 +4,9 @@ import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/mo
 import { Effect, Schema } from 'effect';
 
 /**
- * What a snapshot download is asked by: the snapshot, the use its rights are checked against (the finder's licence mode,
- * which the strictest, `commercial`, stands for when the address names none) and which file of it: the `original`, or
- * the smaller `preview` as an explicit choice.
+ * What a snapshot download is asked by: the snapshot, the use its rights are checked against (the finder's licence
+ * mode, which the strictest, `commercial`, stands for when the address names none) and which file of it: the
+ * `original`, or the smaller `preview` as an explicit choice.
  */
 export const SnapshotDownloadRequestSchema = Schema.Struct({
   id: SnapshotIdSchema,

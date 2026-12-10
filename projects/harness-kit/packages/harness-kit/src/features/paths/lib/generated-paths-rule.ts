@@ -140,7 +140,8 @@ const generatedPathsDecision = (options: GeneratedPathsOptions) => {
 };
 
 /**
- * The rule of `generated-paths` (`generated-paths-constructor.ts`): it decides the `PreToolUse` calls its constructor's matchers name.
+ * The rule of `generated-paths` (`generated-paths-constructor.ts`): it decides the `PreToolUse` calls its constructor's
+ * matchers name.
  */
 export const generatedPathsRule = (options: GeneratedPathsOptions): RuleRun => {
   return toolCallRule(generatedPathsDecision(options));

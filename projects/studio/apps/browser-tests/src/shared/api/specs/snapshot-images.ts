@@ -13,8 +13,8 @@ const CANNED_IMAGE = Result.getOrThrow(Url.fromString('../../../../assets/canned
 const PROVIDER_IMAGE_HOSTS = /^https:\/\/(?:upload|thumb)\.wikimedia\.org\/|^https:\/\/api\.openverse\.org\//u;
 
 /**
- * Answers every photograph of a snapshot provider the page asks for with the canned image, so the gallery shows the same
- * picture on every run and no request of the page reaches Wikimedia or Openverse.
+ * Answers every photograph of a snapshot provider the page asks for with the canned image, so the gallery shows the
+ * same picture on every run and no request of the page reaches Wikimedia or Openverse.
  */
 export const routeSnapshotImages = async (page: Page) => {
   await page.route(PROVIDER_IMAGE_HOSTS, async (route) => {

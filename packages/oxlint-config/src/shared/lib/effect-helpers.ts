@@ -52,8 +52,8 @@ const numbered = (table: {
 };
 
 /**
- * The fewest arguments that make a call of each dual helper data-first, by `Module.helper`: the widest data-last overload
- * takes fewer, or the `dual` of the helper asks for that many.
+ * The fewest arguments that make a call of each dual helper data-first, by `Module.helper`: the widest data-last
+ * overload takes fewer, or the `dual` of the helper asks for that many.
  */
 export const DUAL_THRESHOLDS: HashMap.HashMap<string, number> = numbered(THRESHOLD_NAMES);
 

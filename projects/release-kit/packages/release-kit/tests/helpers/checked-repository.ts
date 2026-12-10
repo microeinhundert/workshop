@@ -187,8 +187,8 @@ export const pullRequest = Effect.fn('pullRequest')(function* (base: FileTree, c
 });
 
 /**
- * The pull request's later commit, {@link LATER_COMMIT}, on top of the one checked out: it writes the given files to the
- * checkout and to the world's history, and the checkout is on it.
+ * The pull request's later commit, {@link LATER_COMMIT}, on top of the one checked out: it writes the given files to
+ * the checkout and to the world's history, and the checkout is on it.
  */
 export const laterCommit = Effect.fn('laterCommit')(function* (pull: PullRequestCheckout, change: FileTree) {
   yield* writeFiles(pull.root, change).pipe(Effect.orDie);

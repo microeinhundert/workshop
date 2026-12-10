@@ -1,3 +1,4 @@
+import type { Workspace } from '@microeinhundert/workspaces';
 import { Array, Effect, Option, Path } from 'effect';
 
 import type { PagesTarget, ReleaseConfig } from '#src/features/config/model/release-config.ts';
@@ -12,7 +13,6 @@ import { tagStep } from '#src/features/steps/lib/tag-step.ts';
 import { type BuiltArtifact, builtOf, type SiteArtifact } from '#src/features/steps/model/artifact.ts';
 import { ArtifactMismatch, ArtifactMissing, SiteAssetMissing } from '#src/features/steps/model/step-failures.ts';
 import { changelogEntry } from '#src/features/workspaces/api/changelog-entry.ts';
-import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import { Site } from '#src/shared/api/site.ts';
 import { currentRun } from '#src/shared/lib/current-run.ts';
@@ -53,8 +53,8 @@ const basePath = Effect.fn('basePath')(function* () {
 
 /**
  * The `Build` step of a Pages target: its build task (`buildTask`, `build` when absent) under the base path GitHub
- * Pages serves the site at, then its output folder packed into the site's tarball in the workspace's folder. A build has
- * no durable fact to probe; the release attaches this tarball, and every deployment unpacks the release's.
+ * Pages serves the site at, then its output folder packed into the site's tarball in the workspace's folder. A build
+ * has no durable fact to probe; the release attaches this tarball, and every deployment unpacks the release's.
  */
 export const buildSite = Effect.fn('buildSite')(function* ({ root, target, workspace }: SiteWorkspace, release: SiteRelease) {
   const site = yield* Site;

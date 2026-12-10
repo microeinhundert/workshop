@@ -37,6 +37,14 @@ const UNUSED_DATA = {
 };
 
 /**
+ * A case that expects nothing it cannot have.
+ */
+const VALID = {
+  invalid: [],
+  valid: ['a'],
+};
+
+/**
  * A stand-in RuleTester and registration that record the rule names they were handed.
  */
 const recordingTester = () => {
@@ -92,6 +100,22 @@ describe('checked RuleTester', () => {
       ],
       valid: [],
     });
+
+    assert.deepStrictEqual([MutableRef.get(ran), MutableRef.get(registered)], [['rename'], []]);
+  });
+
+  it('registers a failing test instead of the cases when the rule names an Effect member that does not exist', () => {
+    const { ran, register, registered, tester } = recordingTester();
+
+    checked(tester, register, Function.constant("const BANNED = ['Effect.timeoutTo'];")).run('rename', rule, VALID);
+
+    assert.deepStrictEqual([MutableRef.get(ran), MutableRef.get(registered)], [[], ['rename']]);
+  });
+
+  it('runs the cases when every quoted Effect member exists', () => {
+    const { ran, register, registered, tester } = recordingTester();
+
+    checked(tester, register, Function.constant("const BANNED = ['Effect.timeout'];")).run('rename', rule, VALID);
 
     assert.deepStrictEqual([MutableRef.get(ran), MutableRef.get(registered)], [['rename'], []]);
   });

@@ -91,7 +91,8 @@ export const staysOnOneLine = (node: ESTree.Node, sourceCode: SourceCode): boole
 };
 
 /**
- * Token before a semicolon-less style's leading semicolon (`foo()\n;[1].forEach(bar)`), whose semicolon belongs to the next line.
+ * Token before a semicolon-less style's leading semicolon (`foo()\n;[1].forEach(bar)`), whose semicolon belongs to the
+ * next line.
  */
 const semicolonLessEnd = (statement: ESTree.Node, lastToken: Token, sourceCode: SourceCode): Option.Option<Token> => {
   const before = sourceCode.getTokenBefore(lastToken);

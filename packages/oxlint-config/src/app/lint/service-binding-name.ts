@@ -159,8 +159,8 @@ const reportBinding = (context: Context, tag: string, binding: ESTree.Node): voi
 
 /**
  * Names a service binding after its tag: the tag in camelCase, with a trailing `Service` dropped. It applies to the
- * binding of a `yield*` (`const library = yield* LibraryService`, `const fileSystem = yield* FileSystem.FileSystem`) and
- * to the first parameter of the callback of `Tag.use` and `Tag.useSync` (`Drafts.use((drafts) => …)`).
+ * binding of a `yield*` (`const library = yield* LibraryService`, `const fileSystem = yield* FileSystem.FileSystem`)
+ * and to the first parameter of the callback of `Tag.use` and `Tag.useSync` (`Drafts.use((drafts) => …)`).
  */
 export const serviceBindingName = defineRule({
   create: (context) => {

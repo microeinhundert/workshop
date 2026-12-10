@@ -1,8 +1,8 @@
+import type { Workspace } from '@microeinhundert/workspaces';
 import { Array, Effect, FileSystem, Order, Path, pipe, String } from 'effect';
 
 import { type LoadedConfig, loadReleaseConfig } from '#src/features/config/lib/config-loading.ts';
 import type { ProjectWorkspaces } from '#src/features/plan/model/changeset-partition.ts';
-import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
 import { WorkspaceNotFound } from '#src/features/workspaces/model/workspace-failures.ts';
 
 /**

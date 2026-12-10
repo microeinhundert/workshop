@@ -210,11 +210,12 @@ const reportDomMethod = (context: Context, call: ESTree.CallExpression) => {
 
 /**
  * Keeps the DOM behind the UI kit's primitives: a read of a browser global that reaches the document or the window
- * (`document`, `window`, `location`, `matchMedia`, the observers, …), a call of a method only DOM nodes and event targets have
- * (`querySelector`, `addEventListener`, `focus`, …) and a property only DOM nodes have (`innerHTML`, `classList`). What a
- * Worker has too stays allowed: the `navigator` members `userAgent` and its kind, and an abort signal's listeners. A component draws with its view helper and reaches the element
- * through a mount or a primitive; the primitives, the kit's DOM helpers and the page's boot modules, which hand the
- * document to Effect UI, are exempt in the lint configuration.
+ * (`document`, `window`, `location`, `matchMedia`, the observers, …), a call of a method only DOM nodes and event
+ * targets have (`querySelector`, `addEventListener`, `focus`, …) and a property only DOM nodes have (`innerHTML`,
+ * `classList`). What a Worker has too stays allowed: the `navigator` members `userAgent` and its kind, and an abort
+ * signal's listeners. A component draws with its view helper and reaches the element through a mount or a primitive;
+ * the primitives, the kit's DOM helpers and the page's boot modules, which hand the document to Effect UI, are exempt
+ * in the lint configuration.
  */
 export const noDomOutsidePrimitives = defineRule({
   create: (context) => {

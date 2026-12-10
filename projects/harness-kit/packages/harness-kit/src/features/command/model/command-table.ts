@@ -4,7 +4,8 @@ import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
  * A list of a command table: its items written in the configuration, or `{ file }`, a list file (one item per line, `#`
- * starts a comment) whose path is relative to the configuration file that names it when it starts with `./` or `../`, else to the Policy's root, absolute, or in the home folder (`~/`).
+ * starts a comment) whose path is relative to the configuration file that names it when it starts with `./` or `../`,
+ * else to the Policy's root, absolute, or in the home folder (`~/`).
  */
 export const CommandListSchema = Schema.Union([
   Schema.Array(
@@ -26,7 +27,8 @@ export const CommandListSchema = Schema.Union([
 export type CommandList = typeof CommandListSchema.Type;
 
 /**
- * A list file, whose path is relative to the configuration file that names it when it starts with `./` or `../`, else to the Policy's root, absolute, or in the home folder (`~/`).
+ * A list file, whose path is relative to the configuration file that names it when it starts with `./` or `../`, else
+ * to the Policy's root, absolute, or in the home folder (`~/`).
  */
 export type CommandListFile = Extract<
   CommandList,
@@ -61,7 +63,8 @@ export type ProductionList = typeof ProductionListSchema.Type;
 /**
  * Where a tool's context (the cluster it talks to) comes from:
  *
- * - `flag`: the option that names it on the command line (`--context`, also as `--context=<name>`), read anywhere in it.
+ * - `flag`: the option that names it on the command line (`--context`, also as `--context=<name>`), read anywhere in
+ *   it.
  * - `command`: without the flag, the command that prints it (`kubectl config current-context`), run once per command
  *   line; a failed or empty answer leaves it unknown.
  * - `passFlags`: options of the screened command copied into that command, after its program (`--kubeconfig`).
@@ -166,12 +169,12 @@ export type CommandDefault = typeof CommandDefaultSchema.Type;
 /**
  * The fields of a command table, the rules one Policy applies to the commands of one tool, or of every program:
  *
- * - `tool`: the program the table is about (`kubectl`), matched by the last segment of the command's first word; without
- *   it the table is about every command, and its items start with the program (`git status`), as an allow-list for an
- *   agent type is written.
+ * - `tool`: the program the table is about (`kubectl`), matched by the last segment of the command's first word;
+ *   without it the table is about every command, and its items start with the program (`git status`), as an allow-list
+ *   for an agent type is written.
  * - `aliases`: other names of the tool (`k`). `launchers`: word sequences that run the tool (`bundle exec`, `python`).
- * - `globalValueFlags`: the options that take the next word as their value (`-n`; the context flag always does); every other word that
- *   starts with `-` is an option on its own. The words that are left are the command's words.
+ * - `globalValueFlags`: the options that take the next word as their value (`-n`; the context flag always does); every
+ *   other word that starts with `-` is an option on its own. The words that are left are the command's words.
  * - `subcommandAliases`: a first word that stands for others (`kl` for `k8s logs`). `subcommandPrefix`: words a command
  *   of the tool must start with to be screened (`k8s`); a command without them is not the table's, and they are not
  *   part of its words.

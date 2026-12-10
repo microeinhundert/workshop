@@ -15,7 +15,7 @@ How a docs app plugs into the shell (the contribution module, `vite.config.ts`, 
 
 ## The gates run through the package scripts
 
-Lint, the type check and the tests read release-kit's types and run its reference tooling, so in a fresh checkout build release-kit first, or let turbo do it:
+Lint, the type check and the tests read release-kit's types and run its reference tooling. `npm run lint` and `npm run typecheck` build release-kit first where its `dist/` is missing (their `pre` scripts, as `npm test` builds the pages), so a fresh checkout needs no separate build; turbo builds it for every task:
 
 ```sh
 npx turbo run lint typecheck test # release-kit's build, then this package's lint, type check and tests
@@ -32,8 +32,9 @@ A suite also runs from the repository root: `npx vp test <file> --root projects/
 
 - **The reference is generated.** `content/docs/reference/cli.mdx` comes from release-kit's command tree and `configuration.mdx` from the JSON Schema of its configuration Schema, each key's `description` annotation included; neither is committed.
 - **Names are checked.** `tests/shared/model/docs-names.docs.test.ts` fails when a guide or release-kit's README names a `release-kit` command or flag, or a configuration key path (`lanes.<lane>.after`, `targets[].distTags`, "the `prerelease` key"), that the code lacks.
+- **No internal names.** `tests/files/docs-internal-names.test.ts` fails when a page, an example or a generated page below `content/` and `examples/` names a package of the monorepo other than `@microeinhundert/release-kit`, or a path into it, and `tests/files/built-site.internal-names.test.ts` when the built site does (the shell's `internalMentionsIn`).
 - **Examples compile.** Every `examples/**/*.ts` is a `release.config.ts` written against `defineConfig`, covered by the type check.
-- **The built site is checked** by the shell's suites: routes and search (`built-site.test.ts`), the head, sitemap and files for agents (`built-site.findable.test.ts`), links and anchors (`built-site.links.test.ts`), axe in both themes (`built-site.accessibility.test.ts`), phone widths (`built-site.phone-width.test.ts`) and the "Copy Markdown" button (`built-site.copy-markdown.test.ts`). `tests/files/docs-llms.test.ts` fails when a page's Markdown loses a block of its source, and `tests/files/docs-source.test.ts` when the sidebar has anything but the two tabs.
+- **The built site is checked** by the shell's suites, all registered by the one `tests/files/docs-contribution.test.ts` (`contributionSuite` of the shell, given this project's expected pages): the docs source (the sidebar has nothing but the two tabs), the Markdown for agents (a page that loses a block of its source fails), routes and search, the head, sitemap and files for agents, links and anchors, axe in both themes, phone widths and the "Copy Markdown" button. What is release-kit's own sits in `built-site.test.ts` and `built-site.findable.test.ts`.
 
 ## The information architecture
 

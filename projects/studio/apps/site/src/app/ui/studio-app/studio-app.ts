@@ -110,9 +110,9 @@ export class UndoSnapshotRejection extends Command.Service<UndoSnapshotRejection
 }
 
 /**
- * The failure of the last undo of a rejection once the route changed: kept while the page (`pageKeyOf`) is the same, so a
- * change to its search or between the Snapshot Finder's search and favorites does not hide it, and cleared on a change
- * of page.
+ * The failure of the last undo of a rejection once the route changed: kept while the page (`pageKeyOf`) is the same, so
+ * a change to its search or between the Snapshot Finder's search and favorites does not hide it, and cleared on a
+ * change of page.
  */
 const keptOnSamePage = (model: typeof StudioAppModel.Type, route: typeof StudioRoute.Type) => {
   return Option.filter(model.failedUndo, () => {

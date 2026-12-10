@@ -1,6 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { dyingFileSystem } from '@microeinhundert/test-kit/shared/lib/failing-file-system.ts';
 import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
+import { hangingSpawner, signalledSpawner } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
 import { forkUntilSleeping } from '@microeinhundert/test-kit/shared/lib/sleeping-fiber.ts';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, ByteSize, Duration, Effect, Fiber, FileSystem, Option, pipe, Result, String } from 'effect';
@@ -12,7 +13,6 @@ import { WORKTREE_HEALTH_CONSTRUCTOR } from '#src/features/worktree/lib/worktree
 import type { WrittenWorktreeHealthOptions } from '#src/features/worktree/model/worktree-health.ts';
 import { installModules, repositoryWithWorktree } from '#tests/helpers/git-checkout.ts';
 import { writeManagerCheckout } from '#tests/helpers/package-manager-checkouts.ts';
-import { hangingSpawner, signalledSpawner } from '#tests/helpers/scripted-spawner.ts';
 import { sessionStartContext } from '#tests/helpers/session-start.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 

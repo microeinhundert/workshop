@@ -8,7 +8,8 @@ import { bashIn, outcomeOf, outcomes, projectPolicies, protectedProject } from '
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
- * A configuration of globs whose wildcards, at the ends and in the middle, a long code could make a pattern backtrack on.
+ * A configuration of globs whose wildcards, at the ends and in the middle, a long code could make a pattern backtrack
+ * on.
  */
 const WILDCARDS_CONFIG = {
   policies: [
@@ -48,12 +49,12 @@ const BUNDLE_SIZE = ByteSize.toNumberUnsafe(ByteSize.kibibytes(3800));
 const MOST_CODE = ByteSize.toNumberUnsafe(ByteSize.mebibytes(4));
 
 /**
- * The longest one decision over a long code may take. A Policy has 2 s before its timeout refuses the call; this bound is
- * the margin that tells a decision on its way to the timeout from one that is not (the tests run on a test clock, which
- * no timeout of a Policy follows). A decision takes some tens of milliseconds alone (the reading of 4 MiB is a few
- * milliseconds a glob, the rest is reading the file and the parser) and a few hundred under the load of the root check's
- * parallel suites, so 1.5 s holds with several times the room, and a reading that costs a character a few microseconds
- * (the previous one needed 1.6 to 6.5 s a glob) or backtracks overshoots it on any machine.
+ * The longest one decision over a long code may take. A Policy has 2 s before its timeout refuses the call; this bound
+ * is the margin that tells a decision on its way to the timeout from one that is not (the tests run on a test clock,
+ * which no timeout of a Policy follows). A decision takes some tens of milliseconds alone (the reading of 4 MiB is a
+ * few milliseconds a glob, the rest is reading the file and the parser) and a few hundred under the load of the root
+ * check's parallel suites, so 1.5 s holds with several times the room, and a reading that costs a character a few
+ * microseconds (the previous one needed 1.6 to 6.5 s a glob) or backtracks overshoots it on any machine.
  */
 const MOST_DECISION = Duration.millis(1500);
 

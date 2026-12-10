@@ -95,7 +95,9 @@ const isChildrenArraySpread = (spread: ESTree.SpreadElement): boolean => {
  * Forbids spreading a wrapper's children option into `.children(...)` (`.children(...options.leading, words)`) or into
  * the `view` or `children` array of a call's options (`{ view: [...options.view, button] }`): `View.Children` is a
  * readonly array that `.children` takes whole, and a spread flattens it into a tuple that loses each child's
- * requirements. Pass the option as it is, `.children(options.leading, words)`; an element of a `View.Children` array cannot be an array, so a component that joins a children option with its own child gives each a slot of its own (`SheetActions(h, { primary: options.view, secondary: button })`).
+ * requirements. Pass the option as it is, `.children(options.leading, words)`; an element of a `View.Children` array
+ * cannot be an array, so a component that joins a children option with its own child gives each a slot of its own
+ * (`SheetActions(h, { primary: options.view, secondary: button })`).
  */
 export const noSpreadViewChildren = defineRule({
   create: (context) => {

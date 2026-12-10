@@ -42,9 +42,10 @@ const reportDefects = Effect.fnUntraced(function* <Failure, Requirements>(handle
 });
 
 /**
- * The middleware every request passes, outermost first: the report of the request's end to the host, the request log, the defect report, cross-origin protection
- * for unsafe methods and the answer to a request no route matched. Pages are protected by their own CSP, which names the
- * nonce of the document, and the routes that need a signed-in user resolve it themselves.
+ * The middleware every request passes, outermost first: the report of the request's end to the host, the request log,
+ * the defect report, cross-origin protection for unsafe methods and the answer to a request no route matched. Pages are
+ * protected by their own CSP, which names the nonce of the document, and the routes that need a signed-in user resolve
+ * it themselves.
  */
 export const studioMiddleware = HttpRouter.middleware<{
   readonly handles: HttpServerError.HttpServerError;

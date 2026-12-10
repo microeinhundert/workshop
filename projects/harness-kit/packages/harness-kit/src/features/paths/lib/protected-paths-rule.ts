@@ -214,8 +214,8 @@ const rawRefusal = (matching: Matching, found: ShellWrites) => {
 
 /**
  * The refusal of a call whose writes the hook cannot resolve to paths: a write whose target an expansion builds from
- * text that names a protected path, a command hidden in text bash evaluates (`hiddenCode`), which may write anything, or
- * raw text the parser could not read completely that names a protected path. None otherwise.
+ * text that names a protected path, a command hidden in text bash evaluates (`hiddenCode`), which may write anything,
+ * or raw text the parser could not read completely that names a protected path. None otherwise.
  */
 const unresolvedRefusal = (matching: Matching, found: ShellWrites) => {
   const { options } = matching;
@@ -237,8 +237,8 @@ const unresolvedRefusal = (matching: Matching, found: ShellWrites) => {
 };
 
 /**
- * A match with the text the code writes at its span: the code was read folded, which keeps its length, so the span of the
- * folded text is the span of the original.
+ * A match with the text the code writes at its span: the code was read folded, which keeps its length, so the span of
+ * the folded text is the span of the original.
  */
 interface QuotedMatch extends CodeMatch {
   readonly mention: string;
@@ -352,7 +352,8 @@ const protectedPathsDecision = (options: ProtectedPathsOptions) => {
 };
 
 /**
- * The rule of `protected-paths` (`protected-paths-constructor.ts`): it decides the `PreToolUse` calls its constructor's matchers name.
+ * The rule of `protected-paths` (`protected-paths-constructor.ts`): it decides the `PreToolUse` calls its constructor's
+ * matchers name.
  */
 export const protectedPathsRule = (options: ProtectedPathsOptions): RuleRun => {
   return toolCallRule(protectedPathsDecision(options));

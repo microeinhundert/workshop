@@ -35,8 +35,8 @@ export class RetryGroups extends Command.Service<RetryGroups>()('@microeinhunder
 
 /**
  * Polls the groups its arguments name once, as the group's own page does while it follows a group, which saves each
- * group's summary from its members, and answers `CompletedPollGroups`; its run then marks the entry of the page the groups
- * start at stale, which loads the saved summaries again.
+ * group's summary from its members, and answers `CompletedPollGroups`; its run then marks the entry of the page the
+ * groups start at stale, which loads the saved summaries again.
  */
 export class PollGroups extends Command.Service<PollGroups>()('@microeinhundert/studio-site/pages/groups/groups-page/groups-page/PollGroups', {
   args: {

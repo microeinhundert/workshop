@@ -39,8 +39,8 @@ interface FixState {
 
 /**
  * One fix pass over a whole package, since several fixes are skipped without a path, applying the fixes and the
- * suggestions, which is what drops an import another fix orphaned. The pass settles the state when its report equals the
- * one before: no fix changed a file, so none moved a line.
+ * suggestions, which is what drops an import another fix orphaned. The pass settles the state when its report equals
+ * the one before: no fix changed a file, so none moved a line.
  */
 const fixPass = Effect.fnUntraced(function* (directory: string, name: string, state: FixState) {
   const { exitCode, stdout } = yield* runLint(directory, name, ['--fix', '--fix-suggestions', ...HAND_FIX_OPTIONS, '.']);
@@ -56,7 +56,8 @@ const fixPass = Effect.fnUntraced(function* (directory: string, name: string, st
 });
 
 /**
- * Applies every fix of one package, up to {@link MAX_PASSES} passes, until a pass leaves the report as the one before it.
+ * Applies every fix of one package, up to {@link MAX_PASSES} passes, until a pass leaves the report as the one before
+ * it.
  */
 const fixPasses = Effect.fn('fixPasses')(function* (directory: string, name: string) {
   const initial: FixState = {
@@ -74,9 +75,10 @@ const fixPasses = Effect.fn('fixPasses')(function* (directory: string, name: str
 });
 
 /**
- * Fixes one package, unless Oxlint cannot parse one of its files ({@link refuseUnparsable}): every fix, repeated until it settles, then the formatter over the result, so the output has no stray
- * line breaks, then one lint run with every rule on. Returns what that run still reports, the rules whose fixes are left
- * to hand included, when it reports anything.
+ * Fixes one package, unless Oxlint cannot parse one of its files ({@link refuseUnparsable}): every fix, repeated until
+ * it settles, then the formatter over the result, so the output has no stray line breaks, then one lint run with every
+ * rule on. Returns what that run still reports, the rules whose fixes are left to hand included, when it reports
+ * anything.
  */
 const fixPackage = Effect.fn('fixPackage')(function* ({ directory, folder, name }: LintedPackage) {
   yield* Console.error(`fixing ${name}...`);
@@ -104,9 +106,9 @@ const fixPackage = Effect.fn('fixPackage')(function* ({ directory, folder, name 
 });
 
 /**
- * The packages named on the command line by package name (`@microeinhundert/effect-kit @microeinhundert/test-kit`), every package of the workspace
- * when none is named. It fails on a name that is no package's name (a folder name such as `oxlint-config`), which would
- * select nothing and fix 0 packages.
+ * The packages named on the command line by package name (`@microeinhundert/effect-kit @microeinhundert/test-kit`),
+ * every package of the workspace when none is named. It fails on a name that is no package's name (a folder name such
+ * as `oxlint-config`), which would select nothing and fix 0 packages.
  */
 const chosenPackages = Effect.fn('chosenPackages')(function* (only: readonly string[]) {
   const all = yield* lintedPackages();

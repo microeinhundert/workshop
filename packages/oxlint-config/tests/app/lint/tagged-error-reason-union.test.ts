@@ -18,7 +18,7 @@ const INVALID_CODE = [
   "import { Schema as S } from 'effect'; class Failed extends S.TaggedError<Failed>()('Failed', { reason: S.Literals(['Rejected']) }) {}",
 ];
 
-ruleTester.run('tagged-error-reason-union', taggedErrorReasonUnion, {
+ruleTester.run('house/tagged-error-reason-union', taggedErrorReasonUnion, {
   invalid: Array.map(INVALID_CODE, (code) => {
     return {
       code,

@@ -144,7 +144,8 @@ const servedScripts = Effect.fn('servedScripts')(function* (files: readonly stri
 });
 
 /**
- * Registers the suite that follows every link of the built sub-site and looks for links to outside AI tools: every page the docs source lists must be built.
+ * Registers the suite that follows every link of the built sub-site and looks for links to outside AI tools: every page
+ * the docs source lists must be built.
  */
 export const linksSuite = () => {
   layer(NodeServices.layer)('The links of the built site', (it) => {

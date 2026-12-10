@@ -1,8 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, Path, pipe, String } from 'effect';
+import { Array, Effect, FileSystem, Order, Path, pipe, String } from 'effect';
 
-import { boundaryUseReport, loadTimeBoundaryUses } from '#tooling/pack/chunk-boundary.ts';
+import { boundaryUseReport, loadTimeBoundaryUses, offChunkExportsOf } from '#tooling/pack/chunk-boundary.ts';
+import { BOUNDARY_ADVICE, OFF_CHUNK_EXPORTS } from '#tooling/pack/shell-syntax-chunk.ts';
 
 /**
  * A module of the kit outside the shell parser's chunk, by its path in the repository.
@@ -32,8 +33,14 @@ layer(NodeServices.layer)('loadTimeBoundaryUses', (it) => {
 
   it('reports a use as a symbol called at module level across the chunk boundary, with what to do', () => {
     assert.deepStrictEqual(boundaryUseReport('src/features/x/model/y.ts', ['launchedCommand']), [
-      'src/features/x/model/y.ts: `launchedCommand` is used while its module loads (called or read at module level) but comes from across the shell parser chunk boundary, where it is still undefined when the chunks load in the other order, which fails only in the full suite or the bundle; move the use inside a function that runs later.',
+      `src/features/x/model/y.ts: \`launchedCommand\` is used while its module loads (called or read at module level) but comes from across the shell parser chunk boundary, where it is still undefined when the chunks load in the other order, which fails only in the full suite or the bundle; ${BOUNDARY_ADVICE}`,
     ]);
+  });
+
+  it('reads the exports of the parser entry that come from a module outside its chunk, type exports left out', () => {
+    const source = ["export { type ArgumentGrammar, argumentGrammar, optionsNamed, type ParsedArguments, readArguments } from '#src/features/invocation/model/argument-reading.ts';", "export { parse } from '#src/features/parser/model/parse.ts';"];
+
+    assert.deepStrictEqual(offChunkExportsOf(Array.join(source, '\n')), ['argumentGrammar', 'optionsNamed', 'readArguments']);
   });
 
   it('passes a use inside a function or a method, a type, a property named alike and an import from the same side', () => {
@@ -85,6 +92,26 @@ layer(NodeServices.layer)('loadTimeBoundaryUses', (it) => {
       );
 
       assert.deepStrictEqual(pipe(found, Array.flatten), []);
+    });
+  });
+
+  it.effect('lists in OFF_CHUNK_EXPORTS exactly the exports the parser entry takes from the module outside the chunk, so the list cannot drift from the entry', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const entry = yield* fileSystem.readFileString(path.join(import.meta.dirname, '..', '..', '..', '..', 'shell-syntax', 'src', 'app', 'shell-syntax.ts'));
+
+      assert.deepStrictEqual(Array.sort(offChunkExportsOf(entry), Order.String), Array.sort(OFF_CHUNK_EXPORTS, Order.String));
+    });
+  });
+
+  it.effect('keeps the parser package free of side effects, which lets the bundler place its leaf module apart from the rest', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const manifest = yield* fileSystem.readFileString(path.join(import.meta.dirname, '..', '..', '..', '..', 'shell-syntax', 'package.json'));
+
+      assert.include(manifest, '"sideEffects": false');
     });
   });
 });

@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
-import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
+import { workspaceRoot } from '@microeinhundert/workspaces';
 import { Array, Effect, FileSystem, Option, Path, Record, Schema } from 'effect';
 
 import { exportsAdmit, mapCommands, mapPaths, mapSpecifiers, moduleFiles, parseSpecifier, tasksWithoutModules } from '#src/features/agents/lib/primitive-map.ts';
@@ -12,8 +12,8 @@ import { exportsAdmit, mapCommands, mapPaths, mapSpecifiers, moduleFiles, parseS
 const PRIMITIVE_MAP = ['.agents', 'skills', 'effect', 'references', 'primitive-map.md'];
 
 /**
- * A command the auditor's read-only shell runs: one `grep`, `find` or `sed -n`, with no pipe, redirect, chaining, command substitution or
- * `find` action that writes or runs something.
+ * A command the auditor's read-only shell runs: one `grep`, `find` or `sed -n`, with no pipe, redirect, chaining,
+ * command substitution or `find` action that writes or runs something.
  */
 const READ_ONLY_COMMAND = /^(?:grep|find|sed -n) (?!.*(?:[|;&`]|\$\(|\s[<>]))(?!.*\s-(?:delete|exec|execdir|ok|okdir|fprint\w*)\b).*$/u;
 
@@ -63,7 +63,8 @@ const PackageExportsSchema = Schema.fromJsonString(
 const decodePackageExports = Schema.decodeEffect(PackageExportsSchema);
 
 /**
- * Fails the test, naming `npm ci`, unless the checkout at the root has its own `node_modules`, which the map's paths point into.
+ * Fails the test, naming `npm ci`, unless the checkout at the root has its own `node_modules`, which the map's paths
+ * point into.
  */
 const assertInstalled = Effect.fn('assertInstalled')(function* (root: string) {
   const fileSystem = yield* FileSystem.FileSystem;

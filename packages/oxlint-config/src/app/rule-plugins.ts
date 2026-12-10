@@ -1,14 +1,7 @@
 import { Array, Record, Struct } from 'effect';
 import type { OxlintConfig } from 'vite-plus/lint';
 
-/**
- * A project's own lint rules as a package adds them to the house preset: the plugin modules Oxlint loads (resolved from
- * the package, so a package specifier such as `@microeinhundert/<project>-lint-rules/plugin`) and the rules they enable.
- */
-export interface RulePlugin {
-  readonly jsPlugins: readonly string[];
-  readonly rules: NonNullable<OxlintConfig['rules']>;
-}
+import type { RulePlugin } from '../shared/lib/rule-plugin.ts';
 
 /**
  * A lint configuration with rule plugins added: their plugin modules after the configuration's own, and their rules

@@ -11,8 +11,8 @@ import { decodedConfig } from '#tests/helpers/release-config-files.ts';
 import { WIDGETS_CONFIG } from '#tests/helpers/release-scenario.ts';
 
 /**
- * A Project whose `@acme/widgets` lands in `staging` (approved on npm) and is promoted to `prod` (under `latest`), which
- * waits for a sign-off.
+ * A Project whose `@acme/widgets` lands in `staging` (approved on npm) and is promoted to `prod` (under `latest`),
+ * which waits for a sign-off.
  */
 export const CHAINED: ReleaseConfigInput = {
   ...WIDGETS_CONFIG,

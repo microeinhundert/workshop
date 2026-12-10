@@ -1,18 +1,12 @@
+import { gitFind, gitText } from '@microeinhundert/git';
 import { Array, Effect, FileSystem, Function, Number, Option, Path, pipe, Predicate, String } from 'effect';
-import { ChildProcessSpawner } from 'effect/process';
 
 import type { Checkout } from '#src/features/session/api/git-checkout.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import type { Touch } from '#src/features/session/model/touch.ts';
 import type { BranchStatus } from '#src/features/work-saved/model/work-saved.ts';
-import { gitRun, gitText } from '#src/shared/api/git-command.ts';
 import { existsWhenReadable } from '#src/shared/lib/absent-when-unreadable.ts';
-import { GitFailed } from '#src/shared/model/git-failures.ts';
-
-/**
- * The exit code of `git rev-parse --verify --quiet` for a ref that does not exist.
- */
-const NO_SUCH_REF = ChildProcessSpawner.ExitCode(1);
+import { GIT_READ_DEADLINE } from '#src/shared/model/git-deadlines.ts';
 
 /**
  * Whether one of the given entries of a git dir exists: an operation in progress.
@@ -37,28 +31,15 @@ export const operationInProgress = Effect.fnUntraced(function* (gitDir: string, 
 /**
  * The commit a branch points at; none when the branch no longer exists.
  */
-const branchHead = Effect.fnUntraced(function* (root: string, ref: string) {
-  const args = ['rev-parse', '--verify', '--quiet', ref];
-  const run = yield* gitRun(root, args);
-
-  if (run.exitCode === NO_SUCH_REF) {
-    return Option.none<string>();
-  }
-
-  if (run.exitCode !== ChildProcessSpawner.ExitCode(0)) {
-    return yield* GitFailed.make({
-      message: `git ${Array.join(args, ' ')} in ${root}: exit ${run.exitCode}: ${String.trim(run.stderr)}`,
-    });
-  }
-
-  return Option.some(String.trim(run.stdout));
-});
+const branchHead = (root: string, ref: string) => {
+  return gitFind(root, ['rev-parse', '--verify', '--quiet', ref], GIT_READ_DEADLINE);
+};
 
 /**
  * The upstream branch of a branch, if it has one.
  */
 const upstreamOf = Effect.fnUntraced(function* (root: string, ref: string) {
-  const upstream = yield* gitText(root, ['for-each-ref', '--format=%(upstream)', ref]);
+  const upstream = yield* gitText(root, ['for-each-ref', '--format=%(upstream)', ref], GIT_READ_DEADLINE);
 
   return Option.liftPredicate(upstream, String.isNonEmpty);
 });
@@ -76,7 +57,7 @@ const commitsAhead = Effect.fnUntraced(function* (root: string, ref: string, ups
     },
   });
 
-  const count = yield* gitText(root, ['rev-list', '--count', ...range]);
+  const count = yield* gitText(root, ['rev-list', '--count', ...range], GIT_READ_DEADLINE);
 
   return Option.getOrElse(Number.parse(count), Function.constant(0));
 });
@@ -85,7 +66,7 @@ const commitsAhead = Effect.fnUntraced(function* (root: string, ref: string, ups
  * The changed and untracked files of a working copy, one `git status --porcelain` line each.
  */
 const changedFiles = Effect.fnUntraced(function* (root: string) {
-  const text = yield* gitText(root, ['status', '--porcelain', '--untracked-files=normal']);
+  const text = yield* gitText(root, ['status', '--porcelain', '--untracked-files=normal'], GIT_READ_DEADLINE);
 
   return pipe(text, String.split('\n'), Array.filter(String.isNonEmpty));
 });

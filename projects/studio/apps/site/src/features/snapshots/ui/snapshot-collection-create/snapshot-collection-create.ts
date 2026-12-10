@@ -76,9 +76,10 @@ const SnapshotCollectionCreateName = <Msg>(h: Html.H<Msg>) => {
 
 /**
  * The form that makes a collection. The id of the collection is minted once per intent: when the person first submits a
- * name, and again only for another name. Every other submit, as after a failed save or a save whose answer was lost, asks
- * for that same collection, so a save that is tried again makes one collection; a submit while the id is being minted does nothing. The page saves it (`RequestedCollection`) and
- * keys the form by the collection it last saw made, so the next one starts empty with nothing held.
+ * name, and again only for another name. Every other submit, as after a failed save or a save whose answer was lost,
+ * asks for that same collection, so a save that is tried again makes one collection; a submit while the id is being
+ * minted does nothing. The page saves it (`RequestedCollection`) and keys the form by the collection it last saw made,
+ * so the next one starts empty with nothing held.
  */
 export const SnapshotCollectionCreate = Html.component({
   events: SnapshotCollectionCreateEvents,

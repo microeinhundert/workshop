@@ -34,7 +34,8 @@ const ownFields = (error: Error) => {
 
 /**
  * What went wrong, in a few words for a message, from the error or defect that caused it: the name and message of an
- * `Error`, then its own fields (a tagged failure's `kind`, say) in parentheses, or the formatted value of anything else.
+ * `Error`, then its own fields (a tagged failure's `kind`, say) in parentheses, or the formatted value of anything
+ * else.
  */
 export const causeProblem = (cause: unknown) => {
   if (!Predicate.isError(cause)) {

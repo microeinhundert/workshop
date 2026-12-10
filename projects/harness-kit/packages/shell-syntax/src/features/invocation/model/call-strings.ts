@@ -32,8 +32,8 @@ const launcherLength = (words: readonly string[]) => {
 };
 
 /**
- * The index of the first option of the words, before a `--` that ends them, that runs the word after it as a script, with
- * that word.
+ * The index of the first option of the words, before a `--` that ends them, that runs the word after it as a script,
+ * with that word.
  */
 const callOption = (words: readonly string[]) => {
   const options = Array.takeWhile(words, (word) => {

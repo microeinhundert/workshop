@@ -252,8 +252,8 @@ const siblingAnswer = Effect.fnUntraced(function* (touched: TouchedTip) {
 });
 
 /**
- * The bases and dependencies of a work branch, when it holds a commit of its own beyond them (`ownCommit`); none when it
- * holds none or has no base fetched.
+ * The bases and dependencies of a work branch, when it holds a commit of its own beyond them (`ownCommit`); none when
+ * it holds none or has no base fetched.
  */
 const pendingCandidates = Effect.fnUntraced(function* (touch: Touch, options: PrExistsOptions, shared: readonly string[]) {
   const bases = yield* baseCandidates(touch, options, shared);

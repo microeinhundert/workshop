@@ -63,7 +63,8 @@ export const NAMED_SECRET_CONFIG: ReleaseConfigInput = {
 const decodeConfig = Schema.decodeUnknownEffect(ReleaseConfigSchema);
 
 /**
- * A configuration as it is written (or a partial override of one), decoded; a fixture that does not decode is a broken test, so it dies.
+ * A configuration as it is written (or a partial override of one), decoded; a fixture that does not decode is a broken
+ * test, so it dies.
  */
 export const decodedConfig = (config: Schema.Json) => {
   return decodeConfig(config).pipe(Effect.orDie);

@@ -34,8 +34,8 @@ export type ResultPageContentProps = Data.TaggedEnum<{
 const RESULT_PAGE_CONTENT = Data.taggedEnum<ResultPageContentProps>();
 
 /**
- * The page's props for its query of the result, its image named in the viewer's zone, or in UTC while that is not known. A refetch that fails keeps the result held, so only a query that
- * never held one shows its failure.
+ * The page's props for its query of the result, its image named in the viewer's zone, or in UTC while that is not
+ * known. A refetch that fails keeps the result held, so only a query that never held one shows its failure.
  */
 export const resultPageContentProps = (info: AsyncResult.AsyncResult<typeof ResultInfoSchema.Type, CallFailure>, zone: Option.Option<DateTime.TimeZone>): ResultPageContentProps => {
   return Result.match(requireShownResult(AsyncResult.map(info, infoImageIn(zone)), STAND_IN_IMAGE), {

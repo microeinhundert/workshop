@@ -35,7 +35,7 @@ const INVALID_CODE = [
   'Stream.fromAsyncIterable(iterable, () => new Failed({ reason }));',
 ];
 
-ruleTester.run('no-discarded-failure-cause', noDiscardedFailureCause, {
+ruleTester.run('house/no-discarded-failure-cause', noDiscardedFailureCause, {
   invalid: Array.map(INVALID_CODE, (code) => {
     return {
       code,

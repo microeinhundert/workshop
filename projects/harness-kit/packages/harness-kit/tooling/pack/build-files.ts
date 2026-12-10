@@ -64,8 +64,8 @@ const listedFiles = Effect.fn('listedFiles')(function* (root: string) {
 });
 
 /**
- * How `dist/` departs from the build's list of its files: a file in it the list lacks (`foreign`, one of another build),
- * a listed file that is not there (`missing`), or no list at all (`missing-list`).
+ * How `dist/` departs from the build's list of its files: a file in it the list lacks (`foreign`, one of another
+ * build), a listed file that is not there (`missing`), or no list at all (`missing-list`).
  */
 export interface BuildFilesDeparture {
   readonly file: string;
@@ -73,7 +73,8 @@ export interface BuildFilesDeparture {
 }
 
 /**
- * The departures between the files present and the files listed: those present but unlisted, then those listed but gone.
+ * The departures between the files present and the files listed: those present but unlisted, then those listed but
+ * gone.
  */
 const departures = (present: readonly string[], listed: readonly string[]): readonly BuildFilesDeparture[] => {
   return [

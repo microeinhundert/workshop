@@ -1,4 +1,4 @@
-import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
+import { workspaceRoot } from '@microeinhundert/workspaces';
 import { Effect, Path } from 'effect';
 import { Argument, Command } from 'effect/cli';
 
@@ -19,8 +19,8 @@ const prepareFromWorkspace = Effect.fn('prepareFromWorkspace')(
 );
 
 /**
- * `prepare-sites-checkout <checkout>`: makes a checkout of the `projects/studio/apps/site/` subtree buildable on its own for ChatGPT
- * Sites.
+ * `prepare-sites-checkout <checkout>`: makes a checkout of the `projects/studio/apps/site/` subtree buildable on its
+ * own for ChatGPT Sites.
  */
 export const prepareSitesCheckoutCommand = Command.make(
   'prepare-sites-checkout',

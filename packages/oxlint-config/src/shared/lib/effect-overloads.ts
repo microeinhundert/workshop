@@ -24,7 +24,8 @@ export interface Overload {
   readonly first: Option.Option<TSType>;
   readonly parameters: readonly Parameter[];
   /**
-   * The annotated return type of the overload, which `returnsDual` reads once the overloads of a type can be told apart.
+   * The annotated return type of the overload, which `returnsDual` reads once the overloads of a type can be told
+   * apart.
    */
   readonly returned: Option.Option<TSType>;
   readonly typeParameters: readonly string[];
@@ -256,11 +257,11 @@ const argumentLimit = (overload: Overload): number => {
 };
 
 /**
- * The fewest arguments that prove a call data-first by the signatures: a data-first overload (one that returns no function)
- * takes one required argument more than a data-last one (one that returns a function and takes at least one argument: a
- * builder such as `Atom.fn()` is none), whatever the first parameter is called, so any call with more arguments than the
- * widest data-last overload takes can only be the data-first form. None when no overload pairs up or a data-last overload
- * takes a rest parameter.
+ * The fewest arguments that prove a call data-first by the signatures: a data-first overload (one that returns no
+ * function) takes one required argument more than a data-last one (one that returns a function and takes at least one
+ * argument: a builder such as `Atom.fn()` is none), whatever the first parameter is called, so any call with more
+ * arguments than the widest data-last overload takes can only be the data-first form. None when no overload pairs up or
+ * a data-last overload takes a rest parameter.
  */
 export const signatureThreshold = (overloads: readonly Overload[]): Option.Option<number> => {
   const dataLast = Array.filter(overloads, ({ curried }) => {
@@ -288,8 +289,8 @@ export const signatureThreshold = (overloads: readonly Overload[]): Option.Optio
 };
 
 /**
- * Whether a type names a concrete type that holds data (`Option<A>`, `Flag<A>`, `Iterable<A>`), and not a type parameter
- * (`A`, the `value` a constructor wraps) or a primitive.
+ * Whether a type names a concrete type that holds data (`Option<A>`, `Flag<A>`, `Iterable<A>`), and not a type
+ * parameter (`A`, the `value` a constructor wraps) or a primitive.
  */
 const isDataType = (type: TSType, typeParameters: readonly string[]): boolean => {
   return Match.value(type).pipe(
@@ -348,9 +349,9 @@ const typesItsData: Predicate.Predicate<Overload> = ({ first, typeParameters }) 
 const isUnaryOverload: Predicate.Predicate<Overload> = pipe(Predicate.not(isCurried), Predicate.and(hasOneParameter), Predicate.and(requiresOneArgument), Predicate.and(Predicate.or(namesItsData, typesItsData)));
 
 /**
- * Whether the overloads are one function that takes one argument, its data: a parameter named `self` or `collection`, or
- * one that is typed as a data type of the module (`Flag.optional(param: Flag<A>)`), and not as a bare type parameter,
- * which is the value a constructor wraps (`Effect.succeed(value: A)`).
+ * Whether the overloads are one function that takes one argument, its data: a parameter named `self` or `collection`,
+ * or one that is typed as a data type of the module (`Flag.optional(param: Flag<A>)`), and not as a bare type
+ * parameter, which is the value a constructor wraps (`Effect.succeed(value: A)`).
  */
 export const isUnary = (overloads: readonly Overload[]): boolean => {
   return Predicate.isTupleOf(overloads, 1) && isUnaryOverload(overloads[0]);
@@ -379,8 +380,8 @@ const pairsUpAsDual = (overloads: readonly Overload[]): boolean => {
 };
 
 /**
- * Whether an overload returns a type literal whose call signatures pair up as a `dual` that takes its data first or last,
- * as `Option.containsWith(equivalence)` returns. A type literal of call signatures that only overload one call
+ * Whether an overload returns a type literal whose call signatures pair up as a `dual` that takes its data first or
+ * last, as `Option.containsWith(equivalence)` returns. A type literal of call signatures that only overload one call
  * (`Schema.Class`) is none.
  */
 export const returnsDual = (overload: Overload): boolean => {

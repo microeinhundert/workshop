@@ -59,12 +59,12 @@ export const decideTimeout = (options: ExternalPolicyOptions): Duration.Duration
 /**
  * The constructor `external`: `{ "use": "external", "id": "secrets", "options": { "adapter": "secrets-guard", "events":
  * ["PreToolUse"], "tools": ["Bash"] } }` runs the executable of the configuration's adapter `secrets-guard` (`adapters:
- * { "secrets-guard": { "executable": "./bin/secrets-guard", "timeoutMillis": 5000 } }`) as `externalPolicy` does (its rule is `external-rule.ts`): it
- * decides each call (`decide`), and any failure of the call is answered by the Policy's fail mode, `closed` unless the
- * entry opens it. One `decide` takes at most the option `timeoutMillis` (10 seconds when absent), or the adapter's
- * own timeout when that is shorter, and the Policy's timeout follows from it with room for the call to stop the
- * executable (`timeoutOf`), so a slow executable always fails the call with `ExternalTimedOut` first. An extending
- * entry must keep its options.
+ * { "secrets-guard": { "executable": "./bin/secrets-guard", "timeoutMillis": 5000 }
+ * }`) as `externalPolicy` does (its rule is `external-rule.ts`): it decides each call (`decide`), and any failure of
+ * the call is answered by the Policy's fail mode, `closed` unless the entry opens it. One `decide` takes at most the
+ * option `timeoutMillis` (10 seconds when absent), or the adapter's own timeout when that is shorter, and the Policy's
+ * timeout follows from it with room for the call to stop the executable (`timeoutOf`), so a slow executable always
+ * fails the call with `ExternalTimedOut` first. An extending entry must keep its options.
  */
 export const EXTERNAL_POLICY_CONSTRUCTOR = builtInConstructor({
   decide: ({ externalRule }, options) => {

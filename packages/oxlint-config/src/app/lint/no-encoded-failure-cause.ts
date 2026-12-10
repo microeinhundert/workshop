@@ -28,13 +28,14 @@ const isCauseProperty = (node: ESTree.Node): boolean => {
 
 /**
  * The schemas that give a `cause` field an encoded form: `Schema.Defect()` encodes the name, message and cause of the
- * wrapped error, `Schema.ErrorInstance()` encodes an error the same way, `Schema.Json` and `Schema.MutableJson` encode any
- * JSON value, and `Schema.Unknown` and `Schema.Any` encode whatever value is put in.
+ * wrapped error, `Schema.ErrorInstance()` encodes an error the same way, `Schema.Json` and `Schema.MutableJson` encode
+ * any JSON value, and `Schema.Unknown` and `Schema.Any` encode whatever value is put in.
  */
 const ENCODING_SCHEMAS = ['Schema.Any', 'Schema.Defect', 'Schema.ErrorInstance', 'Schema.Json', 'Schema.MutableJson', 'Schema.Unknown'];
 
 /**
- * The prefixes of the schema functions that decode or encode a value with a schema, whose result is no field declaration.
+ * The prefixes of the schema functions that decode or encode a value with a schema, whose result is no field
+ * declaration.
  */
 const CODEC_PREFIXES = ['Schema.decode', 'Schema.encode'];
 
@@ -94,7 +95,8 @@ const callBuiltFrom = (references: References, call: ESTree.CallExpression, node
 };
 
 /**
- * The `.pipe(…)` call that runs steps on the node, when the member reads `pipe` of the node and is the callee of that call.
+ * The `.pipe(…)` call that runs steps on the node, when the member reads `pipe` of the node and is the callee of that
+ * call.
  */
 const pipedCallBuiltFrom = (member: ESTree.MemberExpression, node: ESTree.Node): Option.Option<ESTree.Node> => {
   const isPipeOfNode = member.object === node && isPipeMethod(member);
@@ -190,8 +192,8 @@ const isConstructionArgument = (object: ESTree.Node): boolean => {
 };
 
 /**
- * The `cause` property of a failure's construction whose value is a string: text is no error, and a failure's cause holds
- * the error it wraps.
+ * The `cause` property of a failure's construction whose value is a string: text is no error, and a failure's cause
+ * holds the error it wraps.
  */
 const textCauseOf = (node: ESTree.Node): Option.Option<ESTree.Node> => {
   return pipe(

@@ -1,5 +1,5 @@
-import { workspaceFolderList } from '@microeinhundert/oxlint-config/workspace-folders';
-import { Array, Effect, FileSystem, Option, Path, pipe, Predicate, Record, Schema, String, Tuple } from 'effect';
+import type { Workspace } from '@microeinhundert/workspaces';
+import { Array, Option, pipe, Predicate, Record, Result, String, Tuple } from 'effect';
 
 /**
  * The one form a package's `test:coverage` script takes: environment assignments, the coverage switch among them, then
@@ -10,7 +10,8 @@ import { Array, Effect, FileSystem, Option, Path, pipe, Predicate, Record, Schem
 const OPEN_COVERAGE_SCRIPT = /^(?:\w+=\S+ )*HOUSE_COVERAGE=true (?:\w+=\S+ )*vp test$/u;
 
 /**
- * The `test:coverage` scripts of the workspace, by package folder relative to the repository root (`projects/atlas/apps/site`).
+ * The `test:coverage` scripts of the workspace, by package folder relative to the repository root
+ * (`projects/atlas/apps/site`).
  */
 type CoverageScripts = { readonly [folder in string]: string };
 
@@ -29,54 +30,19 @@ export const flagEndedCoverageScripts = (scripts: CoverageScripts): CoverageScri
 };
 
 /**
- * A package manifest, reduced to its `test:coverage` script.
- */
-const PackageManifestSchema = Schema.Struct({
-  scripts: Schema.Struct({
-    'test:coverage': Schema.String.pipe(Schema.optionalKey),
-  }).pipe(Schema.optionalKey),
-});
-
-/**
- * Decodes the text of a package's `package.json`.
- */
-const decodePackageManifest = Schema.decodeEffect(Schema.fromJsonString(PackageManifestSchema));
-
-/**
- * The `test:coverage` script of the package in a workspace folder below the root, with the folder, when its manifest
- * has one.
- */
-const coverageScript = Effect.fn('coverageScript')(function* (root: string, folder: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const manifestPath = path.join(root, folder, 'package.json');
-  const text = yield* fileSystem.readFileString(manifestPath);
-  const manifest = yield* decodePackageManifest(text);
-
-  return pipe(
-    Option.fromNullishOr(manifest.scripts?.['test:coverage']),
-    Option.map((script) => {
-      return Tuple.make(folder, script);
-    }),
-  );
-});
-
-/**
  * The `test:coverage` script of every workspace package that has one, by its folder relative to the repository root
- * (`projects/atlas/apps/site`), from the folders the root manifest's `workspaces` name.
+ * (`projects/atlas/apps/site`), from the manifests the repository read.
  */
-export const workspaceCoverageScripts = Effect.fn('workspaceCoverageScripts')(function* (root: string) {
-  const folders = yield* workspaceFolderList(root);
+export const workspaceCoverageScripts = (workspaces: readonly Workspace[]): CoverageScripts => {
+  const scripts = Array.filterMap(workspaces, ({ folder, manifest }) => {
+    const script = manifest.scripts?.['test:coverage'];
 
-  const scripts = yield* Effect.forEach(
-    folders,
-    (folder) => {
-      return coverageScript(root, folder);
-    },
-    {
-      concurrency: 'unbounded',
-    },
-  );
+    if (Predicate.isUndefined(script)) {
+      return Result.failVoid;
+    }
 
-  return Record.fromEntries(Array.getSomes(scripts));
-});
+    return Result.succeed(Tuple.make(folder, script));
+  });
+
+  return Record.fromEntries(scripts);
+};

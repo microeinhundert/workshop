@@ -194,10 +194,9 @@ const numericIndex = (member: ESTree.MemberExpression): Option.Option<number> =>
  * `Array.headNonEmpty` after `Array.isReadonlyArrayNonEmpty` or `Predicate.isTupleOfAtLeast`, with `Tuple.get` for an
  * element of a tuple, or destructure a call's tuple result. An array narrowed by `Predicate.isTupleOf`, by
  * `Predicate.isTupleOfAtLeast` for an index below its length (data-first or data-last; a guard as a pipe step narrows
- * nothing), or for the first element by
- * `Array.isReadonlyArrayNonEmpty` or `Array.isArrayNonEmpty`, in the function that declares it is not reported. That
- * check is not flow-sensitive: a guard anywhere in the function covers every read, so `if (!Predicate.isTupleOf(p, 2)) {
- * p[0] }` is a known false negative.
+ * nothing), or for the first element by `Array.isReadonlyArrayNonEmpty` or `Array.isArrayNonEmpty`, in the function
+ * that declares it is not reported. That check is not flow-sensitive: a guard anywhere in the function covers every
+ * read, so `if (!Predicate.isTupleOf(p, 2)) { p[0] }` is a known false negative.
  */
 export const noArrayIndexRead = defineRule({
   create: (context) => {

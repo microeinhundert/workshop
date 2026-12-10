@@ -12,9 +12,9 @@ import styles from '#src/shared/ui/loading/loading.module.css';
 export const IMAGE_SHEEN = styles.sheen;
 
 /**
- * Props of {@link LoadingRegion}: whether its content is still loading, drawn from stand-in values, what loads, which the
- * region announces once while it loads, such as `Loading images`, and, optionally, whether content already loaded is
- * being fetched again.
+ * Props of {@link LoadingRegion}: whether its content is still loading, drawn from stand-in values, what loads, which
+ * the region announces once while it loads, such as `Loading images`, and, optionally, whether content already loaded
+ * is being fetched again.
  */
 export interface RegionProps {
   readonly isLoading: boolean;
@@ -27,7 +27,8 @@ export interface RegionProps {
 }
 
 /**
- * Props of a leaf ({@link LoadingText}, {@link LoadingImage}, {@link LoadingAvatar}, {@link LoadingIcon}): whether it shows a stand-in.
+ * Props of a leaf ({@link LoadingText}, {@link LoadingImage}, {@link LoadingAvatar}, {@link LoadingIcon}): whether it
+ * shows a stand-in.
  */
 export interface LeafProps {
   readonly isPlaceholder: boolean;
@@ -56,12 +57,12 @@ interface RegionOptions<Msg, Content extends View.Children<Msg>> {
 }
 
 /**
- * Content that loads, drawn in its loaded form from stand-in values (`Placeholder.make`, shown through `Placeholder.of`) while it
- * loads, so nothing moves when it arrives. While it loads, the region is busy (`aria-busy`), its content is inert, so
- * nothing in it can be focused or pressed, and its one polite status announces the label; once loaded, the status is
- * empty and the content is live. While loaded content is fetched again (`isWaiting`), the region is only busy: its
- * content stays live, so focus stays where it is and a press still reaches it, and nothing is announced. The caller
- * chains the class that lays the content out: the content's own box passes layout through to it.
+ * Content that loads, drawn in its loaded form from stand-in values (`Placeholder.make`, shown through
+ * `Placeholder.of`) while it loads, so nothing moves when it arrives. While it loads, the region is busy (`aria-busy`),
+ * its content is inert, so nothing in it can be focused or pressed, and its one polite status announces the label; once
+ * loaded, the status is empty and the content is live. While loaded content is fetched again (`isWaiting`), the region
+ * is only busy: its content stays live, so focus stays where it is and a press still reaches it, and nothing is
+ * announced. The caller chains the class that lays the content out: the content's own box passes layout through to it.
  */
 export const LoadingRegion = <Msg, Content extends View.Children<Msg>>(h: Html.H<Msg>, options: RegionOptions<Msg, Content>) => {
   const { isLoading, isWaiting, label } = options.props;

@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Duration, Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
+import { Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { hintBundle } from '#tooling/compile-hints/bundle-hints.ts';
@@ -50,7 +50,7 @@ const entryResult = Effect.fn('entryResult')(function* (folder: string) {
 
   const run = yield* runProcess(
     ChildProcess.make('node', ['--input-type=module', '-e', 'const { result } = await import(process.argv[1]); console.log(JSON.stringify(result));', entry.href], {
-      forceKillAfter: Duration.seconds(1),
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );

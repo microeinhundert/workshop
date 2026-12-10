@@ -11,8 +11,8 @@ export interface KnownPlace {
 }
 
 /**
- * Well-known places across the bundled countries, islands and separated territories included, with the country each lies
- * in.
+ * Well-known places across the bundled countries, islands and separated territories included, with the country each
+ * lies in.
  */
 export const KNOWN_PLACES: readonly KnownPlace[] = [
   {

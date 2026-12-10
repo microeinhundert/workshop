@@ -62,10 +62,10 @@ export const bundleResolution = (bundle: string): ResolveHookSync => {
 };
 
 /**
- * Node's load hook (`module.registerHooks`) for the bundle in the given folder, the `file:` URL of its real path ending in
- * a slash: every module loads as Node loads it, and a chunk of the bundle that Node cannot load loads from the folder
- * of retired chunks beside it ({@link RETIRED_CHUNKS_SUFFIX}), still under its own URL, so that its imports resolve as
- * before and a chunk the bin has loaded already is not loaded a second time.
+ * Node's load hook (`module.registerHooks`) for the bundle in the given folder, the `file:` URL of its real path ending
+ * in a slash: every module loads as Node loads it, and a chunk of the bundle that Node cannot load loads from the
+ * folder of retired chunks beside it ({@link RETIRED_CHUNKS_SUFFIX}), still under its own URL, so that its imports
+ * resolve as before and a chunk the bin has loaded already is not loaded a second time.
  *
  * A chunk is missing where a rebuild replaced the bundle while the bin ran on it (#1357): the bin loads most of its
  * chunks on demand (docs/bin.md, "A hook call loads only what answering it needs"), and the new build names each chunk

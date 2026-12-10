@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
+import { repositoryAt, workspaceRoot } from '@microeinhundert/workspaces';
 import { Array, Effect, Option } from 'effect';
 
 import { repositoryWorkflows, rootCheckScript } from '#src/features/workflows/lib/repository-workflows.ts';
@@ -15,7 +15,15 @@ layer(NodeServices.layer)("The repository's workflows", (it) => {
   it.effect('run every check of the root `check` script in CI, the root format check and the boundaries included, and its suites with coverage', () => {
     return Effect.gen(function* () {
       const root = yield* workspaceRoot(import.meta.dirname);
-      const script = yield* rootCheckScript(root);
+      const repository = yield* repositoryAt(root);
+
+      const script = yield* Option.match(rootCheckScript(repository.manifest), {
+        onNone: () => {
+          return Effect.die('The root package.json has no `check` script.');
+        },
+        onSome: Effect.succeed,
+      });
+
       const workflows = yield* repositoryWorkflows(root);
 
       const ci = yield* Option.match(

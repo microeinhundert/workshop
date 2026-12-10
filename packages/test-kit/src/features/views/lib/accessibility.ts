@@ -1,6 +1,8 @@
 import axe from 'axe-core';
 import { Array, Effect } from 'effect';
 
+import { axeSelector } from '#src/features/accessibility/lib/axe-problems.ts';
+
 /**
  * The axe rules a check in happy-dom leaves out, each with its reason: happy-dom lays nothing out and resolves no
  * colors, so axe can never measure `color-contrast` there (it only ever reports it as needing review); a primitive is
@@ -21,7 +23,7 @@ const RULES_WITHOUT_LAYOUT = {
 const describeViolations = (violations: readonly axe.Result[]) => {
   return Array.flatMap(violations, (violation) => {
     return Array.map(violation.nodes, (node) => {
-      return `${violation.id}: ${Array.join(Array.map(node.target, String), ' ')}`;
+      return `${violation.id}: ${axeSelector(node.target)}`;
     });
   });
 };

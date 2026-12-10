@@ -1,11 +1,11 @@
-import { LookupTable } from '@microeinhundert/effect-kit';
+import { LookupTable, PROCESS_GRACE } from '@microeinhundert/effect-kit';
 import { Array, ByteSize, Context, Effect, FileSystem, Function, Match, Option, Path, pipe, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { type FileAccess, readableRoot } from '#src/features/claude/model/file-access.ts';
 import { FileToolRefused } from '#src/features/claude/model/file-tool-failures.ts';
 import { FileContentSchema, FileTools } from '#src/features/claude/model/file-tools.ts';
-import { runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
+import { QUICK_TOOL, runTool } from '#src/shared/api/tool-run.ts';
 
 /**
  * Largest file Claude reads in one piece; a larger one is searched instead.
@@ -101,9 +101,10 @@ const resolveFile = Effect.fnUntraced(function* (access: FileAccess, requested: 
     'git check-ignore',
     ChildProcess.make('git', ['check-ignore', '--quiet', '--', resolved.relative], {
       cwd: resolved.root,
-      forceKillAfter: TOOL_SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
+    QUICK_TOOL,
   );
 
   if (check.exitCode === IGNORED) {
@@ -237,9 +238,10 @@ const searchFiles = Effect.fnUntraced(function* (access: FileAccess, requested: 
     'git grep',
     ChildProcess.make('git', args, {
       cwd: root,
-      forceKillAfter: TOOL_SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
+    QUICK_TOOL,
   );
 
   if (run.exitCode === NO_MATCHES) {

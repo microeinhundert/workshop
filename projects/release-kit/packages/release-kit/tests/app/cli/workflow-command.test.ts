@@ -31,7 +31,8 @@ const WROTE = 'Wrote the workflow the installed release-kit ships to `.github/wo
 const ALREADY = '`.github/workflows/release-kit.yml` is already the workflow the installed release-kit ships.';
 
 /**
- * Runs `release-kit workflow --root <folder>` against an empty world, and gives its exit and the lines this run printed.
+ * Runs `release-kit workflow --root <folder>` against an empty world, and gives its exit and the lines this run
+ * printed.
  */
 const runWorkflow = Effect.fn('runWorkflow')(function* (folder: string) {
   const world = yield* makeWorld();

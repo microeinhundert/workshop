@@ -296,7 +296,7 @@ layer(SESSION_STATE_LAYER)('Configured adapters', (it) => {
       yield* TestClock.adjust(Duration.millis(300));
       const verdict = yield* Fiber.join(dispatch);
 
-      assert.deepStrictEqual(timeouts, [2300]);
+      assert.deepStrictEqual(timeouts, [3300]);
       assert.include(Option.getOrElse(verdict.denial, String), 'decide: no answer within 300ms');
     });
   });

@@ -24,8 +24,9 @@ const KEY_REFUSED_CODES: readonly number[] = [95, 96, 97, 98, 99, 100];
 const isFailure = Schema.is(FlickrFailureSchema);
 
 /**
- * What Flickr's failure code says: the key is refused (`not-configured`, whose message names the effect and whose cause names the setting to check), or the
- * service could not answer (`unavailable`). Flickr's own message stays out of the failure, since it may quote the key.
+ * What Flickr's failure code says: the key is refused (`not-configured`, whose message names the effect and whose cause
+ * names the setting to check), or the service could not answer (`unavailable`). Flickr's own message stays out of the
+ * failure, since it may quote the key.
  */
 export const failedAnswer = (failure: FlickrFailure): Effect.Effect<never, SnapshotProviderError> => {
   if (Array.contains(KEY_REFUSED_CODES, failure.code)) {

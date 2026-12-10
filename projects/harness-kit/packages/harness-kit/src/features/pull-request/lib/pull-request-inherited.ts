@@ -32,9 +32,9 @@ const inheritedCommits = Effect.fnUntraced(function* (touch: Touch, options: PrE
 });
 
 /**
- * A commit of the work branch's own: one beyond the bases and dependencies and beyond the fork points the reflogs of the
- * remote branches give (`inheritedCommits`), the second only asked when the first is found; where the reflogs give none,
- * the bases and dependencies alone decide.
+ * A commit of the work branch's own: one beyond the bases and dependencies and beyond the fork points the reflogs of
+ * the remote branches give (`inheritedCommits`), the second only asked when the first is found; where the reflogs give
+ * none, the bases and dependencies alone decide.
  */
 export const ownCommit = Effect.fnUntraced(function* (touch: Touch, options: PrExistsOptions, candidates: readonly string[]) {
   const beyond = yield* commitBeyond(touch.root, touch.branch, candidates);

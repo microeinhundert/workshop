@@ -13,8 +13,8 @@ export interface UserFailure {
 
 /**
  * Writes a failure with a user message to standard error as the kit's command line writes it, with the kit's formatter
- * (`cliFormatter`). `withFailureReport` loads it only for a failure the command line has not printed, so a hook call that
- * is let through never loads `effect/cli`'s output.
+ * (`cliFormatter`). `withFailureReport` loads it only for a failure the command line has not printed, so a hook call
+ * that is let through never loads `effect/cli`'s output.
  */
 export const reportUserFailure = Effect.fnUntraced(function* ({ failure, message }: UserFailure) {
   const formatter = yield* cliFormatter;

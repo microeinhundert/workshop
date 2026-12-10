@@ -55,7 +55,8 @@ const playing = (isEndless: boolean, cancelled: MutableRef.MutableRef<number>): 
     reject(new DOMException('The motion was cancelled.', 'AbortError'));
   };
 
-  // A Web Animation marks its finished promise as handled when it cancels, so a cancel nobody waits for rejects quietly.
+  // A Web Animation marks its finished promise as handled when it cancels, so a cancel nobody waits for rejects
+  // quietly.
   promise.catch(Function.constVoid);
 
   if (!isEndless) {

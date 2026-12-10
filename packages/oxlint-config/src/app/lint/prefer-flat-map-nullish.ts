@@ -160,9 +160,9 @@ const messageOf = (references: References, node: ESTree.CallExpression): Option.
 };
 
 /**
- * Requires `Option.flatMapNullishOr` where `Option.flatMap` is given only `Option.fromNullishOr`, or a callback (an arrow
- * or a `function` expression) that does nothing but return `Option.fromNullishOr(value)`: `flatMapNullishOr` is the
- * documented combination of `flatMap` with `fromNullishOr`, for a function that may return `null` or `undefined`.
+ * Requires `Option.flatMapNullishOr` where `Option.flatMap` is given only `Option.fromNullishOr`, or a callback (an
+ * arrow or a `function` expression) that does nothing but return `Option.fromNullishOr(value)`: `flatMapNullishOr` is
+ * the documented combination of `flatMap` with `fromNullishOr`, for a function that may return `null` or `undefined`.
  * Likewise `Array.flatMapNullishOr` where `Array.flatMap` is given a callback of the element alone (one parameter, no
  * rest parameter, since `flatMapNullishOr` passes no index) that only returns
  * `Option.toArray(Option.fromNullishOr(value))`; `Option.fromUndefinedOr` is left alone, since it keeps a `null` that

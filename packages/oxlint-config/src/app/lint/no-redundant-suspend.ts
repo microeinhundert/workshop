@@ -80,8 +80,8 @@ const suspendsLazyEffect = (references: References, call: ESTree.CallExpression)
 /**
  * Bans an `Effect.suspend` whose thunk only returns an effect that is lazy already (`Effect.tryPromise`, `Effect.try`,
  * `Effect.promise`, `Effect.sync` or `Effect.gen`, given only functions, or `{ try, catch }` of functions, and no
- * `.pipe(…)`): those run their functions only when the effect runs, so the suspend defers nothing and a reader looks for
- * a deferral that is not there. Those constructors defer their functions, never their other arguments, and a pipe's
+ * `.pipe(…)`): those run their functions only when the effect runs, so the suspend defers nothing and a reader looks
+ * for a deferral that is not there. Those constructors defer their functions, never their other arguments, and a pipe's
  * steps are evaluated when the effect is built (a recursion guard, `.pipe(Effect.andThen(loop))`, a fresh resource per
  * run, `.pipe(Effect.provideService(Registry, freshRegistry()))`), so the rule leaves every other shape alone: it
  * misses some redundant suspends rather than report one that is not.

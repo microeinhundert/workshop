@@ -1,3 +1,4 @@
+import { withMessageReport } from '@microeinhundert/kit-foundation';
 import { Schema } from 'effect';
 
 /**
@@ -25,3 +26,10 @@ export class PackFailed extends Schema.TaggedError<
 >()('PackFailed', {
   message: Schema.String,
 }) {}
+
+/**
+ * Runs a build step with the failure that ends it written to standard error: a failed step as its message alone, since
+ * the message names what `vp pack` or a parent build already printed (twice, where the build runs another build and
+ * quotes its output); any other cause as Effect prints one.
+ */
+export const withBuildFailureReport = withMessageReport(Schema.is(PackFailed));

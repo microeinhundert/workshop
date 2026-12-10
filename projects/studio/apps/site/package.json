@@ -17,6 +17,7 @@
   "exports": {
     "./vite.config.ts": "./vite.config.ts",
     "./tooling/vite/browser-bundle.ts": "./tooling/vite/browser-bundle.ts",
+    "./src/app/ui/hydration-mark.ts": "./src/app/ui/hydration-mark.ts",
     "./tests/helpers/*": "./tests/helpers/*",
     "./import-meta-env": {
       "types": "./src/app/import-meta-env.d.ts"

@@ -269,8 +269,8 @@ const ResultCardHeader = <Msg>(h: Html.H<Msg>, options: ResultCardOptions<Msg>) 
 
 /**
  * The card that shows the generated images of a tool result in the chat: a header, then the one image of a single
- * result, or a tight grid of a group's images. It only shows: Download and Details ask the host to open the original's download URL and the
- * result page, and nothing here calls a tool.
+ * result, or a tight grid of a group's images. It only shows: Download and Details ask the host to open the original's
+ * download URL and the result page, and nothing here calls a tool.
  */
 export const ResultCard = <Msg>(h: Html.H<Msg>, options: ResultCardOptions<Msg>) => {
   const { images } = options.props;

@@ -1,12 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertExitSuccess, assertSome } from '@effect/vitest/utils';
+import { failing, HANGING, printing, signalled } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
 import { Array, Duration, Effect, Exit, Function, Option, pipe, String, Struct } from 'effect';
 
 import { NpmCommandFailed, VersionAlreadyExists } from '#src/shared/model/npm-failures.ts';
 import { type StagedVersion, StageIdSchema, type Tarball } from '#src/shared/model/npm-records.ts';
 import { emptyRegistry, linesStarting, overScriptedNpm, withNpmVersion } from '#tests/helpers/scripted-npm.ts';
-import { failing, HANGING, printing, signalled } from '#tests/helpers/scripted-processes.ts';
 
 /**
  * The commit the cases release.

@@ -89,10 +89,10 @@ export const moveDistTag = Effect.fn('moveDistTag')(function* (workspace: string
 /**
  * The `Deploy` step of a promotion or rollback on npm: the lane's Deployment of the release `in_progress`, the dist-tag
  * moved, then the Deployment `success`, which makes the release the lane's intended one; where the dist-tag cannot be
- * moved, the Deployment `failure` with the reason, so that a person sees it, and a later run deploys afresh. Probe: an open Deployment of
- * the version in the lane (one awaiting its sign-off, or one a cut-off run left) is gone on with, else a new one is
- * made, since a rollback deploys a version whose earlier Deployment there is finished. Only the lane moves: no GitHub
- * Release, latest badge or deprecation changes.
+ * moved, the Deployment `failure` with the reason, so that a person sees it, and a later run deploys afresh. Probe: an
+ * open Deployment of the version in the lane (one awaiting its sign-off, or one a cut-off run left) is gone on with,
+ * else a new one is made, since a rollback deploys a version whose earlier Deployment there is finished. Only the lane
+ * moves: no GitHub Release, latest badge or deprecation changes.
  */
 export const deployToLane = Effect.fn('deployToLane')(function* (config: ReleaseConfig, deploy: LaneDeploy) {
   const gitHub = yield* GitHub;

@@ -8,8 +8,8 @@ import { favoritesOf, rejectedIdsOf } from '#src/features/snapshots/model/snapsh
 import type { SnapshotSavedListKind } from '#src/features/snapshots/model/snapshot-saved-empty-copy.ts';
 import { SnapshotCollectionTools } from '#src/features/snapshots/ui/snapshot-collection-tools/snapshot-collection-tools.ts';
 import { SnapshotCollections } from '#src/features/snapshots/ui/snapshot-collections/snapshot-collections.ts';
+import { SnapshotGallery } from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.ts';
 import { SnapshotList } from '#src/features/snapshots/ui/snapshot-list/snapshot-list.ts';
-import { SnapshotsPageContent } from '#src/pages/snapshots/snapshots-page/snapshots-page-content.ts';
 import { SnapshotsPageMessage, type SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
 import { isCollectionRoute, isFavoritesRoute, shownSnapshots, type SnapshotsPageResults } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
 import type { SnapshotCollectionId } from '#src/shared/model/identifiers.ts';
@@ -189,17 +189,19 @@ export const SnapshotsPageBody = (h: Html.H<typeof SnapshotsPageMessage.Type>, o
     return SnapshotsPageCollectionsBody(h, options);
   }
 
-  return SnapshotsPageContent(h, {
-    onFavorite: toggledFavorite,
-    onOpen: openedSnapshot,
-    onReject: rejectedSnapshot,
-    onRequestMore: SnapshotsPageMessage.RequestedMoreSnapshots(),
-    onRetry: SnapshotsPageMessage.RequestedRetrySnapshots(),
-    props: {
-      favoriteIds: favoriteIdsOf(results),
-      query,
-      rejectedIds: rejectedIdsOf(results.rejections),
-      result: results.snapshots,
-    },
-  });
+  return PageInset(h, PAGE_INSET.full).children(
+    SnapshotGallery(h, {
+      onFavorite: toggledFavorite,
+      onOpen: openedSnapshot,
+      onReject: rejectedSnapshot,
+      onRequestMore: SnapshotsPageMessage.RequestedMoreSnapshots(),
+      onRetry: SnapshotsPageMessage.RequestedRetrySnapshots(),
+      props: {
+        favoriteIds: favoriteIdsOf(results),
+        query,
+        rejectedIds: rejectedIdsOf(results.rejections),
+        result: results.snapshots,
+      },
+    }),
+  );
 };

@@ -18,7 +18,8 @@ export interface StudioAssetsServer {
 }
 
 /**
- * What a test sets of its server's plugin beyond its defaults: the modules it keeps out of the bundle (none by default).
+ * What a test sets of its server's plugin beyond its defaults: the modules it keeps out of the bundle (none by
+ * default).
  */
 interface PluginSettings {
   readonly keptOut?: readonly KeptOutModule[];
@@ -98,8 +99,8 @@ const startedServer = Effect.fnUntraced(function* (root: string, plugins: readon
 });
 
 /**
- * Starts a dev server over the project at `root`, with `studioAssetsPlugin` and a count of the loads of its
- * virtual module; the project config carries the given defines, none by default, and the plugin takes the given settings.
+ * Starts a dev server over the project at `root`, with `studioAssetsPlugin` and a count of the loads of its virtual
+ * module; the project config carries the given defines, none by default, and the plugin takes the given settings.
  */
 export const studioAssetsServerAt = Effect.fn('studioAssetsServerAt')(function* (
   root: string,

@@ -20,8 +20,8 @@ export const MAKE = ['ChildProcess.make'];
 const PIPE_TO = ['ChildProcess.pipeTo'];
 
 /**
- * The functions that make a command from another command: `ChildProcess.pipeTo`, `prefix`, `setCwd` and `setEnv`, data-first
- * (`setCwd(command, cwd)`) or data-last in a pipeline (`command.pipe(setCwd(cwd))`).
+ * The functions that make a command from another command: `ChildProcess.pipeTo`, `prefix`, `setCwd` and `setEnv`,
+ * data-first (`setCwd(command, cwd)`) or data-last in a pipeline (`command.pipe(setCwd(cwd))`).
  */
 const COMBINATORS = [...PIPE_TO, 'ChildProcess.prefix', 'ChildProcess.setCwd', 'ChildProcess.setEnv'];
 
@@ -78,9 +78,9 @@ const holdsArray = (variable: Variable): boolean => {
 };
 
 /**
- * Whether an argument is the arguments of the command, not its options: an array written out, or a name bound to an array.
- * A name the rule cannot resolve to an array (an import, a parameter without a type, a `let`, a call) is not taken for
- * the arguments, so it is taken as options the rule cannot see into.
+ * Whether an argument is the arguments of the command, not its options: an array written out, or a name bound to an
+ * array. A name the rule cannot resolve to an array (an import, a parameter without a type, a `let`, a call) is not
+ * taken for the arguments, so it is taken as options the rule cannot see into.
  */
 const isArgumentList = (scope: MakeScope, argument: ESTree.Node): boolean => {
   return Match.value(unwrapSyntax(argument)).pipe(
@@ -145,9 +145,10 @@ const afterCommand = (call: ESTree.CallExpression): readonly ESTree.CallExpressi
 };
 
 /**
- * The argument of a `ChildProcess.make` call that may hold its options: the only argument of the tag form
- * `` ChildProcess.make(options)`…` ``, else the last one after the command (`make(command, options)`,
- * `make(command, args, options)`), unless it is the only one and is the arguments of the command (`make(command, args)`).
+ * The argument of a `ChildProcess.make` call that may hold its options: the only argument of the tag form ``
+ * ChildProcess.make(options)`…` ``, else the last one after the command (`make(command, options)`,
+ * `make(command, args, options)`), unless it is the only one and is the arguments of the command
+ * (`make(command, args)`).
  */
 export const optionsArgument = (scope: MakeScope, call: ESTree.CallExpression): Option.Option<ESTree.CallExpression['arguments'][number]> => {
   if (isTemplateTag(call)) {
@@ -210,8 +211,8 @@ const aliasedValue = (scope: MakeScope, identifier: IdentifierNode): Option.Opti
 };
 
 /**
- * Whether a pipeline step is a `ChildProcess` combinator, as `ChildProcess.setCwd(cwd)` or `ChildProcess.pipeTo(command)`,
- * which gives a command again.
+ * Whether a pipeline step is a `ChildProcess` combinator, as `ChildProcess.setCwd(cwd)` or
+ * `ChildProcess.pipeTo(command)`, which gives a command again.
  */
 const isCombinatorStep = (scope: MakeScope, step: ESTree.Node): boolean => {
   if (isReferenceTo(scope.references, step, COMBINATORS)) {
@@ -245,8 +246,8 @@ const areCommands = (call: ESTree.CallExpression, count: number, isOperand: Pred
 
 /**
  * Whether a call builds a command from another: a combinator given its command (`setCwd(command, cwd)`, and
- * `pipeTo(source, destination)`, whose second argument is a command too, else it is the data-last `pipeTo(destination, options)`),
- * or a pipeline from a command through combinators only.
+ * `pipeTo(source, destination)`, whose second argument is a command too, else it is the data-last
+ * `pipeTo(destination, options)`), or a pipeline from a command through combinators only.
  */
 const isCombinedCommand = (scope: MakeScope, call: ESTree.CallExpression, isOperand: Predicate.Predicate<ESTree.Node>): boolean => {
   if (isReferenceTo(scope.references, call.callee, COMBINATORS)) {

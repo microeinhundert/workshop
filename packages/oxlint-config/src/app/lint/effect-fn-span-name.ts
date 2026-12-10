@@ -178,9 +178,9 @@ const isAnonymousEffectFn = (references: References, call: ESTree.CallExpression
 
 /**
  * Requires the span name of `Effect.fn('Owner.name')` to end in the name of the constant, property, class member
- * (`#private` fields included) or assignment target it defines, as Effect's guide asks, so that a trace and a stack frame name the same function.
- * An `Effect.fn` given its generator directly, without a span name, is reported too: it pays for a stack frame and opens
- * no span, so it is either `Effect.fnUntraced` or a named `Effect.fn('Owner.name')`.
+ * (`#private` fields included) or assignment target it defines, as Effect's guide asks, so that a trace and a stack
+ * frame name the same function. An `Effect.fn` given its generator directly, without a span name, is reported too: it
+ * pays for a stack frame and opens no span, so it is either `Effect.fnUntraced` or a named `Effect.fn('Owner.name')`.
  */
 export const effectFnSpanName = defineRule({
   create: (context) => {

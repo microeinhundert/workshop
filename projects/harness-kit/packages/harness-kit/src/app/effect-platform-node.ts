@@ -4,8 +4,9 @@
  *
  * Only the modules of a local process: its runtime, file system, paths, standard I/O, terminal, streams, crypto and
  * child processes (`NodeServices` provides them as one layer). The package's HTTP server and client, sockets,
- * WebSockets, workers, cluster and Redis modules are left out, since the bundle would otherwise carry `undici`, `ws` and
- * the Redis client, which no hook loads; a custom policy that calls a web service uses Effect's `FetchHttpClient`. The
- * list is the one every configurable kit of the repository exposes, `@microeinhundert/kit-foundation/effect/platform-node`.
+ * WebSockets, workers, cluster and Redis modules are left out, since the bundle would otherwise carry `undici`, `ws`
+ * and the Redis client, which no hook loads; a custom policy that calls a web service uses Effect's `FetchHttpClient`.
+ * The list is the one every configurable kit of the repository exposes,
+ * `@microeinhundert/kit-foundation/effect/platform-node`.
  */
 export * from '@microeinhundert/kit-foundation/effect/platform-node';

@@ -13,7 +13,8 @@ export const FOLDERS: Element = Element.Folders();
 export const RUN: Element = Element.Run();
 
 /**
- * A character that a test accepts, and that no name character before it makes a member of a longer name when `notAfterName`.
+ * A character that a test accepts, and that no name character before it makes a member of a longer name when
+ * `notAfterName`.
  */
 export const testElement = (test: Predicate.Predicate<string>, notAfterName = false): Element => {
   return Element.Character({

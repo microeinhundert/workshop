@@ -24,8 +24,8 @@ export interface SnapshotsPageShellOptions {
 }
 
 /**
- * The page in its shell: the heading with the filters the search runs with, the notice about a malformed snapshot in the
- * address, the gallery and the lightbox.
+ * The page in its shell: the heading with the filters the search runs with, the notice about a malformed snapshot in
+ * the address, the gallery and the lightbox.
  */
 export const SnapshotsPageShell = (h: Html.H<typeof SnapshotsPageMessage.Type>, options: SnapshotsPageShellOptions) => {
   const { model, props, queries } = options.props;

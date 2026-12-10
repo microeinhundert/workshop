@@ -5,8 +5,8 @@ import { isMemberNamed } from './member-name.ts';
 import { isReferenceTo, type References } from './references.ts';
 
 /**
- * The value a `pipe` call starts from and the steps it passes that value through, read alike from `value.pipe(f, g)` and
- * `pipe(value, f, g)`.
+ * The value a `pipe` call starts from and the steps it passes that value through, read alike from `value.pipe(f, g)`
+ * and `pipe(value, f, g)`.
  */
 export interface PipeCall {
   /**

@@ -280,7 +280,8 @@ export const returnedExpressions = (scope: Pick<Scope, 'visitorKeys'>, fn: ESTre
 };
 
 /**
- * Whether a function returns a `Result`: one of its returns is a call of a `Result` constructor or of a `require…` function.
+ * Whether a function returns a `Result`: one of its returns is a call of a `Result` constructor or of a `require…`
+ * function.
  */
 export const returnsResult = (scope: Scope, fn: ESTree.Node): boolean => {
   return Array.some(returnedExpressions(scope, fn), (expression) => {

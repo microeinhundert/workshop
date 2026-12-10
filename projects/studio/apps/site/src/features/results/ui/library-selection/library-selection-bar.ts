@@ -72,7 +72,8 @@ const LibrarySelectionDialog = (h: Html.H<typeof LibrarySelectionMessage.Type>, 
 };
 
 /**
- * The notice of what the last download or deletion could not finish, announced as an alert; nothing while all went well.
+ * The notice of what the last download or deletion could not finish, announced as an alert; nothing while all went
+ * well.
  */
 const LibrarySelectionNotice = (h: Html.H<typeof LibrarySelectionMessage.Type>, options: LibrarySelectionBarOptions) => {
   return Option.match(options.props.notice, {

@@ -45,7 +45,8 @@ const replacesEnvironment = (options: ESTree.Node): boolean => {
 };
 
 /**
- * Whether the tag of a template makes a command without `extendEnv`: `make`, or `make({ … })` whose options leave it out.
+ * Whether the tag of a template makes a command without `extendEnv`: `make`, or `make({ … })` whose options leave it
+ * out.
  */
 const isMakeTagWithoutExtendEnv = (scope: MakeScope, tag: ESTree.Node): boolean => {
   if (isReferenceTo(scope.references, tag, MAKE)) {
@@ -101,8 +102,8 @@ const setEnvWithoutExtendEnv = (scope: MakeScope, call: ESTree.CallExpression): 
 };
 
 /**
- * The calls that give `env` to a `ChildProcess.make` without `extendEnv`: the `make` call itself, and the `setEnv` calls
- * that add to one.
+ * The calls that give `env` to a `ChildProcess.make` without `extendEnv`: the `make` call itself, and the `setEnv`
+ * calls that add to one.
  */
 const withoutExtendEnv = (scope: MakeScope, call: ESTree.CallExpression): readonly ESTree.CallExpression[] => {
   if (!isReferenceTo(scope.references, call.callee, MAKE)) {
@@ -121,8 +122,8 @@ const withoutExtendEnv = (scope: MakeScope, call: ESTree.CallExpression): readon
  * `ChildProcess.setEnv` adds `env` to (data-first or in a pipeline). Without `extendEnv: true`, `env` replaces the
  * inherited environment, so the child gets no `PATH` and a command found through it fails to start or hangs, with no
  * message that names the cause. Pass `extendEnv: true` to add to the inherited environment, or `extendEnv: false` to
- * state that the replacement is meant. Options the rule cannot see into, a variable or a spread, are accepted, and so is a
- * command that is not written as `make` where `setEnv` is called.
+ * state that the replacement is meant. Options the rule cannot see into, a variable or a spread, are accepted, and so
+ * is a command that is not written as `make` where `setEnv` is called.
  */
 export const requireChildProcessExtendEnv = defineRule({
   create: (context) => {

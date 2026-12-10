@@ -29,8 +29,8 @@ export interface FormatProject {
 }
 
 /**
- * The files of a stand-in formatter project: the formatter programs inside the repository (`node_modules/.bin/prettier`),
- * the programs on `PATH` (`bundle`, `standardrb`) and the other files.
+ * The files of a stand-in formatter project: the formatter programs inside the repository
+ * (`node_modules/.bin/prettier`), the programs on `PATH` (`bundle`, `standardrb`) and the other files.
  */
 export interface FormatProjectFiles {
   readonly files?: FileTree;

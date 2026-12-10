@@ -53,14 +53,14 @@ const mappedAlias = (context: Context, declaration: ESTree.TSInterfaceDeclaratio
 
 /**
  * Reports an interface whose only member is an index signature, which Effect's keyed `Record` functions (`get`, `has`,
- * `keys`, `set`, `remove`, `pop`, `modify`, `replace`, `findFirst`) reject: they constrain the key to `string | symbol`,
- * and an interface has no `symbol` index signature (`Record.keys` and `Record.get` fail with "Index signature for type
- * 'symbol' is missing"), where a type alias of the same index signature, written as a type literal or as a mapped type,
- * is accepted. The functions that constrain the key to `string` (`map`, `values`, `collect`, `filter`, `reduce`) accept
- * either form; `tests/app/lint/dictionary-type-alias.types.test.ts` pins both claims against Effect upgrades. The fix
- * writes the mapped alias, the form `typescript/consistent-type-definitions` leaves alone. An interface inside an
- * ambient declaration (`declare global`, `declare module`, `declare namespace`) merges with the one it augments, so it
- * stays an interface and is not reported.
+ * `keys`, `set`, `remove`, `pop`, `modify`, `replace`, `findFirst`) reject: they constrain the key to
+ * `string | symbol`, and an interface has no `symbol` index signature (`Record.keys` and `Record.get` fail with "Index
+ * signature for type 'symbol' is missing"), where a type alias of the same index signature, written as a type literal
+ * or as a mapped type, is accepted. The functions that constrain the key to `string` (`map`, `values`, `collect`,
+ * `filter`, `reduce`) accept either form; `tests/app/lint/dictionary-type-alias.types.test.ts` pins both claims against
+ * Effect upgrades. The fix writes the mapped alias, the form `typescript/consistent-type-definitions` leaves alone. An
+ * interface inside an ambient declaration (`declare global`, `declare module`, `declare namespace`) merges with the one
+ * it augments, so it stays an interface and is not reported.
  */
 export const dictionaryTypeAlias = defineRule({
   create: (context) => {

@@ -130,9 +130,10 @@ const initializerLiteral = (references: References, effect: References, init: ES
 
 /**
  * Requires the name of an Effect UI Command or mount to end in the name it is bound to, as
- * `const DrawChart = Mount.make('DrawChart', …)` and `class SaveNote extends Command.Service<SaveNote>()('notes/SaveNote', …)`
- * do, so a log entry and the code name the same definition. A definition piped on (`Mount.make(…).pipe(f)`) and a
- * class expression bound to a variable are named by that variable.
+ * `const DrawChart = Mount.make('DrawChart', …)` and
+ * `class SaveNote extends Command.Service<SaveNote>()('notes/SaveNote', …)` do, so a log entry and the code name the
+ * same definition. A definition piped on (`Mount.make(…).pipe(f)`) and a class expression bound to a variable are named
+ * by that variable.
  */
 export const uiDefinitionName = defineRule({
   create: (context) => {

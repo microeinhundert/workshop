@@ -33,8 +33,8 @@ const declaredTypeParameterNames = (node: ESTree.Node): readonly string[] => {
 };
 
 /**
- * Type binders an ancestor puts in scope for the branch that leads to `descendant`.
- * A mapped type binds its key in its name and value types; a conditional type binds its `infer` names in the true branch.
+ * Type binders an ancestor puts in scope for the branch that leads to `descendant`. A mapped type binds its key in its
+ * name and value types; a conditional type binds its `infer` names in the true branch.
  */
 const namesBoundAt = (ancestor: ESTree.Node, descendant: ESTree.Node, visitorKeys: VisitorKeys): readonly string[] => {
   const declaredNames = declaredTypeParameterNames(ancestor);

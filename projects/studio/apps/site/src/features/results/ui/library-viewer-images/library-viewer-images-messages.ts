@@ -47,8 +47,8 @@ export const LibraryViewerImagesMessage = UiSchema.TaggedEnum({
 });
 
 /**
- * What the viewer's images tell the viewer, which owns the saves that outlive them: that they closed, to close or show another image,
- * to repeat an image, and to delete one, keep it or confirm its deletion.
+ * What the viewer's images tell the viewer, which owns the saves that outlive them: that they closed, to close or show
+ * another image, to repeat an image, and to delete one, keep it or confirm its deletion.
  */
 export const LibraryViewerImagesEvents = UiSchema.TaggedEnum({
   Closed: {},
@@ -69,8 +69,8 @@ export const LibraryViewerImagesEvents = UiSchema.TaggedEnum({
 /**
  * What the viewer's images hold of the actions of the image on screen, as long as the page: the image the action state
  * is about (`subject`), and of it the favorite state last chosen until its save is issued, the failure of its last
- * save, whether its Details sheet is open and whether its repeat awaits confirmation. An image other than the subject starts from no state of its own, so
- * paging to another image shows that image's actions afresh.
+ * save, whether its Details sheet is open and whether its repeat awaits confirmation. An image other than the subject
+ * starts from no state of its own, so paging to another image shows that image's actions afresh.
  */
 export const LibraryViewerImagesModel = Schema.Struct({
   choice: Schema.Option(Schema.Boolean),

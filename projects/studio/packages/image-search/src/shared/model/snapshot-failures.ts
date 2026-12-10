@@ -133,8 +133,8 @@ export type SnapshotRightsRefusal = typeof SnapshotRightsRefusalSchema.Type;
 
 /**
  * Why the provider's original cannot be downloaded though the rights allow the photograph: the provider names no
- * original (`not-offered`), names one on a host the finder does not fetch from (`host-not-allowed`), holds it in a format
- * outside the allowed ones (`format-unsupported`), or states a size over the cap (`too-large`).
+ * original (`not-offered`), names one on a host the finder does not fetch from (`host-not-allowed`), holds it in a
+ * format outside the allowed ones (`format-unsupported`), or states a size over the cap (`too-large`).
  */
 export class OriginalUnavailable extends Schema.TaggedError<
   OriginalUnavailable,

@@ -1,7 +1,7 @@
 {
   "name": "@microeinhundert/test-kit",
   "private": true,
-  "description": "Test support every package of the workspace can use: scripted operations, fetch and HTTP client stubs, a recording console, the lines one run printed to the test console, metric and log helpers, a fork that waits until the effect under test sleeps, git isolated from the machine's configuration, image fixtures, helpers that wait for a rendered view's outcome, Effect UI view hosts and accessibility checks.",
+  "description": "Test support every package of the workspace can use: scripted operations, fetch and HTTP client stubs, a recording console, the lines one run printed to the test console, metric and log helpers, a fork that waits until the effect under test sleeps, git isolated from the machine's configuration, image fixtures, helpers that wait for a rendered view's outcome, Effect UI view hosts, scoped Playwright browsers, axe checks of pages and views, scripted child processes and fixture repositories.",
   "type": "module",
   "imports": {
     "#src/*": "./src/*",
@@ -19,12 +19,14 @@
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec",
     "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@e0b7cec",
     "@effect/vitest": "4.2.0",
     "@microeinhundert/effect-kit": "*",
     "axe-core": "4.14.1",
-    "effect": "4.2.0"
+    "effect": "4.2.0",
+    "playwright": "1.65.2"
   },
   "devDependencies": {
     "@effect/platform-node": "4.2.0",

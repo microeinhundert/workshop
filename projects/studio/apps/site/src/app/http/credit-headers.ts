@@ -4,8 +4,8 @@ import { optionalHeader } from '#src/app/http/optional-header.ts';
 import type { SceneCredit } from '#src/shared/model/scene-credit.ts';
 
 /**
- * A text as a header value: a lone surrogate, which a provider's text may hold and which `encodeURIComponent` throws on,
- * becomes the replacement character first, and the text is percent-encoded.
+ * A text as a header value: a lone surrogate, which a provider's text may hold and which `encodeURIComponent` throws
+ * on, becomes the replacement character first, and the text is percent-encoded.
  */
 const encodeText = (text: string) => {
   return encodeURIComponent(String.toWellFormed(text));

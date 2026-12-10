@@ -67,8 +67,8 @@ const dropExpiredChunks = Effect.fn('dropExpiredChunks')(function* (retired: str
 
 /**
  * Keeps a chunk of the build in the target in the folder of retired chunks, as a hard link of its file whose time of
- * writing is set to now, which its age is counted from; one of the same name retired before is replaced, so a chunk that
- * comes back and goes again is kept anew.
+ * writing is set to now, which its age is counted from; one of the same name retired before is replaced, so a chunk
+ * that comes back and goes again is kept anew.
  */
 const retireChunk = Effect.fn('retireChunk')(function* (target: string, retired: string, name: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -164,15 +164,15 @@ const swapIn = Effect.fn('swapIn')(function* (staging: string, target: string) {
 }, Effect.uninterruptible);
 
 /**
- * Runs a build into a sibling folder of its target (`<target>.next-<unique>`) and, only once the build has succeeded, puts that
- * folder in the target's place, so the target holds the previous build, whole, for as long as the new one is being
- * written: the repository's hooks run the bundled bin from `dist/` and the docs read `dist/reference.json`, both of
- * which an emptied `dist/` would cut off. A build that fails or is interrupted, or a swap that fails, leaves the target as it was and removes what it
- * wrote (the staging folder is scoped); only a build killed outright leaves its folder behind (ignored by git). A build
- * that runs under the build lock checks, just before the swap, that the lock is still its own (`HeldLockCheck`) and
- * fails, swapping nothing, where it is not; no other run moves a lock whose owner lives, so the swap itself needs no
- * further check. Between that check and the swap, the chunks of the previous build that the new one lacks retire beside
- * the target (`retireChunks`), for a bin that still runs on the previous build.
+ * Runs a build into a sibling folder of its target (`<target>.next-<unique>`) and, only once the build has succeeded,
+ * puts that folder in the target's place, so the target holds the previous build, whole, for as long as the new one is
+ * being written: the repository's hooks run the bundled bin from `dist/` and the docs read `dist/reference.json`, both
+ * of which an emptied `dist/` would cut off. A build that fails or is interrupted, or a swap that fails, leaves the
+ * target as it was and removes what it wrote (the staging folder is scoped); only a build killed outright leaves its
+ * folder behind (ignored by git). A build that runs under the build lock checks, just before the swap, that the lock is
+ * still its own (`HeldLockCheck`) and fails, swapping nothing, where it is not; no other run moves a lock whose owner
+ * lives, so the swap itself needs no further check. Between that check and the swap, the chunks of the previous build
+ * that the new one lacks retire beside the target (`retireChunks`), for a bin that still runs on the previous build.
  */
 export const buildInStaging = Effect.fn('buildInStaging')(function* <Failure, Services>(target: string, build: (staging: string) => Effect.Effect<void, Failure, Services>) {
   const fileSystem = yield* FileSystem.FileSystem;

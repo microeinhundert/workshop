@@ -5,7 +5,8 @@ import { defineConfig } from 'vite-plus';
 export default defineConfig({
   lint: HOUSE_PRESET,
   test: {
-    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.
+    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of
+    // it.
     coverage: {
       enabled: COVERAGE,
       include: ['src/**/*.ts'],

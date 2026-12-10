@@ -32,8 +32,8 @@ export interface OwnedEntryLocation extends EntryLocation {
 }
 
 /**
- * The path of the entry of the dev server a run started on a port: named by both, so a run that fails to start on a port
- * another run is about to take never writes or removes the other's file.
+ * The path of the entry of the dev server a run started on a port: named by both, so a run that fails to start on a
+ * port another run is about to take never writes or removes the other's file.
  */
 export const entryFile = ({ folder, owner, port }: OwnedEntryLocation) => {
   return Path.Path.use((path) => {
@@ -48,9 +48,9 @@ const encodeEntry = Schema.encodeEffect(DevServerEntrySchema);
 
 /**
  * Records the dev server a run started: its process group (the id of the process the spawner started, which leads the
- * group of its own) and the run, so a run killed without a chance to clean up still leaves the means to reap the server.
- * The entry is written to a temporary file and moved into place, so a reader sees all of it or none; the folder is made
- * when it is missing.
+ * group of its own) and the run, so a run killed without a chance to clean up still leaves the means to reap the
+ * server. The entry is written to a temporary file and moved into place, so a reader sees all of it or none; the folder
+ * is made when it is missing.
  */
 export const recordDevServer = Effect.fn('recordDevServer')(function* (location: OwnedEntryLocation, group: number) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -74,9 +74,9 @@ export const recordDevServer = Effect.fn('recordDevServer')(function* (location:
 
 /**
  * Starts the dev server `command` and streams its lines (standard output and standard error), recording its process
- * group in the registry the moment it is spawned, before it prints anything: the entry is there while the server runs, so
- * a run killed at any point after the spawn leaves the means to reap it. A failure to record fails the start and stops
- * the server.
+ * group in the registry the moment it is spawned, before it prints anything: the entry is there while the server runs,
+ * so a run killed at any point after the spawn leaves the means to reap it. A failure to record fails the start and
+ * stops the server.
  */
 export const recordedLines = (location: OwnedEntryLocation, command: ChildProcess.StandardCommand) => {
   return streamProcessLines(command, (pid) => {

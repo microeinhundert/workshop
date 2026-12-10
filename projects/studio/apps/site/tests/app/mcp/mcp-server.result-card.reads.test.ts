@@ -53,7 +53,8 @@ describe(
         yield* forgetPreviews(fixture, CARD_TILE);
         const cold = yield* cardReads(fixture, counted, ref);
 
-        // The tool's own read and the card's; a cold card adds only the check that follows storing its rendered preview.
+        // The tool's own read and the card's; a cold card adds only the check that follows storing its rendered
+        // preview.
         assert.deepStrictEqual([warm, cold], [2, 3]);
       });
     });

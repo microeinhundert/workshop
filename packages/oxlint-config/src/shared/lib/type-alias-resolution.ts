@@ -120,8 +120,8 @@ export const hasVisibleTypeBinding = (name: string, use: ESTree.Node, environmen
 };
 
 /**
- * The argument a reference supplies for an alias parameter.
- * An explicit argument resolves where the reference is written; a default resolves among the parameters bound before it.
+ * The argument a reference supplies for an alias parameter. An explicit argument resolves where the reference is
+ * written; a default resolves among the parameters bound before it.
  */
 const parameterSubstitution = (
   parameter: ESTree.TSTypeParameter,
@@ -187,7 +187,8 @@ const substitutedType = (name: string, reference: ESTree.TSTypeReference, frame:
 };
 
 /**
- * The body of the alias a reference names, with the reference's arguments substituted, unless that alias is already being expanded.
+ * The body of the alias a reference names, with the reference's arguments substituted, unless that alias is already
+ * being expanded.
  */
 const expandedAlias = (
   name: string,
@@ -270,8 +271,8 @@ const resolveReference = (type: ESTree.TSType, frame: ResolutionFrame, match: Ma
 };
 
 /**
- * Matches a type after resolving visible aliases and substituting their type parameters, looking through the wrappers of
- * the context.
+ * Matches a type after resolving visible aliases and substituting their type parameters, looking through the wrappers
+ * of the context.
  */
 export const resolvedTypeMatchesThrough = (type: ESTree.TSType, context: MatchContext, matcher: ResolvedTypeMatcher): boolean => {
   /**
@@ -297,8 +298,8 @@ export const resolvedTypeMatchesThrough = (type: ESTree.TSType, context: MatchCo
 };
 
 /**
- * Matches a type after resolving visible aliases and substituting their type parameters, looking through every transparent
- * wrapper.
+ * Matches a type after resolving visible aliases and substituting their type parameters, looking through every
+ * transparent wrapper.
  */
 export const resolvedTypeMatches = (type: ESTree.TSType, environment: TypeAliasEnvironment, matcher: ResolvedTypeMatcher): boolean => {
   return resolvedTypeMatchesThrough(
@@ -312,7 +313,8 @@ export const resolvedTypeMatches = (type: ESTree.TSType, environment: TypeAliasE
 };
 
 /**
- * Matcher for a keyword type such as `unknown`, `object` or `undefined`, also found inside parentheses and union members.
+ * Matcher for a keyword type such as `unknown`, `object` or `undefined`, also found inside parentheses and union
+ * members.
  */
 export const keywordMatcher = (keyword: 'TSObjectKeyword' | 'TSUndefinedKeyword' | 'TSUnknownKeyword'): ResolvedTypeMatcher => {
   return (type, matches) => {

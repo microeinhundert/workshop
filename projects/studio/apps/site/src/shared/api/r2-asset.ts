@@ -72,9 +72,10 @@ const fillFrom = (reader: ReadableStreamDefaultReader<Uint8Array>, bytes: Uint8A
 };
 
 /**
- * Buffers a body of `size` bytes, a whole object or the range of it a read returned, into one allocation of that size, for callers that need random access
- * instead of a stream. An interruption cancels the reader without waiting for the cancel to settle, so a read that is
- * abandoned stops pulling from storage and never holds its caller past the bound that ended it.
+ * Buffers a body of `size` bytes, a whole object or the range of it a read returned, into one allocation of that size,
+ * for callers that need random access instead of a stream. An interruption cancels the reader without waiting for the
+ * cancel to settle, so a read that is abandoned stops pulling from storage and never holds its caller past the bound
+ * that ended it.
  */
 const readBytes = (body: ReadableStream<Uint8Array>, size: number) => {
   return Effect.acquireUseRelease(

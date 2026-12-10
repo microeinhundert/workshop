@@ -11,9 +11,10 @@ import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 /**
  * What the group's page is told: a query of the group wrote a result; an image was opened in the viewer at its
  * position, the viewer was moved to another one or asked to close, the image the address names left the group for the
- * one that took its place, or none, the viewer deleted an image, emptying the group or not, the saved group was
- * found generating, and the browser told the viewer's time zone; the user asked to refresh the status or to try again after the group failed to load, the addition submitted every image, and the user asked to delete
- * the group, kept it or confirmed its deletion, which ended.
+ * one that took its place, or none, the viewer deleted an image, emptying the group or not, the saved group was found
+ * generating, and the browser told the viewer's time zone; the user asked to refresh the status or to try again after
+ * the group failed to load, the addition submitted every image, and the user asked to delete the group, kept it or
+ * confirmed its deletion, which ended.
  */
 export const GroupPageMessage = UiSchema.TaggedEnum({
   AddedImages: {},
@@ -74,11 +75,13 @@ export const GroupPageProps = Schema.Struct({
 });
 
 /**
- * The group page's UI state: whether it follows the group's progress, which it does after a refresh or an addition
- * and once the browser found the saved group generating; the position the viewer last showed an image at, never a
- * copy of it, since the address names the image; the tile that opened the viewer (`opener`, with whether the viewer is closing), which the grid keeps drawn
- * until the viewer's close has played out so its close gives focus back to that tile, with how many times the viewer opened, moved to
- * another image or was asked to close (`opening`), which makes each of them a new request to keep that tile in range; whether the delete dialog is open, with the progress of the deletion, and the viewer's time zone (`zone`), which the hero's day is told in once the browser knows it.
+ * The group page's UI state: whether it follows the group's progress, which it does after a refresh or an addition and
+ * once the browser found the saved group generating; the position the viewer last showed an image at, never a copy of
+ * it, since the address names the image; the tile that opened the viewer (`opener`, with whether the viewer is
+ * closing), which the grid keeps drawn until the viewer's close has played out so its close gives focus back to that
+ * tile, with how many times the viewer opened, moved to another image or was asked to close (`opening`), which makes
+ * each of them a new request to keep that tile in range; whether the delete dialog is open, with the progress of the
+ * deletion, and the viewer's time zone (`zone`), which the hero's day is told in once the browser knows it.
  */
 export const GroupPageModel = Schema.Struct({
   deletionProgress: MutationProgressSchema,

@@ -103,8 +103,9 @@ const messageOf = (references: References, call: ESTree.CallExpression): Option.
 
 /**
  * Requires a top-level `await` at module top level over a promise chain (`.then`, `.catch`, `.finally`), an async IIFE
- * or a statement calling an async function. It replaces `unicorn/prefer-top-level-await`, which reads every member named
- * `catch` as a promise's, `Effect.catch(…)` in a top-level pipe included; here a call on a module of Effect is none.
+ * or a statement calling an async function. It replaces `unicorn/prefer-top-level-await`, which reads every member
+ * named `catch` as a promise's, `Effect.catch(…)` in a top-level pipe included; here a call on a module of Effect is
+ * none.
  */
 export const preferTopLevelAwait = defineRule({
   create: (context) => {

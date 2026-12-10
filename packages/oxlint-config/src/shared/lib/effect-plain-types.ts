@@ -9,9 +9,10 @@ import { identifierName } from './effect-source-scope.ts';
  * The kinds of type a data-last overload takes first that no data of a helper is: a primitive that holds no data, a
  * literal, or an options object written out. A string, a number, a boolean, a template literal, an array, a tuple or a
  * function type is no such kind, since a `pipe` builds each of them (`HttpClientRequest.bodyText(pipe(parts,
- * Array.join('\n')))`, `pipe(xs, Array.isReadonlyArrayEmpty)`), so a helper that takes one first is told by the reviewed
- * list (`REVIEWED_HELPERS`) instead. An object type literal stays: it is the options bag of `runMain`, `toQueue` and the
- * like, which no code builds with a `pipe`, and without it `NodeRuntime.runMain(pipe(…))` would go unreported.
+ * Array.join('\n')))`, `pipe(xs, Array.isReadonlyArrayEmpty)`), so a helper that takes one first is told by the
+ * reviewed list (`REVIEWED_HELPERS`) instead. An object type literal stays: it is the options bag of `runMain`,
+ * `toQueue` and the like, which no code builds with a `pipe`, and without it `NodeRuntime.runMain(pipe(…))` would go
+ * unreported.
  */
 const PLAIN_TYPES: readonly string[] = ['TSBigIntKeyword', 'TSLiteralType', 'TSNullKeyword', 'TSSymbolKeyword', 'TSTypeLiteral', 'TSUndefinedKeyword'];
 

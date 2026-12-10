@@ -4,7 +4,8 @@ import { Effect, Schema } from 'effect';
 import { ruleOptions } from '#src/shared/lib/rule-options.ts';
 
 /**
- * The options of an example rule: the names it allows, and whether it is strict, each with the default its schema gives.
+ * The options of an example rule: the names it allows, and whether it is strict, each with the default its schema
+ * gives.
  */
 const ExampleOptions = Schema.Struct({
   allow: Schema.String.pipe(Schema.Array, Schema.withDecodingDefaultKey(Effect.succeed([]))),

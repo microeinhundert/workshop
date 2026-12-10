@@ -110,9 +110,9 @@ const newestInstalled = Effect.fnUntraced(function* (wanted: string, build: stri
 /**
  * The Chromium executable to launch, given the one the pinned Playwright wants (`chromium.executablePath()`, its full
  * build): that one where it is installed; none where Playwright's own launch works, since the headless shell of the
- * wanted build is installed (`playwright install --only-shell`, as CI does) or no build of the browser is (Playwright then
- * names what is missing); or else the executable of the newest build of the same browser installed beside it, as a cloud
- * image ships an older build and blocks the download of the wanted one.
+ * wanted build is installed (`playwright install --only-shell`, as CI does) or no build of the browser is (Playwright
+ * then names what is missing); or else the executable of the newest build of the same browser installed beside it, as a
+ * cloud image ships an older build and blocks the download of the wanted one.
  */
 export const installedChromium = Effect.fn('installedChromium')(function* (wanted: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -147,8 +147,8 @@ interface ExecutableOptions {
 }
 
 /**
- * The launch options that start the executable `installedChromium` chose: its `executablePath`, or none for Playwright's
- * own launch.
+ * The launch options that start the executable `installedChromium` chose: its `executablePath`, or none for
+ * Playwright's own launch.
  */
 export const executableOptions = (executable: Option.Option<string>): ExecutableOptions => {
   return Option.match(executable, {

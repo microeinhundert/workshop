@@ -97,8 +97,8 @@ const SnapshotsPageCollectionHeading = <Msg>(h: Html.H<Msg>, options: SnapshotsP
 };
 
 /**
- * The search's filter dialog, which asks the page to write a changed filter to its address and to save the filters as the
- * person's defaults.
+ * The search's filter dialog, which asks the page to write a changed filter to its address and to save the filters as
+ * the person's defaults.
  */
 const SnapshotsPageFilters = (h: Html.H<typeof SnapshotsPageMessage.Type>, options: SnapshotsPageHeadingOptions) => {
   return SnapshotFilterDialog(h, {
@@ -180,8 +180,8 @@ const SnapshotsPageSearchControls = (h: Html.H<typeof SnapshotsPageMessage.Type>
 };
 
 /**
- * The heading of the search page: its title, its subline, its controls, and a chip for each filter that narrows the search under the
- * title.
+ * The heading of the search page: its title, its subline, its controls, and a chip for each filter that narrows the
+ * search under the title.
  */
 const SnapshotsPageSearchHeading = (h: Html.H<typeof SnapshotsPageMessage.Type>, options: SnapshotsPageHeadingOptions) => {
   return [

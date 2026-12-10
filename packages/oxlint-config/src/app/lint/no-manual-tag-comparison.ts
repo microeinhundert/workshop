@@ -57,7 +57,8 @@ const isStaticStringArguments = (call: ESTree.CallExpression): boolean => {
 
 /**
  * Whether a node is a written-out, non-empty list of static strings: `['Ready', 'Done']`, also `as const`, as
- * `HashSet.make('Ready', 'Done')` or `Array.make('Ready', 'Done')`, or a `const` that is never reassigned and holds one.
+ * `HashSet.make('Ready', 'Done')` or `Array.make('Ready', 'Done')`, or a `const` that is never reassigned and holds
+ * one.
  */
 const isStaticStringList = (search: ListSearch, node: ESTree.Node): boolean => {
   if (search.depth >= MAX_LIST_DEPTH) {
@@ -128,8 +129,8 @@ const appliedList = (references: References, call: ESTree.CallExpression): Optio
 
 /**
  * The membership test a call makes: `list.includes(value)`, `Array.contains(list, value)` or `HashSet.has(set, value)`,
- * also in the data-last form `Array.contains(value)(list)` and as a step of a `pipe` (`pipe(list, Array.contains(value))`);
- * none for any other call.
+ * also in the data-last form `Array.contains(value)(list)` and as a step of a `pipe`
+ * (`pipe(list, Array.contains(value))`); none for any other call.
  */
 const membershipTest = (references: References, call: ESTree.CallExpression): Option.Option<MembershipTest> => {
   if (isReferenceTo(references, call.callee, MEMBERSHIP_FUNCTIONS)) {

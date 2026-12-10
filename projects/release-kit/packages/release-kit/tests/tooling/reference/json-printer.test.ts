@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { Duration, Effect, Path } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
@@ -18,7 +18,7 @@ const printerRun = Effect.fn('printerRun')(function* (printerCase: string) {
 
   return yield* runProcess(
     ChildProcess.make('node', [path.join(import.meta.dirname, '..', '..', 'helpers', 'json-printer-run.ts'), printerCase], {
-      forceKillAfter: Duration.seconds(2),
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );

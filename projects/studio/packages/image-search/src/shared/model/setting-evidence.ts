@@ -15,8 +15,8 @@ const OUTDOOR = /\b(?:exteriors?|outdoors?|streets?|squares?|parks?|gardens?|bea
 
 /**
  * What names of a photograph (its categories or tags, which only infer) say of where it was taken: indoors or outdoors
- * when they name only one, and unknown when they name none or both, with the names that put a place as its reasons, each
- * under the label of what kind of name it is.
+ * when they name only one, and unknown when they name none or both, with the names that put a place as its reasons,
+ * each under the label of what kind of name it is.
  */
 export const settingFromNames = (label: string, names: readonly string[]): SnapshotSetting => {
   const indoor = matchingEvidence(label, names, INDOOR);

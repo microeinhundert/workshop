@@ -1,3 +1,4 @@
+import { argumentGrammar, type ParsedOption, readArguments } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Function, Option, pipe, String } from 'effect';
 
 /**
@@ -13,24 +14,13 @@ export interface GhApiCall {
 }
 
 /**
- * One option of a command line: its name, its value (`''` for a flag, or when the line ends before it) and the words
- * after it.
+ * How the words of `gh api` read: its options that take a value, which a short one may carry in the same word
+ * (`-XPATCH`, `-fbody=x`) and a cluster of flags may end in (`-iX PUT`), and a long one after `=`.
  */
-interface OptionStep {
-  readonly name: string;
-  readonly rest: readonly string[];
-  readonly value: string;
-}
-
-/**
- * The short options of `gh api` that take a value, which may follow in the same word (`-XPATCH`, `-fbody=x`).
- */
-const SHORT_VALUE_OPTIONS = ['-F', '-H', '-X', '-f', '-p', '-q', '-t'];
-
-/**
- * The long options of `gh api` that take a value, in the next word or after `=`.
- */
-const LONG_VALUE_OPTIONS = ['--cache', '--field', '--header', '--hostname', '--input', '--jq', '--method', '--preview', '--raw-field', '--template'];
+const API_GRAMMAR = argumentGrammar(['-F', '-H', '-X', '-f', '-p', '-q', '-t', '--cache', '--field', '--header', '--hostname', '--input', '--jq', '--method', '--preview', '--raw-field', '--template'], {
+  attached: true,
+  clusters: true,
+});
 
 /**
  * The options that give a field.
@@ -43,124 +33,22 @@ const FIELD_OPTIONS = ['-F', '-f', '--field', '--raw-field'];
 const METHOD_OPTIONS = ['-X', '--method'];
 
 /**
- * The length of a short option's name, such as `-X`.
- */
-const SHORT_NAME_LENGTH = 2;
-
-/**
- * The name of a long option word and the value it carries after `=`, if any: `--method=PUT` is `--method` and `PUT`.
- */
-const splitLongOption = (word: string) => {
-  return pipe(
-    word,
-    String.indexOf('='),
-    Option.match({
-      onNone: () => {
-        return {
-          attached: Option.none<string>(),
-          name: word,
-        };
-      },
-      onSome: (separator) => {
-        return {
-          attached: Option.some(pipe(word, String.slice(separator + 1))),
-          name: pipe(word, String.slice(0, separator)),
-        };
-      },
-    }),
-  );
-};
-
-/**
- * The option of a short cluster that takes a value, with the value it carries itself: `-iX PUT` is `-X` with none,
- * `-iXPUT` is `-X` and `PUT`; none when no option of the cluster takes one.
- */
-const clusterValueOption = (word: string) => {
-  const letters = pipe(word, String.slice(1));
-
-  return pipe(
-    Array.findFirstIndex(String.split(letters, ''), (letter) => {
-      return Array.contains(SHORT_VALUE_OPTIONS, `-${letter}`);
-    }),
-    Option.map((index) => {
-      return {
-        attached: pipe(letters, String.slice(index + 1), Option.liftPredicate(String.isNonEmpty)),
-        name: `-${pipe(letters, String.slice(index, index + 1))}`,
-      };
-    }),
-  );
-};
-
-/**
- * The name of an option word and the value it carries itself, if any: `--method=PUT` is `--method` and `PUT`, `-XPATCH`
- * is `-X` and `PATCH`, and a cluster of flags ending in one that takes a value (`-iX`) is that one.
- */
-const splitOption = (word: string) => {
-  if (pipe(word, String.startsWith('--'))) {
-    return splitLongOption(word);
-  }
-
-  const name = pipe(word, String.slice(0, SHORT_NAME_LENGTH));
-
-  if (word.length > SHORT_NAME_LENGTH && !Array.contains(SHORT_VALUE_OPTIONS, name)) {
-    return Option.getOrElse(clusterValueOption(word), () => {
-      return {
-        attached: Option.none<string>(),
-        name: word,
-      };
-    });
-  }
-
-  if (word.length > SHORT_NAME_LENGTH && Array.contains(SHORT_VALUE_OPTIONS, name)) {
-    return {
-      attached: Option.some(pipe(word, String.slice(SHORT_NAME_LENGTH))),
-      name,
-    };
-  }
-
-  return {
-    attached: Option.none<string>(),
-    name: word,
-  };
-};
-
-/**
- * Reads the option word and, when the option takes its value from the next word, that word too.
- */
-const readOption = (word: string, rest: readonly string[]): OptionStep => {
-  const { attached, name } = splitOption(word);
-  const takesValue = Array.contains(SHORT_VALUE_OPTIONS, name) || Array.contains(LONG_VALUE_OPTIONS, name);
-
-  if (!takesValue || Option.isSome(attached)) {
-    return {
-      name,
-      rest,
-      value: Option.getOrElse(attached, Function.constant('')),
-    };
-  }
-
-  return {
-    name,
-    rest: Array.drop(rest, 1),
-    value: Option.getOrElse(Array.head(rest), Function.constant('')),
-  };
-};
-
-/**
  * The call with the given option noted: a field, the method or the input.
  */
-const withOption = (call: GhApiCall, option: OptionStep): GhApiCall => {
+const withOption = (call: GhApiCall, option: ParsedOption): GhApiCall => {
+  const value = Option.getOrElse(option.value, Function.constant(''));
+
   if (Array.contains(FIELD_OPTIONS, option.name)) {
     return {
       ...call,
-      fields: Array.append(call.fields, option.value),
+      fields: Array.append(call.fields, value),
     };
   }
 
   if (Array.contains(METHOD_OPTIONS, option.name)) {
     return {
       ...call,
-      method: Option.some(option.value),
+      method: Option.some(value),
     };
   }
 
@@ -168,36 +56,6 @@ const withOption = (call: GhApiCall, option: OptionStep): GhApiCall => {
     ...call,
     input: call.input || option.name === '--input',
   };
-};
-
-/**
- * The call with the given plain word noted: the first one is the endpoint.
- */
-const withWord = (call: GhApiCall, word: string): GhApiCall => {
-  return {
-    ...call,
-    endpoint: Option.orElseSome(call.endpoint, Function.constant(word)),
-  };
-};
-
-/**
- * Reads the words of a `gh api` command line after `api` into the call noted so far.
- */
-const readApiWords = (call: GhApiCall, words: readonly string[]): GhApiCall => {
-  if (!Array.isReadonlyArrayNonEmpty(words)) {
-    return call;
-  }
-
-  const word = Array.headNonEmpty(words);
-  const rest = Array.tailNonEmpty(words);
-
-  if (pipe(word, String.startsWith('-'))) {
-    const option = readOption(word, rest);
-
-    return readApiWords(withOption(call, option), option.rest);
-  }
-
-  return readApiWords(withWord(call, word), rest);
 };
 
 /**
@@ -209,16 +67,19 @@ export const endpointPath = (call: GhApiCall) => {
 };
 
 /**
- * Reads the words of a `gh api` command line after `api`.
+ * Reads the words of a `gh api` command line after `api`: the first operand is the endpoint.
  */
 export const readGhApiCall = (words: readonly string[]): GhApiCall => {
-  return readApiWords(
+  const { operands, options } = readArguments(words, API_GRAMMAR);
+
+  return Array.reduce(
+    options,
     {
-      endpoint: Option.none(),
+      endpoint: Array.head(operands),
       fields: [],
       input: false,
       method: Option.none(),
     },
-    words,
+    withOption,
   );
 };

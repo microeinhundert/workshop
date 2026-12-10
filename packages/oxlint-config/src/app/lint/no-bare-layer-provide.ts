@@ -7,8 +7,8 @@ import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, typ
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**
- * The name of a layer by its syntax: `layer`, a name that starts with `layer` and continues in camel case (`layerNoDeps`,
- * `layerTest`, `layerFrom`) or one that ends in `Layer` (`uploadsLayer`).
+ * The name of a layer by its syntax: `layer`, a name that starts with `layer` and continues in camel case
+ * (`layerNoDeps`, `layerTest`, `layerFrom`) or one that ends in `Layer` (`uploadsLayer`).
  */
 const LAYER_NAME = /^layer(?:[A-Z]\w*)?$|Layer$/v;
 
@@ -18,8 +18,8 @@ const LAYER_NAME = /^layer(?:[A-Z]\w*)?$|Layer$/v;
 const RUN_NAME = /^run(?:Main|Promise|PromiseExit|Sync|SyncExit|Fork|Callback)?$/v;
 
 /**
- * Whether an expression is a layer by its syntax alone: a name or member that reads as one, a `Layer.*` value or call, or
- * a call of such a name (`uploadsLayer(attempts)`).
+ * Whether an expression is a layer by its syntax alone: a name or member that reads as one, a `Layer.*` value or call,
+ * or a call of such a name (`uploadsLayer(attempts)`).
  */
 const isLayerSyntax = (references: References, node: ESTree.Node): boolean => {
   const expression = unwrapSyntax(node);
@@ -44,7 +44,8 @@ const isLayerSyntax = (references: References, node: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a call is handed straight to a run (`Effect.runPromise(…)`, `NodeRuntime.runMain(…)`), which makes it the entry point.
+ * Whether a call is handed straight to a run (`Effect.runPromise(…)`, `NodeRuntime.runMain(…)`), which makes it the
+ * entry point.
  */
 const isHandedToRun = (call: ESTree.CallExpression): boolean => {
   const { parent } = call;
@@ -73,8 +74,8 @@ const isPipeStep = (references: References, call: ESTree.CallExpression): boolea
 };
 
 /**
- * The argument of `Effect.provide` that carries the layer: the only one of the data-last form, the second of the data-first
- * form.
+ * The argument of `Effect.provide` that carries the layer: the only one of the data-last form, the second of the
+ * data-first form.
  */
 const layerArgument = (call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
   return Array.last(call.arguments);
@@ -82,10 +83,10 @@ const layerArgument = (call: ESTree.CallExpression): Option.Option<ESTree.Node> 
 
 /**
  * Reports `Effect.provide(layer)` and `Effect.provide(effect, layer)` whose layer is one by its syntax, where
- * `effecttsgo/strict-effect-provide` does not: that rule sees only `x.pipe(Effect.provide(layer))` not handed to a run, and
- * misses the data-last call a helper returns or a constant holds. An entry point hands the provided effect to a run
- * (`Effect.runPromise(Effect.provide(effect, layer))`); below it, a scoped effect builds the layer with `Layer.build` and
- * provides what it built with `Effect.provideContext`.
+ * `effecttsgo/strict-effect-provide` does not: that rule sees only `x.pipe(Effect.provide(layer))` not handed to a run,
+ * and misses the data-last call a helper returns or a constant holds. An entry point hands the provided effect to a run
+ * (`Effect.runPromise(Effect.provide(effect, layer))`); below it, a scoped effect builds the layer with `Layer.build`
+ * and provides what it built with `Effect.provideContext`.
  */
 export const noBareLayerProvide = defineRule({
   create: (context) => {

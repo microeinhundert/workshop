@@ -9,11 +9,11 @@ import { isReferenceTo, packageReferences } from '../../shared/lib/references.ts
 const SCENE_STARTERS: readonly string[] = ['html.testing.HtmlScene.start', 'testing.Scene.start', 'testing.Story.start'];
 
 /**
- * Bans `HtmlScene.start`, `Scene.start` and `Story.start` in tests (the preset enables it for `tests/**`): a started scene has no
- * scope, so its end check never runs, and a mount the test did not acknowledge or a Command still pending passes
- * unnoticed (a started `Story` also skips its checks for pending work, queries without a result and events or sends nobody
- * acknowledged). A scene test builds its scene with `HtmlScene.make` inside `it.effect`, whose scope runs the check when
- * the case ends.
+ * Bans `HtmlScene.start`, `Scene.start` and `Story.start` in tests (the preset enables it for `tests/**`): a started
+ * scene has no scope, so its end check never runs, and a mount the test did not acknowledge or a Command still pending
+ * passes unnoticed (a started `Story` also skips its checks for pending work, queries without a result and events or
+ * sends nobody acknowledged). A scene test builds its scene with `HtmlScene.make` inside `it.effect`, whose scope runs
+ * the check when the case ends.
  */
 export const noSceneStart = defineRule({
   create: (context) => {

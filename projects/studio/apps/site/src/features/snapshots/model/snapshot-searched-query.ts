@@ -16,8 +16,8 @@ export const namesNoFilter = (address: SnapshotQuery) => {
 };
 
 /**
- * What decides the filters a search runs with: the filters the address names, whether the person changed a filter on this
- * visit, and the person's saved defaults, none while they load.
+ * What decides the filters a search runs with: the filters the address names, whether the person changed a filter on
+ * this visit, and the person's saved defaults, none while they load.
  */
 export interface SearchedQueryInputs {
   readonly address: SnapshotQuery;

@@ -151,9 +151,9 @@ interface StudioAppRouteContentOptions {
 }
 
 /**
- * The page of a route: the library, group, result, groups and connection pages keyed by their path, so a new path mounts a fresh
- * page while a search change updates it in place, the connection page with the server's rejection at the key form's action, and
- * the unported page for every route Effect UI does not render yet.
+ * The page of a route: the library, group, result, groups and connection pages keyed by their path, so a new path
+ * mounts a fresh page while a search change updates it in place, the connection page with the server's rejection at the
+ * key form's action, and the unported page for every route Effect UI does not render yet.
  */
 export const StudioAppRouteContent = (h: Html.H<typeof StudioAppMessage.Type>, options: StudioAppRouteContentOptions) => {
   const { rejection, route } = options.props;

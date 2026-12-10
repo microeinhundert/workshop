@@ -113,9 +113,9 @@ const StudioDockTabs = <Msg>(h: Html.H<Msg>, options: StudioDockOptions) => {
 
 /**
  * The navigation every Studio page shares, floating above the images at the bottom of the screen: the Library, Groups
- * and Snapshots tabs on one glass bar and the connection settings on a round glass button beside them, over a soft blurred
- * scrim that keeps them legible. The links print from the route table, so the browser Router follows those of the
- * Effect UI pages.
+ * and Snapshots tabs on one glass bar and the connection settings on a round glass button beside them, over a soft
+ * blurred scrim that keeps them legible. The links print from the route table, so the browser Router follows those of
+ * the Effect UI pages.
  */
 export const StudioDock = <Msg>(h: Html.H<Msg>, options: StudioDockOptions) => {
   const isConnection = options.props.active === 'connection';

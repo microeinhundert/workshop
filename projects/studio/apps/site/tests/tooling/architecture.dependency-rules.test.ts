@@ -33,7 +33,7 @@ describe('Architecture dependency rules', () => {
     },
     {
       source: 'src/shared/client/rpc/studio-rpc-client.ts',
-      specifier: '#src/shared/model/routes/data-route.ts',
+      specifier: '#src/shared/model/routes/server-route.ts',
     },
     {
       source: 'src/app/views/view-links.ts',
@@ -80,7 +80,7 @@ describe('Architecture dependency rules', () => {
     },
     {
       source: 'src/shared/model/rpc/studio-rpcs.ts',
-      specifier: '#src/shared/model/routes/data-route.ts',
+      specifier: '#src/shared/model/routes/server-route.ts',
     },
     {
       source: 'src/shared/model/rpc/studio-rpcs.ts',

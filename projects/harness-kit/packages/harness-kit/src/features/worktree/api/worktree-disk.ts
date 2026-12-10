@@ -1,8 +1,6 @@
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { Array, BigInt, ByteSize, type Duration, Effect, FileSystem, Option, Path, pipe, Result, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
-
-import { COMMAND_SHUTDOWN_GRACE } from '#src/features/session/model/session-start-deadline.ts';
 
 /**
  * One worktree's installed dependencies: the `node_modules` folder and, when it could be measured, its size.
@@ -27,7 +25,7 @@ const kibibytesFrom = (text: string) => {
 export const freeSpace = Effect.fn('freeSpace')(function* (directory: string) {
   const { stdout } = yield* runProcess(
     ChildProcess.make('df', ['-Pk', directory], {
-      forceKillAfter: COMMAND_SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );
@@ -44,7 +42,7 @@ const registeredWorktrees = Effect.fnUntraced(function* (mainRoot: string) {
 
   const { exitCode, stdout } = yield* runProcess(
     ChildProcess.make('git', ['-C', mainRoot, 'worktree', 'list', '--porcelain'], {
-      forceKillAfter: COMMAND_SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );
@@ -147,7 +145,7 @@ const installedFrom = (line: string) => {
 const measured = Effect.fnUntraced(function* (folders: readonly string[], hardLinked: boolean) {
   const { stdout } = yield* runProcess(
     ChildProcess.make('du', [hardLinked ? '-skl' : '-sk', '--', ...folders], {
-      forceKillAfter: COMMAND_SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );

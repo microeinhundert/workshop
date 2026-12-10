@@ -119,9 +119,10 @@ const snapshotCollectionFacade = {
 
 /**
  * The Snapshot Finder's operations: the gallery's search, one snapshot's detail, its file and its attribution manifest,
- * previews of snapshots at a bounded size, attaching a snapshot as a draft's scene, and what the person chose of the snapshots (favorites with their rating and
- * notes, rejections, search defaults and collections), whose writes run to their end. The attach calls the provider and downloads
- * first and protects only its write steps, so it is not wrapped; neither is the preview, which only reads.
+ * previews of snapshots at a bounded size, attaching a snapshot as a draft's scene, and what the person chose of the
+ * snapshots (favorites with their rating and notes, rejections, search defaults and collections), whose writes run to
+ * their end. The attach calls the provider and downloads first and protects only its write steps, so it is not wrapped;
+ * neither is the preview, which only reads.
  */
 const makeSnapshotOperations = Effect.gen(function* () {
   const snapshot = yield* SnapshotService;

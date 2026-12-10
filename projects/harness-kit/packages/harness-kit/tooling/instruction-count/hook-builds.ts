@@ -1,15 +1,10 @@
-import { runProcess } from '@microeinhundert/effect-kit';
-import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
-import { Array, Console, Duration, Effect, FileSystem, Path } from 'effect';
+import { runProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
+import { workspaceRoot } from '@microeinhundert/workspaces';
+import { Array, Console, Effect, FileSystem, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { MeasurementFailed } from './measurement-failures.ts';
 import { BuildSource, labelOf, type MeasurementRequest } from './measurement-request.ts';
-
-/**
- * How long a step may take to stop once interrupted before it is killed.
- */
-export const SHUTDOWN_GRACE = Duration.seconds(5);
 
 /**
  * A build the measurement compares: its name, the package folder it was built in and the project its hooks run in.
@@ -27,7 +22,7 @@ const run = Effect.fn('run')(function* (command: string, args: readonly string[]
   const ended = yield* runProcess(
     ChildProcess.make(command, args, {
       cwd,
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: WRITE_GRACE,
       stdin: 'ignore',
     }),
   ).pipe(

@@ -5,8 +5,9 @@ import { ErrorReporter, Schema } from 'effect';
 import { FAILURE_FIELDS } from '#src/shared/model/failure-fields.ts';
 
 /**
- * A snapshot provider could not answer the gallery's search or the detail of a snapshot: a setting it needs is missing, it could not be reached,
- * it asked to slow down, or its answer could not be read. The message names the provider, and a missing setting.
+ * A snapshot provider could not answer the gallery's search or the detail of a snapshot: a setting it needs is missing,
+ * it could not be reached, it asked to slow down, or its answer could not be read. The message names the provider, and
+ * a missing setting.
  */
 export class SnapshotSearchError extends Schema.TaggedError<
   SnapshotSearchError,

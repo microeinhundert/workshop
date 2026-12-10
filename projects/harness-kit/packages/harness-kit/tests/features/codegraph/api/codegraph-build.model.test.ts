@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { Duration, Effect, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
@@ -25,7 +25,7 @@ const modelCheck = Effect.fnUntraced(function* (configuration: string) {
   return yield* runProcess(
     ChildProcess.make('npx', ['--no-install', 'everystate', '-config', path.join(models, configuration), path.join(models, 'BuildGenerations.tla')], {
       cwd: models,
-      forceKillAfter: Duration.seconds(1),
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );

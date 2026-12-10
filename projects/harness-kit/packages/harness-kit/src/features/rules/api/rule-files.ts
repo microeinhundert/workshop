@@ -159,8 +159,8 @@ const changedRules = Effect.fnUntraced(function* (target: string, files: readonl
 });
 
 /**
- * Clears what the owner wrote before: the files its manifest lists and the run no longer writes, or, in a target with no
- * manifest at all (written by an older kit), everything, once.
+ * Clears what the owner wrote before: the files its manifest lists and the run no longer writes, or, in a target with
+ * no manifest at all (written by an older kit), everything, once.
  */
 const clearTarget = Effect.fnUntraced(function* (target: string, manifestFile: string, files: readonly RuleFile[]) {
   const fileSystem = yield* FileSystem.FileSystem;

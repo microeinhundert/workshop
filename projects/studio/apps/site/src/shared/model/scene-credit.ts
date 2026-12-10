@@ -33,8 +33,8 @@ export interface SceneCreditField {
 const SHARE_ALIKE_WARNING = 'This scene is under a share-alike licence, so the composite carries share-alike obligations: share it under the same licence and credit the scene as above.';
 
 /**
- * The view field of an image's credit: the credit of the snapshot the image came from, and nothing for an image that came
- * from anywhere else or is absent.
+ * The view field of an image's credit: the credit of the snapshot the image came from, and nothing for an image that
+ * came from anywhere else or is absent.
  */
 export const sceneCreditField = (scene: ImageReference | undefined): SceneCreditField => {
   const provenance = scene?.provenance;

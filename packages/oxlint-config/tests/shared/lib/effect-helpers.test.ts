@@ -43,8 +43,8 @@ const PURE_MODULES: readonly string[] = ['Array', 'BigInt', 'Boolean', 'Chunk', 
 const SENTINEL_EXEMPT: readonly string[] = ['Effect.withSpan', 'Effect.withSpanScoped', 'Layer.withSpan', 'Semaphore.withPermit', 'Semaphore.withPermits', 'Semaphore.withPermitsIfAvailable', 'process.ChildProcess.make'];
 
 /**
- * The configured duals that take a Schema as their configuration, which a sentinel does not stand in for: they build their
- * codec from it as they are called.
+ * The configured duals that take a Schema as their configuration, which a sentinel does not stand in for: they build
+ * their codec from it as they are called.
  */
 const SCHEMA_CONFIGURED: readonly string[] = ['http.HttpClientRequest.schemaBodyJson', 'http.Multipart.schemaJson'];
 

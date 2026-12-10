@@ -26,6 +26,7 @@
     "@effect/platform-node": "4.2.0",
     "@microeinhundert/effect-kit": "*",
     "@microeinhundert/oxlint-config": "*",
+    "@microeinhundert/workspaces": "*",
     "@react-router/dev": "8.5.3",
     "@react-router/node": "8.5.3",
     "@tailwindcss/vite": "4.3.5",
@@ -40,7 +41,6 @@
     "shiki": "4.6.0"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.14.1",
     "@effect/tsgo": "0.74.3",
     "@effect/vitest": "4.2.0",
     "@microeinhundert/test-kit": "*",
@@ -50,7 +50,6 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitest/coverage-v8": "5.1.2",
-    "axe-core": "4.14.1",
     "eslint-plugin-perfectionist": "5.14.0",
     "playwright": "1.65.2",
     "tailwindcss": "4.3.5",

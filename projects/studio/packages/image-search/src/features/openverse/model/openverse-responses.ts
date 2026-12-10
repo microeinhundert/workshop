@@ -51,8 +51,8 @@ export const OpenverseImageSchema = Schema.Struct({
 export type OpenverseImage = typeof OpenverseImageSchema.Type;
 
 /**
- * An Openverse search's answer: the page it answers, how many pages the search has, and its images, each left as it came
- * so that one the finder cannot read is counted instead of failing the whole page.
+ * An Openverse search's answer: the page it answers, how many pages the search has, and its images, each left as it
+ * came so that one the finder cannot read is counted instead of failing the whole page.
  */
 export const OpenverseSearchResponseSchema = Schema.Struct({
   page: Schema.Int,

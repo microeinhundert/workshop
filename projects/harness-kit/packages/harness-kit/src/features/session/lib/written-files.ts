@@ -12,7 +12,8 @@ const WRITES = 'writes';
 
 /**
  * The entry that shows the session's record of written files began: written by the first finished call the record
- * watches, so a session whose record never began (the kit was installed mid-session) is told from one that wrote nothing.
+ * watches, so a session whose record never began (the kit was installed mid-session) is told from one that wrote
+ * nothing.
  */
 const BEGUN = 'writes-begun';
 

@@ -67,8 +67,8 @@ const linkTypeName = (config: JiraConfig, jiraName: string) => {
 };
 
 /**
- * A link of an issue as the kit reads it: an outward link goes from this issue to the other one, an inward link from the
- * other one to this issue.
+ * A link of an issue as the kit reads it: an outward link goes from this issue to the other one, an inward link from
+ * the other one to this issue.
  */
 const issueLink = (config: JiraConfig, key: string, link: JiraIssueLink): Option.Option<IssueLink> => {
   const type = linkTypeName(config, link.type.name);

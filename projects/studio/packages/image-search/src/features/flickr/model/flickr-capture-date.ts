@@ -54,11 +54,11 @@ const datePartOf = (reading: GranularityReading, taken: string) => {
 };
 
 /**
- * The capture date Flickr states, as evidence: unknown when its `datetakenunknown` flag is set (the date is then Flickr's
- * stand-in, never a capture date), when its granularity is circa or one the finder does not read, or when the date does
- * not read at its granularity; otherwise the date at the precision its granularity names, so a month or a year is held to
- * the date-precision rules of the capture window. The date is the owner's or Flickr's statement, not the camera's
- * record, so its source is `description`.
+ * The capture date Flickr states, as evidence: unknown when its `datetakenunknown` flag is set (the date is then
+ * Flickr's stand-in, never a capture date), when its granularity is circa or one the finder does not read, or when the
+ * date does not read at its granularity; otherwise the date at the precision its granularity names, so a month or a
+ * year is held to the date-precision rules of the capture window. The date is the owner's or Flickr's statement, not
+ * the camera's record, so its source is `description`.
  */
 export const flickrCaptureDate = (stated: FlickrTakenDate): CaptureDateEvidence => {
   if (stated.unknown === UNKNOWN_FLAG) {

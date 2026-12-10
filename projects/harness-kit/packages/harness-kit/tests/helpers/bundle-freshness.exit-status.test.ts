@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess } from '@microeinhundert/effect-kit';
-import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { workspaceRoot } from '@microeinhundert/workspaces';
 import { Array, Duration, Effect, FileSystem, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
@@ -31,14 +31,15 @@ const PACKAGE_ENTRIES = ['package.json', 'src', 'tests', 'tooling', 'vite.config
 const BUNDLED_BIN_SUITE = 'tests/app/cli.debug.test.ts';
 
 /**
- * Coverage thresholds of zero, so that only the suite's outcome, not the coverage of one suite, decides the exit status.
+ * Coverage thresholds of zero, so that only the suite's outcome, not the coverage of one suite, decides the exit
+ * status.
  */
 const NO_THRESHOLDS = ['--coverage.thresholds.lines=0', '--coverage.thresholds.branches=0', '--coverage.thresholds.functions=0'];
 
 /**
- * The environment of the nested run beside this run's own: without what this Vitest run sets for its workers, so that the
- * nested Vitest starts as `npm run test:coverage` does in a shell, and without colour, which Turborepo and CI turn on and
- * whose codes would split the summary lines the cases read.
+ * The environment of the nested run beside this run's own: without what this Vitest run sets for its workers, so that
+ * the nested Vitest starts as `npm run test:coverage` does in a shell, and without colour, which Turborepo and CI turn
+ * on and whose codes would split the summary lines the cases read.
  */
 const NESTED_ENVIRONMENT = {
   FORCE_COLOR: undefined,
@@ -50,11 +51,6 @@ const NESTED_ENVIRONMENT = {
   VITEST_POOL_ID: undefined,
   VITEST_WORKER_ID: undefined,
 };
-
-/**
- * How long the nested run may take to stop once the case is interrupted.
- */
-const SHUTDOWN_GRACE = Duration.seconds(1);
 
 /**
  * A stand-in of the workspace in a temporary folder, laid out as the repository is: its root manifest and
@@ -116,7 +112,7 @@ const testCoverageRun = (standIn: string) => {
     ChildProcess.make('npm', ['run', '-s', 'test:coverage', '--prefix', standIn, '--', 'run', BUNDLED_BIN_SUITE, ...NO_THRESHOLDS], {
       env: NESTED_ENVIRONMENT,
       extendEnv: true,
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );

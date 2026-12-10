@@ -43,8 +43,8 @@ const MIRRORED: {
 
 /**
  * The array whose length an expression reads: the receiver of `.length`, or the argument of `Array.length(…)`, when
- * local evidence shows it is an array (`const`, annotated binding, destructured node array, literal or builder), so that a string, a typed array
- * or a DOM list is never reported.
+ * local evidence shows it is an array (`const`, annotated binding, destructured node array, literal or builder), so
+ * that a string, a typed array or a DOM list is never reported.
  */
 const lengthOwner = (sourceCode: SourceCode, expression: ESTree.Expression | ESTree.PrivateIdentifier): Option.Option<ESTree.Expression> => {
   const references = packageAndGlobalReferences(sourceCode, 'effect');
@@ -183,11 +183,12 @@ const lengthComparison = (sourceCode: SourceCode, node: ESTree.BinaryExpression)
 
 /**
  * Requires an array's length to be compared through the Effect guards: `Array.isReadonlyArrayEmpty` and
- * `Array.isReadonlyArrayNonEmpty` for zero, `Predicate.isTupleOf` for an exact count and `Predicate.isTupleOfAtLeast` for
- * a lower bound, which also narrow the array, instead of comparing `.length` (or `Array.length(…)`) with a number
+ * `Array.isReadonlyArrayNonEmpty` for zero, `Predicate.isTupleOf` for an exact count and `Predicate.isTupleOfAtLeast`
+ * for a lower bound, which also narrow the array, instead of comparing `.length` (or `Array.length(…)`) with a number
  * literal. The rule sees only the syntax tree, so it reports a receiver that local evidence shows is an array (an array
- * literal, an array builder, a binding annotated as an array, a `const` of one, or a binding destructured from the `arguments` or `params` of an ESTree node); a string, a typed array or a DOM list
- * is never reported, and neither is a receiver whose type the tree does not show.
+ * literal, an array builder, a binding annotated as an array, a `const` of one, or a binding destructured from the
+ * `arguments` or `params` of an ESTree node); a string, a typed array or a DOM list is never reported, and neither is a
+ * receiver whose type the tree does not show.
  */
 export const noArrayLengthComparison = defineRule({
   create: (context) => {

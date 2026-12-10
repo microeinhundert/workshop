@@ -111,14 +111,19 @@ export const workspaceLinkContexts = Effect.fn('workspaceLinkContexts')(function
 });
 
 /**
- * The contexts for the checkout at `root`, with a manifest that is not JSON with a name reported as the reason the check
- * could not finish. It reads every workspace manifest and detects the package manager, so the rule loads it only when a
- * check runs (`workspace-links-rule.ts`).
+ * The contexts for the checkout at `root`, with a manifest that is not JSON with a name reported as the reason the
+ * check could not finish. It reads every workspace manifest and detects the package manager, so the rule loads it only
+ * when a check runs (`workspace-links-rule.ts`).
  */
 export const checkedContexts = (root: string, settings: WorkspaceLinksSettings) => {
   return workspaceLinkContexts(root, settings).pipe(
-    Effect.catchTag('SchemaError', (cause) => {
-      return Effect.succeed([uncheckedContext(settings.installCommand)(root, `a workspace manifest is not JSON with a name, or the root package.json's workspaces are neither an array of globs nor { packages }: ${cause.message}`)]);
+    Effect.catchTags({
+      SchemaError: (cause) => {
+        return Effect.succeed([uncheckedContext(settings.installCommand)(root, `a workspace manifest is not JSON with a name, or the root package.json's workspaces are neither an array of globs nor { packages }: ${cause.message}`)]);
+      },
+      WorkspaceGlobInvalid: (cause) => {
+        return Effect.succeed([uncheckedContext(settings.installCommand)(root, cause.message)]);
+      },
     }),
   );
 };

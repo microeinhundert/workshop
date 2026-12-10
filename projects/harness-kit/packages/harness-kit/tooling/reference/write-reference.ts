@@ -11,8 +11,8 @@ export const REFERENCE_FILE = 'dist/reference.json';
 
 /**
  * Writes the reference the docs site's reference pages are generated from beside the bundle in the given folder, which
- * becomes `dist/reference.json` (`npm run build` runs it after the pack, `build.ts`). It runs the kit's source, never the
- * bundle, so it adds nothing to the bin; its services are `REFERENCE_LAYER`.
+ * becomes `dist/reference.json` (`npm run build` runs it after the pack, `build.ts`). It runs the kit's source, never
+ * the bundle, so it adds nothing to the bin; its services are `REFERENCE_LAYER`.
  */
 export const writeReference = Effect.fn('writeReference')(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;

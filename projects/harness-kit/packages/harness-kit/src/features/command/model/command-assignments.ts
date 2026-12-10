@@ -22,9 +22,9 @@ const COMMAND_OPENERS = ['!', 'do', 'elif', 'else', 'if', 'then', 'time', 'until
 
 /**
  * Whether a line's text opens a command with an assignment (`PATH=… npm …`, `PATH=…;` on its own, also in a
- * substitution, a group or a condition): the text is split as a line the parser cannot read is, at `;`, `&`, `|`, parentheses,
- * backticks and newlines, and a part whose first word assigns counts. Read on the raw text, a quoted `; NAME=…` counts
- * too, which only refuses more.
+ * substitution, a group or a condition): the text is split as a line the parser cannot read is, at `;`, `&`, `|`,
+ * parentheses, backticks and newlines, and a part whose first word assigns counts. Read on the raw text, a quoted
+ * `; NAME=…` counts too, which only refuses more.
  */
 const opensWithAssignment = (source: string) => {
   return Array.some(rawSegments(source), (words) => {
@@ -64,8 +64,8 @@ const runsFromScript = (invocation: Invocation) => {
 };
 
 /**
- * Whether a Bash command line may set a variable for the commands it runs: a command its text opens with an assignment, a
- * command run through `env` or with `NAME=value` before it, an assigning builtin, or a command run from a script a
+ * Whether a Bash command line may set a variable for the commands it runs: a command its text opens with an assignment,
+ * a command run through `env` or with `NAME=value` before it, an assigning builtin, or a command run from a script a
  * wrapper runs (`sh -c 'PATH=…; …'`), whose assignments the line does not show.
  */
 export const assignsVariables = (source: string, read: readonly Invocation[]) => {

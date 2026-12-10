@@ -166,8 +166,8 @@ export const planPartitionProblems = (projects: readonly ProjectWorkspaces[], ch
 
 /**
  * The problems that make a shared `.changeset/` ambiguous, one message each, naming the changeset, workspace or Project
- * involved: two Projects of one name, a workspace two Projects ship, a changeset naming a package no Project ships and a
- * changeset naming packages of two Projects. An empty changeset belongs to no Project and is never a problem.
+ * involved: two Projects of one name, a workspace two Projects ship, a changeset naming a package no Project ships and
+ * a changeset naming packages of two Projects. An empty changeset belongs to no Project and is never a problem.
  */
 export const partitionProblems = (projects: readonly ProjectWorkspaces[], changesets: readonly PendingChangeset[]): readonly string[] => {
   return [

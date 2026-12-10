@@ -134,8 +134,8 @@ function make<Key extends string, Value>(entries: ClosedKeys<EntriesOf<Key, Valu
  * The implementation of both overloads, which hold the same entries by their keys.
  */
 function make<Value>(entries: EntriesOf<string, Value>): LookupTable<EntriesOf<string, Value>> {
-  // `Schema.Literals` documents widened arrays as unsupported, so the key set of a run-time object is a `declare` with a
-  // membership guard, typed as the `Codec` of the keys, which is all `keys` promises. Effect documents `expected` for
+  // `Schema.Literals` documents widened arrays as unsupported, so the key set of a run-time object is a `declare` with
+  // a membership guard, typed as the `Codec` of the keys, which is all `keys` promises. Effect documents `expected` for
   // filter failures; that a declaration's type failure reads it too is Effect 4.1.6's implementation
   // (`Declaration.getExpected`), which the test of the decoding message guards.
   return new Table(
@@ -160,9 +160,10 @@ function make<Value>(entries: EntriesOf<string, Value>): LookupTable<EntriesOf<s
 /**
  * The module of static tables read by a key that is not a literal: `make` a table once, then read it through the table
  * itself, `table.get(key)` for a key it has, `table.lookup(input)` for any string, `table.isKey(input)` to narrow a
- * string to its keys and `table.toEntries()` to walk every entry. `Record.get` infers its key type from the record, so it takes no `string` for a table with exact
- * keys; this does. Keys are string literals: a table keyed by a number union (`0 | 4 | 6`) is refused, with a type error
- * that does not say why. Key a numeric code by its string (`'0' | '4' | '6'`) and read it with `String(code)`.
+ * string to its keys and `table.toEntries()` to walk every entry. `Record.get` infers its key type from the record, so
+ * it takes no `string` for a table with exact keys; this does. Keys are string literals: a table keyed by a number
+ * union (`0 | 4 | 6`) is refused, with a type error that does not say why. Key a numeric code by its string
+ * (`'0' | '4' | '6'`) and read it with `String(code)`.
  */
 export const LookupTable = {
   make,

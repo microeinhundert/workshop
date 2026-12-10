@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
+import { exitedWith, signalledExit, type StandInExit, unobservedExit } from '@microeinhundert/test-kit/shared/lib/process-exits.ts';
 import { Array, Effect, Function, Match, Option, pipe, PlatformError, Predicate, Ref, Sink, Stream, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { KeepAwakeProcesses } from '#src/features/power/api/keep-awake-processes.ts';
-import { exitedWith, signalledExit, type StandInExit, unobservedExit } from '#tests/helpers/exit-status.ts';
 
 /**
  * A spawner whose every process prints the given text and ends with the given exit.

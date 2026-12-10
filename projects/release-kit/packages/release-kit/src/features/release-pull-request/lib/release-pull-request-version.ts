@@ -45,12 +45,12 @@ const requestWithFollowOns = Effect.fn('requestWithFollowOns')(function* (loaded
 
 /**
  * Versions the working tree for the release pull request of the Project whose configuration `--config` names, and
- * returns the pull request to open or update: its branch, title and body. Only the Project's own changesets are applied,
- * through Changesets as a library (never its repository-wide `version`), with every empty changeset, which is deleted,
- * and after them the follow-on changesets of its followed releases, kept in memory; each versioned workspace's
- * `version` script runs after. A pull request of follow-on releases alone says so. A Project whose changesets, follow-ons
- * included, name no package has no release pull request, and nothing is written. The plan's refusals come first. With
- * the pull request, the Project's release branch, where one may still be open.
+ * returns the pull request to open or update: its branch, title and body. Only the Project's own changesets are
+ * applied, through Changesets as a library (never its repository-wide `version`), with every empty changeset, which is
+ * deleted, and after them the follow-on changesets of its followed releases, kept in memory; each versioned workspace's
+ * `version` script runs after. A pull request of follow-on releases alone says so. A Project whose changesets,
+ * follow-ons included, name no package has no release pull request, and nothing is written. The plan's refusals come
+ * first. With the pull request, the Project's release branch, where one may still be open.
  */
 export const versionReleasePullRequest = Effect.fn('versionReleasePullRequest')(function* (configFlag: string) {
   const loaded = yield* loadReleaseConfig(configFlag);

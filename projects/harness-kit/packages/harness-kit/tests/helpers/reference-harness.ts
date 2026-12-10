@@ -25,9 +25,9 @@ const ENTRY_MODULE = 'reference-harness.ts';
 const EXECUTABLE_MODE = 0o755;
 
 /**
- * A stand-in adapter of the kit's protocol: it answers an operation with the response in `<name>-answers/<operation>.json`
- * beside it, and refuses any other as `not_found`. The forge classifies every command as `none` (no forge command)
- * unless a world answers otherwise.
+ * A stand-in adapter of the kit's protocol: it answers an operation with the response in
+ * `<name>-answers/<operation>.json` beside it, and refuses any other as `not_found`. The forge classifies every command
+ * as `none` (no forge command) unless a world answers otherwise.
  */
 const ADAPTER_SCRIPT = unindent`
   #!/bin/sh

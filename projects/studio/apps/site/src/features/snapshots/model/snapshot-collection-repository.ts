@@ -8,11 +8,11 @@ import type { Operation } from '#src/shared/model/operation.ts';
 /**
  * Port that keeps the snapshot collections of the signed-in user, never their bytes: a collection is a name, and a
  * member is the finder's record of a snapshot with the time it was added, whatever the favorites hold of it.
- * - creating a collection answers it, or none when the person keeps `MAX_COLLECTIONS` collections already and the id is new,
- *   and under an id that exists changes nothing, and adding a snapshot to a collection that holds it
- *   changes nothing, so a repeated save leaves the first one;
- * - reading a collection answers it with its size and its newest members, at most the limit asked for, or none for one that
- *   is none;
+ * - creating a collection answers it, or none when the person keeps `MAX_COLLECTIONS` collections already and the id is
+ *   new, and under an id that exists changes nothing, and adding a snapshot to a collection that holds it changes
+ *   nothing, so a repeated save leaves the first one;
+ * - reading a collection answers it with its size and its newest members, at most the limit asked for, or none for one
+ *   that is none;
  * - renaming answers the collection, or none for one that is none;
  * - removing a snapshot from a collection touches no other collection and no favorite;
  * - deleting a collection deletes its members with it in one atomic batch, and never a favorite.

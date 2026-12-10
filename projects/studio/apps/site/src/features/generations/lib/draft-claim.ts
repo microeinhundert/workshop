@@ -37,8 +37,8 @@ const hasFailed: Predicate.Predicate<GenerationRecord> = ({ status }) => {
 const isReplaceable: Predicate.Predicate<GenerationRecord> = pipe(Predicate.not(isSingleGeneration), Predicate.or(isDeleted), Predicate.or(hasFailed));
 
 /**
- * Whether a claim without a record still holds the draft: a submission, individual or group, claimed it less than `CLAIM_GRACE` ago.
- * Draft deletion judges an unrecorded claim by the same bound.
+ * Whether a claim without a record still holds the draft: a submission, individual or group, claimed it less than
+ * `CLAIM_GRACE` ago. Draft deletion judges an unrecorded claim by the same bound.
  */
 export const isRecentClaim = ({ claimedAt }: Composition, now: DateTime.Utc) => {
   return Option.exists(claimedAt, (at) => {
@@ -47,8 +47,8 @@ export const isRecentClaim = ({ claimedAt }: Composition, now: DateTime.Utc) => 
 };
 
 /**
- * Whether the draft's named request still stands: by its record, or, while it has none, by how recently a submission claimed the
- * draft.
+ * Whether the draft's named request still stands: by its record, or, while it has none, by how recently a submission
+ * claimed the draft.
  */
 const isStanding = (named: Option.Option<GenerationRecord>, composition: Composition, now: DateTime.Utc) => {
   return Option.match(named, {

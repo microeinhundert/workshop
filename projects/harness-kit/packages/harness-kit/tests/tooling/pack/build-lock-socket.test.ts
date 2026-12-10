@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { printedBy } from '@microeinhundert/test-kit/features/logs/lib/console-output.ts';
 import { structuredLogs } from '@microeinhundert/test-kit/features/logs/lib/structured-logs.ts';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
@@ -48,8 +48,8 @@ const nested = Effect.fn('nested')(function* (root: string) {
 });
 
 /**
- * Starts a process that holds the mutex of the checkout until it is ended, and waits until it does. Gives the fiber of the
- * process: interrupting it ends the process.
+ * Starts a process that holds the mutex of the checkout until it is ended, and waits until it does. Gives the fiber of
+ * the process: interrupting it ends the process.
  */
 const startHolder = Effect.fn('startHolder')(function* (root: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -64,7 +64,7 @@ const startHolder = Effect.fn('startHolder')(function* (root: string) {
       HOLD_ROOT: root,
     },
     extendEnv: true,
-    forceKillAfter: Duration.seconds(1),
+    forceKillAfter: PROCESS_GRACE,
     stdin: 'ignore',
   });
 

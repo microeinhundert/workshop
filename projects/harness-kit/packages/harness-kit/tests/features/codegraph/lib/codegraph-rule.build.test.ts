@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { hangingSpawner, recordingStandIn, signalledSpawner, unspawnableSpawner } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
 import { forkUntilSleeping } from '@microeinhundert/test-kit/shared/lib/sleeping-fiber.ts';
 import { writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Duration, Effect, Fiber, FileSystem, Function, Path, Schedule } from 'effect';
@@ -8,7 +9,6 @@ import { TestClock } from 'effect/testing';
 import { CODEGRAPH_CONSTRUCTOR } from '#src/features/codegraph/lib/codegraph-constructor.ts';
 import { BUILD_IDLE_LIMIT } from '#src/features/codegraph/model/codegraph-build.ts';
 import { awaitEndedBuildLog, awaitRecordedBuilds, recordedArguments, releaseBuild, unindexedCheckout } from '#tests/helpers/fake-codegraph.ts';
-import { hangingSpawner, recordingStandIn, signalledSpawner, unspawnableSpawner } from '#tests/helpers/scripted-spawner.ts';
 import { sessionStartContext } from '#tests/helpers/session-start.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 

@@ -4,8 +4,9 @@ import { defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 import { functionConstantFix, type Reported } from '../../shared/lib/function-constant-fix.ts';
 import type { FunctionLike } from '../../shared/lib/local-definitions.ts';
 import type { LiteralNode } from '../../shared/lib/node-types.ts';
-import { isReferenceTo, packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageAndGlobalReferences, packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
+import { isSwallowingHandler } from '../../shared/lib/swallowed-file-system-calls.ts';
 import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
 import { constInitializer, isReassigned } from '../../shared/lib/variable-bindings.ts';
 
@@ -15,7 +16,8 @@ import { constInitializer, isReassigned } from '../../shared/lib/variable-bindin
 type Returned = Option.Option<ESTree.Expression>;
 
 /**
- * What a function body that is one statement returns: `none` when it is another shape, `some(none)` for a bare `return`.
+ * What a function body that is one statement returns: `none` when it is another shape, `some(none)` for a bare
+ * `return`.
  */
 const returnedByStatement = (statement: ESTree.Directive | ESTree.Statement): Option.Option<Returned> => {
   return Match.value(statement).pipe(
@@ -29,7 +31,8 @@ const returnedByStatement = (statement: ESTree.Directive | ESTree.Statement): Op
 };
 
 /**
- * What a block body returns: `none` for a body that does more than return, `some(none)` for an empty one or a bare `return`.
+ * What a block body returns: `none` for a body that does more than return, `some(none)` for an empty one or a bare
+ * `return`.
  */
 const returnedByBlock = (body: ESTree.FunctionBody): Option.Option<Returned> => {
   if (Array.isReadonlyArrayEmpty(body.body)) {
@@ -119,8 +122,8 @@ const isSettledBinding = (references: References, arrow: FunctionLike, identifie
 
 /**
  * The functions of `effect` that run their function argument to make a fresh value each time (`Effect.sync(() => [])`,
- * `Array.makeBy(n, () => [])`), where one shared `[]` or `{}` would be mutated by every user of it. The generated helper
- * tables list only `dual` helpers, which these are not, so the list is written out.
+ * `Array.makeBy(n, () => [])`), where one shared `[]` or `{}` would be mutated by every user of it. The generated
+ * helper tables list only `dual` helpers, which these are not, so the list is written out.
  */
 const FRESH_VALUE_FUNCTIONS: readonly string[] = [
   'Array.makeBy',
@@ -312,18 +315,21 @@ const reportedOf = (references: References, node: FunctionLike): Option.Option<R
 /**
  * Requires `Function.constant` or one of the `Function.const*` helpers for a parameterless arrow function or function
  * expression that only returns a literal, `undefined`, an empty array or object, a binding that does not change, or a
- * member of an `effect` namespace import. The fix writes the helper and adds `Function` to the module's import of
- * `effect` (or a declaration of its own), except where `functionConstantFix` says why it may not.
+ * member of an `effect` namespace import, except a handler that swallows the failure of a file system call, which
+ * `no-swallowed-file-system-error` reports whatever the fix writes. The fix writes the helper and adds `Function` to
+ * the module's import of `effect` (or a declaration of its own), except where `functionConstantFix` says why it may
+ * not.
  */
 export const preferFunctionConstant = defineRule({
   create: (context) => {
     const references = packageReferences(context.sourceCode, 'effect');
+    const swallowing = packageAndGlobalReferences(context.sourceCode, 'effect');
 
     return {
       'ArrowFunctionExpression, FunctionExpression': (node: FunctionLike) => {
         const reported = reportedOf(references, node);
 
-        if (Option.isNone(reported)) {
+        if (Option.isNone(reported) || isSwallowingHandler(swallowing, node)) {
           return;
         }
 

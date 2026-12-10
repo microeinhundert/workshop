@@ -2,6 +2,10 @@ import { Array, Effect, FileSystem, Path, pipe, Predicate, Schema, String } from
 
 import { globsOf, RootManifestSchema } from './root-manifest.ts';
 
+// The workspace folders of the repository, for this package's own rules and scripts. This package lints the one that
+// shares workspace discovery with every other package (`@microeinhundert/workspaces`), so it cannot depend on it (a
+// dependency cycle between a package and its linter) and keeps this internal copy, which is not exported.
+
 /**
  * The end of a manifest's path below the root, which leaves the workspace's folder when removed.
  */

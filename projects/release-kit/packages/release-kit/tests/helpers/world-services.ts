@@ -28,8 +28,8 @@ const reported = (run: string, change: (current: RunnerReport) => RunnerReport) 
 };
 
 /**
- * The runner of one run over the world: its notices, annotations, outputs and summary go to the world's report of that run.
- * Reports are not writes: a run is never cut off by one.
+ * The runner of one run over the world: its notices, annotations, outputs and summary go to the world's report of that
+ * run. Reports are not writes: a run is never cut off by one.
  */
 export const fakeRunner = (world: FakeWorld, run: string) => {
   return reportingRunner((change) => {

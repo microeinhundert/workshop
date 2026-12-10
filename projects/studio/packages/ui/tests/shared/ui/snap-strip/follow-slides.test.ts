@@ -110,8 +110,8 @@ describe('FollowSlides in the browser', () => {
       const { container, strip } = yield* mountAlbum;
       const next = Option.getOrThrow(Option.fromNullOr(container.querySelector<HTMLElement>('[aria-label="Next season"]')));
 
-      // A screen without hover hides the arrows, so the press is the arrow's own activation, which follows its link unless
-      // a listener cancels it.
+      // A screen without hover hides the arrows, so the press is the arrow's own activation, which follows its link
+      // unless a listener cancels it.
       next.click();
       yield* restAt(strip, 400);
 

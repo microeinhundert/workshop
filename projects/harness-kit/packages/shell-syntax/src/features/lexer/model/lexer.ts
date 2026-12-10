@@ -18,8 +18,8 @@ export type NestedEnd = 'brace' | 'parenthesis' | 'text';
 
 /**
  * How a lexer parses a nested script with the lexer at its first character: where it ends, `end`, and the offset of
- * `lexer`'s text where its opener starts (`$(`, `<(`, `${ ` or `${|`, the start of the text for a whole text), at which a
- * script that never closes is reported.
+ * `lexer`'s text where its opener starts (`$(`, `<(`, `${ ` or `${|`, the start of the text for a whole text), at which
+ * a script that never closes is reported.
  */
 export type NestedParser = (lexer: Lexer, end: NestedEnd, opened: number) => Script;
 

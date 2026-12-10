@@ -7,8 +7,9 @@ import { SNAPSHOTS_PAGE_LIST_LAYERS } from '#src/pages/snapshots/snapshots-page/
 import { SnapshotsPageNoDeps } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
 
 /**
- * The snapshots page with the page's own layers (`SNAPSHOTS_PAGE_LIST_LAYERS`, `CopySnapshotId`, `RetrySnapshotList` and `SaveSnapshotChoice`) and
- * the given layer in place of its `SearchSnapshots`, so a new query of the page needs no change here.
+ * The snapshots page with the page's own layers (`SNAPSHOTS_PAGE_LIST_LAYERS`, `CopySnapshotId`, `RetrySnapshotList`
+ * and `SaveSnapshotChoice`) and the given layer in place of its `SearchSnapshots`, so a new query of the page needs no
+ * change here.
  *
  * A layer the page needs that is missing makes the page render as an empty element without naming the service, so the
  * test that renders it provides what the page's layers leave open: a `Clipboard` (`recordingClipboard`, which

@@ -54,8 +54,8 @@ const thumbnailOf = (photo: FlickrPhoto) => {
 };
 
 /**
- * What a Flickr search states of the device and of how the photograph was made: nothing. The EXIF is read for the detail
- * only, and a tag such as `sooc` or `unedited` is the owner's word, a search hint and never proof.
+ * What a Flickr search states of the device and of how the photograph was made: nothing. The EXIF is read for the
+ * detail only, and a tag such as `sooc` or `unedited` is the owner's word, a search hint and never proof.
  */
 const UNSTATED: Pick<Snapshot, 'authenticity' | 'camera'> = {
   authenticity: {

@@ -1,3 +1,5 @@
+import type { RuleTable } from '../../../shared/lib/rule-plugin.ts';
+import { maxCommentWidth } from '../max-comment-width.ts';
 import { noArrayDestructuring } from '../no-array-destructuring.ts';
 import { noArrayFilterMap } from '../no-array-filter-map.ts';
 import { noArrayIndexRead } from '../no-array-index-read.ts';
@@ -32,35 +34,130 @@ import { requireUnindent } from '../require-unindent.ts';
 /**
  * Rules on the readability and syntax of plain code.
  */
-export const styleRules = {
-  'no-array-destructuring': noArrayDestructuring,
-  'no-array-filter-map': noArrayFilterMap,
-  'no-array-index-read': noArrayIndexRead,
-  'no-array-length-comparison': noArrayLengthComparison,
-  'no-conditional-empty-object-spread': noConditionalEmptyObjectSpread,
-  'no-instanceof': noInstanceof,
-  'no-invisible-spaces': noInvisibleSpaces,
-  'no-line-break-escape-in-unindent': noLineBreakEscapeInUnindent,
-  'no-long-boolean-expression': noLongBooleanExpression,
-  'no-loops': noLoops,
-  'no-mutation': noMutation,
-  'no-return-ternary': noReturnTernary,
-  'no-thin-wrapper': noThinWrapper,
-  'no-throw': noThrow,
-  'no-variadic-callback': noVariadicCallback,
-  'prefer-function-constant': preferFunctionConstant,
-  'prefer-non-empty-element': preferNonEmptyElement,
-  'prefer-nullish-predicate': preferNullishPredicate,
-  'prefer-predicate-callback': preferPredicateCallback,
-  'prefer-predicate-combinators': preferPredicateCombinators,
-  'prefer-predicate-guard': preferPredicateGuard,
-  'prefer-predicate-type': preferPredicateType,
-  'prefer-string-concat': preferStringConcat,
-  'prefer-string-emptiness': preferStringEmptiness,
-  'prefer-struct-assign': preferStructAssign,
-  'prefer-top-level-await': preferTopLevelAwait,
-  'require-block-comments': requireBlockComments,
-  'require-multiline-objects': requireMultilineObjects,
-  'require-readable-spacing': requireReadableSpacing,
-  'require-unindent': requireUnindent,
+export const styleRules: RuleTable = {
+  'max-comment-width': {
+    level: 'error',
+    rule: maxCommentWidth,
+  },
+  'no-array-destructuring': {
+    level: 'error',
+    rule: noArrayDestructuring,
+  },
+  'no-array-filter-map': {
+    level: 'error',
+    rule: noArrayFilterMap,
+  },
+  'no-array-index-read': {
+    level: 'error',
+    rule: noArrayIndexRead,
+  },
+  'no-array-length-comparison': {
+    level: 'error',
+    rule: noArrayLengthComparison,
+  },
+  'no-conditional-empty-object-spread': {
+    level: 'error',
+    rule: noConditionalEmptyObjectSpread,
+  },
+  'no-instanceof': {
+    level: 'error',
+    rule: noInstanceof,
+  },
+  'no-invisible-spaces': {
+    level: 'error',
+    rule: noInvisibleSpaces,
+  },
+  'no-line-break-escape-in-unindent': {
+    level: 'error',
+    rule: noLineBreakEscapeInUnindent,
+  },
+  'no-long-boolean-expression': {
+    level: 'error',
+    rule: noLongBooleanExpression,
+  },
+  'no-loops': {
+    level: 'error',
+    rule: noLoops,
+  },
+  'no-mutation': {
+    level: 'error',
+    rule: noMutation,
+  },
+  'no-return-ternary': {
+    level: 'error',
+    rule: noReturnTernary,
+  },
+  'no-thin-wrapper': {
+    level: 'error',
+    rule: noThinWrapper,
+  },
+  'no-throw': {
+    level: 'off',
+    note: 'Enabled for source below; a test or a tool may throw where a foreign API asks for it.',
+    rule: noThrow,
+  },
+  'no-variadic-callback': {
+    level: 'error',
+    rule: noVariadicCallback,
+  },
+  'prefer-function-constant': {
+    level: 'error',
+    rule: preferFunctionConstant,
+  },
+  'prefer-non-empty-element': {
+    level: 'error',
+    rule: preferNonEmptyElement,
+  },
+  'prefer-nullish-predicate': {
+    level: 'error',
+    rule: preferNullishPredicate,
+  },
+  'prefer-predicate-callback': {
+    level: 'error',
+    rule: preferPredicateCallback,
+  },
+  'prefer-predicate-combinators': {
+    level: 'error',
+    rule: preferPredicateCombinators,
+  },
+  'prefer-predicate-guard': {
+    level: 'error',
+    rule: preferPredicateGuard,
+  },
+  'prefer-predicate-type': {
+    level: 'error',
+    rule: preferPredicateType,
+  },
+  'prefer-string-concat': {
+    level: 'error',
+    rule: preferStringConcat,
+  },
+  'prefer-string-emptiness': {
+    level: 'error',
+    rule: preferStringEmptiness,
+  },
+  'prefer-struct-assign': {
+    level: 'error',
+    rule: preferStructAssign,
+  },
+  'prefer-top-level-await': {
+    level: 'error',
+    rule: preferTopLevelAwait,
+  },
+  'require-block-comments': {
+    level: 'error',
+    rule: requireBlockComments,
+  },
+  'require-multiline-objects': {
+    level: 'error',
+    rule: requireMultilineObjects,
+  },
+  'require-readable-spacing': {
+    level: 'error',
+    rule: requireReadableSpacing,
+  },
+  'require-unindent': {
+    level: 'error',
+    rule: requireUnindent,
+  },
 };

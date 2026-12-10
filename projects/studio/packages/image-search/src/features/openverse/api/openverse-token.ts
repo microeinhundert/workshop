@@ -86,7 +86,8 @@ const readTokenAnswer = HttpClientResponse.matchStatus({
 });
 
 /**
- * What a token request gives: the bearer token and the seconds it stays valid, or none while the credentials are not set.
+ * What a token request gives: the bearer token and the seconds it stays valid, or none while the credentials are not
+ * set.
  */
 export type TokenAnswer = Option.Option<OpenverseTokenResponse>;
 

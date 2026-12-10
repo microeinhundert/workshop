@@ -71,10 +71,10 @@ export const WidgetAppModel = Schema.Struct({
 });
 
 /**
- * The cards the widget can draw, one per kind of tool result it shows, each decoded from the result's `_meta`: the draft
- * card shows the draft its tool result carries, the result card the generated images, the snapshot card the snapshots
- * shown for the person to choose among. Each further kind of card is a
- * member here, with its own case in `WidgetAppCard` and its own decoder in `cardOf`.
+ * The cards the widget can draw, one per kind of tool result it shows, each decoded from the result's `_meta`: the
+ * draft card shows the draft its tool result carries, the result card the generated images, the snapshot card the
+ * snapshots shown for the person to choose among. Each further kind of card is a member here, with its own case in
+ * `WidgetAppCard` and its own decoder in `cardOf`.
  */
 export const WidgetCard = UiSchema.TaggedEnum({
   DraftCard: {

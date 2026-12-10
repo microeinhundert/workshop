@@ -24,8 +24,8 @@ export class CopySnapshotId extends Command.Service<CopySnapshotId>()('@microein
 }
 
 /**
- * Loads the query of the list the page shows again, for the "Try again" of a failed list: it does nothing itself, and its
- * run marks every entry of the list's query stale, which refetches each watched one.
+ * Loads the query of the list the page shows again, for the "Try again" of a failed list: it does nothing itself, and
+ * its run marks every entry of the list's query stale, which refetches each watched one.
  */
 export class RetrySnapshotList extends Command.Service<RetrySnapshotList>()('@microeinhundert/studio-site/pages/snapshots/snapshots-page/snapshots-page-commands/RetrySnapshotList', RETRY_SNAPSHOT_LIST) {
   /**

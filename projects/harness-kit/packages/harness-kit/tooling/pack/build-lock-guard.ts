@@ -28,9 +28,9 @@ const GUARD_GONE_PREFIX = `${GUARD_FOLDER}.gone-`;
 const GUARD_POLL = Duration.millis(50);
 
 /**
- * How long a run that must have the guard tries for it: twice as long as a guard may stay held, so that a guard a killed
- * run left is broken first. Bounded by the time that passed, not by a count of tries, since each try runs a process to
- * judge the holder and takes far longer than {@link GUARD_POLL} on a loaded machine.
+ * How long a run that must have the guard tries for it: twice as long as a guard may stay held, so that a guard a
+ * killed run left is broken first. Bounded by the time that passed, not by a count of tries, since each try runs a
+ * process to judge the holder and takes far longer than {@link GUARD_POLL} on a loaded machine.
  */
 const GUARD_WAIT = Duration.times(GUARD_STALE_AGE, 2);
 
@@ -96,9 +96,9 @@ export const dropFolder = Effect.fn('dropFolder')(function* (folder: string) {
 });
 
 /**
- * Whether the owner of a folder of the lock (the lock or its guard) is gone: the process its record names, where the record
- * is of this host; a record of another host, boot or namespace, or none that can be read, names no process to ask about,
- * so the folder is stale by its age alone, once it is older than the limit.
+ * Whether the owner of a folder of the lock (the lock or its guard) is gone: the process its record names, where the
+ * record is of this host; a record of another host, boot or namespace, or none that can be read, names no process to
+ * ask about, so the folder is stale by its age alone, once it is older than the limit.
  */
 export const isOwnerGone = Effect.fn('isOwnerGone')(function* (owner: Option.Option<typeof Owner.Type>, age: Duration.Duration, limit: Duration.Duration) {
   const here = yield* hostId();
@@ -126,9 +126,9 @@ export interface Place {
 }
 
 /**
- * Creates a folder of the lock atomically: the owner record is written into a folder of its own beside it, and that folder
- * is renamed to the target's name. A rename onto a folder that has files in it fails (see `isTaken`), so it never replaces
- * one, and a killed run leaves a folder of its own beside the target, never a target without its record.
+ * Creates a folder of the lock atomically: the owner record is written into a folder of its own beside it, and that
+ * folder is renamed to the target's name. A rename onto a folder that has files in it fails (see `isTaken`), so it
+ * never replaces one, and a killed run leaves a folder of its own beside the target, never a target without its record.
  */
 export const createOwned = Effect.fn('createOwned')(function* (place: Place, owner: typeof Owner.Type) {
   const { prefix, root, target } = place;
@@ -157,8 +157,8 @@ const tokenOf = (owner: Option.Option<typeof Owner.Type>) => {
 };
 
 /**
- * Moves the guard to a folder of its own beside it, so that its path is never a folder that is being emptied; gives that
- * folder, or none where the guard is gone.
+ * Moves the guard to a folder of its own beside it, so that its path is never a folder that is being emptied; gives
+ * that folder, or none where the guard is gone.
  */
 const moveGuardAside = Effect.fn('moveGuardAside')(function* (root: string, guard: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -196,9 +196,9 @@ const settleMoved = Effect.fn('settleMoved')(function* (guard: string, aside: st
  * token is read, the guard moves aside and the token is read again in the moved folder ({@link settleMoved}). A break
  * runs under the socket mutex ({@link takeGuard}), so no run that binds the socket takes the guard between these steps,
  * among the runs of one host and network namespace. Where the system has no such mutex, or a run beside this one does
- * not bind it (BuildLockMixedSocket.cfg), what stays is the gap between the look and the move, and between the two renames: the residual
- * assumption of `tooling/models/BuildLock.tla`. A holder's own `dropGuard` is outside the mutex: its guard is not broken
- * while it lives.
+ * not bind it (BuildLockMixedSocket.cfg), what stays is the gap between the look and the move, and between the two
+ * renames: the residual assumption of `tooling/models/BuildLock.tla`. A holder's own `dropGuard` is outside the mutex:
+ * its guard is not broken while it lives.
  */
 const removeGuardNaming = Effect.fn('removeGuardNaming')(function* (root: string, guard: string, expected: Option.Option<string>) {
   const looked = yield* readOwner(guard);
@@ -215,9 +215,9 @@ const removeGuardNaming = Effect.fn('removeGuardNaming')(function* (root: string
 });
 
 /**
- * Breaks a guard whose holder is gone: a record of this host names a process that does not live, or a record that cannot
- * be read or is of another host is older than {@link GUARD_STALE_AGE}. Only the guard that was judged is removed (see
- * {@link removeGuardNaming}); a guard whose holder lives is left however old.
+ * Breaks a guard whose holder is gone: a record of this host names a process that does not live, or a record that
+ * cannot be read or is of another host is older than {@link GUARD_STALE_AGE}. Only the guard that was judged is removed
+ * (see {@link removeGuardNaming}); a guard whose holder lives is left however old.
  */
 const breakGuard = Effect.fn('breakGuard')(function* (root: string, guard: string) {
   const age = yield* ageOf(guard);
@@ -261,11 +261,11 @@ const takeGuardUnlocked = Effect.fn('takeGuardUnlocked')(function* (root: string
 
 /**
  * Takes the guard (`dist.lock.takeover`, a folder created atomically with its owner record): true where it did, false
- * where another run holds it. A guard whose holder is gone is broken (the next try takes it). A try, a break included, runs
- * under the socket mutex (`underSocketMutex`), which the system releases when a run is killed: no run that binds the socket
- * (among the runs of one host and network namespace) takes the path of the guard while another is between its second
- * look and its move; a run whose bind is refused goes on without it, with a warning, and a mutex another run holds is a guard that is not free
- * for now.
+ * where another run holds it. A guard whose holder is gone is broken (the next try takes it). A try, a break included,
+ * runs under the socket mutex (`underSocketMutex`), which the system releases when a run is killed: no run that binds
+ * the socket (among the runs of one host and network namespace) takes the path of the guard while another is between
+ * its second look and its move; a run whose bind is refused goes on without it, with a warning, and a mutex another run
+ * holds is a guard that is not free for now.
  */
 const takeGuard = (root: string, holder: Holder, token: string) => {
   return underSocketMutex(root, takeGuardUnlocked(root, holder, token));
@@ -295,8 +295,8 @@ interface Held {
 }
 
 /**
- * Runs the effect where the guard was taken, and gives its result; none where it was not. The guard goes with the effect,
- * however it ends.
+ * Runs the effect where the guard was taken, and gives its result; none where it was not. The guard goes with the
+ * effect, however it ends.
  */
 const underGuard = <Value, Failure, Services, TakeFailure, TakeServices>(held: Held, taking: Effect.Effect<boolean, TakeFailure, TakeServices>, effect: Effect.Effect<Value, Failure, Services>) => {
   return Effect.acquireUseRelease(
@@ -351,8 +351,8 @@ export const guardedPolling = <Value, Failure, Services>(root: string, holder: H
 
 /**
  * Runs the effect under the guard, waiting for it up to twice as long as a guard may stay held, and gives its result;
- * none where it was never free. Only for a finalizer (the release of the lock), which no timeout can interrupt: the wait
- * is a repeat inside the guard's uninterruptible acquire, which a step that can be interrupted must not wait in
+ * none where it was never free. Only for a finalizer (the release of the lock), which no timeout can interrupt: the
+ * wait is a repeat inside the guard's uninterruptible acquire, which a step that can be interrupted must not wait in
  * ({@link guardedPolling}).
  */
 export const guardedAwait = Effect.fn('guardedAwait')(function* <Value, Failure, Services>(root: string, holder: Holder, effect: Effect.Effect<Value, Failure, Services>) {

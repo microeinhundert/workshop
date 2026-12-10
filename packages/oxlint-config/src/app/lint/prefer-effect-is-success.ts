@@ -77,8 +77,8 @@ const booleanFold = (references: References, argument: ESTree.Node): Option.Opti
 
 /**
  * Requires `Effect.isSuccess` (or `Effect.isFailure`) where `Effect.match` only folds an effect's outcome into `true`
- * and `false` with `Function.constTrue` and `Function.constFalse`: the named function asks the question the match spells
- * out, and like the match it lets a defect fail.
+ * and `false` with `Function.constTrue` and `Function.constFalse`: the named function asks the question the match
+ * spells out, and like the match it lets a defect fail.
  */
 export const preferEffectIsSuccess = defineRule({
   create: (context) => {

@@ -29,7 +29,8 @@ export interface ViewerActionsProps {
 
 /**
  * Options of {@link ViewerActions}: the details its sheet holds, the messages that open and close the sheet, that close
- * the viewer as Escape does, of the star, of the Delete button and of the choices of the delete dialog and of the repeat dialog, and its props.
+ * the viewer as Escape does, of the star, of the Delete button and of the choices of the delete dialog and of the
+ * repeat dialog, and its props.
  */
 export interface ViewerActionsOptions<Msg, Details extends View.Children<Msg>> {
   readonly details: Details;
@@ -218,12 +219,12 @@ const ViewerActionsFinished = <Msg, const Details extends View.Children<Msg>>(h:
 };
 
 /**
- * The glass action bar under the image on screen: the favorite star, the download and the Details sheet
- * of a finished image, then the Delete button, which opens the delete dialog drawn beside the bar, and the repeat dialog,
- * which the details' Repeat and a failed image's Try again open. Focus goes back to
- * the Delete button as the dialog closes, since it had focus as the dialog opened. The star and the Delete button are
- * keyed: the controls before Delete come and go with the image's state, and unkeyed siblings would match by position,
- * so Delete would lose its node, and its focus, when the image turns finished or not.
+ * The glass action bar under the image on screen: the favorite star, the download and the Details sheet of a finished
+ * image, then the Delete button, which opens the delete dialog drawn beside the bar, and the repeat dialog, which the
+ * details' Repeat and a failed image's Try again open. Focus goes back to the Delete button as the dialog closes, since
+ * it had focus as the dialog opened. The star and the Delete button are keyed: the controls before Delete come and go
+ * with the image's state, and unkeyed siblings would match by position, so Delete would lose its node, and its focus,
+ * when the image turns finished or not.
  */
 export const ViewerActions = <Msg, const Details extends View.Children<Msg>>(h: Html.H<Msg>, options: ViewerActionsOptions<Msg, Details>) => {
   return [

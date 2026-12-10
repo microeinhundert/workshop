@@ -1,14 +1,9 @@
 import { inject } from '@effect/vitest';
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { BigInt, Duration, Effect, FileSystem, Function, Number, Option, Path, Stream, String, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { HOOK_NODE_OPTIONS } from '#src/features/settings/model/hook-settings.ts';
-
-/**
- * How long a bin that ignores its interruption may run on before it is killed.
- */
-const SHUTDOWN_GRACE = Duration.seconds(1);
 
 /**
  * A Node option that loads, before the bin, a module that makes reading `process.stdin` throw.
@@ -43,7 +38,8 @@ const RUN_TIME_REPORT = `--import=data:text/javascript,import{writeFileSync}from
 const BUNDLED_BIN = ['..', '..', 'dist', 'cli.mjs'];
 
 /**
- * The folder, below the package that holds the bundle, in which the bin keeps Node's compile cache, unless `NODE_COMPILE_CACHE` names another, as path segments.
+ * The folder, below the package that holds the bundle, in which the bin keeps Node's compile cache, unless
+ * `NODE_COMPILE_CACHE` names another, as path segments.
  */
 export const BUNDLE_COMPILE_CACHE = ['node_modules', '.cache', 'harness-kit', 'compile-cache'];
 
@@ -77,8 +73,8 @@ interface BinRun {
 
 /**
  * The environment every run of the bin gets beside the test's own: without what `test:coverage` sets for its own
- * process (`NODE_V8_COVERAGE`, which makes the bin write coverage, and `NODE_DISABLE_COMPILE_CACHE`, which turns off the
- * compile cache the bin relies on), since no hook Claude Code runs has them, and with the compile cache in the test
+ * process (`NODE_V8_COVERAGE`, which makes the bin write coverage, and `NODE_DISABLE_COMPILE_CACHE`, which turns off
+ * the compile cache the bin relies on), since no hook Claude Code runs has them, and with the compile cache in the test
  * run's own folder (`NODE_COMPILE_CACHE`, `tests/helpers/compile-cache-isolation.ts`) instead of the kit's.
  */
 export const binEnvironment = () => {
@@ -116,9 +112,9 @@ const projectOptions = (run: BinRun) => {
 };
 
 /**
- * Runs the bin with Node as the given run says, with the Node options a hook configuration passes (`HOOK_NODE_OPTIONS`),
- * on the given arguments with the given text on its standard input; returns its exit code and what it wrote. Build the
- * package first (`npm run build`; turbo builds it before the tests).
+ * Runs the bin with Node as the given run says, with the Node options a hook configuration passes
+ * (`HOOK_NODE_OPTIONS`), on the given arguments with the given text on its standard input; returns its exit code and
+ * what it wrote. Build the package first (`npm run build`; turbo builds it before the tests).
  */
 const runNode = Effect.fn('runNode')(function* (run: BinRun, args: readonly string[], input: Effect.Effect<string>) {
   const bin = yield* Option.match(run.bin, {
@@ -131,7 +127,7 @@ const runNode = Effect.fn('runNode')(function* (run: BinRun, args: readonly stri
   return yield* runProcess(
     ChildProcess.make('node', [...HOOK_NODE_OPTIONS, ...run.nodeOptions, bin, ...args], {
       ...projectOptions(run),
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: Stream.encodeText(Stream.make(text)),
     }),
   );
@@ -179,8 +175,8 @@ export const runBundleCopyIn = (copy: BundleCopyRun, args: readonly string[], in
 };
 
 /**
- * Runs the bundled bin with Node, as a hook configuration does, on the given arguments with the given text on its standard
- * input.
+ * Runs the bundled bin with Node, as a hook configuration does, on the given arguments with the given text on its
+ * standard input.
  */
 export const runBundledBin = (args: readonly string[], input: Effect.Effect<string>) => {
   return runNode(
@@ -246,8 +242,8 @@ const simulatedEnvironment = (environment: SimulatedEnvironment) => {
 };
 
 /**
- * Runs the bundled bin as {@link runBundledBinIn} does, in a Node that reports the given platform and Node version, such
- * as one the kit does not run on.
+ * Runs the bundled bin as {@link runBundledBinIn} does, in a Node that reports the given platform and Node version,
+ * such as one the kit does not run on.
  */
 export const runBundledBinOn = (environment: SimulatedEnvironment) => {
   return (project: string, args: readonly string[], input: Effect.Effect<string>) => {
@@ -332,9 +328,9 @@ export const runBundledBinCpuIn = (project: string, args: readonly string[], inp
 const REFERENCE_SCRIPT = ['..', 'fixtures', 'spawned', 'reference-work.mjs'];
 
 /**
- * Runs a fixed piece of work that uses no code of the kit ({@link REFERENCE_SCRIPT}) in the given project, started as the
- * bin is, and returns, beside its run, the CPU time it used. Measured next to the bin, it shows how much the machine
- * inflates CPU time at that moment, which a change of the kit cannot move.
+ * Runs a fixed piece of work that uses no code of the kit ({@link REFERENCE_SCRIPT}) in the given project, started as
+ * the bin is, and returns, beside its run, the CPU time it used. Measured next to the bin, it shows how much the
+ * machine inflates CPU time at that moment, which a change of the kit cannot move.
  */
 export const runReferenceCpuIn = Effect.fn('runReferenceCpuIn')(function* (project: string) {
   const path = yield* Path.Path;
@@ -347,9 +343,9 @@ export const runReferenceCpuIn = Effect.fn('runReferenceCpuIn')(function* (proje
 });
 
 /**
- * Runs the bundled bin as {@link runBundledBinIn} does and returns, beside its run, how long the bin ran as it reported it
- * when it exited: unlike the time the run took from here, it leaves out starting the process and Node, which a loaded
- * machine slows most.
+ * Runs the bundled bin as {@link runBundledBinIn} does and returns, beside its run, how long the bin ran as it reported
+ * it when it exited: unlike the time the run took from here, it leaves out starting the process and Node, which a
+ * loaded machine slows most.
  */
 export const runBundledBinTimedIn = Effect.fn('runBundledBinTimedIn')(function* (project: string, args: readonly string[], input: Effect.Effect<string>) {
   const fileSystem = yield* FileSystem.FileSystem;

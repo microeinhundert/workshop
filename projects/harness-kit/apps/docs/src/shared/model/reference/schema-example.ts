@@ -1,11 +1,5 @@
-import { Array, Function, JsonPointer, Option, pipe, Predicate, Record, Schema } from 'effect';
-
-/**
- * A JSON object, as the `Record` module reads one.
- */
-export type JsonRecord = {
-  readonly [Key in string]: Schema.Json;
-};
+import { type JsonRecord, type Keywords, keywordsOf, resolve, type SchemaDocument } from '@microeinhundert/docs/shared/model/schema-reference.ts';
+import { Array, Option, pipe, Predicate, Record, type Schema } from 'effect';
 
 /**
  * Whether a JSON value is an object, not a list or `null`.
@@ -19,146 +13,6 @@ export const isJsonObject = (value: Schema.Json): value is JsonRecord => {
  */
 export const isJsonArray = (value: Schema.Json): value is readonly Schema.Json[] => {
   return Array.isArray(value);
-};
-
-/**
- * The keywords of a JSON Schema an example is built and commented from.
- */
-const KeywordsSchema = Schema.Struct({
-  $ref: Schema.optionalKey(Schema.String),
-  additionalProperties: Schema.optionalKey(Schema.Json),
-  allOf: Schema.Json.pipe(Schema.Array, Schema.optionalKey),
-  anyOf: Schema.Json.pipe(Schema.Array, Schema.optionalKey),
-  const: Schema.optionalKey(Schema.Json),
-  default: Schema.optionalKey(Schema.Json),
-  description: Schema.optionalKey(Schema.String),
-  enum: Schema.Json.pipe(Schema.Array, Schema.optionalKey),
-  examples: Schema.Json.pipe(Schema.Array, Schema.optionalKey),
-  exclusiveMinimum: Schema.optionalKey(Schema.Finite),
-  items: Schema.optionalKey(Schema.Json),
-  minimum: Schema.optionalKey(Schema.Finite),
-  not: Schema.optionalKey(Schema.Json),
-  oneOf: Schema.Json.pipe(Schema.Array, Schema.optionalKey),
-  prefixItems: Schema.Json.pipe(Schema.Array, Schema.optionalKey),
-  properties: Schema.optionalKey(Schema.JsonObject),
-  propertyNames: Schema.optionalKey(Schema.Json),
-  type: Schema.optionalKey(Schema.Union([Schema.String, Schema.Array(Schema.String)])),
-});
-
-/**
- * The keywords of a JSON Schema an example is built and commented from.
- */
-export type Keywords = typeof KeywordsSchema.Type;
-
-/**
- * Reads the keywords of a JSON Schema; none for one that is no object.
- */
-const decodeKeywords = Schema.decodeUnknownOption(KeywordsSchema);
-
-/**
- * No keywords: the JSON Schema `{}`, which takes any value.
- */
-const NO_KEYWORDS: Keywords = {};
-
-/**
- * The keywords of a JSON Schema, none for one that is no object.
- */
-export const keywordsOf = (schema: Schema.Json): Keywords => {
-  return Option.getOrElse(decodeKeywords(schema), Function.constant(NO_KEYWORDS));
-};
-
-/**
- * The name of the definition a reference points at, `#/$defs/<name>` with its escapes decoded; none for a reference
- * to anything else.
- */
-const definitionName = (reference: string): Option.Option<string> => {
-  return pipe(
-    Option.fromUndefinedOr(JsonPointer.parseUriFragment(reference)),
-    Option.filter((tokens) => {
-      return tokens.length === 2 && tokens[0] === '$defs';
-    }),
-    Option.flatMap(Array.get(1)),
-  );
-};
-
-/**
- * The document a JSON Schema belongs to: the definitions its references name, by name.
- */
-export interface SchemaDocument {
-  readonly definitions: JsonRecord;
-}
-
-/**
- * Reads the `$defs` of a standalone JSON Schema.
- */
-const decodeDefinitions = Schema.decodeUnknownOption(
-  Schema.Struct({
-    $defs: Schema.JsonObject,
-  }),
-);
-
-/**
- * No definitions.
- */
-const NO_DEFINITIONS: JsonRecord = {};
-
-/**
- * The document of a standalone JSON Schema: the definitions it carries in `$defs`.
- */
-export const documentOf = (root: Schema.Json): SchemaDocument => {
-  const definitions = pipe(
-    decodeDefinitions(root),
-    Option.map((document) => {
-      return document.$defs;
-    }),
-    Option.getOrElse(Function.constant(NO_DEFINITIONS)),
-  );
-
-  return {
-    definitions,
-  };
-};
-
-/**
- * A JSON Schema with its references followed: its keywords, and the definitions followed to reach them, so that a
- * recursive definition ends instead of looping. None for a reference already followed or to no definition.
- */
-export interface Resolved {
-  readonly followed: readonly string[];
-  readonly keywords: Keywords;
-}
-
-/**
- * Follows the references of a JSON Schema to the definition they name.
- */
-export const resolve = (schema: Schema.Json, document: SchemaDocument, followed: readonly string[]): Option.Option<Resolved> => {
-  const keywords = keywordsOf(schema);
-  const reference = pipe(Option.fromUndefinedOr(keywords.$ref), Option.filter(Predicate.isString));
-
-  return Option.match(reference, {
-    onNone: () => {
-      return Option.some({
-        followed,
-        keywords,
-      });
-    },
-    onSome: (ref) => {
-      return pipe(
-        definitionName(ref),
-        Option.filter((name) => {
-          return !Array.contains(followed, name);
-        }),
-        Option.flatMap((name) => {
-          return pipe(
-            Record.get(document.definitions, name),
-            Option.flatMap((definition) => {
-              return resolve(definition, document, [...followed, name]);
-            }),
-          );
-        }),
-      );
-    },
-  });
 };
 
 /**
@@ -215,13 +69,6 @@ export const isRecordSchema = (keywords: Keywords) => {
   const values = pipe(Option.fromUndefinedOr(keywords.additionalProperties), Option.filter(isJsonObject));
 
   return Predicate.isUndefined(keywords.properties) && Option.isSome(values);
-};
-
-/**
- * The alternatives of a JSON Schema: its `anyOf` or `oneOf`, none when it has neither.
- */
-export const alternativesOf = (keywords: Keywords): readonly Schema.Json[] => {
-  return keywords.anyOf ?? keywords.oneOf ?? [];
 };
 
 /**

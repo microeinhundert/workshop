@@ -134,8 +134,9 @@ const unsafeStatement = (call: ESTree.CallExpression): Statement => {
 };
 
 /**
- * The statement a node writes with the `sql` client, if it is one: ``sql`…` ``, ``this.sql`…` `` or `this.sql.unsafe(…)` with
- * a static string; an `unsafe` argument that is not static has no text to check and reads as an empty statement.
+ * The statement a node writes with the `sql` client, if it is one: ``sql`…` ``, ``this.sql`…` `` or
+ * `this.sql.unsafe(…)` with a static string; an `unsafe` argument that is not static has no text to check and reads as
+ * an empty statement.
  */
 const statementOf = (node: ESTree.Node): Option.Option<Statement> => {
   return Match.value(node).pipe(
@@ -234,8 +235,8 @@ const isScopingMethod = (sourceCode: SourceCode, call: ESTree.CallExpression, me
 };
 
 /**
- * Whether a call builds a scoped condition from the adapter: `helper(this, …)` of a scoping helper, or `this.method(…)` of
- * a method that is on the list or names `user_id`.
+ * Whether a call builds a scoped condition from the adapter: `helper(this, …)` of a scoping helper, or `this.method(…)`
+ * of a method that is on the list or names `user_id`.
  */
 const isScopingCall = (sourceCode: SourceCode, call: ESTree.CallExpression): boolean => {
   const { callee } = call;
@@ -295,8 +296,8 @@ const isScoped = (sourceCode: SourceCode, { expressions, isKnown, prefixes, text
 };
 
 /**
- * The statement of the code a node sits in: the nearest ancestor whose parent is a block, a class body or the program, so
- * that a comment above a class allows no statement of it.
+ * The statement of the code a node sits in: the nearest ancestor whose parent is a block, a class body or the program,
+ * so that a comment above a class allows no statement of it.
  */
 const enclosingStatement = (node: ESTree.Node): ESTree.Node => {
   const { parent } = node;
@@ -338,15 +339,16 @@ const check = (context: Context, node: ESTree.Node) => {
 };
 
 /**
- * Requires every `sql` statement of a per-user adapter (`features/<feature>/api/sql-*.ts`), written with the `sql` tag or
- * `sql.unsafe`, to be scoped to the signed-in user:
+ * Requires every `sql` statement of a per-user adapter (`features/<feature>/api/sql-*.ts`), written with the `sql` tag
+ * or `sql.unsafe`, to be scoped to the signed-in user:
  *
  * - its text has `user_id` in a `WHERE` condition, the conflict target of an upsert or the column list of an insert (a
  *   `SELECT user_id` alone is no scope, nor is one in `RETURNING`);
- * - or an expression interpolated into it reads `this.userId` in the `WHERE` condition or in the row of an insert without
- *   a column list (`${this.userId}`; `${input.userId}` is another value, and `SET owner = ${this.userId}` scopes
- *   nothing), or calls a helper that builds the condition from the adapter: `helper(this, …)` or `this.method(…)`, where the helper or
- *   method names `user_id` or is on the list of scoping helpers (`generationRowKey`, `liveGeneration`).
+ * - or an expression interpolated into it reads `this.userId` in the `WHERE` condition or in the row of an insert
+ *   without a column list (`${this.userId}`; `${input.userId}` is another value, and `SET owner = ${this.userId}`
+ *   scopes nothing), or calls a helper that builds the condition from the adapter: `helper(this, …)` or
+ *   `this.method(…)`, where the helper or method names `user_id` or is on the list of scoping helpers
+ *   (`generationRowKey`, `liveGeneration`).
  *
  * A module that never reads `this.userId` is no per-user adapter and is not checked. A statement whose scope lies
  * elsewhere or that is global on purpose carries the comment `studio-allow-unscoped-sql: <reason>` before its own

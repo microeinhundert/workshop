@@ -1,6 +1,8 @@
 import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
+import { RESTRICTED_GLOBALS } from '@microeinhundert/oxlint-config/effect-replacements';
 import { PRE_EFFECT_MODULE_RULES } from '@microeinhundert/oxlint-config/pre-effect-module';
 import { HOUSE_PRESET } from '@microeinhundert/oxlint-config/preset';
+import { Array } from 'effect';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
@@ -31,6 +33,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'src/app/vite/react-router-site.ts',
       'src/app/vite/site-location.ts',
       'src/app/vite/docs-site-plugin.ts',
+      'src/app/vite/generated-pages-setup.ts',
       'src/pages/**/*-page.tsx',
       'src/app/http/llms-full.ts',
       'src/app/http/page-markdown.ts',
@@ -42,13 +45,27 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // The suites in `tests/suites/` are test files the docs apps of the projects register by importing them, so they take
-    // the relaxations of a test file: a suite groups its cases in one callback.
+    // The suites in `tests/suites/` are test files the docs apps of the projects register by importing them, so they
+    // take the relaxations of a test file: a suite groups its cases in one callback.
     files: ['tests/suites/**'],
     rules: {
       'eslint/max-lines-per-function': 'off',
       'eslint/max-nested-callbacks': ['error', 5],
       'eslint/max-statements': 'off',
+    },
+  },
+  {
+    // The global setup of a contribution's test run makes the contribution's folder the working directory the suites'
+    // workers start in, since they read `content/`, `examples/` and `dist/` relative to it; Effect has no way to change
+    // it, so the setup calls Node's.
+    files: ['src/app/vite/generated-pages-setup.ts'],
+    rules: {
+      'eslint/no-restricted-globals': [
+        'error',
+        ...Array.filter(RESTRICTED_GLOBALS, ({ name }) => {
+          return name !== 'process';
+        }),
+      ],
     },
   },
   {
@@ -70,8 +87,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
 ];
 
 /**
- * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules, and this
- * package's exemptions.
+ * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules,
+ * and this package's exemptions.
  */
 const PACKAGE_LINT: OxlintConfig = {
   ...HOUSE_PRESET,
@@ -87,8 +104,8 @@ export default defineConfig({
   }),
   lint: PACKAGE_LINT,
   test: {
-    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's TypeScript modules; the
-    // pages (`*.tsx`) are checked in the prerendered build of each project's sub-site instead.
+    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's TypeScript
+    // modules; the pages (`*.tsx`) are checked in the prerendered build of each project's sub-site instead.
     coverage: {
       enabled: COVERAGE,
       // `src/app/cli.ts` only runs the assembler on Node's file system; the suites run the assembler itself.

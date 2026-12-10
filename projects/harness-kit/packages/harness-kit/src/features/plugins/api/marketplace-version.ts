@@ -66,8 +66,8 @@ const manifestVersion = Effect.fnUntraced(function* (checkout: string, source: s
 type ListedPlugin = (typeof MarketplaceSchema.Type)['plugins'][number];
 
 /**
- * The plain version of a listed plugin: the one the marketplace's file names, else the one in the manifest of its folder
- * when its source is a path.
+ * The plain version of a listed plugin: the one the marketplace's file names, else the one in the manifest of its
+ * folder when its source is a path.
  */
 const listedVersion = Effect.fnUntraced(function* (checkout: string, plugin: ListedPlugin) {
   const named = plainVersion(plugin.version);

@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Config, Duration, Effect, FileSystem } from 'effect';
+import { Config, Effect, FileSystem } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 /**
@@ -37,7 +37,7 @@ layer(NodeServices.layer)('Git isolation of the test run', (it) => {
             XDG_CONFIG_HOME: home,
           },
           extendEnv: true,
-          forceKillAfter: Duration.seconds(1),
+          forceKillAfter: PROCESS_GRACE,
           stdin: 'ignore',
         }),
       );

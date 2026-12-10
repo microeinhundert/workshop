@@ -32,8 +32,8 @@ export interface CompositionRepository {
 }
 
 /**
- * The signed-in user's draft repository. Request-scoped: each request provides the one bound to its own user, so use cases
- * resolve it per call instead of capturing it when they are built.
+ * The signed-in user's draft repository. Request-scoped: each request provides the one bound to its own user, so use
+ * cases resolve it per call instead of capturing it when they are built.
  *
  * @effect-leakable-service
  */

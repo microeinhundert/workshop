@@ -5,8 +5,8 @@ import { Context, type Effect, type Option, type Scope, type Stream } from 'effe
 import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
- * A provider's file as it arrives: its bytes, untouched, as a stream that is cut off with a failure once it runs past the
- * size cap or stalls, the allowed media type its answer declared and the size it declared, which is within the cap.
+ * A provider's file as it arrives: its bytes, untouched, as a stream that is cut off with a failure once it runs past
+ * the size cap or stalls, the allowed media type its answer declared and the size it declared, which is within the cap.
  */
 export interface SnapshotFile {
   readonly body: Stream.Stream<Uint8Array, StudioFailure>;

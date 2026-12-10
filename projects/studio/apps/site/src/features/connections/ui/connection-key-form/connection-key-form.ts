@@ -7,7 +7,7 @@ import { submitLabel } from '#src/features/connections/model/connection-view.ts'
 import { ConnectionKeyField, KEY_INPUT } from '#src/features/connections/ui/connection-key-field/connection-key-field.ts';
 import { ConnectionKeyFormEvents, ConnectionKeyFormMessage, ConnectionKeyFormModel, ConnectionKeyFormProps } from '#src/features/connections/ui/connection-key-form/connection-key-form-messages.ts';
 import { ConnectionKeyValidation, emptyKeyForm, keyFieldState } from '#src/features/connections/ui/connection-key-form/connection-key-form-state.ts';
-import { FormRoute } from '#src/shared/model/routes/form-route.ts';
+import { FormRoute } from '#src/shared/model/routes/server-route.ts';
 
 import styles from '#src/features/connections/ui/connection-key-form/connection-key-form.module.css';
 

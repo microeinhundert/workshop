@@ -41,8 +41,8 @@ const memberRoot = (node: ESTree.Node): ESTree.Node => {
 };
 
 /**
- * Whether a function is written in place as the first argument of `items.reduce(…)`, or the last of `Array.reduce(items, init, …)` or
- * the data-last `Array.reduce(init, …)`.
+ * Whether a function is written in place as the first argument of `items.reduce(…)`, or the last of
+ * `Array.reduce(items, init, …)` or the data-last `Array.reduce(init, …)`.
  */
 const isInlineReducer = (references: References, reducer: ESTree.Node): boolean => {
   return pipe(
@@ -126,7 +126,8 @@ const isEffectCopyOf = (references: References, reducer: FunctionLike, call: EST
  * Known false negatives, since the rule follows the shape of the code the workspace writes:
  * - `Object.assign`, `Array.from` and the array copy methods (`concat`, `slice`, …) of the accumulator;
  * - an Effect copier applied data-last, as in `Array.append(item)(accumulator)` or a step of `pipe(accumulator, …)`;
- * - a reducer passed by name, returned by a factory, imported or wrapped, since only a function written in place counts;
+ * - a reducer passed by name, returned by a factory, imported or wrapped, since only a function written in place
+ *   counts;
  * - a destructured accumulator (`({ links }) => …`) and a `const` alias of the accumulator;
  * - a copy inside a callback nested in the reducer (a `match` handler), since the nearest function must be the reducer;
  * - a spread into a call's arguments (`Math.max(...acc)`), which reads the accumulator without copying it into the

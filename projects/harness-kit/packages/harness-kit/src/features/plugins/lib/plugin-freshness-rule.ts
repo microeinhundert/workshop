@@ -70,8 +70,8 @@ const uncheckedPlugins = (root: string, reason: string): string => {
 };
 
 /**
- * The plugin-freshness Policy's rule for the given options: at a session start, names each checked plugin older than the
- * newest version beside it.
+ * The plugin-freshness Policy's rule for the given options: at a session start, names each checked plugin older than
+ * the newest version beside it.
  */
 export const pluginFreshnessRule = (options: PluginFreshnessOptions): RuleRun => {
   const settings = pluginFreshnessSettings(options);

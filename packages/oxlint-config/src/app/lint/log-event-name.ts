@@ -130,10 +130,11 @@ const reportLogEntry = (context: Context, node: ESTree.CallExpression): void => 
 };
 
 /**
- * Requires every `Effect.log*` and `Effect.logWithLevel(level)` entry to be one event-name literal and nothing else: the message names the event
- * (`Effect.logInfo('library_request')`) and `Effect.annotateLogs` carries its ids, states and sizes, so log lines stay
- * searchable by event and a payload passed along cannot write messages, URLs or secrets into them. For the same
- * reason `Effect.ignore` and `Effect.ignoreCause` take no `log` option, which writes the whole cause.
+ * Requires every `Effect.log*` and `Effect.logWithLevel(level)` entry to be one event-name literal and nothing else:
+ * the message names the event (`Effect.logInfo('library_request')`) and `Effect.annotateLogs` carries its ids, states
+ * and sizes, so log lines stay searchable by event and a payload passed along cannot write messages, URLs or secrets
+ * into them. For the same reason `Effect.ignore` and `Effect.ignoreCause` take no `log` option, which writes the whole
+ * cause.
  */
 export const logEventName = defineRule({
   create: (context) => {

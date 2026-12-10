@@ -10,8 +10,8 @@ import { RELEASES_NOTICE } from '#src/shared/model/snapshot-releases-notice.ts';
 import { SnapshotLicenceSchema } from '#src/shared/model/snapshot.ts';
 
 /**
- * The attribution manifest that downloads beside a photograph: what the reuse of the file must credit and where it
- * came from. It is built from exactly these fields, so it carries no credential, no EXIF (serial numbers included) and no
+ * The attribution manifest that downloads beside a photograph: what the reuse of the file must credit and where it came
+ * from. It is built from exactly these fields, so it carries no credential, no EXIF (serial numbers included) and no
  * address of the provider's file: the snapshot, its provider and its page, the title, the creator when the provider
  * states one, the licence with its short name and terms, the attribution text, which variant it describes and whether
  * that file is modified, the date the rights were checked, and the notice on releases.

@@ -45,11 +45,11 @@ export interface ShellWrites {
    * guard can read for what it writes, and, for each that reads its code from its input, or that `xargs` or a `coproc`
    * supplies, what reaches it (`InterpreterRun.input`, from `interpreterInputs` in `input-files.ts`): the text of the
    * bodies of the heredocs and here-strings on it, on a command that encloses it or on a command before it in its
-   * pipeline, and the literal arguments of the `echo` and `printf` commands before it, also inside the scripts of `sh -c`
-   * and `eval`, and the files: a `<` redirection onto it or onto a command that encloses it and the file operands of the
-   * `cat` commands before it in its pipeline, each resolved from the folder its own command runs in, told apart from what
-   * reaches another interpreter of the line; nothing another command of the line holds, unless the tree does not say
-   * which command feeds it (a function body, `exec <<EOF`), when it is all the line holds.
+   * pipeline, and the literal arguments of the `echo` and `printf` commands before it, also inside the scripts of
+   * `sh -c` and `eval`, and the files: a `<` redirection onto it or onto a command that encloses it and the file
+   * operands of the `cat` commands before it in its pipeline, each resolved from the folder its own command runs in,
+   * told apart from what reaches another interpreter of the line; nothing another command of the line holds, unless the
+   * tree does not say which command feeds it (a function body, `exec <<EOF`), when it is all the line holds.
    */
   readonly interpreters: readonly InterpreterRun[];
   /**
@@ -208,8 +208,8 @@ const lineInterpreters = (invocations: readonly Invocation[], location: Location
 };
 
 /**
- * The files the given writing redirections write, each resolved from the folder its command runs in; a target whose value the
- * parser cannot tell is resolved as written from the line's folder.
+ * The files the given writing redirections write, each resolved from the folder its command runs in; a target whose
+ * value the parser cannot tell is resolved as written from the line's folder.
  */
 const redirectionWrites = (redirections: readonly WritingRedirection[], location: Location): readonly FileWrite[] => {
   return Array.map(redirections, ({ form, path, target }) => {
@@ -249,8 +249,8 @@ const commandExpandedWrites = ({ command, words }: Invocation): readonly Expande
 };
 
 /**
- * The writes of a line whose target an expansion builds, its redirections' and its commands', each with the text a guard
- * matches instead (`candidateText`); the line's assignments are read only when it has such a write.
+ * The writes of a line whose target an expansion builds, its redirections' and its commands', each with the text a
+ * guard matches instead (`candidateText`); the line's assignments are read only when it has such a write.
  */
 const lineSubstitutedWrites = ({ redirections, script, walk }: WalkedLine, location: Location): readonly SubstitutedWrite[] => {
   const built = [...expandedRedirections(redirections), ...Array.flatMap(walk.invocations, commandExpandedWrites)];

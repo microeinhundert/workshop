@@ -14,8 +14,8 @@ import { withFailureReport } from '#src/shared/lib/failure-report.ts';
 
 /**
  * The hook call or subcommand the arguments name, run on Node's standard I/O; any outcome but success blocks, with its
- * reason on standard error, also where the layer cannot be built (`withLayerFailureReport`). Its logs go through Effect's default logger without debug lines, which only the debug log
- * takes.
+ * reason on standard error, also where the layer cannot be built (`withLayerFailureReport`). Its logs go through
+ * Effect's default logger without debug lines, which only the debug log takes.
  */
 harnessKitProgram.pipe(
   withFailureReport,

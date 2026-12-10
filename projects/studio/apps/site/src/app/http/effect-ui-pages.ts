@@ -106,10 +106,10 @@ const pageRedirect = (location: string, status: number) => {
  * The answer the Effect UI pages give a URL before any page renders, if they give one, as `Route.Resolved` and the
  * Gotchas of `HtmlServer.renderToHtml` prescribe: a URL whose search names a value its route cannot decode is a
  * temporary redirect (307), since the same value may decode later, to the URL without those keys, or to the printed
- * route when the URL was also redirected; a redirected or normalised URL is a
- * permanent redirect (308) to the printed route, as the HTTP server of Effect UI answers: the router registers every
- * page with its trailing-slash twin, so `/library/` is answered with the 308 to `/library`, search kept; a URL no page
- * route matches, once any redirect is answered, is the Worker's 404 (ARCHITECTURE.md, "Effect UI pages"). Every location is a same-origin path.
+ * route when the URL was also redirected; a redirected or normalised URL is a permanent redirect (308) to the printed
+ * route, as the HTTP server of Effect UI answers: the router registers every page with its trailing-slash twin, so
+ * `/library/` is answered with the 308 to `/library`, search kept; a URL no page route matches, once any redirect is
+ * answered, is the Worker's 404 (ARCHITECTURE.md, "Effect UI pages"). Every location is a same-origin path.
  */
 export const routeAnswer = (url: URL): Option.Option<HttpServerResponse.HttpServerResponse> => {
   const resolution = StudioRoute.resolve(pathAndSearch(url));
@@ -209,9 +209,9 @@ const studioAppProps = (rejection: Option.Option<EffectUiRejection>) => {
  * same request. A form posted without JavaScript that the server rejected renders at its action with the `rejection`,
  * which the root's props carry and its status answers with; a page whose group could not be loaded answers with the
  * failure's status. Only a render with a rejection ships the root's props (`includeProps`), the one prop the URL does
- * not carry, which the browser hydrates with; every other hydrates with the props of the URL. A URL the pages answer before rendering gets its redirect
- * or 404 (see `routeAnswer`); every other gets `effectUiPageResponse`. The CSP stays the page middleware's, whose nonce
- * the document's stylesheet and module script carry.
+ * not carry, which the browser hydrates with; every other hydrates with the props of the URL. A URL the pages answer
+ * before rendering gets its redirect or 404 (see `routeAnswer`); every other gets `effectUiPageResponse`. The CSP stays
+ * the page middleware's, whose nonce the document's stylesheet and module script carry.
  */
 export const renderEffectUiPage = Effect.fnUntraced(function* (page: EffectUiPageRequest, rejection: Option.Option<EffectUiRejection> = Option.none()) {
   const url = pathAndSearch(page.url);
@@ -232,7 +232,8 @@ export const renderEffectUiPage = Effect.fnUntraced(function* (page: EffectUiPag
       }),
       inProcessRpcClient.pipe(Layer.provide(openedUserData)),
       Clipboard.layerBrowser,
-      // Only the pages' ViewerZone Subscription needs it, and Subscriptions never run on the server; UTC is how the server tells dates.
+      // Only the pages' ViewerZone Subscription needs it, and Subscriptions never run on the server; UTC is how the
+      // server tells dates.
       DateTime.layerCurrentZoneOffset(0),
     ]),
   );

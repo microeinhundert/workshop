@@ -27,8 +27,8 @@ export interface ArgumentReference {
 }
 
 /**
- * One command of the command line: its words from the root on (the tool's name first), what it does, how it is called, its own flags and
- * arguments, the names of its subcommands, and the global flags it takes.
+ * One command of the command line: its words from the root on (the tool's name first), what it does, how it is called,
+ * its own flags and arguments, the names of its subcommands, and the global flags it takes.
  */
 export interface CommandReference {
   readonly arguments: readonly ArgumentReference[];

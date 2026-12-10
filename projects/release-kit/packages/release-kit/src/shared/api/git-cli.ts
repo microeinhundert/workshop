@@ -1,8 +1,9 @@
-import { runProcess } from '@microeinhundert/effect-kit';
+import { WRITE_GRACE } from '@microeinhundert/effect-kit';
+import { gitRunWithin } from '@microeinhundert/git';
 import { Array, Duration, Effect, Schema, String } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { ChildProcessSpawner } from 'effect/process';
 
-import { unfinishedGit } from '#src/shared/api/git-process.ts';
+import { gitCommandFailed, refusedWords } from '#src/shared/api/git-failure-words.ts';
 import { gitReads } from '#src/shared/api/git-reads.ts';
 import type { GitPort } from '#src/shared/api/git.ts';
 import { retryTransient, TRANSIENT_TRIES } from '#src/shared/api/transient-retry.ts';
@@ -14,14 +15,15 @@ import { GitCommandFailed, GitUnavailable } from '#src/shared/model/git-failures
 const GIT_TIMEOUT = Duration.minutes(5);
 
 /**
- * How long a stopped git command has to end before it is killed.
- */
-const GIT_GRACE = Duration.seconds(5);
-
-/**
- * The author of a release pull request's commit: GitHub Actions' bot, since a job's checkout has no identity of its own.
+ * The author of a release pull request's commit: GitHub Actions' bot, since a job's checkout has no identity of its
+ * own.
  */
 const BOT_IDENTITY = ['-c', 'user.name=github-actions[bot]', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com'];
+
+/**
+ * The fix of a checkout git cannot read.
+ */
+const CHECKOUT_FIX = 'Run release-kit in a git checkout of the repository (`actions/checkout`), then rerun the job.';
 
 /**
  * What git writes when it cannot reach the remote now, as opposed to a refusal.
@@ -29,16 +31,14 @@ const BOT_IDENTITY = ['-c', 'user.name=github-actions[bot]', '-c', 'user.email=4
 const UNREACHABLE = /could not resolve host|connection (?:reset|refused|timed out)|operation timed out|remote end hung up|rpc failed|http 5\d\d/iu;
 
 /**
- * Starts git with the given arguments in the job's checkout and collects what it printed; a git that does not run to
- * its end fails as `unfinishedGit` says.
+ * Starts git with the given arguments in the job's checkout (the working directory) and collects what it printed; a git
+ * that does not run to its end fails as `unfinishedWords` says.
  */
-const spawnGit = (spawner: ChildProcessSpawner.ChildProcessSpawner['Service'], args: readonly string[], command: string) => {
-  return runProcess(
-    ChildProcess.make('git', args, {
-      forceKillAfter: GIT_GRACE,
-      stdin: 'ignore',
-    }),
-  ).pipe(Effect.timeout(GIT_TIMEOUT), Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner), Effect.mapError(unfinishedGit(command, GIT_TIMEOUT)));
+const spawnGit = (spawner: ChildProcessSpawner.ChildProcessSpawner['Service'], args: readonly string[]) => {
+  return gitRunWithin('.', args, {
+    deadline: GIT_TIMEOUT,
+    grace: WRITE_GRACE,
+  }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner), Effect.mapError(gitCommandFailed(GIT_TIMEOUT, refusedWords(CHECKOUT_FIX))));
 };
 
 /**
@@ -47,7 +47,7 @@ const spawnGit = (spawner: ChildProcessSpawner.ChildProcessSpawner['Service'], a
  */
 const runGit = Effect.fnUntraced(function* (spawner: ChildProcessSpawner.ChildProcessSpawner['Service'], args: readonly string[], fix: string) {
   const command = String.concat('git ', Array.join(args, ' '));
-  const run = yield* spawnGit(spawner, args, command);
+  const run = yield* spawnGit(spawner, args);
 
   if (run.exitCode === ChildProcessSpawner.ExitCode(0)) {
     return run.stdout;
@@ -84,11 +84,6 @@ const runGitRetried = (spawner: ChildProcessSpawner.ChildProcessSpawner['Service
     }),
   );
 };
-
-/**
- * The fix of a checkout git cannot read.
- */
-const CHECKOUT_FIX = 'Run release-kit in a git checkout of the repository (`actions/checkout`), then rerun the job.';
 
 /**
  * The fix of a read of tags and history the checkout does not hold.

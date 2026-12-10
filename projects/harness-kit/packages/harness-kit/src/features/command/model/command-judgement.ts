@@ -156,8 +156,8 @@ const argumentRefusal = (screening: ScreeningTable, call: CommandCall) => {
 };
 
 /**
- * The refusal of a command on the deny list, or of the tool on its own when the table denies that (`denyBare`); when the user's override file lists it too, the message says an override
- * only adds allow entries.
+ * The refusal of a command on the deny list, or of the tool on its own when the table denies that (`denyBare`); when
+ * the user's override file lists it too, the message says an override only adds allow entries.
  */
 const denyListRefusal = (screening: ScreeningTable, call: CommandCall) => {
   if (screening.table.denyBare === true && Array.isReadonlyArrayEmpty(call.words)) {
@@ -353,9 +353,9 @@ const unreadNote = (failures: string) => {
 };
 
 /**
- * The Decision of a whole line from those of its commands, in their order: the first refusal, else the questions joined,
- * else an allow. A line the parser could not read completely (`unread`, the parser's failures) says so in its refusal
- * or question.
+ * The Decision of a whole line from those of its commands, in their order: the first refusal, else the questions
+ * joined, else an allow. A line the parser could not read completely (`unread`, the parser's failures) says so in its
+ * refusal or question.
  */
 export const lineDecision = (decisions: readonly Decision[], unread: Option.Option<string>): Decision => {
   const note = Option.match(unread, {

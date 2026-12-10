@@ -39,8 +39,8 @@ export const SnapshotThumbnailSchema = Schema.Struct({
 });
 
 /**
- * The licence of the photograph: its kind, `unknown` when the provider states none, two that disagree or one the
- * finder cannot classify, and when the provider gives them its short name (`CC BY-SA 4.0`) and the address of its terms.
+ * The licence of the photograph: its kind, `unknown` when the provider states none, two that disagree or one the finder
+ * cannot classify, and when the provider gives them its short name (`CC BY-SA 4.0`) and the address of its terms.
  */
 export const SnapshotLicenceSchema = Schema.Struct({
   kind: LicenceKindSchema,
@@ -70,9 +70,11 @@ export type SnapshotOrigin = typeof SnapshotOriginSchema.Type;
 
 /**
  * A snapshot: a provider photograph the finder found, as one canonical record whatever its provider. It names its
- * provider and the page that describes it there, its title, its creator when the provider states one, its licence, the device its EXIF names, how far it can be taken as unprocessed, whether it was taken indoors or outdoors with its evidence, what is known of when it was
- * taken, where it was taken with the evidence for that, its original's size and a preview. When another provider lists the same origin photograph, `alsoFrom` keeps
- * each of those origins too. It is not a Studio image: the finder stores none of its bytes.
+ * provider and the page that describes it there, its title, its creator when the provider states one, its licence, the
+ * device its EXIF names, how far it can be taken as unprocessed, whether it was taken indoors or outdoors with its
+ * evidence, what is known of when it was taken, where it was taken with the evidence for that, its original's size and
+ * a preview. When another provider lists the same origin photograph, `alsoFrom` keeps each of those origins too. It is
+ * not a Studio image: the finder stores none of its bytes.
  */
 export const SnapshotSchema = Schema.Struct({
   alsoFrom: SnapshotOriginSchema.pipe(Schema.Array, Schema.optionalKey),

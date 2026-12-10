@@ -1,12 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { failing, printing, type ProcessAnswer, scriptedSpawner, signalled, type StartedProcess } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, Exit, FileSystem, Function, Option, Path, Ref } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { Site, type SiteBuild } from '#src/shared/api/site.ts';
 import type { SiteCommandFailed } from '#src/shared/model/site-failures.ts';
-import { failing, printing, type ProcessAnswer, scriptedSpawner, signalled, type StartedProcess } from '#tests/helpers/scripted-processes.ts';
 
 /**
  * Runs an operation of the live Site service.

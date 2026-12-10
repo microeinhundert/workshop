@@ -131,8 +131,8 @@ const foldersUpTo = (path: Path.Path, folder: string, root: string): readonly st
 
 /**
  * The root of a scope for a folder (the session's, or that of a file a call touches): the nearest folder, from that
- * folder up to the repository root, that holds one of the scope's markers; none when no such folder does, so a Policy of
- * that scope does not run there.
+ * folder up to the repository root, that holds one of the scope's markers; none when no such folder does, so a Policy
+ * of that scope does not run there.
  */
 export const scopeRoot = Effect.fn('scopeRoot')(function* (folder: string, root: string, scope: PolicyScope) {
   const path = yield* Path.Path;

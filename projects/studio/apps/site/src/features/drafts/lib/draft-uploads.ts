@@ -16,8 +16,8 @@ export interface UploadServices {
 
 /**
  * Removes one upload with its previews unless a draft, a live generation or a claim of the draft without a record names
- * it. A failure to look or to remove, a defect included, leaves the upload stored and is logged with the draft and image ids: keeping an upload is the safe answer when
- * it is unknown whether anything names it.
+ * it. A failure to look or to remove, a defect included, leaves the upload stored and is logged with the draft and
+ * image ids: keeping an upload is the safe answer when it is unknown whether anything names it.
  */
 const releaseUpload = Effect.fnUntraced(function* (services: UploadServices, draftId: DraftId, imageId: ImageId) {
   const isNamed = yield* services.names.isNamed(draftId, imageId);

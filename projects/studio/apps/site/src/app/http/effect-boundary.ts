@@ -29,7 +29,8 @@ const answerFailures = Effect.match({
 
 /**
  * Runs a route's program in its own span with the method and route on its logs. Typed failures become their error
- * responses in one exhaustive place, defects an opaque 500 reported under a request id; interruption stays interruption.
+ * responses in one exhaustive place, defects an opaque 500 reported under a request id; interruption stays
+ * interruption.
  */
 const runRoute = Effect.fnUntraced(function* <Requirements>(span: string, route: string, program: RouteProgram<Requirements>) {
   const httpServerRequest = yield* HttpServerRequest.HttpServerRequest;

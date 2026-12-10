@@ -1,21 +1,16 @@
 import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
 import { PRE_EFFECT_MODULE_RULES } from '@microeinhundert/oxlint-config/pre-effect-module';
 import { HOUSE_PRESET } from '@microeinhundert/oxlint-config/preset';
+import { Array } from 'effect';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
+
+import { BUNDLED_PACKAGES } from './tooling/bundled-packages.ts';
 
 /**
  * Where a house rule does not apply in this package, with its reason.
  */
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
-  {
-    // The library's entry names each module of the published surface once, so that a configuration imports
-    // `defineConfig` and the configuration's types from `@microeinhundert/release-kit` instead of from deep paths.
-    files: ['src/app/release-kit.ts'],
-    rules: {
-      'house/no-re-export': 'off',
-    },
-  },
   {
     // The bin checks the platform and Node version before it loads anything else, on whatever Node starts it, so it may
     // not import Effect or a module that does; the committed stand-in that npm links before the build is held to the
@@ -27,9 +22,12 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
 
 /**
  * The workspace packages release-kit imports, which are not published, so the bundle and its declarations carry them:
- * named one by one, since the repository's private packages share release-kit's published scope.
+ * named one by one (`tooling/bundled-packages.ts`, which the architecture rule reads too), since the repository's
+ * private packages share release-kit's published scope.
  */
-const BUNDLED_WORKSPACES = [/^@microeinhundert\/effect-kit(?:\/|$)/u, /^@microeinhundert\/kit-foundation(?:\/|$)/u];
+const BUNDLED_WORKSPACES = Array.map(BUNDLED_PACKAGES, (name) => {
+  return new RegExp(`^${name}(?:/|$)`, 'u');
+});
 
 /**
  * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules,

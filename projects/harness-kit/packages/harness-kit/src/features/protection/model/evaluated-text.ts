@@ -330,9 +330,10 @@ const declaredArguments = (args: readonly Word[]): Evaluated => {
 };
 
 /**
- * The programs whose arguments bash evaluates: `let`, `declare`, `typeset` and `local` (the subscript of every name they
- * set, every value with `-i`), `unset` and `read` (the names they are given), `printf -v` (the name after `-v`), the `-v`
- * test of `test`, `[` and `[[` and the arithmetic comparisons of `[[`, and `eval`, which runs its arguments as code.
+ * The programs whose arguments bash evaluates: `let`, `declare`, `typeset` and `local` (the subscript of every name
+ * they set, every value with `-i`), `unset` and `read` (the names they are given), `printf -v` (the name after `-v`),
+ * the `-v` test of `test`, `[` and `[[` and the arithmetic comparisons of `[[`, and `eval`, which runs its arguments as
+ * code.
  */
 const EVALUATING_PROGRAMS = LookupTable.make({
   '[': testArguments([]),

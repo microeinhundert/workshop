@@ -22,8 +22,8 @@ const make = Effect.gen(function* () {
   const secureRandom = yield* SecureRandom.SecureRandom;
 
   /**
-   * Branches a new child draft that applies the request's instruction to its completed generation. The child starts from
-   * the generation's saved input, whose references are always the originally uploaded photos, so edits never
+   * Branches a new child draft that applies the request's instruction to its completed generation. The child starts
+   * from the generation's saved input, whose references are always the originally uploaded photos, so edits never
    * compound artefacts from generated images.
    */
   const edit = Effect.fn('FollowUps.edit')(function* (request: typeof EditRequestSchema.Type) {

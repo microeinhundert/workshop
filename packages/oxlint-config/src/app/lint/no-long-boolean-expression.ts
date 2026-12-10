@@ -104,8 +104,9 @@ const reportLong = (resolve: Resolve, report: (node: ESTree.Expression) => void,
  * Rejects a boolean expression of three or more `&&`/`||`/`!` operands that is returned, is the body of an arrow
  * function or initializes a variable; each check becomes a small named `Predicate`, joined with `Predicate.and` or
  * `Predicate.or`. The test of an `if` or `while` is control flow and stays, as does an expression nested in a call or
- * an object. A tree counts its leaves, a comparison such as `b === c` being one leaf, so `!(a && b)` has two operands and `a && (b || c)` has three. A local `const`
- * bound to a `&&`/`||` join counts its operands where it is used, so `const ok = a && b; return ok && c;` has three.
+ * an object. A tree counts its leaves, a comparison such as `b === c` being one leaf, so `!(a && b)` has two operands
+ * and `a && (b || c)` has three. A local `const` bound to a `&&`/`||` join counts its operands where it is used, so
+ * `const ok = a && b; return ok && c;` has three.
  */
 export const noLongBooleanExpression = defineRule({
   create: (context) => {

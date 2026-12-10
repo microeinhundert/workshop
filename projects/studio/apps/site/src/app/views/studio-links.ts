@@ -5,7 +5,8 @@ import { FileRoute } from '#src/shared/model/routes/file-route.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
- * The draft and request ids of a generation and the number of one of its reference images, as the file route names them.
+ * The draft and request ids of a generation and the number of one of its reference images, as the file route names
+ * them.
  */
 type ReferenceParams = Extract<
   typeof FileRoute.Type,

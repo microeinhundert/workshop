@@ -17,8 +17,8 @@ const commandLine = Effect.gen(function* () {
 });
 
 /**
- * What the bin runs: a hook call in the form a hook configuration writes it (`hookCall`) answered directly, since Claude
- * Code waits for it before every tool call, and every other command line by the `effect/cli` command line, which
+ * What the bin runs: a hook call in the form a hook configuration writes it (`hookCall`) answered directly, since
+ * Claude Code waits for it before every tool call, and every other command line by the `effect/cli` command line, which
  * answers the same hook call the same way.
  */
 export const harnessKitProgram = Effect.gen(function* () {

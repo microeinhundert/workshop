@@ -20,7 +20,8 @@ describe('Component views, a passing state', () => {
       const closed = yield* heldAtAnyMoment(isClosing);
 
       panel.toggleAttribute('data-closing', true);
-      // The page reports its changes a microtask later; a timer task lets that notice run, as a transition's style does.
+      // The page reports its changes a microtask later; a timer task lets that notice run, as a transition's style
+      // does.
       yield* Effect.sleep(Duration.millis(1));
       panel.toggleAttribute('data-closing', false);
       yield* settled('the closing style is gone', () => {

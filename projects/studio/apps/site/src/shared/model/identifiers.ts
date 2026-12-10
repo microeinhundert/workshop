@@ -84,8 +84,8 @@ export interface IdMaker<Id> {
 }
 
 /**
- * A fresh random id of the kind its schema brands, for a new draft, generation, image or failure report: a UUIDv4 from the secure
- * random source.
+ * A fresh random id of the kind its schema brands, for a new draft, generation, image or failure report: a UUIDv4 from
+ * the secure random source.
  */
 export const newId = <Id>(schema: IdMaker<Id>, random: SecureRandom.SecureRandom['Service']) => {
   return Effect.map(random.uuidV4(), (uuid) => {

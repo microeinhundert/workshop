@@ -3,6 +3,7 @@ import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/tempora
 import { Duration, Effect, Exit, FileSystem, Function, Layer, Option, Path } from 'effect';
 import { TestConsole } from 'effect/testing';
 
+import { runnerPid } from '#src/features/gate/api/gate-processes.ts';
 import { lockOf, openStore, readHolder } from '#src/features/gate/api/gate-store.ts';
 import { isRunAlive, withLock } from '#src/features/gate/lib/gate-lock.ts';
 import { runGate } from '#src/features/gate/lib/gate-run.ts';
@@ -97,8 +98,11 @@ layer(Layer.merge(GATE_SERVICES, TestConsole.layer), {
     return Effect.gen(function* () {
       const store = yield* temporaryDirectory({});
       const opened = yield* openStore().pipe(inGateStore(store));
-      const group = yield* ownGroup;
-      const alive = yield* isRunAlive(opened, RunIdSchema.make(`holder.20261130T205137123.${group}`));
+      // The runner is this test's own process (its id from a shell it starts, as a gate run reads its own), which lives
+      // for the test whatever process group a nested or background shell put it in; the group of the test's process
+      // would name a leader that may be gone.
+      const runner = yield* runnerPid();
+      const alive = yield* isRunAlive(opened, RunIdSchema.make(`holder.20261130T205137123.${runner}`));
       const dead = yield* isRunAlive(opened, DEAD_HOLDER);
 
       assert.isTrue(alive);

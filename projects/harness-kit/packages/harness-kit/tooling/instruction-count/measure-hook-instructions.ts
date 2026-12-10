@@ -1,5 +1,5 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { runProcess } from '@microeinhundert/effect-kit';
+import { runProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
 import { Array, Console, Effect, FileSystem, Option, Path, Stdio, Stream } from 'effect';
 import { ChildProcess } from 'effect/process';
 
@@ -7,7 +7,7 @@ import { type HookEvent, type HookInput, HookInputSchema } from '#src/features/h
 import { HOOK_NODE_OPTIONS } from '#src/features/settings/model/hook-settings.ts';
 import { hookInputOf, hookPayloadOf, postToolUseEdit, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 
-import { type Build, prepareBuilds, SHUTDOWN_GRACE } from './hook-builds.ts';
+import { type Build, prepareBuilds } from './hook-builds.ts';
 import { comparisonLine, instructionsOf, type PayloadCounts } from './instruction-counts.ts';
 import { MeasurementFailed } from './measurement-failures.ts';
 import { labelOf, requestOf } from './measurement-request.ts';
@@ -85,7 +85,7 @@ const runHook = Effect.fn('runHook')(function* (hookRun: HookRun, command: strin
         NODE_V8_COVERAGE: undefined,
       },
       extendEnv: true,
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: WRITE_GRACE,
       stdin: Stream.encodeText(Stream.make(text)),
     }),
   ).pipe(
@@ -248,10 +248,11 @@ const countsOf = Effect.fn('countsOf')(function* (measurement: Measurement, payl
 });
 
 /**
- * Prepares the two builds the command line names (`[before] [after] [--runs N]`: a revision, built in a detached worktree,
- * or a built `dist` folder, run as it is; `HEAD` and the working tree unless given), and prints, for a few hook
- * payloads, how many instructions a warm hook run of each bin executes (`valgrind --tool=callgrind`): unlike CPU time,
- * the count hardly varies with the machine's load, so it resolves a change of a few milliseconds that timing cannot.
+ * Prepares the two builds the command line names (`[before] [after] [--runs N]`: a revision, built in a detached
+ * worktree, or a built `dist` folder, run as it is; `HEAD` and the working tree unless given), and prints, for a few
+ * hook payloads, how many instructions a warm hook run of each bin executes (`valgrind --tool=callgrind`): unlike CPU
+ * time, the count hardly varies with the machine's load, so it resolves a change of a few milliseconds that timing
+ * cannot.
  */
 const measureHookInstructions = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;

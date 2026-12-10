@@ -115,14 +115,23 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('fails with a message of its own when the root manifest declares no workspaces', () => {
+  it.effect.each([
+    {
+      form: 'without the field',
+      rootManifest: '{ "name": "repository" }',
+    },
+    {
+      form: 'with an empty list',
+      rootManifest: '{ "name": "repository", "workspaces": [] }',
+    },
+  ])('fails with a message of its own when the root manifest declares no workspaces ($form)', ({ rootManifest }) => {
     return Effect.gen(function* () {
       const repository = yield* fakeWorkspace;
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const checkout = yield* fakeCheckout(SITE_MANIFEST);
 
-      yield* fileSystem.writeFileString(path.join(repository, 'package.json'), '{ "name": "repository" }');
+      yield* fileSystem.writeFileString(path.join(repository, 'package.json'), rootManifest);
 
       const failure = yield* Effect.flip(prepareSitesCheckout(repository, checkout));
 

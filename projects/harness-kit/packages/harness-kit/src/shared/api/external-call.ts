@@ -1,15 +1,10 @@
-import { type ProcessRun, runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, type ProcessRun, runBoundedProcess } from '@microeinhundert/effect-kit';
 import { Duration, Effect, Match, Stream, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
+import { processSetupFailed } from '#src/shared/api/process-setup-failed.ts';
 import { callFailureFields, ExternalNotFound, ExternalProtocolViolated, ExternalRefused, ExternalSetupFailed, ExternalTimedOut, ExternalUnsupported } from '#src/shared/model/protocol-failures.ts';
 import { decodeRefusalResponse, type ExternalExecutable, type Operation, PROTOCOL_VERSION, type RefusalResponse } from '#src/shared/model/protocol-message.ts';
-
-/**
- * How long a stopped executable may take to end before it is killed; a call that runs out of time ends within its timeout
- * and this grace.
- */
-export const SHUTDOWN_GRACE = Duration.seconds(1);
 
 /**
  * The failure of a refusal of the given kind and message: `not_found` and `unsupported` have their own failures.
@@ -86,30 +81,27 @@ const answer = <Input, InputEncoded, Output, OutputEncoded>(external: ExternalEx
  * stopped.
  */
 const runOperation = (external: ExternalExecutable, operation: string, request: string) => {
-  return runProcess(
+  return runBoundedProcess(
     ChildProcess.make(external.executable, [operation], {
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: Stream.encodeText(Stream.make(request)),
     }),
+    external.timeout,
   ).pipe(
-    Effect.catchTags({
-      PlatformError: (error) => {
-        return Effect.fail(
-          ExternalSetupFailed.make({
-            ...callFailureFields(external.executable, operation, `it could not be run: ${error.message}`),
-            cause: error,
-          }),
-        );
-      },
-      ProcessSignalled: (error) => {
-        return Effect.fail(violated(external, operation, `it was ended by ${error.signal}`));
-      },
-    }),
-    Effect.timeoutOrElse({
-      duration: external.timeout,
-      orElse: () => {
-        return Effect.fail(ExternalTimedOut.make(callFailureFields(external.executable, operation, `no answer within ${Duration.format(external.timeout)}`)));
-      },
+    Effect.mapError((error) => {
+      return Match.value(error.reason).pipe(
+        Match.tags({
+          ProcessLost: processSetupFailed(external.executable, operation),
+          ProcessNotStarted: processSetupFailed(external.executable, operation),
+        }),
+        Match.tag('ProcessSignalled', (reason) => {
+          return violated(external, operation, `it was ended by ${reason.signal}`);
+        }),
+        Match.tag('ProcessTimedOut', () => {
+          return ExternalTimedOut.make(callFailureFields(external.executable, operation, `no answer within ${Duration.format(external.timeout)}`));
+        }),
+        Match.exhaustive,
+      );
     }),
   );
 };

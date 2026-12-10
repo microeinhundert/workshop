@@ -6,7 +6,8 @@ import { packageAndGlobalReferences, referencePath, type References } from '../.
 import { ruleOptions } from '../../shared/lib/rule-options.ts';
 
 /**
- * The rule options: the unsafe APIs to allow, such as `Layer.makeMemoMapUnsafe` or, for a method called on a value, `.pollUnsafe`.
+ * The rule options: the unsafe APIs to allow, such as `Layer.makeMemoMapUnsafe` or, for a method called on a value,
+ * `.pollUnsafe`.
  */
 const readOptions = ruleOptions(
   Schema.Struct({
@@ -109,13 +110,13 @@ const unsafeApiReporter = (context: Context, allowed: readonly string[]) => {
 };
 
 /**
- * Bans the unsafe functions of Effect's modules (`Module.nameUnsafe`, `Module.unsafeName`), which either throw
- * instead of failing in the error channel (`BigDecimal.divideUnsafe`, `DateTime.makeUnsafe`) or act outside any runtime
- * (they read no service and cannot be replaced in tests), skipping the checks of their safe counterparts. A read is
- * reported as a member (`Semaphore.makeUnsafe`) and at an import by name (`import { makeUnsafe } from 'effect/Semaphore'`).
- * A method read from a value, called
- * (`fiber.pollUnsafe()`, `fiber.interruptUnsafe()`) or not (`time.nowUnsafe`), is reported too, as `.pollUnsafe` in the message and in the `allow` option. The few that must exist before a runtime does are
- * listed, each with its reason, in the rule's `allow` option.
+ * Bans the unsafe functions of Effect's modules (`Module.nameUnsafe`, `Module.unsafeName`), which either throw instead
+ * of failing in the error channel (`BigDecimal.divideUnsafe`, `DateTime.makeUnsafe`) or act outside any runtime (they
+ * read no service and cannot be replaced in tests), skipping the checks of their safe counterparts. A read is reported
+ * as a member (`Semaphore.makeUnsafe`) and at an import by name (`import { makeUnsafe } from 'effect/Semaphore'`). A
+ * method read from a value, called (`fiber.pollUnsafe()`, `fiber.interruptUnsafe()`) or not (`time.nowUnsafe`), is
+ * reported too, as `.pollUnsafe` in the message and in the `allow` option. The few that must exist before a runtime
+ * does are listed, each with its reason, in the rule's `allow` option.
  */
 export const noUnsafeEffectApis = defineRule({
   create: (context) => {

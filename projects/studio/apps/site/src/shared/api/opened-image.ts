@@ -6,10 +6,10 @@ import { experimentalHeicCodec } from 'purejsimage/codecs/experimental/heic';
 import type { Dimensions } from '#src/shared/model/images.ts';
 
 /**
- * The registered codecs: every stable purejsimage codec (`allCodecs`) and its experimental HEIC/HEIF codec, so images open
- * in any format a phone, camera or browser saves. HEIC images commonly carry HEVC/H.265 content that may be subject to
- * third-party patent rights, and purejsimage's MIT license grants no patent rights (purejsimage README, "HEIF / HEIC
- * (experimental)").
+ * The registered codecs: every stable purejsimage codec (`allCodecs`) and its experimental HEIC/HEIF codec, so images
+ * open in any format a phone, camera or browser saves. HEIC images commonly carry HEVC/H.265 content that may be
+ * subject to third-party patent rights, and purejsimage's MIT license grants no patent rights (purejsimage README,
+ * "HEIF / HEIC (experimental)").
  */
 const CODECS = [...allCodecs, experimentalHeicCodec];
 

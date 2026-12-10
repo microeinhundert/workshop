@@ -88,11 +88,11 @@ const hasShaGroup = Schema.makeFilter(
 /**
  * The PR-current section: `checks`, the ways it looks for (default all four); `threadMarker`, the marker of a thread's
  * answer, whose first group is `open` (the thread stays open on purpose) or another word such as `fixed` (default
- * `<!-- harness-thread: (open|fixed) -->`); `finishMarker` and `readyVerdict`, the finish comment's marker, and the word
- * the line after it starts with when the pull request is ready, followed by the head it was judged at (`ready 1a2b3c4`,
- * at least 7 characters); `finishAuthors`, the logins whose finish comment counts (default `['author']`, the pull
- * request's author); `finishPattern`, a pattern with a named group `sha` that the finish comment's body matches
- * instead of the marker's line rule (default none).
+ * `<!-- harness-thread: (open|fixed) -->`); `finishMarker` and `readyVerdict`, the finish comment's marker, and the
+ * word the line after it starts with when the pull request is ready, followed by the head it was judged at
+ * (`ready 1a2b3c4`, at least 7 characters); `finishAuthors`, the logins whose finish comment counts (default
+ * `['author']`, the pull request's author); `finishPattern`, a pattern with a named group `sha` that the finish
+ * comment's body matches instead of the marker's line rule (default none).
  */
 const CurrencySectionSchema = Schema.Struct({
   checks: Schema.Array(CurrencyCheckSchema)

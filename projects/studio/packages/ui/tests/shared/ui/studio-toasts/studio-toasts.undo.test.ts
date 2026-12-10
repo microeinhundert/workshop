@@ -57,7 +57,8 @@ const PageMessage = UiSchema.TaggedEnum({
 });
 
 /**
- * A page that holds the toasts above the button, and remembers the id of the toast of every press of an Undo button it heard.
+ * A page that holds the toasts above the button, and remembers the id of the toast of every press of an Undo button it
+ * heard.
  */
 const Page = Html.component({
   message: PageMessage,

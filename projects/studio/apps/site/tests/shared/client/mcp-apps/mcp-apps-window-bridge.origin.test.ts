@@ -19,9 +19,9 @@ const INITIALIZE_ANSWER = {
 };
 
 /**
- * Starts the bridge, which posts `ui/initialize` to any origin, and waits until the post has arrived. The test window is
- * the host's frame, and the DOM refuses a post whose target origin is not the recipient's, so a message reaches it only
- * when the bridge addresses the origin the host's answer came from.
+ * Starts the bridge, which posts `ui/initialize` to any origin, and waits until the post has arrived. The test window
+ * is the host's frame, and the DOM refuses a post whose target origin is not the recipient's, so a message reaches it
+ * only when the bridge addresses the origin the host's answer came from.
  */
 const startedBridge = Effect.gen(function* () {
   const host = yield* hostedWindow;

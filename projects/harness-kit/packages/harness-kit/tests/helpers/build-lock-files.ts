@@ -1,15 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { Clock, ConfigProvider, Duration, Effect, FileSystem, Layer, Number, Option, Path, Ref, String } from 'effect';
 import { Digest } from 'effect/crypto';
 import { ChildProcess } from 'effect/process';
 
 import { encodeOwner, GUARD_FOLDER, hostId, LOCK_FOLDER, type Owner, OWNER_FILE } from '#tooling/pack/build-lock-owner.ts';
-
-/**
- * How long the shell that tells a process id may take to stop once interrupted.
- */
-const SHUTDOWN_GRACE = Duration.seconds(1);
 
 /**
  * Where a record names a process id that means nothing here: another host, boot and process id namespace.
@@ -22,8 +17,8 @@ const ANOTHER_HOST = 'another-host|another-boot|pid:[1]';
 const SLOW_SWAP = Duration.millis(300);
 
 /**
- * The services the suites of the build lock run on: a live clock is the caller's to ask for (`excludeTestServices`), since
- * the runners wait for one another on it; the environment is empty, so that the shell's does not matter.
+ * The services the suites of the build lock run on: a live clock is the caller's to ask for (`excludeTestServices`),
+ * since the runners wait for one another on it; the environment is empty, so that the shell's does not matter.
  */
 export const buildLockServices = Layer.mergeAll(
   NodeServices.layer,
@@ -41,7 +36,7 @@ export const buildLockServices = Layer.mergeAll(
 export const deadPid = Effect.gen(function* () {
   const run = yield* runProcess(
     ChildProcess.make('sh', ['-c', 'echo $$'], {
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );

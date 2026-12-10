@@ -1,10 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { scopedBrowser } from '@microeinhundert/test-kit/features/browsers/lib/scoped-browser.ts';
 import { Array, Duration, Effect, Path, String } from 'effect';
 
 import { assemble } from '#src/app/cli/assemble.ts';
 import { LANDING_FILE, NOT_FOUND_FILE } from '#src/app/cli/root-files.ts';
-import { accessibilityProblems, COLOR_SCHEMES, scopedBrowser } from '#tests/helpers/accessibility.ts';
+import { accessibilityProblems, COLOR_SCHEMES } from '#tests/helpers/accessibility.ts';
 import { builtApp, fixtureWorkspace } from '#tests/helpers/fixture-workspace.ts';
 import { PHONE_WIDTHS, scopedWidthContext, widthProblems } from '#tests/helpers/phone-browser.ts';
 

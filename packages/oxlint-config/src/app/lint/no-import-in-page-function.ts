@@ -82,8 +82,8 @@ const isTypePosition = (identifier: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a reference reads a binding that the file declares outside the function it sits in: an import, a module constant
- * or a function of the module, none of which exist in the page.
+ * Whether a reference reads a binding that the file declares outside the function it sits in: an import, a module
+ * constant or a function of the module, none of which exist in the page.
  */
 const readsModuleBinding = ({ identifier, resolved }: Reference): boolean => {
   return !isTypePosition(identifier) && Option.exists(Option.fromNullishOr(resolved), isDeclared);

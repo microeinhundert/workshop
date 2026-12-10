@@ -25,8 +25,8 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // The memo map the runtime and the Effect HTTP handlers share exists before either is built, and the Workers runtime
-    // loads the Worker as the module's default export.
+    // The memo map the runtime and the Effect HTTP handlers share exists before either is built, and the Workers
+    // runtime loads the Worker as the module's default export.
     files: ['src/app/worker.ts'],
     rules: {
       'house/no-unsafe-effect-apis': [
@@ -40,8 +40,8 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
   {
     // The polling schedule turns a reading it already took from the clock into a DateTime without reading the clock
-    // again; the stand-ins give their placeholder cards a fixed creation instant, with no clock to read, as the pending favorite
-    // does for the times the Worker sets.
+    // again; the stand-ins give their placeholder cards a fixed creation instant, with no clock to read, as the pending
+    // favorite does for the times the Worker sets.
     files: [
       'src/features/generations/lib/generation-wait.ts',
       'src/features/snapshots/model/snapshot-pending-favorite.ts',
@@ -72,8 +72,8 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // Tests build fixtures at fixed instants, which reads no clock, and of sizes written as byte-size constants (see the
-    // house rules).
+    // Tests build fixtures at fixed instants, which reads no clock, and of sizes written as byte-size constants (see
+    // the house rules).
     files: ['tests/**'],
     rules: {
       'house/no-unsafe-effect-apis': [
@@ -122,7 +122,8 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // The window bridge's listener runs in the window's event dispatch, outside any fiber, and hands each message heard to the stream's queue.
+    // The window bridge's listener runs in the window's event dispatch, outside any fiber, and hands each message heard
+    // to the stream's queue.
     files: ['src/shared/client/mcp-apps/mcp-apps-window-bridge.ts'],
     rules: {
       'house/no-unsafe-effect-apis': [
@@ -134,7 +135,8 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // The shifted clock implements the `Clock` interface, whose synchronous readings it answers from the underlying clock's.
+    // The shifted clock implements the `Clock` interface, whose synchronous readings it answers from the underlying
+    // clock's.
     files: ['src/app/dev-clock.ts'],
     rules: {
       'house/no-unsafe-effect-apis': [
@@ -173,9 +175,10 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
   {
     // The boot modules schedule the first paint, follow the page's lifecycle, hydrate the document and reload the page
-    // when hydration cannot go on, before and beneath every component. The reload stays here and in no `@microeinhundert/studio-ui`
-    // primitive: the primitives are components of the hydrated tree, which exists only once hydration has succeeded,
-    // and `page-lifecycle.ts` and `first-paint.ts` need the page's events and frames in the same place anyway.
+    // when hydration cannot go on, before and beneath every component. The reload stays here and in no
+    // `@microeinhundert/studio-ui` primitive: the primitives are components of the hydrated tree, which exists only
+    // once hydration has succeeded, and `page-lifecycle.ts` and `first-paint.ts` need the page's events and frames in
+    // the same place anyway.
     files: ['src/app/ui/first-paint.ts', 'src/app/ui/hydrate-entry.ts', 'src/app/ui/page-lifecycle.ts', 'src/app/ui/studio-hydrate.ts', 'src/app/ui/widget-entry.ts', 'src/shared/client/mcp-apps/mcp-apps-window-bridge.ts'],
     rules: {
       'house/no-dom-outside-primitives': 'off',
@@ -183,8 +186,9 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
   {
     // `widget-theme.ts` is no boot module: it draws the theme's classes on the document root its caller, the widget
-    // entry, passes in, and touches no global, event or frame.
-    files: ['src/app/ui/widget-theme.ts'],
+    // entry, passes in, and touches no global, event or frame. `hydration-mark.ts` likewise sets its attribute on the
+    // document root the hydrate program passes in.
+    files: ['src/app/ui/hydration-mark.ts', 'src/app/ui/widget-theme.ts'],
     rules: {
       'house/no-dom-outside-primitives': 'off',
     },
@@ -269,8 +273,8 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // The root component holds the route in its Model and feeds route changes into its `update` with `Router.subscription`;
-    // a page keys a `Subscription.make` on the prop that carries the route.
+    // The root component holds the route in its Model and feeds route changes into its `update` with
+    // `Router.subscription`; a page keys a `Subscription.make` on the prop that carries the route.
     files: ['src/app/ui/studio-app/studio-app.ts'],
     rules: {
       'house/router-subscription-in-root': 'off',

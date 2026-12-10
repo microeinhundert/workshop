@@ -22,20 +22,11 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'house/no-encoded-failure-cause': 'off',
     },
   },
-  {
-    // The package's entry names each module of the kit once, so that `import { LookupTable } from '@microeinhundert/effect-kit'`
-    // reads like an Effect module import; the browser entry, which a browser build resolves the package to, names those
-    // that run in a browser.
-    files: ['src/app/effect-kit.ts', 'src/app/effect-kit-browser.ts'],
-    rules: {
-      'house/no-re-export': 'off',
-    },
-  },
 ];
 
 /**
- * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules, and this
- * package's exemptions.
+ * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules,
+ * and this package's exemptions.
  */
 const PACKAGE_LINT: OxlintConfig = {
   ...HOUSE_PRESET,
@@ -45,7 +36,8 @@ const PACKAGE_LINT: OxlintConfig = {
 export default defineConfig({
   lint: PACKAGE_LINT,
   test: {
-    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.
+    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of
+    // it.
     coverage: {
       enabled: COVERAGE,
       include: ['src/**/*.ts'],

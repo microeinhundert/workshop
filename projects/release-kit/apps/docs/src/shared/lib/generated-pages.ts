@@ -1,6 +1,6 @@
 import type { GeneratedPage } from '@microeinhundert/docs/shared/model/markdown.ts';
-import { runProcess } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, FileSystem, Path } from 'effect';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
+import { Array, Effect, FileSystem, Path } from 'effect';
 import { Url } from 'effect/http';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
@@ -35,7 +35,7 @@ export const printedReference = Effect.fn('printedReference')(function* (folder:
   const run = yield* runProcess(
     ChildProcess.make('node', args, {
       cwd: folder,
-      forceKillAfter: Duration.seconds(5),
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );

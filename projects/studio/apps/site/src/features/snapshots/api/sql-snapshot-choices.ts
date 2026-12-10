@@ -118,9 +118,9 @@ export class SqlSnapshotChoices implements SnapshotChoiceRepository {
   );
 
   /**
-   * Saves a snapshot as a favorite while the user keeps fewer than {@link MAX_FAVORITES}, or refreshes the record and the
-   * licence check of one already saved, which the cap never refuses. The count, the insert and the answer are one statement:
-   * it returns the id of the favorite it saved, or no row when the cap refused it.
+   * Saves a snapshot as a favorite while the user keeps fewer than {@link MAX_FAVORITES}, or refreshes the record and
+   * the licence check of one already saved, which the cap never refuses. The count, the insert and the answer are one
+   * statement: it returns the id of the favorite it saved, or no row when the cap refused it.
    */
   readonly saveFavorite = findOneOption({
     execute: ({ checkedAt, id, snapshot }: typeof FavoriteWriteSchema.Encoded) => {
@@ -252,9 +252,9 @@ export class SqlSnapshotChoices implements SnapshotChoiceRepository {
   );
 
   /**
-   * Saves the choice to reject a snapshot or to take its rejection back, which the later press wins, by the browser's clock: the row keeps
-   * the time of the press it holds, and a choice made before it changes nothing, so the saves of the two issuers of a
-   * choice leave the same row in whatever order they arrive, and a repeat changes nothing.
+   * Saves the choice to reject a snapshot or to take its rejection back, which the later press wins, by the browser's
+   * clock: the row keeps the time of the press it holds, and a choice made before it changes nothing, so the saves of
+   * the two issuers of a choice leave the same row in whatever order they arrive, and a repeat changes nothing.
    */
   readonly saveRejection = run({
     execute: ({ chosenAt, id, rejected }: typeof RejectionWriteSchema.Encoded) => {

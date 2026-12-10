@@ -13,7 +13,8 @@ import { isSyntaxWrapper, unwrapSyntax } from './typed-wrappers.ts';
 export const EQUALITY_OPERATORS = HashSet.make('!=', '!==', '==', '===');
 
 /**
- * `Effect` error handlers that receive every failure, or every failure a predicate or filter admits, rather than one tag.
+ * `Effect` error handlers that receive every failure, or every failure a predicate or filter admits, rather than one
+ * tag.
  */
 export const BROAD_EFFECT_CATCH_METHODS = ['Effect.catch', 'Effect.catchEager', 'Effect.catchFilter', 'Effect.catchIf'];
 

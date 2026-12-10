@@ -47,7 +47,8 @@ interface AnsweringOptions {
 }
 
 /**
- * A provider that answers every search with the same candidates, continuation and count of unreadable files, and records the searches it got.
+ * A provider that answers every search with the same candidates, continuation and count of unreadable files, and
+ * records the searches it got.
  */
 export const providerAnswering = Effect.fnUntraced(function* (candidates: readonly Snapshot[], continuation: Option.Option<ProviderContinuation>, options: AnsweringOptions = {}) {
   const searches = yield* Ref.make<readonly ProviderSearch[]>([]);
@@ -162,8 +163,8 @@ const continuationAfter = (index: number, count: number) => {
 };
 
 /**
- * A provider that answers each search with the page its continuation names, whenever it is asked: the first page without
- * a continuation, and the page after each other one, and records the searches it got.
+ * A provider that answers each search with the page its continuation names, whenever it is asked: the first page
+ * without a continuation, and the page after each other one, and records the searches it got.
  */
 export const providerByContinuation = Effect.fnUntraced(function* (pages: readonly (readonly Snapshot[])[]) {
   const searches = yield* Ref.make<readonly ProviderSearch[]>([]);

@@ -75,8 +75,8 @@ interface RequestEnding {
 }
 
 /**
- * What serving one request needs from the application built once per isolate: the vault crypto, the database opener, the
- * schema gate and the Studio's web handler, which shares the application runtime.
+ * What serving one request needs from the application built once per isolate: the vault crypto, the database opener,
+ * the schema gate and the Studio's web handler, which shares the application runtime.
  */
 interface SharedApplication {
   readonly crypto: VaultCrypto;
@@ -157,10 +157,10 @@ const requestEndings = (runtime: ManagedRuntime.ManagedRuntime<never, never>) =>
 
 /**
  * Builds the application runtime once and returns the Worker's fetch handler. One `effect/http` router serves every
- * request: its routes run Effect programs on the application's services, with the request's bindings as request
- * context (its storage and the configuration provider every `Config` of the request reads), and the MCP endpoint and the
- * pages' RPCs are routes of it. Tests pass `replacements` for the services they control and release the application
- * with `dispose`, which closes the router and then the runtime it shares.
+ * request: its routes run Effect programs on the application's services, with the request's bindings as request context
+ * (its storage and the configuration provider every `Config` of the request reads), and the MCP endpoint and the pages'
+ * RPCs are routes of it. Tests pass `replacements` for the services they control and release the application with
+ * `dispose`, which closes the router and then the runtime it shares.
  */
 export const createApplication = (replacements?: Layer.Layer<never>) => {
   const memoMap = Layer.makeMemoMapUnsafe();

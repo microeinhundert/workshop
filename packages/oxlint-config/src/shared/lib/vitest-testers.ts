@@ -125,8 +125,8 @@ const booleanOption = (member: ESTree.ObjectPropertyKind, name: string): Option.
 };
 
 /**
- * The boolean literal an object literal gives the option of the given name (`{ concurrent: false }` gives `false`); none
- * for a node that is no object literal and for an option it leaves out or sets to anything but a literal.
+ * The boolean literal an object literal gives the option of the given name (`{ concurrent: false }` gives `false`);
+ * none for a node that is no object literal and for an option it leaves out or sets to anything but a literal.
  */
 export const passedBooleanOption = (options: ESTree.Node | undefined, name: string): Option.Option<boolean> => {
   if (options?.type !== 'ObjectExpression') {

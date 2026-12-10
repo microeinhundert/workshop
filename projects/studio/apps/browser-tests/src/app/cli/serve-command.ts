@@ -17,8 +17,8 @@ import { commandFailed } from '#src/shared/model/tool-failures.ts';
 const SIGN_IN_PATH = '/signin-with-chatgpt?return_to=/connect';
 
 /**
- * What `serve` is started with: the dev server's port, whether it runs the DevTools, how the fake BFL treats generations
- * and the scenario the app starts from.
+ * What `serve` is started with: the dev server's port, whether it runs the DevTools, how the fake BFL treats
+ * generations and the scenario the app starts from.
  */
 interface ServeCommandOptions {
   readonly bflBehaviour: BflBehaviour;

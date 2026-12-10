@@ -10,8 +10,8 @@ import { LibraryPageMessage } from '#src/pages/library/library-page/library-page
 import type { ImageKey } from '#src/shared/model/image-key.ts';
 
 /**
- * Props of {@link LibraryPageSelection}: the library listing's props, and the keys of the images selected, none while the
- * page does not select images.
+ * Props of {@link LibraryPageSelection}: the library listing's props, and the keys of the images selected, none while
+ * the page does not select images.
  */
 interface LibraryPageSelectionProps {
   readonly libraryImages: LibraryImagesProps;

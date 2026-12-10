@@ -95,8 +95,8 @@ const nameOf = (node: ESTree.Node): Option.Option<string> => {
 
 /**
  * Whether a binary expression raises a byte base to a computed power, as a ladder of byte units does: `1000 ** unit`,
- * `1024 ** unit`, or a value named as a base or a byte count (`base ** unit`). A literal exponent (`side ** 2`), another
- * literal base (`2 ** bits`) and another name (`GROWTH ** retries`) pass.
+ * `1024 ** unit`, or a value named as a base or a byte count (`base ** unit`). A literal exponent (`side ** 2`),
+ * another literal base (`2 ** bits`) and another name (`GROWTH ** retries`) pass.
  */
 const powersUnitBase = (node: Binary): boolean => {
   if (node.operator !== '**' || node.right.type === 'Literal') {
@@ -140,8 +140,8 @@ const shiftsByUnit = (node: Binary): boolean => {
 const BYTE_STEPS = [scalesByKibibyte, powersKibibyte, powersUnitBase, shiftsByUnit];
 
 /**
- * Whether a node is a step of a size computed by hand: scaled by 1024, a power of 1024, a unit base raised to a computed
- * power or a shift by a unit's bits.
+ * Whether a node is a step of a size computed by hand: scaled by 1024, a power of 1024, a unit base raised to a
+ * computed power or a shift by a unit's bits.
  */
 const isByteStep = (node: ESTree.Node | null | undefined): boolean => {
   if (Predicate.isNullish(node) || node.type !== 'BinaryExpression') {
@@ -167,16 +167,16 @@ const labelsDecimalUnit = (node: ESTree.TemplateLiteral): boolean => {
 };
 
 /**
- * Rejects a byte size computed or labelled by hand: arithmetic on 1024 (`9 * 1024 * 1024`, `size / 1024`,
- * `1024 ** 2`), a unit base raised to a computed power (`base ** unit`, `1000 ** unit`), a shift by a binary unit's bits
- * (`1 << 20`), a whole number of mebibytes spelled out (`1_048_576`, `33_554_432`), and a label built from a value that ends in ` KB`, ` MB` or ` GB` (`${(size / mebibyte).toFixed(1)} MB`). Code
- * writes every size with an `effect/ByteSize` constructor (`ByteSize.mebibytes(9)`, converted with
- * `ByteSize.toNumberUnsafe` where an API takes a number of bytes), compares it with `ByteSize.isLessThanOrEqualTo` and
- * prints it with `ByteSize.format`, so a size reads, converts and is labelled the same way everywhere (`KiB`, never a
- * `KB` or `MB` that means a power of 1024). A module the browser loads may label sizes by hand,
- * since `effect/ByteSize` adds about 1.3 KB gzipped to a browser bundle: its package exempts it in its lint
- * configuration, with the reason. A 1024 that is no factor, such as a width of 1024 pixels, passes. A chain
- * such as `9 * 1024 * 1024` is reported once, at its outermost step.
+ * Rejects a byte size computed or labelled by hand: arithmetic on 1024 (`9 * 1024 * 1024`, `size / 1024`, `1024 ** 2`),
+ * a unit base raised to a computed power (`base ** unit`, `1000 ** unit`), a shift by a binary unit's bits (`1 << 20`),
+ * a whole number of mebibytes spelled out (`1_048_576`, `33_554_432`), and a label built from a value that ends in
+ * ` KB`, ` MB` or ` GB` (`${(size / mebibyte).toFixed(1)} MB`). Code writes every size with an `effect/ByteSize`
+ * constructor (`ByteSize.mebibytes(9)`, converted with `ByteSize.toNumberUnsafe` where an API takes a number of bytes),
+ * compares it with `ByteSize.isLessThanOrEqualTo` and prints it with `ByteSize.format`, so a size reads, converts and
+ * is labelled the same way everywhere (`KiB`, never a `KB` or `MB` that means a power of 1024). A module the browser
+ * loads may label sizes by hand, since `effect/ByteSize` adds about 1.3 KB gzipped to a browser bundle: its package
+ * exempts it in its lint configuration, with the reason. A 1024 that is no factor, such as a width of 1024 pixels,
+ * passes. A chain such as `9 * 1024 * 1024` is reported once, at its outermost step.
  */
 export const noByteArithmetic = defineRule({
   create: (context) => {

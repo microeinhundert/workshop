@@ -62,7 +62,8 @@ const failureOf = (subject: CardSubject) => {
 };
 
 /**
- * The image of a subject: its status and the links that are https URLs on the viewer's origin, and the facts read of it when it is finished.
+ * The image of a subject: its status and the links that are https URLs on the viewer's origin, and the facts read of it
+ * when it is finished.
  */
 const imageOf = (subject: CardSubject, facts: readonly ResultCardFacts[], links: StudioLinks) => {
   const found = Array.findFirst(facts, ({ requestId }) => {

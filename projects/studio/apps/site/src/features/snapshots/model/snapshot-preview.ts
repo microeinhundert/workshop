@@ -35,8 +35,8 @@ export const SnapshotPreviewRequestSchema = Schema.Struct({
 export type SnapshotPreviewRequest = typeof SnapshotPreviewRequestSchema.Type;
 
 /**
- * The preview of one snapshot: its id and title, the size of its original, and the encoded image, at most 1280 pixels on
- * its longer side.
+ * The preview of one snapshot: its id and title, the size of its original, and the encoded image, at most 1280 pixels
+ * on its longer side.
  */
 export const SnapshotPreviewSchema = Schema.Struct({
   data: Schema.Uint8ArrayFromBase64,

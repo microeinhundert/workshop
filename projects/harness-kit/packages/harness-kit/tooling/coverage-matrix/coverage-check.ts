@@ -1,4 +1,4 @@
-import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
+import { workspaceRoot } from '@microeinhundert/workspaces';
 import { Array, Effect, FileSystem, Order, Path, pipe, Record, Result, Schema, String, Tuple } from 'effect';
 
 import { type CoverageMatrix, decodeCoverageMatrix, PlannedCoverageSchema, TestsCoverageSchema } from './coverage-matrix.ts';

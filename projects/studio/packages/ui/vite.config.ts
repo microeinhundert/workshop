@@ -3,8 +3,7 @@ import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
 import { HOUSE_PRESET } from '@microeinhundert/oxlint-config/preset';
 import { withRulePlugins } from '@microeinhundert/oxlint-config/rule-plugins';
 import { STUDIO_RULES } from '@microeinhundert/studio-lint-rules/rules';
-import { STUDIO_CSS } from '@microeinhundert/studio-vite-plugins/studio-css';
-import { studioCssModulesPlugin } from '@microeinhundert/studio-vite-plugins/studio-css-modules-plugin';
+import { studioBuildPreset } from '@microeinhundert/studio-vite-plugins/studio-build-preset';
 import { executableOptions, installedChromium } from '@microeinhundert/test-kit/features/browsers/lib/installed-chromium.ts';
 import { Effect } from 'effect';
 import { chromium } from 'playwright';
@@ -86,8 +85,8 @@ const UI_LINT: OxlintConfig = {
 /**
  * The suites that run in a real browser rather than in happy-dom, because they need what happy-dom does not have: the
  * popover API that the kit's dialogs and drawers open in, real focus and layout, and default actions a listener can
- * cancel, such as following a link. Each mirrors its module in `tests/` as `<name>.test.ts`, or as `<name>.<aspect>.test.ts`
- * for one aspect of it; list it here to move it.
+ * cancel, such as following a link. Each mirrors its module in `tests/` as `<name>.test.ts`, or as
+ * `<name>.<aspect>.test.ts` for one aspect of it; list it here to move it.
  */
 const BROWSER_SUITES = [
   'tests/shared/ui/alert-modal/alert-modal.nested.test.ts',
@@ -112,12 +111,19 @@ const CHROMIUM = playwright({
   },
 });
 
+/**
+ * The CSS options and the CSS modules plugin every Studio build shares, so the primitives render the class names of the
+ * deployed build.
+ */
+const STUDIO_BUILD = studioBuildPreset();
+
 export default defineConfig({
-  css: STUDIO_CSS,
+  css: STUDIO_BUILD.css,
   lint: UI_LINT,
-  plugins: [studioCssModulesPlugin()],
+  plugins: [...STUDIO_BUILD.plugins],
   test: {
-    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.
+    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of
+    // it.
     coverage: {
       enabled: COVERAGE,
       include: ['src/**/*.ts'],

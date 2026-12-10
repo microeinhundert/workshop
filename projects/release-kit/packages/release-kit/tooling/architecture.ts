@@ -2,6 +2,8 @@ import type { Architecture, RoleRule } from '@microeinhundert/architecture-lint/
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { HashMap, Tuple } from 'effect';
 
+import { BUNDLED_PACKAGES } from './bundled-packages.ts';
+
 /**
  * Source layers from lowest to highest: what no single slice owns, the slices (configuration, the workspace graph, the
  * planner, later observing, steps and target kinds), and the composition root with the command line. A module may
@@ -20,12 +22,14 @@ type SourceRole = 'application' | 'composition' | 'domain' | 'outbound';
 /**
  * What each role may import: the domain stays pure, the application reaches platforms only through the services of
  * `api/`, and only an adapter or the composition imports Node's platform layer or a third-party package. The domain and
- * the application import effect-kit for its pure helpers (`LookupTable`, which `house/prefer-lookup-table` asks for); its
- * process runner stays with the adapters, which the services of `api/` wrap.
+ * the application import effect-kit for its pure helpers (`LookupTable`, which `house/prefer-lookup-table` asks for);
+ * its process runner stays with the adapters, which the services of `api/` wrap. They import the types of
+ * `@microeinhundert/workspaces` (`Workspace`, `PackageManifest`); reading the repository (`repositoryAt`) is the
+ * adapter's, in `src/features/workspaces/api/`.
  */
 const ROLE_RULES = LookupTable.make<SourceRole, RoleRule<SourceRole>>({
   application: {
-    packages: ['@microeinhundert/effect-kit', '@microeinhundert/kit-foundation', 'effect'],
+    packages: [...BUNDLED_PACKAGES, 'effect'],
     roles: ['application', 'domain', 'outbound'],
   },
   composition: {
@@ -33,13 +37,13 @@ const ROLE_RULES = LookupTable.make<SourceRole, RoleRule<SourceRole>>({
     roles: ['application', 'composition', 'domain', 'outbound'],
   },
   domain: {
-    packages: ['@microeinhundert/effect-kit', '@microeinhundert/kit-foundation', 'effect'],
+    packages: [...BUNDLED_PACKAGES, 'effect'],
     roles: ['domain'],
   },
   outbound: {
     // Changesets and the workspace reader it plans over are imported by the Changesets adapter alone
     // (`src/shared/api/changesets.ts`); effect-kit runs processes.
-    packages: ['@changesets/apply-release-plan', '@changesets/assemble-release-plan', '@changesets/config', '@changesets/read', '@changesets/types', '@manypkg/get-packages', '@microeinhundert/effect-kit', '@microeinhundert/kit-foundation', 'effect'],
+    packages: ['@changesets/apply-release-plan', '@changesets/assemble-release-plan', '@changesets/config', '@changesets/read', '@changesets/types', '@manypkg/get-packages', ...BUNDLED_PACKAGES, 'effect'],
     roles: ['domain', 'outbound'],
   },
 });
@@ -55,8 +59,8 @@ const FOLDER_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
 ];
 
 /**
- * release-kit's architecture, which its rule `release-kit/hexagonal-architecture` (`tooling/lint/release-kit-plugin.ts`)
- * enforces.
+ * release-kit's architecture, which its rule `release-kit/hexagonal-architecture`
+ * (`tooling/lint/release-kit-plugin.ts`) enforces.
  */
 export const RELEASE_KIT_ARCHITECTURE: Architecture<SourceRole> = {
   layers: SOURCE_LAYERS,

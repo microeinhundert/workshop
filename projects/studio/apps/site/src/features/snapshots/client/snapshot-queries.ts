@@ -11,10 +11,10 @@ import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { CallFailureSchema } from '#src/shared/model/call-failure.ts';
 
 /**
- * The Snapshot Finder's gallery for a set of filters as one growing list: each page of the search appends to the snapshots shown, a
- * photograph that a later page repeats, or that another provider lists too, is shown once (keyed by its origin), and the list ends when a page has no next cursor. The pages stay
- * fresh while the list lives, as every Studio listing's do, since a refetch would search the provider again for every
- * page it holds.
+ * The Snapshot Finder's gallery for a set of filters as one growing list: each page of the search appends to the
+ * snapshots shown, a photograph that a later page repeats, or that another provider lists too, is shown once (keyed by
+ * its origin), and the list ends when a page has no next cursor. The pages stay fresh while the list lives, as every
+ * Studio listing's do, since a refetch would search the provider again for every page it holds.
  */
 export class SearchSnapshots extends Query.InfiniteService<SearchSnapshots>()('@microeinhundert/studio-site/features/snapshots/client/snapshot-queries/SearchSnapshots', {
   args: SnapshotFiltersSchema,

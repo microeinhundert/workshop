@@ -5,11 +5,11 @@ import type { ChildProcess } from 'effect/process';
 import type { Unresolved } from '#src/features/protection/model/write-resolution.ts';
 
 /**
- * The programs whose output is the text they were given, or lines or files of it, unchanged, in the forms the guards read:
- * what they are fed (`echo`, `printf` with a format that holds no directive or numbered escape) or name (`cat`,
- * `head x.py`) is what the interpreter after them runs. Any other stage before an interpreter that reads its code from its
- * input may turn that text into other code (`base64 -d`, `tr`, `rev`, `sed`, `rg`, a recursive `grep`, a `printf` that
- * formats or decodes, an `echo -e` that decodes), which no guard can read.
+ * The programs whose output is the text they were given, or lines or files of it, unchanged, in the forms the guards
+ * read: what they are fed (`echo`, `printf` with a format that holds no directive or numbered escape) or name (`cat`,
+ * `head x.py`) is what the interpreter after them runs. Any other stage before an interpreter that reads its code from
+ * its input may turn that text into other code (`base64 -d`, `tr`, `rev`, `sed`, `rg`, a recursive `grep`, a `printf`
+ * that formats or decodes, an `echo -e` that decodes), which no guard can read.
  */
 const PASS_THROUGH = ['cat', 'echo', 'printf', 'head', 'tail', 'tac', 'tee', 'sort', 'uniq', 'grep', 'egrep', 'fgrep'];
 
@@ -71,8 +71,8 @@ const printsFormat = (strings: readonly string[]) => {
 };
 
 /**
- * Whether `echo` prints its arguments as they are given: none holds a numbered escape, and, for an `echo -e`, none holds
- * an expansion whose escapes it would decode (`echo -e "$X"`).
+ * Whether `echo` prints its arguments as they are given: none holds a numbered escape, and, for an `echo -e`, none
+ * holds an expansion whose escapes it would decode (`echo -e "$X"`).
  */
 const echoesArguments = (strings: readonly string[]) => {
   const decodes = Array.some(Array.takeWhile(strings, String.startsWith('-')), (option) => {
@@ -85,9 +85,9 @@ const echoesArguments = (strings: readonly string[]) => {
 };
 
 /**
- * Whether a stage passes the text it is given on unchanged, in the forms the guards read: a pass-through program, but not
- * a `grep` that searches folders, a `printf` whose format holds a directive, a numbered escape or an expansion, or an
- * `echo` that may decode an escape.
+ * Whether a stage passes the text it is given on unchanged, in the forms the guards read: a pass-through program, but
+ * not a `grep` that searches folders, a `printf` whose format holds a directive, a numbered escape or an expansion, or
+ * an `echo` that may decode an escape.
  */
 const passesThrough = ({ args, command: program }: ChildProcess.StandardCommand) => {
   const name = programName(program);

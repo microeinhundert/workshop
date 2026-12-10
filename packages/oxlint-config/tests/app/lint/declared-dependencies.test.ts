@@ -4,7 +4,8 @@ import { declaredDependencies } from '#src/app/lint/declared-dependencies.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
 /**
- * The root of this package, whose `package.json` lists `effect` in `dependencies` and `@effect/vitest` in `devDependencies`.
+ * The root of this package, whose `package.json` lists `effect` in `dependencies` and `@effect/vitest` in
+ * `devDependencies`.
  */
 const ROOT = join(import.meta.dirname, '..', '..', '..');
 
@@ -70,7 +71,8 @@ ruleTester.run('house/declared-dependencies', declaredDependencies, {
     module('src/app/lint/rule.ts', "export { value } from './value.ts';"),
     module('src/app/lint/rule.ts', 'export const value = 1;'),
     module('src/app/lint/rule.ts', 'const load = () => import(specifier);'),
-    // Only `src/` is checked: tests, scripts, tooling and configuration files run where the devDependencies are installed.
+    // Only `src/` is checked: tests, scripts, tooling and configuration files run where the devDependencies are
+    // installed.
     module('tests/app/lint/rule.test.ts', "import { assert } from '@effect/vitest';"),
     module('scripts/generate.ts', "import { assert } from '@effect/vitest';"),
     module('vite.config.ts', "import { assert } from '@effect/vitest';"),

@@ -157,7 +157,8 @@ const folderViolation = (clause: FolderClause, parts: readonly string[], whole: 
 };
 
 /**
- * The violation of a path below `app/`: a module directly in `app/` is an entry point, anything deeper sits in an adapter.
+ * The violation of a path below `app/`: a module directly in `app/` is an entry point, anything deeper sits in an
+ * adapter.
  */
 const appViolation = (below: readonly string[], parts: readonly string[]): Option.Option<Violation> => {
   if (!Predicate.isTupleOfAtLeast(below, 2)) {
@@ -294,12 +295,13 @@ const mirrorViolation = (root: string, relativePath: string): Option.Option<Viol
  * Keeps every TypeScript module of a workspace package at a path of the one source layout (ADR 0007). Below `src/`:
  * `app/<module>.ts`, `app/<adapter>/[<folder>/]<module>.ts` (adapters: cli, http, lint, mcp, rpc, ui, views, vite,
  * lib), `pages/…` (placed by `house/page-placement`), `features/<slice>/<segment>/[<folder>/]<module>.ts` and
- * `shared/<segment>/[<folder>/]<module>.ts` (segments: model, lib, api, ui, client). `shared/` and a slice hold segments
- * only, nothing nests more than one folder below a segment or an adapter, and every folder and module name is
- * kebab-case (dotted suffixes such as `.test.ts` allowed). `scripts/` and `tooling/` allow one folder; `tests/` mirrors the
- * source: a `<module>[.<aspect>].test.ts` there needs its module at the mirrored path (`src/`, `tooling/` or `scripts/`),
- * and only `helpers/` files and the tests of non-module files in `tests/files/` have no source counterpart. At the package root only configuration files
- * (`*.config.ts`) may sit. A file outside any package (no `package.json` above it) is not checked.
+ * `shared/<segment>/[<folder>/]<module>.ts` (segments: model, lib, api, ui, client). `shared/` and a slice hold
+ * segments only, nothing nests more than one folder below a segment or an adapter, and every folder and module name is
+ * kebab-case (dotted suffixes such as `.test.ts` allowed). `scripts/` and `tooling/` allow one folder; `tests/` mirrors
+ * the source: a `<module>[.<aspect>].test.ts` there needs its module at the mirrored path (`src/`, `tooling/` or
+ * `scripts/`), and only `helpers/` files and the tests of non-module files in `tests/files/` have no source
+ * counterpart. At the package root only configuration files (`*.config.ts`) may sit. A file outside any package (no
+ * `package.json` above it) is not checked.
  */
 export const packageLayout = defineRule({
   create: (context) => {

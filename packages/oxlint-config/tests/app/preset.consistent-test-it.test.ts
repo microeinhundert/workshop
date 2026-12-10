@@ -23,8 +23,8 @@ const EACH_OUTSIDE_DESCRIBE: ProbeModule = {
 };
 
 /**
- * The vitest plugin with the preset's categories, its entry that keeps a module's imports from `@effect/vitest`, and the
- * given rule entries.
+ * The vitest plugin with the preset's categories, its entry that keeps a module's imports from `@effect/vitest`, and
+ * the given rule entries.
  */
 const vitestConfig = (rules: ProbeConfig['rules']): ProbeConfig => {
   return {

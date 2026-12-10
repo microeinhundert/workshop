@@ -29,7 +29,7 @@ export const OriginSchema = Schema.String.check(Schema.isPattern(/^https:\/\/[^\
 export const STUDIO_ORIGIN_META = 'studio-origin';
 
 /**
- * The Studio's own origin: the Site's URL (`projects/studio/docs/sites-deployment.md`), which its plugin manifests name. The widget
- * falls back to it when the HTML it was served carries no origin.
+ * The Studio's own origin: the Site's URL (`projects/studio/docs/sites-deployment.md`), which its plugin manifests
+ * name. The widget falls back to it when the HTML it was served carries no origin.
  */
 export const STUDIO_ORIGIN = 'https://flux-compose-studio.freecoast8.chatgpt.site';

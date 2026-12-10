@@ -9,7 +9,7 @@ import { BrowserAssets } from '#src/app/http/frontend-assets.ts';
 import { optionalHeader } from '#src/app/http/optional-header.ts';
 import { nonEmptySearchParam } from '#src/app/http/search-params.ts';
 import { studioEndpoints, studioRoute } from '#src/app/http/studio-route.ts';
-import { AssetRoute } from '#src/shared/model/routes/asset-route.ts';
+import { AssetRoute } from '#src/shared/model/routes/server-route.ts';
 
 /**
  * The name of the router's wildcard parameter, which holds the file name of a built file.

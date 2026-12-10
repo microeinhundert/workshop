@@ -22,9 +22,9 @@ export interface SnapshotActiveFiltersOptions<Msg> {
 }
 
 /**
- * The chips that tell what narrows the search, one for each filter, in a row that wraps: each is a button that takes its
- * filter off, named "Remove" and the words it shows, so the gallery's filters are readable and undoable without opening
- * the dialog. None while nothing narrows the search.
+ * The chips that tell what narrows the search, one for each filter, in a row that wraps: each is a button that takes
+ * its filter off, named "Remove" and the words it shows, so the gallery's filters are readable and undoable without
+ * opening the dialog. None while nothing narrows the search.
  */
 export const SnapshotActiveFilters = <Msg>(h: Html.H<Msg>, options: SnapshotActiveFiltersOptions<Msg>) => {
   return Array.map(options.props.filters, (filter) => {

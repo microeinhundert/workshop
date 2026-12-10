@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Option, Tuple } from 'effect';
 
 import { iccProfile } from '#src/features/images/lib/icc-profiles.ts';
-import { png } from '#src/features/images/lib/png-images.ts';
+import { png, pngSize } from '#src/features/images/lib/png-images.ts';
 import { ascii, readUint32 } from '#tests/helpers/image-bytes.ts';
 
 /**
@@ -90,5 +90,45 @@ describe('PNG images', () => {
       }),
     );
     assert.isAbove(imageData(noisy).length, imageData(flat).length * 10);
+  });
+
+  describe('PNG size', () => {
+    it('reads the width and height a generated PNG was made with', () => {
+      assert.deepStrictEqual(
+        pngSize(
+          png({
+            height: 7,
+            width: 13,
+          }),
+        ),
+        Option.some({
+          height: 7,
+          width: 13,
+        }),
+      );
+    });
+
+    it('reads the size of bytes that are a view into a larger buffer', () => {
+      const image = png({
+        height: 5,
+        width: 9,
+      });
+
+      const view = new Uint8Array(new ArrayBuffer(image.length + 10), 4, image.length);
+      view.set(image);
+
+      assert.deepStrictEqual(
+        pngSize(view),
+        Option.some({
+          height: 5,
+          width: 9,
+        }),
+      );
+    });
+
+    it('finds no size in bytes that are no PNG, or too short to hold a header', () => {
+      assert.isTrue(Option.isNone(pngSize(new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"></svg>'))));
+      assert.isTrue(Option.isNone(pngSize(png().subarray(0, 23))));
+    });
   });
 });

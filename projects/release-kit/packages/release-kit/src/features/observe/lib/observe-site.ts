@@ -1,3 +1,4 @@
+import type { Workspace } from '@microeinhundert/workspaces';
 import { Array, Effect } from 'effect';
 
 import type { Target } from '#src/features/config/model/release-config.ts';
@@ -5,7 +6,6 @@ import { manifestVersion, READ_CONCURRENCY, tagFact, wellFormedVersion } from '#
 import type { ObservedSite } from '#src/features/observe/model/observed-state.ts';
 import { releaseTag } from '#src/features/plan/model/release-tag.ts';
 import type { TargetWorkspace } from '#src/features/workspaces/lib/target-workspaces.ts';
-import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import type { Deployment } from '#src/shared/model/github-records.ts';
 

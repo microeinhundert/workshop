@@ -14,8 +14,8 @@ import { commonsSnapshotDetail, commonsSnapshotTakenOn } from '#tests/helpers/sn
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 
 /**
- * What the scripted provider answers: the page each search returns, with the cursor of the page after it, and the detail
- * of every photograph it holds.
+ * What the scripted provider answers: the page each search returns, with the cursor of the page after it, and the
+ * detail of every photograph it holds.
  */
 interface ProviderScript {
   readonly details: readonly SnapshotDetail[];
@@ -91,8 +91,8 @@ const serveImages = (fixture: Studio) => {
 };
 
 /**
- * A fixture whose snapshot provider answers as scripted and whose file hosts serve images, with further replacements of the
- * application's services.
+ * A fixture whose snapshot provider answers as scripted and whose file hosts serve images, with further replacements of
+ * the application's services.
  */
 export const snapshotToolStudio = Effect.fnUntraced(function* (script: ProviderScript, replacements: Layer.Layer<never> = Layer.empty) {
   const fixture = yield* studio({

@@ -1,6 +1,6 @@
 /**
- * The build-time values the defines of `studioDevToolsPlugin` and `studioClockPlugin` (`@microeinhundert/studio-vite-plugins`) replace in the
- * Worker and the browser bundle.
+ * The build-time values the defines of `studioDevToolsPlugin` and `studioClockPlugin`
+ * (`@microeinhundert/studio-vite-plugins`) replace in the Worker and the browser bundle.
  */
 interface ImportMetaEnv {
   /**

@@ -29,8 +29,8 @@ const SWITCHING_OPTIONS = ['-', '-B', '-b', '-d', '--detach', '--orphan'];
 const CREATING_CLUSTER = /^-[A-Za-z]*[bB]/u;
 
 /**
- * How a `git checkout` reads: whether it switches for sure, else the one word that may name a branch, a tag or a commit,
- * which the guard looks up (none: it restores files).
+ * How a `git checkout` reads: whether it switches for sure, else the one word that may name a branch, a tag or a
+ * commit, which the guard looks up (none: it restores files).
  */
 export interface CheckoutReading {
   readonly lookUp: Option.Option<string>;

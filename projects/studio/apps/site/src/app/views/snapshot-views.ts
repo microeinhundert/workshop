@@ -3,8 +3,8 @@ import { AssessSnapshot, FavoriteSnapshot, ListSnapshotFavorites, ListSnapshotRe
 
 /**
  * The Snapshot Finder's queries an inbound adapter answers, by facade operation, with the view it answers with: the
- * gallery's page of snapshots, one snapshot's detail, and what the person chose of the snapshots (favorites, ratings and
- * notes, rejections and search defaults), which link nowhere.
+ * gallery's page of snapshots, one snapshot's detail, and what the person chose of the snapshots (favorites, ratings
+ * and notes, rejections and search defaults), which link nowhere.
  */
 export const SNAPSHOT_VIEWS = {
   assessSnapshot: plainView({

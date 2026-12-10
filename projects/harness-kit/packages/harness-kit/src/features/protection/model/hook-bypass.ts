@@ -319,10 +319,10 @@ const RAW_BYPASS: HookBypass = {
 
 /**
  * The first route around the git hooks a Bash command takes, run from `location`: on a hook-running git invocation
- * (`commit`, `push`, `merge`, `rebase`, `am`), `--no-verify` (`-n` for a commit), `-c core.hooksPath=…` or a hook-disable
- * variable such as `HUSKY=0` before it; and in a line that runs one, `git config core.hooksPath <path>`, an `export` of a
- * hook-disable variable, or that variable in the session's environment. Text the parser cannot read completely is
- * matched as raw text (the text it runs as code, `liveText`), and the route says so.
+ * (`commit`, `push`, `merge`, `rebase`, `am`), `--no-verify` (`-n` for a commit), `-c core.hooksPath=…` or a
+ * hook-disable variable such as `HUSKY=0` before it; and in a line that runs one, `git config core.hooksPath <path>`,
+ * an `export` of a hook-disable variable, or that variable in the session's environment. Text the parser cannot read
+ * completely is matched as raw text (the text it runs as code, `liveText`), and the route says so.
  */
 export const hookBypass = (command: string, location: Location, context: BypassContext): Option.Option<HookBypass> => {
   const result = parse(command);

@@ -14,8 +14,8 @@ export const MAX_SAVED_FAVORITES = 50;
 /**
  * What a person saved, as a model reads it: the newest of their favorites, at most {@link MAX_SAVED_FAVORITES}, as
  * summaries with how many there are, their collections as {@link SavedCollectionsSchema} reads them, and notes that say
- * what a limit or the licence mode left out, so no list is cut silently. A model is shown only what the saved licence mode
- * allows.
+ * what a limit or the licence mode left out, so no list is cut silently. A model is shown only what the saved licence
+ * mode allows.
  */
 export const SavedSnapshotsSchema = Schema.Struct({
   ...SavedCollectionsSchema.fields,
@@ -30,8 +30,8 @@ export const SavedSnapshotsSchema = Schema.Struct({
 export type SavedSnapshots = typeof SavedSnapshotsSchema.Type;
 
 /**
- * What a person saved as the use case reads it: their newest favorites with the count of all, their collections, and the
- * newest snapshots of the newest collections.
+ * What a person saved as the use case reads it: their newest favorites with the count of all, their collections, and
+ * the newest snapshots of the newest collections.
  */
 export interface SavedRead {
   readonly collections: readonly SnapshotCollection[];
@@ -51,8 +51,8 @@ const limitNote = (what: string, shown: number, total: number): readonly string[
 };
 
 /**
- * A note that some of the newest items are left out because their licence is not allowed under the saved licence mode, or
- * none when none are.
+ * A note that some of the newest items are left out because their licence is not allowed under the saved licence mode,
+ * or none when none are.
  */
 const licenceNote = (what: string, hidden: number, mode: LicenceMode): readonly string[] => {
   if (hidden === 0) {
@@ -78,8 +78,8 @@ const notesOf = (read: SavedRead, mode: LicenceMode, hiddenFavorites: number): r
 };
 
 /**
- * What a person saved as a model reads it under the licence mode: the newest favorites and the newest collections with their
- * newest snapshots the mode allows, as summaries, their counts and the notes on what was left out.
+ * What a person saved as a model reads it under the licence mode: the newest favorites and the newest collections with
+ * their newest snapshots the mode allows, as summaries, their counts and the notes on what was left out.
  */
 export const savedSnapshots = (read: SavedRead, mode: LicenceMode): SavedSnapshots => {
   const shown = Array.filter(read.favorites.favorites, (favorite) => {

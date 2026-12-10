@@ -173,7 +173,8 @@ const isPlannedTicket = (issue: number) => {
 };
 
 /**
- * What is wrong with what a row maps to: nothing, a test that does not exist, or an issue that is no ticket of the spec.
+ * What is wrong with what a row maps to: nothing, a test that does not exist, or an issue that is no ticket of the
+ * spec.
  */
 const coverageProblems = (row: MatrixRow, declaredTests: DeclaredTests): readonly string[] => {
   return Match.value<Coverage | undefined>(row.coverage).pipe(

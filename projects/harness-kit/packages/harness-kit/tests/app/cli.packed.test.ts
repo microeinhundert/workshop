@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess, unindent } from '@microeinhundert/effect-kit';
-import { workspaceFolderList } from '@microeinhundert/oxlint-config/workspace-folders';
+import { PROCESS_GRACE, runProcess, unindent } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { workspacesAt } from '@microeinhundert/workspaces';
 import { Array, Duration, Effect, FileSystem, Path, pipe, Record, Schema, String } from 'effect';
 import { Url } from 'effect/http';
 import { ChildProcess } from 'effect/process';
@@ -145,11 +145,6 @@ const decodeExportCounts = Schema.decodeEffect(Schema.fromJsonString(Schema.Reco
 const PROJECT_MANIFEST = '{ "name": "fixture", "private": true, "type": "module" }';
 
 /**
- * How long a command the case runs may take to end once it is stopped before it is killed.
- */
-const SHUTDOWN_GRACE = Duration.seconds(1);
-
-/**
  * Runs a command in the given folder and returns its exit code and what it wrote; its standard input is empty.
  */
 const runIn = (folder: string, command: string, args: readonly string[]) => {
@@ -158,7 +153,7 @@ const runIn = (folder: string, command: string, args: readonly string[]) => {
       cwd: folder,
       env: binEnvironment(),
       extendEnv: true,
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );
@@ -203,22 +198,12 @@ const decodeInstalledManifest = Schema.decodeEffect(Schema.fromJsonString(Instal
  * The names of the repository's workspace packages, none of which is published but the kit itself.
  */
 const workspaceNames = Effect.gen(function* () {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
   const root = yield* repositoryPath('.');
-  const folders = yield* workspaceFolderList(root);
+  const workspaces = yield* workspacesAt(root);
 
-  return yield* Effect.forEach(
-    folders,
-    (folder) => {
-      return Effect.map(Effect.flatMap(fileSystem.readFileString(path.join(root, folder, 'package.json')), decodeInstalledManifest), ({ name }) => {
-        return name;
-      });
-    },
-    {
-      concurrency: 1,
-    },
-  );
+  return Array.map(workspaces, ({ name }) => {
+    return name;
+  });
 });
 
 /**

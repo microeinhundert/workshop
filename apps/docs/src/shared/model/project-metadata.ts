@@ -7,8 +7,8 @@ import { Schema } from 'effect';
 export const PROJECT_METADATA_FILE = 'project.json';
 
 /**
- * What a project's build says of its sub-site: its folder name below `projects/` (the path it is served under), its title
- * and its description.
+ * What a project's build says of its sub-site: its folder name below `projects/` (the path it is served under), its
+ * title and its description.
  */
 export const ProjectMetadata = Schema.Struct({
   description: Schema.String,

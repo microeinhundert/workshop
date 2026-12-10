@@ -53,9 +53,9 @@ export const ARRAY_BY_LOCAL_EVIDENCE: ArrayStrictness = {
 };
 
 /**
- * Only results that type as an array count: the results of `effect`'s `Array` functions, of `split` and of methods named
- * for returning one, and a `const` bound to those; not literals, which read like tuples, and not annotations. For a rule
- * that reports on reading an element, which a tuple types.
+ * Only results that type as an array count: the results of `effect`'s `Array` functions, of `split` and of methods
+ * named for returning one, and a `const` bound to those; not literals, which read like tuples, and not annotations. For
+ * a rule that reports on reading an element, which a tuple types.
  */
 export const ARRAY_BY_RESULT_TYPE: ArrayStrictness = {
   declarations: false,
@@ -212,8 +212,8 @@ const isNodeArrayProperty = (node: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a binding is destructured from a property that holds an array on an ESTree node (`({ arguments: args }) => …`,
- * `const { params } = node`), also with a default.
+ * Whether a binding is destructured from a property that holds an array on an ESTree node
+ * (`({ arguments: args }) => …`, `const { params } = node`), also with a default.
  */
 const isNodeArrayBinding = (variable: Variable): boolean => {
   return Array.some(variable.defs, ({ name }) => {
@@ -222,7 +222,8 @@ const isNodeArrayBinding = (variable: Variable): boolean => {
 };
 
 /**
- * Whether a node reads a function of `Array` of `effect` that returns an array (not a tuple, a string or the caller's type).
+ * Whether a node reads a function of `Array` of `effect` that returns an array (not a tuple, a string or the caller's
+ * type).
  */
 const isArrayFunction = (references: References, node: ESTree.Node): boolean => {
   return isReferenceStartingWith(references, node, 'Array.') && !isReferenceTo(references, node, NON_ARRAY_RESULTS);
@@ -406,8 +407,8 @@ const isArraySubject = (search: Search, subject: Subject): boolean => {
 
 /**
  * Whether local evidence shows an expression is an array, with the strictness the calling rule needs: pass
- * {@link ARRAY_BY_LOCAL_EVIDENCE} or {@link ARRAY_BY_RESULT_TYPE} at the call, so the call says which of the two answers
- * the rule relies on. Unknown receivers and iterator pipelines are deliberately excluded.
+ * {@link ARRAY_BY_LOCAL_EVIDENCE} or {@link ARRAY_BY_RESULT_TYPE} at the call, so the call says which of the two
+ * answers the rule relies on. Unknown receivers and iterator pipelines are deliberately excluded.
  */
 export const isKnownArray = (sourceCode: SourceCode, node: ESTree.Argument, strictness: ArrayStrictness): boolean => {
   return isArraySubject(

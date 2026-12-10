@@ -1,14 +1,9 @@
-import { type ProcessSignalled, runProcess } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, Option, type PlatformError, String } from 'effect';
+import { PROCESS_GRACE, type ProcessSignalled, runProcess } from '@microeinhundert/effect-kit';
+import { Array, Effect, Option, type PlatformError, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import type { CommandOutcome } from '#src/features/stop-command/model/check-report.ts';
 import { StopCommandFailed } from '#src/features/stop-command/model/stop-command-failures.ts';
-
-/**
- * How long a stop command may take to stop once the Policy's timeout interrupts it.
- */
-const SHUTDOWN_GRACE = Duration.seconds(2);
 
 /**
  * The name `bash` gives a stop command's script as `$0`.
@@ -52,7 +47,7 @@ const runOnce = Effect.fnUntraced(function* (root: string, script: string) {
   const run = yield* runProcess(
     ChildProcess.make('bash', ['-c', script, SCRIPT_NAME], {
       cwd: root,
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   ).pipe(Effect.catchTags(runFailures(root)));

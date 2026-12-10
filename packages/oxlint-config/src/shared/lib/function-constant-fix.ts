@@ -14,9 +14,9 @@ export interface Reported {
 }
 
 /**
- * The helpers reported but never fixed: `Function.constant([])` and `Function.constant({})` hand every caller one shared
- * array or object where the function made a fresh one per call, which a caller may mutate, so only a person can tell
- * whether the change is safe.
+ * The helpers reported but never fixed: `Function.constant([])` and `Function.constant({})` hand every caller one
+ * shared array or object where the function made a fresh one per call, which a caller may mutate, so only a person can
+ * tell whether the change is safe.
  */
 const SHARED_VALUE_HELPERS: readonly string[] = ['Function.constant([])', 'Function.constant({})'];
 

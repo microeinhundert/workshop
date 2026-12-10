@@ -43,8 +43,8 @@ const reportsTypePaths = defineRule({
 });
 
 /**
- * The diagnostic of one type reference, with the path its name resolves to as a value reference, as a type reference and
- * against the globals.
+ * The diagnostic of one type reference, with the path its name resolves to as a value reference, as a type reference
+ * and against the globals.
  */
 const typed = (values: string, types: string, global: string) => {
   return {

@@ -8,14 +8,14 @@ import { Array, Config, Effect, Option, pipe, String } from 'effect';
 export const BASE_PATH_VARIABLE = 'DOCS_BASE_PATH';
 
 /**
- * The origin GitHub Pages serves the docs at, the repository's custom domain, which the absolute URLs of canonical links,
- * Open Graph tags, sitemaps and the files for agents start with.
+ * The origin GitHub Pages serves the docs at, the repository's custom domain, which the absolute URLs of canonical
+ * links, Open Graph tags, sitemaps and the files for agents start with.
  */
 export const PAGES_ORIGIN = 'https://microeinhundert.com';
 
 /**
- * Where a project's sub-site is served: the project's folder name below `projects/`, the path its URLs start with and the
- * absolute URL of its landing page.
+ * Where a project's sub-site is served: the project's folder name below `projects/`, the path its URLs start with and
+ * the absolute URL of its landing page.
  */
 export interface SiteLocation {
   readonly base: string;
@@ -31,8 +31,8 @@ export const withSlashes = (path: string) => {
 };
 
 /**
- * The base path of the deployment, with a slash at each end: the value of {@link BASE_PATH_VARIABLE}, `/` when unset. Vite
- * loads a configuration outside any application runtime, so the read runs its effect here.
+ * The base path of the deployment, with a slash at each end: the value of {@link BASE_PATH_VARIABLE}, `/` when unset.
+ * Vite loads a configuration outside any application runtime, so the read runs its effect here.
  */
 export const DOCS_BASE_PATH = Config.String(BASE_PATH_VARIABLE).pipe(Config.withDefault('/'), Effect.map(withSlashes), Effect.runSync);
 

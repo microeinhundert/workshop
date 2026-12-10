@@ -36,8 +36,8 @@ export type RuleAfterVerdict = NonNullable<PolicyRule['afterVerdict']>;
  * - The gate, from the descriptor's own imports: where it gives one, a call it turns away is allowed before the rule's
  *   module loads.
  *
- * The module loads the first time a call the matchers name reaches the rule, so a configuration without the constructor,
- * and a call of an event it does not answer, never loads it.
+ * The module loads the first time a call the matchers name reaches the rule, so a configuration without the
+ * constructor, and a call of an event it does not answer, never loads it.
  *
  * The constructor it builds carries the name and the options Schema as types, so that `defineConfig` types an entry's
  * options by its `use` from them.
@@ -100,8 +100,8 @@ export type BuiltInConstructor<Name extends string = string, Encoded = unknown> 
 const allowEveryCall: RuleRun = Function.constant(Effect.succeed(DecisionSchema.cases.Allow.make({})));
 
 /**
- * The `run` behind a gate: a call the gate admits goes to the given `run`; any other is allowed without it, so the rule's
- * module does not load for it.
+ * The `run` behind a gate: a call the gate admits goes to the given `run`; any other is allowed without it, so the
+ * rule's module does not load for it.
  */
 const gatedRun = (gate: RuleGate, run: RuleRun): RuleRun => {
   return (input) => {
@@ -116,8 +116,9 @@ const gatedRun = (gate: RuleGate, run: RuleRun): RuleRun => {
 };
 
 /**
- * The rule a built-in constructor builds for an entry: the matchers at once, the `run` and `afterVerdict` from the rule's
- * module once a call reaches them (and its gate, where it has one, admits the call), through the given load of it.
+ * The rule a built-in constructor builds for an entry: the matchers at once, the `run` and `afterVerdict` from the
+ * rule's module once a call reaches them (and its gate, where it has one, admits the call), through the given load of
+ * it.
  */
 const onDemandRule = <Options, Rules>(definition: BuiltInConstructorDefinition<Options, Rules>, loaded: Effect.Effect<Rules>) => {
   const { admits, afterVerdict, decide, matchers } = definition;

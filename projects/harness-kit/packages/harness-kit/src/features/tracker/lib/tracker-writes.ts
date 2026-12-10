@@ -6,8 +6,8 @@ import type { TRANSITION_OPERATION } from '#src/features/tracker/model/tracker-o
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
 
 /**
- * `tracker link FROM TO TYPE`: links two issues, the issue `from` standing in the relation `type` to the issue `to`, and
- * prints the link with its direction.
+ * `tracker link FROM TO TYPE`: links two issues, the issue `from` standing in the relation `type` to the issue `to`,
+ * and prints the link with its direction.
  */
 export const linkIssues = Effect.fn('linkIssues')(function* (link: typeof AddLinkSchema.Type) {
   const tracker = yield* Tracker;
@@ -40,8 +40,8 @@ export const rankIssues = Effect.fn('rankIssues')(function* (anchor: string, key
 });
 
 /**
- * `tracker transition KEY STATUS`: moves an issue to the status of the given name, as the tracker's adapter reads status
- * words, and prints the status the issue then has, by the tracker's own name for it.
+ * `tracker transition KEY STATUS`: moves an issue to the status of the given name, as the tracker's adapter reads
+ * status words, and prints the status the issue then has, by the tracker's own name for it.
  */
 export const transitionIssue = Effect.fn('transitionIssue')(function* (move: (typeof TRANSITION_OPERATION.request.Type)['input']) {
   const tracker = yield* Tracker;

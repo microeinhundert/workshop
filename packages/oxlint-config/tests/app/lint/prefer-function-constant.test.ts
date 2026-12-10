@@ -32,6 +32,13 @@ const FUNCTION_IMPORT = "import { Function } from 'effect';\n";
 ruleTester.run('house/prefer-function-constant', preferFunctionConstant, {
   invalid: [
     rejected('const f = () => true;', 'Function.constTrue', `${FUNCTION_IMPORT}const f = Function.constTrue;`),
+    // A handler of a call that is no file system call, and a later step beside the swallowing one, still count.
+    rejected("import { Effect } from 'effect';\nconst text = read.pipe(Effect.orElseSucceed(() => ''));", 'Function.constant(value)', "import { Effect, Function } from 'effect';\nconst text = read.pipe(Effect.orElseSucceed(Function.constant('')));"),
+    rejected(
+      "import { Effect } from 'effect';\nconst text = fileSystem.readFileString(file).pipe(Effect.orElseSucceed(Function.constant('')), Effect.map(() => ''));",
+      'Function.constant(value)',
+      "import { Effect, Function } from 'effect';\nconst text = fileSystem.readFileString(file).pipe(Effect.orElseSucceed(Function.constant('')), Effect.map(Function.constant('')));",
+    ),
     rejected('const f = () => { return false; };', 'Function.constFalse', `${FUNCTION_IMPORT}const f = Function.constFalse;`),
     rejected('const f = () => null;', 'Function.constNull', `${FUNCTION_IMPORT}const f = Function.constNull;`),
     rejected('const f = () => undefined;', 'Function.constUndefined', `${FUNCTION_IMPORT}const f = Function.constUndefined;`),
@@ -75,6 +82,12 @@ ruleTester.run('house/prefer-function-constant', preferFunctionConstant, {
     rejected("import { type Function, Effect } from 'effect';\nconst f = () => Effect.void;", 'Function.constant(value)', null),
   ],
   valid: [
+    // A handler that swallows the failure of a file system call is reported by `no-swallowed-file-system-error`, whose
+    // report stays after this rule's fix, so this rule leaves it alone.
+    "import { Effect } from 'effect';\nconst text = fileSystem.readFileString(file).pipe(Effect.orElseSucceed(() => ''));",
+    "import { Effect, pipe } from 'effect';\nconst text = pipe(fileSystem.readFileString(file), Effect.orElseSucceed(() => ''));",
+    "import { Effect } from 'effect';\nconst text = Effect.orElseSucceed(fileSystem.readFileString(file), () => '');",
+    "import { Effect } from 'effect';\nconst found = fileSystem.exists(file).pipe(Effect.match({ onFailure: () => false, onSuccess: (value) => value }));",
     // A member of no `effect` import, which may change, a computed member and a member of a member.
     'const f = () => state.value;',
     "import { Effect } from 'effect';\nconst f = () => Effect[key];",

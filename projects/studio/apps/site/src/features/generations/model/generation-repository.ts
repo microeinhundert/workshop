@@ -9,11 +9,12 @@ import type { ListingStart } from '#src/shared/model/listing-start.ts';
 import type { Operation, Page } from '#src/shared/model/operation.ts';
 
 /**
- * Port that stores the signed-in user's generation and group records: claims, reads and saves them, reports whether a draft has a record that was not deleted, and lists cards
- * page by page from where a page starts, newest first: the listed ones across all drafts or within one draft, every
- * live individual generation (group members included, group records never), narrowed to the prompts that hold the words of a search, and every listed group. Reads and listings
- * answer records and cards as they stand at the time of the read (`standingStatus`). A save refuses to
- * replace a deletion tombstone with a live record and reports the tombstone. Favorites (`Favorites`) and group memberships
+ * Port that stores the signed-in user's generation and group records: claims, reads and saves them, reports whether a
+ * draft has a record that was not deleted, and lists cards page by page from where a page starts, newest first: the
+ * listed ones across all drafts or within one draft, every live individual generation (group members included, group
+ * records never), narrowed to the prompts that hold the words of a search, and every listed group. Reads and listings
+ * answer records and cards as they stand at the time of the read (`standingStatus`). A save refuses to replace a
+ * deletion tombstone with a live record and reports the tombstone. Favorites (`Favorites`) and group memberships
  * (`GroupMemberships`) are kept by their own ports.
  */
 export interface GenerationRepository {
@@ -32,8 +33,8 @@ export interface GenerationRepository {
 }
 
 /**
- * The signed-in user's generation repository. Request-scoped: each request provides the one bound to its own user, so use cases
- * resolve it per call instead of capturing it when they are built.
+ * The signed-in user's generation repository. Request-scoped: each request provides the one bound to its own user, so
+ * use cases resolve it per call instead of capturing it when they are built.
  *
  * @effect-leakable-service
  */

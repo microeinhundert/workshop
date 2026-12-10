@@ -26,7 +26,10 @@ const GRID_LIBRARY: readonly ScenarioStep[] = Array.makeBy(6, (): ScenarioStep =
 
 /**
  * The flows the Site must keep working, each on a Site of its own: connecting, keeping and removing a key; favoriting
- * and deleting images of the library; resizing the window under the viewer of its virtualized grid; listing the favorites of a scrolled library from their top; repeating a result into a group whose images complete; and, in the Snapshot Finder, opening, moving through and closing the lightbox with the scroll position and the filters kept, and a search, filter and look through the gallery, ending in the lightbox, with the keyboard alone.
+ * and deleting images of the library; resizing the window under the viewer of its virtualized grid; listing the
+ * favorites of a scrolled library from their top; repeating a result into a group whose images complete; and, in the
+ * Snapshot Finder, opening, moving through and closing the lightbox with the scroll position and the filters kept, and
+ * a search, filter and look through the gallery, ending in the lightbox, with the keyboard alone.
  */
 export const E2E_FLOWS: readonly E2eFlow[] = [
   {

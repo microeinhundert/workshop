@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { ownProcessId } from '@microeinhundert/effect-kit';
+import { ownProcessId, PROCESS_GRACE } from '@microeinhundert/effect-kit';
 import { Boolean, Deferred, Duration, Effect, FileSystem, Function, Number, Option, Path, Schedule, Schema, Stream, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
@@ -18,7 +18,8 @@ const GONE_WITHIN = Duration.seconds(5);
 const STARTUP_WITHIN = Duration.seconds(10);
 
 /**
- * The id of a run that is gone: above the largest process id Linux (4194304) or macOS (99998) hands out, so no process has it.
+ * The id of a run that is gone: above the largest process id Linux (4194304) or macOS (99998) hands out, so no process
+ * has it.
  */
 const GONE_RUNNER = '2147483000';
 
@@ -68,7 +69,7 @@ const startedGroup = Effect.fnUntraced(function* (name: string, owner: string, o
   };
 
   const command = ChildProcess.make('sh', ['-c', script, name, '--port', `${served}`], {
-    forceKillAfter: Duration.seconds(1),
+    forceKillAfter: PROCESS_GRACE,
     stdin: 'ignore',
   });
 

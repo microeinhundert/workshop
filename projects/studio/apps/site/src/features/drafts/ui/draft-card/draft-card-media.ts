@@ -132,7 +132,8 @@ const DraftCardMediaPicture = <Msg>(h: Html.H<Msg>, options: DraftCardMediaFigur
 
 /**
  * What lies over a picture while the card uploads its photo: a badge of a spinner and the word that says so, the photo
- * lightly dimmed beneath it so it stays in sight; nothing for a figure whose photo is not uploading. The card's status line announces the upload.
+ * lightly dimmed beneath it so it stays in sight; nothing for a figure whose photo is not uploading. The card's status
+ * line announces the upload.
  */
 const DraftCardMediaUploading = <Msg>(h: Html.H<Msg>, options: DraftCardMediaFigureOptions<Msg>) => {
   const { role, upload } = options.props;

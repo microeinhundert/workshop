@@ -33,8 +33,9 @@ export interface SnapshotLightboxDialogOptions {
 }
 
 /**
- * The lightbox's dialog while it is shown, named "Snapshot detail": the backdrop and the popup, which takes focus as the
- * dialog opens, with the photograph filling it, the controls over it and the details sheet laid over its right side.
+ * The lightbox's dialog while it is shown, named "Snapshot detail": the backdrop and the popup, which takes focus as
+ * the dialog opens, with the photograph filling it, the controls over it and the details sheet laid over its right
+ * side.
  */
 export const SnapshotLightboxDialog = (h: Html.H<typeof SnapshotLightboxMessage.Type>, options: SnapshotLightboxDialogOptions) => {
   const { hasNext, hasPrevious, position, ...sheet } = options.props;

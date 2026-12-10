@@ -20,9 +20,9 @@ const EXECUTABLE_MODE = 0o755;
 const FIXTURE_TIMEOUT = Duration.seconds(5);
 
 /**
- * A small POSIX shell executable with the given script body, in a temporary folder removed when the test's scope closes,
- * beside the given files (JSON values are written as JSON), as an external Policy or adapter of the protocol called with
- * the given timeout. The script finds its folder as `"$(dirname "$0")"`, where it reads its responses (`cat
+ * A small POSIX shell executable with the given script body, in a temporary folder removed when the test's scope
+ * closes, beside the given files (JSON values are written as JSON), as an external Policy or adapter of the protocol
+ * called with the given timeout. The script finds its folder as `"$(dirname "$0")"`, where it reads its responses (`cat
  * "$(dirname "$0")/<file>"`) and may write what it received for the test to read back.
  */
 export const fixtureExecutable = Effect.fnUntraced(function* (script: string, files: FileTree = {}, timeout: Duration.Duration = FIXTURE_TIMEOUT) {

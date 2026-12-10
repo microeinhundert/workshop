@@ -1,7 +1,7 @@
 import { noManualTagComparison } from '#src/app/lint/no-manual-tag-comparison.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-ruleTester.run('no-manual-tag-comparison', noManualTagComparison, {
+ruleTester.run('house/no-manual-tag-comparison', noManualTagComparison, {
   invalid: [
     {
       code: 'value._tag === "Ready";',

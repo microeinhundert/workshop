@@ -11,8 +11,8 @@ import { Schema, Struct } from 'effect';
 /**
  * What a model needs of a snapshot to choose one: its id, title and provider, where it was taken and the evidence for
  * that, when it was taken and the evidence for that, its original's size, the class of its licence, whether it can be
- * taken as unprocessed (never a verified camera original), the page that describes it and its origin key: summaries that
- * share one are the same photograph, which two providers list under their own IDs. It holds no coordinate, no
+ * taken as unprocessed (never a verified camera original), the page that describes it and its origin key: summaries
+ * that share one are the same photograph, which two providers list under their own IDs. It holds no coordinate, no
  * serial number and no bytes.
  */
 export const SnapshotSummarySchema = Schema.Struct({
@@ -56,8 +56,8 @@ export const snapshotSummary = (snapshot: Snapshot): SnapshotSummary => {
 };
 
 /**
- * Whether a model may be shown the snapshot under the licence mode: the licence mode allows its licence, so no-derivatives
- * and unknown licences never are.
+ * Whether a model may be shown the snapshot under the licence mode: the licence mode allows its licence, so
+ * no-derivatives and unknown licences never are.
  */
 export const isShownUnder = (mode: LicenceMode, snapshot: Snapshot): boolean => {
   return isLicenceAllowed(snapshot.licence.kind, mode);

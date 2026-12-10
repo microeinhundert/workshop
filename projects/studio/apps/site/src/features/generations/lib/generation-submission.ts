@@ -218,8 +218,8 @@ const isNotSent = (failure: StudioFailure) => {
 };
 
 /**
- * Reports a defect of the provider call to the error reporters before the call's outcome is classified, which keeps only
- * whether the request was not sent.
+ * Reports a defect of the provider call to the error reporters before the call's outcome is classified, which keeps
+ * only whether the request was not sent.
  */
 const reportDefect = (cause: Cause.Cause<StudioFailure>) => {
   if (!Cause.hasDies(cause)) {
@@ -253,7 +253,8 @@ const submitPrepared = Effect.fn('Generations.submitPrepared')(function* (servic
   return yield* Effect.uninterruptibleMask(
     Effect.fnUntraced(function* (restore) {
       const claim = yield* claimFor(request);
-      // A request interrupted meanwhile ends here: past the record claim it would count as paid with an unknown outcome.
+      // A request interrupted meanwhile ends here: past the record claim it would count as paid with an unknown
+      // outcome.
       yield* restore(Effect.void);
       const now = yield* DateTime.now;
       const { generation, isClaimed } = yield* claim(recordOf(request.ref, prepared, now));

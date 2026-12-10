@@ -210,10 +210,12 @@ const moduleFindings = (filename: string, factories: readonly PluginFactory[]): 
 };
 
 /**
- * Keeps every Vite plugin factory defined and named one way: an exported function that returns `Plugin`, plugins or
- * an effect of them is named `<name>Plugin`, lives in `<name>-plugin.ts` in `app/vite/` (or `app/`, the package's `.`
+ * Keeps every Vite plugin factory defined and named one way: an exported function that returns `Plugin`, plugins or an
+ * effect of them is named `<name>Plugin`, lives in `<name>-plugin.ts` in `app/vite/` (or `app/`, the package's `.`
  * entry), and the plugin it builds is named `<name>`; a private plugin of the module is `<name>-<role>`. A plugin a
- * library builds (a returned call) keeps the library's name.
+ * library builds (a returned call) keeps the library's name. A function is a factory when its declared return type
+ * names Vite's `Plugin` (also in `readonly Plugin[]` or `Effect<Plugin>`), or when it builds an object
+ * `satisfies Plugin`.
  */
 export const vitePluginNaming = defineRule({
   create: (context) => {
@@ -232,7 +234,8 @@ export const vitePluginNaming = defineRule({
       description: 'Name a Vite plugin factory `<name>Plugin` in `<name>-plugin.ts` under `app/vite/`, and its plugin `<name>`.',
     },
     messages: {
-      factoryName: 'Name the Vite plugin factory `{{factory}}` `<name>Plugin`, so the factory says what it makes.',
+      factoryName:
+        'Name the Vite plugin factory `{{factory}}` `<name>Plugin`, so the factory says what it makes. The rule treats a function as a factory when its declared return type names Vite’s `Plugin` (`Plugin`, `readonly Plugin[]` for a factory that combines several plugins, `Effect<Plugin>`) or when it builds an object `satisfies Plugin`: keep the return type and name the factory, never drop the type to get past the rule.',
       moduleFolder: 'Move the Vite plugin factory `{{factory}}` into `src/app/vite/` (or `src/app/` when it is the package’s `.` entry).',
       moduleName: 'Name the module of the Vite plugin factory `{{factory}}` after it: `{{module}}`.',
       pluginName: 'Name the plugin `{{expected}}`, the factory’s name in kebab-case without `Plugin`, not `{{name}}`.',

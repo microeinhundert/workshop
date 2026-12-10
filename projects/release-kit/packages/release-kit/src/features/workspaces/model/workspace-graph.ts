@@ -1,7 +1,7 @@
+import type { Workspace } from '@microeinhundert/workspaces';
 import { Array, Function, Option, Order, pipe, Record, String } from 'effect';
 
 import type { Target } from '#src/features/config/model/release-config.ts';
-import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
 
 /**
  * Workspaces in the order of their package names.

@@ -34,8 +34,8 @@ export interface ProtectedPlaces {
    */
   readonly pluginHooks: readonly string[];
   /**
-   * The settings files of the project and of the user, which a removal of a folder holding them reaches; a settings file
-   * is matched by its name in any `.claude` folder too.
+   * The settings files of the project and of the user, which a removal of a folder holding them reaches; a settings
+   * file is matched by its name in any `.claude` folder too.
    */
   readonly settings: readonly string[];
   /**
@@ -226,7 +226,8 @@ export const patternWrite = firstReaching(patternSegments);
 
 /**
  * The text that names a protected area's places: the configuration's file names, the settings and plugin hook paths,
- * and the state folder, which lies in a git dir (`git/harness-kit`, whose segments `mentionedInPieces` looks for apart).
+ * and the state folder, which lies in a git dir (`git/harness-kit`, whose segments `mentionedInPieces` looks for
+ * apart).
  */
 const areaMentions = (places: ProtectedPlaces, area: ProtectedArea) => {
   return Match.value(area).pipe(
@@ -242,9 +243,9 @@ const areaMentions = (places: ProtectedPlaces, area: ProtectedArea) => {
       return ['hooks/hooks.json'];
     }),
     Match.when('state', () => {
-      // Not the bare folder name: `harness-kit` is also the name of the kit's own package folders and of scratch folders
-      // named after a branch, which no git dir holds (#1352). A text that builds a path to a git dir names `git`
-      // (`.git`, `git rev-parse --git-dir`).
+      // Not the bare folder name: `harness-kit` is also the name of the kit's own package folders and of scratch
+      // folders named after a branch, which no git dir holds (#1352). A text that builds a path to a git dir names
+      // `git` (`.git`, `git rev-parse --git-dir`).
       return ['git/harness-kit'];
     }),
     Match.exhaustive,

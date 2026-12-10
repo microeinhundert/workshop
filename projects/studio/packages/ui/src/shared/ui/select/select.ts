@@ -10,20 +10,21 @@ import { FORM_FIELD_CONTROL, FORM_FIELD_LABEL, FORM_FIELD_STACK, FormFieldWell }
 import styles from '#src/shared/ui/select/select.module.css';
 
 /**
- * The value the kit's `Select` is given for the choice whose value is the empty string, which the kit counts as no value
- * at all, so its trigger would show a placeholder instead of the choice's label.
+ * The value the kit's `Select` is given for the choice whose value is the empty string, which the kit counts as no
+ * value at all, so its trigger would show a placeholder instead of the choice's label.
  */
 const EMPTY_CHOICE = '~empty';
 
 /**
- * What the views of a {@link Select} draw with: the parts and plain values of Effect UI kit's `Select`, such as `trigger`,
- * `value`, `positioner`, `popup` and `item`.
+ * What the views of a {@link Select} draw with: the parts and plain values of Effect UI kit's `Select`, such as
+ * `trigger`, `value`, `positioner`, `popup` and `item`.
  */
 export type SelectParts = Component.Headless.Parts<typeof KitSelect>;
 
 /**
- * One choice of a {@link Select}: the value it submits, which may be empty, how it reads in short, which is what the trigger
- * shows once it is chosen, and, if the label leaves out what the choice means, the detail the popup adds below it.
+ * One choice of a {@link Select}: the value it submits, which may be empty, how it reads in short, which is what the
+ * trigger shows once it is chosen, and, if the label leaves out what the choice means, the detail the popup adds below
+ * it.
  */
 export interface SelectItem {
   readonly detail?: string;
