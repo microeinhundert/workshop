@@ -51,19 +51,50 @@ const publishPullRequest = Effect.fnUntraced(function* (pullRequest: ReleasePull
 });
 
 /**
+ * Why a release pull request is closed, as its body and the summary say it.
+ */
+const NOTHING_PENDING = 'no pending changeset names a package of the Project.';
+
+/**
+ * Closes each pull request still open from the release branch once nothing is pending, so that none offers versions
+ * no run will release: its body says why above the release notes it kept, and the job summary names it; with none open, the summary says there is no release pull
+ * request.
+ */
+const closeStale = Effect.fnUntraced(function* (branch: string) {
+  const gitHub = yield* GitHub;
+  const runner = yield* Runner;
+  const open = yield* gitHub.openPullRequests(branch);
+
+  if (!Array.isReadonlyArrayNonEmpty(open)) {
+    return yield* runner.summary(`No release pull request: ${NOTHING_PENDING}\n`);
+  }
+
+  yield* Effect.forEach(
+    open,
+    Effect.fnUntraced(function* (stale) {
+      yield* gitHub.closePullRequest(stale.number, `Closed by release-kit: ${NOTHING_PENDING} The versions below are no longer pending, so nothing is left for this pull request to release.\n\n---\n\n${stale.body}`);
+      yield* runner.summary(`Closed release pull request #${stale.number} on \`${branch}\`: ${NOTHING_PENDING}\n`);
+    }),
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
+});
+
+/**
  * The `release-pr` stage of the Project whose configuration `--config` names: versions the working tree with the
  * Project's pending changesets, pushes it as `changeset-release/<name>` and opens the release pull request, or updates
  * the one open from that branch. Every write repeats safely, so a rerun after a cut-off ends where an uncut run ends. A
- * Project with no changeset naming a package writes nothing and says so in the job summary.
+ * Project with no changeset naming a package versions nothing and closes the release pull request still open
+ * ({@link closeStale}).
  */
 export const releasePullRequestStage = Effect.fn('releasePullRequestStage')(function* (configFlag: string) {
-  const versioned = yield* versionReleasePullRequest(configFlag);
+  const { branch, pullRequest } = yield* versionReleasePullRequest(configFlag);
 
-  if (Option.isNone(versioned)) {
-    const runner = yield* Runner;
-
-    return yield* runner.summary('No release pull request: no pending changeset names a package of the Project.\n');
+  if (Option.isNone(pullRequest)) {
+    return yield* closeStale(branch);
   }
 
-  return yield* publishPullRequest(versioned.value);
+  return yield* publishPullRequest(pullRequest.value);
 });

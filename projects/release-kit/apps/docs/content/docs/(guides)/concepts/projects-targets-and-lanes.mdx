@@ -9,7 +9,7 @@ A `release.config.ts` declares one **Project**: what it ships (its **targets**) 
 
 A Project is everything one `release.config.ts` declares and one release workflow releases. A repository with one package is one Project. A repository can hold several, each with its own configuration, at the root of what it releases, and its own thin workflow naming that file.
 
-Each Project has its own release pull request (`changeset-release/<name>`), which consumes only the changesets of its own packages. A changeset that names packages of two Projects is refused: split it into one changeset per Project. The Project's `name` is kebab-case and names its branch and its GitHub environments.
+Each Project has its own release pull request (`changeset-release/<name>`), which consumes only the changesets of its own packages. While a pending changeset bumps a target, a new version in its manifest is not released: the release pull request versions the changesets, and merging it releases that version, so no release ships changes its changesets still describe. A changeset that names packages of two Projects is refused: split it into one changeset per Project. The Project's `name` is kebab-case and names its branch and its GitHub environments.
 
 ## Targets
 

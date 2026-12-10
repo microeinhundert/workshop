@@ -69,6 +69,7 @@ export const DRAFT: GitHubRelease = {
  */
 export const stateWith = (...targets: readonly ObservedNpmTarget[]): ObservedState => {
   return {
+    bumped: [],
     commit: RELEASED_COMMIT,
     defaultBranch: 'main',
     sites: [],

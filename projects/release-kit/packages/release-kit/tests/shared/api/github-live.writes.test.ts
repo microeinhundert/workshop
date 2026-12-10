@@ -3,11 +3,12 @@ import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { respondWith, scriptedFetch } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Effect, Path, pipe, type Schema, String } from 'effect';
+import { Effect, Path, pipe, String } from 'effect';
 
 import { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import { jsonResponse } from '#tests/helpers/json-response.ts';
 import { overScriptedHttp, refusal, releaseBody, releaseOn, REPOSITORY_URL, sentRequest, sentRequests, withGitHub } from '#tests/helpers/scripted-github.ts';
+import { sentJson } from '#tests/helpers/scripted-settings.ts';
 
 /**
  * The tag release-kit reads and writes in these cases.
@@ -43,15 +44,6 @@ const PULL_REQUEST = {
   head: 'changeset-release/widgets',
   number: 12,
   title: 'Release widgets',
-};
-
-/**
- * The body a request was sent with, read as JSON.
- */
-const sentJson = (request: Request) => {
-  return Effect.promise((): Promise<Schema.Json> => {
-    return request.json();
-  });
 };
 
 layer(NodeServices.layer)('GitHub over REST: writes', (it) => {

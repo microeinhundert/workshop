@@ -211,9 +211,10 @@ const observeNpmTarget = Effect.fn('observeNpmTarget')(function* (target: Target
 
 /**
  * One Project's durable state, read in one snapshot through the platform services: the commit checked out, the
- * repository's default branch and each npm and Pages target's release facts, read with bounded concurrency.
+ * repository's default branch and each npm and Pages target's release facts, read with bounded concurrency, with the
+ * workspaces the caller read its pending changesets to bump.
  */
-export const observeProject = Effect.fn('observeProject')(function* (config: ReleaseConfig, targets: readonly TargetWorkspace[]) {
+export const observeProject = Effect.fn('observeProject')(function* (config: ReleaseConfig, targets: readonly TargetWorkspace[], bumped: readonly string[]) {
   const git = yield* Git;
   const gitHub = yield* GitHub;
   const commit = yield* git.head;
@@ -237,6 +238,7 @@ export const observeProject = Effect.fn('observeProject')(function* (config: Rel
   const sites = yield* observeSites(targets, deployments);
 
   const state: ObservedState = {
+    bumped,
     commit,
     defaultBranch,
     sites,

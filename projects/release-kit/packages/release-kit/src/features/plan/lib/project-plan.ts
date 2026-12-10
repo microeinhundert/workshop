@@ -3,7 +3,7 @@ import { Array, Effect, Function } from 'effect';
 import { feedingNotices } from '#src/features/check/lib/feeding-notices.ts';
 import { loadReleaseConfig } from '#src/features/config/lib/config-loading.ts';
 import { observeProject } from '#src/features/observe/lib/observe-project.ts';
-import { partitionedChangesets } from '#src/features/plan/lib/partitioned-changesets.ts';
+import { partitionedChangesets, pendingBumps } from '#src/features/plan/lib/partitioned-changesets.ts';
 import { eventProblems } from '#src/features/plan/model/deploy-request.ts';
 import { PlanRefused } from '#src/features/plan/model/plan-failures.ts';
 import { firstPrereleaseProblems } from '#src/features/plan/model/prerelease-train.ts';
@@ -80,18 +80,20 @@ const refuseTrain = (project: string, problems: readonly string[]) => {
 };
 
 /**
- * The Project whose configuration `--config` names, observed through the platform services and planned for the event
- * that started the run: its configuration and its file, the repository root and workspaces, each target with its
- * workspace, and the plan. An event no lane accepts, a manual run's refused deployment, and a prerelease train whose
- * npm target has no stable version on the registry are refused before anything is planned. Every
- * stage starts here, re-planning its own slice from fresh state.
+ * The Project whose configuration `--config` names, observed through the platform services, with the workspaces its
+ * pending changesets bump ({@link pendingBumps}), and planned for the event that started the run: its configuration and
+ * its file, the repository root and workspaces, each target with its workspace, and the plan. An event no lane accepts,
+ * a manual run's refused deployment, and a prerelease train whose npm target has no stable version on the registry are
+ * refused before anything is planned. Every stage starts here, re-planning its own slice from fresh state.
  */
 export const observedProjectPlan = Effect.fn('observedProjectPlan')(function* (configFlag: string, event: ReleaseEvent) {
-  const { config, file } = yield* loadReleaseConfig(configFlag);
+  const loaded = yield* loadReleaseConfig(configFlag);
+  const { config, file } = loaded;
   const repository = yield* currentRepository;
   const targets = yield* targetWorkspaces(file, config, repository);
   const { root, workspaces } = yield* repositoryWorkspaces(file);
-  const state = yield* observeProject(config, targets);
+  const bumped = yield* pendingBumps(loaded, root);
+  const state = yield* observeProject(config, targets, bumped);
 
   yield* refuseEvent(config.name, eventProblems(config, state, event));
   yield* refuseTrain(config.name, firstPrereleaseProblems(config, state));

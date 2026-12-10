@@ -221,6 +221,7 @@ describe('Site plan', () => {
       const planned = planSites(
         decoded,
         {
+          bumped: [],
           commit: RELEASED_COMMIT,
           defaultBranch: 'main',
           sites: [site],
