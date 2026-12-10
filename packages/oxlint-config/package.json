@@ -42,6 +42,7 @@
     "lint": "house-lint",
     "lint:fix": "node scripts/lint-fix.ts",
     "lint:rule": "node scripts/lint-rule.ts",
+    "new-rule": "node scripts/new-rule.ts",
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
