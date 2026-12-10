@@ -4,7 +4,9 @@ import type { BuiltPage } from '#src/shared/model/site-links.ts';
 import { SiteNotBuilt } from '#tests/helpers/built-site-failures.ts';
 
 /**
- * The folder the build lays the site out in, as GitHub Pages serves it below the base path.
+ * The folder the build lays the site out in, as GitHub Pages serves it below the base path. The shared suites read it,
+ * and `SITE_SOURCES`, below the working directory, where a docs app's test run is; a suite that names its app resolves
+ * them from its own file with `builtSiteOf`.
  */
 export const BUILT_SITE = 'dist/pages';
 
@@ -14,9 +16,14 @@ export const BUILT_SITE = 'dist/pages';
 const INDEX_FILE = 'index.html';
 
 /**
+ * The folder of a docs app that holds its pages, written and generated.
+ */
+const CONTENT_FOLDER = 'content';
+
+/**
  * The folders of a docs app that its build reads, below the app: the pages, written, and the examples they embed.
  */
-export const SITE_SOURCES = ['content', 'examples'];
+export const SITE_SOURCES = [CONTENT_FOLDER, 'examples'];
 
 /**
  * The pages below `content` that the build generates from the kit's code and the repository's glossary, ignored by git:
@@ -29,7 +36,7 @@ const GENERATED_PAGES = ['docs/reference', 'docs/(guides)/glossary.mdx'];
  * The modification time of a file, in milliseconds; zero for a folder, whose own time moves with whatever is written in
  * it, and where the file system does not report one.
  */
-const changedAt = Effect.fn('changedAt')(function* (file: string) {
+const changedAt = Effect.fnUntraced(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const info = yield* fileSystem.stat(file);
 
@@ -48,7 +55,7 @@ const changedAt = Effect.fn('changedAt')(function* (file: string) {
 /**
  * The modification times of the files below a folder, none where it is not there.
  */
-const changesBelow = Effect.fn('changesBelow')(function* (folder: string) {
+const changesBelow = Effect.fnUntraced(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const there = yield* fileSystem.exists(folder);
@@ -62,9 +69,12 @@ const changesBelow = Effect.fn('changesBelow')(function* (folder: string) {
   });
 
   const written = Array.filter(files, (file) => {
-    return !Array.some(GENERATED_PAGES, (generated) => {
-      return pipe(file, String.startsWith(generated));
-    });
+    return (
+      path.basename(folder) !== CONTENT_FOLDER ||
+      !Array.some(GENERATED_PAGES, (generated) => {
+        return pipe(file, String.startsWith(generated));
+      })
+    );
   });
 
   return yield* Effect.forEach(
@@ -129,7 +139,7 @@ export const checkBuiltSite = Effect.fn('checkBuiltSite')(function* (folder: str
 });
 
 /**
- * The folder of the built site of a docs app, given the app's folder, checked as \`checkBuiltSite\` does with the
+ * The folder of the built site of a docs app, given the app's folder, checked as `checkBuiltSite` does with the
  * folders the build reads.
  */
 export const builtSiteOf = Effect.fn('builtSiteOf')(function* (app: string) {
@@ -150,7 +160,7 @@ export const builtSiteOf = Effect.fn('builtSiteOf')(function* (app: string) {
 export const builtPagePaths = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  yield* checkBuiltSite(BUILT_SITE);
+  yield* checkBuiltSite(BUILT_SITE, SITE_SOURCES);
 
   const files = yield* fileSystem.readDirectory(BUILT_SITE, {
     recursive: true,

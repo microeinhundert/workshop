@@ -101,6 +101,32 @@ layer(NodeServices.layer)('checkBuiltSite', (it) => {
     });
   });
 
+  it.effect('counts a file below examples that is named like a generated page of content', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const folder = yield* fileSystem.makeTempDirectoryScoped();
+      const built = path.join(folder, 'pages');
+      const examples = path.join(folder, 'examples');
+      const file = path.join(examples, 'docs', 'reference', 'cli.ts');
+
+      yield* fileSystem.makeDirectory(built, {
+        recursive: true,
+      });
+      yield* fileSystem.makeDirectory(path.dirname(file), {
+        recursive: true,
+      });
+      yield* fileSystem.writeFileString(path.join(built, 'index.html'), '<html/>');
+      yield* fileSystem.writeFileString(file, 'export {};');
+      yield* fileSystem.utimes(path.join(built, 'index.html'), 1000, 1000);
+      yield* fileSystem.utimes(file, 2000, 2000);
+
+      const failure = yield* Effect.flip(checkBuiltSite(built, [examples]));
+
+      assert.include(failure.message, 'older than');
+    });
+  });
+
   it.effect('resolves the built site below the docs app it is given, and fails naming the build when that app has none', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
