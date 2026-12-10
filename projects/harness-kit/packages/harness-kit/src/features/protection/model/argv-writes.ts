@@ -31,6 +31,20 @@ const TRUNCATE_GRAMMAR = argumentGrammar(['-s', '-r', '--size', '--reference']);
 const SHRED_GRAMMAR = argumentGrammar(['-n', '-s', '--iterations', '--size', '--random-source']);
 
 /**
+ * The options of `sort` that take a value in the next word, in its own word after `=` (long) or right after the letter
+ * (short): the file it writes its output into (`-o`), and a key, separator, buffer size, temporary folder, compression
+ * program, or file to read names or random bytes from, which are no operands.
+ */
+const SORT_GRAMMAR = argumentGrammar(['-o', '-k', '-t', '-S', '-T', '--output', '--key', '--field-separator', '--buffer-size', '--temporary-directory', '--compress-program', '--files0-from', '--random-source', '--parallel', '--batch-size', '--sort'], {
+  attached: true,
+});
+
+/**
+ * The options of `sort` that name the file it writes its output into.
+ */
+const SORT_OUTPUTS = ['-o', '--output'];
+
+/**
  * The options of `chmod`, `chown` and `chgrp` that take a value in the next word: the file to copy the mode or owner of
  * and, for `chown` and `chgrp`, the owner a file must have to be changed.
  */
@@ -167,6 +181,20 @@ const findOutputs = (args: readonly string[]) => {
 };
 
 /**
+ * The files `sort` writes: the value of each `-o` and `--output`, however it is written.
+ */
+const sortOutputs = (args: readonly string[]) => {
+  return Array.filterMap(optionsNamed(readArguments(args, SORT_GRAMMAR).options, SORT_OUTPUTS), ({ value }) => {
+    return Option.match(value, {
+      onNone: () => {
+        return Result.failVoid;
+      },
+      onSome: Result.succeed,
+    });
+  });
+};
+
+/**
  * The files `dd` writes: its `of=`.
  */
 const ddTargets = (args: readonly string[]) => {
@@ -283,6 +311,11 @@ const WRITING_PROGRAMS: readonly {
     targets: (args) => {
       return operandsOf(args, TRUNCATE_GRAMMAR);
     },
+  },
+  {
+    programs: ['sort'],
+    removal: false,
+    targets: sortOutputs,
   },
   {
     programs: ['find'],
