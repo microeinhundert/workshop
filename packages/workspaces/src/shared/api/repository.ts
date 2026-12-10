@@ -35,6 +35,11 @@ const manifestIn = Effect.fn('manifestIn')(function* (folder: string) {
  * error, so a mistake is named, and `drop` leaves out, for a tool that runs on repositories it does not own.
  */
 export interface ReadOptions {
+  /**
+   * The topmost folder the repository root is looked for in (itself included), so no folder above it is read; none
+   * climbs to the file system's root.
+   */
+  readonly ceiling?: string;
   readonly nameless: 'drop' | 'fail';
 }
 
@@ -167,8 +172,8 @@ export const workspacesAt = Effect.fn('workspacesAt')(function* (root: string, o
  * The root of the repository a folder lies in: the nearest folder at or above `from` whose `package.json` declares
  * `workspaces`, else the nearest one that holds a `package.json` at all (a repository of one package), with its manifest.
  */
-const rootManifest = Effect.fn('rootManifest')(function* (from: string) {
-  const root = yield* repositoryRoot(from);
+const rootManifest = Effect.fn('rootManifest')(function* (from: string, ceiling: string | undefined) {
+  const root = yield* repositoryRoot(from, ceiling);
 
   const found = yield* manifestIn(root);
 
@@ -227,7 +232,7 @@ const workspacesOf = Effect.fn('workspacesOf')(function* ({ manifest, root }: Ro
  * decoded.
  */
 export const repositoryAt = Effect.fn('repositoryAt')(function* (from: string, options: ReadOptions = DEFAULT_OPTIONS) {
-  const { manifest, root } = yield* rootManifest(from);
+  const { manifest, root } = yield* rootManifest(from, options.ceiling);
   const globs = workspaceGlobs(manifest);
 
   const workspaces = yield* workspacesOf(

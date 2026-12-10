@@ -1,19 +1,26 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Effect } from 'effect';
+import { Effect, Path } from 'effect';
 
 import { folderRepository, rootOf } from '#src/features/workspaces/api/workspace-manifests.ts';
 
 layer(NodeServices.layer)('The failures of the repository of a folder', (it) => {
   it.effect('name the missing package.json, with the fix that asks for a repository, from the root and from the repository alike', () => {
     return Effect.gen(function* () {
-      const folder = yield* temporaryDirectory({
-        'notes.md': '',
+      const path = yield* Path.Path;
+
+      const above = yield* temporaryDirectory({
+        'inner/notes.md': '',
+        'package.json': {
+          name: 'above',
+        },
       });
 
-      const root = yield* Effect.flip(rootOf(folder));
-      const repository = yield* Effect.flip(folderRepository(folder));
+      const folder = path.join(above, 'inner');
+
+      const root = yield* Effect.flip(rootOf(folder, folder));
+      const repository = yield* Effect.flip(folderRepository(folder, folder));
 
       assert.strictEqual(root._tag, 'WorkspaceNotFound');
       assert.include(root.fix, 'Run release-kit in a repository whose root holds a `package.json`');
