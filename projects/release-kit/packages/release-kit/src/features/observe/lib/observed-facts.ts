@@ -1,8 +1,8 @@
+import type { Workspace } from '@microeinhundert/workspaces';
 import { Effect, Option, SemVer } from 'effect';
 
 import type { Target } from '#src/features/config/model/release-config.ts';
 import { TargetUnversioned, VersionMalformed } from '#src/features/observe/model/observe-failures.ts';
-import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
 import type { TagRef } from '#src/shared/model/github-records.ts';
 
 /**

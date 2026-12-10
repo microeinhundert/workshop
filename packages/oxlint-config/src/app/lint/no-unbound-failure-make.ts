@@ -85,10 +85,11 @@ const isUsedAsValue = (node: ESTree.MemberExpression): boolean => {
 };
 
 /**
- * Rejects the `make` of a Schema failure class passed as a value: `Option.match(option, { onNone: LicenceUnknown.make })`
- * type-checks, and throws "self is not a constructor" at run time, because a static `make` is not bound to its class.
- * Pass `() => LicenceUnknown.make({ … })` instead. A failure class is one the module declares from `Schema.TaggedError` or
- * `Schema.Error`, or imports from a `-failures.ts` module.
+ * Rejects the `make` of a Schema failure class passed as a value:
+ * `Option.match(option, { onNone: LicenceUnknown.make })` type-checks, and throws "self is not a constructor" at run
+ * time, because a static `make` is not bound to its class. Pass `() => LicenceUnknown.make({ … })` instead. A failure
+ * class is one the module declares from `Schema.TaggedError` or `Schema.Error`, or imports from a `-failures.ts`
+ * module.
  */
 export const noUnboundFailureMake = defineRule({
   create: (context) => {

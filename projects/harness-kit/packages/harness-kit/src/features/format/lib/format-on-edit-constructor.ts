@@ -11,8 +11,8 @@ import { TEXT_EDITING_TOOLS } from '#src/features/protection/model/editing-tools
  * file, on that one file and only inside the folder the Policy works in (`format-on-edit-rule.ts`). It never blocks: it
  * allows every call, and a formatter that is missing, fails to start or outlasts its deadline leaves a note on standard
  * error. With `shellWrites: true` it also formats the files a `Bash` call writes: it marks the working copy before the
- * call and formats what is new or newer after it. Its timeout covers the deadline its options give. It fails open, and no change of its options loosens a
- * guardrail, since it guards nothing.
+ * call and formats what is new or newer after it. Its timeout covers the deadline its options give. It fails open, and
+ * no change of its options loosens a guardrail, since it guards nothing.
  */
 export const FORMAT_ON_EDIT = builtInConstructor({
   afterVerdict: ({ formatOnEditRule }, options, entry) => {

@@ -1,21 +1,13 @@
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
-import { isReferenceTo, packageReferences } from '../../shared/lib/references.ts';
+import { isRead, isReferenceTo, packageReferences } from '../../shared/lib/references.ts';
 import { isInHandlerOfCommand, isInsideCommand } from '../../shared/lib/ui-commands.ts';
 
 /**
  * The combinators that drop a failure: `Effect.ignore`, called with or without its options, or passed as it is.
  */
 const DROPPING_COMBINATORS = ['Effect.ignore'];
-
-/**
- * Whether a node reads a value rather than declares a name: a member, or an identifier that is called or given to a
- * call (`ignore`, `effect.pipe(ignore)`).
- */
-const isRead = (node: ESTree.Node): boolean => {
-  return node.type === 'MemberExpression' || node.parent?.type === 'CallExpression';
-};
 
 /**
  * Bans `Effect.ignore` in a command: in a `Command.Service` class or a `Command.make` call, or in a variable either one

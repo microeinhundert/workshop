@@ -23,8 +23,8 @@ export const isSupplied = (wrappers: readonly Wrapper[]) => {
 
 /**
  * What a command with the given words runs if it is a language interpreter, behind the prefix programs the shell walk
- * unwraps (`stdbuf`, `ionice`, `uv run`, `npx`, …): the same list the walk reads. A run an `xargs` or a `coproc` supplies
- * reads its code from its input. A command that runs a script given as a string (`sh -c`) runs none here.
+ * unwraps (`stdbuf`, `ionice`, `uv run`, `npx`, …): the same list the walk reads. A run an `xargs` or a `coproc`
+ * supplies reads its code from its input. A command that runs a script given as a string (`sh -c`) runs none here.
  */
 export const wordsRun = (words: readonly string[], folder: string): Option.Option<InterpreterRun> => {
   const unwrapped = unwrap(words);

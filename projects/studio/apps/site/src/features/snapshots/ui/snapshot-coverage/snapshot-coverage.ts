@@ -76,8 +76,8 @@ const SnapshotCoverageRelaxations = <Msg>(h: Html.H<Msg>, options: SnapshotCover
 };
 
 /**
- * What an empty gallery says of its search: that no snapshot passed the filters, every constraint it applied, their drop
- * counts and the explicit relaxations it offers.
+ * What an empty gallery says of its search: that no snapshot passed the filters, every constraint it applied, their
+ * drop counts and the explicit relaxations it offers.
  */
 export const SnapshotCoverage = <Msg>(h: Html.H<Msg>, options: SnapshotCoverageOptions) => {
   return h.div.class(styles.coverage).children(h.p.attr('role', 'status').children('No snapshot passed the filters yet.'), SnapshotCoverageConstraints(h, options), SnapshotCoverageDrops(h, options), SnapshotCoverageRelaxations(h, options));

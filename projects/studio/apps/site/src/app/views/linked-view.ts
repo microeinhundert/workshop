@@ -30,7 +30,8 @@ interface LinkSpec<Input, Value, View> extends Pick<LinkedView<Input, Value, Vie
 
 /**
  * The view of a use case whose presentation is an effect of its own, such as one that loads what the result refers to.
- * Its type arguments are inferred from the use case, so a generic presentation takes the use case's result as its input.
+ * Its type arguments are inferred from the use case, so a generic presentation takes the use case's result as its
+ * input.
  *
  * It is the one way to write a view whose `present` is generic (`loadDraftImages` of the `read` view): written as a
  * plain object literal, such a view loses the draft type once another generic (`withDraftCard`) wraps it, because

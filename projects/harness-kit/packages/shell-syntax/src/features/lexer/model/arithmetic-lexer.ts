@@ -88,9 +88,8 @@ const nextArithmeticParts = (lexer: Lexer, end: number, readExpansion: Expansion
 };
 
 /**
- * Reads an arithmetic expression from the cursor to its `end` into its parts, the
- * expansions and substitutions `readExpansion` reads among them, and leaves the cursor at `resume`, or past it where a substitution
- * read on.
+ * Reads an arithmetic expression from the cursor to its `end` into its parts, the expansions and substitutions
+ * `readExpansion` reads among them, and leaves the cursor at `resume`, or past it where a substitution read on.
  */
 export const lexArithmeticParts = (lexer: Lexer, { end, resume }: ArithmeticRange, readExpansion: ExpansionReader) => {
   const parts = Array.flatten(

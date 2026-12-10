@@ -227,8 +227,8 @@ const prepareOperation = (dependencies: PreviewDependencies) => {
 
 /**
  * Builds the operation that describes a finished generation for its detail page: its stored image's type, size and
- * dimensions, the prompt it was generated from and the layout rows sent beside it, the reference images it was submitted with
- * and where it comes from and belongs.
+ * dimensions, the prompt it was generated from and the layout rows sent beside it, the reference images it was
+ * submitted with and where it comes from and belongs.
  */
 const resultInfoOperation = (dependencies: PreviewDependencies) => {
   return Effect.fn('Previews.resultInfo')(function* (ref: GenerationRef) {

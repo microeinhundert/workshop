@@ -8,14 +8,16 @@ import { type Manifest, packageManifest } from '../../shared/lib/package-manifes
 import { packageRoot } from '../../shared/lib/package-root.ts';
 
 /**
- * The package a module specifier starts with: a scoped name (`@microeinhundert/atlas-ui`) or the first segment (`effect`).
+ * The package a module specifier starts with: a scoped name (`@microeinhundert/atlas-ui`) or the first segment
+ * (`effect`).
  */
 const PACKAGE_NAME = /^(?:@[^/]+\/[^/]+|[^./#@][^/]*)/u;
 
 /**
- * The package a module specifier names: `effect` for `effect/Effect`, `@microeinhundert/atlas-ui` for `@microeinhundert/atlas-ui/shared/ui/modal.ts`.
- * None for what is no package: a relative path, a `#` subpath import of the package itself, a Node.js builtin and a
- * virtual module with a scheme (`node:fs`, `virtual:assets`, `cloudflare:workers`).
+ * The package a module specifier names: `effect` for `effect/Effect`, `@microeinhundert/atlas-ui` for
+ * `@microeinhundert/atlas-ui/shared/ui/modal.ts`. None for what is no package: a relative path, a `#` subpath import of
+ * the package itself, a Node.js builtin and a virtual module with a scheme (`node:fs`, `virtual:assets`,
+ * `cloudflare:workers`).
  */
 const packageOf = (specifier: string): Option.Option<string> => {
   return pipe(
@@ -36,8 +38,8 @@ const isSource = (root: string, filename: string): boolean => {
 };
 
 /**
- * The package a module specifier names when the manifest does not list it in `dependencies`: a package may import itself
- * by its name.
+ * The package a module specifier names when the manifest does not list it in `dependencies`: a package may import
+ * itself by its name.
  */
 const undeclaredPackage = (manifest: Manifest, specifier: string): Option.Option<string> => {
   return Option.filter(packageOf(specifier), (name) => {
@@ -116,10 +118,11 @@ const importVisitors = (check: (source: ESTree.Node, specifier: string) => void)
 };
 
 /**
- * Requires every package that a module of a package's `src/` imports at runtime to be a `dependency` of that package. The
- * `devDependencies` are not installed where the source runs or where it is vendored (`sites-checkout` keeps only the
- * runtime dependencies of a package), so a source import of one fails there. Tests, scripts, tooling and configuration
- * files may import `devDependencies`, and so may the source of a package that publishes only its bundled build.
+ * Requires every package that a module of a package's `src/` imports at runtime to be a `dependency` of that package.
+ * The `devDependencies` are not installed where the source runs or where it is vendored (`sites-checkout` keeps only
+ * the runtime dependencies of a package), so a source import of one fails there. Tests, scripts, tooling and
+ * configuration files may import `devDependencies`, and so may the source of a package that publishes only its bundled
+ * build.
  */
 export const declaredDependencies = defineRule({
   create: (context) => {

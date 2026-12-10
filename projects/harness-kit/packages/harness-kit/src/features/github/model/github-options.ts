@@ -28,7 +28,8 @@ const CONNECTION_FIELDS = {
 
 /**
  * The options of the GitHub forge as a configuration writes them (`adapters.forge: { use: 'github', options }`): the
- * repository (the working copy of each call gives it when absent), the call timeout and the marker of the comment that says a pull request is finished.
+ * repository (the working copy of each call gives it when absent), the call timeout and the marker of the comment that
+ * says a pull request is finished.
  */
 export const GitHubForgeOptionsSchema = Schema.Struct({
   ...CONNECTION_FIELDS,

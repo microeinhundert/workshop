@@ -27,8 +27,8 @@ interface Replacement {
 }
 
 /**
- * The function a call of `MutableRef.update`, `updateAndGet` or `getAndUpdate` with a `Number` step is replaced by, with
- * the method it calls; none for any other call.
+ * The function a call of `MutableRef.update`, `updateAndGet` or `getAndUpdate` with a `Number` step is replaced by,
+ * with the method it calls; none for any other call.
  */
 const replacementOf = (references: References, call: ESTree.CallExpression): Option.Option<Replacement> => {
   return Option.flatMap(referencePath(references, call.callee), (method) => {

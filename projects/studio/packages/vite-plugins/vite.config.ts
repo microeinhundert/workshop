@@ -21,7 +21,8 @@ export default defineConfig({
     overrides: [...(HOUSE_PRESET.overrides ?? []), BUILD_TOOLING_EXEMPTIONS],
   },
   test: {
-    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.
+    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of
+    // it.
     coverage: {
       enabled: COVERAGE,
       include: ['src/**/*.ts'],

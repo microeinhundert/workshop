@@ -1,10 +1,10 @@
 import { codeBlock, frontMatter, type GeneratedPage, inlineCode, pageText } from '@microeinhundert/docs/shared/model/markdown.ts';
+import { documentOf } from '@microeinhundert/docs/shared/model/schema-reference.ts';
 import { Array, Effect, Record, type Schema } from 'effect';
 
 import type { HarnessKitReference } from '#src/shared/model/harness-kit-reference.ts';
 import { commentedCode } from '#src/shared/model/reference/commented-code.ts';
 import { exampleValue } from '#src/shared/model/reference/example-value.ts';
-import { documentOf } from '#src/shared/model/reference/schema-example.ts';
 
 /**
  * The heading of an operation's section: its contract and its name, unique on the page although several contracts

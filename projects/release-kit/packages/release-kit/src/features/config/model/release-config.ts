@@ -87,7 +87,8 @@ export type Lane = typeof LaneSchema.Type;
  * - `tag`: the tag template of its releases, holding `{version}`; Changesets' `<package name>@<version>` when absent.
  * - `lanes`: the lanes it carries, an allow-list; every lane its kind can carry when absent.
  * - `ignore`: globs of files of its feeding workspaces whose changes never reach its artifact.
- * - `includeDependents`: whether the workspaces depending on its own feed it too, for an assembler such as a docs shell.
+ * - `includeDependents`: whether the workspaces depending on its own feed it too, for an assembler such as a docs
+ *   shell.
  * - `follows`: package names of other Projects' targets whose releases start a follow-on release of this one.
  */
 const TARGET_FIELDS = {
@@ -124,8 +125,8 @@ const TARGET_FIELDS = {
 
 /**
  * A workspace shipped as an npm package: `readme` names the README written for npm that its tarball carries instead of
- * the workspace's, `distTags` the dist-tag that carries a lane where it is not the lane's name (`prod` is `latest`), and
- * `secrets.npmToken` the secret that holds the npm token, `NPM_TOKEN` when absent.
+ * the workspace's, `distTags` the dist-tag that carries a lane where it is not the lane's name (`prod` is `latest`),
+ * and `secrets.npmToken` the secret that holds the npm token, `NPM_TOKEN` when absent.
  */
 export const NpmTargetSchema = Schema.Struct({
   ...TARGET_FIELDS,
@@ -202,8 +203,8 @@ export const carries = (target: Target, name: string, lane: Lane) => {
 };
 
 /**
- * A workspace shipped as a GitHub Pages site: `outputDirectory` is the folder of the workspace its build writes the site
- * into, and `buildTask` the turbo task that builds it, `build` when absent.
+ * A workspace shipped as a GitHub Pages site: `outputDirectory` is the folder of the workspace its build writes the
+ * site into, and `buildTask` the turbo task that builds it, `build` when absent.
  */
 export const PagesTargetSchema = Schema.Struct({
   ...TARGET_FIELDS,

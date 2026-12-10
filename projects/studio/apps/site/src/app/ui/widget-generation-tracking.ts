@@ -55,8 +55,8 @@ const pollOnce = Effect.fnUntraced(function* (bridge: McpAppsBridgePort, generat
 });
 
 /**
- * Polls the generation a result card tracks and answers where it stands, as the tool result whose card the widget
- * shows next; a poll the host fails is tried again (`POLL_RETRIES`), and one that keeps failing, or that the tool refuses,
+ * Polls the generation a result card tracks and answers where it stands, as the tool result whose card the widget shows
+ * next; a poll the host fails is tried again (`POLL_RETRIES`), and one that keeps failing, or that the tool refuses,
  * ends the tracking with a warning in the console. It only reads: nothing is submitted or charged.
  */
 export const trackGeneration = Effect.fnUntraced(

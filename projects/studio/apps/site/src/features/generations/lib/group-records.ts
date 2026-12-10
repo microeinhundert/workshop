@@ -131,8 +131,8 @@ const salvage = <Failure, Requirements>(refresh: Effect.Effect<unknown, Failure,
 
 /**
  * Makes a change to members of the group and the group's saved summary one operation: a change that fails or is
- * interrupted still saves the summary from the members as they then are. A change that succeeds saves it with `projectGroup`, which
- * answers the detail.
+ * interrupted still saves the summary from the members as they then are. A change that succeeds saves it with
+ * `projectGroup`, which answers the detail.
  */
 export const keepingGroup = (events: RecordServices['events'], group: GenerationGroup) => {
   return <Success, Failure, Requirements>(change: Effect.Effect<Success, Failure, Requirements>) => {

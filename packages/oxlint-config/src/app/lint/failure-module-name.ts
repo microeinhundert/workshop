@@ -43,8 +43,8 @@ const declaredClasses = (statement: ESTree.Node): readonly ESTree.Class[] => {
 const FAILURE_CONSTRUCTORS: readonly string[] = ['Data.Error', 'Data.TaggedError', 'Schema.Error', 'Schema.TaggedError'];
 
 /**
- * Whether a base class is a failure constructor, or a call of one at any depth (`Schema.TaggedError<Self>()('Tag', {})`,
- * `Data.TaggedError('Tag')<{}>`).
+ * Whether a base class is a failure constructor, or a call of one at any depth
+ * (`Schema.TaggedError<Self>()('Tag', {})`, `Data.TaggedError('Tag')<{}>`).
  */
 const isFailureBase = (references: References, node: ESTree.Node): boolean => {
   if (isReferenceTo(references, node, FAILURE_CONSTRUCTORS)) {

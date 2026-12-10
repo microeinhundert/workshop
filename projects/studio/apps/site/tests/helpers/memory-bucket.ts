@@ -97,9 +97,9 @@ const listingPage = (keys: readonly string[], limit: number): ObjectListing => {
 };
 
 /**
- * In-memory R2 stand-in for local previews and tests; supports the subset Studio uses.
- * Storage is an Effect `MutableHashMap`; every operation runs as an Effect and resolves through a Promise like a real R2 call,
- * which catches code that accidentally relies on synchronous storage. See CONVENTIONS.md for why this does not use Miniflare.
+ * In-memory R2 stand-in for local previews and tests; supports the subset Studio uses. Storage is an Effect
+ * `MutableHashMap`; every operation runs as an Effect and resolves through a Promise like a real R2 call, which catches
+ * code that accidentally relies on synchronous storage. See CONVENTIONS.md for why this does not use Miniflare.
  */
 export class MemoryBucket implements ObjectBucket {
   /**

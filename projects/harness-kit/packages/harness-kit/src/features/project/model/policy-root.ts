@@ -5,9 +5,9 @@ import type { ProjectResolver } from '#src/features/project/model/project-resolv
 import type { PolicyScope } from '#src/features/project/model/stacks.ts';
 
 /**
- * The folder a configured Policy works in, given to its `run`: the root of its `stack` or `whenFile` (the nearest folder
- * up to the repository root that holds a marker, from each file a tool call touches, else from the session's folder),
- * else the repository root.
+ * The folder a configured Policy works in, given to its `run`: the root of its `stack` or `whenFile` (the nearest
+ * folder up to the repository root that holds a marker, from each file a tool call touches, else from the session's
+ * folder), else the repository root.
  */
 export interface PolicyRootValue {
   readonly root: string;

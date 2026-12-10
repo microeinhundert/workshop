@@ -2,6 +2,7 @@ import { Array, type Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isReferenceTo, packageAndGlobalReferences } from './references.ts';
+import type { RuleLevel } from './rule-plugin.ts';
 
 /**
  * What a rule that bans members of imported modules reports.
@@ -16,6 +17,10 @@ export interface BannedMembers {
    */
   readonly description: string;
   /**
+   * The level the plugin's configuration enables the rule at; an error when absent.
+   */
+  readonly level?: RuleLevel;
+  /**
    * The qualified members the rule bans (`Effect.runPromise`).
    */
   readonly members: readonly string[];
@@ -24,14 +29,19 @@ export interface BannedMembers {
    */
   readonly message: string;
   /**
+   * Why the rule is not an error, when `level` says so.
+   */
+  readonly note?: string;
+  /**
    * The packages the members are exported from (`@effect/ui`); without it, `effect` and its entry points.
    */
   readonly packages?: readonly string[];
 }
 
 /**
- * The submodule entry points of the package the banned members are exported from (`effect/http`, `effect/sql`): `import { HttpEffect } from 'effect/http'` reads as
- * `HttpEffect.x`, so a rule lists each member once, as `Owner.member`, whichever entry point the code imports it from.
+ * The submodule entry points of the package the banned members are exported from (`effect/http`, `effect/sql`):
+ * `import { HttpEffect } from 'effect/http'` reads as `HttpEffect.x`, so a rule lists each member once, as
+ * `Owner.member`, whichever entry point the code imports it from.
  */
 const SUBMODULES = [
   'ai',
@@ -104,8 +114,8 @@ export const bannedReads = (context: Context, { members, packages = PACKAGES }: 
 /**
  * A rule that reports every read of the given qualified members, called or passed as a value, as `referencePath`
  * resolves it: `Owner.member`, through an aliased or a namespace import of the package (`import * as Fx from
- * 'effect/Effect'` then `Fx.runPromise`), through a TypeScript wrapper, or imported by name (`import { runPromise } from
- * 'effect/Effect'`, reported at the import).
+ * 'effect/Effect'` then `Fx.runPromise`), through a TypeScript wrapper, or imported by name (`import { runPromise }
+ * from 'effect/Effect'`, reported at the import).
  */
 export const bannedMembersRule = (banned: BannedMembers) => {
   return defineRule({

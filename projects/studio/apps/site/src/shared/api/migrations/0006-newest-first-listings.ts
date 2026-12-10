@@ -23,8 +23,8 @@ const generationsDraftNewestIndex = (sql: SqlClient) => {
 };
 
 /**
- * Newest-first listings: replaces the key-ordered listing index with the indexes the generation listing and a draft's history
- * page through by creation time.
+ * Newest-first listings: replaces the key-ordered listing index with the indexes the generation listing and a draft's
+ * history page through by creation time.
  */
 export const newestFirstListingsMigration = Effect.gen(function* () {
   const sqlClient = yield* SqlClient;

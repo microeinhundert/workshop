@@ -11,8 +11,8 @@ import { libraryPageHref } from '#src/shared/ui/listing-pages.ts';
 import styles from '#src/features/results/ui/library-search-form/library-search-form.module.css';
 
 /**
- * Props of {@link LibrarySearchForm}: the filter the library shows, which a search keeps, and the words it searches for,
- * if any.
+ * Props of {@link LibrarySearchForm}: the filter the library shows, which a search keeps, and the words it searches
+ * for, if any.
  */
 export interface LibrarySearchFormProps {
   readonly filter: LibraryFilter;
@@ -59,8 +59,8 @@ const LibrarySearchFormFilter = <Msg>(h: Html.H<Msg>, options: LibrarySearchForm
 };
 
 /**
- * The words field: a search box with an icon in front of it, labelled for assistive technology only, which takes at most
- * the words a search accepts and starts with the words the library is narrowed by.
+ * The words field: a search box with an icon in front of it, labelled for assistive technology only, which takes at
+ * most the words a search accepts and starts with the words the library is narrowed by.
  */
 const LibrarySearchFormWords = <Msg>(h: Html.H<Msg>, options: LibrarySearchFormPartOptions) => {
   return FormField(h, {

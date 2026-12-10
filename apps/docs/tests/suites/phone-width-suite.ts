@@ -1,10 +1,10 @@
 import { assert, layer } from '@effect/vitest';
+import { scopedBrowser } from '@microeinhundert/test-kit/features/browsers/lib/scoped-browser.ts';
 import { Array, Duration, Effect, pipe, String } from 'effect';
 import { HttpServer } from 'effect/http';
 import { SITE_BASE } from 'virtual:docs-site';
 
 import { docsSource } from '#src/shared/lib/docs-source.ts';
-import { scopedBrowser } from '#tests/helpers/accessibility.ts';
 import { builtPagePaths } from '#tests/helpers/built-site.ts';
 import { PHONE_WIDTHS, scopedWidthContext, widthProblems } from '#tests/helpers/phone-browser.ts';
 import { builtSiteLayer } from '#tests/helpers/served-site.ts';
@@ -15,7 +15,8 @@ import { builtSiteLayer } from '#tests/helpers/served-site.ts';
 const PAGES_TIMEOUT = Duration.toMillis(Duration.minutes(5));
 
 /**
- * Registers the suite that loads every page of the built sub-site at phone width and fails on one that is wider than the viewport: every page the docs source lists must be built.
+ * Registers the suite that loads every page of the built sub-site at phone width and fails on one that is wider than
+ * the viewport: every page the docs source lists must be built.
  */
 export const phoneWidthSuite = () => {
   // The live clock, so that the caps of the measurements in the page (`withinTime`) run out.

@@ -8,8 +8,8 @@ import type { SnapshotCamera } from '#src/shared/model/camera.ts';
 import type { SnapshotExif } from '#src/shared/model/snapshot-detail.ts';
 
 /**
- * What the file's own EXIF says that the finder reads: the device, the exposure and lens, and the day the camera wrote as
- * the time of the shot (`YYYY-MM-DD`). Only these fields are read, so a serial number or the owner's name never
+ * What the file's own EXIF says that the finder reads: the device, the exposure and lens, and the day the camera wrote
+ * as the time of the shot (`YYYY-MM-DD`). Only these fields are read, so a serial number or the owner's name never
  * reaches the record.
  */
 export interface FlickrExif {

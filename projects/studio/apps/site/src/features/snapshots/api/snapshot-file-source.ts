@@ -79,8 +79,8 @@ export class SnapshotFileSource implements SnapshotFilesPort {
   readonly client: HttpClient.HttpClient.With<SnapshotDownloadConfigurationError | SnapshotDownloadFailedError, Scope.Scope>;
 
   /**
-   * Opens the target's file within the timeout, its size checked against the limit by its declared length now and by the
-   * bytes that stream.
+   * Opens the target's file within the timeout, its size checked against the limit by its declared length now and by
+   * the bytes that stream.
    */
   readonly download = Effect.fn('SnapshotFileSource.download')(
     {
@@ -116,8 +116,9 @@ export class SnapshotFileSource implements SnapshotFilesPort {
   );
 
   /**
-   * Uses the given HTTP client, which tests back with a stub: transport failures become failed deliveries (an unusable user agent setting stays the configuration error it is), and a status
-   * that is neither success nor redirect fails with its HTTP diagnostic before the body is read.
+   * Uses the given HTTP client, which tests back with a stub: transport failures become failed deliveries (an unusable
+   * user agent setting stays the configuration error it is), and a status that is neither success nor redirect fails
+   * with its HTTP diagnostic before the body is read.
    */
   constructor(client: HttpClient.HttpClient) {
     this.client = outboundClient(client).pipe(

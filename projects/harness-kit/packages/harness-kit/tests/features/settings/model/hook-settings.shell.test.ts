@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Array, Duration, Effect, FileSystem, Function, Option, Path } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { type HookEvent, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
@@ -13,11 +13,6 @@ import { bashIn } from '#tests/helpers/command-guards.ts';
 import { configProject } from '#tests/helpers/config-files.ts';
 import { NO_PUSH_CONFIG } from '#tests/helpers/config-modules.ts';
 import { NOT_RESTORING_COMMANDS, RESTORING_COMMANDS } from '#tests/helpers/restore-commands.ts';
-
-/**
- * How long a command that ignores its interruption may run on before it is killed.
- */
-const SHUTDOWN_GRACE = Duration.seconds(1);
 
 /**
  * Runs the given hook command through `sh` in the given project with the given payload on its standard input. The
@@ -40,7 +35,7 @@ const runCommand = Effect.fn('runCommand')(function* (project: string, payload: 
         CLAUDE_PROJECT_DIR: project,
       },
       extendEnv: true,
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );

@@ -81,8 +81,8 @@ const EMPTY_COPY: PageStateProps = {
 };
 
 /**
- * The form that makes a collection, keyed by the collection the page last saw made, so the next one starts again with an
- * empty box and nothing held.
+ * The form that makes a collection, keyed by the collection the page last saw made, so the next one starts again with
+ * an empty box and nothing held.
  */
 const SnapshotCollectionsCreate = <Msg>(h: Html.H<Msg>, options: SnapshotCollectionsRowsOptions<Msg>) => {
   return SnapshotCollectionCreate(h, {

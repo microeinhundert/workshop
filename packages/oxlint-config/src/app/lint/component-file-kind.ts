@@ -202,17 +202,18 @@ const maySchema = (sourceCode: SourceCode, suffix: Option.Option<string>): boole
 };
 
 /**
- * Keeps a stateful component's directory (a directory below `ui/` or `pages/`) to its file kinds. An `Html.component` is defined only in the module named for
- * its directory (`<c>/<c>.ts`), with its `init`, `update`, `view`, Commands and Mounts. The modules beside it are named
- * `<c>-<kind>.ts`: `-messages` (the Props, Model, Message and Events schemas and the message constructors), `-state`
- * (pure Model transitions), `-commands` (the Commands it issues, when its module outgrows the size limits; `command-in-issuer-file` accepts them there), `-props` (the props it maps for its children), `-queries` (query entries and Subscriptions)
- * and `-stand-in` (the stand-ins of its placeholder) hold no view; any other `<c>-<part>.ts` draws one part of its view.
- * Its schemas (every top-level chain that starts from a `Schema.*` or `UiSchema.*` constructor, as a value or as the
- * superclass of a class such as `Schema.Class` or `Schema.TaggedClass`: the
- * `<Component>Props`, `<Component>Model`, `<Component>Message` and `<Component>Events` that `@effect/ui`'s `AGENTS.md`
- * names, and the schemas they are built from) live in `-messages` only, never in the component, a part or another kind.
- * A module named for its directory that defines no `Html.component` (a stateless view, such as a primitive of the UI
- * kit) keeps its props schema beside its view.
+ * Keeps a stateful component's directory (a directory below `ui/` or `pages/`) to its file kinds. An `Html.component`
+ * is defined only in the module named for its directory (`<c>/<c>.ts`), with its `init`, `update`, `view`, Commands and
+ * Mounts. The modules beside it are named `<c>-<kind>.ts`: `-messages` (the Props, Model, Message and Events schemas
+ * and the message constructors), `-state` (pure Model transitions), `-commands` (the Commands it issues, when its
+ * module outgrows the size limits; `command-in-issuer-file` accepts them there), `-props` (the props it maps for its
+ * children), `-queries` (query entries and Subscriptions) and `-stand-in` (the stand-ins of its placeholder) hold no
+ * view; any other `<c>-<part>.ts` draws one part of its view. Its schemas (every top-level chain that starts from a
+ * `Schema.*` or `UiSchema.*` constructor, as a value or as the superclass of a class such as `Schema.Class` or
+ * `Schema.TaggedClass`: the `<Component>Props`, `<Component>Model`, `<Component>Message` and `<Component>Events` that
+ * `@effect/ui`'s `AGENTS.md` names, and the schemas they are built from) live in `-messages` only, never in the
+ * component, a part or another kind. A module named for its directory that defines no `Html.component` (a stateless
+ * view, such as a primitive of the UI kit) keeps its props schema beside its view.
  */
 export const componentFileKind = defineRule({
   create: (context) => {

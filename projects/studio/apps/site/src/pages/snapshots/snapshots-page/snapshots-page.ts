@@ -41,17 +41,17 @@ const saving = (choice: SnapshotChoice) => {
  * The Snapshot Finder's page without its query layer, on the search (`/snapshots`), on the person's favorites
  * (`/snapshots/favorites`), on their collections (`/snapshots/collections`) and on one collection's snapshots
  * (`/snapshots/collections/:collectionId`), which list their snapshots in the search's gallery and lightbox. The search
- * shows recent photographs from the place its filters name (Germany until a country or a place is
- * chosen), taken in the last five years, from Wikimedia Commons and Openverse, in a gallery that loads its next page as
- * the page scrolls to its end, narrowed by filters that live in the address; while the address names no filter, the
- * filters the person saved as their defaults apply, and the first filter they change writes them all to the address.
- * A changed filter writes the address, and the new filters start a list of their own: the old filters' fetch is
- * interrupted and their results are dropped. Pressing a snapshot opens its lightbox over the gallery, which stays where
- * it is: which snapshot is open is the address's `?snapshot=`, never the Model's. F favorites a snapshot (or takes its
- * favorite back) and R rejects it, from a focused tile or the lightbox; a rejected snapshot leaves the view at once and
- * its toast offers to undo it. The lightbox lists the collections, each a button that puts the snapshot in it or takes it
- * out, and keeps the snapshot a save took off the list (`card`), so the person can put it back. Every save of a choice,
- * of a collection included, is the one `SaveSnapshotChoice` command.
+ * shows recent photographs from the place its filters name (Germany until a country or a place is chosen), taken in the
+ * last five years, from Wikimedia Commons and Openverse, in a gallery that loads its next page as the page scrolls to
+ * its end, narrowed by filters that live in the address; while the address names no filter, the filters the person
+ * saved as their defaults apply, and the first filter they change writes them all to the address. A changed filter
+ * writes the address, and the new filters start a list of their own: the old filters' fetch is interrupted and their
+ * results are dropped. Pressing a snapshot opens its lightbox over the gallery, which stays where it is: which snapshot
+ * is open is the address's `?snapshot=`, never the Model's. F favorites a snapshot (or takes its favorite back) and R
+ * rejects it, from a focused tile or the lightbox; a rejected snapshot leaves the view at once and its toast offers to
+ * undo it. The lightbox lists the collections, each a button that puts the snapshot in it or takes it out, and keeps
+ * the snapshot a save took off the list (`card`), so the person can put it back. Every save of a choice, of a
+ * collection included, is the one `SaveSnapshotChoice` command.
  */
 export const SnapshotsPageNoDeps = Html.component({
   message: SnapshotsPageMessage,
@@ -253,7 +253,7 @@ export const SnapshotsPageNoDeps = Html.component({
 });
 
 /**
- * The Snapshot Finder's page, answering its queries and commands through the Studio RPC client the entry provides: over HTTP in the
- * browser and in process on the server.
+ * The Snapshot Finder's page, answering its queries and commands through the Studio RPC client the entry provides: over
+ * HTTP in the browser and in process on the server.
  */
 export const SnapshotsPage = SnapshotsPageNoDeps.pipe(Component.provide([...SNAPSHOTS_PAGE_QUERY_LAYERS, CopySnapshotId.layer, RetrySnapshotList.layer, SaveSnapshotChoice.layer]));

@@ -284,7 +284,8 @@ const unplacedRefusal = (options: PushTargetOptions, args: PushArguments) => {
 
 /**
  * Gate 1 of `push-target`: refuses a push that writes to a shared branch, through a refspec, `--mirror` (every ref of
- * the remote), `--all` or `--branches` (every local branch), the branch's upstream or `push.default`, and, unless `unknownLocation` allows it, a push whose branch depends on a folder it cannot place.
+ * the remote), `--all` or `--branches` (every local branch), the branch's upstream or `push.default`, and, unless
+ * `unknownLocation` allows it, a push whose branch depends on a folder it cannot place.
  */
 export const sharedBranchGate = Effect.fn('sharedBranchGate')(function* (options: PushTargetOptions, context: PushContext) {
   const shared = Option.orElse(sharedRefspec(context), () => {

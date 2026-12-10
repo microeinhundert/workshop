@@ -104,10 +104,10 @@ export interface PageHeaderOptions<Msg, Facts extends View.Children<Msg> = reado
 }
 
 /**
- * The head of a page, floating above its content: the title, its subline and the line of `facts` under it on the left, the page's
- * `controls` on the right. It lies on a scrim that darkens what scrolls beneath it, without blurring it, and fades out
- * towards its bottom edge; a sticky head, for a page of text, takes its own room in the page so the text starts below
- * it.
+ * The head of a page, floating above its content: the title, its subline and the line of `facts` under it on the left,
+ * the page's `controls` on the right. It lies on a scrim that darkens what scrolls beneath it, without blurring it, and
+ * fades out towards its bottom edge; a sticky head, for a page of text, takes its own room in the page so the text
+ * starts below it.
  */
 export const PageHeader = <Msg, const Facts extends View.Children<Msg> = readonly [], const Controls extends View.Children<Msg> = readonly []>(h: Html.H<Msg>, options: PageHeaderOptions<Msg, Facts, Controls>) => {
   const { sticky, title } = options.props;

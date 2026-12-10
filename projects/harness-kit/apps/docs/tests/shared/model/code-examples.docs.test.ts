@@ -10,7 +10,7 @@ import { everyContentPage, handWrittenPages } from '#tests/helpers/docs-files.ts
  * repository's own `harness.config.ts`, which harness-kit's type check covers). Nothing the build generates from the
  * kit is among them: a guide links to the API reference and never embeds a piece of it.
  */
-const CHECKED_EXAMPLES = ['examples/', 'content/repository/harness.config.ts'];
+const CHECKED_EXAMPLES = ['examples/'];
 
 /**
  * The relative paths of a page's Markdown images.

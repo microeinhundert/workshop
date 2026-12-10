@@ -6,8 +6,8 @@ import { HOUSE_PRESET } from '#src/app/preset.ts';
 import { lintProbe, type ProbeConfig, type ProbeModule } from '#tests/helpers/oxlint-probe.ts';
 
 /**
- * A module that imports Effect's `String`, as the playbook does, with a string that holds a backslash and a raw template
- * of the global `String` that spells a hexadecimal escape.
+ * A module that imports Effect's `String`, as the playbook does, with a string that holds a backslash and a raw
+ * template of the global `String` that spells a hexadecimal escape.
  */
 const EFFECT_STRING_MODULE: ProbeModule = {
   file: 'effect-string.ts',

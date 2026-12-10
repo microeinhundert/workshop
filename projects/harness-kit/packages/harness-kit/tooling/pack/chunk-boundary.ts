@@ -3,12 +3,18 @@ import { Url } from 'effect/http';
 import { type Node, parseSync, visitorKeys } from 'oxc-parser';
 
 import { nodesInField, stringField } from '../compile-hints/chunk-syntax.ts';
-import { SHELL_SYNTAX_CHUNK } from './shell-syntax-chunk.ts';
+import { BOUNDARY_ADVICE, OFF_CHUNK_EXPORTS, OPTION_GRAMMAR_CHUNK, SHELL_SYNTAX_CHUNK } from './shell-syntax-chunk.ts';
 
 /**
- * Where the shell parser's entry module lies in the repository, which `@microeinhundert/harness-kit-shell-syntax` names.
+ * Where the shell parser's entry module lies in the repository, which `@microeinhundert/harness-kit-shell-syntax`
+ * names.
  */
 const SHELL_SYNTAX_ENTRY = 'projects/harness-kit/packages/shell-syntax/src/app/shell-syntax.ts';
+
+/**
+ * Where the shell parser's sources lie in the repository, which its own `#src/` alias names.
+ */
+const SHELL_SYNTAX_SOURCES = 'projects/harness-kit/packages/shell-syntax/src';
 
 /**
  * The prefix of the kit's own import alias for its sources.
@@ -84,6 +90,10 @@ const boundaryImports = (file: string, program: Node): readonly string[] => {
 
     return Array.flatMap(statement.specifiers, (specifier) => {
       if (specifier.type === 'ImportSpecifier' && specifier.importKind === 'type') {
+        return [];
+      }
+
+      if (specifier.type === 'ImportSpecifier' && Array.contains(OFF_CHUNK_EXPORTS, Option.getOrElse(Array.head(stringField(specifier.imported, 'name')), Function.constant('')))) {
         return [];
       }
 
@@ -176,6 +186,35 @@ export const loadTimeBoundaryUses = (file: string, source: string): readonly str
  */
 export const boundaryUseReport = (file: string, names: readonly string[]): readonly string[] => {
   return Array.map(names, (name) => {
-    return `${file}: \`${name}\` is used while its module loads (called or read at module level) but comes from across the shell parser chunk boundary, where it is still undefined when the chunks load in the other order, which fails only in the full suite or the bundle; move the use inside a function that runs later.`;
+    return `${file}: \`${name}\` is used while its module loads (called or read at module level) but comes from across the shell parser chunk boundary, where it is still undefined when the chunks load in the other order, which fails only in the full suite or the bundle; ${BOUNDARY_ADVICE}`;
+  });
+};
+
+/**
+ * The exports of the parser's entry (`source`, its text) that come from a module outside the chunk, the option grammar:
+ * what `OFF_CHUNK_EXPORTS` must list, since a module that imports one crosses no chunk boundary. A type export is left
+ * out, which leaves nothing at run time.
+ */
+export const offChunkExportsOf = (source: string): readonly string[] => {
+  const { program } = parseSync(SHELL_SYNTAX_ENTRY, source, {
+    sourceType: 'module',
+  });
+
+  return Array.flatMap(nodesInField(program, 'body'), (statement) => {
+    if (statement.type !== 'ExportNamedDeclaration' || statement.exportKind === 'type' || Predicate.isNull(statement.source)) {
+      return [];
+    }
+
+    if (!OPTION_GRAMMAR_CHUNK.test(pipe(statement.source.value, String.replace(SOURCE_ALIAS, `${SHELL_SYNTAX_SOURCES}/`)))) {
+      return [];
+    }
+
+    const values = Array.filter(statement.specifiers, (specifier) => {
+      return specifier.exportKind !== 'type';
+    });
+
+    return Array.flatMap(values, (specifier) => {
+      return stringField(specifier.exported, 'name');
+    });
   });
 };

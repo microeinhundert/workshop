@@ -155,8 +155,8 @@ export const updatePullRequest = (connection: GitHubConnection) => {
 };
 
 /**
- * Closes a pull request, its body set to the given text. Its caller closes only a pull request it found open, so a rerun
- * never closes one twice.
+ * Closes a pull request, its body set to the given text. Its caller closes only a pull request it found open, so a
+ * rerun never closes one twice.
  */
 export const closePullRequest = (connection: GitHubConnection) => {
   return Effect.fn('GitHub.closePullRequest')(function* (number: number, body: string) {

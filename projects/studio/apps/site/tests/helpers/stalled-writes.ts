@@ -46,7 +46,8 @@ export const newStall = Effect.all(
 );
 
 /**
- * Whether a call of the database client is a tagged template; any other call, such as the escaping of an identifier, is not a statement.
+ * Whether a call of the database client is a tagged template; any other call, such as the escaping of an identifier, is
+ * not a statement.
  */
 const isTemplateCall = (call: readonly unknown[]): call is readonly [TemplateStringsArray, ...(readonly unknown[])] => {
   return Array.isArray(call[0]) && Predicate.hasProperty(call[0], 'raw');

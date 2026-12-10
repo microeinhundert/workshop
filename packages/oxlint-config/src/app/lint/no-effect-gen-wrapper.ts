@@ -78,8 +78,8 @@ const isCallArgument = (node: InspectedFunction): boolean => {
 
 /**
  * Whether an expression runs no code of its own when it is evaluated: an identifier, a literal, a function expression,
- * a member access of such an expression, or a template literal of them. A call is not, so a `const` that holds one cannot
- * move into the generator without changing when it runs.
+ * a member access of such an expression, or a template literal of them. A call is not, so a `const` that holds one
+ * cannot move into the generator without changing when it runs.
  */
 const isSideEffectFree = (node: ESTree.Node): boolean => {
   return Match.value(node).pipe(
@@ -310,12 +310,12 @@ const reportServiceCall = (context: Context, references: References, node: ESTre
  * Rejects a function that only binds `const`s and returns `Effect.gen(…)` or `Effect.gen(…).pipe(…)`; Effect's guidance
  * writes it with `Effect.fnUntraced(function* (…) { … }, …pipeArguments)` (or `Effect.fn` with a span name), which also
  * takes its parameters, binds the `const`s inside the generator and applies the pipe arguments. A function that does
- * anything else before returning the effect, or pipes it into a run (`Effect.runPromise`), is not a wrapper, and neither is a callback handed straight to a call,
- * such as a test's `() => Effect.gen(…)`. It also rejects a
- * parameterless `Effect.fnUntraced` function that its module calls exactly once, which is an `Effect.gen` constant;
- * a function that takes parameters or is reused stays, and so does a named `Effect.fn('name')`, whose span
- * `Effect.gen` would drop. A generator that only binds a service (`const service = yield* Service;`) and returns one
- * call of it (`return yield* service.method(…)`) is the service's `use` written out, which it rejects too.
+ * anything else before returning the effect, or pipes it into a run (`Effect.runPromise`), is not a wrapper, and
+ * neither is a callback handed straight to a call, such as a test's `() => Effect.gen(…)`. It also rejects a
+ * parameterless `Effect.fnUntraced` function that its module calls exactly once, which is an `Effect.gen` constant; a
+ * function that takes parameters or is reused stays, and so does a named `Effect.fn('name')`, whose span `Effect.gen`
+ * would drop. A generator that only binds a service (`const service = yield* Service;`) and returns one call of it
+ * (`return yield* service.method(…)`) is the service's `use` written out, which it rejects too.
  */
 export const noEffectGenWrapper = defineRule({
   create: (context) => {

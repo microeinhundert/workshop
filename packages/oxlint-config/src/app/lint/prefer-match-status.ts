@@ -129,10 +129,11 @@ const passesStatus = ({ arguments: callArguments }: ESTree.CallExpression): bool
 
 /**
  * Rejects branching on a response's numeric `status` by hand: a `===`, `!==`, `<`, `<=`, `>` or `>=` comparison of a
- * `.status` read with a number literal, or a call given the `.status` of a value named as a response (a predicate such as `isKeyRefusal(response.status)`), in
- * the test of an `if` or a conditional expression. `HttpClientResponse.matchStatus`
- * names the cases (`'2xx'`, `404`, `orElse`) in one place. Only modules that import `HttpClientResponse` or `HttpClient`
- * from `effect/http` are checked: a server response (`HttpServerResponse`) has no `matchStatus`.
+ * `.status` read with a number literal, or a call given the `.status` of a value named as a response (a predicate such
+ * as `isKeyRefusal(response.status)`), in the test of an `if` or a conditional expression.
+ * `HttpClientResponse.matchStatus` names the cases (`'2xx'`, `404`, `orElse`) in one place. Only modules that import
+ * `HttpClientResponse` or `HttpClient` from `effect/http` are checked: a server response (`HttpServerResponse`) has no
+ * `matchStatus`.
  */
 export const preferMatchStatus = defineRule({
   create: (context) => {

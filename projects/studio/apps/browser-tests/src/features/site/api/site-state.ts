@@ -14,9 +14,9 @@ const SITE_STATE_DIRECTORY = '.wrangler/state';
 const FRESH_STATE_PREFIX = 'studio-site-state-';
 
 /**
- * Where `serve` keeps the dev server's optimized dependencies, below the Site's root: a folder apart from Vite's default
- * `node_modules/.vite`, so a `vp test` or `npm run dev` of the Site at the same time that re-optimizes its own does not
- * delete the files `serve` loads.
+ * Where `serve` keeps the dev server's optimized dependencies, below the Site's root: a folder apart from Vite's
+ * default `node_modules/.vite`, so a `vp test` or `npm run dev` of the Site at the same time that re-optimizes its own
+ * does not delete the files `serve` loads.
  */
 const SITE_CACHE_DIRECTORY = 'node_modules/.vite-browser-tests';
 

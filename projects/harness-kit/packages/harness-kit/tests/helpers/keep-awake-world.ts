@@ -81,9 +81,9 @@ export const LINT_BLOCK = answering(
 );
 
 /**
- * A repository on `main` for the session state (adapted by the given function, to make it fail), the stand-in processes with the given programs installed, a
- * dispatcher of the keep-awake Policy with the given options after the given other Policies, and what a session's
- * state then shows: the processes running, by PID, and the record of its PID file.
+ * A repository on `main` for the session state (adapted by the given function, to make it fail), the stand-in processes
+ * with the given programs installed, a dispatcher of the keep-awake Policy with the given options after the given other
+ * Policies, and what a session's state then shows: the processes running, by PID, and the record of its PID file.
  */
 export const keepAwakeWorldWith = Effect.fnUntraced(function* (installed: readonly string[], options: KeepAwakeOptions, adaptState: (sessionState: SessionState['Service']) => SessionState['Service']) {
   const root = yield* temporaryDirectory({

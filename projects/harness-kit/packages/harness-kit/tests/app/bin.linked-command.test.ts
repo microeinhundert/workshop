@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Duration, Effect, FileSystem, Path, Schema } from 'effect';
+import { Effect, FileSystem, Path, Schema } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { binEnvironment } from '#tests/helpers/bundled-bin.ts';
@@ -37,7 +37,7 @@ const runBin = (bin: string, args: readonly string[]) => {
     ChildProcess.make('node', [bin, ...args], {
       env: binEnvironment(),
       extendEnv: true,
-      forceKillAfter: Duration.seconds(1),
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );

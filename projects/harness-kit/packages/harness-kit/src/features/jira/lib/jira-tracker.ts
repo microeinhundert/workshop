@@ -93,10 +93,11 @@ const makeJiraTracker = Effect.fn('makeJiraTracker')(function* (config: JiraConf
 });
 
 /**
- * The `Tracker` of a Jira Cloud site over the REST API, on the `HttpClient` the caller provides (`FetchHttpClient.layer`
- * on Node). The configuration is decoded with its defaults when the layer is built, which fails with the `SchemaError`
- * of one it cannot read, or with the `ConfigError` of an environment it cannot read; the credentials are read from the
- * environment variables it names and travel only in each request's `Authorization` header, never on a command line.
+ * The `Tracker` of a Jira Cloud site over the REST API, on the `HttpClient` the caller provides
+ * (`FetchHttpClient.layer` on Node). The configuration is decoded with its defaults when the layer is built, which
+ * fails with the `SchemaError` of one it cannot read, or with the `ConfigError` of an environment it cannot read; the
+ * credentials are read from the environment variables it names and travel only in each request's `Authorization`
+ * header, never on a command line.
  */
 export const jiraTrackerLayer = (config: JiraConfigInput) => {
   return Layer.effect(Tracker, Effect.flatMap(decodeJiraConfig(config), makeJiraTracker));

@@ -5,7 +5,8 @@ import styles from '#src/shared/ui/icon-button/icon-button.module.css';
 
 /**
  * How an icon button or icon button link looks and is named: the label that names it, since it shows only its icon,
- * whether it is quiet (a bare, muted icon on the glass behind it), its size, and its tone: `danger` for what destroys something, `warning` for what needs attention.
+ * whether it is quiet (a bare, muted icon on the glass behind it), its size, and its tone: `danger` for what destroys
+ * something, `warning` for what needs attention.
  */
 export interface IconButtonLook {
   readonly label: string;

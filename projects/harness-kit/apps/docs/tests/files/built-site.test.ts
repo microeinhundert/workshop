@@ -1,10 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { builtSiteLayer, htmlText, referencedUrls, searchedUrls, servedText } from '@microeinhundert/docs/tests/helpers/served-site.ts';
-import { builtSiteSuite } from '@microeinhundert/docs/tests/suites/built-site-suite.ts';
 import { Array, Effect, String } from 'effect';
 import { SITE_BASE } from 'virtual:docs-site';
-
-builtSiteSuite();
 
 /**
  * The URL below the sub-site's base path a page of the docs is served at.

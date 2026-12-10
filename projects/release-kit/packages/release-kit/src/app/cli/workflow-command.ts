@@ -14,9 +14,10 @@ const workflow = Effect.fn('workflow')(function* (flags: { readonly root: string
 });
 
 /**
- * `workflow`: writes the workflow the installed release-kit ships to the repository's `.github/workflows/release-kit.yml`
- * where it is missing or differs, as after updating release-kit. It reads and writes only files, so it needs no token
- * and no configuration, and runs on a dependency bot's branch as well as on a maintainer's machine.
+ * `workflow`: writes the workflow the installed release-kit ships to the repository's
+ * `.github/workflows/release-kit.yml` where it is missing or differs, as after updating release-kit. It reads and
+ * writes only files, so it needs no token and no configuration, and runs on a dependency bot's branch as well as on a
+ * maintainer's machine.
  */
 export const workflowCommand = Command.make(
   'workflow',

@@ -6,8 +6,8 @@ import { Array, Function, Option, pipe, Predicate, String } from 'effect';
 const SECTION = '## ';
 
 /**
- * The entry of a version in a `CHANGELOG.md` Changesets writes: the lines below its `## <version>` heading up to the next
- * version's heading, trimmed; empty when the changelog has no section for the version.
+ * The entry of a version in a `CHANGELOG.md` Changesets writes: the lines below its `## <version>` heading up to the
+ * next version's heading, trimmed; empty when the changelog has no section for the version.
  */
 export const changelogEntry = (changelog: string, version: string) => {
   const lines = String.split(changelog, '\n');

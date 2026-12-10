@@ -16,9 +16,9 @@ const RETRY_AFTER_SECONDS = Schema.decodeOption(Schema.NumberFromString.check(Sc
 export type ScopedHttpClient = HttpClient.HttpClient.With<HttpClientError.HttpClientError, Scope.Scope>;
 
 /**
- * Who a failure is reported for: the provider, and the name its messages use. Every provider adapter reports a refusal to go
- * faster (429, with the wait the provider asked for), any other status than success, a request that cannot be sent and a
- * search that outlived its deadline the same way.
+ * Who a failure is reported for: the provider, and the name its messages use. Every provider adapter reports a refusal
+ * to go faster (429, with the wait the provider asked for), any other status than success, a request that cannot be
+ * sent and a search that outlived its deadline the same way.
  */
 export interface ProviderVoice {
   readonly label: string;

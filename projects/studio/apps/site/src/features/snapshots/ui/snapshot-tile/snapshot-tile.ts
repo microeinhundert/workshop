@@ -56,8 +56,8 @@ interface SnapshotTileSourceOptions {
 
 /**
  * The badge over the tile's foot that names where the snapshot comes from: a small glyph of the provider that listed it
- * first and its short name, with a count of the other providers that list it. It lies over the Open button outside it and
- * lets a press through to it.
+ * first and its short name, with a count of the other providers that list it. It lies over the Open button outside it
+ * and lets a press through to it.
  */
 const SnapshotTileSource = <Msg>(h: Html.H<Msg>, options: SnapshotTileSourceOptions) => {
   return h.span.class(styles.source).children(

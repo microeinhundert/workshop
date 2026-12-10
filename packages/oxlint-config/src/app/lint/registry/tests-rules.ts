@@ -1,3 +1,4 @@
+import type { RuleTable } from '../../../shared/lib/rule-plugin.ts';
 import { effectUiTestFileKind } from '../effect-ui-test-file-kind.ts';
 import { noExitFailureAssertion } from '../no-exit-failure-assertion.ts';
 import { noLiveClockInEffectTests } from '../no-live-clock-in-effect-tests.ts';
@@ -17,20 +18,71 @@ import { vitestEnvironmentFirst } from '../vitest-environment-first.ts';
 /**
  * Rules on test files and the test tooling.
  */
-export const testsRules = {
-  'effect-ui-test-file-kind': effectUiTestFileKind,
-  'no-exit-failure-assertion': noExitFailureAssertion,
-  'no-live-clock-in-effect-tests': noLiveClockInEffectTests,
-  'no-module-mocking': noModuleMocking,
-  'no-per-test-layer-timeout': noPerTestLayerTimeout,
-  'no-redundant-test-services': noRedundantTestServices,
-  'no-shared-console-reads': noSharedConsoleReads,
-  'no-shared-memory-history': noSharedMemoryHistory,
-  'no-try-catch-in-tests': noTryCatchInTests,
-  'no-vitest-spies': noVitestSpies,
-  'no-widen-then-assert': noWidenThenAssert,
-  'prefer-chai-assert': preferChaiAssert,
-  'single-top-level-suite': singleTopLevelSuite,
-  'test-host-beneath-app-layers': testHostBeneathAppLayers,
-  'vitest-environment-first': vitestEnvironmentFirst,
+export const testsRules: RuleTable = {
+  'effect-ui-test-file-kind': {
+    level: 'error',
+    rule: effectUiTestFileKind,
+  },
+  'no-exit-failure-assertion': {
+    level: 'off',
+    note: 'Enabled for tests below; source code makes no assertions.',
+    rule: noExitFailureAssertion,
+  },
+  'no-live-clock-in-effect-tests': {
+    level: 'error',
+    rule: noLiveClockInEffectTests,
+  },
+  'no-module-mocking': {
+    level: 'error',
+    rule: noModuleMocking,
+  },
+  'no-per-test-layer-timeout': {
+    level: 'off',
+    note: 'Enabled for tests below; only a test opens a `layer(…)` block of `@effect/vitest`.',
+    rule: noPerTestLayerTimeout,
+  },
+  'no-redundant-test-services': {
+    level: 'error',
+    rule: noRedundantTestServices,
+  },
+  'no-shared-console-reads': {
+    level: 'off',
+    note: 'Enabled for tests below; only a test reads the test console.',
+    rule: noSharedConsoleReads,
+  },
+  'no-shared-memory-history': {
+    level: 'error',
+    rule: noSharedMemoryHistory,
+  },
+  'no-try-catch-in-tests': {
+    level: 'off',
+    note: "Enabled for tests below; source code catches through Effect's typed errors under its own rules.",
+    rule: noTryCatchInTests,
+  },
+  'no-vitest-spies': {
+    level: 'off',
+    note: 'Enabled for tests below; source has no spies to ban.',
+    rule: noVitestSpies,
+  },
+  'no-widen-then-assert': {
+    level: 'error',
+    rule: noWidenThenAssert,
+  },
+  'prefer-chai-assert': {
+    level: 'error',
+    rule: preferChaiAssert,
+  },
+  'single-top-level-suite': {
+    level: 'off',
+    note: 'Enabled for tests below.',
+    rule: singleTopLevelSuite,
+  },
+  'test-host-beneath-app-layers': {
+    level: 'error',
+    rule: testHostBeneathAppLayers,
+  },
+  'vitest-environment-first': {
+    level: 'error',
+    rule: vitestEnvironmentFirst,
+  },
 };

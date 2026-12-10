@@ -221,8 +221,8 @@ const unchanged = (shell: Shell): SimpleOutcome => {
 };
 
 /**
- * Walks a simple command: the substitutions in its words, its file redirections, then the command it runs, behind its wrappers, or the
- * script a wrapper runs, parsed again. A command of assignments alone sets the shell's variables.
+ * Walks a simple command: the substitutions in its words, its file redirections, then the command it runs, behind its
+ * wrappers, or the script a wrapper runs, parsed again. A command of assignments alone sets the shell's variables.
  */
 export const walkSimpleCommand = (command: SimpleCommand, shell: Shell, walk: Walk): SimpleOutcome => {
   const scope = {

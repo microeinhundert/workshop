@@ -1,3 +1,4 @@
+import type { RuleTable } from '../../../shared/lib/rule-plugin.ts';
 import { dictionaryTypeAlias } from '../dictionary-type-alias.ts';
 import { memberDocOnMember } from '../member-doc-on-member.ts';
 import { noAsConst } from '../no-as-const.ts';
@@ -23,26 +24,89 @@ import { requireSafetyCommentForTypeAssertion } from '../require-safety-comment-
 /**
  * Rules on types, assertions, parameters and the shape of declarations.
  */
-export const typesRules = {
-  'dictionary-type-alias': dictionaryTypeAlias,
-  'member-doc-on-member': memberDocOnMember,
-  'no-as-const': noAsConst,
-  'no-chained-type-assertions': noChainedTypeAssertions,
-  'no-inline-parameter-types': noInlineParameterTypes,
-  'no-known-value-widening': noKnownValueWidening,
-  'no-object-parameters': noObjectParameters,
-  'no-optional-undefined': noOptionalUndefined,
-  'no-rename-alias': noRenameAlias,
-  'no-return-type': noReturnType,
-  'no-runtime-typeof': noRuntimeTypeof,
-  'no-satisfies-without-as-const': noSatisfiesWithoutAsConst,
-  'no-shape-in-symbol-names': noForbiddenTermInSymbolNames,
-  'no-unknown-assertion-type': noUnknownAssertionType,
-  'no-unknown-parameters': noUnknownParameters,
-  'no-unknown-returns': noUnknownReturns,
-  'no-unknown-type-aliases': noUnknownTypeAliases,
-  'no-unsafe-dictionary-type': noUnsafeDictionaryType,
-  'readonly-types': readonlyTypes,
-  'require-branded-ids': requireBrandedIds,
-  'require-safety-comment-for-type-assertion': requireSafetyCommentForTypeAssertion,
+export const typesRules: RuleTable = {
+  'dictionary-type-alias': {
+    level: 'error',
+    rule: dictionaryTypeAlias,
+  },
+  'member-doc-on-member': {
+    level: 'error',
+    rule: memberDocOnMember,
+  },
+  'no-as-const': {
+    level: 'error',
+    rule: noAsConst,
+  },
+  'no-chained-type-assertions': {
+    level: 'error',
+    rule: noChainedTypeAssertions,
+  },
+  'no-inline-parameter-types': {
+    level: 'error',
+    rule: noInlineParameterTypes,
+  },
+  'no-known-value-widening': {
+    level: 'error',
+    rule: noKnownValueWidening,
+  },
+  'no-object-parameters': {
+    level: 'error',
+    rule: noObjectParameters,
+  },
+  'no-optional-undefined': {
+    level: 'error',
+    rule: noOptionalUndefined,
+  },
+  'no-rename-alias': {
+    level: 'error',
+    rule: noRenameAlias,
+  },
+  'no-return-type': {
+    level: 'error',
+    rule: noReturnType,
+  },
+  'no-runtime-typeof': {
+    level: 'error',
+    rule: noRuntimeTypeof,
+  },
+  'no-satisfies-without-as-const': {
+    level: 'error',
+    rule: noSatisfiesWithoutAsConst,
+  },
+  'no-shape-in-symbol-names': {
+    level: 'error',
+    rule: noForbiddenTermInSymbolNames,
+  },
+  'no-unknown-assertion-type': {
+    level: 'error',
+    rule: noUnknownAssertionType,
+  },
+  'no-unknown-parameters': {
+    level: 'error',
+    rule: noUnknownParameters,
+  },
+  'no-unknown-returns': {
+    level: 'error',
+    rule: noUnknownReturns,
+  },
+  'no-unknown-type-aliases': {
+    level: 'error',
+    rule: noUnknownTypeAliases,
+  },
+  'no-unsafe-dictionary-type': {
+    level: 'error',
+    rule: noUnsafeDictionaryType,
+  },
+  'readonly-types': {
+    level: 'error',
+    rule: readonlyTypes,
+  },
+  'require-branded-ids': {
+    level: 'error',
+    rule: requireBrandedIds,
+  },
+  'require-safety-comment-for-type-assertion': {
+    level: 'error',
+    rule: requireSafetyCommentForTypeAssertion,
+  },
 };

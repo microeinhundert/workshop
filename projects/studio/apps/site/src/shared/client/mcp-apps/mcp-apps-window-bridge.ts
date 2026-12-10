@@ -78,8 +78,8 @@ const learnHostOrigin = (hostOrigin: HostOrigin, event: MessageEvent) => {
 const encodeJsonText = Schema.encodeResult(Schema.fromJsonString(Schema.Unknown));
 
 /**
- * Decodes the message of a host's event by a schema of JSON, after writing it as JSON text, so a value the host left `undefined`
- * reads as an absent key rather than failing the whole message.
+ * Decodes the message of a host's event by a schema of JSON, after writing it as JSON text, so a value the host left
+ * `undefined` reads as an absent key rather than failing the whole message.
  */
 const decodeHostMessage = <Type, Encoded>(schema: Schema.Codec<Type, Encoded>) => {
   return flow(Struct.get<MessageEvent, 'data'>('data'), encodeJsonText, Result.flatMap(Schema.decodeUnknownResult(Schema.fromJsonString(schema))));

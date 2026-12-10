@@ -81,8 +81,8 @@ export type ScriptedSnapshotRead = ScriptedOperation<readonly [SnapshotDownloadT
 
 /**
  * A scripted snapshot file read: by default it reads what the scripted download delivers, within the cap, as the
- * deployed adapter does (`readSnapshotFile`); its calls record the targets and caps it got, and a test scripts a read of
- * its own with `answerAlways`.
+ * deployed adapter does (`readSnapshotFile`); its calls record the targets and caps it got, and a test scripts a read
+ * of its own with `answerAlways`.
  */
 export const scriptedSnapshotRead = (file: ScriptedSnapshotFile): ScriptedSnapshotRead => {
   return scriptedOperation<readonly [SnapshotDownloadTarget, number], Effect.Effect<SnapshotBytes, StudioFailure>>((target, maxBytes) => {
@@ -97,8 +97,8 @@ export const scriptedSnapshotRead = (file: ScriptedSnapshotFile): ScriptedSnapsh
 };
 
 /**
- * The scripted download and the scripted read of one snapshot file source: the read, unless a test scripts it, reads what
- * the download delivers.
+ * The scripted download and the scripted read of one snapshot file source: the read, unless a test scripts it, reads
+ * what the download delivers.
  */
 export const scriptedSnapshotFiles = () => {
   const snapshotFile = scriptedSnapshotFile();

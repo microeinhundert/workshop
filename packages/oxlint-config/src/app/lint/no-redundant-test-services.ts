@@ -127,7 +127,8 @@ const isEffectFunction = (effect: References, callee: ESTree.Node): boolean => {
 
 /**
  * The `Effect.scoped` that wraps a test body written without a block: the last step piped after the generator of
- * `Effect.fn(function* () { … }, Effect.scoped)`, or the expression an arrow returns, as `() => body.pipe(Effect.scoped)`.
+ * `Effect.fn(function* () { … }, Effect.scoped)`, or the expression an arrow returns, as
+ * `() => body.pipe(Effect.scoped)`.
  */
 const bodyScopes = (effect: References, body: ESTree.Node): readonly ESTree.Node[] => {
   if (body.type === 'CallExpression' && isEffectFunction(effect, body.callee) && Predicate.isTupleOfAtLeast(body.arguments, 2)) {
@@ -252,7 +253,8 @@ const isInExcludingBlock = (references: References, node: ESTree.Node): boolean 
 };
 
 /**
- * The top-level live testers of `@effect/vitest`: its `live` export and `it.live`, under any local name of their import.
+ * The top-level live testers of `@effect/vitest`: its `live` export and `it.live`, under any local name of their
+ * import.
  */
 const TOP_LEVEL_LIVE_TESTERS = ['it.live', 'live'];
 
@@ -268,9 +270,9 @@ const isLiveTesterMember = (member: ESTree.MemberExpression, isLiveOwner: Predic
 };
 
 /**
- * Whether a callee registers a test of a top-level live tester of `@effect/vitest`, which provides no `TestEnv`: `it.live`
- * or the `live` export itself (also read from a namespace import as `Vitest.live`), one of its modifiers or factories,
- * or its `prop` (the `it` a `layer(…)` block passes its body has no `live`).
+ * Whether a callee registers a test of a top-level live tester of `@effect/vitest`, which provides no `TestEnv`:
+ * `it.live` or the `live` export itself (also read from a namespace import as `Vitest.live`), one of its modifiers or
+ * factories, or its `prop` (the `it` a `layer(…)` block passes its body has no `live`).
  */
 const isTopLevelLiveRegistration = (references: References, callee: ESTree.Node): boolean => {
   return (
@@ -290,8 +292,8 @@ const isTopLevelLiveRegistration = (references: References, callee: ESTree.Node)
 };
 
 /**
- * Whether a node sits in the arguments of a top-level `it.live` or `live` test, whose body runs without the test clock and the
- * test console, so providing them is the way to get them.
+ * Whether a node sits in the arguments of a top-level `it.live` or `live` test, whose body runs without the test clock
+ * and the test console, so providing them is the way to get them.
  */
 const isInTopLevelLiveTest = (references: References, node: ESTree.Node): boolean => {
   return Array.some(ancestorsBelowProgram(node), (ancestor) => {
@@ -315,9 +317,10 @@ const reportAll = (context: Context, messageId: string, nodes: readonly ESTree.N
  * Bans what `@effect/vitest` already gives every Effect test: providing the test clock or test console again, which
  * splits what a test writes from what it reads, and wrapping the body of `it.effect`, `it.live` or their `.prop` in
  * `Effect.scoped`, which every one of them already runs in a scope that closes per run (per generated sample for
- * `.prop`). A Scene or Story file also passes no layer built from `TestHost.layer()` to a `layer(…)` block: neither runs a host.
- * Inside a `layer(…, { excludeTestServices: true })` block or a top-level `it.live` or `live` test (which provides no `TestEnv`; the `it`
- * of a `layer(…)` block is `MethodsNonLive` and has no `live`) the test clock and console are not provided, so providing them is allowed.
+ * `.prop`). A Scene or Story file also passes no layer built from `TestHost.layer()` to a `layer(…)` block: neither
+ * runs a host. Inside a `layer(…, { excludeTestServices: true })` block or a top-level `it.live` or `live` test (which
+ * provides no `TestEnv`; the `it` of a `layer(…)` block is `MethodsNonLive` and has no `live`) the test clock and
+ * console are not provided, so providing them is allowed.
  */
 export const noRedundantTestServices = defineRule({
   create: (context) => {

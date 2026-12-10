@@ -3,8 +3,8 @@ import { MutableHashMap, Option, Predicate, String } from 'effect';
 import type { Program } from '#src/features/paths/model/code-program.ts';
 
 /**
- * How many characters of the code a step of the scan reads at most: little enough that a step is a millisecond or two of
- * work, so that the fiber that runs it gives way to a timer between steps.
+ * How many characters of the code a step of the scan reads at most: little enough that a step is a millisecond or two
+ * of work, so that the fiber that runs it gives way to a timer between steps.
  */
 export const SCAN_STEP = 32_768;
 
@@ -140,8 +140,8 @@ export interface Compiled {
 const COMPILED = new WeakMap<Program, Compiled>();
 
 /**
- * The character a single start state reads and nothing else, which the scan jumps to with `indexOf` while no search runs;
- * none (the empty text) when the pattern starts in more ways.
+ * The character a single start state reads and nothing else, which the scan jumps to with `indexOf` while no search
+ * runs; none (the empty text) when the pattern starts in more ways.
  */
 const literalStartOf = (program: Program) => {
   if (program.start.length !== 1) {
@@ -332,9 +332,9 @@ interface Read {
 }
 
 /**
- * What the threads that read a character do: those whose state reads it go on to its follow states, and the first of them
- * (the one that started first) whose state ends the pattern, with a name that ends where the pattern needs it to, is the
- * match.
+ * What the threads that read a character do: those whose state reads it go on to its follow states, and the first of
+ * them (the one that started first) whose state ends the pattern, with a name that ends where the pattern needs it to,
+ * is the match.
  */
 const readCharacter = (compiled: Compiled, threads: Threads, row: Uint8Array, reading: { readonly afterName: boolean; readonly endsName: boolean }): Read => {
   const read: Read = {
@@ -371,10 +371,10 @@ const readCharacter = (compiled: Compiled, threads: Threads, row: Uint8Array, re
 };
 
 /**
- * A scan of the code by the program: the code is read in steps of at most `SCAN_STEP` characters with the states a search
- * is in kept in two buffers that the steps share. A character costs a table read for each state that may read it, and
- * nothing is read between two occurrences of the character a pattern starts with while no search runs (`indexOf` jumps
- * over them).
+ * A scan of the code by the program: the code is read in steps of at most `SCAN_STEP` characters with the states a
+ * search is in kept in two buffers that the steps share. A character costs a table read for each state that may read
+ * it, and nothing is read between two occurrences of the character a pattern starts with while no search runs
+ * (`indexOf` jumps over them).
  */
 export const startScan = (program: Program, code: string, bounds: ScanBounds): CodeScan => {
   const compiled = compile(program);

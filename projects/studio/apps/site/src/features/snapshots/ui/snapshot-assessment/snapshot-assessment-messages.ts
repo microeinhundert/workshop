@@ -5,8 +5,9 @@ import { Schema } from 'effect';
 import { SnapshotAssessmentDraftSchema, SnapshotAssessmentStatusSchema, SnapshotFavoriteSchema, SnapshotNotesSchema, SnapshotRatingSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
 
 /**
- * Props of the assessment: the snapshot it rates, the favorite saved under it when it mounts (the Model holds what the person changes from there), none while the snapshot is none, and how
- * the last save of its rating and notes stands, which the page that saves them owns.
+ * Props of the assessment: the snapshot it rates, the favorite saved under it when it mounts (the Model holds what the
+ * person changes from there), none while the snapshot is none, and how the last save of its rating and notes stands,
+ * which the page that saves them owns.
  */
 export const SnapshotAssessmentProps = Schema.Struct({
   id: SnapshotIdSchema,

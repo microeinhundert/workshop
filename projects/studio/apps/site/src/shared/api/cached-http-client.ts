@@ -18,7 +18,8 @@ interface ClientCache {
 }
 
 /**
- * A GET request that goes through the cache: the cache, what may be kept in it, the key the request is cached under and the request.
+ * A GET request that goes through the cache: the cache, what may be kept in it, the key the request is cached under and
+ * the request.
  */
 interface CachedExchange extends ClientCache {
   readonly key: string;
@@ -106,7 +107,8 @@ const answerFromCache = Effect.fnUntraced(function* (clientCache: ClientCache, s
 
 /**
  * An HTTP client whose GET requests go through a cache: a repeated request is answered from it for the lifetime its
- * address says ({@link providerCacheLifetime}), and every other request, a failed answer or a body the predicate refuses passes through unkept.
+ * address says ({@link providerCacheLifetime}), and every other request, a failed answer or a body the predicate
+ * refuses passes through unkept.
  */
 export const cachedClient = (cache: ResponseCachePort, isCacheable: Predicate.Predicate<string>) => {
   const clientCache: ClientCache = {

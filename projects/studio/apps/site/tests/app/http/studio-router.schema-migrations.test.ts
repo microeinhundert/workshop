@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Schema } from 'effect';
 
-import { AdminRoute } from '#src/shared/model/routes/admin-route.ts';
+import { AdminRoute } from '#src/shared/model/routes/server-route.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { MigrationStatusSchema } from '#src/shared/model/schema-migrations.ts';
 import { responseText } from '#tests/helpers/response-bodies.ts';

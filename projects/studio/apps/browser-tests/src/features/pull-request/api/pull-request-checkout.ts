@@ -1,8 +1,9 @@
+import { PROCESS_GRACE } from '@microeinhundert/effect-kit';
 import { Array, Effect, Option, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import type { PullRequest } from '#src/features/pull-request/api/pull-requests.ts';
-import { checkSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
+import { checkSuccess, QUICK_TOOL, runTool } from '#src/shared/api/tool-run.ts';
 import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
@@ -44,9 +45,10 @@ const git = Effect.fnUntraced(function* (args: readonly string[]) {
     runTool(
       'git',
       ChildProcess.make('git', args, {
-        forceKillAfter: TOOL_SHUTDOWN_GRACE,
+        forceKillAfter: PROCESS_GRACE,
         stdin: 'ignore',
       }),
+      QUICK_TOOL,
     ),
     checkSuccess,
   );

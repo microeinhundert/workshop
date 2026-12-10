@@ -1,14 +1,14 @@
-import { programName } from '@microeinhundert/harness-kit-shell-syntax';
+import { argumentGrammar, optionsNamed, type ParsedOption, programName, readArguments } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Option, pipe, Result, String } from 'effect';
 
-import { COPYING_PROGRAMS, copyTargets } from '#src/features/protection/model/copy-targets.ts';
+import { COPYING_PROGRAMS, copyTargets, movedSources } from '#src/features/protection/model/copy-targets.ts';
 import { operandsOf } from '#src/features/protection/model/operand-words.ts';
 import { launchedCommand } from '#src/shared/model/package-launchers.ts';
 
 /**
  * The programs that remove or overwrite the files they are given.
  */
-const REMOVING_PROGRAMS = ['rm', 'rmdir', 'shred', 'unlink'];
+const REMOVING_PROGRAMS = ['rm', 'rmdir', 'unlink'];
 
 /**
  * The programs that change the owner or group of the files they are given, after the owner or group they set.
@@ -18,12 +18,37 @@ const OWNER_PROGRAMS = ['chgrp', 'chown'];
 /**
  * The options of `touch` that take a value in the next word: a date, a time stamp, a file to copy the times of.
  */
-const TOUCH_VALUES = ['-d', '-t', '-r', '--date', '--reference'];
+const TOUCH_GRAMMAR = argumentGrammar(['-d', '-t', '-r', '--date', '--reference']);
 
 /**
  * The options of `truncate` that take a value in the next word: a size, a file to copy the size of.
  */
-const TRUNCATE_VALUES = ['-s', '-r', '--size', '--reference'];
+const TRUNCATE_GRAMMAR = argumentGrammar(['-s', '-r', '--size', '--reference']);
+
+/**
+ * The options of `shred` that take a value in the next word: a count, a size, a file to read random bytes from.
+ */
+const SHRED_GRAMMAR = argumentGrammar(['-n', '-s', '--iterations', '--size', '--random-source']);
+
+/**
+ * The options of `sort` that take a value in the next word, in its own word after `=` (long) or right after the letter
+ * (short): the file it writes its output into (`-o`), and a key, separator, buffer size, temporary folder, compression
+ * program, or file to read names or random bytes from, which are no operands.
+ */
+const SORT_GRAMMAR = argumentGrammar(['-o', '-k', '-t', '-S', '-T', '--output', '--key', '--field-separator', '--buffer-size', '--temporary-directory', '--compress-program', '--files0-from', '--random-source', '--parallel', '--batch-size', '--sort'], {
+  attached: true,
+});
+
+/**
+ * The options of `sort` that name the file it writes its output into.
+ */
+const SORT_OUTPUTS = ['-o', '--output'];
+
+/**
+ * The options of `chmod`, `chown` and `chgrp` that take a value in the next word: the file to copy the mode or owner of
+ * and, for `chown` and `chgrp`, the owner a file must have to be changed.
+ */
+const REFERENCE_GRAMMAR = argumentGrammar(['--reference', '--from']);
 
 /**
  * The actions of `find` that write the list of what it finds into the file in the next word.
@@ -38,7 +63,7 @@ const SUBTRACTED_MODE = /^-[rwxXst]+$/u;
 /**
  * The option of `chmod`, `chown` and `chgrp` that copies the mode or owner of a file instead of naming it.
  */
-const REFERENCE = '--reference=';
+const REFERENCE = '--reference';
 
 /**
  * The stream editors whose `-i` edits their files in place.
@@ -64,6 +89,11 @@ const INTERPRETER_IN_PLACE = /^-[a-hj-zA-Z]*i/u;
  * The options of a stream editor that take its script or script file in the next word, or after `=`.
  */
 const SCRIPT_OPTIONS = ['-e', '-f', '--expression', '--file'];
+
+/**
+ * The options of a stream editor that take a value in the next word: its script or script file, and its line length.
+ */
+const STREAM_EDITOR_GRAMMAR = argumentGrammar([...SCRIPT_OPTIONS, '-l', '--line-length']);
 
 /**
  * Whether an argument of a stream editor gives its script: one of {@link SCRIPT_OPTIONS}, or one of the long ones with
@@ -101,14 +131,10 @@ const follows = (args: readonly string[], index: number, options: readonly strin
 };
 
 /**
- * The operands of a command whose given options take a value in the next word, those values left out.
+ * Whether the options of `chmod`, `chown` or `chgrp` give the mode or owner as a file to copy it from.
  */
-const operandsBeside = (args: readonly string[], valueOptions: readonly string[]) => {
-  return operandsOf(
-    Array.filter(args, (_, index) => {
-      return !follows(args, index, valueOptions);
-    }),
-  );
+const givesReference = (options: readonly ParsedOption[]) => {
+  return Array.isReadonlyArrayNonEmpty(optionsNamed(options, [REFERENCE]));
 };
 
 /**
@@ -116,15 +142,19 @@ const operandsBeside = (args: readonly string[], valueOptions: readonly string[]
  * (`--reference=`) or reads like an option (`-w`).
  */
 const modeTargets = (args: readonly string[]) => {
-  const named = Array.some(args, (arg) => {
-    return pipe(arg, String.startsWith(REFERENCE)) || SUBTRACTED_MODE.test(arg);
-  });
+  const { operands, options } = readArguments(args, REFERENCE_GRAMMAR);
+
+  const named =
+    givesReference(options) ||
+    Array.some(args, (arg) => {
+      return SUBTRACTED_MODE.test(arg);
+    });
 
   if (named) {
-    return operandsOf(args);
+    return operands;
   }
 
-  return Array.drop(operandsOf(args), 1);
+  return Array.drop(operands, 1);
 };
 
 /**
@@ -132,11 +162,13 @@ const modeTargets = (args: readonly string[]) => {
  * copied from a file (`--reference=`).
  */
 const ownerTargets = (args: readonly string[]) => {
-  if (Array.some(args, String.startsWith(REFERENCE))) {
-    return operandsOf(args);
+  const { operands, options } = readArguments(args, REFERENCE_GRAMMAR);
+
+  if (givesReference(options)) {
+    return operands;
   }
 
-  return Array.drop(operandsOf(args), 1);
+  return Array.drop(operands, 1);
 };
 
 /**
@@ -146,6 +178,19 @@ const findOutputs = (args: readonly string[]) => {
   return Array.filter(args, (_, index) => {
     return follows(args, index, FIND_OUTPUTS);
   });
+};
+
+/**
+ * The files `sort` writes: the value of each `-o` and `--output`, however it is written.
+ */
+const sortOutputs = (args: readonly string[]) => {
+  return pipe(
+    optionsNamed(readArguments(args, SORT_GRAMMAR).options, SORT_OUTPUTS),
+    Array.map(({ value }) => {
+      return value;
+    }),
+    Array.getSomes,
+  );
 };
 
 /**
@@ -182,12 +227,13 @@ const inPlaceOperands = (args: readonly string[], inPlaceOption: RegExp) => {
  */
 const streamEditorTargets = (args: readonly string[]) => {
   const scripted = Array.some(args, givesScript);
+  const { operands, options } = readArguments(args, STREAM_EDITOR_GRAMMAR);
 
-  const withoutScripts = Array.filter(args, (_, index) => {
-    return !follows(args, index, SCRIPT_OPTIONS);
+  const inPlace = Array.some(options, ({ name }) => {
+    return STREAM_EDITOR_IN_PLACE.test(name);
   });
 
-  const files = Array.filter(inPlaceOperands(withoutScripts, STREAM_EDITOR_IN_PLACE), String.isNonEmpty);
+  const files = inPlace ? Array.filter(operands, String.isNonEmpty) : [];
 
   if (scripted) {
     return files;
@@ -203,12 +249,14 @@ const streamEditorTargets = (args: readonly string[]) => {
 const WRITING_PROGRAMS: readonly {
   readonly programs: readonly string[];
   readonly removal: boolean;
-  readonly targets: (args: readonly string[]) => readonly string[];
+  readonly targets: (args: readonly string[], program: string) => readonly string[];
 }[] = [
   {
     programs: ['tee'],
     removal: false,
-    targets: operandsOf,
+    targets: (args) => {
+      return operandsOf(args);
+    },
   },
   {
     programs: ['dd'],
@@ -223,14 +271,21 @@ const WRITING_PROGRAMS: readonly {
   {
     programs: ['mv'],
     removal: true,
-    targets: (args) => {
-      return Array.dropRight(operandsOf(args), 1);
-    },
+    targets: movedSources,
   },
   {
     programs: REMOVING_PROGRAMS,
     removal: true,
-    targets: operandsOf,
+    targets: (args) => {
+      return operandsOf(args);
+    },
+  },
+  {
+    programs: ['shred'],
+    removal: true,
+    targets: (args) => {
+      return operandsOf(args, SHRED_GRAMMAR);
+    },
   },
   {
     programs: ['chmod'],
@@ -246,15 +301,20 @@ const WRITING_PROGRAMS: readonly {
     programs: ['touch'],
     removal: false,
     targets: (args) => {
-      return operandsBeside(args, TOUCH_VALUES);
+      return operandsOf(args, TOUCH_GRAMMAR);
     },
   },
   {
     programs: ['truncate'],
     removal: false,
     targets: (args) => {
-      return operandsBeside(args, TRUNCATE_VALUES);
+      return operandsOf(args, TRUNCATE_GRAMMAR);
     },
+  },
+  {
+    programs: ['sort'],
+    removal: false,
+    targets: sortOutputs,
   },
   {
     programs: ['find'],
@@ -292,7 +352,7 @@ export const argvTargets = (program: string, args: readonly string[]): readonly 
       return [];
     }
 
-    return Array.map(targets(args), (file): NamedWrite => {
+    return Array.map(targets(args, name), (file): NamedWrite => {
       return {
         file,
         form: name,

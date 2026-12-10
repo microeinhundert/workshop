@@ -1,7 +1,7 @@
 import { preferTaggedEnum } from '#src/app/lint/prefer-tagged-enum.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-ruleTester.run('prefer-tagged-enum', preferTaggedEnum, {
+ruleTester.run('house/prefer-tagged-enum', preferTaggedEnum, {
   invalid: [
     {
       code: "import { Data } from 'effect'; type Build = { readonly _tag: 'Running' } | { readonly _tag: 'Failed'; readonly exitCode: number }; export const Build = Data.taggedEnum<Build>();",

@@ -32,8 +32,8 @@ const notFound = (id: SnapshotId, cause?: unknown) => {
 };
 
 /**
- * How an image's answer is read: a body that is not an image is `invalid-response`, and an image the finder may not show
- * is not found.
+ * How an image's answer is read: a body that is not an image is `invalid-response`, and an image the finder may not
+ * show is not found.
  */
 const readImage = (id: SnapshotId) => {
   return Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse) {

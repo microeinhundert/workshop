@@ -76,11 +76,11 @@ const searchWith = (client: ScopedHttpClient, token: Effect.Effect<TokenAnswer, 
 };
 
 /**
- * Builds the Openverse provider: an image search of the Openverse API (v1) for photographs under the licences the finder
- * can pass, on the HTTP client it is given. It searches anonymously, and as a registered client (OAuth2
+ * Builds the Openverse provider: an image search of the Openverse API (v1) for photographs under the licences the
+ * finder can pass, on the HTTP client it is given. It searches anonymously, and as a registered client (OAuth2
  * `client_credentials`, the token kept until it nearly expires) when `OPENVERSE_CLIENT_ID` and
- * `OPENVERSE_CLIENT_SECRET` are both set. The deadline covers the whole search, and each search's responses are released
- * when it ends.
+ * `OPENVERSE_CLIENT_SECRET` are both set. The deadline covers the whole search, and each search's responses are
+ * released when it ends.
  */
 const make = HttpClient.HttpClient.use((httpClient) => {
   const client = HttpClient.withScope(httpClient);

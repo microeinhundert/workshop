@@ -22,8 +22,9 @@ type GroupState = typeof GroupStateSchema.Type;
 type ResultInfo = typeof ResultInfoSchema.Type;
 
 /**
- * The composition every image of a group shares, as the group's page shows it: the prompt, the reference images and layout rows the prompt cites with the dimensions the rows place elements in, and the
- * image the layout is drawn on, once one is known.
+ * The composition every image of a group shares, as the group's page shows it: the prompt, the reference images and
+ * layout rows the prompt cites with the dimensions the rows place elements in, and the image the layout is drawn on,
+ * once one is known.
  */
 export interface SharedComposition {
   readonly details: Dimensions &
@@ -58,7 +59,8 @@ export const compositionMember = (group: GroupState): Option.Option<GenerationRe
 };
 
 /**
- * The composition as the group itself saved it: its prompt, with no reference image or layout row to cite yet, so its tags read as the names their chips carry.
+ * The composition as the group itself saved it: its prompt, with no reference image or layout row to cite yet, so its
+ * tags read as the names their chips carry.
  */
 const savedComposition = (group: GroupState): SharedComposition => {
   return {

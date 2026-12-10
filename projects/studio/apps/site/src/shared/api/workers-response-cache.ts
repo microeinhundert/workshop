@@ -54,8 +54,8 @@ const storeIn = Effect.fnUntraced(function* (openCache: OpenCache, key: string, 
 });
 
 /**
- * Logs that the cache could not be used for an operation. The log names the operation only: the request's address and the
- * failure's cause may hold a query a person typed.
+ * Logs that the cache could not be used for an operation. The log names the operation only: the request's address and
+ * the failure's cause may hold a query a person typed.
  */
 const warnUnreachable = (operation: 'lookup' | 'store') => {
   return Effect.logWarning('provider_cache_unreachable').pipe(
@@ -68,10 +68,10 @@ const warnUnreachable = (operation: 'lookup' | 'store') => {
 /**
  * The provider response cache on a cache storage: the Workers Cache API, where an entry lives as long as the
  * `Cache-Control: max-age` of the response it holds. Any failure of the storage (a runtime without one, a cache that
- * refuses an entry) is logged as a warning and leaves the lookup empty and the store undone, so a request still reaches its provider.
- * The Cache API stores only on a Worker served from a custom domain or route: on `*.workers.dev` and in dashboard and
- * Playground previews its operations have no effect, so every lookup is empty without a warning, and behind Cloudflare
- * Access it is not available.
+ * refuses an entry) is logged as a warning and leaves the lookup empty and the store undone, so a request still reaches
+ * its provider. The Cache API stores only on a Worker served from a custom domain or route: on `*.workers.dev` and in
+ * dashboard and Playground previews its operations have no effect, so every lookup is empty without a warning, and
+ * behind Cloudflare Access it is not available.
  */
 export const workersResponseCache = (storage: CacheStorageLike): ResponseCachePort => {
   const openCache = io(() => {
@@ -106,8 +106,8 @@ const EMPTY_CACHE: ResponseCachePort = ResponseCache.of({
 });
 
 /**
- * The provider response cache on the Workers Cache API of the running Worker, or an empty cache where the runtime has no
- * Cache API.
+ * The provider response cache on the Workers Cache API of the running Worker, or an empty cache where the runtime has
+ * no Cache API.
  */
 export const WorkersResponseCache = {
   layer: Layer.sync(ResponseCache, () => {

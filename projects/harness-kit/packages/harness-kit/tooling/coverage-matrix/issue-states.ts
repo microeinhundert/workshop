@@ -1,4 +1,4 @@
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { Context, Duration, Effect, Layer, pipe, Schema, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
@@ -8,11 +8,6 @@ import { IssueStateUnreadable } from './coverage-matrix-failures.ts';
  * How long GitHub's CLI gets to answer for one issue.
  */
 export const GH_DEADLINE = Duration.seconds(30);
-
-/**
- * How long GitHub's CLI gets to stop once its call is interrupted before it is killed.
- */
-const GH_SHUTDOWN_GRACE = Duration.seconds(2);
 
 /**
  * The state of an issue on GitHub.
@@ -48,7 +43,7 @@ const readIssueState = Effect.fn('readIssueState')(
   function* (issue: number) {
     const run = yield* runProcess(
       ChildProcess.make('gh', ['api', `repos/{owner}/{repo}/issues/${issue}`, '--jq', '.state'], {
-        forceKillAfter: GH_SHUTDOWN_GRACE,
+        forceKillAfter: PROCESS_GRACE,
         stdin: 'ignore',
       }),
     );

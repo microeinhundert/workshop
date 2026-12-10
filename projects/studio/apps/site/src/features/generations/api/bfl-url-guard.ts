@@ -17,8 +17,8 @@ const BFL_HOST_SUFFIX = '.bfl.ai';
 
 /**
  * Host suffixes BFL delivers results from: BFL's own domains and the storage services (`.blob.core.windows.net`,
- * `.amazonaws.com`, any account or bucket) its delivery URLs point at. Results elsewhere stay at BFL. The list guards which result
- * URLs the Worker downloads; it sends no API key to these hosts, which only `isBflHost` admits.
+ * `.amazonaws.com`, any account or bucket) its delivery URLs point at. Results elsewhere stay at BFL. The list guards
+ * which result URLs the Worker downloads; it sends no API key to these hosts, which only `isBflHost` admits.
  */
 const RESULT_HOST_SUFFIXES = ['.bfl.ai', '.bfl.ml', '.blob.core.windows.net', '.amazonaws.com'];
 

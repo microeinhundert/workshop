@@ -144,9 +144,9 @@ const VARIANT_LOCATORS = LookupTable.make<SnapshotDownloadVariant, (detail: Snap
 });
 
 /**
- * Decides, again and before any byte is fetched, what a download fetches: the photograph's rights must allow the use the
- * mode names, and the variant must be available. A missing original never turns into the preview; the preview is only
- * the target when it is asked for.
+ * Decides, again and before any byte is fetched, what a download fetches: the photograph's rights must allow the use
+ * the mode names, and the variant must be available. A missing original never turns into the preview; the preview is
+ * only the target when it is asked for.
  */
 export const requireDownloadTarget = (detail: SnapshotDetail, mode: LicenceMode, variant: SnapshotDownloadVariant): Result.Result<SnapshotDownloadTarget, SnapshotDownloadRefusal> => {
   return Result.gen(function* () {
@@ -170,7 +170,8 @@ const refused = (reason: SnapshotRightsRefusal) => {
 };
 
 /**
- * What a refusal leaves a person: a smaller variant when only the original is unavailable, nothing when the rights refuse.
+ * What a refusal leaves a person: a smaller variant when only the original is unavailable, nothing when the rights
+ * refuse.
  */
 const offerAfter = (refusal: SnapshotDownloadRefusal): SnapshotDownloadOffer => {
   return Match.valueTags(refusal, {
@@ -186,8 +187,8 @@ const offerAfter = (refusal: SnapshotDownloadRefusal): SnapshotDownloadOffer => 
 };
 
 /**
- * What the detail view offers for a photograph under the licence mode: the original when it may be downloaded, a smaller
- * variant with the reason when only the original is unavailable, nothing when the rights refuse it.
+ * What the detail view offers for a photograph under the licence mode: the original when it may be downloaded, a
+ * smaller variant with the reason when only the original is unavailable, nothing when the rights refuse it.
  */
 export const snapshotDownloadOffer = (detail: SnapshotDetail, mode: LicenceMode): SnapshotDownloadOffer => {
   return Result.match(requireDownloadTarget(detail, mode, 'original'), {

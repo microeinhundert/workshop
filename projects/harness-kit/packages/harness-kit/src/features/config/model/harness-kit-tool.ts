@@ -2,7 +2,8 @@ import type { KitTool } from '@microeinhundert/kit-foundation';
 
 /**
  * harness-kit as the configuration machinery of `@microeinhundert/kit-foundation` names it in its messages: its
- * `harness.config.ts` or `harness.config.json`, checked by `harness-kit config check`, whose entries configure Policies.
+ * `harness.config.ts` or `harness.config.json`, checked by `harness-kit config check`, whose entries configure
+ * Policies.
  */
 export const HARNESS_KIT_TOOL: KitTool = {
   checkCommand: 'harness-kit config check',

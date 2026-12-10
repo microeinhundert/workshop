@@ -8,7 +8,7 @@ One monorepo of agent-built projects on one stack: Effect 4 on Node.js and Cloud
 projects/<project>/  one project: apps/, packages/, docs/ (adr/ and its documents),
                      AGENTS.md, GLOSSARY.md, README.md, .agents/ (its skills and rules)
 packages/            the shared packages: typescript-config, oxlint-config, architecture-lint,
-                     effect-kit, kit-foundation, test-kit, workspace-checks
+                     effect-kit, git, kit-foundation, test-kit, workspace-checks
 apps/docs/           the docs shell: one site that serves each project's docs at /<project>/
 docs/                the repository-wide decisions (adr/), the agents' setup (agents/) and the
                      shared code conventions (conventions.md)

@@ -11,7 +11,8 @@ import { settleCall } from '#src/shared/model/call-failure.ts';
 
 /**
  * Erases all the signed-in user's data, which the confirmed dialog asked for, and refreshes the connection status, as
- * the saved key is gone, and every query that shows stored data (`ERASED_TAGS`). It answers with the erasure's own message, a failure included.
+ * the saved key is gone, and every query that shows stored data (`ERASED_TAGS`). It answers with the erasure's own
+ * message, a failure included.
  */
 export class EraseAll extends Command.Service<EraseAll>()('@microeinhundert/studio-site/features/connections/ui/data-erasure/data-erasure/EraseAll', {
   args: {},

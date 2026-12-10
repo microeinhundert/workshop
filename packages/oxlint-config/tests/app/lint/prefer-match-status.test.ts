@@ -48,7 +48,7 @@ const VALID_CODE = [
   'if (isGenerationReady(generation.status)) deliver();',
 ];
 
-ruleTester.run('prefer-match-status', preferMatchStatus, {
+ruleTester.run('house/prefer-match-status', preferMatchStatus, {
   invalid: [
     ...Array.map(INVALID_CODE, (code) => {
       return {

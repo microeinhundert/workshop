@@ -1,5 +1,7 @@
-import { DateTime, Effect, Option, Record, Schema } from 'effect';
+import { DateTime, Effect, Option } from 'effect';
 import type { Plugin } from 'vite-plus';
+
+import { configDefines } from '#src/app/vite/config-defines.ts';
 
 /**
  * The expression the Worker reads the instant its clock starts at from: the instant as an ISO 8601 string under
@@ -15,21 +17,12 @@ const CLOCK_START = 'import.meta.env.STUDIO_CLOCK_START';
 const SERVER_STARTED_AT = 'import.meta.env.STUDIO_SERVER_STARTED_AT';
 
 /**
- * Options of {@link studioClockPlugin}: the instant the Worker's clock starts at under `vp dev`, none for the real clock.
+ * Options of {@link studioClockPlugin}: the instant the Worker's clock starts at under `vp dev`, none for the real
+ * clock.
  */
-interface StudioClockOptions {
+export interface StudioClockOptions {
   readonly start: Option.Option<DateTime.Utc>;
 }
-
-/**
- * Encodes the defines' values as JSON literals, which are also valid JavaScript source.
- */
-const encodeDefines = Schema.encodeEffect(
-  Schema.Struct({
-    serverStartedAt: Schema.fromJsonString(Schema.String),
-    start: Schema.fromJsonString(Schema.String),
-  }),
-);
 
 /**
  * The instants a run defines, as ISO 8601 strings: the start and the real instant of now, when the server starts, for
@@ -52,16 +45,15 @@ const clockInstantsOf = Effect.fnUntraced(function* (start: Option.Option<DateTi
 });
 
 /**
- * The defines of a run, its instants ({@link clockInstantsOf}) as JSON literals.
+ * The defines of a run, its instants ({@link clockInstantsOf}).
  */
 const clockDefines = Effect.fnUntraced(function* (start: Option.Option<DateTime.Utc>, serving: boolean) {
   const instants = yield* clockInstantsOf(start, serving);
-  const { serverStartedAt, start: clockStart } = yield* encodeDefines(instants);
 
-  return Record.fromEntries([
-    [CLOCK_START, clockStart],
-    [SERVER_STARTED_AT, serverStartedAt],
-  ]);
+  return {
+    [CLOCK_START]: instants.start,
+    [SERVER_STARTED_AT]: instants.serverStartedAt,
+  };
 });
 
 /**
@@ -71,16 +63,9 @@ const clockDefines = Effect.fnUntraced(function* (start: Option.Option<DateTime.
  */
 export const studioClockPlugin = ({ start }: StudioClockOptions): Plugin => {
   return {
-    config: (_config, { command }) => {
-      return clockDefines(start, command === 'serve').pipe(
-        Effect.map((define) => {
-          return {
-            define,
-          };
-        }),
-        Effect.runPromise,
-      );
-    },
+    config: configDefines((command) => {
+      return clockDefines(start, command === 'serve');
+    }),
     name: 'studio-clock',
   };
 };

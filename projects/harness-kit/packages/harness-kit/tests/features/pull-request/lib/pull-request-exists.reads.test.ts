@@ -1,10 +1,10 @@
 import { assert, layer } from '@effect/vitest';
+import { recordingSpawner } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
 import { Array, Effect } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
 import { existsAnswer, workBranch } from '#tests/helpers/pull-request-world.ts';
-import { recordingSpawner } from '#tests/helpers/scripted-spawner.ts';
 import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
 
 /**

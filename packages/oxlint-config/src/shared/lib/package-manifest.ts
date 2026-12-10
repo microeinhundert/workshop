@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { Array, Function, Option, pipe, Record, Schema, String } from 'effect';
+import { Array, Function, Option, pipe, Predicate, Record, Schema, String } from 'effect';
 
 /**
  * What the rules read of a package's `package.json`: its name, the packages of its `dependencies` and the files it
@@ -9,6 +9,7 @@ import { Array, Function, Option, pipe, Record, Schema, String } from 'effect';
  */
 const Manifest = Schema.Struct({
   dependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+  exports: Schema.optionalKey(Schema.Json),
   files: Schema.String.pipe(Schema.Array, Schema.optionalKey),
   imports: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
   name: Schema.optionalKey(Schema.String),
@@ -20,6 +21,65 @@ const Manifest = Schema.Struct({
 const decodeManifest = Schema.decodeUnknownOption(Schema.fromJsonString(Manifest));
 
 /**
+ * Whether a JSON value is an object.
+ */
+const isJsonObject = Schema.is(Schema.JsonObject);
+
+/**
+ * Every file an `exports` map points at, under any condition (`browser`, `default`, …) or subpath.
+ */
+const exportTargets = (exports: Schema.Json | undefined): readonly string[] => {
+  if (Predicate.isString(exports)) {
+    return [exports];
+  }
+
+  if (isJsonObject(exports)) {
+    return Array.flatMap(Record.values<string, Schema.Json>(exports), exportTargets);
+  }
+
+  return [];
+};
+
+/**
+ * The built module `./dist/<name>.mjs` (or its `.d.mts`, `.js` and `.d.ts`) of a package that publishes its build: it
+ * is built from `src/app/<name>.ts`, a folder of the name a dash (`./dist/effect/cli.mjs` from
+ * `src/app/effect-cli.ts`).
+ */
+const BUILT_ENTRY = /^\.\/dist\/(?<name>.+?)(?:\.d\.mts|\.d\.ts|\.mjs|\.js)$/u;
+
+/**
+ * The module of `src/app/` an `exports` target stands for: the module itself, or the module a built file in `dist/` is
+ * built from; none for any other target.
+ */
+const entryModule = (target: string): Option.Option<string> => {
+  const path = pipe(target, String.replace(/^\.\//u, ''));
+
+  if (pipe(path, String.startsWith('src/app/'))) {
+    return Option.some(path);
+  }
+
+  return pipe(
+    target,
+    String.match(BUILT_ENTRY),
+    Option.flatMapNullishOr((match) => {
+      return match.groups?.name;
+    }),
+    Option.map((name) => {
+      return `src/app/${pipe(name, String.replaceAll('/', '-'))}.ts`;
+    }),
+  );
+};
+
+/**
+ * The modules of `src/app/` the `exports` map stands for, as paths from the package's root: its entries.
+ */
+const entryModules = (exports: Schema.Json | undefined): readonly string[] => {
+  return Array.flatMap(exportTargets(exports), (target) => {
+    return Option.toArray(entryModule(target));
+  });
+};
+
+/**
  * What the rules read of a package's manifest, ready to use.
  */
 export interface Manifest {
@@ -27,6 +87,11 @@ export interface Manifest {
    * The names of the package's dependencies.
    */
   readonly dependencies: readonly string[];
+  /**
+   * The modules of `src/app/` that the package's `exports` map stands for (pointing at them or at their build in
+   * `dist/`), as paths from its root: the package's entries.
+   */
+  readonly entryModules: readonly string[];
   /**
    * The package's subpath imports (`"#src/*": "./src/*"`), by pattern.
    */
@@ -65,8 +130,8 @@ export const readText = Option.liftThrowable((path: string) => {
 });
 
 /**
- * The name of a package, the names of its `dependencies` and its subpath imports, read from the `package.json` in its root; none when the
- * file cannot be read.
+ * The name of a package, the names of its `dependencies` and its subpath imports, read from the `package.json` in its
+ * root; none when the file cannot be read.
  */
 export const packageManifest = (root: string): Option.Option<Manifest> => {
   return pipe(
@@ -75,6 +140,7 @@ export const packageManifest = (root: string): Option.Option<Manifest> => {
     Option.map((manifest) => {
       return {
         dependencies: Record.keys(manifest.dependencies ?? {}),
+        entryModules: entryModules(manifest.exports),
         imports: manifest.imports ?? {},
         name: manifest.name ?? '',
         shipsSource: shipsSource(manifest.files),

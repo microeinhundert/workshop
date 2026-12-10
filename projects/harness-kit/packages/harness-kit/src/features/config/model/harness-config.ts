@@ -58,8 +58,8 @@ const SCOPE_FIELDS = {
  * - `failMode`, `timeoutMillis`: override the constructor's defaults.
  * - `options`: the constructor's options, which it decodes.
  * - `override`: how a person may loosen the Policy on purpose (`PolicyOverrideSchema`).
- * - `hint`, `ruleDoc`: the text of every refusal and question the entry gives: `hint` replaces the fix, `ruleDoc` names a
- *   document.
+ * - `hint`, `ruleDoc`: the text of every refusal and question the entry gives: `hint` replaces the fix, `ruleDoc` names
+ *   a document.
  * - `stack`, `whenFile` (at most one): {@link SCOPE_FIELDS}.
  */
 export const PolicyEntrySchema = Schema.Struct({
@@ -255,15 +255,15 @@ const HOOK_RUNTIME_PATTERN = /^(?:\/|\$\{?[A-Za-z_])[^\s"'`\\()]*$/u;
  *   `harness-kit gates resolve`; a configuration that sets it replaces the one of the configuration it extends.
  * - `extend`: the path of a central configuration, relative to this file, that this one tightens: its Policies all
  *   stay, an entry with the id of one of them may only tighten it, and the other entries add Policies.
- * - `hookBin`: the kit's bundled bin the hook entries `harness-kit settings sync` writes run, relative to the folder the
- *   settings belong to (the repository root, or the plugin's folder) or absolute, in place of the installed package's
- *   `dist/cli.mjs`; a configuration that sets it replaces the one of the configuration it extends.
+ * - `hookBin`: the kit's bundled bin the hook entries `harness-kit settings sync` writes run, relative to the folder
+ *   the settings belong to (the repository root, or the plugin's folder) or absolute, in place of the installed
+ *   package's `dist/cli.mjs`; a configuration that sets it replaces the one of the configuration it extends.
  * - `hookRuntime`: the Node program the hook entries run (an absolute path, or one that starts with an environment
  *   variable the shell expands), `node` when absent; the entry tests that it exists and refuses when it does not; a
  *   configuration that sets it replaces the one of the configuration it extends.
  * - `packageManager`: the project's package manager (`npm`, `pnpm` or `bun`) in place of the one the kit detects from
- *   the `packageManager` field of `package.json` and the lockfiles; a configuration that sets it replaces the one of the
- *   configuration it extends.
+ *   the `packageManager` field of `package.json` and the lockfiles; a configuration that sets it replaces the one of
+ *   the configuration it extends.
  * - `policies`: the entries, in the order their Decisions merge in.
  * - `projects`: where the projects come from and how a repository is named in them (`ProjectResolver`); a
  *   configuration that sets it replaces the one of the configuration it extends.

@@ -219,8 +219,8 @@ const promoteStaged = Effect.fnUntraced(function* (states: typeof CAPTURE_STATES
 });
 
 /**
- * A new folder inside the capture folder (so that moving from it into the screenshots folder stays on one file system) that the
- * screenshots wait in until the capture has passed, removed when the scope ends.
+ * A new folder inside the capture folder (so that moving from it into the screenshots folder stays on one file system)
+ * that the screenshots wait in until the capture has passed, removed when the scope ends.
  */
 const stagingFolder = Effect.fnUntraced(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;

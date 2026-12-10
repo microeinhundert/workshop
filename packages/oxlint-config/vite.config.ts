@@ -30,6 +30,18 @@ const COVERAGE_RUN_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = 
 };
 
 /**
+ * The package lints with the `effect-tsgo` wrapper through processes it stops with their own grace, and its tests and
+ * scripts start processes the same way: effect-kit, where the grace constants live, lints with this package and so
+ * cannot be imported by it.
+ */
+const GRACE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
+  files: ['scripts/**', 'src/shared/lib/package-lint.ts', 'tests/**'],
+  rules: {
+    'house/require-process-grace-constant': 'off',
+  },
+};
+
+/**
  * A rule's `messageId` names one of its messages in the lint plugin API, not an id of the domain.
  */
 const MESSAGE_ID_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
@@ -40,7 +52,9 @@ const MESSAGE_ID_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
 };
 
 /**
- * The error of `package-resolution-failures.ts` wraps the error of a failed package resolution, and the failure of `lint-run-failures.ts` the error of a failed lint run: only the script's own run reports them, and they cross no wire.
+ * The error of `package-resolution-failures.ts` wraps the error of a failed package resolution, and the failure of
+ * `lint-run-failures.ts` the error of a failed lint run: only the script's own run reports them, and they cross no
+ * wire.
  */
 const FAILURE_CAUSE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
   files: ['src/shared/lib/lint-run-failures.ts', 'src/shared/lib/package-resolution-failures.ts'],
@@ -51,26 +65,31 @@ const FAILURE_CAUSE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] =
 
 /**
  * `house/package-layout`, `house/declared-dependencies` and `house/no-service-constructor-imports` (which reads the
- * module an import names) find a file's package by looking for a `package.json`
- * above it, read that manifest and check the files a test or an import names, which a rule does synchronously on every
- * linted file: Effect's `FileSystem` only runs inside an Effect, and its Node `access` is asynchronous, so
- * `Effect.runSync` cannot run it. `node:path` splits and joins with the platform's separators, which the paths Oxlint
- * hands the rule use; Effect's static `Path.layer` is POSIX-only, and providing `NodePath.layer` for each pure path call
- * would wrap plain string work in an Effect run. `house/command-in-issuer-file` reads the component module beside a
- * commands module the same way, and `house/package-layout` finds the module a misfiled test is named after (`src/shared/lib/misfiled-tests.ts`) by listing the package's source folders. `node:module` lists the Node.js builtins that `declared-dependencies`
- * does not count as packages. The tests build their fixture paths the same way.
+ * module an import names) find a file's package by looking for a `package.json` above it, read that manifest and check
+ * the files a test or an import names, which a rule does synchronously on every linted file: Effect's `FileSystem` only
+ * runs inside an Effect, and its Node `access` is asynchronous, so `Effect.runSync` cannot run it. `node:path` splits
+ * and joins with the platform's separators, which the paths Oxlint hands the rule use; Effect's static `Path.layer` is
+ * POSIX-only, and providing `NodePath.layer` for each pure path call would wrap plain string work in an Effect run.
+ * `house/command-in-issuer-file` reads the component module beside a commands module the same way, and
+ * `house/package-layout` finds the module a misfiled test is named after (`src/shared/lib/misfiled-tests.ts`) by
+ * listing the package's source folders. `node:module` lists the Node.js builtins that `declared-dependencies` does not
+ * count as packages. `src/shared/lib/rule-tester.ts` reads the module of the house rule it tests, to check the Effect
+ * members the module names. The tests build their fixture paths the same way.
  */
 const PACKAGE_FILE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
   files: [
     'src/app/lint/command-in-issuer-file.ts',
     'src/app/lint/declared-dependencies.ts',
+    'src/app/lint/no-re-export.ts',
     'src/app/lint/package-layout.ts',
     'src/shared/lib/local-module.ts',
     'src/shared/lib/misfiled-tests.ts',
     'src/shared/lib/package-manifest.ts',
     'src/shared/lib/package-root.ts',
+    'src/shared/lib/rule-tester.ts',
     'tests/app/lint/command-in-issuer-file.test.ts',
     'tests/app/lint/declared-dependencies.test.ts',
+    'tests/app/lint/no-re-export.test.ts',
     'tests/app/lint/no-service-constructor-imports.test.ts',
     'tests/app/lint/package-layout.test.ts',
     'tests/shared/lib/misfiled-tests.test.ts',
@@ -87,14 +106,27 @@ const PACKAGE_FILE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = 
 };
 
 /**
- * `@microeinhundert/oxlint-config` lints `@microeinhundert/effect-kit`, so it cannot depend on it: its tables stay annotated tables,
- * read through `Record.get<string, V>`, instead of a `LookupTable`. A table of functions keyed by name takes one of two
- * forms, since `Record<string, fn>` fails `house/readonly-types` and a widened read fails
+ * The one module that reads Effect's modules by the names a rule quotes (`Effect.timeoutTo`) imports `effect` as a
+ * namespace, since a named import cannot be looked up by a name read at run time.
+ */
+const NAMESPACE_IMPORT_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
+  files: ['src/shared/lib/effect-member-names.ts'],
+  rules: {
+    'import/namespace': 'off',
+    'import/no-namespace': 'off',
+  },
+};
+
+/**
+ * `@microeinhundert/oxlint-config` lints `@microeinhundert/effect-kit`, so it cannot depend on it: its tables stay
+ * annotated tables, read through `Record.get<string, V>`, instead of a `LookupTable`. A table of functions keyed by
+ * name takes one of two forms, since `Record<string, fn>` fails `house/readonly-types` and a widened read fails
  * `house/no-known-value-widening` unless the file is listed in `WIDENED_LOOKUP_EXEMPTIONS`:
  *
  * - a few names: `Match.value(name).pipe(Match.when('a', …), Match.when('b', …), Match.orElse(…))`, with no table;
- * - a table: an object annotated `{ readonly [Key in Name]: Handler }` read with `Record.get<string, Handler>(TABLE, name)`
- *   in a file added to `WIDENED_LOOKUP_EXEMPTIONS`, with `Handler` a named function type.
+ * - a table: an object annotated `{ readonly [Key in Name]: Handler }` read with
+ *   `Record.get<string, Handler>(TABLE, name)` in a file added to `WIDENED_LOOKUP_EXEMPTIONS`, with `Handler` a named
+ *   function type.
  */
 const LOOKUP_TABLE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
   files: ['src/**', 'tests/**'],
@@ -125,10 +157,11 @@ const WIDENED_LOOKUP_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] 
 };
 
 /**
- * `@microeinhundert/oxlint-config` lints `@microeinhundert/effect-kit` and so cannot depend on it: the CLI tests (through `toolRun` of
- * `tests/helpers/tool-run.ts`, or the root lint's own run) and `scripts/lint-run.ts` (which the commands of `scripts/lint-rule-command.ts` and `scripts/lint-fix-command.ts` run Oxlint through)
- * each need the exit code and both outputs of an Oxlint run (the script to print each run's standard error under its
- * package), so they spawn the process themselves and read both outputs to their end at once, as `runProcess` would.
+ * `@microeinhundert/oxlint-config` lints `@microeinhundert/effect-kit` and so cannot depend on it: the CLI tests
+ * (through `toolRun` of `tests/helpers/tool-run.ts`, or the root lint's own run) and `scripts/lint-run.ts` (which the
+ * commands of `scripts/lint-rule-command.ts` and `scripts/lint-fix-command.ts` run Oxlint through) each need the exit
+ * code and both outputs of an Oxlint run (the script to print each run's standard error under its package), so they
+ * spawn the process themselves and read both outputs to their end at once, as `runProcess` would.
  */
 const EFFECT_KIT_CYCLE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
   files: ['scripts/lint-run.ts', 'tests/app/check-wrapper.root-lint.test.ts', 'tests/helpers/tool-run.ts'],
@@ -147,6 +180,16 @@ const CHECK_WRAPPER_EXEMPTION: NonNullable<OxlintConfig['overrides']>[number] = 
     'effecttsgo/process-env': 'off',
     'eslint/no-restricted-globals': 'off',
     'house/no-throw': 'off',
+  },
+};
+
+/**
+ * `rulePlugin` is the one place a plugin is assembled from `definePlugin`.
+ */
+const RULE_PLUGIN_EXEMPTION: NonNullable<OxlintConfig['overrides']>[number] = {
+  files: ['src/shared/lib/rule-plugin.ts'],
+  rules: {
+    'house/no-define-plugin': 'off',
   },
 };
 
@@ -170,9 +213,12 @@ export default defineConfig({
       ...(HOUSE_PRESET.overrides ?? []),
       TOOLING_EXEMPTIONS,
       COVERAGE_RUN_EXEMPTIONS,
+      GRACE_EXEMPTIONS,
       MESSAGE_ID_EXEMPTIONS,
       FAILURE_CAUSE_EXEMPTIONS,
       PACKAGE_FILE_EXEMPTIONS,
+      NAMESPACE_IMPORT_EXEMPTIONS,
+      RULE_PLUGIN_EXEMPTION,
       LOOKUP_TABLE_EXEMPTIONS,
       WIDENED_LOOKUP_EXEMPTIONS,
       EFFECT_KIT_CYCLE_EXEMPTIONS,
@@ -181,7 +227,8 @@ export default defineConfig({
     ],
   },
   test: {
-    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.
+    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of
+    // it.
     coverage: {
       enabled: COVERAGE,
       include: ['src/**/*.ts'],
@@ -194,7 +241,8 @@ export default defineConfig({
         lines: 90,
       },
     },
-    // Oxlint's RuleTester reports every rule case through the global `describe` and `it`; suites still import them explicitly.
+    // Oxlint's RuleTester reports every rule case through the global `describe` and `it`; suites still import them
+    // explicitly.
     globals: true,
     include: ['tests/**/*.test.ts'],
     isolate: false,

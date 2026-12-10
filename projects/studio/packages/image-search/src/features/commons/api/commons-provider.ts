@@ -44,7 +44,8 @@ const readPage = readerOf(HttpIncomingMessage.schemaBodyJson(CommonsSearchRespon
 const detailBody = HttpIncomingMessage.schemaBodyJson(CommonsDetailResponseSchema);
 
 /**
- * The detail of a file's answer, or its absence: the first page the answer holds, when it is a file the finder may show.
+ * The detail of a file's answer, or its absence: the first page the answer holds, when it is a file the finder may
+ * show.
  */
 const foundDetail = (id: SnapshotId) => {
   return (answer: CommonsDetailResponse) => {
@@ -109,9 +110,10 @@ const detailWith = (client: ScopedHttpClient) => {
 
 /**
  * Builds the Wikimedia Commons provider: a file search in the file namespace, answered in one batch with each file's
- * information, and the detail of one file by its page id, on the HTTP client it is given. Each request reads the identifying user agent from
- * `WIKIMEDIA_USER_AGENT`, and fails with a `ProviderNotConfigured` reason that names the setting while it is missing.
- * The deadline covers the whole request, and each request's responses are released when it ends.
+ * information, and the detail of one file by its page id, on the HTTP client it is given. Each request reads the
+ * identifying user agent from `WIKIMEDIA_USER_AGENT`, and fails with a `ProviderNotConfigured` reason that names the
+ * setting while it is missing. The deadline covers the whole request, and each request's responses are released when it
+ * ends.
  */
 const make = HttpClient.HttpClient.useSync((httpClient): SnapshotProviderPort => {
   return {

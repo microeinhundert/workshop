@@ -148,8 +148,8 @@ export const forgeLayer = (adapters: readonly ConfiguredAdapter[]): Layer.Layer<
 
 /**
  * The `Tracker` the configuration chooses as its `tracker` adapter: an executable of the protocol (`{ executable,
- * timeoutMillis }`), the kit's GitHub Issues tracker (`{ use: 'github', options }`) or its Jira tracker (`{ use: 'jira',
- * options }`). Without one, or with a Jira tracker whose environment cannot be read, every call fails with
+ * timeoutMillis }`), the kit's GitHub Issues tracker (`{ use: 'github', options }`) or its Jira tracker (`{ use:
+ * 'jira', options }`). Without one, or with a Jira tracker whose environment cannot be read, every call fails with
  * `ExternalSetupFailed`, naming the problem. It needs a process spawner; the Jira tracker runs on the `HttpClient` of
  * the context, else on `fetch`.
  */

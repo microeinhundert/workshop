@@ -1,6 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { ByteSize, Duration, Effect, Function, PlatformError, Ref, Sink, Stream } from 'effect';
+import { PROCESS_GRACE } from '@microeinhundert/effect-kit';
+import { ByteSize, Duration, Effect, Fiber, Function, PlatformError, Ref, Sink, Stream } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { ProcessSignalled } from '#src/shared/lib/process-failures.ts';
@@ -17,16 +18,11 @@ const MEBIBYTE = ByteSize.toNumberUnsafe(ByteSize.mebibytes(1));
 const CASE_TIMEOUT = Duration.seconds(30);
 
 /**
- * How long a child gets to stop when its run is interrupted before it is killed.
- */
-const SHUTDOWN_GRACE = Duration.seconds(2);
-
-/**
  * A Node child that runs a script, with no standard input.
  */
 const node = (script: string) => {
   return ChildProcess.make('node', ['-e', script], {
-    forceKillAfter: SHUTDOWN_GRACE,
+    forceKillAfter: PROCESS_GRACE,
     stdin: 'ignore',
   });
 };
@@ -90,7 +86,7 @@ const failureOfExit = (failure: PlatformError.PlatformError) => {
   return runProcess(node('')).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, failingExitSpawner(failure)), Effect.flip);
 };
 
-// A live clock, since the timeout of the interrupt case never fires on the test clock.
+// A live clock, since the sleep before the interrupt of the interrupt case never ends on the test clock.
 layer(NodeServices.layer, {
   excludeTestServices: true,
 })('runProcess', (it) => {
@@ -140,7 +136,7 @@ layer(NodeServices.layer, {
       return Effect.gen(function* () {
         const failure = yield* runProcess(
           ChildProcess.make('atlas-no-such-tool', {
-            forceKillAfter: SHUTDOWN_GRACE,
+            forceKillAfter: PROCESS_GRACE,
             stdin: 'ignore',
           }),
         ).pipe(Effect.flip);
@@ -207,10 +203,12 @@ layer(NodeServices.layer, {
         const pids = yield* Ref.make<readonly number[]>([]);
         const recording = yield* recordingSpawner(pids);
 
-        const outcome = yield* runProcess(node('setInterval(() => {}, 1000);')).pipe(Effect.timeout(Duration.millis(500)), Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, recording), Effect.flip);
+        const running = yield* runProcess(node('setInterval(() => {}, 1000);')).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, recording), Effect.forkChild);
+
+        yield* Effect.sleep(Duration.millis(500));
+        yield* Fiber.interrupt(running);
 
         const recorded = yield* Ref.get(pids);
-        assert.strictEqual(outcome._tag, 'TimeoutError');
         assert.strictEqual(recorded.length, 1);
 
         const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
@@ -218,7 +216,7 @@ layer(NodeServices.layer, {
         // `kill -0` exits with an error for a process that is gone.
         const probe = yield* childProcessSpawner.exitCode(
           ChildProcess.make('kill', ['-0', `${recorded[0]}`], {
-            forceKillAfter: SHUTDOWN_GRACE,
+            forceKillAfter: PROCESS_GRACE,
             stderr: 'ignore',
             stdin: 'ignore',
             stdout: 'ignore',

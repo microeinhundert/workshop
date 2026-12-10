@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { PROCESS_GRACE } from '@microeinhundert/effect-kit';
 import { Array, Duration, Effect, Function, Number, Option, pipe, Predicate, Ref, Schedule, Stream, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
@@ -7,16 +8,11 @@ import { signalProcess } from '#src/shared/lib/signal-process.ts';
 import { streamProcessLines } from '#src/shared/lib/stream-process-lines.ts';
 
 /**
- * How long a child gets to stop when its run is interrupted before it is killed.
- */
-const SHUTDOWN_GRACE = Duration.seconds(1);
-
-/**
  * A Node child that runs a script, with no standard input.
  */
 const node = (script: string) => {
   return ChildProcess.make('node', ['-e', script], {
-    forceKillAfter: SHUTDOWN_GRACE,
+    forceKillAfter: PROCESS_GRACE,
     stdin: 'ignore',
   });
 };
@@ -111,7 +107,7 @@ layer(NodeServices.layer, {
 
       const command = ChildProcess.make('node', ['-e', 'setInterval(() => {}, 1000);'], {
         detached: false,
-        forceKillAfter: SHUTDOWN_GRACE,
+        forceKillAfter: PROCESS_GRACE,
         stdin: 'ignore',
       });
 

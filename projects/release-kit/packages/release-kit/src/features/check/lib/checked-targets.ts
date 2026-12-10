@@ -1,9 +1,9 @@
+import type { Workspace } from '@microeinhundert/workspaces';
 import { Effect } from 'effect';
 
 import { checkedTarget } from '#src/features/check/model/feeding-coverage.ts';
 import type { LoadedConfig } from '#src/features/config/lib/config-loading.ts';
 import { workspaceOf } from '#src/features/workspaces/lib/target-workspaces.ts';
-import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
 
 /**
  * The targets of a Project's configuration as the feeding-workspace check sees them; a target whose workspace the

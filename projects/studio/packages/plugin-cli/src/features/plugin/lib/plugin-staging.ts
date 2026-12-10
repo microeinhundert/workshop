@@ -30,8 +30,8 @@ const isMetadata = (relative: string, separator: string): boolean => {
 };
 
 /**
- * Refuses a staging folder that is a symbolic link: a failed run would remove the link and leave its copies behind at the
- * destination.
+ * Refuses a staging folder that is a symbolic link: a failed run would remove the link and leave its copies behind at
+ * the destination.
  */
 const refuseLinkedTarget = Effect.fnUntraced(function* (target: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -184,11 +184,11 @@ const stageFiles = (root: string, target: string, relatives: readonly string[]) 
 };
 
 /**
- * Stages the plugin deliverable: `plugin.json`, `.codex-plugin/plugin.json`, `.app.json` and every file below `skills/`,
- * minus file metadata (`._*`, `.DS_Store`, `__MACOSX`), into a new folder, and returns the plugin-relative paths it
- * copied, in order. The release archives and the update uploaded with `update_plugin` are made from this folder, so
- * what ships is this list and nothing the plugin folder happens to hold. When staging fails after copying has started,
- * the folder, which this run found empty or created, is removed again so that the next run finds it fresh.
+ * Stages the plugin deliverable: `plugin.json`, `.codex-plugin/plugin.json`, `.app.json` and every file below
+ * `skills/`, minus file metadata (`._*`, `.DS_Store`, `__MACOSX`), into a new folder, and returns the plugin-relative
+ * paths it copied, in order. The release archives and the update uploaded with `update_plugin` are made from this
+ * folder, so what ships is this list and nothing the plugin folder happens to hold. When staging fails after copying
+ * has started, the folder, which this run found empty or created, is removed again so that the next run finds it fresh.
  */
 export const stagePlugin = Effect.fn('stagePlugin')(
   function* (directory: string, out: string) {

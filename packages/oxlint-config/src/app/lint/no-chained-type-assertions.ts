@@ -70,7 +70,8 @@ const isForbiddenAssertionChain = (assertion: TypeAssertion): boolean => {
 };
 
 /**
- * Disallows nested TypeScript type assertions, also through `!` and `satisfies`, while permitting chains made only of const assertions.
+ * Disallows nested TypeScript type assertions, also through `!` and `satisfies`, while permitting chains made only of
+ * const assertions.
  */
 export const noChainedTypeAssertions = defineRule({
   create: (context) => {

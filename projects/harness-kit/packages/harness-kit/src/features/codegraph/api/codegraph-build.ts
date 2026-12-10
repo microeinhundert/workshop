@@ -1,11 +1,10 @@
-import { runProcess, unindent } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess, unindent } from '@microeinhundert/effect-kit';
 import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Array, Cause, DateTime, Duration, Effect, Exit, FileSystem, Function, Option, Path, pipe, PlatformError, Scope } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { BUILD_ARGUMENTS, BUILD_LOG, endLine, generationName, generationOf, INDEX_FILE, type IndexBuild, indexBuildOf, latestOf } from '#src/features/codegraph/model/codegraph-build.ts';
 import { FOLDER_MODE, STATE_FOLDER } from '#src/features/session/api/state-entry.ts';
-import { COMMAND_SHUTDOWN_GRACE } from '#src/features/session/model/session-start-deadline.ts';
 
 /**
  * The name `sh` gives the scripts below as `$0`.
@@ -24,11 +23,12 @@ const BUILD_SCRIPT = unindent`
 `;
 
 /**
- * Starts the script of its first argument, {@link BUILD_SCRIPT}, on the arguments after it in the background and ends at
- * once. The build is detached from the hook's standard streams and from hang-ups (`nohup`), and from the hook's
+ * Starts the script of its first argument, {@link BUILD_SCRIPT}, on the arguments after it in the background and ends
+ * at once. The build is detached from the hook's standard streams and from hang-ups (`nohup`), and from the hook's
  * process group too: where `setsid` is installed (Linux), in a session of its own, elsewhere (macOS has no `setsid`) in
  * a process group of its own, which the job control of `set -m` gives every background job. So it outlives the hook,
- * which Claude Code waits for no longer than the Policy's deadline, at a session start or a call of `codegraph_explore`.
+ * which Claude Code waits for no longer than the Policy's deadline, at a session start or a call of
+ * `codegraph_explore`.
  */
 const START_SCRIPT = unindent`
   build=$1
@@ -193,10 +193,10 @@ const standsForNothing = <Failure>(exit: Exit.Exit<unknown, Failure>) => {
 
 /**
  * Claims a build log as a resource of the current scope: its acquisition is the exclusive create and the close
- * ({@link createLog}), which runs uninterruptibly, and its release, once the scope ends, removes the log when the
- * claim stands for nothing ({@link standsForNothing}). True when this call created the log. Telling a failure before
- * `sh` ran from one after relies on `NodeChildProcessSpawner` raising no `PlatformError` once the process spawned, other
- * than through `ProcessSignalled`; another spawner must keep that.
+ * ({@link createLog}), which runs uninterruptibly, and its release, once the scope ends, removes the log when the claim
+ * stands for nothing ({@link standsForNothing}). True when this call created the log. Telling a failure before `sh` ran
+ * from one after relies on `NodeChildProcessSpawner` raising no `PlatformError` once the process spawned, other than
+ * through `ProcessSignalled`; another spawner must keep that.
  */
 const claimLog = (log: string) => {
   return Effect.acquireRelease(createLog(log), (created, exit) => {
@@ -294,7 +294,7 @@ const spawnBuild = (bin: string, root: string, log: string) => {
     ChildProcess.make('sh', ['-c', START_SCRIPT, SCRIPT_NAME, BUILD_SCRIPT, log, bin, ...BUILD_ARGUMENTS, root], {
       cwd: root,
       detached: false,
-      forceKillAfter: COMMAND_SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stderr: 'ignore',
       stdin: 'ignore',
       stdout: 'ignore',
@@ -348,7 +348,8 @@ const claimedStart = Effect.fnUntraced(function* (bin: string, root: string, { g
  * end line to its log when it ends, which {@link readIndexBuild} reads. No file is removed before the claim, so of the
  * calls that found the same generation stale, the one whose exclusive create of the next wins starts the build. Once
  * the build runs, the older generations are removed by name, best-effort ({@link removeOlder}). Uninterruptible are
- * only the exclusive create with its close, and the release's removal; the older generations' removals run interruptibly.
+ * only the exclusive create with its close, and the release's removal; the older generations' removals run
+ * interruptibly.
  */
 export const startIndexBuild = Effect.fn('startIndexBuild')(function* (bin: string, root: string, next: NextBuild) {
   const fileSystem = yield* FileSystem.FileSystem;

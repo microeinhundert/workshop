@@ -27,8 +27,8 @@ const attachmentHeaders = (fileName: string) => {
 const manifestJson = HttpServerResponse.schemaJson(SnapshotManifestSchema);
 
 /**
- * Streams a snapshot's original, or its preview when the request asks for it, through the Worker as an attachment, after
- * its rights, host, format and size are checked again: the bytes are the provider's, untouched.
+ * Streams a snapshot's original, or its preview when the request asks for it, through the Worker as an attachment,
+ * after its rights, host, format and size are checked again: the bytes are the provider's, untouched.
  */
 const snapshotFile = Effect.fnUntraced(function* (page: PageRequest, params: RouteParams) {
   const request = yield* snapshotRequestFrom(page, params);

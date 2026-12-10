@@ -10,8 +10,8 @@ const bundle = new URL('../dist/cli.mjs', import.meta.url);
  * The `release-kit` command as the package manager links it. The link needs a file that exists when the package is
  * installed, before `dist/` is built, so this committed file stands in for the bundled bin: it loads `dist/cli.mjs`,
  * which reads the same arguments and sets the exit code, or, where release-kit is not built yet, says how to build it
- * and exits with 2. It imports only a Node builtin, so it runs on whatever Node starts it, and the bundle then checks the
- * platform and Node version itself.
+ * and exits with 2. It imports only a Node builtin, so it runs on whatever Node starts it, and the bundle then checks
+ * the platform and Node version itself.
  */
 if (existsSync(bundle)) {
   await import(bundle.href);

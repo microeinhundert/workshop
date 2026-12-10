@@ -53,8 +53,8 @@ export const observeImages = (images: string) => {
 };
 
 /**
- * The addresses of the resources the page loaded, as the JSON of their names, to be decoded outside the page. Runs inside
- * the page.
+ * The addresses of the resources the page loaded, as the JSON of their names, to be decoded outside the page. Runs
+ * inside the page.
  */
 export const readResources = (): unknown => {
   return performance.getEntriesByType('resource').map((resource) => {

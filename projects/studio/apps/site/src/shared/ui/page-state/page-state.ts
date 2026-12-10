@@ -54,9 +54,10 @@ export interface PageStateOptions<Msg, Icon extends View.Children<Msg>, Action e
 }
 
 /**
- * The state a page shows in place of its listing, the one view of an empty listing and of a failed query: the `icon`
- * in a glowing glass lens over a faded grid of empty tiles, the title, the text and the `action` onward, if there is
- * one, centred between the page's header and the dock, inside the inset its caller keeps the page's content in. A failure announces its text as an alert.
+ * The state a page shows in place of its listing, the one view of an empty listing and of a failed query: the `icon` in
+ * a glowing glass lens over a faded grid of empty tiles, the title, the text and the `action` onward, if there is one,
+ * centred between the page's header and the dock, inside the inset its caller keeps the page's content in. A failure
+ * announces its text as an alert.
  */
 export const PageState = <Msg, const Icon extends View.Children<Msg>, const Action extends View.Children<Msg> = readonly []>(h: Html.H<Msg>, options: PageStateOptions<Msg, Icon, Action>) => {
   const { isBelowContent, isFailure, text, title } = options.props;

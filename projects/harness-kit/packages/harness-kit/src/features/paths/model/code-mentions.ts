@@ -7,8 +7,8 @@ import type { Span } from '#src/features/paths/model/code-scan.ts';
 import { braceAlternatives, WILDCARD } from '#src/shared/model/glob-match.ts';
 
 /**
- * A reading of a protected glob in the code an interpreter runs: the glob and the program that finds a name of a path it
- * matches in code.
+ * A reading of a protected glob in the code an interpreter runs: the glob and the program that finds a name of a path
+ * it matches in code.
  */
 export interface CodeMention {
   /**
@@ -37,8 +37,8 @@ export interface CodeMatch {
 const GLOB_TOKEN = /\*\*\/|\*+|\?|\[[^\]]*\]|\{[^}]*\}|[^*?[{]+|[[{]/gu;
 
 /**
- * What a part of a glob stands for in code: `folders` (a `**` and its slash: any number of folders), `run` (any characters of a name),
- * `one` (a `?` or a class: one character) or `literal` (itself).
+ * What a part of a glob stands for in code: `folders` (a `**` and its slash: any number of folders), `run` (any
+ * characters of a name), `one` (a `?` or a class: one character) or `literal` (itself).
  */
 type PieceKind = 'folders' | 'literal' | 'one' | 'run';
 
@@ -83,8 +83,8 @@ const globTokens = (glob: string) => {
 };
 
 /**
- * Whether a piece is a wildcard that may match nothing, which the ends of a pattern need not hold: code is searched, not
- * anchored, so the text a leading or trailing one stands for is no part of what decides whether a path is named.
+ * Whether a piece is a wildcard that may match nothing, which the ends of a pattern need not hold: code is searched,
+ * not anchored, so the text a leading or trailing one stands for is no part of what decides whether a path is named.
  */
 const isLoose = ({ kind }: Piece) => {
   return kind === 'folders' || kind === 'run';
@@ -121,11 +121,11 @@ const pieceElements = ({ kind, startsName, text }: Piece): readonly Element[] =>
 
 /**
  * The program that finds the paths a glob without brace alternatives matches in code, as one token the code writes
- * (`open('keys/id_rsa')` for `keys/id_[rd]sa`): its wildcards stand for the characters of a name, a literal at the start
- * of a name needs no name character before it (so `.env*` finds `.env.local` and not `process.env`), and a literal that
- * ends the glob needs no more name or member after it (so `*.pem` finds `server.pem`, not `x.pem.length`). A wildcard
- * at either end of the glob is left out, since the code is searched whole. The program reads the code once, however many
- * wildcards the glob has.
+ * (`open('keys/id_rsa')` for `keys/id_[rd]sa`): its wildcards stand for the characters of a name, a literal at the
+ * start of a name needs no name character before it (so `.env*` finds `.env.local` and not `process.env`), and a
+ * literal that ends the glob needs no more name or member after it (so `*.pem` finds `server.pem`, not `x.pem.length`).
+ * A wildcard at either end of the glob is left out, since the code is searched whole. The program reads the code once,
+ * however many wildcards the glob has.
  */
 const globProgram = (glob: string) => {
   const tokens = globTokens(glob);
@@ -221,8 +221,8 @@ export const codeMentions = (globs: readonly string[]): readonly CodeMention[] =
 };
 
 /**
- * The first reading that finds a protected path in code, with the span of the code that matched, read in steps that give a
- * timeout its turn (`findMatch`).
+ * The first reading that finds a protected path in code, with the span of the code that matched, read in steps that
+ * give a timeout its turn (`findMatch`).
  */
 export const codeMatch = (mentions: readonly CodeMention[], code: string): Effect.Effect<Option.Option<CodeMatch>> => {
   return Array.match(mentions, {

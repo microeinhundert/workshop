@@ -132,9 +132,9 @@ const testsFirstArgument = (leaf: Argument, parameter: string): boolean => {
 };
 
 /**
- * The alternatives of a predicate: the leaves joined with `||`, each of which makes a call data-first on its own. A `&&`
- * conjunction is a leaf of its own that proves nothing, since one of its operands alone does not make a call data-first
- * (`isStream(args[0]) && isStream(args[1])`).
+ * The alternatives of a predicate: the leaves joined with `||`, each of which makes a call data-first on its own. A
+ * `&&` conjunction is a leaf of its own that proves nothing, since one of its operands alone does not make a call
+ * data-first (`isStream(args[0]) && isStream(args[1])`).
  */
 const leavesOf = (expression: Argument): readonly Argument[] => {
   return Match.value(expression).pipe(

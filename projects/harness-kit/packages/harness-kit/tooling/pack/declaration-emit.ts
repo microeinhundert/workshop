@@ -1,14 +1,9 @@
-import { type ProcessRun, runProcess } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, FileSystem, Option, Path, pipe, Result, String } from 'effect';
+import { PROCESS_GRACE, type ProcessRun, runProcess } from '@microeinhundert/effect-kit';
+import { Array, Effect, FileSystem, Option, Path, pipe, Result, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { DeclarationEmitFailed } from './declaration-emit-failures.ts';
 import { bundledSources } from './source-hashes.ts';
-
-/**
- * How long `tsc` gets to stop before it is killed.
- */
-const TSC_SHUTDOWN_GRACE = Duration.seconds(2);
 
 /**
  * How `tsc --listEmittedFiles` names a file it wrote.
@@ -66,10 +61,10 @@ interface EmitScope {
 }
 
 /**
- * The scope of the emit of the package at the given root: rooted at the root of the file system, as rolldown-plugin-dts'
- * tsgo generator roots the build's (`path.parse(path.resolve(tsconfig)).root`), and reaching the package and the sources
- * of the workspace packages its build bundles (`bundledSources`), which its declaration program reaches through `paths`,
- * as the bundle carries their types; the package alone where it lies in no workspace.
+ * The scope of the emit of the package at the given root: rooted at the root of the file system, as
+ * rolldown-plugin-dts' tsgo generator roots the build's (`path.parse(path.resolve(tsconfig)).root`), and reaching the
+ * package and the sources of the workspace packages its build bundles (`bundledSources`), which its declaration program
+ * reaches through `paths`, as the bundle carries their types; the package alone where it lies in no workspace.
  */
 const emitScope = Effect.fn('emitScope')(function* (packageRoot: string) {
   const path = yield* Path.Path;
@@ -96,8 +91,8 @@ const emitScope = Effect.fn('emitScope')(function* (packageRoot: string) {
 });
 
 /**
- * Runs the build's declaration emit (`tsc --declaration --emitDeclarationOnly --noCheck`) of the given tsconfig into the
- * given output folder, rooted at the root of the given scope, listing every file it writes.
+ * Runs the build's declaration emit (`tsc --declaration --emitDeclarationOnly --noCheck`) of the given tsconfig into
+ * the given output folder, rooted at the root of the given scope, listing every file it writes.
  */
 const emitDeclarations = (packageRoot: string, scope: EmitScope, emit: { readonly outDir: string; readonly tsconfig: string }) => {
   const { outDir, tsconfig } = emit;
@@ -106,15 +101,16 @@ const emitDeclarations = (packageRoot: string, scope: EmitScope, emit: { readonl
   return runProcess(
     ChildProcess.make('tsc', ['--noEmit', 'false', '--declaration', '--emitDeclarationOnly', '-p', tsconfig, '--outDir', outDir, '--rootDir', rootDir, '--noCheck', '--listEmittedFiles'], {
       cwd: packageRoot,
-      forceKillAfter: TSC_SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );
 };
 
 /**
- * The files a declaration emit wrote, as `--listEmittedFiles` names them; it fails when `tsc` did not emit (an exit code
- * other than 0 or 2) or emitted nothing, since a run that emitted nothing cannot show the build writes nothing outside.
+ * The files a declaration emit wrote, as `--listEmittedFiles` names them; it fails when `tsc` did not emit (an exit
+ * code other than 0 or 2) or emitted nothing, since a run that emitted nothing cannot show the build writes nothing
+ * outside.
  */
 const writtenDeclarations = Effect.fnUntraced(function* (run: ProcessRun) {
   const emitted = emittedFiles(run.stdout);

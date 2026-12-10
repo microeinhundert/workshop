@@ -15,7 +15,8 @@ import { studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
 import heroStyles from '#src/features/results/ui/group-hero/group-hero.module.css';
 
 /**
- * What the content reports: a click on "Add images", on "Delete group" or on "Refresh", on "Try again" and the image opened.
+ * What the content reports: a click on "Add images", on "Delete group" or on "Refresh", on "Try again" and the image
+ * opened.
  */
 const ContentHostMessage = UiSchema.TaggedEnum({
   ClickedAddImages: {},

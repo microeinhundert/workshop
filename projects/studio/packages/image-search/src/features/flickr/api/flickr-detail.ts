@@ -34,7 +34,8 @@ const ID_PREFIX = 'flickr:';
 const PHOTO_NOT_FOUND = 1;
 
 /**
- * Flickr's error code for a method the owner's privacy settings refuse, such as the EXIF of a photograph whose owner hides it.
+ * Flickr's error code for a method the owner's privacy settings refuse, such as the EXIF of a photograph whose owner
+ * hides it.
  */
 const PERMISSION_DENIED = 2;
 
@@ -151,9 +152,9 @@ const answersOf = Effect.fnUntraced(function* (client: ScopedHttpClient, key: Re
 });
 
 /**
- * The detail of a photograph, asked for lazily by its snapshot id (`flickr:<photoId>`): its info, EXIF and sizes at once,
- * the licences of the list, under one deadline. The download variant exists only when the owner allows downloads in both
- * the info and the sizes.
+ * The detail of a photograph, asked for lazily by its snapshot id (`flickr:<photoId>`): its info, EXIF and sizes at
+ * once, the licences of the list, under one deadline. The download variant exists only when the owner allows downloads
+ * in both the info and the sizes.
  */
 export const detailWith = (client: ScopedHttpClient, licences: Effect.Effect<FlickrLicences, SnapshotProviderError>) => {
   return Effect.fn('FlickrProvider.detail')(

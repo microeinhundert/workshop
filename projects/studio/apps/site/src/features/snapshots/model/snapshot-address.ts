@@ -2,8 +2,8 @@ import { type SnapshotId, SnapshotIdSchema } from '@microeinhundert/studio-image
 import { Data, Function, Option, Schema, String } from 'effect';
 
 /**
- * What a page address's `?snapshot=` names: nothing, the snapshot of a well-formed ID, which the lightbox opens, or text
- * that is no snapshot ID, which the page tells the person about instead of opening anything.
+ * What a page address's `?snapshot=` names: nothing, the snapshot of a well-formed ID, which the lightbox opens, or
+ * text that is no snapshot ID, which the page tells the person about instead of opening anything.
  */
 export type SnapshotAddress = Data.TaggedEnum<{
   readonly Malformed: {

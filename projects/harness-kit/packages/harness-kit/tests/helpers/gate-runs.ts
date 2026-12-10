@@ -1,5 +1,5 @@
 import { NodeServices } from '@effect/platform-node';
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Cause, ConfigProvider, Duration, Effect, FileSystem, Layer, Option, Path, pipe, Schedule, Schema, String } from 'effect';
 import { Digest } from 'effect/crypto';
@@ -152,7 +152,7 @@ export const locksIn = Effect.fn('locksIn')(function* (store: string) {
 export const isGroupAlive = Effect.fn('isGroupAlive')(function* (group: number) {
   const run = yield* runProcess(
     ChildProcess.make('sh', ['-c', 'kill -s 0 -- "-$1" 2>/dev/null', 'test', `${group}`], {
-      forceKillAfter: Duration.seconds(1),
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );
@@ -176,7 +176,7 @@ export const groupOfRun = Effect.fn('groupOfRun')(function* (store: string, name
 export const ownGroup = Effect.gen(function* () {
   const run = yield* runProcess(
     ChildProcess.make('sh', ['-c', 'ps -o pgid= -p "$PPID"'], {
-      forceKillAfter: Duration.seconds(1),
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );

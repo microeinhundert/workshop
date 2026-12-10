@@ -16,8 +16,9 @@ const MAX_PARTS = 1000;
 const MAX_FIELD_SIZE = ByteSize.kibibytes(64);
 
 /**
- * The limits a submitted form is read under. The parser counts a part's headers against its size, so a limit of no bytes
- * would reject every part, fields included: a part is held to the size of a field and a file part is rejected after.
+ * The limits a submitted form is read under. The parser counts a part's headers against its size, so a limit of no
+ * bytes would reject every part, fields included: a part is held to the size of a field and a file part is rejected
+ * after.
  */
 const FORM_LIMITS = Multipart.limitsServices({
   maxFieldSize: MAX_FIELD_SIZE,
@@ -69,7 +70,8 @@ const urlEncodedForm = Effect.fnUntraced(function* (request: HttpServerRequest.H
 });
 
 /**
- * Reads a `multipart/form-data` body as a form of its text parts. A form carries no files: the first file part fails the read, before its bytes are collected.
+ * Reads a `multipart/form-data` body as a form of its text parts. A form carries no files: the first file part fails
+ * the read, before its bytes are collected.
  */
 const multipartForm = Effect.fnUntraced(function* (request: HttpServerRequest.HttpServerRequest) {
   const fields = yield* request.multipartStream.pipe(

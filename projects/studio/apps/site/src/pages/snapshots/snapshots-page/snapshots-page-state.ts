@@ -109,8 +109,8 @@ export const shownSnapshots = (route: typeof SnapshotsPageProps.Type.route, resu
 };
 
 /**
- * The filters the address names: its search but the snapshot its lightbox shows; the filters' defaults on every page but
- * the search, whose address names none.
+ * The filters the address names: its search but the snapshot its lightbox shows; the filters' defaults on every page
+ * but the search, whose address names none.
  */
 export const addressQuery = (props: typeof SnapshotsPageProps.Type): SnapshotQuery => {
   if (!isSearchRoute(props.route)) {
@@ -164,8 +164,8 @@ export const searchedQueryOf = (props: typeof SnapshotsPageProps.Type, model: ty
 };
 
 /**
- * The snapshots the lightbox moves through: those the page shows, and the snapshot the lightbox kept (`card`) when a save
- * took it off them, last, so it stays open with its record and its toggles.
+ * The snapshots the lightbox moves through: those the page shows, and the snapshot the lightbox kept (`card`) when a
+ * save took it off them, last, so it stays open with its record and its toggles.
  */
 const placeSnapshots = (route: typeof SnapshotsPageProps.Type.route, model: typeof SnapshotsPageModel.Type, results: SnapshotsPageResults): readonly Snapshot[] => {
   const listed = shownSnapshots(route, results);
@@ -340,7 +340,8 @@ export const copyingSnapshotId = Clipboard.use((clipboard) => {
 });
 
 /**
- * Why the next page could not be loaded, while the lightbox that waited for it is released without a snapshot to move to.
+ * Why the next page could not be loaded, while the lightbox that waited for it is released without a snapshot to move
+ * to.
  */
 export const failedAfterLoad = (page: SnapshotsPageUpdate, moves: Option.Option<readonly unknown[]>) => {
   const isReleased = Boolean.every([Option.isSome(page.model.loadingAfter), Option.exists(moves, Array.isReadonlyArrayEmpty)]);
@@ -349,8 +350,8 @@ export const failedAfterLoad = (page: SnapshotsPageUpdate, moves: Option.Option<
 };
 
 /**
- * The commands the gallery's changed pages call for while the lightbox waits for the next page: none while it is still on
- * its way, else the move to the first snapshot of the page, if it brought one.
+ * The commands the gallery's changed pages call for while the lightbox waits for the next page: none while it is still
+ * on its way, else the move to the first snapshot of the page, if it brought one.
  */
 export const movedAfterLoad = (page: SnapshotsPageUpdate) => {
   const place = placeOf(page.props, page.model, page.queries);

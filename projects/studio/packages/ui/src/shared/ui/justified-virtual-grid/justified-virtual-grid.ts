@@ -60,8 +60,8 @@ const listEvents = <Msg>(onReachEnd: Msg | undefined) => {
 };
 
 /**
- * Options of {@link JustifiedVirtualGridCells} and {@link JustifiedVirtualGridRow}: the grid's cell content, and the grid's props with the row it draws
- * and whether the page is scrolling.
+ * Options of {@link JustifiedVirtualGridCells} and {@link JustifiedVirtualGridRow}: the grid's cell content, and the
+ * grid's props with the row it draws and whether the page is scrolling.
  */
 interface JustifiedVirtualGridCellsOptions<Msg, Item, Requirements> {
   readonly cell: (item: Item, state: VirtualGridCellState) => View.Content<Msg, Requirements>;
@@ -174,13 +174,14 @@ const JustifiedVirtualGridList = <Msg, Item, Requirements>(h: Html.H<Msg>, optio
 /**
  * A gallery whose items keep their aspect ratio: it cuts them into rows of one height each that fill its width, the
  * last row unstretched ({@link justifiedRows}), and draws only the rows near the visible part of the page, on Effect UI
- * kit's `VirtualList`, holding room for the others, so the page scrolls as if every row were there. It measures its
- * own width (`MeasuredWidth`) and cuts the rows again when it changes; the server, and a host that runs no mounts,
- * cuts them at `estimatedWidth` and draws the rows of the first `initialCount` items, holding the room the others take
- * at that width. Its `<div>` takes the caller's `class` and is a table of rows (`role="table"`), each row says where it
- * sits among all the rows (`aria-rowindex`), and its cells (`role="cell"`) follow in reading order, so Tab moves through
- * them as they read. It sends `onReachEnd` each time the page scrolls to its end, so its owner can load more. Like the square grid, it scrolls to the cell of `keepKey` and keeps it in range until the page
- * scrolls. It scrolls with the page.
+ * kit's `VirtualList`, holding room for the others, so the page scrolls as if every row were there. It measures its own
+ * width (`MeasuredWidth`) and cuts the rows again when it changes; the server, and a host that runs no mounts, cuts
+ * them at `estimatedWidth` and draws the rows of the first `initialCount` items, holding the room the others take at
+ * that width. Its `<div>` takes the caller's `class` and is a table of rows (`role="table"`), each row says where it
+ * sits among all the rows (`aria-rowindex`), and its cells (`role="cell"`) follow in reading order, so Tab moves
+ * through them as they read. It sends `onReachEnd` each time the page scrolls to its end, so its owner can load more.
+ * Like the square grid, it scrolls to the cell of `keepKey` and keeps it in range until the page scrolls. It scrolls
+ * with the page.
  */
 export const JustifiedVirtualGrid = <Msg, Item, Requirements>(h: Html.H<Msg>, options: JustifiedVirtualGridOptions<Msg, Item, Requirements>) => {
   return MeasuredWidth(h, {

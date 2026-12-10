@@ -5,9 +5,9 @@ import { Digest } from 'effect/crypto';
 import { underSocketMutex } from '#tooling/pack/build-lock-socket.ts';
 
 /**
- * Holds the socket mutex of the checkout in `HOLD_ROOT` until the process is ended, and writes the file `HOLD_READY` once
- * it does. Run by `build-lock-socket.test.ts` in a process of its own, to be ended. `underSocketMutex` holds the socket only
- * while its attempt runs, so the attempt must not end: it sleeps for ever.
+ * Holds the socket mutex of the checkout in `HOLD_ROOT` until the process is ended, and writes the file `HOLD_READY`
+ * once it does. Run by `build-lock-socket.test.ts` in a process of its own, to be ended. `underSocketMutex` holds the
+ * socket only while its attempt runs, so the attempt must not end: it sleeps for ever.
  */
 const holding = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;

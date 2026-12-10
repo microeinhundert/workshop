@@ -60,8 +60,8 @@ const EXPLAINED_CONFIG = unindent`
 `;
 
 /**
- * A configuration whose catalog lists the repository as a project of the kind `tool`, with a Policy limited to that kind
- * and one limited to the kind `app`.
+ * A configuration whose catalog lists the repository as a project of the kind `tool`, with a Policy limited to that
+ * kind and one limited to the kind `app`.
  */
 const KINDS_CONFIG = unindent`
   import { DecisionSchema, defineConfig } from '@microeinhundert/harness-kit';

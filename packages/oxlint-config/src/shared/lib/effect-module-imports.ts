@@ -90,7 +90,8 @@ const effectNamedImports = (sourceCode: SourceCode): Option.Option<readonly ESTr
 
 /**
  * The fix that adds a module to the named imports of `effect`, in the place the sorted list gives it (the order of
- * `perfectionist/sort-named-imports`, which ignores case): before the first name that sorts after it, or after the last.
+ * `perfectionist/sort-named-imports`, which ignores case): before the first name that sorts after it, or after the
+ * last.
  */
 const addToNamedImports = (fixer: Fixer, specifiers: readonly ESTree.ImportSpecifier[], module: string): Option.Option<Fix> => {
   const key = String.toLowerCase(module);

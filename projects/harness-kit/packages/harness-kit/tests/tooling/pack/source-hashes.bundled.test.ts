@@ -6,8 +6,8 @@ import { Effect, Path, Struct } from 'effect';
 import { bundledSources, OWN_SOURCES } from '#tooling/pack/source-hashes.ts';
 
 /**
- * A repository whose kit sits in a project folder beside its shell parser, with the Effect helpers and the kits'
- * foundation among the shared packages, and one more workspace the kit does not bundle.
+ * A repository whose kit sits in a project folder beside its shell parser, with the Effect helpers, git, the kits'
+ * foundation and the workspace reader among the shared packages, and one more workspace the kit does not bundle.
  */
 const REPOSITORY = {
   'package.json': {
@@ -16,11 +16,17 @@ const REPOSITORY = {
   'packages/effect-kit/package.json': {
     name: '@microeinhundert/effect-kit',
   },
+  'packages/git/package.json': {
+    name: '@microeinhundert/git',
+  },
   'packages/kit-foundation/package.json': {
     name: '@microeinhundert/kit-foundation',
   },
   'packages/test-kit/package.json': {
     name: '@microeinhundert/test-kit',
+  },
+  'packages/workspaces/package.json': {
+    name: '@microeinhundert/workspaces',
   },
   'projects/atlas/packages/kit/package.json': {
     name: '@microeinhundert/harness-kit',
@@ -38,7 +44,7 @@ layer(NodeServices.layer)('Bundled sources', (it) => {
 
       const sources = yield* bundledSources(path.join(root, 'projects', 'atlas', 'packages', 'kit'));
 
-      assert.deepStrictEqual(sources, [...OWN_SOURCES, '../../../../packages/effect-kit/src', '../../../../packages/kit-foundation/src', '../parser/src']);
+      assert.deepStrictEqual(sources, [...OWN_SOURCES, '../../../../packages/effect-kit/src', '../../../../packages/git/src', '../../../../packages/kit-foundation/src', '../../../../packages/workspaces/src', '../parser/src']);
     });
   });
 

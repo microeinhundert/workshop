@@ -1,0 +1,14 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { internalMentionsIn } from '@microeinhundert/docs/tests/helpers/internal-names.ts';
+import { Effect } from 'effect';
+
+layer(NodeServices.layer)('The docs as they are written', (it) => {
+  it.effect("name no package of the monorepo but harness-kit's own, and no path into the monorepo, in a page, an example or a generated page", () => {
+    return Effect.gen(function* () {
+      const problems = yield* internalMentionsIn('@microeinhundert/harness-kit', ['content', 'examples']);
+
+      assert.deepStrictEqual(problems, []);
+    });
+  });
+});

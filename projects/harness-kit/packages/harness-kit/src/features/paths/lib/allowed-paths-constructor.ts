@@ -99,10 +99,11 @@ const allowLoosenings = (central: AllowedPathsOptions, local: AllowedPathsOption
  * The constructor `allowed-paths` (P7): `{ "use": "allowed-paths", "id": "…", "stack": "kustomize", "options": {
  * "allowOnly": ["apps/**", "clusters/**"] } }` refuses a change, through the editing tools or Bash, inside the folder
  * the Policy works in that none of the globs matches, judged where the file system puts it (`..` taking the physical
- * parent, every symbolic link followed, a missing tail as written) unless `resolveSymlinks` is `false`. A change outside
- * that folder is allowed unless `outsideRoot` is `deny`. It fails closed, which with a `stack` means closed in that
- * stack only: elsewhere it does not run. `allowOnly` is a list of globs or `{ "file": … }`, a file of globs (a path that
- * starts with `./` or `../` is read from the folder of the configuration file that names the entry). An extending configuration may narrow the globs but not widen them.
+ * parent, every symbolic link followed, a missing tail as written) unless `resolveSymlinks` is `false`. A change
+ * outside that folder is allowed unless `outsideRoot` is `deny`. It fails closed, which with a `stack` means closed in
+ * that stack only: elsewhere it does not run. `allowOnly` is a list of globs or `{ "file": … }`, a file of globs (a
+ * path that starts with `./` or `../` is read from the folder of the configuration file that names the entry). An
+ * extending configuration may narrow the globs but not widen them.
  */
 export const ALLOWED_PATHS = builtInConstructor({
   decide: ({ allowedPathsRule }, options, entry) => {

@@ -8,8 +8,8 @@ import { ByteSize, DateTime, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
 /**
- * What every Commons snapshot of the examples shares beyond the neutral Commons snapshot of `snapshotWith`: one creator, a
- * licence with its name and address, and a camera whose EXIF shows no editing.
+ * What every Commons snapshot of the examples shares beyond the neutral Commons snapshot of `snapshotWith`: one
+ * creator, a licence with its name and address, and a camera whose EXIF shows no editing.
  */
 const COMMONS_PHOTO = {
   authenticity: {
@@ -30,7 +30,8 @@ const COMMONS_PHOTO = {
 } as const satisfies Partial<Snapshot>;
 
 /**
- * A Commons snapshot of {@link COMMONS_PHOTO} whose description states the day it was taken, and that is not located unless it is given a location.
+ * A Commons snapshot of {@link COMMONS_PHOTO} whose description states the day it was taken, and that is not located
+ * unless it is given a location.
  */
 export const commonsSnapshotTakenOn = (pageId: number, date: string, location: Snapshot['location'] = UNKNOWN_LOCATION): Snapshot => {
   return snapshotWith(pageId, {

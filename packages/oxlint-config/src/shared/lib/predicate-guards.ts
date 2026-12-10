@@ -23,14 +23,15 @@ export interface ObjectTypeof {
 }
 
 /**
- * The `typeof` results that `effect/Predicate` has a guard for, with the guard. `object` has none alone, and `undefined`
- * probes a binding that may not exist, which no guard can.
+ * The `typeof` results that `effect/Predicate` has a guard for, with the guard. `object` has none alone, and
+ * `undefined` probes a binding that may not exist, which no guard can.
  */
 const TYPEOF_GUARDS = HashMap.make(['bigint', 'isBigInt'], ['boolean', 'isBoolean'], ['function', 'isFunction'], ['number', 'isNumber'], ['string', 'isString'], ['symbol', 'isSymbol']);
 
 /**
- * The classes `effect/Predicate` has a guard for, with the guard. `Promise` has none: `isPromise` checks for a callable `then` and `catch`, so it admits objects that are no
- * `Promise`, and `instanceof Promise` is the stricter check; the guard for any thenable is `isPromiseLike`.
+ * The classes `effect/Predicate` has a guard for, with the guard. `Promise` has none: `isPromise` checks for a callable
+ * `then` and `catch`, so it admits objects that are no `Promise`, and `instanceof Promise` is the stricter check; the
+ * guard for any thenable is `isPromiseLike`.
  */
 const INSTANCEOF_GUARDS = HashMap.make(['Date', 'isDate'], ['Error', 'isError'], ['Map', 'isMap'], ['RegExp', 'isRegExp'], ['Set', 'isSet']);
 
@@ -252,8 +253,8 @@ const absenceCall = (guard: string, holds: boolean): string => {
 };
 
 /**
- * The guard a binary expression stands for: a comparison with null or undefined, a `typeof` comparison, `'key' in value`
- * or `instanceof` one of the classes `effect/Predicate` has a guard for.
+ * The guard a binary expression stands for: a comparison with null or undefined, a `typeof` comparison,
+ * `'key' in value` or `instanceof` one of the classes `effect/Predicate` has a guard for.
  */
 export const binaryGuard = (context: Context, node: ESTree.BinaryExpression): Option.Option<string> => {
   return Match.value(node.operator).pipe(

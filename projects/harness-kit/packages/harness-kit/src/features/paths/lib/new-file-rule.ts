@@ -144,7 +144,8 @@ const newFileDecision = (options: NewFileOptions) => {
 };
 
 /**
- * The rule of `new-file` (`new-file-constructor.ts`): it decides the `PreToolUse` calls its constructor's matchers name.
+ * The rule of `new-file` (`new-file-constructor.ts`): it decides the `PreToolUse` calls its constructor's matchers
+ * name.
  */
 export const newFileRule = (options: NewFileOptions): RuleRun => {
   return toolCallRule(newFileDecision(options));

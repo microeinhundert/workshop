@@ -1,12 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
+import { printingSpawner } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
 import { Array, ByteSize, Duration, Effect, FileSystem, Option, Path } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { freeSpace, type InstalledModules, installedModules } from '#src/features/worktree/api/worktree-disk.ts';
 import { installModules, repositoryWithWorktree } from '#tests/helpers/git-checkout.ts';
-import { printingSpawner } from '#tests/helpers/scripted-spawner.ts';
 
 /**
  * How long measuring the installs may take in these cases.

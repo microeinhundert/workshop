@@ -77,7 +77,8 @@ const unscoped = (found: readonly FoundBinding[]): CommandBindings => {
 
 /**
  * What a command binds besides what the expansions of its words bind: a simple command's assignments and program, a
- * `for` loop's variable (and a `select` loop's `REPLY`), and the arithmetic of `((…))` and of a C-style `for` header, whose loop is their scope.
+ * `for` loop's variable (and a `select` loop's `REPLY`), and the arithmetic of `((…))` and of a C-style `for` header,
+ * whose loop is their scope.
  */
 const ownBindings = (command: Command): CommandBindings => {
   return Match.value(command).pipe(

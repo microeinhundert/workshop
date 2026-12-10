@@ -9,8 +9,8 @@ import { libraryPageHref } from '#src/shared/ui/listing-pages.ts';
 import styles from '#src/features/results/ui/library-filter-switch/library-filter-switch.module.css';
 
 /**
- * Props of {@link LibraryFilterSwitch}: the library query the page shows, whose filter the switch marks and whose search
- * each choice keeps.
+ * Props of {@link LibraryFilterSwitch}: the library query the page shows, whose filter the switch marks and whose
+ * search each choice keeps.
  */
 export interface LibraryFilterSwitchProps {
   readonly query: LibraryQuery;
@@ -59,7 +59,8 @@ export interface LibraryFilterSwitchOptions {
 }
 
 /**
- * The switch between the whole library and its favorites, as a navigation of two links that keep the words searched for.
+ * The switch between the whole library and its favorites, as a navigation of two links that keep the words searched
+ * for.
  */
 export const LibraryFilterSwitch = <Msg>(h: Html.H<Msg>, options: LibraryFilterSwitchOptions) => {
   const { query } = options.props;

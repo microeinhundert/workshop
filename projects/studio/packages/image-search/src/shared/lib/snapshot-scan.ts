@@ -28,9 +28,9 @@ export interface Track {
 }
 
 /**
- * What a search holds between two rounds: the eligible snapshots so far and how many a page holds at most, the candidates
- * judged, the drops per rule, the rounds and the requests made, the round a resumed scan asks again and every provider's
- * track.
+ * What a search holds between two rounds: the eligible snapshots so far and how many a page holds at most, the
+ * candidates judged, the drops per rule, the rounds and the requests made, the round a resumed scan asks again and
+ * every provider's track.
  */
 export interface Scan {
   readonly candidates: number;
@@ -105,9 +105,9 @@ export const isTransientFailure = (failure: SnapshotProviderError) => {
 };
 
 /**
- * Where a provider's results continue as the cursor holds them: a provider that failed for a reason that does not pass is
- * ended, so a search that goes on without it can reach its end; any other stays where its track is, so the next page asks it
- * again from there.
+ * Where a provider's results continue as the cursor holds them: a provider that failed for a reason that does not pass
+ * is ended, so a search that goes on without it can reach its end; any other stays where its track is, so the next page
+ * asks it again from there.
  */
 export const cursorPositionOf = (track: Track): ProviderPosition => {
   if (Option.exists(track.failure, Predicate.not(isTransientFailure))) {
@@ -118,8 +118,8 @@ export const cursorPositionOf = (track: Track): ProviderPosition => {
 };
 
 /**
- * Whether a track is asked in the next round: it is still active and, while the scan resumes a round, one of the providers
- * that formed it.
+ * Whether a track is asked in the next round: it is still active and, while the scan resumes a round, one of the
+ * providers that formed it.
  */
 export const isAsked = (scan: Scan, track: Track) => {
   if (!isActive(track)) {

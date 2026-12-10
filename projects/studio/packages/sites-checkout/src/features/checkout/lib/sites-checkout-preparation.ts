@@ -1,4 +1,4 @@
-import { Console, Effect, FileSystem, Path } from 'effect';
+import { Console, Duration, Effect, FileSystem, Path } from 'effect';
 
 import { copyPackage } from '#src/features/checkout/api/package-copy.ts';
 import { readWorkspacePackages } from '#src/features/checkout/api/workspace-packages.ts';
@@ -6,6 +6,12 @@ import { preparedSiteManifest, requireVendoringPlan, vendoredManifest, type Vend
 import { readManifest, writeManifest } from '#src/shared/api/package-manifest.ts';
 import { runTool } from '#src/shared/api/tool-run.ts';
 import { failedWith, preparationFailed } from '#src/shared/model/preparation-failures.ts';
+
+/**
+ * How long resolving the lockfile may take: `npm` reads the registry's metadata of every dependency, which takes a
+ * minute at most on a slow connection.
+ */
+const LOCKFILE_DEADLINE = Duration.minutes(5);
 
 /**
  * The hosting manifest every checkout of the `projects/studio/apps/site/` subtree carries.
@@ -56,14 +62,15 @@ const writeLockfile = (checkout: string) => {
   return runTool({
     args: ['install', '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund'],
     cwd: checkout,
+    deadline: LOCKFILE_DEADLINE,
     tool: 'npm',
   });
 };
 
 /**
- * Makes the checkout of the `projects/studio/apps/site/` subtree buildable on its own, as ChatGPT Sites builds it: copies every
- * workspace package of `repository` the Site needs into the checkout's `vendor/`, points each dependency at that copy
- * and writes the `package-lock.json` the workspace keeps in its root.
+ * Makes the checkout of the `projects/studio/apps/site/` subtree buildable on its own, as ChatGPT Sites builds it:
+ * copies every workspace package of `repository` the Site needs into the checkout's `vendor/`, points each dependency
+ * at that copy and writes the `package-lock.json` the workspace keeps in its root.
  */
 export const prepareSitesCheckout = Effect.fn('prepareSitesCheckout')(
   function* (repository: string, checkout: string) {
@@ -98,6 +105,6 @@ export const prepareSitesCheckout = Effect.fn('prepareSitesCheckout')(
   },
   Effect.catchTags({
     PlatformError: failedWith('Could not prepare the checkout'),
-    SchemaError: failedWith("The repository's root package.json declares no workspaces"),
+    SchemaError: failedWith('A package.json of the repository could not be decoded'),
   }),
 );

@@ -65,8 +65,8 @@ export const fakeCodeGraphRoot = (run: FakeCodeGraphRun) => {
 };
 
 /**
- * A temporary git checkout on `main` with a CodeGraph index, removed with the scope, whose `node_modules/.bin/codegraph`
- * is a stand-in that ends as given.
+ * A temporary git checkout on `main` with a CodeGraph index, removed with the scope, whose
+ * `node_modules/.bin/codegraph` is a stand-in that ends as given.
  */
 export const fakeCodeGraphCheckout = (run: FakeCodeGraphRun) => {
   return rootWithCodeGraph(script(run), {
@@ -152,8 +152,8 @@ const lockedRootWith = (stand: string, lock: string) => {
  * A temporary repository root with a CodeGraph index, removed with the scope, whose lock file holds the given text and
  * whose stand-in `codegraph` turns a sync away while the lock file exists ({@link lockingScript}), its `unlock` ending
  * with the given exit code (0 when absent) after it removed the lock file and appended its arguments to
- * {@link RECORDED_UNLOCK}; given `relock`, another process takes the lock again right after, as the CodeGraph MCP server
- * may, so the retried sync is turned away once more.
+ * {@link RECORDED_UNLOCK}; given `relock`, another process takes the lock again right after, as the CodeGraph MCP
+ * server may, so the retried sync is turned away once more.
  */
 export const lockedCodeGraphRoot = (lock: string, unlockExitCode = 0, relock = Option.none<string>()) => {
   return lockedRootWith(lockingScript(unlockExitCode, relock), lock);
@@ -404,8 +404,8 @@ export const awaitRecordedBuilds = Effect.fn('awaitRecordedBuilds')(function* (r
 });
 
 /**
- * The text of the log of the first background build (generation 1) in the git checkout at the given root, once the build has ended: looks
- * every 50 milliseconds and fails after {@link BUILD_WAIT}.
+ * The text of the log of the first background build (generation 1) in the git checkout at the given root, once the
+ * build has ended: looks every 50 milliseconds and fails after {@link BUILD_WAIT}.
  */
 export const awaitEndedBuildLog = Effect.fn('awaitEndedBuildLog')(function* (root: string) {
   const fileSystem = yield* FileSystem.FileSystem;

@@ -164,8 +164,8 @@ const callAsRequester = Effect.fnUntraced(function* (call: Effect.Effect<McpServ
 }, rejectingDefects);
 
 /**
- * Runs every tool call as the caller of its HTTP request, measured and logged as `studio_tool_call` and with the tool name on
- * its logs.
+ * Runs every tool call as the caller of its HTTP request, measured and logged as `studio_tool_call` and with the tool
+ * name on its logs.
  */
 export const callerMiddleware = McpServer.middleware<{
   readonly provides: McpCaller;

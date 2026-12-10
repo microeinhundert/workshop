@@ -1,7 +1,7 @@
+import type { Workspace } from '@microeinhundert/workspaces';
 import { Array, Function, Glob, Option, pipe, String } from 'effect';
 
 import type { Target } from '#src/features/config/model/release-config.ts';
-import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
 import { feedingWorkspaces, owningWorkspace } from '#src/features/workspaces/model/workspace-graph.ts';
 import type { PendingChangeset } from '#src/shared/model/changeset.ts';
 

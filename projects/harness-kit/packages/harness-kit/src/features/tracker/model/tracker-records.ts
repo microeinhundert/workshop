@@ -136,11 +136,11 @@ export type IssueLink = typeof IssueLinkSchema.Type;
 
 /**
  * An issue as `get_issue` reads it: its key and title, status, type and assignee (`null` when it has none), its
- * description as Markdown (`description_md`; the adapter converts a tracker's rich text, so the core never sees it), the
- * key of its parent (`null` when it has none), its links, and the values of the fields the caller named (`fields`, by the
- * names it used; an adapter may leave it out when the caller named none). The kit's own names have values of the kit's shapes: `estimate` a number or
- * `null`, `sprint` the sprints the issue is in (`[{id, name, state}]`), `subtasks` the keys of its sub-tasks; any other
- * name holds the tracker's own JSON value, `null` when the issue has none.
+ * description as Markdown (`description_md`; the adapter converts a tracker's rich text, so the core never sees it),
+ * the key of its parent (`null` when it has none), its links, and the values of the fields the caller named (`fields`,
+ * by the names it used; an adapter may leave it out when the caller named none). The kit's own names have values of the
+ * kit's shapes: `estimate` a number or `null`, `sprint` the sprints the issue is in (`[{id, name, state}]`), `subtasks`
+ * the keys of its sub-tasks; any other name holds the tracker's own JSON value, `null` when the issue has none.
  */
 export const IssueDetailsSchema = Schema.Struct({
   assignee: Schema.OptionFromNullOr(PersonSchema).pipe(
@@ -209,8 +209,8 @@ export type IssueDetails = typeof IssueDetailsSchema.Type;
 
 /**
  * A comment on an issue as `get_comments` reads it: its author (`null` when the tracker names none, such as a deleted
- * account), when it was written (`created_at`, an ISO 8601 date-time, read as UTC) and its text as Markdown (`body_md`; the adapter converts a
- * tracker's rich text, so the core never sees it).
+ * account), when it was written (`created_at`, an ISO 8601 date-time, read as UTC) and its text as Markdown (`body_md`;
+ * the adapter converts a tracker's rich text, so the core never sees it).
  */
 export const IssueCommentSchema = Schema.Struct({
   author: Schema.OptionFromNullOr(PersonSchema).pipe(

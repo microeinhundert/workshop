@@ -34,9 +34,10 @@ export interface PanZoomOptions<Msg, Requirements> {
 }
 
 /**
- * A frame its content is zoomed and panned in, in place (the gestures of {@link TrackZoomGestures}): focusable, so the keys
- * zoom and pan it, and named by `label` as a group whose zoom keys it announces. It fills its container, which neither
- * zooms nor pans and bounds how far a zoomed frame moves. Returns the frame's builder, so a caller may add to it.
+ * A frame its content is zoomed and panned in, in place (the gestures of {@link TrackZoomGestures}): focusable, so the
+ * keys zoom and pan it, and named by `label` as a group whose zoom keys it announces. It fills its container, which
+ * neither zooms nor pans and bounds how far a zoomed frame moves. Returns the frame's builder, so a caller may add to
+ * it.
  */
 export const PanZoom = <Msg, Requirements>(h: Html.H<Msg>, options: PanZoomOptions<Msg, Requirements>) => {
   return h.span

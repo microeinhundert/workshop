@@ -194,10 +194,12 @@ const reportRequestMessage = (context: Context, wrappers: HashSet.HashSet<string
 /**
  * Requires a parent's message for a child's event to be the event's tag followed by the parent's name for the child,
  * the same name for every event of that child, which a message may extend with a suffix: `RequestedClose` →
- * `RequestedCloseSelect`, `Picked` → `PickedSelectChoice` (a `Select` child's choice). A child's `onOpen` message is `RequestedOpen` and its `onClose` message `RequestedClose`, followed by that name, never a `Clicked…` or `Closed…` fact (for `onOpen`, on the wrappers of the kit's `Dialog` the option `requestWrappers` names, such as a project's `Modal` and `Sheet`). An emit map is found
- * wherever it is written (`onEmit: { … }`, `{ … } satisfies EmitHandlers<…>` or `as`, a binding annotated with
- * `EmitHandlers` or read as an `onEmit` value), a handler's messages through each branch of a conditional, and a
- * component's messages by their binding's name or by the name they are imported under.
+ * `RequestedCloseSelect`, `Picked` → `PickedSelectChoice` (a `Select` child's choice). A child's `onOpen` message is
+ * `RequestedOpen` and its `onClose` message `RequestedClose`, followed by that name, never a `Clicked…` or `Closed…`
+ * fact (for `onOpen`, on the wrappers of the kit's `Dialog` the option `requestWrappers` names, such as a project's
+ * `Modal` and `Sheet`). An emit map is found wherever it is written (`onEmit: { … }`, `{ … } satisfies EmitHandlers<…>`
+ * or `as`, a binding annotated with `EmitHandlers` or read as an `onEmit` value), a handler's messages through each
+ * branch of a conditional, and a component's messages by their binding's name or by the name they are imported under.
  */
 export const childNamedMessages = defineRule({
   create: (context) => {

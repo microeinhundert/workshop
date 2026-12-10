@@ -43,9 +43,9 @@ const Track = ({ index, track }: TrackProps): ReactElement => {
 };
 
 /**
- * The landing page's backdrop: the lanes of a Project as dashed tracks over faint ruled lines, release versions drifting
- * slowly along each, fading out towards the words in front and the edges of the opening. It is decoration: the page hides it from assistive
- * technology.
+ * The landing page's backdrop: the lanes of a Project as dashed tracks over faint ruled lines, release versions
+ * drifting slowly along each, fading out towards the words in front and the edges of the opening. It is decoration: the
+ * page hides it from assistive technology.
  */
 export const LaneTracks = (): ReactElement => {
   return (

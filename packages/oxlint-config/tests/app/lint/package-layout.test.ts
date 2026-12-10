@@ -93,7 +93,8 @@ const unknownAdapter = (path: string, name: string) => {
 };
 
 /**
- * A module nested deeper than one folder below its segment, adapter, `scripts/` or `tooling/`, named by its path below that folder.
+ * A module nested deeper than one folder below its segment, adapter, `scripts/` or `tooling/`, named by its path below
+ * that folder.
  */
 const tooDeep = (path: string, below: string) => {
   return rejected(path, 'tooDeep', {
@@ -112,7 +113,8 @@ const unmirrored = (path: string, source: string) => {
 };
 
 /**
- * What the message of a misfiled test names: the module it is named after, the test paths that follow from it and the module the layout expects.
+ * What the message of a misfiled test names: the module it is named after, the test paths that follow from it and the
+ * module the layout expects.
  */
 interface Misfiled {
   readonly found: string;

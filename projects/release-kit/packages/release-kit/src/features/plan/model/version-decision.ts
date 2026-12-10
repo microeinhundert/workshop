@@ -208,9 +208,9 @@ const decideNew = (version: DecidedVersion) => {
 };
 
 /**
- * The decisions for a version the registry lacks: the manifest's version is released unless it is tagged (npm freed
- * it on a rejection, so it is never staged again) or {@link decideNew} holds it back; an earlier version left the registry by a rejection on npmjs.com,
- * which a manual run records.
+ * The decisions for a version the registry lacks: the manifest's version is released unless it is tagged (npm freed it
+ * on a rejection, so it is never staged again) or {@link decideNew} holds it back; an earlier version left the registry
+ * by a rejection on npmjs.com, which a manual run records.
  */
 const decideUnregistered = (version: DecidedVersion): readonly VersionDecision[] => {
   const label = labelOf(version);

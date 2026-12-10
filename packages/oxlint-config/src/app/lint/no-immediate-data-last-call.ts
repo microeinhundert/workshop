@@ -93,8 +93,8 @@ const passesData = (path: string, argumentCount: number): boolean => {
 };
 
 /**
- * Whether applying a helper on the spot is a mistake: it is a helper of an Effect data module, and not one that takes its
- * configuration first and returns a `dual` (`CONFIGURED_DUALS`) whose result the call passes its data to.
+ * Whether applying a helper on the spot is a mistake: it is a helper of an Effect data module, and not one that takes
+ * its configuration first and returns a `dual` (`CONFIGURED_DUALS`) whose result the call passes its data to.
  */
 const isDataLast = (path: string, node: ESTree.CallExpression): boolean => {
   if (HashSet.has(CONFIGURED_DUALS, path) && !isCalled(node)) {
@@ -105,8 +105,8 @@ const isDataLast = (path: string, node: ESTree.CallExpression): boolean => {
 };
 
 /**
- * The data-module helper a call's callee is itself a call to, such as `String.endsWith` of `String.endsWith('.ts')(file)`,
- * unless that inner call passes the data of a known `dual` already.
+ * The data-module helper a call's callee is itself a call to, such as `String.endsWith` of
+ * `String.endsWith('.ts')(file)`, unless that inner call passes the data of a known `dual` already.
  */
 const appliedHelper = (node: ESTree.CallExpression, references: References): Option.Option<string> => {
   const inner = Option.liftPredicate(node.callee, (callee): callee is ESTree.CallExpression => {
@@ -133,10 +133,13 @@ const appliedHelper = (node: ESTree.CallExpression, references: References): Opt
 
 /**
  * Rejects a data-last helper of an Effect data module applied on the spot, such as `String.endsWith('.ts')(file)`: the
- * helper builds a function only to call it once; write `pipe(file, String.endsWith('.ts'))`. A `dual` called with its data
- * (`Option.getOrElse(maybe, f)(…)`) is not applied on the spot, whatever function it returns, and neither is a helper that takes its configuration first and returns a `dual` (`CONFIGURED_DUALS`, such as `Option.containsWith(equivalence)(self, a)`), unless the call is itself called again (`Option.containsWith(equivalence)(a)(self)`). The data-last form stays where a function value is needed (an argument,
- * a `pipe` step, a variable). Builders of other modules (`Effect.fn('name')(…)`, `Context.Service<…>()(…)`) are not data
- * helpers and pass.
+ * helper builds a function only to call it once; write `pipe(file, String.endsWith('.ts'))`. A `dual` called with its
+ * data (`Option.getOrElse(maybe, f)(…)`) is not applied on the spot, whatever function it returns, and neither is a
+ * helper that takes its configuration first and returns a `dual` (`CONFIGURED_DUALS`, such as
+ * `Option.containsWith(equivalence)(self, a)`), unless the call is itself called again
+ * (`Option.containsWith(equivalence)(a)(self)`). The data-last form stays where a function value is needed (an
+ * argument, a `pipe` step, a variable). Builders of other modules (`Effect.fn('name')(…)`, `Context.Service<…>()(…)`)
+ * are not data helpers and pass.
  */
 export const noImmediateDataLastCall = defineRule({
   create: (context) => {

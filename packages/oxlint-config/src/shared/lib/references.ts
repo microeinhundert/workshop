@@ -227,12 +227,12 @@ const resolvePath = (references: References, node: ESTree.Node): Option.Option<r
  *   `Record.ReadonlyRecord` (type-only imports count when the references are `typeReferences`);
  * - through parentheses and the TypeScript wrappers `as`, `satisfies`, `!` and `<T>x`;
  * - when the references count globals, an undeclared global by its own name, read directly or from a global owner
- *   (`Reflect.get`, `globalThis.Reflect.get`, `window.URL` → `Reflect.get`, `URL`); the undeclared `Effect` and `vi` of a
- *   snippet or of Vitest's globals read the same way.
+ *   (`Reflect.get`, `globalThis.Reflect.get`, `window.URL` → `Reflect.get`, `URL`); the undeclared `Effect` and `vi` of
+ *   a snippet or of Vitest's globals read the same way.
  *
- * None for any other spelling, on purpose (the package README, "What the rules leave out on purpose"): a `const` alias or destructuring, a
- * computed member (`Effect['promise']`), a local binding of any other
- * kind, an import of another package and a call.
+ * None for any other spelling, on purpose (the package README, "What the rules leave out on purpose"): a `const` alias
+ * or destructuring, a computed member (`Effect['promise']`), a local binding of any other kind, an import of another
+ * package and a call.
  */
 export const referencePath = (references: References, node: ESTree.Node): Option.Option<string> => {
   return Option.map(resolvePath(references, node), Array.join('.'));
@@ -256,4 +256,12 @@ export const isReferenceTo = (references: References, node: ESTree.Node, paths: 
  */
 export const isReferenceStartingWith = (references: References, node: ESTree.Node, prefix: string): boolean => {
   return Option.exists(referencePath(references, node), String.startsWith(prefix));
+};
+
+/**
+ * Whether a node reads a value rather than declares a name: a member, or an identifier that is called or given to a
+ * call (`ignore`, `effect.pipe(ignore)`).
+ */
+export const isRead = (node: ESTree.Node): boolean => {
+  return node.type === 'MemberExpression' || node.parent?.type === 'CallExpression';
 };

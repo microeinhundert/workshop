@@ -60,8 +60,8 @@ const contradictsStatus = (notice: PageNotice, status: StatusResult) => {
 };
 
 /**
- * The notice the card shows: the page's latest notice unless it contradicts the loaded status, else the failure of a status query that never held a value,
- * else none.
+ * The notice the card shows: the page's latest notice unless it contradicts the loaded status, else the failure of a
+ * status query that never held a value, else none.
  */
 const shownNotice = (props: ConnectionStatusCardProps): PageNotice => {
   if (Option.isSome(props.notice) && !contradictsStatus(props.notice.value, props.status)) {

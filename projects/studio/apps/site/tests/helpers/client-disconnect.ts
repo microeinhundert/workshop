@@ -28,7 +28,8 @@ export const clientConnection = (): ClientConnection => {
 };
 
 /**
- * Answers a call as the given operation does, but only once the test releases it; the test learns when the call arrived.
+ * Answers a call as the given operation does, but only once the test releases it; the test learns when the call
+ * arrived.
  */
 export const stalled = <Call extends readonly unknown[], Answer>(stall: WriteStall, answer: (...call: Call) => Promise<Answer>) => {
   return (...call: Call) => {

@@ -16,7 +16,8 @@ import type { Environment, EnvironmentProtection, PagesSource, RefPolicy, Review
  */
 export interface GitHubPort {
   /**
-   * Adds a ref an environment with custom ref policies accepts (`POST /environments/{name}/deployment-branch-policies`).
+   * Adds a ref an environment with custom ref policies accepts
+   * (`POST /environments/{name}/deployment-branch-policies`).
    */
   readonly addRefPolicy: (environment: string, policy: RefPolicy) => Effect.Effect<void, GitHubRequestFailed>;
   /**

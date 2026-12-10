@@ -250,7 +250,8 @@ const tileMotion = (props: ImageTileProps) => {
 };
 
 /**
- * The attributes of a tile in a grid that selects images, which makes it a checkbox; none while the grid does not select.
+ * The attributes of a tile in a grid that selects images, which makes it a checkbox; none while the grid does not
+ * select.
  */
 const selectionAttrs = (selected: Option.Option<boolean>) => {
   return {
@@ -261,9 +262,10 @@ const selectionAttrs = (selected: Option.Option<boolean>) => {
 
 /**
  * One image of a grid as a tile: its preview, with an overlay while it generates or once it failed and a star on a
- * favorite and, while its grid selects images, a mark that says whether it is selected, named after the image and marked with its state. It enters as `enter` says, glides to its new place
- * when the grid reflows and carries a view transition name of its own (`image-<imageKey>`), so a page that swaps its
- * listing under a view transition fades out only the images that left.
+ * favorite and, while its grid selects images, a mark that says whether it is selected, named after the image and
+ * marked with its state. It enters as `enter` says, glides to its new place when the grid reflows and carries a view
+ * transition name of its own (`image-<imageKey>`), so a page that swaps its listing under a view transition fades out
+ * only the images that left.
  */
 export const ImageTile = <Msg>(h: Html.H<Msg>, options: ImageTileOptions<Msg>) => {
   const { props } = options;

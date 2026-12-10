@@ -55,15 +55,15 @@ const LIGHTBOX_KEYS = [
 /**
  * The lightbox of one snapshot, a modal dialog over the gallery (the kit `Dialog` of `Modal`): the photograph filling
  * the window edge to edge over a blurred copy of itself, with pan and zoom, a floating action pill (Favorite, Details,
- * Reject) at its foot and the details panel, a sheet laid over its right side, a drawer on a phone. It fetches the snapshot's detail
- * lazily, only for the snapshot it shows, and shows the gallery's thumbnail and title until it arrives. The arrow keys
- * ask for the previous and the next snapshot, Escape and its close button for its close, C and its Copy ID button for the
- * copy of its snapshot's ID, `D` downloads the original while it is on offer, F and R ask for the snapshot to be
- * favorited (or its favorite taken back) and rejected; the keys are off while a text field has focus. Its panel lists the
- * collections, each a button pressed while the snapshot is in it. It tells its page
- * what it asks (`RequestedClose`, `RequestedCopyId`, `RequestedNext`, `RequestedPrevious`, `RequestedToggleFavorite`,
- * `RequestedToggleCollection`, `RequestedReject`, `RequestedSaveAssessment`) and when its
- * close played out (`Closed`), and keeps the snapshot it shows in props until then.
+ * Reject) at its foot and the details panel, a sheet laid over its right side, a drawer on a phone. It fetches the
+ * snapshot's detail lazily, only for the snapshot it shows, and shows the gallery's thumbnail and title until it
+ * arrives. The arrow keys ask for the previous and the next snapshot, Escape and its close button for its close, C and
+ * its Copy ID button for the copy of its snapshot's ID, `D` downloads the original while it is on offer, F and R ask
+ * for the snapshot to be favorited (or its favorite taken back) and rejected; the keys are off while a text field has
+ * focus. Its panel lists the collections, each a button pressed while the snapshot is in it. It tells its page what it
+ * asks (`RequestedClose`, `RequestedCopyId`, `RequestedNext`, `RequestedPrevious`, `RequestedToggleFavorite`,
+ * `RequestedToggleCollection`, `RequestedReject`, `RequestedSaveAssessment`) and when its close played out (`Closed`),
+ * and keeps the snapshot it shows in props until then.
  */
 export const SnapshotLightboxNoDeps = Html.component({
   events: SnapshotLightboxEvents,

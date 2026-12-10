@@ -67,8 +67,9 @@ const checkToken = (configured: Redacted.Redacted, request: HttpServerRequest.Ht
 };
 
 /**
- * Admits only a request carrying the configured migration token. Without a configured token the endpoints do not
- * exist, and with an unusable one they fail as misconfigured; the hosting platform admits the request only with the Sites bypass token or a signed-in user before that.
+ * Admits only a request carrying the configured migration token. Without a configured token the endpoints do not exist,
+ * and with an unusable one they fail as misconfigured; the hosting platform admits the request only with the Sites
+ * bypass token or a signed-in user before that.
  */
 export const authorizeOperator = Effect.fnUntraced(function* () {
   const httpServerRequest = yield* HttpServerRequest.HttpServerRequest;

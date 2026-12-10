@@ -184,8 +184,8 @@ export const hiddenCodeReason = (text: string) => {
 export const HIDDEN_CODE_FIX = 'Run the command inside the substitution as a command of its own and use its result, so harness-kit can read what runs.';
 
 /**
- * The unresolved constructs of a Bash command and the given ones, as a question lists them: the parser's failure to read
- * the command completely, then each as its text and why, once.
+ * The unresolved constructs of a Bash command and the given ones, as a question lists them: the parser's failure to
+ * read the command completely, then each as its text and why, once.
  */
 const unresolvedItems = (found: ShellWrites, extra: readonly Unresolved[]) => {
   const listed = Array.map([...extra, ...found.unresolved], ({ text, why }) => {

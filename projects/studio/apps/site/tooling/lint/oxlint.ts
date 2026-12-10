@@ -12,8 +12,8 @@ import { SITE_EXEMPTIONS } from './site-exemptions.ts';
 const PRESET_WITH_STUDIO_RULES = withRulePlugins(HOUSE_PRESET, [STUDIO_RULES]);
 
 /**
- * The Site's Oxlint configuration: the house preset with the Studio's own rules, the Site's architecture rule (the `site` plugin in
- * `tooling/lint/`) and the Site's own exemptions. Generated files are not linted.
+ * The Site's Oxlint configuration: the house preset with the Studio's own rules, the Site's architecture rule (the
+ * `site` plugin in `tooling/lint/`) and the Site's own exemptions. Generated files are not linted.
  */
 export const SITE_LINT: OxlintConfig = {
   ...PRESET_WITH_STUDIO_RULES,
@@ -36,7 +36,8 @@ export const SITE_LINT: OxlintConfig = {
         sceneHelpers: ['libraryScene'],
       },
     ],
-    // The Site lifts a `Result` with `domain(() => …)`, and no module reads configuration from the Worker's `env` record.
+    // The Site lifts a `Result` with `domain(() => …)`, and no module reads configuration from the Worker's `env`
+    // record.
     'house/no-effect-from-result': 'error',
     // A command settles its call with `settleCall` (`src/shared/model/call-failure.ts`), never with `Effect.ignore`.
     'house/no-silent-command-failure': 'error',
@@ -46,11 +47,13 @@ export const SITE_LINT: OxlintConfig = {
     // A use case's `lib/*-service.ts` module exports exactly one service.
     'house/single-service-module': 'error',
     'site/hexagonal-architecture': 'error',
-    // `settleCall` lives in the Site (`src/shared/model/call-failure.ts`), so only the Site's commands can settle with it.
-    // A `client/` module's helpers run inside commands, so a bare `Effect.ignore` there is as silent as one in a command: `ignoreLogged` and `ignoreCauseLogged`.
+    // `settleCall` lives in the Site (`src/shared/model/call-failure.ts`), so only the Site's commands can settle with
+    // it. A `client/` module's helpers run inside commands, so a bare `Effect.ignore` there is as silent as one in a
+    // command: `ignoreLogged` and `ignoreCauseLogged`.
     'studio/no-bare-ignore-in-client-module': 'error',
     'studio/require-settle-call': 'error',
-    // Every statement of a per-user SQL adapter names `user_id`; one scoped elsewhere or global carries `studio-allow-unscoped-sql`.
+    // Every statement of a per-user SQL adapter names `user_id`; one scoped elsewhere or global carries
+    // `studio-allow-unscoped-sql`.
     'studio/require-user-scoped-sql': 'error',
   },
 };

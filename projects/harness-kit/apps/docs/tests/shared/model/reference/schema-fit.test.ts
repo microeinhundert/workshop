@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
+import { documentOf } from '@microeinhundert/docs/shared/model/schema-reference.ts';
 
-import { documentOf } from '#src/shared/model/reference/schema-example.ts';
 import { undescribedProperties } from '#src/shared/model/reference/schema-fit.ts';
 import { OPTIONS, TAGGED } from '#tests/helpers/json-schema-fixtures.ts';
 

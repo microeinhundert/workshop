@@ -121,8 +121,8 @@ export const stagesOf = (invocations: readonly Invocation[]) => {
 };
 
 /**
- * The stages that may feed an interpreter: those that are no reader themselves, since an interpreter that reads its code from
- * its input takes its own arguments as argv, which no one feeds to anything.
+ * The stages that may feed an interpreter: those that are no reader themselves, since an interpreter that reads its
+ * code from its input takes its own arguments as argv, which no one feeds to anything.
  */
 export const feedingStages = (invocations: readonly Invocation[], location: Location) => {
   return Array.flatMap(invocations, ({ command, wrappers }) => {

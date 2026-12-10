@@ -2,7 +2,8 @@ import { UiSchema } from '@effect/ui';
 import { Schema } from 'effect';
 
 /**
- * Props of {@link MeasuredWidth}: the width in pixels its frame is taken to have until it is measured, as on the server.
+ * Props of {@link MeasuredWidth}: the width in pixels its frame is taken to have until it is measured, as on the
+ * server.
  */
 export const MeasuredWidthProps = Schema.Struct({
   estimatedWidth: Schema.Finite,

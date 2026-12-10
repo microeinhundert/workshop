@@ -122,8 +122,8 @@ const editsConfig = (failure: ConfigFailure, resolvePath: ResolvePath) => {
 export type RepairLookup = (cwd: string) => Effect.Effect<Option.Option<RepairCommands>, never, FileSystem.FileSystem | Path.Path>;
 
 /**
- * The commands that repair the kit in the project a tool call runs in, loaded with their module on the first tool call a
- * broken configuration screens past reading, so no hook call under a configuration that loads reads the package
+ * The commands that repair the kit in the project a tool call runs in, loaded with their module on the first tool call
+ * a broken configuration screens past reading, so no hook call under a configuration that loads reads the package
  * manager for them.
  */
 const repairCommandsAt: RepairLookup = (cwd) => {
@@ -249,10 +249,11 @@ const brokenConfigDecision = (failure: ConfigFailure, resolvePath: ResolvePath, 
  * The Policies a hook runs when its configuration cannot be used, in place of the configured ones: one that fails
  * closed and denies tool calls (so a `PreToolUse` payload it cannot read is denied too), and one that fails open and
  * shows the problem at a session start and with a prompt. None runs at a stop or after a tool call, so a broken
- * configuration never blocks a stop. Bash commands are judged by the given `judge`, by default the one loaded on the first
- * Bash call, and the commands that repair the kit are looked up by the given `repairLookup`, by default the one loaded
- * with its chunk; the lookup starts beside the judge and only a call that does not read waits for it, so a lookup that is slow or
- * dies never denies a read or an edit of the configuration, and one that dies names no repair (`repair_commands_failed`).
+ * configuration never blocks a stop. Bash commands are judged by the given `judge`, by default the one loaded on the
+ * first Bash call, and the commands that repair the kit are looked up by the given `repairLookup`, by default the one
+ * loaded with its chunk; the lookup starts beside the judge and only a call that does not read waits for it, so a
+ * lookup that is slow or dies never denies a read or an edit of the configuration, and one that dies names no repair
+ * (`repair_commands_failed`).
  */
 export const brokenConfigPolicies = (failure: ConfigFailure, resolvePath: ResolvePath, lookups: Partial<Lookups> = {}): readonly Policy<FileSystem.FileSystem | Path.Path>[] => {
   const run = brokenConfigDecision(failure, resolvePath, {

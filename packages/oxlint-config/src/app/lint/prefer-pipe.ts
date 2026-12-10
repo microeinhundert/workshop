@@ -19,8 +19,8 @@ const PIPEABLE_MODULES = ['Array', 'Chunk', 'Effect', 'HashMap', 'HashSet', 'Ite
 const MAX_NESTING = 2;
 
 /**
- * The pipeable modules whose values have a `pipe` method. `effecttsgo/missed-pipeable-opportunity` reads a nest only over
- * such values: arrays, strings, records and numbers have none, so their nests stay with this rule.
+ * The pipeable modules whose values have a `pipe` method. `effecttsgo/missed-pipeable-opportunity` reads a nest only
+ * over such values: arrays, strings, records and numbers have none, so their nests stay with this rule.
  */
 const PIPE_VALUE_MODULES = ['Chunk', 'Effect', 'HashMap', 'HashSet', 'Option', 'Result', 'Stream'];
 
@@ -118,8 +118,8 @@ const isSubject = (call: ESTree.CallExpression): boolean => {
 
 /**
  * Whether a call is one `effecttsgo/missed-pipeable-opportunity` counts: a call of a module of values with a `pipe`
- * method that takes the subject alone. The innermost call of a nest over a literal, an object, an array or a function, or
- * over an identifier it builds a value from (`CONSTRUCTORS`), is no step.
+ * method that takes the subject alone. The innermost call of a nest over a literal, an object, an array or a function,
+ * or over an identifier it builds a value from (`CONSTRUCTORS`), is no step.
  */
 const isSingleArgumentStep = (call: ESTree.CallExpression): boolean => {
   const called = calledMember(call);
@@ -210,8 +210,8 @@ const helperName = (helperImports: readonly HelperImports[], callee: ESTree.Node
 
 /**
  * Whether a call of a helper is data-first by the tables `npm run generate:effect-helpers` reads out of the installed
- * sources of Effect: it passes as many arguments as the `dual` asks for, or the helper is told by its first argument alone.
- * A call the count cannot tell apart (`Effect.zip(other.pipe(…), { concurrent: true })`) is left alone.
+ * sources of Effect: it passes as many arguments as the `dual` asks for, or the helper is told by its first argument
+ * alone. A call the count cannot tell apart (`Effect.zip(other.pipe(…), { concurrent: true })`) is left alone.
  */
 const isDataFirst = (call: ESTree.CallExpression, helper: string): boolean => {
   const passesThreshold = Option.exists(HashMap.get(DUAL_THRESHOLDS, helper), (threshold) => {
@@ -299,9 +299,9 @@ const reportNesting = (context: Context, node: ESTree.CallExpression): void => {
 };
 
 /**
- * Rejects data-first calls of Effect modules nested more than two deep through their subjects, and, at any depth, a call
- * whose subject is a `pipe` (`Option.getOrElse(pipe(xs, Array.head), f)`, `String.trimEnd(pipe(…))`); a `pipe` lists the
- * steps in the order they run, so the call is one more step of it.
+ * Rejects data-first calls of Effect modules nested more than two deep through their subjects, and, at any depth, a
+ * call whose subject is a `pipe` (`Option.getOrElse(pipe(xs, Array.head), f)`, `String.trimEnd(pipe(…))`); a `pipe`
+ * lists the steps in the order they run, so the call is one more step of it.
  *
  * `effecttsgo/missed-pipeable-opportunity` owns the nests it reports: two or more calls that take their subject alone
  * (`Effect.exit(Effect.scoped(task))`) over the values with a `pipe` method (`PIPE_VALUE_MODULES`). This rule reports

@@ -14,8 +14,8 @@ export interface FavoriteChoiceContext {
 }
 
 /**
- * What a press of the favorite control of the snapshot under an id chooses: no favorite while it is one, else a favorite
- * with the finder's record of it. None for a snapshot the page does not show, which nothing could save.
+ * What a press of the favorite control of the snapshot under an id chooses: no favorite while it is one, else a
+ * favorite with the finder's record of it. None for a snapshot the page does not show, which nothing could save.
  */
 export const toggledFavorite = (id: SnapshotId, { favorites, snapshots }: FavoriteChoiceContext): Option.Option<SnapshotFavoriteChoice> => {
   if (Option.isSome(favoriteOf(favorites, id))) {

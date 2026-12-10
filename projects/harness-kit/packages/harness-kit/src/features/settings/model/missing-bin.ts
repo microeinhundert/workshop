@@ -143,14 +143,14 @@ export const isRestoreCommand = (command: string, { folder, install, manager }: 
 /**
  * The Node program a `PreToolUse` hook runs when the bundled bin is not there, one line without a single quote, given
  * the project's install command, its package manager, the kit's package name, the kit's folder and, if any, the
- * comma-separated tools no fail-closed Policy runs for as its arguments. It reads the call from standard input and exits
- * 0, letting it run, for a call of one of those tools, which no guard would judge anyway, and for a Bash call whose
- * command holds nothing but
- * letters, digits, spaces and `._/@=-` (no shell syntax, so its words are what runs) and is, word for word, either the
- * install command or the package manager's `run build` of the kit (`-s` or `--silent` allowed): `-w`, `--workspace` or
- * `--filter` with the kit's name, or `--prefix` with the kit's folder, each also in the `=` form. Every other call is
- * told why on standard error (`harness-kit is not built, so its guards cannot judge this call, which is blocked: …`)
- * and exits 2, which blocks it. It needs nothing but Node.
+ * comma-separated tools no fail-closed Policy runs for as its arguments. It reads the call from standard input and
+ * exits 0, letting it run, for a call of one of those tools, which no guard would judge anyway, and for a Bash call
+ * whose command holds nothing but letters, digits, spaces and `._/@=-` (no shell syntax, so its words are what runs)
+ * and is, word for word, either the install command or the package manager's `run build` of the kit (`-s` or `--silent`
+ * allowed): `-w`, `--workspace` or `--filter` with the kit's name, or `--prefix` with the kit's folder, each also in
+ * the `=` form. Every other call is told why on standard error
+ * (`harness-kit is not built, so its guards cannot judge this call, which is blocked: …`) and exits 2, which blocks it.
+ * It needs nothing but Node.
  */
 const RESTORE_ONLY_PROGRAM = Array.join(
   [
@@ -179,8 +179,9 @@ const RESTORE_ONLY_PROGRAM = Array.join(
 /**
  * The program of {@link RESTORE_ONLY_PROGRAM} for a plugin, whose kit is installed in the plugin's folder while the
  * session works in another project: given that folder as a sixth argument after the same five, it lets through, beside
- * the calls of the `unguarded` tools, only the install aimed at it (`npm ci --prefix <folder>`, or `--prefix=<folder>`),
- * which it names when it blocks a call, and no build, since the kit's folder is relative to the plugin's.
+ * the calls of the `unguarded` tools, only the install aimed at it (`npm ci --prefix <folder>`, or
+ * `--prefix=<folder>`), which it names when it blocks a call, and no build, since the kit's folder is relative to the
+ * plugin's.
  */
 const PLUGIN_RESTORE_ONLY_PROGRAM = Array.join(
   [
@@ -233,12 +234,13 @@ export const missingRuntimeStep = (event: HookEvent, { install, runtime }: Pick<
 
 /**
  * What a hook does when the bundled bin is not there, given the project's install command and the kit's folder as the
- * hook entries name it (empty when they name a bin outside a package of the kit). Most events print {@link notBuiltNote} and let the session go
- * on, since nothing is guarded there. `PreToolUse` fails closed instead, so a deleted or unbuilt bin does not switch
- * the guards off: it blocks every call but the install and the build that restore the bin
- * ({@link RESTORE_ONLY_PROGRAM}), which a fresh checkout needs to run, and the calls of the `unguarded` tools, which
- * only fail-open Policies run for, and fails closed (`|| exit 2`) when Node cannot start either. Given an install folder
- * (a plugin's), it runs {@link PLUGIN_RESTORE_ONLY_PROGRAM} instead, which lets through only the install aimed at it.
+ * hook entries name it (empty when they name a bin outside a package of the kit). Most events print
+ * {@link notBuiltNote} and let the session go on, since nothing is guarded there. `PreToolUse` fails closed instead, so
+ * a deleted or unbuilt bin does not switch the guards off: it blocks every call but the install and the build that
+ * restore the bin ({@link RESTORE_ONLY_PROGRAM}), which a fresh checkout needs to run, and the calls of the `unguarded`
+ * tools, which only fail-open Policies run for, and fails closed (`|| exit 2`) when Node cannot start either. Given an
+ * install folder (a plugin's), it runs {@link PLUGIN_RESTORE_ONLY_PROGRAM} instead, which lets through only the install
+ * aimed at it.
  */
 export const missingBinStep = (event: HookEvent, { folder, install, installFolder, runtime, unguarded }: MissingBinGuard) => {
   if (event !== 'PreToolUse') {

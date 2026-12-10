@@ -8,8 +8,8 @@ export const INDEX_FILE = '.codegraph/codegraph.db';
 
 /**
  * The name of the logs of the index builds the codegraph Policy starts in the background, in the kit's folder of the
- * checkout's own git dir (`<git dir>/harness-kit/`), so a linked worktree has its own. Each build writes a generation of
- * its own, `<name>.<n>` ({@link generationName}): everything the build prints, then the line {@link endLine} writes.
+ * checkout's own git dir (`<git dir>/harness-kit/`), so a linked worktree has its own. Each build writes a generation
+ * of its own, `<name>.<n>` ({@link generationName}): everything the build prints, then the line {@link endLine} writes.
  * Readers take the highest generation; a log named without a generation, as the kit wrote before generations, is
  * generation 0.
  */

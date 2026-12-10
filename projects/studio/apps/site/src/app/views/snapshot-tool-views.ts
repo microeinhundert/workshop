@@ -64,8 +64,8 @@ const attachSnapshot = Effect.fnUntraced(function* (studio: Studio, input: typeo
 });
 
 /**
- * The Snapshot Finder's tools an inbound adapter answers, with the view each answers with. Each reads the person's saved
- * search defaults and runs under their licence mode; no input carries one.
+ * The Snapshot Finder's tools an inbound adapter answers, with the view each answers with. Each reads the person's
+ * saved search defaults and runs under their licence mode; no input carries one.
  */
 export const SNAPSHOT_TOOL_VIEWS = {
   attachSnapshot: plainView({

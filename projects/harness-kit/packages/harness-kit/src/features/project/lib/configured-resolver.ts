@@ -134,7 +134,9 @@ const scopeRootWith = (services: Context.Context<FileSystem.FileSystem | Path.Pa
 /**
  * The resolver of a configuration's project settings, on the file system, paths and process spawner of its context. A
  * hook builds it once it has loaded its configuration, whose settings it depends on, so it is a function of them rather
- * than a layer of the composition root. Its caches' lookups run on the services of the context they are made in; the roots run on its file system and paths alone, so the call's own configuration (its `CLAUDE_PROJECT_DIR`) stays in place.
+ * than a layer of the composition root. Its caches' lookups run on the services of the context they are made in; the
+ * roots run on its file system and paths alone, so the call's own configuration (its `CLAUDE_PROJECT_DIR`) stays in
+ * place.
  */
 export const makeProjectResolver = Effect.fn('makeProjectResolver')(function* (settings: ProjectSettings) {
   const scopeRoots = yield* scopeRootCache;

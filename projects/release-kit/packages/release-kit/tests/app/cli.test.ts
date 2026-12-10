@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess, unindent } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runBoundedProcess, unindent } from '@microeinhundert/effect-kit';
 import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Config, Duration, Effect, FileSystem, Path, pipe, Predicate, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
@@ -90,7 +90,7 @@ const planIn = Effect.fn('planIn')(function* (configText: string, inActions: boo
   const bin = path.join(import.meta.dirname, '..', '..', 'src', 'app', 'bin.ts');
   const preloads = Predicate.isUndefined(preload) ? [] : ['--import', path.join(root, preload)];
 
-  return yield* runProcess(
+  return yield* runBoundedProcess(
     ChildProcess.make('node', [...preloads, '--no-warnings', bin, 'plan', '--config', 'release.config.ts'], {
       cwd: root,
       env: {
@@ -102,10 +102,11 @@ const planIn = Effect.fn('planIn')(function* (configText: string, inActions: boo
         ...env,
       },
       extendEnv: true,
-      forceKillAfter: Duration.seconds(1),
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
-  ).pipe(Effect.timeout(RUN_DEADLINE));
+    RUN_DEADLINE,
+  );
 });
 
 // A live clock, since a run is bounded by a real deadline.
@@ -286,7 +287,7 @@ layer(NodeServices.layer, {
 
         const bin = path.join(import.meta.dirname, '..', '..', 'src', 'app', 'bin.ts');
 
-        const run = yield* runProcess(
+        const run = yield* runBoundedProcess(
           ChildProcess.make('node', ['--no-warnings', bin, 'workflow'], {
             cwd: root,
             env: {
@@ -298,10 +299,11 @@ layer(NodeServices.layer, {
               PATH: `${path.join(root, 'bin')}:${inherited}`,
             },
             extendEnv: true,
-            forceKillAfter: Duration.seconds(1),
+            forceKillAfter: PROCESS_GRACE,
             stdin: 'ignore',
           }),
-        ).pipe(Effect.timeout(RUN_DEADLINE));
+          RUN_DEADLINE,
+        );
 
         assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(0), run.stderr);
         const askedGh = yield* fileSystem.exists(path.join(root, 'gh-was-called'));

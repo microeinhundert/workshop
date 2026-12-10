@@ -21,7 +21,8 @@ export type Resolve = (specifier: string, from: string) => Option.Option<ModuleF
 export type Definition = FunctionNode | VariableDeclarator;
 
 /**
- * A name a module imports (or re-exports) from another: the module it names and the export it reads (`*` for a namespace).
+ * A name a module imports (or re-exports) from another: the module it names and the export it reads (`*` for a
+ * namespace).
  */
 export interface ImportedName {
   readonly imported: string;
@@ -194,7 +195,8 @@ const reexportEntries = ({ source, specifiers }: ExportNamedDeclaration): readon
 };
 
 /**
- * The names a program imports, by the local name, and the names it re-exports from another module, by the exported name.
+ * The names a program imports, by the local name, and the names it re-exports from another module, by the exported
+ * name.
  */
 const importsOf = (program: Program): Scope['imports'] => {
   return Record.fromEntries(

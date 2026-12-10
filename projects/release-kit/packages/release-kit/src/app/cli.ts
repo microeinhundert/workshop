@@ -16,10 +16,11 @@ import { Site } from '#src/shared/api/site.ts';
 
 /**
  * The command line on Node's arguments, with GitHub Actions' runner and the live platform services (GitHub's REST API
- * and the npm registry over `fetch`, git, npm and a Pages site's build and `tar` over their command lines). `Command.run` prints a failure that carries
- * a `CliError.userMessage` (what is wrong and its `Fix:` line), which `withFailureAnnotation` also annotates on the
- * workflow run; `withFailureReport` of kit-foundation writes every other failure and defect to standard error, and `withLayerFailureReport` the cause of a layer that could not be built. The process ends with 0 or 1 once it has answered, even where the configuration module keeps a
- * timer running.
+ * and the npm registry over `fetch`, git, npm and a Pages site's build and `tar` over their command lines).
+ * `Command.run` prints a failure that carries a `CliError.userMessage` (what is wrong and its `Fix:` line), which
+ * `withFailureAnnotation` also annotates on the workflow run; `withFailureReport` of kit-foundation writes every other
+ * failure and defect to standard error, and `withLayerFailureReport` the cause of a layer that could not be built. The
+ * process ends with 0 or 1 once it has answered, even where the configuration module keeps a timer running.
  */
 Command.run(releaseKitCommand, {
   // The version of the package, the one source of it, which `vp pack` writes into the bundle.

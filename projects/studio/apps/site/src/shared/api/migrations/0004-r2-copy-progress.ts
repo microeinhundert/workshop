@@ -13,8 +13,8 @@ const r2CopyProgressTable = (sql: SqlClient) => {
 };
 
 /**
- * R2 copy progress: the table the one-time R2 copy persisted its cursor and totals in. Applied on the hosted Site, so it
- * stays in the list; migration 0005 drops the table.
+ * R2 copy progress: the table the one-time R2 copy persisted its cursor and totals in. Applied on the hosted Site, so
+ * it stays in the list; migration 0005 drops the table.
  */
 export const r2CopyProgressMigration = Effect.gen(function* () {
   const sqlClient = yield* SqlClient;

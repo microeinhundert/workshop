@@ -11,8 +11,9 @@ import { wordText } from '#src/features/syntax/model/word-text.ts';
 
 /**
  * The state of a walk through a command line that stays the same as it goes: where the line started, the invocations,
- * file redirections and derived scripts found so far, how to walk a nested script, and, inside a script a wrapper runs, the wrappers around it, the segment
- * of the original line it comes from and whether it runs on a remote host, where no folder of this one applies.
+ * file redirections and derived scripts found so far, how to walk a nested script, and, inside a script a wrapper runs,
+ * the wrappers around it, the segment of the original line it comes from and whether it runs on a remote host, where no
+ * folder of this one applies.
  */
 export interface Walk {
   readonly derived: MutableRef.MutableRef<readonly DerivedScript[]>;

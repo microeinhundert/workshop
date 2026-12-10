@@ -1,5 +1,5 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
+import { workspaceRoot } from '@microeinhundert/workspaces';
 import { Array, Console, Effect, Path } from 'effect';
 import { Argument, Command } from 'effect/cli';
 
@@ -23,8 +23,8 @@ const assembleFromWorkspace = Effect.fn('assembleFromWorkspace')(function* (out:
 });
 
 /**
- * `assemble <out>`: copies every project's built docs into `<out>/<project>/` and writes the pages beside them that list,
- * index and map the projects.
+ * `assemble <out>`: copies every project's built docs into `<out>/<project>/` and writes the pages beside them that
+ * list, index and map the projects.
  */
 const assembleCommand = Command.make(
   'assemble',

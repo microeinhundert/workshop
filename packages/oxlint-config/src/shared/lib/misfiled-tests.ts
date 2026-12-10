@@ -41,9 +41,9 @@ const modulesNamed = (root: string, name: string): readonly string[] => {
 };
 
 /**
- * The modules a test file is named after that exist elsewhere in the package, each with the path the test belongs at: the
- * test's own file name, in the folder that mirrors the module (`src/shared/lib/format.ts` is tested in `tests/shared/lib/`,
- * `tooling/lint/plugin.ts` in `tests/tooling/lint/`).
+ * The modules a test file is named after that exist elsewhere in the package, each with the path the test belongs at:
+ * the test's own file name, in the folder that mirrors the module (`src/shared/lib/format.ts` is tested in
+ * `tests/shared/lib/`, `tooling/lint/plugin.ts` in `tests/tooling/lint/`).
  */
 export const mirroredTests = (root: string, relativePath: string): readonly MirroredTest[] => {
   const testName = basename(relativePath);

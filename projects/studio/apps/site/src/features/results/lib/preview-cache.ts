@@ -5,8 +5,8 @@ import type { Operation } from '#src/shared/model/operation.ts';
 import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
- * Where one preview is cached and how it is made. The renderer asks `isMissing` once it holds the codec permit, before it reads the original, so a preview
- * another request stored meanwhile is not rendered again, and then answers none.
+ * Where one preview is cached and how it is made. The renderer asks `isMissing` once it holds the codec permit, before
+ * it reads the original, so a preview another request stored meanwhile is not rendered again, and then answers none.
  */
 export interface PreviewSlot<Asset, Image, Requirements> {
   readonly cached: Operation<Option.Option<Asset>>;

@@ -101,7 +101,8 @@ export interface PhotoUpload {
 
 /**
  * Asks the MCP Apps host to open a URL in the user's browser, refusing any URL that is not an https URL on the origin
- * the widget was served with, without userinfo (`siteLink`) and asking for its parsed `href`: the one place the widget opens a link.
+ * the widget was served with, without userinfo (`siteLink`) and asking for its parsed `href`: the one place the widget
+ * opens a link.
  */
 export const openSiteLink = (bridge: McpAppsBridgePort, origin: string, url: string) => {
   return Option.match(siteLink(origin, url), {
@@ -174,7 +175,8 @@ const sharedText = ({ draftId, thumbnails }: ThumbnailShare) => {
 /**
  * Shows the model the thumbnails of a draft, unless the host's widget state records them as shown already: it uploads
  * each, scene first, then sets their IDs, their text and the record of what was shared as the widget state. A failure
- * of the host, or a share that takes longer than `SHARE_TIMEOUT`, is logged and ends the sharing; it never fails the caller.
+ * of the host, or a share that takes longer than `SHARE_TIMEOUT`, is logged and ends the sharing; it never fails the
+ * caller.
  */
 export const shareThumbnails = Effect.fnUntraced(
   function* (bridge: McpAppsBridgePort, share: ThumbnailShare) {
@@ -247,8 +249,9 @@ const announceSavedPhoto = (bridge: McpAppsBridgePort, draftId: DraftId, slot: U
 };
 
 /**
- * Uploads a photo to the host, has the Studio attach it to its draft's slot and, once saved, shows the model the saved draft's
- * thumbnails and, for a reference photo, tells it in the conversation; it answers the tool result of the saved draft.
+ * Uploads a photo to the host, has the Studio attach it to its draft's slot and, once saved, shows the model the saved
+ * draft's thumbnails and, for a reference photo, tells it in the conversation; it answers the tool result of the saved
+ * draft.
  */
 const savePhoto = Effect.fnUntraced(function* (bridge: McpAppsBridgePort, { draftId, file, slot }: PhotoUpload) {
   const hosted = yield* bridge.uploadFile(file).pipe(

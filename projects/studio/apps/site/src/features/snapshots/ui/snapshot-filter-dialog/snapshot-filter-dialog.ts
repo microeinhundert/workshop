@@ -145,8 +145,8 @@ const SnapshotFilterDialogOpen = (h: Html.H<typeof SnapshotFilterDialogMessage.T
  * the scene chips, every filter as a select with an icon of its own, the camera model and "Save as my defaults". The
  * filters apply as they change, so the page behind the dialog already shows the results: Escape, the close button and
  * "Show results" only close it, and focus goes back to the button. Each change the dialog asks the page to write to its
- * address (`RequestedFilter`), and the save of the defaults is the page's too (`RequestedSaveDefaults`). A restored page
- * shows the dialog closed.
+ * address (`RequestedFilter`), and the save of the defaults is the page's too (`RequestedSaveDefaults`). A restored
+ * page shows the dialog closed.
  */
 export const SnapshotFilterDialog = Html.component({
   events: SnapshotFilterDialogEvents,

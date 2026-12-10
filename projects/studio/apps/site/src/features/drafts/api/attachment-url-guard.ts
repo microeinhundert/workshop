@@ -11,8 +11,8 @@ import { AttachmentError, AttachmentUrlInvalid, AttachmentUrlRejected } from '#s
 const TRUSTED_HOSTS = HashSet.make('oaiusercontent.com', 'files.openai.com');
 
 /**
- * Host suffixes of the storage services behind ChatGPT attachment downloads. `.blob.core.windows.net` covers every Azure storage
- * account, not only ChatGPT's: the list narrows hosts by service, not by owner.
+ * Host suffixes of the storage services behind ChatGPT attachment downloads. `.blob.core.windows.net` covers every
+ * Azure storage account, not only ChatGPT's: the list narrows hosts by service, not by owner.
  */
 const TRUSTED_HOST_SUFFIXES = ['.oaiusercontent.com', '.blob.core.windows.net'];
 
@@ -24,9 +24,10 @@ const isTrustedHost = (hostname: string) => {
 };
 
 /**
- * Download URLs of photos the draft card uploaded to ChatGPT, in the order their rules are checked. Only plain HTTPS URLs on the trusted
- * hosts above are fetched through this policy, which keeps a tool call's download link on those storage services. It is not the
- * Worker's whole SSRF boundary: the web-image path fetches any public HTTPS host through its own vetted redirects.
+ * Download URLs of photos the draft card uploaded to ChatGPT, in the order their rules are checked. Only plain HTTPS
+ * URLs on the trusted hosts above are fetched through this policy, which keeps a tool call's download link on those
+ * storage services. It is not the Worker's whole SSRF boundary: the web-image path fetches any public HTTPS host
+ * through its own vetted redirects.
  */
 const CHAT_FILE_POLICY: UrlPolicy = {
   advice: 'Report this diagnostic; uploading the same photo again from the draft card will not fix the URL binding.',

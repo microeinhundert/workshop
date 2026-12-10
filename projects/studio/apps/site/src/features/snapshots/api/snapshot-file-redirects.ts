@@ -45,7 +45,8 @@ const policyOn = (hosts: readonly string[]): UrlPolicy => {
 };
 
 /**
- * The hosts each variant is fetched from: the original only from the original hosts, the preview from the preview hosts.
+ * The hosts each variant is fetched from: the original only from the original hosts, the preview from the preview
+ * hosts.
  */
 const VARIANT_POLICIES = LookupTable.make<SnapshotDownloadVariant, UrlPolicy>({
   original: policyOn(SNAPSHOT_ORIGINAL_HOSTS),

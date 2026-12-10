@@ -7,8 +7,8 @@ const decodeObject = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Rec
 
 /**
  * Whether the body of a successful provider answer may be kept for the next request: a JSON object that reports no
- * `error` (Commons answers an error with status 200 and an `error` object). Anything else, which the adapter reads as an
- * invalid or failed answer, is sent on and never kept.
+ * `error` (Commons answers an error with status 200 and an `error` object). Anything else, which the adapter reads as
+ * an invalid or failed answer, is sent on and never kept.
  */
 export const isCacheableProviderBody = (body: string) => {
   return Option.match(decodeObject(body), {

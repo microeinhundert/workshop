@@ -36,9 +36,9 @@ const buildsLoaded = (captured: readonly CapturedPage[]) => {
 
 /**
  * The builds the captured pages loaded when there is more than one, else none. The build hash is the `?v=` of
- * `hydrate.js`, a content hash of the whole build, so a Site that is not edited while it is captured gives every page the
- * same one; when two differ, the Site was rebuilt during the run and the later pages loaded the new build next to the old
- * one of the earlier.
+ * `hydrate.js`, a content hash of the whole build, so a Site that is not edited while it is captured gives every page
+ * the same one; when two differ, the Site was rebuilt during the run and the later pages loaded the new build next to
+ * the old one of the earlier.
  */
 export const rebuiltBuilds = (captured: readonly CapturedPage[]) => {
   const builds = buildsLoaded(captured);

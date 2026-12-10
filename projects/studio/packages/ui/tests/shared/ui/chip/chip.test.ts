@@ -12,7 +12,8 @@ import styles from '#src/shared/ui/chip/chip.module.css';
 
 /**
  * The classes of the parts of a chip drawn on the given element, in the order they are drawn, and the chip's own
- * element: with a leading mark of the class `lead` when `withLeading` holds, and a trailing cross when it is `removable`.
+ * element: with a leading mark of the class `lead` when `withLeading` holds, and a trailing cross when it is
+ * `removable`.
  */
 const renderedParts = Effect.fnUntraced(function* (options: { readonly removable: boolean; readonly withLeading: boolean }) {
   const view = yield* renderedView((h) => {

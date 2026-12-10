@@ -48,11 +48,11 @@ const moduleFiles = (modulePath: string) => {
 };
 
 /**
- * The source files a test file mirrors, one of which must exist: `tests/<path>/<module>[.<aspect>].test.ts`
- * tests `src/<path>/<module>.ts`, `tests/tooling/<path>/<module>[.<aspect>].test.ts` tests
- * `tooling/<path>/<module>.ts`, `tests/scripts/<path>/<module>[.<aspect>].test.ts` tests `scripts/<path>/<module>.ts` and
- * `tests/helpers/<path>/<module>[.<aspect>].test.ts` tests the helper `tests/helpers/<path>/<module>.ts`.
- * None when the path is not a test file, or is one below `tests/files/`, which tests files that are no module.
+ * The source files a test file mirrors, one of which must exist: `tests/<path>/<module>[.<aspect>].test.ts` tests
+ * `src/<path>/<module>.ts`, `tests/tooling/<path>/<module>[.<aspect>].test.ts` tests `tooling/<path>/<module>.ts`,
+ * `tests/scripts/<path>/<module>[.<aspect>].test.ts` tests `scripts/<path>/<module>.ts` and
+ * `tests/helpers/<path>/<module>[.<aspect>].test.ts` tests the helper `tests/helpers/<path>/<module>.ts`. None when the
+ * path is not a test file, or is one below `tests/files/`, which tests files that are no module.
  */
 export const mirroredSources = (testPath: string): Option.Option<readonly string[]> => {
   if (pipe(testPath, String.startsWith(FILES_DIRECTORY))) {

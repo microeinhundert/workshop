@@ -30,8 +30,8 @@ const UNUSED_TABLE_PROJECT = {
 
 /**
  * A project whose `hydrate` entry reads one export of a module that also builds a schema nothing reads, with
- * `Schema.Struct` of a dependency that exports its `Schema` module as a namespace, as `effect` does: the bundler resolves
- * the call to the module's own `Struct`, whose body has a side effect.
+ * `Schema.Struct` of a dependency that exports its `Schema` module as a namespace, as `effect` does: the bundler
+ * resolves the call to the module's own `Struct`, whose body has a side effect.
  */
 const UNUSED_SCHEMA_PROJECT = {
   'document.ts': 'export const page = 1;\n',

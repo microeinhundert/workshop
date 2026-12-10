@@ -188,8 +188,8 @@ export const Disconnect = Rpc.make('Disconnect', {
 });
 
 /**
- * Erases everything the signed-in user has stored: drafts, generations, uploads, results, previews, snapshot choices and
- * collections and the saved key. It is refused while a generation started within `ERASURE_GRACE` may still be
+ * Erases everything the signed-in user has stored: drafts, generations, uploads, results, previews, snapshot choices
+ * and collections and the saved key. It is refused while a generation started within `ERASURE_GRACE` may still be
  * running.
  */
 export const EraseAllData = Rpc.make('EraseAllData', {
@@ -198,9 +198,9 @@ export const EraseAllData = Rpc.make('EraseAllData', {
 });
 
 /**
- * One page of the Snapshot Finder's gallery: recent photographs from the place its filters name (Germany by default) whose capture date lies in the rolling
- * five-year window, narrowed by the scene preset and the free text of its filters, from the cursor of its payload or from
- * the first page when the payload has none.
+ * One page of the Snapshot Finder's gallery: recent photographs from the place its filters name (Germany by default)
+ * whose capture date lies in the rolling five-year window, narrowed by the scene preset and the free text of its
+ * filters, from the cursor of its payload or from the first page when the payload has none.
  */
 export const SearchSnapshots = Rpc.make('SearchSnapshots', {
   ...STUDIO_FAILURES,

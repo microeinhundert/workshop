@@ -137,8 +137,8 @@ const isScreamingName = (id: ESTree.Node): boolean => {
 };
 
 /**
- * Whether every entry of an object literal is a plain literal value (a label, a size, a flag): the entries of a mapping,
- * not of a configuration of objects, calls or schemas.
+ * Whether every entry of an object literal is a plain literal value (a label, a size, a flag): the entries of a
+ * mapping, not of a configuration of objects, calls or schemas.
  */
 const hasLiteralEntries = (declarator: ESTree.VariableDeclarator): boolean => {
   return Option.exists(Option.fromNullishOr(declarator.init), (initializer) => {
@@ -149,8 +149,9 @@ const hasLiteralEntries = (declarator: ESTree.VariableDeclarator): boolean => {
 };
 
 /**
- * Whether a declarator names an object literal a table by its declaration, wherever it is used: a SCREAMING_CASE `const`
- * whose entries are all literals and whose type annotation, `satisfies` or `as` is a mapped type or an index signature.
+ * Whether a declarator names an object literal a table by its declaration, wherever it is used: a SCREAMING_CASE
+ * `const` whose entries are all literals and whose type annotation, `satisfies` or `as` is a mapped type or an index
+ * signature.
  */
 const isTypedTable = (declarator: ESTree.VariableDeclarator): boolean => {
   const { id, init } = declarator;
@@ -251,15 +252,15 @@ const isLookupTableDeclarator = (sourceCode: SourceCode, declarator: ESTree.Vari
 };
 
 /**
- * Requires a static lookup table to be a `LookupTable`: an exported SCREAMING_CASE `const` object literal typed by a mapped type or an
- * index signature (annotation, `satisfies` or `as`), which is a table wherever it is used, and a `const` object literal
- * that is listed (`Record.toEntries`, `Record.keys`, `Record.values`, `Struct.keys`, `Object.keys`, `Object.values`,
- * `Object.entries`) or read by a computed key that is
- * not a literal, passed to a keyed reader (`Record.get`, `Record.has`, `Struct.get`, `Predicate.hasProperty`,
- * `Object.hasOwn`, data-first or data-last), tested with `in` or destructured by a computed key. A computed write is
- * not a read. An object read only by property name stays a plain object. It also rejects a `satisfies` or `as` on the
- * entries passed to `LookupTable.make`, directly or on the `const` they are read from, which take type arguments to
- * make the entries exhaustive, and `as const`, which `make` does by itself. A module-scope array searched by a key,
+ * Requires a static lookup table to be a `LookupTable`: an exported SCREAMING_CASE `const` object literal typed by a
+ * mapped type or an index signature (annotation, `satisfies` or `as`), which is a table wherever it is used, and a
+ * `const` object literal that is listed (`Record.toEntries`, `Record.keys`, `Record.values`, `Struct.keys`,
+ * `Object.keys`, `Object.values`, `Object.entries`) or read by a computed key that is not a literal, passed to a keyed
+ * reader (`Record.get`, `Record.has`, `Struct.get`, `Predicate.hasProperty`, `Object.hasOwn`, data-first or data-last),
+ * tested with `in` or destructured by a computed key. A computed write is not a read. An object read only by property
+ * name stays a plain object. It also rejects a `satisfies` or `as` on the entries passed to `LookupTable.make`,
+ * directly or on the `const` they are read from, which take type arguments to make the entries exhaustive, and
+ * `as const`, which `make` does by itself. A module-scope array searched by a key,
  * `Array.findFirst(TABLE, (entry) => entry.key === key)`, data-first or as a pipe step, is reported too: nothing makes
  * it cover the union of its keys.
  */

@@ -1,10 +1,9 @@
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
 import { Array, type Duration, Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { isProgramPath } from '#src/features/format/model/formatter.ts';
 import { modulePaths, type ProjectPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
-import { COMMAND_SHUTDOWN_GRACE } from '#src/features/session/model/session-start-deadline.ts';
 import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 
@@ -83,10 +82,10 @@ const formatterEnvironment = Effect.map(sessionVariable('PATH'), (variable): { r
 
 /**
  * Runs a formatter's command in the folder the Policy works in, with the hook's `PATH`, to its end or its deadline,
- * whichever comes first: `true` when it ended, `false` when it was stopped at the deadline. Its exit code is ignored, as
- * a formatter that cannot format the file leaves it as it was, and its output is not even piped, so a child it leaves
- * in the background cannot hold the run open past its exit. One that cannot be started fails with the platform's
- * error, one a signal ended with `ProcessSignalled`.
+ * whichever comes first: `true` when it ended, `false` when it was stopped at the deadline. Its exit code is ignored,
+ * as a formatter that cannot format the file leaves it as it was, and its output is not even piped, so a child it
+ * leaves in the background cannot hold the run open past its exit. One that cannot be started fails with
+ * `ProcessNotStarted`, one whose end cannot be observed with `ProcessLost`, one a signal ended with `ProcessSignalled`.
  */
 export const runFormatter = Effect.fn('runFormatter')(function* (root: string, [program, ...args]: readonly [string, ...string[]], deadline: Duration.Duration) {
   const env = yield* formatterEnvironment;
@@ -95,13 +94,11 @@ export const runFormatter = Effect.fn('runFormatter')(function* (root: string, [
     cwd: root,
     env,
     extendEnv: true,
-    forceKillAfter: COMMAND_SHUTDOWN_GRACE,
+    forceKillAfter: PROCESS_GRACE,
     stderr: 'ignore',
     stdin: 'ignore',
     stdout: 'ignore',
   });
 
-  const ended = yield* runProcess(command).pipe(Effect.timeoutOption(deadline));
-
-  return Option.isSome(ended);
+  return yield* runBoundedProcess(command, deadline).pipe(Effect.as(true), Effect.catchReason('ProcessUnfinished', 'ProcessTimedOut', Function.constant(Effect.succeed(false))), Effect.unwrapReason('ProcessUnfinished'));
 });

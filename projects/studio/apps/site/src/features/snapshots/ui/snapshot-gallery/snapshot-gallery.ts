@@ -246,9 +246,9 @@ const SnapshotGalleryRows = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryPartOp
 };
 
 /**
- * The Snapshot Finder's gallery, laid out in the width its page gives it: a loading region while the first page
- * loads, the failure's message as an alert when it failed, and otherwise the snapshots in justified rows, which ask for the next page as the page scrolls to their
- * end or as "Show more" is pressed.
+ * The Snapshot Finder's gallery, laid out in the width its page gives it: a loading region while the first page loads,
+ * the failure's message as an alert when it failed, and otherwise the snapshots in justified rows, which ask for the
+ * next page as the page scrolls to their end or as "Show more" is pressed.
  */
 export const SnapshotGallery = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryOptions<Msg>) => {
   const { result } = options.props;

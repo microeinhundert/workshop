@@ -1,60 +1,46 @@
-import { runProcess } from '@microeinhundert/effect-kit';
+import { gitRead, isIgnored } from '@microeinhundert/git';
 import { causeProblem } from '@microeinhundert/kit-foundation';
-import { Array, Effect, FileSystem, Function, Match, Option, Path, pipe, String } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { Array, Duration, Effect, FileSystem, Function, Match, Option, Path, pipe, String } from 'effect';
 
 import type { IgnoreMode } from '#src/features/rules/model/rules-options.ts';
-import { COMMAND_SHUTDOWN_GRACE } from '#src/features/session/model/session-start-deadline.ts';
+import { logGitReadFailed } from '#src/shared/api/git-failure-log.ts';
 
 /**
- * Runs git in the given folder with the given arguments.
+ * How long one git lookup may take; git answers from the repository's files, far sooner.
  */
-const runGit = (folder: string, args: readonly string[]) => {
-  return runProcess(
-    ChildProcess.make('git', ['-C', folder, ...args], {
-      forceKillAfter: COMMAND_SHUTDOWN_GRACE,
-      stdin: 'ignore',
-    }),
-  );
+const GIT_DEADLINE = Duration.seconds(5);
+
+/**
+ * Whether git ignores a path below the folder; none when it cannot tell, which leaves the exclude file alone and warns
+ * of nothing.
+ */
+const ignored = (folder: string, file: string) => {
+  return isIgnored(folder, file, GIT_DEADLINE).pipe(Effect.tapError(logGitReadFailed), Effect.option);
 };
 
 /**
- * Whether git ignores a path below the folder; false when it does not or cannot tell.
- */
-const ignored = Effect.fnUntraced(function* (folder: string, file: string) {
-  const { exitCode } = yield* runGit(folder, ['check-ignore', '--quiet', '--', file]);
-
-  return exitCode === ChildProcessSpawner.ExitCode(0);
-});
-
-/**
  * Where a folder lies in its git working copy: its path from the working copy's root (`apps/web/`, empty at the root)
- * and the repository's exclude file; none outside a working copy.
+ * and the repository's exclude file; none outside a working copy or where git cannot tell.
  */
 const workingCopyPlace = Effect.fnUntraced(function* (folder: string) {
   const path = yield* Path.Path;
-  const { exitCode, stdout } = yield* runGit(folder, ['rev-parse', '--show-prefix', '--git-path', 'info/exclude']);
-  const lines = String.split(stdout, '\n');
+  const answer = yield* gitRead(folder, ['rev-parse', '--show-prefix', '--git-path', 'info/exclude'], GIT_DEADLINE).pipe(Effect.tapError(logGitReadFailed), Effect.orElseSucceed(Option.none<string>));
+  const lines = Option.map(answer, String.split('\n'));
 
-  if (exitCode !== ChildProcessSpawner.ExitCode(0)) {
-    return Option.none<{
-      readonly excludeFile: string;
-      readonly prefix: string;
-    }>();
-  }
-
-  return Option.map(Array.get(lines, 1), (excludeFile) => {
-    return {
-      excludeFile: path.resolve(folder, String.trim(excludeFile)),
-      prefix: pipe(Array.head(lines), Option.map(String.trim), Option.getOrElse(Function.constant(''))),
-    };
+  return Option.flatMap(lines, (found) => {
+    return Option.map(Array.get(found, 1), (excludeFile) => {
+      return {
+        excludeFile: path.resolve(folder, String.trim(excludeFile)),
+        prefix: pipe(Array.head(found), Option.map(String.trim), Option.getOrElse(Function.constant(''))),
+      };
+    });
   });
 });
 
 /**
  * Adds a pattern to the exclude file on a line of its own, after a newline when its last line has none, so its last
- * pattern stays whole; a file that cannot be read or written is left as it is, never overwritten with less, and the failure is logged as a
- * warning and a defect dropped (the exclusion is best effort, so it never fails the rule).
+ * pattern stays whole; a file that cannot be read or written is left as it is, never overwritten with less, and the
+ * failure is logged as a warning and a defect dropped (the exclusion is best effort, so it never fails the rule).
  */
 const appendPattern = Effect.fnUntraced(
   function* (excludeFile: string, pattern: string) {
@@ -87,7 +73,8 @@ const appendPattern = Effect.fnUntraced(
 );
 
 /**
- * Where the target is not ignored: the pattern that would ignore it, the probe git is asked about, and the exclude file.
+ * Where the target is not ignored: the pattern that would ignore it, the probe git is asked about, and the exclude
+ * file.
  */
 interface UnignoredTarget {
   readonly excludeFile: string;
@@ -103,7 +90,9 @@ const unignoredTarget = Effect.fnUntraced(function* (folder: string, target: str
   const place = yield* workingCopyPlace(folder);
   const probe = `${target}/probe.md`;
 
-  if (Option.isNone(place) || (yield* ignored(folder, probe))) {
+  const alreadyIgnored = Option.isSome(place) ? yield* ignored(folder, probe) : Option.none<boolean>();
+
+  if (Option.isNone(place) || !Option.contains(alreadyIgnored, false)) {
     return Option.none<UnignoredTarget>();
   }
 
@@ -120,7 +109,10 @@ const unignoredTarget = Effect.fnUntraced(function* (folder: string, target: str
 const ignoredOnceExcluded = Effect.fnUntraced(function* (folder: string, unignored: UnignoredTarget) {
   yield* appendPattern(unignored.excludeFile, unignored.pattern);
 
-  return yield* ignored(folder, unignored.probe);
+  const nowIgnored = yield* ignored(folder, unignored.probe);
+
+  // Where git cannot tell, the target counts as fixed: a warning to add the line by hand would be a guess.
+  return !Option.contains(nowIgnored, false);
 });
 
 /**

@@ -100,8 +100,8 @@ export const candidateIds = (page: {
 };
 
 /**
- * A `fetch` of a registered client: it answers the token request with the captured token and any other with the captured
- * Germany search, rewritten by `edit`.
+ * A `fetch` of a registered client: it answers the token request with the captured token and any other with the
+ * captured Germany search, rewritten by `edit`.
  */
 export const registeredFetch = Effect.fnUntraced(function* (edit: (text: string) => string = Function.identity) {
   const token = yield* openverseFixture('token');

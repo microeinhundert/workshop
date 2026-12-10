@@ -1,5 +1,5 @@
-import { runProcess, unindent } from '@microeinhundert/effect-kit';
-import { Array, Context, Duration, Effect, FileSystem, Function, Option, Path, type PlatformError, Predicate, Random, Schema, String } from 'effect';
+import { PROCESS_GRACE, runProcess, unindent } from '@microeinhundert/effect-kit';
+import { Array, Context, Effect, FileSystem, Function, Option, Path, type PlatformError, Predicate, Random, Schema, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { runnerPid, SIGNALABLE_FUNCTION } from '#src/features/gate/api/gate-processes.ts';
@@ -8,9 +8,9 @@ import { PidSchema } from '#src/shared/model/pid.ts';
 import { PackFailed } from './pack-failures.ts';
 
 /**
- * The folder, beside `dist/`, whose existence says that a run is building. It is created atomically: its owner record is
- * written into a folder of its own, which is renamed to this name, and a rename onto a folder with files in it fails, so
- * the lock is never seen without its record and never replaces another.
+ * The folder, beside `dist/`, whose existence says that a run is building. It is created atomically: its owner record
+ * is written into a folder of its own, which is renamed to this name, and a rename onto a folder with files in it
+ * fails, so the lock is never seen without its record and never replaces another.
  */
 export const LOCK_FOLDER = 'dist.lock';
 
@@ -92,8 +92,8 @@ export const ownPid = Effect.fn('ownPid')(function* () {
 });
 
 /**
- * Whether the failure of a rename or a create is that the lock is there already: the reason of a rename onto a folder with
- * files in it, or of a create where the name is taken.
+ * Whether the failure of a rename or a create is that the lock is there already: the reason of a rename onto a folder
+ * with files in it, or of a create where the name is taken.
  */
 export const isTaken = (error: PlatformError.PlatformError) => {
   return Predicate.isTagged(error.reason, 'AlreadyExists') || Predicate.isTagged(error.reason, 'DirectoryNotEmpty');
@@ -185,11 +185,6 @@ export const hostId = Effect.fn('hostId')(function* () {
 const SCRIPT_NAME = 'harness-kit-build-lock';
 
 /**
- * How long the shell that probes a process may take to stop once interrupted.
- */
-const SHUTDOWN_GRACE = Duration.seconds(1);
-
-/**
  * Exits 0 while the process of its first argument lives: a signal 0 reaches it, or is refused for want of permission (a
  * process of another user lives), or its `/proc` entry exists. The refusal is read in the C locale.
  */
@@ -201,15 +196,15 @@ export const LIVENESS_SCRIPT = unindent`
 `;
 
 /**
- * Whether the process with the given id lives, where a lock is concerned: a process of another user counts as alive (the
- * gate's probe, `isAlive`, counts it so too), and a shell that cannot be asked counts as alive, so that no lock is taken
- * over on a guess.
+ * Whether the process with the given id lives, where a lock is concerned: a process of another user counts as alive
+ * (the gate's probe, `isAlive`, counts it so too), and a shell that cannot be asked counts as alive, so that no lock is
+ * taken over on a guess.
  */
 export const isProcessLive = Effect.fn('isProcessLive')(function* (pid: number) {
   const run = yield* runProcess(
     ChildProcess.make('sh', ['-c', LIVENESS_SCRIPT, SCRIPT_NAME, `${pid}`], {
       detached: false,
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   ).pipe(Effect.orElseSucceed(Function.constant(undefined)));

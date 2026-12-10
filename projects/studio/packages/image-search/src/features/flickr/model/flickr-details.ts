@@ -14,7 +14,8 @@ import { SnapshotIdSchema } from '#src/shared/model/snapshot-id.ts';
 import type { SnapshotLicence } from '#src/shared/model/snapshot.ts';
 
 /**
- * What a photograph's detail is made of: the answers of `getInfo`, `getSizes` and `getExif`, and the licences Flickr lists.
+ * What a photograph's detail is made of: the answers of `getInfo`, `getSizes` and `getExif`, and the licences Flickr
+ * lists.
  */
 export interface FlickrDetailAnswers {
   readonly exif: FlickrExif;
@@ -78,7 +79,8 @@ const tagsOf = (info: FlickrInfoResponse) => {
 };
 
 /**
- * The capture date of a detail: the taken date at its granularity, confirmed or contradicted by the day the camera wrote.
+ * The capture date of a detail: the taken date at its granularity, confirmed or contradicted by the day the camera
+ * wrote.
  */
 const captureDateOf = (answers: FlickrDetailAnswers) => {
   const { dates } = answers.info.photo;

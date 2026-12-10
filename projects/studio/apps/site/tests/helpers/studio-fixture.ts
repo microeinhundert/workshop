@@ -145,9 +145,9 @@ const fixtureEnvironment = (bucket: Environment['BUCKET'], migrationToken: strin
 /**
  * Each test owns its storage, provider state, metric registry and automatically restored mocks.
  *
- * The Worker under it runs on the real clock, whatever clock the test runs on: `it.effect` runs the test on `TestClock`,
- * which starts in 1970, so a test whose helper needs the Worker's date (`recentSnapshot`, a capture window) runs under
- * `it.live`, or passes a `Clock` of its own in `replacements`.
+ * The Worker under it runs on the real clock, whatever clock the test runs on: `it.effect` runs the test on
+ * `TestClock`, which starts in 1970, so a test whose helper needs the Worker's date (`recentSnapshot`, a capture
+ * window) runs under `it.live`, or passes a `Clock` of its own in `replacements`.
  */
 export const studio = Effect.fn('studio')(function* ({ bindings = {}, isMigrated = true, migrationToken = MIGRATION_TOKEN, replacements = Layer.empty, result }: StudioOptions = {}) {
   const recorded = yield* recordedConsole;

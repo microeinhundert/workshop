@@ -55,8 +55,8 @@ const placeTermOf = (target: LocationTarget) => {
 
 /**
  * The `nearcoord:` term of a chosen place, CirrusSearch's keyword for files with a coordinate within a radius
- * (`nearcoord:<radius>km,<lat>,<lon>`): the circle that covers the place's box, so a shortcut narrows the provider's own
- * results and they keep their continuation. None without a place.
+ * (`nearcoord:<radius>km,<lat>,<lon>`): the circle that covers the place's box, so a shortcut narrows the provider's
+ * own results and they keep their continuation. None without a place.
  */
 const nearTermOf = (target: LocationTarget) => {
   return pipe(

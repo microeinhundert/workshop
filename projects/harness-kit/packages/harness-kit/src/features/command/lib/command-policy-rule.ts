@@ -190,8 +190,8 @@ const lineRefusal = Effect.fnUntraced(function* (screening: TableScreening, comm
 
 /**
  * The Decision of a Bash command line under a command table: a file it writes or a variable it sets when the table
- * denies that, a token the table refuses anywhere, then each command of the tool the parser reads, and in a line it cannot read
- * completely the commands its raw text holds as well.
+ * denies that, a token the table refuses anywhere, then each command of the tool the parser reads, and in a line it
+ * cannot read completely the commands its raw text holds as well.
  */
 const screenLine = Effect.fnUntraced(function* (screening: TableScreening, command: string) {
   const line = yield* readLine(screening.input, command);
@@ -271,8 +271,8 @@ const screenCall = (tables: readonly CommandTable[], override: Option.Option<Pol
 
 /**
  * The command Policy's rule for its options (P4, `command-policy-constructor.ts`): it screens every Bash command line
- * before it runs under each table the options give, the first refusal winning, and allows every other call. A list
- * file that starts with `./` or `../` is read from the folder of the configuration file that names the entry. The entry's
+ * before it runs under each table the options give, the first refusal winning, and allows every other call. A list file
+ * that starts with `./` or `../` is read from the folder of the configuration file that names the entry. The entry's
  * override names the user's allow file, whose lines that start with a table's tool add allow items to it. The preset
  * `package-manager` without a `packageManager` gives the tables of every manager but the project's own, which it
  * detects for each call in the folder the Policy works in (`projectPackageManager`); a manager it cannot name fails the

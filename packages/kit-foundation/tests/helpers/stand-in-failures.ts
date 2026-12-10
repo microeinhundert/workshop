@@ -27,3 +27,15 @@ export class ServiceRefused extends Schema.TaggedError<
   message: Schema.String,
   status: Schema.Finite,
 }) {}
+
+/**
+ * A stand-in failure whose message is the whole report of a step.
+ */
+export class StepFailed extends Schema.TaggedError<
+  StepFailed,
+  {
+    readonly brand: unique symbol;
+  }
+>()('StepFailed', {
+  message: Schema.String,
+}) {}

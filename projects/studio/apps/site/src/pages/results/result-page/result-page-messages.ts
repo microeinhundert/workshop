@@ -6,7 +6,8 @@ import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { LookupFailureSchema } from '#src/shared/model/lookup-failure.ts';
 
 /**
- * What the result's page is told: its query of the result wrote a result, "Try again" was pressed after it failed, its viewer deleted the image, and the browser told the viewer's time zone.
+ * What the result's page is told: its query of the result wrote a result, "Try again" was pressed after it failed, its
+ * viewer deleted the image, and the browser told the viewer's time zone.
  */
 export const ResultPageMessage = UiSchema.TaggedEnum({
   ChangedResult: {},

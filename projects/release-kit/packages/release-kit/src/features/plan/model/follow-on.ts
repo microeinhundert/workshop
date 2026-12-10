@@ -1,8 +1,8 @@
+import type { Workspace } from '@microeinhundert/workspaces';
 import { Array, Option } from 'effect';
 
 import type { ReleaseConfig, Target } from '#src/features/config/model/release-config.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
-import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
 import { feedingWorkspaces } from '#src/features/workspaces/model/workspace-graph.ts';
 import type { PendingChangeset } from '#src/shared/model/changeset.ts';
 import type { GitHubRelease } from '#src/shared/model/github-records.ts';

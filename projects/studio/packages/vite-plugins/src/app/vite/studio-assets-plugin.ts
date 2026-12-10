@@ -28,8 +28,9 @@ const encodeText = Schema.encodeEffect(Schema.fromJsonString(Schema.String));
 const encodeFiles = Schema.encodeEffect(Schema.fromJsonString(Schema.Record(Schema.String, Schema.String)));
 
 /**
- * Options of {@link studioAssetsPlugin}: the page entries the Worker serves, the modules the pages' bundle and the widget's
- * must not hold, each with its reason, and the source of the widget entry it inlines into the MCP Apps resource.
+ * Options of {@link studioAssetsPlugin}: the page entries the Worker serves, the modules the pages' bundle and the
+ * widget's must not hold, each with its reason, and the source of the widget entry it inlines into the MCP Apps
+ * resource.
  */
 interface StudioAssetsOptions {
   readonly entries: BrowserEntries;
@@ -213,11 +214,11 @@ const watchBundleSources = (state: StudioAssetsState) => {
 
 /**
  * Serves the compiled browser bundle, its stylesheet and the widget's script and stylesheet text to the Worker as the
- * virtual `studio:assets` module. The Worker embeds them, so the deployment is the single `dist/server/index.js` module. In development, an edit
- * of any module the last bundle was built from, in the project or in a workspace package, reloads the module, which
- * recompiles the bundle on its next import; after a failed compile, an edit of any script or stylesheet does. The
- * browser build takes over the project config's Effect UI DevTools defines, and fails when the bundle holds a module
- * kept out of it.
+ * virtual `studio:assets` module. The Worker embeds them, so the deployment is the single `dist/server/index.js`
+ * module. In development, an edit of any module the last bundle was built from, in the project or in a workspace
+ * package, reloads the module, which recompiles the bundle on its next import; after a failed compile, an edit of any
+ * script or stylesheet does. The browser build takes over the project config's Effect UI DevTools defines, and fails
+ * when the bundle holds a module kept out of it.
  */
 export const studioAssetsPlugin = (options: StudioAssetsOptions): Plugin => {
   const state: StudioAssetsState = {

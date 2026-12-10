@@ -6,8 +6,8 @@ import { HOUSE_PRESET } from '#src/app/preset.ts';
 import { lintProbe, type ProbeConfig, type ProbeModule } from '#tests/helpers/oxlint-probe.ts';
 
 /**
- * A `readonly string[]` constant that is only searched with `includes`: `unicorn/prefer-set-has` rewrites its initialiser
- * into a `new Set(…)` and leaves the declared array type, which the type check then rejects.
+ * A `readonly string[]` constant that is only searched with `includes`: `unicorn/prefer-set-has` rewrites its
+ * initialiser into a `new Set(…)` and leaves the declared array type, which the type check then rejects.
  */
 const ANNOTATED_ARRAY: ProbeModule = {
   file: 'annotated-array.ts',

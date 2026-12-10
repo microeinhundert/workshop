@@ -29,12 +29,11 @@
     "./rule-kit/node-ancestors.ts": "./src/shared/lib/node-ancestors.ts",
     "./rule-kit/node-types.ts": "./src/shared/lib/node-types.ts",
     "./rule-kit/references.ts": "./src/shared/lib/references.ts",
+    "./rule-kit/rule-plugin.ts": "./src/shared/lib/rule-plugin.ts",
     "./rule-kit/scope.ts": "./src/shared/lib/scope.ts",
     "./rule-kit/static-name.ts": "./src/shared/lib/static-name.ts",
     "./rule-kit/ui-commands.ts": "./src/shared/lib/ui-commands.ts",
-    "./rule-plugins": "./src/app/rule-plugins.ts",
-    "./workspace-folders": "./src/shared/lib/workspace-folders.ts",
-    "./workspace-root": "./src/shared/lib/workspace-root.ts"
+    "./rule-plugins": "./src/app/rule-plugins.ts"
   },
   "scripts": {
     "fmt": "vp fmt",
@@ -43,6 +42,7 @@
     "lint": "house-lint",
     "lint:fix": "node scripts/lint-fix.ts",
     "lint:rule": "node scripts/lint-rule.ts",
+    "new-rule": "node scripts/new-rule.ts",
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"

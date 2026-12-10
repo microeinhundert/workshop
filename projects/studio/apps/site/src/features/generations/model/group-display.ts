@@ -88,15 +88,16 @@ export const groupNotice = (group: GroupState): Option.Option<string> => {
 };
 
 /**
- * The count of a group's images, as its folder titles it and its page's summary opens: how many images it holds, the deleted ones left out. A group is
- * never titled by its prompt, which its page shows as the shared composition.
+ * The count of a group's images, as its folder titles it and its page's summary opens: how many images it holds, the
+ * deleted ones left out. A group is never titled by its prompt, which its page shows as the shared composition.
  */
 export const groupTitle = (group: Pick<GroupFacts, 'count' | 'counts'>) => {
   return countedNoun(group.count - group.counts.deleted, 'image');
 };
 
 /**
- * The day a group was made, as its page and its folder read it, in the viewer's zone, or in UTC while that is not known.
+ * The day a group was made, as its page and its folder read it, in the viewer's zone, or in UTC while that is not
+ * known.
  */
 export const groupDay = (group: Pick<GroupFacts, 'created'>, zone: Option.Option<DateTime.TimeZone>) => {
   return localDay(group.created, zone);

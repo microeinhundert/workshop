@@ -20,7 +20,8 @@ export interface GitHubConnection {
    */
   readonly once: HttpClient.HttpClient;
   /**
-   * Where release-kit runs: in a GitHub Actions job, with the workflow token, or on a maintainer's machine, with theirs.
+   * Where release-kit runs: in a GitHub Actions job, with the workflow token, or on a maintainer's machine, with
+   * theirs.
    */
   readonly place: RunPlace;
   /**
@@ -115,8 +116,8 @@ const failedForRateLimit = (error: unknown): error is StatusCodeFailure => {
 };
 
 /**
- * Fails an answer GitHub cannot give now (a 5xx, a 429, a spent rate limit), so that `HttpClient.retryTransient` retries
- * it on the same budget as a request that got no answer.
+ * Fails an answer GitHub cannot give now (a 5xx, a 429, a spent rate limit), so that `HttpClient.retryTransient`
+ * retries it on the same budget as a request that got no answer.
  */
 const withTransientAnswersFailed = withResponsesFailed(Predicate.or(HttpClient.isTransientResponse, isSpentRateLimit));
 

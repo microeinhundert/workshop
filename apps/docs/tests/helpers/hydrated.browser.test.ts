@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { BROWSER_CASE_TIMEOUT, scopedBrowser } from '@microeinhundert/test-kit/features/browsers/lib/scoped-browser.ts';
 import { Duration, Effect, String } from 'effect';
 
-import { BROWSER_CASE_TIMEOUT, scopedBrowser } from '#tests/helpers/accessibility.ts';
 import { hydrated } from '#tests/helpers/hydrated.ts';
 
 /**

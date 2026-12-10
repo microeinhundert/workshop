@@ -1,11 +1,11 @@
 import { assert, layer } from '@effect/vitest';
 import { structuredLogs } from '@microeinhundert/test-kit/features/logs/lib/structured-logs.ts';
+import { withoutShell } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
 import { Array, Effect, FileSystem, Layer, Option, Path, Schema, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { CODEGRAPH_CONSTRUCTOR } from '#src/features/codegraph/lib/codegraph-constructor.ts';
 import { LOCK_FILE, lockedCodeGraphRoot, lockedCodeGraphRootUnlockEnding, RECORDED_UNLOCK, recordedArguments, unreadableLockCodeGraphRoot } from '#tests/helpers/fake-codegraph.ts';
-import { withoutShell } from '#tests/helpers/scripted-spawner.ts';
 import { sessionStartContext } from '#tests/helpers/session-start.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 

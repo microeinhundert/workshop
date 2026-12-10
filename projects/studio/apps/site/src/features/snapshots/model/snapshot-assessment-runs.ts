@@ -55,8 +55,8 @@ export const endedRun = (runs: AssessmentRuns, id: SnapshotId, failure: Option.O
 };
 
 /**
- * How the last save of the snapshot's rating and notes stands: still running while one is pending, and the failure of the
- * last that ended.
+ * How the last save of the snapshot's rating and notes stands: still running while one is pending, and the failure of
+ * the last that ended.
  */
 export const statusOfRun = (runs: AssessmentRuns, id: Option.Option<SnapshotId>): SnapshotAssessmentStatus => {
   const run = Option.flatMap(id, (shown) => {

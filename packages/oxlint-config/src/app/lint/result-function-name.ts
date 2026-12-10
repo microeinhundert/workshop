@@ -7,8 +7,8 @@ import { isReferenceTo } from '../../shared/lib/references.ts';
 import { annotatedReturnType, createScope, isEffectFunction, isForeignType, isResultType, REQUIRE_NAME, returnsResult, type Scope } from '../../shared/lib/result-functions.ts';
 
 /**
- * Whether an expression is an `Effect.gen(…)` call, or a `.pipe(…)` or `pipe(…)` of one: a constant effect, not a function that
- * builds one.
+ * Whether an expression is an `Effect.gen(…)` call, or a `.pipe(…)` or `pipe(…)` of one: a constant effect, not a
+ * function that builds one.
  */
 const isEffectGenValue = (scope: Scope, expression: ESTree.Node): boolean => {
   return Match.value(expression).pipe(
@@ -219,13 +219,15 @@ const checkDeclarator = (scope: Scope, { id, init }: ESTree.VariableDeclarator):
  * a `const`, a class method or a class field) is reported when:
  *
  * - it returns a `Result` and is not named `require<What>`: it is annotated `Result.Result<…>` (or `Result<…>` imported
- *   from `effect`, or a type alias of the module that stands for one), or, without an annotation, one of its returns is a call of a `Result` constructor (`Result.gen`,
- *   `Result.fail`, `Result.map(result, f)`, …; a dual one only in its data-first form, since `Result.map(f)` returns a
- *   function), a `Result` value (`Result.void`) or a call of a `require…` function or method;
- * - it is named `require<What>` and is built with `Effect.fn`, `Effect.fnUntraced` or `Effect.fnUntracedEager`, is bound
- *   to an `Effect.gen(…)` effect or a `.pipe(…)` of one, or is annotated with a type other than `Result`. A plain `require…` function (not built with `Effect.fn`) without an
- *   annotation is never reported, nor one annotated with a type imported from another module, whose declaration may be
- *   an alias of `Result` that a rule linting one file cannot read.
+ *   from `effect`, or a type alias of the module that stands for one), or, without an annotation, one of its returns is
+ *   a call of a `Result` constructor (`Result.gen`, `Result.fail`, `Result.map(result, f)`, …; a dual one only in its
+ *   data-first form, since `Result.map(f)` returns a function), a `Result` value (`Result.void`) or a call of a
+ *   `require…` function or method;
+ * - it is named `require<What>` and is built with `Effect.fn`, `Effect.fnUntraced` or `Effect.fnUntracedEager`, is
+ *   bound to an `Effect.gen(…)` effect or a `.pipe(…)` of one, or is annotated with a type other than `Result`. A plain
+ *   `require…` function (not built with `Effect.fn`) without an annotation is never reported, nor one annotated with a
+ *   type imported from another module, whose declaration may be an alias of `Result` that a rule linting one file
+ *   cannot read.
  *
  * A member of an object is checked only for the second problem, because the keys of an object are often fixed by what
  * reads it (the handlers of a `match`).

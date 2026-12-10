@@ -1,6 +1,10 @@
-import { Array, Function, Match, Option, Predicate } from 'effect';
-import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
+import { relative } from 'node:path';
 
+import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
+import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
+
+import { packageManifest } from '../../shared/lib/package-manifest.ts';
+import { packageRoot } from '../../shared/lib/package-root.ts';
 import { isImportBinding } from '../../shared/lib/scope.ts';
 import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
 
@@ -32,47 +36,87 @@ const defaultExpression = (declaration: ESTree.ExportDefaultDeclaration['declara
 };
 
 /**
- * Bans re-exports, the stuff of barrels: `export * from`, `export { name } from`, and exporting an imported binding
- * (`import { a } …; export { a }`, `export default a`). A module exports what it declares, and its users import each
- * name from the module that declares it.
+ * Whether a file is an entry of its package: a module of `src/app/` that the `exports` map of the package's
+ * `package.json` points at, or whose build in `dist/` it points at, which names the modules the package offers so that
+ * a consumer imports them from the package instead of from deep paths.
  */
-export const noReExport = defineRule({
-  create: (context) => {
-    /**
-     * Reports a re-export.
-     */
-    const report = (node: ESTree.Node) => {
+const isPackageEntry = (filename: string): boolean => {
+  return pipe(
+    packageRoot(filename),
+    Option.flatMap((root) => {
+      return Option.map(packageManifest(root), ({ entryModules }) => {
+        return Array.contains(entryModules, relative(root, filename));
+      });
+    }),
+    Option.getOrElse(Function.constFalse),
+  );
+};
+
+/**
+ * The reports of a named export: its source, or the imported bindings it exports.
+ */
+const reportNamedExport = (context: Context, node: ESTree.ExportNamedDeclaration): void => {
+  if (Predicate.isNotNull(node.source)) {
+    context.report({
+      messageId: 'reExport',
+      node,
+    });
+
+    return;
+  }
+
+  Array.forEach(node.specifiers, (specifier) => {
+    if (isImportBindingNode(context.sourceCode, specifier.local)) {
+      context.report({
+        messageId: 'reExport',
+        node: specifier,
+      });
+    }
+  });
+};
+
+/**
+ * The visitors that report the re-exports of a module.
+ */
+const reExportVisitors = (context: Context) => {
+  return {
+    ExportAllDeclaration: (node: ESTree.ExportAllDeclaration) => {
       context.report({
         messageId: 'reExport',
         node,
       });
-    };
+    },
+    ExportDefaultDeclaration: (node: ESTree.ExportDefaultDeclaration) => {
+      const exportsImport = Option.exists(defaultExpression(node.declaration), (expression) => {
+        return isImportBindingNode(context.sourceCode, expression);
+      });
 
-    return {
-      ExportAllDeclaration: report,
-      ExportDefaultDeclaration: (node) => {
-        const exportsImport = Option.exists(defaultExpression(node.declaration), (expression) => {
-          return isImportBindingNode(context.sourceCode, expression);
+      if (exportsImport) {
+        context.report({
+          messageId: 'reExport',
+          node,
         });
+      }
+    },
+    ExportNamedDeclaration: (node: ESTree.ExportNamedDeclaration) => {
+      reportNamedExport(context, node);
+    },
+  };
+};
 
-        if (exportsImport) {
-          report(node);
-        }
-      },
-      ExportNamedDeclaration: (node) => {
-        if (Predicate.isNotNull(node.source)) {
-          report(node);
+/**
+ * Bans re-exports, the stuff of barrels: `export * from`, `export { name } from`, and exporting an imported binding
+ * (`import { a } …; export { a }`, `export default a`). A module exports what it declares, and its users import each
+ * name from the module that declares it. A package's entry, a module of `src/app/` its `exports` map stands for, is the
+ * one place that names what the package offers, so it is exempt.
+ */
+export const noReExport = defineRule({
+  create: (context) => {
+    if (isPackageEntry(context.filename)) {
+      return {};
+    }
 
-          return;
-        }
-
-        Array.forEach(node.specifiers, (specifier) => {
-          if (isImportBindingNode(context.sourceCode, specifier.local)) {
-            report(specifier);
-          }
-        });
-      },
-    };
+    return reExportVisitors(context);
   },
   meta: {
     docs: {

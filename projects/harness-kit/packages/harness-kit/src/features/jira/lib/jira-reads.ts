@@ -106,8 +106,8 @@ export const count = (jira: JiraConnection): TrackerCall<typeof COUNT_OPERATION>
 
 /**
  * `find_recent`: the issues of a project created within the last minutes whose summary is exactly the title, oldest
- * first. Jira's `~` matches words, so the summaries are compared again here, and one that only contains the title is left
- * out.
+ * first. Jira's `~` matches words, so the summaries are compared again here, and one that only contains the title is
+ * left out.
  */
 export const findRecent = (jira: JiraConnection): TrackerCall<typeof FIND_RECENT_OPERATION> => {
   return Effect.fn('jiraFindRecent')(function* (input) {

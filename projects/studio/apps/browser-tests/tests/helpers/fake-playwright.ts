@@ -8,7 +8,8 @@ import { BROWSERS_FOLDER_VARIABLE } from '#src/features/browser/model/spec-envir
 /**
  * How the fake `playwright` answers `install --dry-run ffmpeg`: `hollow`, `installed` and `missing` print the install
  * location as the pinned Playwright does (`installed` leaves a build with its executable there, `hollow` an empty
- * folder, `older` no build there but an `ffmpeg-1011` with its executable and a `chromium-1243` beside it), `unlocated` prints no location and `failing` exits with code 1.
+ * folder, `older` no build there but an `ffmpeg-1011` with its executable and a `chromium-1243` beside it), `unlocated`
+ * prints no location and `failing` exits with code 1.
  */
 export type PlaywrightBehaviour = 'failing' | 'hollow' | 'installed' | 'missing' | 'older' | 'unlocated';
 
@@ -97,13 +98,14 @@ const browsersIn = (folder: string) => {
 };
 
 /**
- * Where the synthesized browsers folder is built: in a temporary folder of its own (`temporary`, the default), or in the folder the fake build is installed in, which
- * is then the real browsers folder itself (`real`).
+ * Where the synthesized browsers folder is built: in a temporary folder of its own (`temporary`, the default), or in
+ * the folder the fake build is installed in, which is then the real browsers folder itself (`real`).
  */
 export type BrowsersPlacement = 'real' | 'temporary';
 
 /**
- * The configuration of the process, with the synthesized browsers folder where the placement says: in `browsers` or in `real`, the real browsers folder.
+ * The configuration of the process, with the synthesized browsers folder where the placement says: in `browsers` or in
+ * `real`, the real browsers folder.
  */
 const configurationOf = (placement: BrowsersPlacement, real: string, browsers: string) => {
   return Match.value(placement).pipe(
@@ -135,10 +137,10 @@ const writeScript = Effect.fnUntraced(function* (location: string, behaviour: Pl
 
 /**
  * A fake `playwright` whose ffmpeg install location is `location`, and a temporary folder, removed with the scope, that
- * stands for the real browsers folder and holds a build when the behaviour is `installed` (the fake script itself lies in a
- * temporary folder of its own, so no listing of the real folder carries it): `provide` runs an effect, and the services it builds, with the fake in place of
- * Playwright, `location` is where the build is, or would be, and `browsers` the temporary folder the synthesized
- * browsers folder is built in unless the placement says otherwise.
+ * stands for the real browsers folder and holds a build when the behaviour is `installed` (the fake script itself lies
+ * in a temporary folder of its own, so no listing of the real folder carries it): `provide` runs an effect, and the
+ * services it builds, with the fake in place of Playwright, `location` is where the build is, or would be, and
+ * `browsers` the temporary folder the synthesized browsers folder is built in unless the placement says otherwise.
  */
 export const fakePlaywright = Effect.fnUntraced(function* (behaviour: PlaywrightBehaviour, placement: BrowsersPlacement = 'temporary') {
   const path = yield* Path.Path;
@@ -160,8 +162,8 @@ export const fakePlaywright = Effect.fnUntraced(function* (behaviour: Playwright
 });
 
 /**
- * Runs the effect, and the services it builds, with a `playwright` that answers as the behaviour says, so a command that
- * checks the ffmpeg build first runs without the machine's own Playwright.
+ * Runs the effect, and the services it builds, with a `playwright` that answers as the behaviour says, so a command
+ * that checks the ffmpeg build first runs without the machine's own Playwright.
  */
 export const withPlaywright = <Success, Failure, Requirements>(behaviour: PlaywrightBehaviour, effect: Effect.Effect<Success, Failure, Requirements>, placement: BrowsersPlacement = 'temporary') => {
   return Effect.flatMap(fakePlaywright(behaviour, placement), (playwright) => {

@@ -110,8 +110,8 @@ export const isLinkedWorktree = Effect.fn('isLinkedWorktree')(function* (locatio
 
 /**
  * The repository's default branch: the one the remote's `HEAD` names (`refs/remotes/origin/HEAD` naming
- * `refs/remotes/origin/main` gives `main`), else `main`, as when the remote's `HEAD` was never set. The full ref is read,
- * since a short name turns ambiguous beside a local branch of the same name.
+ * `refs/remotes/origin/main` gives `main`), else `main`, as when the remote's `HEAD` was never set. The full ref is
+ * read, since a short name turns ambiguous beside a local branch of the same name.
  */
 export const defaultBranch = Effect.fnUntraced(function* (location: GitLocation, remote: string) {
   const prefix = `refs/remotes/${remote}/`;

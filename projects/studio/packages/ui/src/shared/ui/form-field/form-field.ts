@@ -51,8 +51,8 @@ export interface FormFieldWellOptions<Msg, Icon extends View.Children<Msg>, Cont
 
 /**
  * The well a control sits in: an icon of its own in front of it, when the field has one, which marks what the control
- * is for and lets a press through to the control. The control it holds takes {@link FORM_FIELD_CONTROL}, which makes room
- * for the icon.
+ * is for and lets a press through to the control. The control it holds takes {@link FORM_FIELD_CONTROL}, which makes
+ * room for the icon.
  */
 export const FormFieldWell = <Msg, const Icon extends View.Children<Msg>, const Content extends View.Children<Msg>>(h: Html.H<Msg>, options: FormFieldWellOptions<Msg, Icon, Content>) => {
   if (Array.isReadonlyArrayEmpty(options.icon)) {
@@ -170,11 +170,11 @@ const FormFieldDescription = <Msg>(h: Html.H<Msg>, options: FormFieldDescription
 };
 
 /**
- * A labelled form field on Effect UI kit's `Field`: its label names the control, which sits in a {@link FormFieldWell} with
- * the field's icon in front of it, if it has one; its control points at its
- * description and, while it is invalid and enabled, at its error, which the field shows as an alert and marks the
- * control `aria-invalid`; a locked field disables its control. A form that validates with `Validation` passes
- * `fieldValidationProps` of the kit for `invalid` and `filled`.
+ * A labelled form field on Effect UI kit's `Field`: its label names the control, which sits in a {@link FormFieldWell}
+ * with the field's icon in front of it, if it has one; its control points at its description and, while it is invalid
+ * and enabled, at its error, which the field shows as an alert and marks the control `aria-invalid`; a locked field
+ * disables its control. A form that validates with `Validation` passes `fieldValidationProps` of the kit for `invalid`
+ * and `filled`.
  */
 export const FormField = <Msg, Requirements>(h: Html.H<Msg>, options: FormFieldOptions<Msg, Requirements>) => {
   const { props } = options;

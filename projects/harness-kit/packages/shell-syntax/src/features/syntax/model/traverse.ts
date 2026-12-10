@@ -69,9 +69,9 @@ export const redirectionWords = (redirection: AnyRedirection): readonly Word[] =
 };
 
 /**
- * The words a command holds itself, before its redirections: a simple command's assignment subscripts, values and words, a `for`
- * loop's items, the arithmetic of an arithmetic command and of a C-style `for` header, and a `case` command's word and
- * patterns.
+ * The words a command holds itself, before its redirections: a simple command's assignment subscripts, values and
+ * words, a `for` loop's items, the arithmetic of an arithmetic command and of a C-style `for` header, and a `case`
+ * command's word and patterns.
  */
 const ownWords = (command: Command): readonly Word[] => {
   return Match.value(command).pipe(

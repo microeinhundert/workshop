@@ -1,9 +1,9 @@
+import { scopedContext, scopedPage } from '@microeinhundert/test-kit/features/browsers/lib/scoped-browser.ts';
+import { withinTime } from '@microeinhundert/test-kit/features/browsers/lib/settled-in-time.ts';
 import { Array, Duration, Effect, Function, Number, Option, Order, pipe } from 'effect';
 import type { Browser, BrowserContext, Page } from 'playwright';
 
-import { scopedContext, scopedPage } from '#tests/helpers/accessibility.ts';
 import { measurePageWidth, measureWideElements, type WideElement } from '#tests/helpers/in-page.ts';
-import { withinTime } from '#tests/helpers/settled-in-time.ts';
 
 /**
  * The width of a phone the site is read on, in CSS pixels: an iPhone's, between the 360 px of a small Android phone and
@@ -38,8 +38,8 @@ const BY_REACH = Order.mapInput(Number.Order, (element: WideElement) => {
 });
 
 /**
- * How long one measurement in a page may take, a `page.evaluate` that takes no timeout of its own: walking every element
- * of the longest page takes well under a second.
+ * How long one measurement in a page may take, a `page.evaluate` that takes no timeout of its own: walking every
+ * element of the longest page takes well under a second.
  */
 export const MEASURE_TIMEOUT = Duration.seconds(5);
 

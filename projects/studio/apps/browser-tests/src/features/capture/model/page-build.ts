@@ -34,8 +34,8 @@ const entryBuild = (origin: string) => {
 };
 
 /**
- * The build hash of the Site the page loaded: the `v` query parameter of its `hydrate.js` address, a content hash of the
- * whole build; none when the page loaded no `hydrate.js`.
+ * The build hash of the Site the page loaded: the `v` query parameter of its `hydrate.js` address, a content hash of
+ * the whole build; none when the page loaded no `hydrate.js`.
  */
 export const buildHash = (addresses: readonly string[], origin: string) => {
   return Array.findFirst(addresses, (address) => {

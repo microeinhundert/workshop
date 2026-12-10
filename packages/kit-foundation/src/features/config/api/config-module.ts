@@ -67,10 +67,10 @@ const moduleValue = Effect.fn('moduleValue')(function* (tool: KitTool, file: Con
 });
 
 /**
- * The tool's configuration a file holds: the JSON of a `.json` file, the default export of any other, which Node imports
- * as a module (a `.ts` one through type stripping), decoded by the tool's configuration Schema; a value it refuses makes
- * the file an invalid configuration, and so does a key the Schema does not name, so a misspelt key fails instead of
- * being ignored. Its decoder is built once, when the tool calls this at module scope.
+ * The tool's configuration a file holds: the JSON of a `.json` file, the default export of any other, which Node
+ * imports as a module (a `.ts` one through type stripping), decoded by the tool's configuration Schema; a value it
+ * refuses makes the file an invalid configuration, and so does a key the Schema does not name, so a misspelt key fails
+ * instead of being ignored. Its decoder is built once, when the tool calls this at module scope.
  */
 export const configModule = <Config>(tool: KitTool, schema: Schema.Decoder<Config>) => {
   const decode = Schema.decodeUnknownEffect(schema, {

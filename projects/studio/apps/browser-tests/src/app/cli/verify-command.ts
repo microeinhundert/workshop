@@ -35,8 +35,8 @@ interface CheckedCaptureOptions {
 }
 
 /**
- * Captures the states with their specs checking the pages against the screenshots in the screenshots folder, and returns
- * what the specs measured and checked. A state of which only pages were selected is told which.
+ * Captures the states with their specs checking the pages against the screenshots in the screenshots folder, and
+ * returns what the specs measured and checked. A state of which only pages were selected is told which.
  */
 const checkedCapture = Effect.fnUntraced(function* ({ port, screenshots, selections, states }: CheckedCaptureOptions) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -139,8 +139,8 @@ const verifiedCapture = Effect.fnUntraced(function* (folder: string, selections:
 
 /**
  * Captures every state, or the ones `--state` names, against the capture folder: compares every page and state at every
- * capture width with its screenshot and recorded text and runs axe on it, then fails with everything that does not hold.
- * Writes nothing into the capture folder.
+ * capture width with its screenshot and recorded text and runs axe on it, then fails with everything that does not
+ * hold. Writes nothing into the capture folder.
  */
 const verify = Effect.fn('verify')(
   function* ({ port, references, state }: VerifyCommandOptions) {

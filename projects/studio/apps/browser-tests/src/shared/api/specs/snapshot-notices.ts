@@ -1,5 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
+import { hydrated } from '#src/shared/api/specs/hydrated.ts';
+
 /**
  * The orange warning button in the Snapshot Finder's header, named "Search notices" with how many there are.
  */
@@ -28,28 +30,12 @@ export const noticesTitle = (page: Page) => {
 };
 
 /**
- * How long the presses on the button get to open the dialog, in milliseconds: a press that lands before the page is
- * hydrated does nothing, so it is made again until the dialog shows.
- */
-const OPEN_TIME = 15_000;
-
-/**
- * How long the dialog gets to show after one press, in milliseconds.
- */
-const SHOW_TIME = 1000;
-
-/**
- * Opens the search notices dialog with a click on its button, pressing again until it shows.
+ * Opens the search notices dialog with a click on its button, once the page is hydrated.
  */
 export const openNotices = async (page: Page) => {
-  await expect(async () => {
-    await noticesButton(page).click();
-    await expect(noticesTitle(page)).toBeVisible({
-      timeout: SHOW_TIME,
-    });
-  }).toPass({
-    timeout: OPEN_TIME,
-  });
+  await hydrated(page);
+  await noticesButton(page).click();
+  await expect(noticesTitle(page)).toBeVisible();
 };
 
 /**

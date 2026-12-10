@@ -1,22 +1,11 @@
-import { type ProcessRun, type ProcessSignalled, runProcess, unindent } from '@microeinhundert/effect-kit';
-import { Duration, Effect, Function, Option, type PlatformError, String } from 'effect';
+import { PROCESS_GRACE, type ProcessRun, type ProcessSignalled, runProcess, unindent } from '@microeinhundert/effect-kit';
+import { Effect, Function, Option, type PlatformError, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import type { RunFiles } from '#src/features/gate/api/gate-store.ts';
 import { GateFailed } from '#src/features/gate/model/gate-failures.ts';
 import { GateOutcome, outcomeOfExit, signalNumber } from '#src/features/gate/model/gate-outcome.ts';
 import { pidOf } from '#src/features/gate/model/gate-run-id.ts';
-
-/**
- * How long a helper script may take to stop once interrupted.
- */
-const SHUTDOWN_GRACE = Duration.seconds(1);
-
-/**
- * How long a gate's command group has, after a TERM, before it is killed: the time limit, an interruption or the
- * runner's stop sends a TERM to the whole group first.
- */
-export const STOP_GRACE = Duration.seconds(2);
 
 /**
  * The name `sh` gives the scripts below as `$0`.
@@ -78,7 +67,7 @@ const runScript = (script: string, args: readonly string[]) => {
   return runProcess(
     ChildProcess.make('sh', ['-c', script, SCRIPT_NAME, ...args], {
       detached: false,
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   ).pipe(
@@ -166,14 +155,14 @@ const outcomeOfRun = <Requirements>(run: Effect.Effect<ProcessRun, PlatformError
 /**
  * Runs a gate's command in the given folder, in a process group of its own, until it ends, and returns how it ended.
  * The group's id is in the run's group file before the command starts. Interrupting the run (its time limit, the
- * runner's stop) sends a TERM to the whole group, then a KILL after {@link STOP_GRACE}; once the command ends, a child it
- * left running in its group is stopped the same way.
+ * runner's stop) sends a TERM to the whole group, then a KILL after {@link PROCESS_GRACE}; once the command ends, a
+ * child it left running in its group is stopped the same way.
  */
 export const runCommand = (command: readonly string[], files: RunFiles, cwd: string) => {
   const shell = ChildProcess.make('sh', ['-c', COMMAND_SCRIPT, SCRIPT_NAME, files.group, files.log, ...command], {
     cwd,
     detached: true,
-    forceKillAfter: STOP_GRACE,
+    forceKillAfter: PROCESS_GRACE,
     stderr: 'ignore',
     stdin: 'ignore',
     stdout: 'ignore',

@@ -22,8 +22,8 @@ export const gitRepository = Effect.fnUntraced(function* (files: FileTree = {}) 
 });
 
 /**
- * Where a rules sync runs: the environment (`CLAUDE_PROJECT_DIR`, `HOME`, `CLAUDE_CONFIG_DIR`; nothing else is set), the
- * project settings its resolver is built with (no catalog by default) and the entry the rule is built for, with the
+ * Where a rules sync runs: the environment (`CLAUDE_PROJECT_DIR`, `HOME`, `CLAUDE_CONFIG_DIR`; nothing else is set),
+ * the project settings its resolver is built with (no catalog by default) and the entry the rule is built for, with the
  * folder of the configuration file that names it (none by default).
  */
 export interface RulesSession {

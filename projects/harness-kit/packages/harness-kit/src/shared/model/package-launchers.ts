@@ -1,4 +1,5 @@
-import { Array, Boolean, Function, Match, Option, pipe, Predicate, Result, String } from 'effect';
+import { argumentGrammar, optionsNamed, type ParsedOption, readArguments } from '@microeinhundert/harness-kit-shell-syntax';
+import { Array, Boolean, Option, pipe, Predicate, Result, String } from 'effect';
 
 /**
  * The commands of the package managers that run an installed (or fetched) package's program with the words after
@@ -7,8 +8,8 @@ import { Array, Boolean, Function, Match, Option, pipe, Predicate, Result, Strin
 const LAUNCHERS: readonly string[] = ['npx', 'npm exec', 'npm x', 'pnpm exec', 'pnpm dlx', 'pnpx', 'yarn exec', 'yarn dlx', 'bunx', 'bun x', 'uv run', 'uvx', 'pipx run'];
 
 /**
- * The launcher options that take the next word as their value: the package to fetch, the packages, Python version, folder
- * or environment file `uv run` and `uvx` take, and the package `pipx run` takes.
+ * The launcher options that take the next word as their value: the package to fetch, the packages, Python version,
+ * folder or environment file `uv run` and `uvx` take, and the package `pipx run` takes.
  */
 const VALUE_OPTIONS: readonly string[] = ['-p', '--package', '--with', '--with-requirements', '--with-editable', '--python', '--directory', '--project', '--env-file', '--group', '--extra', '--index', '--index-url', '--from', '--spec', '--pip-args'];
 
@@ -58,8 +59,8 @@ type Words = readonly [string, ...string[]];
 
 /**
  * What a launcher's words hold: the command it runs, as read, the folder its options move it to, and the commands that
- * are possible when an option the launcher table does not know came before the program (its value may be the next word),
- * which start at each later word.
+ * are possible when an option the launcher table does not know came before the program (its value may be the next
+ * word), which start at each later word.
  */
 export interface Launched {
   readonly command: Words;
@@ -68,30 +69,23 @@ export interface Launched {
 }
 
 /**
- * Whether a word is an option the launcher table does not know: it may take the next word as its value.
+ * How a launcher's words read up to its program: the options that take a value, and the first word that is no option is
+ * the program.
  */
-const isUnknownOption = (word: string) => {
-  return Boolean.every([pipe(word, String.startsWith('-')), !pipe(word, String.includes('=')), !Array.contains(VALUE_OPTIONS, word), !Array.contains(FLAG_OPTIONS, word)]);
+const LAUNCHER_GRAMMAR = argumentGrammar(VALUE_OPTIONS, {
+  stopsAtOperand: true,
+});
+
+/**
+ * Whether an option is one the launcher table does not know: it may take the next word as its value.
+ */
+const isUnknownOption = ({ name }: ParsedOption) => {
+  return Boolean.every([!pipe(name, String.includes('=')), !Array.contains(VALUE_OPTIONS, name), !Array.contains(FLAG_OPTIONS, name)]);
 };
 
 /**
- * The value an option gives, attached (`--directory=D`) or in the next word.
- */
-const optionValue = (word: string, next: Option.Option<string>) => {
-  if (!Array.contains(FOLDER_OPTIONS, pipe(word, String.split('='), Array.headNonEmpty))) {
-    return Option.none<string>();
-  }
-
-  if (pipe(word, String.includes('='))) {
-    return Option.some(pipe(word, String.split('='), Array.drop(1), Array.join('=')));
-  }
-
-  return next;
-};
-
-/**
- * The words of a launcher after its options (and a `--` that ends them), the folder its options name, and whether an
- * option the table does not know came before them.
+ * What a launcher's words hold before its program: the options (a `--` that ends them is dropped), the words from the
+ * program on, and whether an option the table does not know came before it.
  */
 interface ReadOptions {
   readonly folder: Option.Option<string>;
@@ -102,35 +96,16 @@ interface ReadOptions {
 /**
  * Reads a launcher's options off the front of its words.
  */
-const readOptions = (words: readonly string[], read: ReadOptions): ReadOptions => {
-  const [word, ...rest] = words;
+const readOptions = (words: readonly string[]): ReadOptions => {
+  const { operands, options } = readArguments(words, LAUNCHER_GRAMMAR);
 
-  if (Predicate.isUndefined(word)) {
-    return read;
-  }
-
-  if (!pipe(word, String.startsWith('-'))) {
-    return {
-      ...read,
-      rest: words,
-    };
-  }
-
-  return Match.value(word).pipe(
-    Match.when('--', () => {
-      return {
-        ...read,
-        rest,
-      };
+  return {
+    folder: Option.flatMap(Array.last(optionsNamed(options, FOLDER_OPTIONS)), ({ value }) => {
+      return value;
     }),
-    Match.orElse(() => {
-      return readOptions(Array.drop(words, Array.contains(VALUE_OPTIONS, word) ? 2 : 1), {
-        folder: Option.orElse(optionValue(word, Array.head(rest)), Function.constant(read.folder)),
-        rest: [],
-        unknown: read.unknown || isUnknownOption(word),
-      });
-    }),
-  );
+    rest: operands,
+    unknown: Array.some(options, isUnknownOption),
+  };
 };
 
 /**
@@ -174,11 +149,7 @@ export const launchedAs = (words: readonly string[]): Option.Option<Launched> =>
   });
 
   return Option.flatMap(launcher, (found) => {
-    const read = readOptions(Array.drop(words, launcherLength(found)), {
-      folder: Option.none(),
-      rest: [],
-      unknown: false,
-    });
+    const read = readOptions(Array.drop(words, launcherLength(found)));
 
     return Option.map(Option.liftPredicate(read.rest, Array.isReadonlyArrayNonEmpty), (command) => {
       return {
@@ -191,8 +162,8 @@ export const launchedAs = (words: readonly string[]): Option.Option<Launched> =>
 };
 
 /**
- * The command a package launcher runs, as its words, the program first (`launchedAs`); none for words that start with no
- * launcher or name no program after it.
+ * The command a package launcher runs, as its words, the program first (`launchedAs`); none for words that start with
+ * no launcher or name no program after it.
  */
 export const launchedCommand = (words: readonly string[]): Option.Option<readonly [string, ...string[]]> => {
   return Option.map(launchedAs(words), ({ command }) => {

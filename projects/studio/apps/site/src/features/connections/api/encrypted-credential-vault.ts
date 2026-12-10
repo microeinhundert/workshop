@@ -67,8 +67,9 @@ const aesAlgorithm = (keyBytes: Uint8Array) => {
 };
 
 /**
- * Answers no key for a saved credential that cannot be decrypted (a tampered or foreign ciphertext, a changed worker key
- * or a corrupt stored IV), logging the reason. Invalid keys and unsupported algorithms are platform faults and stay failures.
+ * Answers no key for a saved credential that cannot be decrypted (a tampered or foreign ciphertext, a changed worker
+ * key or a corrupt stored IV), logging the reason. Invalid keys and unsupported algorithms are platform faults and stay
+ * failures.
  */
 const undecryptable = (reason: CryptoError.CryptoErrorReason) => {
   return Effect.logWarning('saved_credential_undecryptable').pipe(
@@ -201,8 +202,8 @@ export class EncryptedCredentialVault implements CredentialVault {
   });
 
   /**
-   * Reports whether a key is saved that still decrypts, so a key the worker can no longer read shows as not connected, as
-   * every generation already treats it.
+   * Reports whether a key is saved that still decrypts, so a key the worker can no longer read shows as not connected,
+   * as every generation already treats it.
    */
   get configured() {
     return this.get.pipe(Effect.map(Option.isSome));

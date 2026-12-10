@@ -25,6 +25,7 @@
     "@microeinhundert/effect-kit": "*",
     "@microeinhundert/harness-kit": "*",
     "@microeinhundert/oxlint-config": "*",
+    "@microeinhundert/workspaces": "*",
     "@react-router/dev": "8.5.3",
     "effect": "4.2.0",
     "fumadocs-core": "16.19.9",

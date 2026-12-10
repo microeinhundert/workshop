@@ -6,7 +6,8 @@ import { resolveVariable } from './scope.ts';
 import { staticKeyName } from './static-name.ts';
 
 /**
- * The calls whose `catch` option receives what the wrapped code threw or rejected with, an `unknown` by their signature.
+ * The calls whose `catch` option receives what the wrapped code threw or rejected with, an `unknown` by their
+ * signature.
  */
 const CATCHING_CALLS = ['Effect.try', 'Effect.tryPromise'];
 

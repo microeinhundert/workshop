@@ -36,9 +36,10 @@ export type FailMode = typeof FailModeSchema.Type;
  *
  * - `env`: an environment variable that, set to anything but nothing or `0` in the environment the session started
  *   with, lets through what the Policy refuses. A `NAME=value` prefix in a screened command is never read.
- * - `allowFile`: a file of the user's (`~/` names the home folder, `$CLAUDE_CONFIG_DIR/` the Claude Code configuration folder, `~/.claude` without the variable) that lets through what the Policy refuses while one
- *   of its lines is the Policy's id; `#` starts a comment, and a line naming no Policy changes nothing. A file inside
- *   the project is never read, since the agent could write it.
+ * - `allowFile`: a file of the user's (`~/` names the home folder, `$CLAUDE_CONFIG_DIR/` the Claude Code configuration
+ *   folder, `~/.claude` without the variable) that lets through what the Policy refuses while one of its lines is the
+ *   Policy's id; `#` starts a comment, and a line naming no Policy changes nothing. A file inside the project is never
+ *   read, since the agent could write it.
  */
 export const PolicyOverrideSchema = Schema.Struct({
   allowFile: Schema.NonEmptyString.annotate({

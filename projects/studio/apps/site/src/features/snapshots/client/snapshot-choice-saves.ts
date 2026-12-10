@@ -86,8 +86,8 @@ export interface SnapshotChoiceClient extends SnapshotCollectionClient {
 const QUEUE: Command.Mode = 'queue';
 
 /**
- * The options of the command that reads the time of a press to reject a snapshot: the press as the args, its runs queued
- * per snapshot.
+ * The options of the command that reads the time of a press to reject a snapshot: the press as the args, its runs
+ * queued per snapshot.
  */
 export const REJECTION_TIME_READ = {
   args: RejectionPressSchema.fields,
@@ -158,10 +158,10 @@ const withRejection = (id: SnapshotId, isRejected: boolean) => {
 };
 
 /**
- * What a choice shows from the moment its run is issued: a new favorite joins the favorites first, with the epoch for the
- * times the Worker sets, a removed favorite leaves them, a rejection joins the rejections or leaves them, and the saved
- * defaults show at once. A rating shows once the refetch the run's end starts brings what the Worker saved, as every
- * choice does, and the refetch replaces a pending favorite.
+ * What a choice shows from the moment its run is issued: a new favorite joins the favorites first, with the epoch for
+ * the times the Worker sets, a removed favorite leaves them, a rejection joins the rejections or leaves them, and the
+ * saved defaults show at once. A rating shows once the refetch the run's end starts brings what the Worker saved, as
+ * every choice does, and the refetch replaces a pending favorite.
  */
 const patchesOf = Match.type<SnapshotChoice>().pipe(
   Match.tag('Assessment', Function.constant([])),

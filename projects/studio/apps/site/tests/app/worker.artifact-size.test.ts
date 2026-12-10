@@ -4,8 +4,8 @@ import { Effect, FileSystem, Path } from 'effect';
 
 /**
  * The largest a Worker may be on every Cloudflare Workers plan: 64 MiB of uncompressed bundle. Cloudflare no longer
- * limits the compressed size (Workers limits, "Worker size", since the change of 2026-09-04). The Site's size is checked
- * against it (README, "Worker size").
+ * limits the compressed size (Workers limits, "Worker size", since the change of 2026-09-04). The Site's size is
+ * checked against it (README, "Worker size").
  */
 const WORKER_SIZE_LIMIT_BYTES = 64n * 1024n * 1024n;
 

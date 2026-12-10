@@ -1,4 +1,4 @@
-import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
+import { workspaceRoot } from '@microeinhundert/workspaces';
 import { Array, Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
 
 /**
@@ -58,8 +58,9 @@ const cssFilesBelow = Effect.fnUntraced(function* (folder: string) {
 });
 
 /**
- * The text of a CSS module file, with its comments left out, with its path from the repository root (`projects/studio/apps/site/src/…`
- * or `projects/studio/packages/ui/src/…`), so a report names the package a stylesheet is in.
+ * The text of a CSS module file, with its comments left out, with its path from the repository root
+ * (`projects/studio/apps/site/src/…` or `projects/studio/packages/ui/src/…`), so a report names the package a
+ * stylesheet is in.
  */
 const readStylesheet = Effect.fnUntraced(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;

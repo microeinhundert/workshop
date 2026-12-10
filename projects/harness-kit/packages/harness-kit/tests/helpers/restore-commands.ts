@@ -1,7 +1,8 @@
 /**
  * The Bash commands that restore a missing or stale kit in an npm project whose kit sits in
- * `node_modules/@microeinhundert/harness-kit`: the install and the kit's build, typed alone. Both the hook of a bin that
- * is not built and the Policy of a configuration that does not load let them through, so their tests share the list.
+ * `node_modules/@microeinhundert/harness-kit`: the install and the kit's build, typed alone. Both the hook of a bin
+ * that is not built and the Policy of a configuration that does not load let them through, so their tests share the
+ * list.
  */
 export const RESTORING_COMMANDS = [
   'npm ci',

@@ -7,8 +7,8 @@ import { MAX_SAVED_COLLECTION_SNAPSHOTS, MAX_SAVED_COLLECTIONS } from '#src/feat
 import { MAX_SAVED_FAVORITES, savedSnapshots } from '#src/features/snapshots/model/snapshot-saved.ts';
 
 /**
- * What the person saved, as a model reads it under the licence mode: only the newest favorites, the newest collections and
- * the newest snapshots of each of those are read, with the counts of all.
+ * What the person saved, as a model reads it under the licence mode: only the newest favorites, the newest collections
+ * and the newest snapshots of each of those are read, with the counts of all.
  */
 const readSavedSnapshots = Effect.fn('Snapshots.readSavedSnapshots')(function* (licenceMode: LicenceMode) {
   const snapshotChoices = yield* SnapshotChoices;

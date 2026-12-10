@@ -12,7 +12,8 @@ import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 const EXIT_IS_FAILURE = ['Exit.isFailure'];
 
 /**
- * The functions of `Array` that apply a predicate to every element, given it point-free (`Array.every(exits, Exit.isFailure)`).
+ * The functions of `Array` that apply a predicate to every element, given it point-free
+ * (`Array.every(exits, Exit.isFailure)`).
  */
 const ARRAY_QUANTIFIERS = ['Array.every', 'Array.some'];
 
@@ -33,8 +34,8 @@ const ASSERT_METHODS = 'assert.';
 const FALSITY_ASSERTIONS = ['assert.isFalse', 'assert.isNotTrue', 'assert.notOk', 'assertFalse'];
 
 /**
- * The assertions that compare their value with an expected one, by the boolean that makes them assert a success: `false`
- * for the equalities, `true` for the inequalities.
+ * The assertions that compare their value with an expected one, by the boolean that makes them assert a success:
+ * `false` for the equalities, `true` for the inequalities.
  */
 const SUCCESS_COMPARISONS: readonly (readonly [string, boolean])[] = [
   ['assert.deepEqual', false],
@@ -144,7 +145,8 @@ const assertsSuccess = (references: References, call: ESTree.CallExpression): bo
 };
 
 /**
- * Whether a checked value is `Exit.isFailure(…)`, or `Exit.isFailure` passed point-free to `Array.every` or `Array.some`.
+ * Whether a checked value is `Exit.isFailure(…)`, or `Exit.isFailure` passed point-free to `Array.every` or
+ * `Array.some`.
  */
 const isExitFailureTest = (references: References, node: ESTree.Node): boolean => {
   return Match.value(unwrapSyntax(node)).pipe(
@@ -172,8 +174,8 @@ const isExitFailureTest = (references: References, node: ESTree.Node): boolean =
  *
  * Not reported: an assertion that the value is false (`assert.isFalse`, `assert.notOk`, a comparison with `false`,
  * `expect(…).toBe(false)`, `.toBeFalsy()`, `.not…`), which asserts a success; `Exit.isFailure` combined with a test of
- * the cause (`Exit.isFailure(exit) && Cause.hasDies(exit.cause)`), which says what the failure is; and every use outside
- * an assertion.
+ * the cause (`Exit.isFailure(exit) && Cause.hasDies(exit.cause)`), which says what the failure is; and every use
+ * outside an assertion.
  */
 export const noExitFailureAssertion = defineRule({
   create: (context) => {

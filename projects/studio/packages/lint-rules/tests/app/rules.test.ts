@@ -21,6 +21,14 @@ describe('STUDIO_RULES', () => {
     assert.propertyVal(rules, 'studio/prefer-studio-select', 'error');
   });
 
+  it('leaves the rules only the Site enables off', () => {
+    const { rules } = withRulePlugins(HOUSE_PRESET, [STUDIO_RULES]);
+
+    assert.propertyVal(rules, 'studio/no-bare-ignore-in-client-module', 'off');
+    assert.propertyVal(rules, 'studio/require-settle-call', 'off');
+    assert.propertyVal(rules, 'studio/require-user-scoped-sql', 'off');
+  });
+
   it('leaves the house preset itself without any Studio rule', () => {
     assert.isFalse(loadsStudioPlugin(HOUSE_PRESET.jsPlugins));
     assert.notProperty(HOUSE_PRESET.rules, 'studio/prefer-studio-select');

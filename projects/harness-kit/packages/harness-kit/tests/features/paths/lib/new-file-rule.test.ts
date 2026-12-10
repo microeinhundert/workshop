@@ -36,7 +36,8 @@ const MIGRATION_CONFIG = {
 };
 
 /**
- * A Rails repository in git at {@link NOW_EPOCH}: a committed migration, one committed and then deleted, and an untracked one.
+ * A Rails repository in git at {@link NOW_EPOCH}: a committed migration, one committed and then deleted, and an
+ * untracked one.
  */
 const railsProject = Effect.gen(function* () {
   yield* TestClock.setTime(NOW_EPOCH);

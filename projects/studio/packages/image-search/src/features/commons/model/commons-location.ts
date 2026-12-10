@@ -111,8 +111,8 @@ const categoriesOf = (info: CommonsImageInfo) => {
 
 /**
  * Where a file's photograph was taken, with its evidence: the camera's coordinate (the file page's primary GeoData
- * coordinate, or the EXIF GPS), the country of its capture-location metadata, or its categories as inferred; and unknown
- * otherwise. The uploader's and the depicted place's locations are never read.
+ * coordinate, or the EXIF GPS), the country of its capture-location metadata, or its categories as inferred; and
+ * unknown otherwise. The uploader's and the depicted place's locations are never read.
  */
 export const commonsLocation = (page: LocatedPage, info: CommonsImageInfo): SnapshotLocation => {
   return resolveLocation({

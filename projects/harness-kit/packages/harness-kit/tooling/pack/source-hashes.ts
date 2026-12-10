@@ -1,5 +1,4 @@
-import { workspaceFolderList, workspaceName } from '@microeinhundert/oxlint-config/workspace-folders';
-import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
+import { workspaceRoot, workspacesAt } from '@microeinhundert/workspaces';
 import { Array, Effect, FileSystem, Option, Order, Path, pipe, Record, Schema, String, Tuple } from 'effect';
 import { Digest } from 'effect/crypto';
 
@@ -14,25 +13,17 @@ export const OWN_SOURCES: readonly string[] = ['src', 'tooling/compile-hints', '
 /**
  * The workspace packages the build bundles into the kit (`alwaysBundle` of `vite.config.ts`), by name.
  */
-const BUNDLED_WORKSPACES: readonly string[] = ['@microeinhundert/effect-kit', '@microeinhundert/harness-kit-shell-syntax', '@microeinhundert/kit-foundation'];
+const BUNDLED_WORKSPACES: readonly string[] = ['@microeinhundert/effect-kit', '@microeinhundert/git', '@microeinhundert/harness-kit-shell-syntax', '@microeinhundert/kit-foundation', '@microeinhundert/workspaces'];
 
 /**
  * Every workspace of the repository, as its folder and its name.
  */
 const namedWorkspaces = Effect.fn('namedWorkspaces')(function* (repository: string) {
-  const folders = yield* workspaceFolderList(repository);
+  const workspaces = yield* workspacesAt(repository);
 
-  return yield* Effect.forEach(
-    folders,
-    (folder) => {
-      return Effect.map(workspaceName(repository, folder), (name) => {
-        return Tuple.make(folder, name);
-      });
-    },
-    {
-      concurrency: 1,
-    },
-  );
+  return Array.map(workspaces, ({ folder, name }) => {
+    return Tuple.make(folder, name);
+  });
 });
 
 /**

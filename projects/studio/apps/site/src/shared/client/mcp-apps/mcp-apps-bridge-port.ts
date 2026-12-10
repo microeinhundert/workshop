@@ -40,8 +40,9 @@ export interface McpAppsBridgePort {
   readonly sendMessage: (message: typeof ConversationMessageSchema.Type) => Effect.Effect<void>;
 
   /**
-   * What the widget shared with the model before, as the host holds it in the widget's state, none when it holds none; a
-   * widget mounted again reads it to tell what it shared already, through ChatGPT's widget-state extension of MCP Apps.
+   * What the widget shared with the model before, as the host holds it in the widget's state, none when it holds none;
+   * a widget mounted again reads it to tell what it shared already, through ChatGPT's widget-state extension of MCP
+   * Apps.
    */
   readonly sharedImages: Effect.Effect<Option.Option<typeof SharedImagesSchema.Type>>;
 

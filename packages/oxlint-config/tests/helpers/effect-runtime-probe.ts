@@ -91,13 +91,14 @@ export const returnsFunction = (helper: Callable | undefined, count: number): Op
 
 /**
  * The most sentinels a configured helper may take as its configuration. Every member of the table takes one today
- * (`Effect.provideService(key)` returns its dual from the key alone); two leaves room for a configuration of two arguments.
+ * (`Effect.provideService(key)` returns its dual from the key alone); two leaves room for a configuration of two
+ * arguments.
  */
 const MAX_CONFIGURATION = 2;
 
 /**
- * Whether a helper that takes its configuration first returns a dual at runtime: called with its configuration (one or two
- * sentinels) it returns a function, and that function called with one argument fewer than its data-first form, the
+ * Whether a helper that takes its configuration first returns a dual at runtime: called with its configuration (one or
+ * two sentinels) it returns a function, and that function called with one argument fewer than its data-first form, the
  * sentinel, returns a function again.
  */
 export const returnsConfiguredDual = (helper: Callable | undefined): boolean => {
@@ -142,8 +143,8 @@ export const runtimeExport = (runtime: RuntimeModules, name: string): Callable |
 };
 
 /**
- * The helpers of the pure data modules that the installed Effect runs as a data-first form from some number of arguments
- * on, with that number, sorted by name.
+ * The helpers of the pure data modules that the installed Effect runs as a data-first form from some number of
+ * arguments on, with that number, sorted by name.
  */
 export const countedDuals = (runtime: RuntimeModules): Numbered => {
   return pipe(

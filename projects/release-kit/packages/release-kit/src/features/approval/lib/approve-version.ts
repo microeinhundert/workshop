@@ -104,8 +104,8 @@ const startReleaseWorkflow = Effect.fn('startReleaseWorkflow')(function* (config
 
 /**
  * `approve`: approves the staged publish of the version a `<package>@<version>` reference names on npm, restores the
- * lane's dist-tag where the version is older than the lane's intended release ({@link laneRestoration}), then starts the
- * release workflow that staged it ({@link startReleaseWorkflow}).
+ * lane's dist-tag where the version is older than the lane's intended release ({@link laneRestoration}), then starts
+ * the release workflow that staged it ({@link startReleaseWorkflow}).
  */
 export const approveVersion = Effect.fn('approveVersion')(function* (configFlag: string, reference: VersionReference) {
   const { config, release } = yield* approvalRelease(configFlag, reference);

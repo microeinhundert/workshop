@@ -6,7 +6,7 @@ Primitives built from Effect's own parts where Effect has no single one. Each is
 import { LookupTable } from '@microeinhundert/effect-kit';
 ```
 
-The package has no runtime dependency but `effect`. `LookupTable` runs in the browser, the Worker and Node.js; `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`), so a browser build, which resolves the `browser` condition of the `exports` map, gets the browser entry (`src/app/effect-kit-browser.ts`), which leaves `ownProcessId`, `runProcess`, `signalProcess`, `streamProcessLines` and `ProcessSignalled` out. A project's build check can fail when either comes back. It is tagged `config` in Turborepo's boundaries so that every package but `@microeinhundert/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as annotated tables.
+The package has no runtime dependency but `effect`. `LookupTable` runs in the browser, the Worker and Node.js; `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`), so a browser build, which resolves the `browser` condition of the `exports` map, gets the browser entry (`src/app/effect-kit-browser.ts`), which leaves `ownProcessId`, `runBoundedProcess`, `runProcess`, `signalProcess`, `streamProcessLines`, `PROCESS_GRACE`, `WRITE_GRACE` and the process failures out. A project's build check can fail when either comes back. It is tagged `config` in Turborepo's boundaries so that every package but `@microeinhundert/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as annotated tables.
 
 ## LookupTable
 
@@ -43,7 +43,33 @@ const status = runProcess(ChildProcess.make('git', ['status'], { forceKillAfter,
 
 - `ProcessRun` is `{ exitCode, pid, stderr, stdout }`; `pid` is the process's id, which is also its process group's id (the spawner starts a command as the leader of its own group, except on Windows), so `kill -- -<pid>` signals what it started; a stream the command does not pipe (`'ignore'`, `'inherit'`) reads as an empty text. What a non-zero exit code means is the caller's to decide.
 - It fails with the platform's error when the command cannot be run, and with `ProcessSignalled`, which names the signal (`signal`, such as `'SIGKILL'`, read from the handle's `exitStatus`) and carries what the process wrote, when a signal ended it. A failure to observe the exit (a lost child, a failed input stream) stays the platform's error.
-- It returns when both pipes have closed. A tool that exits and leaves a descendant holding a pipe keeps the call waiting; bound the call with `Effect.timeout`.
+- It returns when both pipes have closed. A tool that exits and leaves a descendant holding a pipe keeps the call waiting; bound the call with `runBoundedProcess`.
+
+## runBoundedProcess
+
+`runProcess` under a deadline, with one closed outcome: the `ProcessRun` when the process exited, or a `ProcessUnfinished` failure whose `reason` is a tagged union, so a caller maps the four ways a command does not finish in one place, with its own error type and wording.
+
+```ts
+const run = runBoundedProcess(ChildProcess.make('git', args, { forceKillAfter: PROCESS_GRACE, stdin: 'ignore' }), Duration.seconds(10));
+// Effect<ProcessRun, ProcessUnfinished, ChildProcessSpawner>
+
+run.pipe(
+  Effect.mapError((error) =>
+    Match.value(error.reason).pipe(
+      Match.tag('ProcessNotStarted', ({ message }) => …), // the command could not be run
+      Match.tag('ProcessLost', ({ message }) => …), // it started, but its end or output could not be observed
+      Match.tag('ProcessSignalled', ({ signal }) => …), // a signal ended it; stdout and stderr are kept
+      Match.tag('ProcessTimedOut', ({ after }) => …), // still running at the deadline
+      Match.exhaustive,
+    ),
+  ),
+);
+```
+
+- The unfinished outcome is in the error channel, so the success stays a `ProcessRun` and "what does exit code N mean" stays the caller's `if`; the reason classes are `Schema.TaggedError`s joined in a `Schema.Union`, as the repository's other failures with reasons are, and `ProcessUnfinished.message` words it (`had not ended after 10 seconds`).
+- `unfinishedReport(tool, reason)` words the four reasons in plain words as `{ message, output }` (`output` is what a signalled process printed), for a caller that only wraps them in its own failure class; a caller with its own wording (a fix per reason) maps the reasons itself. It runs in the browser too.
+- Never bound `runProcess(…)` with `Effect.timeout`, `Effect.timeoutOption` or `Effect.timeoutOrElse` yourself: `house/prefer-run-bounded-process` reports a `runProcess` call piped into or passed to one of them (a process held in a variable first is not followed; write `runBoundedProcess`).
+- At the deadline the process is stopped and, if it ignores `SIGTERM`, killed after the command's `forceKillAfter`; the call ends only then. The grace is the command's own option (`house/require-child-process-force-kill` asks for it on every command, and the spawner reads it there); `PROCESS_GRACE` (one second) is the default to give it, and `WRITE_GRACE` (five seconds) the one for a command whose stop must not cut off a write it has begun (a push, a publish, a lockfile, a tool that flushes files); no other value is given (`house/require-process-grace-constant` reports it in `src`, tests, tooling and scripts; `@microeinhundert/oxlint-config` cannot import this package and is exempt), instead of a constant per module.
 
 ## streamProcessLines
 
@@ -79,7 +105,7 @@ const script = unindent`
 - It reads the template's escapes as a template literal does: `\\n` is a backslash and an `n`, ``\` `` a backtick. A `\n` is a line break, which in a multi-line template starts a line at column 0 and so cancels the unindent: `house/no-line-break-escape-in-unindent` reports it (and `\r`) there, asking for `\\n`.
 - `unindent(text)` unindents a text in the same way.
 
-`house/require-unindent` reports a multi-line template literal with a line at column 0 that is not tagged `unindent`; `@microeinhundert/oxlint-config`, which this package lints with and so cannot depend on, indents its snippets where the indentation does not matter.
+`house/require-unindent` reports a multi-line template literal with a line at column 0 that is not tagged `unindent`; `@microeinhundert/oxlint-config`, which this package lints with and so cannot depend on, indents its snippets with their code and passes them to `unindented` of its `src/shared/lib/rule-scaffold.ts`; `unindent` keeps the indentation of the lines relative to each other, so a generated source is tagged like any other snippet.
 
 ## provideBuilt
 
@@ -96,5 +122,5 @@ class ClipboardRefused extends Schema.TaggedError<ClipboardRefused>()('Clipboard
 ## Adding a module
 
 1. Write it in `src/shared/lib/<module>.ts`, exporting what the module is named for: a namespace-like value (`LookupTable`) or the function and the types it takes and returns (`runProcess`, `ProcessRun`); its failure classes go in a `<concern>-failures.ts` module beside it (`ProcessSignalled` in `process-failures.ts`).
-2. Name what it exports once in `src/app/effect-kit.ts`, the package's entry, which the `exports` map points `.` at, and in `src/app/effect-kit-browser.ts` too unless it runs only in Node.js or only in build and test tooling (`tests/app/effect-kit-browser.test.ts` lists what the browser entry leaves out).
+2. Name what it exports once in `src/app/effect-kit.ts`, the package's entry, which the `exports` map points `.` at, and in `src/app/effect-kit-browser.ts` too unless it runs only in Node.js or only in build and test tooling (a module that runs only in Node.js starts with the line `// @node-only: <why>`, and `tests/app/effect-kit-browser.test.ts` leaves what the entry exports from such modules out of the browser entry, so a Node.js-only export needs that one line).
 3. Test it in `tests/shared/lib/<module>.test.ts`; the package keeps 90% of its lines, branches and functions (`npm run test:coverage`).

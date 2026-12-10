@@ -23,8 +23,9 @@ const withArgument = (guard: string): string => {
  * `typeof` comparison, `'key' in value`, and `instanceof` of `Error`, `Date`, `RegExp`, `Map` or `Set`.
  *
  * Narrowing differs a little from the checks: `isObjectOrArray` narrows to a record or an array of unknowns where
- * `typeof x === 'object' && x !== null` keeps the declared object type, and `hasProperty(x, 'key')` narrows to `x` with an
- * `unknown` `key`, where `'key' in x` keeps the union members that declare `key`. The type check shows where that matters.
+ * `typeof x === 'object' && x !== null` keeps the declared object type, and `hasProperty(x, 'key')` narrows to `x` with
+ * an `unknown` `key`, where `'key' in x` keeps the union members that declare `key`. The type check shows where that
+ * matters.
  */
 export const preferPredicateGuard = defineRule({
   create: (context) => {

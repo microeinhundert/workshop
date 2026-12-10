@@ -1,4 +1,4 @@
-import { Cause, Console, Effect, Layer, Predicate, Runtime } from 'effect';
+import { Cause, Console, Effect, Layer, Option, Predicate, Runtime } from 'effect';
 
 /**
  * Whether a cause ended in something other than an interruption.
@@ -47,9 +47,37 @@ export const withFailureReport = <Value, Failure, Requirements>(program: Effect.
 };
 
 /**
+ * Makes a step's runner: it runs a program with the failure that ends it written to standard error, a failure the
+ * predicate holds for as its message alone (the message names what the step already printed, and a stack trace of the
+ * failure would only bury that report), any other cause as Effect prints one ({@link writeUnreportedCause}). Pass
+ * `disableErrorReporting: true` to `runMain`, whose own report prints the cause with its stack.
+ */
+export const withMessageReport = (
+  isKnown: Predicate.Refinement<
+    unknown,
+    {
+      readonly message: string;
+    }
+  >,
+) => {
+  return <Value, Failure, Requirements>(program: Effect.Effect<Value, Failure, Requirements>) => {
+    return Effect.tapCause(program, (cause) => {
+      return Option.match(Option.filter(Cause.findErrorOption(cause), isKnown), {
+        onNone: () => {
+          return writeUnreportedCause(cause);
+        },
+        onSome: (failure) => {
+          return Console.error(failure.message);
+        },
+      });
+    });
+  };
+};
+
+/**
  * Builds the entry point's layer with the cause of a failed build (a `Config` read, a service's `make`) written to
- * standard error as Effect prints a cause. `effecttsgo/strict-effect-provide` keeps {@link withFailureReport} inside the
- * provide, so the layer is built outside it, and its program never starts when the build fails; `runMain` with
+ * standard error as Effect prints a cause. `effecttsgo/strict-effect-provide` keeps {@link withFailureReport} inside
+ * the provide, so the layer is built outside it, and its program never starts when the build fails; `runMain` with
  * `disableErrorReporting: true` reports nothing itself.
  */
 export const withLayerFailureReport = <Services, Failure, Requirements>(layer: Layer.Layer<Services, Failure, Requirements>) => {

@@ -20,7 +20,7 @@ const live = (code: string) => {
   };
 };
 
-ruleTester.run('no-live-clock-in-effect-tests', noLiveClockInEffectTests, {
+ruleTester.run('house/no-live-clock-in-effect-tests', noLiveClockInEffectTests, {
   invalid: [
     live('it.effect("waits", () => { return Effect.gen(function* () { yield* Effect.sleep("1 second"); }).pipe(TestClock.withLive); });'),
     live('it.effect("waits", () => { return Effect.gen(function* () { const outcome = yield* run.pipe(TestClock.withLive); }); });'),
@@ -42,7 +42,7 @@ ruleTester.run('no-live-clock-in-effect-tests', noLiveClockInEffectTests, {
       errors: [
         {
           message:
-            '`TestClock.withLive` in an `it.effect` body waits on real time, which is slow and fails on a loaded machine. Fork the effect that sleeps, move the test clock past its wait with `TestClock.adjust`, then join it. A test that must wait on a real child process, whose deadline never comes on the test clock, states why in a `// Live clock: <why>` comment before the statement.',
+            '`TestClock.withLive` in an `it.effect` body waits on real time, which is slow and fails on a loaded machine. Fork the effect that sleeps, move the test clock past its wait with `TestClock.adjust`, then join it. A test that must wait on a real child process, whose deadline never comes on the test clock, states why in a `// Live clock: <why>` comment on the line above the statement that holds the call (or above the call itself); a suite of such tests passes `excludeTestServices: true` to its top-level `layer(…)` instead.',
         },
       ],
     },

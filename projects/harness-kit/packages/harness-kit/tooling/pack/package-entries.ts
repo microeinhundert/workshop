@@ -8,9 +8,9 @@ type PackageEntries = {
 
 /**
  * Every module the package runs or publishes, built by one `vp pack` run so they share chunks and load one copy of
- * Effect: the bin (`cli`), the core library (`harness-kit`, the package's `.` export), the pinned Effect (`effect`, with
- * the subpaths a policy needs beside the root module) and the testing helpers (`testing`). An adapter adds its entry here
- * and its export to `package.json`, under the adapter's name.
+ * Effect: the bin (`cli`), the core library (`harness-kit`, the package's `.` export), the pinned Effect (`effect`,
+ * with the subpaths a policy needs beside the root module) and the testing helpers (`testing`). An adapter adds its
+ * entry here and its export to `package.json`, under the adapter's name.
  */
 export const PACKAGE_ENTRIES = {
   cli: 'src/app/bin.ts',

@@ -40,8 +40,9 @@ interface SnapshotsPageQueryArgs {
 
 /**
  * The queries the Snapshot Finder's page shows: the snapshots of the collection a collection page names, the
- * collections and which of them hold the snapshot its lightbox shows, the favorites, the saved search defaults, the rejections and the search
- * itself, which waits for the defaults while the address names no filter and finds nothing off the search.
+ * collections and which of them hold the snapshot its lightbox shows, the favorites, the saved search defaults, the
+ * rejections and the search itself, which waits for the defaults while the address names no filter and finds nothing
+ * off the search.
  */
 export const SNAPSHOTS_PAGE_QUERIES = {
   collectionMembers: {

@@ -22,8 +22,8 @@ const GLOB_PARTS: readonly string[] = ['a', 'b', '.', 'env', 'x', '*', '*', '?',
 const CODE_PARTS: readonly string[] = ['a', 'b', '.', 'e', 'n', 'v', 'x', '/', '-', ' ', "'", '_', '😀'];
 
 /**
- * A number scrambled into another, the same each run (a integer hash): the generator of the test has no state, so that a
- * failing case is found again by its index.
+ * A number scrambled into another, the same each run (a integer hash): the generator of the test has no state, so that
+ * a failing case is found again by its index.
  */
 const hash = (seed: number) => {
   const first = Math.imul(seed ^ (seed >>> 16), 0x04_5d_9f_3b);

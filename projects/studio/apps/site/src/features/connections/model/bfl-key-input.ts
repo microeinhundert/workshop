@@ -17,7 +17,8 @@ const keyRefusal = checkMessage(ConnectionKeySchema, INVALID_KEY_NOTICE);
 
 /**
  * Validates a submitted BFL key by {@link ConnectionKeySchema}, the rule the key field checks too, and returns it
- * trimmed, still redacted, or refuses it with the message its key field shows, so stray whitespace from pasting never reaches the provider and the key never reaches a log.
+ * trimmed, still redacted, or refuses it with the message its key field shows, so stray whitespace from pasting never
+ * reaches the provider and the key never reaches a log.
  */
 export const requireBflKey = (key: Redacted.Redacted): Result.Result<Redacted.Redacted, ValidationError> => {
   const text = Redacted.value(key);

@@ -1,11 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
+import { failing, printing, type StartedProcess } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
 import { Effect, Match, Ref } from 'effect';
 
 import { jsonResponse } from '#tests/helpers/json-response.ts';
 import { overScriptedGitHub, refusal, REPOSITORY_URL, sentRequest, sentRequests, withGitHub } from '#tests/helpers/scripted-github.ts';
-import { failing, printing, type StartedProcess } from '#tests/helpers/scripted-processes.ts';
 
 /**
  * A GitHub that knows the repository's default branch.

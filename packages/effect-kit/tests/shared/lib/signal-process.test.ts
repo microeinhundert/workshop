@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { PROCESS_GRACE } from '@microeinhundert/effect-kit';
 import { Boolean, Deferred, Duration, Effect, Function, Number, Option, Schedule, Stream } from 'effect';
 import { ChildProcess } from 'effect/process';
 
@@ -21,7 +22,7 @@ const GONE_ID = 2_147_483_000;
  * A shell that starts a grandchild, prints its id and waits: a leader of a group with a member, as a dev server is.
  */
 const groupLeader = ChildProcess.make('sh', ['-c', 'sleep 300 & echo $!; wait'], {
-  forceKillAfter: Duration.seconds(1),
+  forceKillAfter: PROCESS_GRACE,
   stdin: 'ignore',
 });
 

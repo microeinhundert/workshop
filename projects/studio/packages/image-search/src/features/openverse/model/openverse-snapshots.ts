@@ -229,8 +229,8 @@ const continuationOf = (response: OpenverseSearchResponse) => {
 };
 
 /**
- * An Openverse search's answer as one page of candidates, in the search's order, where its results continue and how many
- * of its images were unreadable.
+ * An Openverse search's answer as one page of candidates, in the search's order, where its results continue and how
+ * many of its images were unreadable.
  */
 export const openversePage = (response: OpenverseSearchResponse): ProviderPage => {
   const candidates = Array.getSomes(

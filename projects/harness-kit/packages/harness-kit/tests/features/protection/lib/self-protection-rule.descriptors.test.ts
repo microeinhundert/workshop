@@ -5,8 +5,8 @@ import { EMPTY_CONFIG, outcomes, projectPolicies, protectedProject } from '#test
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
- * The files a project holds for the interpreter runs: a script that names a protected file, one that does not, and notes
- * that name it in prose.
+ * The files a project holds for the interpreter runs: a script that names a protected file, one that does not, and
+ * notes that name it in prose.
  */
 const SCRIPTS = {
   '.claude/settings.json': '{"hooks": {}}\n',

@@ -2,8 +2,8 @@ import { Schema } from 'effect';
 
 /**
  * The fields every configuration failure carries: what is wrong (`message`), the step that clears it (`fix`) and the
- * configuration files involved (`files`, absolute paths), which a tool may still let a person or an agent edit while the
- * configuration is broken.
+ * configuration files involved (`files`, absolute paths), which a tool may still let a person or an agent edit while
+ * the configuration is broken.
  */
 const BROKEN_CONFIG_FIELDS = {
   files: Schema.Array(Schema.String),

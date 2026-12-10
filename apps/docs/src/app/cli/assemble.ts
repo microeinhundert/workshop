@@ -153,10 +153,10 @@ const copySubSites = Effect.fn('copySubSites')(function* (out: string, projects:
 });
 
 /**
- * Assembles the deployment in `out`: each project's built sub-site copied to `<out>/<project>/`, the page that lists the
- * projects at `/`, the root `llms.txt` that indexes them, a sitemap index of their sitemaps, the page for a path with no
- * file and the typeface those pages are set in. `basePath` is the path the deployment is served under, with a slash at each end. It fails when no project has built
- * docs, and returns the names of the projects it assembled.
+ * Assembles the deployment in `out`: each project's built sub-site copied to `<out>/<project>/`, the page that lists
+ * the projects at `/`, the root `llms.txt` that indexes them, a sitemap index of their sitemaps, the page for a path
+ * with no file and the typeface those pages are set in. `basePath` is the path the deployment is served under, with a
+ * slash at each end. It fails when no project has built docs, and returns the names of the projects it assembled.
  */
 export const assemble = Effect.fn('assemble')(function* (root: string, out: string, basePath: string) {
   const projects = yield* documentedProjects(root);

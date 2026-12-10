@@ -3,6 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { assertExitSuccess, assertSome } from '@effect/vitest/utils';
 import { createRequests, firstRequest, respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
 import { answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { printing } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
 import { Array, Effect, Exit, Function, pipe, String } from 'effect';
 
 import type { Npm } from '#src/shared/api/npm.ts';
@@ -11,7 +12,6 @@ import { answerOutagesAlternating } from '#tests/helpers/alternating-outages.ts'
 import { secondsFromFirst, TRANSIENT_TRY_SECONDS } from '#tests/helpers/elapsed-retries.ts';
 import { jsonResponse } from '#tests/helpers/json-response.ts';
 import { overScriptedNpm, overScriptedNpmIn, withNpmVersion } from '#tests/helpers/scripted-npm.ts';
-import { printing } from '#tests/helpers/scripted-processes.ts';
 
 /**
  * A command line that answers every command with success; registry reads run none.

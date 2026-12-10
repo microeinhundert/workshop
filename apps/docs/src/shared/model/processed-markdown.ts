@@ -60,8 +60,8 @@ const NO_BLOCKS: BlockScan = {
 };
 
 /**
- * The scan one line further, with the line when it joins a block: a blank line outside a code block ends the block being
- * read and joins none, any other line joins it, and a fence line opens or closes a code block.
+ * The scan one line further, with the line when it joins a block: a blank line outside a code block ends the block
+ * being read and joins none, any other line joins it, and a fence line opens or closes a code block.
  */
 const scanLine = (scan: BlockScan, line: string): readonly [BlockScan, readonly BlockLine[]] => {
   if (!scan.inCode && String.isEmpty(String.trim(line))) {

@@ -85,8 +85,8 @@ const stagesUpTo = ({ index, stages }: Reader) => {
 /**
  * Whether the line is in the simplest shape, where the input of an interpreter is told precisely: the walk finds no
  * interpreter that reads its code from its input that the top-level script does not hold, every such interpreter of the
- * script is a simple command after `echo`, `printf` and `cat` simple commands only, the line holds no process or command
- * substitution, and no `exec` with redirections only gives its shell a new input.
+ * script is a simple command after `echo`, `printf` and `cat` simple commands only, the line holds no process or
+ * command substitution, and no `exec` with redirections only gives its shell a new input.
  */
 const isSimpleLine = (commands: readonly Command[], readers: readonly Reader[], walked: number) => {
   const functions = functionNames(commands);
@@ -111,16 +111,16 @@ const isSimpleLine = (commands: readonly Command[], readers: readonly Reader[], 
 };
 
 /**
- * What the commands of a reader's pipeline hand it through redirections: the files of the `<` redirections of its stages
- * up to it, and their heredocs and here-strings.
+ * What the commands of a reader's pipeline hand it through redirections: the files of the `<` redirections of its
+ * stages up to it, and their heredocs and here-strings.
  */
 const redirectionInput = (reader: Reader, walk: CommandLineWalk, location: Location): InterpreterInput => {
   return redirectedInput(stagesUpTo(reader), walk, location);
 };
 
 /**
- * What the commands of a line in the simplest shape hand its interpreters: the redirections of each reader's pipeline up to
- * it, and what the commands before an interpreter of a pipe feed it.
+ * What the commands of a line in the simplest shape hand its interpreters: the redirections of each reader's pipeline
+ * up to it, and what the commands before an interpreter of a pipe feed it.
  */
 const preciseInput = (readers: readonly Reader[], walk: CommandLineWalk, location: Location) => {
   return mergedInput([
@@ -134,10 +134,10 @@ const preciseInput = (readers: readonly Reader[], walk: CommandLineWalk, locatio
 };
 
 /**
- * What each interpreter that reads its code from its input gets in a line of the simplest shape, in the order of the walk:
- * the redirections of its pipeline up to it and what the commands before it in its pipe feed it, each told apart from
- * those of the others. When the top-level script and the walk do not find the same interpreters, each gets the input of
- * them all.
+ * What each interpreter that reads its code from its input gets in a line of the simplest shape, in the order of the
+ * walk: the redirections of its pipeline up to it and what the commands before it in its pipe feed it, each told apart
+ * from those of the others. When the top-level script and the walk do not find the same interpreters, each gets the
+ * input of them all.
  */
 const preciseReaderInputs = (redirected: readonly InterpreterInput[], walked: readonly InterpreterInput[], all: InterpreterInput) => {
   if (walked.length !== redirected.length) {
@@ -150,8 +150,8 @@ const preciseReaderInputs = (redirected: readonly InterpreterInput[], walked: re
 };
 
 /**
- * The input of a line with what the guards cannot name left in only when the line runs an interpreter that reads its code
- * from its input (`walked` of them), since no other line is fed by it.
+ * The input of a line with what the guards cannot name left in only when the line runs an interpreter that reads its
+ * code from its input (`walked` of them), since no other line is fed by it.
  */
 const askedOnlyForReaders = (walked: number, input: InterpreterInput): InterpreterInput => {
   if (walked > 0) {
@@ -206,13 +206,13 @@ const preciseLineInput = (readers: readonly Reader[], walk: CommandLineWalk, loc
  * such interpreter is a simple command of the top-level script, only `echo`, `printf` and `cat` simple commands come
  * before it in its pipeline, no program supplies it (`xargs`, a `coproc`), the line calls no function in that pipeline,
  * holds no process or command substitution and no `exec` with redirections only, and no interpreter is given a file
- * descriptor (`/dev/stdin`, `/dev/fd/3`) as its script. The input of one is then the heredocs, here-strings and `<` files
- * of its pipeline up to it and the arguments of the `echo` and `printf` commands and the file operands of the `cat`
- * commands before it. In every other shape (a group, a subshell, a branch, a loop or a function body, `sh -c`, `eval`, any
- * other program in the pipeline, the walk finding an interpreter the top-level script does not hold) the input of each is
- * all the line could feed (`wholeLineInput`), and a stage before it that may turn text into other code (`base64 -d`, `tr`,
- * `rev`) is asked about. A file the input names by a variable, a pattern or a brace group is no input the guards can read:
- * it is asked about (`unresolved`), for a line that runs such an interpreter.
+ * descriptor (`/dev/stdin`, `/dev/fd/3`) as its script. The input of one is then the heredocs, here-strings and `<`
+ * files of its pipeline up to it and the arguments of the `echo` and `printf` commands and the file operands of the
+ * `cat` commands before it. In every other shape (a group, a subshell, a branch, a loop or a function body, `sh -c`,
+ * `eval`, any other program in the pipeline, the walk finding an interpreter the top-level script does not hold) the
+ * input of each is all the line could feed (`wholeLineInput`), and a stage before it that may turn text into other code
+ * (`base64 -d`, `tr`, `rev`) is asked about. A file the input names by a variable, a pattern or a brace group is no
+ * input the guards can read: it is asked about (`unresolved`), for a line that runs such an interpreter.
  */
 export const interpreterInputs = (script: Script, walk: CommandLineWalk, location: Location): LineInput => {
   const scripts = [

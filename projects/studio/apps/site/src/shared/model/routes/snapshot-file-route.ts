@@ -12,14 +12,14 @@ const SNAPSHOT_PARAMS = {
 };
 
 /**
- * What a snapshot's file is asked for besides the snapshot: the use its rights are checked against and which file of it,
- * the original unless the preview is asked for.
+ * What a snapshot's file is asked for besides the snapshot: the use its rights are checked against and which file of
+ * it, the original unless the preview is asked for.
  */
 const SNAPSHOT_SEARCH = Struct.omit(SnapshotDownloadRequestSchema.fields, ['id']);
 
 /**
- * The files of a snapshot the Snapshot Finder's lightbox downloads: the provider's original, or the smaller preview when
- * it is asked for, streamed through the Worker as an attachment, and the attribution manifest that goes with it.
+ * The files of a snapshot the Snapshot Finder's lightbox downloads: the provider's original, or the smaller preview
+ * when it is asked for, streamed through the Worker as an attachment, and the attribution manifest that goes with it.
  */
 export const SnapshotFileRoute = Route.union({
   Attribution: Route.make('/snapshots/:id/attribution', {

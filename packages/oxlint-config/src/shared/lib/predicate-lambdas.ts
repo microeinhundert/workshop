@@ -116,7 +116,8 @@ const soleReturn = (statements: readonly ESTree.Statement[]): Option.Option<ESTr
 };
 
 /**
- * The expression an arrow function or function expression returns: its expression body, or the argument of the one `return` of its block.
+ * The expression an arrow function or function expression returns: its expression body, or the argument of the one
+ * `return` of its block.
  */
 export const returnedExpression = (arrow: ESTree.ArrowFunctionExpression | ESTree.Function): Option.Option<ESTree.Expression> => {
   return Option.flatMap(Option.fromNullishOr(arrow.body), (lambdaBody) => {

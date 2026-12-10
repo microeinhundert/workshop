@@ -3,8 +3,8 @@ import type { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-
 import type { CustomPolicySchema, HarnessConfigInput, PolicyEntrySchema } from '#src/features/config/model/harness-config.ts';
 
 /**
- * The entry a built-in constructor builds its Policy from, as a configuration writes it: `use` names the constructor and
- * `options` are typed by its options Schema, as written (a default an entry may leave out is optional).
+ * The entry a built-in constructor builds its Policy from, as a configuration writes it: `use` names the constructor
+ * and `options` are typed by its options Schema, as written (a default an entry may leave out is optional).
  */
 type BuiltInEntryInput<Constructor> =
   Constructor extends BuiltInConstructor<infer Name, infer Options>

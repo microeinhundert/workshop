@@ -43,7 +43,8 @@ export const EMPTY_GROUP = group({
 });
 
 /**
- * What the hero is given: its group, whether it stands in for a group still loading, whether it is refreshing and the viewer's zone.
+ * What the hero is given: its group, whether it stands in for a group still loading, whether it is refreshing and the
+ * viewer's zone.
  */
 export const HeroHostProps = Schema.Struct({
   group: GroupStateSchema,
@@ -111,7 +112,8 @@ export const HeroHost = Html.component({
 });
 
 /**
- * The props of a hero of the given group, its stand-in when `isPlaceholder`, that is not refreshing, in the viewer's zone when one is given.
+ * The props of a hero of the given group, its stand-in when `isPlaceholder`, that is not refreshing, in the viewer's
+ * zone when one is given.
  */
 export const heroOf = (shown: typeof GroupStateSchema.Type, isPlaceholder = false, zone: typeof ViewerZoneSchema.Type = Option.none()) => {
   return {

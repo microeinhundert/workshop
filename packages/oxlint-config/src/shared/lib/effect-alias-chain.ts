@@ -102,7 +102,8 @@ const aliasTarget = (scope: Scope, resolve: Resolve, reference: Reference): Opti
 };
 
 /**
- * The reference a declarator aliases: the `typeof` its type annotation names, or its initializer when that is a reference.
+ * The reference a declarator aliases: the `typeof` its type annotation names, or its initializer when that is a
+ * reference.
  */
 const aliasReference = (declarator: VariableDeclarator): Option.Option<Reference> => {
   const initializer = Option.flatMap(Option.fromNullishOr(declarator.init), referenceOf);

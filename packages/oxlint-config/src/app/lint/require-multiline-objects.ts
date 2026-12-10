@@ -77,8 +77,8 @@ const annotatesParameter = (node: BracedNode) => {
 
 /**
  * Whether a node is a row of a data table: an object literal on one line that is an element of an array literal and
- * holds only plain keys with literal values (`{ lat: 48.1, lon: 11.6 }`). The formatter keeps such a row on its line, and
- * a table of hundreds of them stays readable as a table.
+ * holds only plain keys with literal values (`{ lat: 48.1, lon: 11.6 }`). The formatter keeps such a row on its line,
+ * and a table of hundreds of them stays readable as a table.
  */
 const isDataRow = (node: BracedNode): boolean => {
   if (!isOneLineObject(node) || node.parent.type !== 'ArrayExpression') {

@@ -7,13 +7,14 @@ import type { Context, ESTree, Rule } from 'vite-plus/lint/plugins';
 type Handlers = { readonly [Key in string]: ((node: ESTree.Node) => void) | undefined };
 
 /**
- * Whether the rule has crashed. A crashed rule reports once and then stays quiet, so one defect in a rule is one line of
- * output, not a stack for every linted file.
+ * Whether the rule has crashed. A crashed rule reports once and then stays quiet, so one defect in a rule is one line
+ * of output, not a stack for every linted file.
  */
 type Crashed = MutableRef.MutableRef<boolean>;
 
 /**
- * One rule's guard on the file being linted: the rule's name, whether it has crashed, and the context it reports through.
+ * One rule's guard on the file being linted: the rule's name, whether it has crashed, and the context it reports
+ * through.
  */
 interface Guard {
   readonly context: Context;
@@ -39,8 +40,8 @@ const isStackFrame = (line: string) => {
 };
 
 /**
- * Where the crash happened: the first frame of the stack outside the installed packages, or the first frame when every one
- * is inside them.
+ * Where the crash happened: the first frame of the stack outside the installed packages, or the first frame when every
+ * one is inside them.
  */
 const firstFrame = (error: Error): string => {
   return pipe(
@@ -154,11 +155,11 @@ const guardedCreate = (guard: Guard, rule: Rule): Handlers => {
 };
 
 /**
- * A rule whose crashes are reported once, cause first. Oxlint prints the full stack of a rule that throws once for every
- * linted file, which buries the cause; here the first crash of the rule becomes one diagnostic and the rule is skipped
- * for as long as the process lives (one lint run; in an editor's language server, until it restarts). `name` is the rule's
- * qualified name, its plugin's namespace and the rule (`house/no-foo`), which the diagnostic names. A rule written with
- * `createOnce` is returned as it is. `crashed` starts false unless a test starts from a crash.
+ * A rule whose crashes are reported once, cause first. Oxlint prints the full stack of a rule that throws once for
+ * every linted file, which buries the cause; here the first crash of the rule becomes one diagnostic and the rule is
+ * skipped for as long as the process lives (one lint run; in an editor's language server, until it restarts). `name` is
+ * the rule's qualified name, its plugin's namespace and the rule (`house/no-foo`), which the diagnostic names. A rule
+ * written with `createOnce` is returned as it is. `crashed` starts false unless a test starts from a crash.
  */
 export const guardedRule = (name: string, rule: Rule, crashed: Crashed = MutableRef.make(false)): Rule => {
   if (Predicate.hasProperty(rule, 'createOnce')) {

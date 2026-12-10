@@ -36,8 +36,8 @@ const hostOfOrigin = (origin: string) => {
 };
 
 /**
- * Whether a browser that sends no `Sec-Fetch-Site` header sent the request from another origin: its `Origin` header does
- * not name the host the request is for.
+ * Whether a browser that sends no `Sec-Fetch-Site` header sent the request from another origin: its `Origin` header
+ * does not name the host the request is for.
  */
 const isOriginMismatch = (headers: Headers.Headers, host: string) => {
   return Option.match(headerValue(headers, 'origin'), {

@@ -45,10 +45,10 @@ const textEnvironment = (command: ChildProcess.StandardCommand) => {
 };
 
 /**
- * The commands a Bash command line would run, in the order written, read by `@microeinhundert/harness-kit-shell-syntax` from the given
- * start: substitutions and the scripts of wrappers (`sh -c`, `eval`, a heredoc into a shell) included, a heredoc's body
- * fed to another program and any quoted text excluded. Backticks read as text, so backticked prose in a commit message
- * stays inert. A line the parser cannot read completely gives the commands of what it recovered.
+ * The commands a Bash command line would run, in the order written, read by `@microeinhundert/harness-kit-shell-syntax`
+ * from the given start: substitutions and the scripts of wrappers (`sh -c`, `eval`, a heredoc into a shell) included, a
+ * heredoc's body fed to another program and any quoted text excluded. Backticks read as text, so backticked prose in a
+ * commit message stays inert. A line the parser cannot read completely gives the commands of what it recovered.
  */
 export const screenedCommands = (commandLine: string, start: Location): readonly ScreenedCommand[] => {
   const result = parse(commandLine, {

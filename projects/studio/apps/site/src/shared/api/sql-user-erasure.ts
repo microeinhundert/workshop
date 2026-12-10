@@ -35,8 +35,8 @@ const decodeBlocked = Schema.decodeUnknownEffect(Schema.Tuple([BlockedSchema]));
 
 /**
  * Erases one user's data from the database and the R2 bucket. Every deletion of the records is guarded by the same
- * condition, that the user has no recent work (`recentWork`): a generation or group that was not deleted and was created
- * since the given time, or a draft that a request claimed after that time and that has no generation row. The
+ * condition, that the user has no recent work (`recentWork`): a generation or group that was not deleted and was
+ * created since the given time, or a draft that a request claimed after that time and that has no generation row. The
  * deletions run as one atomic batch, so the condition is judged against the rows as the batch finds them, and a draft
  * created or claimed before the batch is either deleted with the rest or keeps everything in place; the batch deletes
  * the drafts first, so a request that comes after it finds no draft to claim. Every write path of a paid submission is

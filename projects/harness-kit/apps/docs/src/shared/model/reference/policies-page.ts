@@ -1,4 +1,5 @@
 import { encodeJson, frontMatter, type GeneratedPage, inlineCode, pageText, table } from '@microeinhundert/docs/shared/model/markdown.ts';
+import { documentOf, keywordsOf } from '@microeinhundert/docs/shared/model/schema-reference.ts';
 import { Array, Effect, Function, Option, pipe, Record, Result } from 'effect';
 
 import type { HarnessKitReference, ReferencePolicy } from '#src/shared/model/harness-kit-reference.ts';
@@ -6,7 +7,6 @@ import { policyEntriesBlock } from '#src/shared/model/reference/config-code.ts';
 import { exampleValue } from '#src/shared/model/reference/example-value.ts';
 import { optionsTable } from '#src/shared/model/reference/option-tables.ts';
 import { POLICY_AREAS, type PolicyArea } from '#src/shared/model/reference/policy-areas.ts';
-import { documentOf, keywordsOf } from '#src/shared/model/reference/schema-example.ts';
 
 /**
  * A list of a built-in Policy's rule as inline code, or what stands in for it when the rule has none.

@@ -1,9 +1,9 @@
-import { ProcessSignalled, runProcess } from '@microeinhundert/effect-kit';
-import { Array, Cause, Duration, Effect, Function, Match, Option, pipe, Schema, String } from 'effect';
-import type { PlatformError } from 'effect/PlatformError';
+import { runBoundedProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
+import { Array, Duration, Effect, Function, Match, Option, pipe, Schema, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { retryTransient, TRANSIENT_TRIES } from '#src/shared/api/transient-retry.ts';
+import { unfinishedWords } from '#src/shared/api/unfinished-process.ts';
 import { NpmCommandFailed, NpmUnavailable } from '#src/shared/model/npm-failures.ts';
 import { requireNpmFloor } from '#src/shared/model/npm-floor.ts';
 import { npmCodeClass, npmErrorCode } from '#src/shared/model/platform-failure-class.ts';
@@ -12,11 +12,6 @@ import { npmCodeClass, npmErrorCode } from '#src/shared/model/platform-failure-c
  * How long an npm command may take before it is stopped: packing or staging a package takes seconds.
  */
 const NPM_TIMEOUT = Duration.minutes(5);
-
-/**
- * How long a stopped npm command has to end before it is killed.
- */
-const NPM_GRACE = Duration.seconds(5);
 
 /**
  * The process spawner the npm command line runs on.
@@ -76,52 +71,31 @@ const endedRun = (run: EndedProcess): NpmRun => {
 };
 
 /**
- * The failure of a command that did not run to its end: one that has not ended within {@link NPM_TIMEOUT} or that a
- * signal ended (the runner out of memory, a cancelled job) needs a rerun; one that could not start needs the tool.
- */
-const unfinished = (line: readonly [string, ...string[]]) => {
-  const shown = `\`${Array.join(line, ' ')}\``;
-
-  return (error: Cause.TimeoutError | PlatformError | ProcessSignalled) => {
-    if (Cause.isTimeoutError(error)) {
-      return NpmCommandFailed.make({
-        fix: 'Rerun the job; should the command keep hanging, run it by hand to see what it waits for.',
-        message: `${shown} had not ended after ${Duration.toMinutes(NPM_TIMEOUT)} minutes, so release-kit stopped it.`,
-      });
-    }
-
-    if (Schema.is(ProcessSignalled)(error)) {
-      return NpmCommandFailed.make({
-        fix: 'Rerun the job; should the runner keep ending it, give the job more memory.',
-        message: `${shown} was ended by ${error.signal}.`,
-      });
-    }
-
-    return NpmCommandFailed.make({
-      fix: `Install ${Array.headNonEmpty(line)} on the runner, then rerun the job.`,
-      message: `${shown} could not run: ${error.message}.`,
-    });
-  };
-};
-
-/**
  * Runs a command line (`npm …`, or `git …` where packing reads the commit) in a folder to its end; a command that does
- * not run to its end fails as {@link unfinished} says.
+ * not run to its end fails as `unfinishedWords` says.
  */
 export const runCommand = (spawner: Spawner, line: readonly [string, ...string[]], cwd: Option.Option<string>) => {
   const command = Array.headNonEmpty(line);
 
-  return runProcess(
+  return runBoundedProcess(
     ChildProcess.make(command, Array.tailNonEmpty(line), {
       ...inFolder(cwd),
-      forceKillAfter: NPM_GRACE,
+      forceKillAfter: WRITE_GRACE,
       stdin: 'ignore',
     }),
+    NPM_TIMEOUT,
   ).pipe(
-    Effect.timeout(NPM_TIMEOUT),
     Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
     Effect.mapBoth({
-      onFailure: unfinished(line),
+      onFailure: (error) => {
+        return NpmCommandFailed.make(
+          unfinishedWords({
+            line: Array.join(line, ' '),
+            tool: command,
+            within: `${Duration.toMinutes(NPM_TIMEOUT)} minutes`,
+          })(error),
+        );
+      },
       onSuccess: endedRun,
     }),
   );
@@ -136,7 +110,7 @@ const terminalStatus = Effect.fnUntraced(
   function* (spawner: Spawner, line: readonly [string, ...string[]]) {
     const handle = yield* spawner.spawn(
       ChildProcess.make(Array.headNonEmpty(line), Array.tailNonEmpty(line), {
-        forceKillAfter: NPM_GRACE,
+        forceKillAfter: WRITE_GRACE,
         stderr: 'inherit',
         stdin: 'inherit',
         stdout: 'inherit',

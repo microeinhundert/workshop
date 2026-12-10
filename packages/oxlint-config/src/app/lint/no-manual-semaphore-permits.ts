@@ -136,12 +136,12 @@ const reportReleaseAll = (context: Context, references: References, member: ESTr
 };
 
 /**
- * Bans taking and releasing `Semaphore` permits by hand (`take`, `takeIfAvailable`, `release`, as a `Semaphore`
- * module function or as a method of a constant that holds a constructed semaphore, and the `releaseAll` property of one): Effect's documentation of
- * `Semaphore.release` asks a manual `take` and `release` to keep the permit counts balanced, which an interruption or a
- * failure between them breaks, and `withPermits` and `withPermitsIfAvailable` release the permits however the effect
- * ends. It also bans constructing a semaphore (`Semaphore.make`, `Semaphore.makeUnsafe`): a limit shared across requests
- * is a `fairPermitLine`.
+ * Bans taking and releasing `Semaphore` permits by hand (`take`, `takeIfAvailable`, `release`, as a `Semaphore` module
+ * function or as a method of a constant that holds a constructed semaphore, and the `releaseAll` property of one):
+ * Effect's documentation of `Semaphore.release` asks a manual `take` and `release` to keep the permit counts balanced,
+ * which an interruption or a failure between them breaks, and `withPermits` and `withPermitsIfAvailable` release the
+ * permits however the effect ends. It also bans constructing a semaphore (`Semaphore.make`, `Semaphore.makeUnsafe`): a
+ * limit shared across requests is a `fairPermitLine`.
  */
 export const noManualSemaphorePermits = defineRule({
   create: (context) => {

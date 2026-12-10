@@ -86,7 +86,8 @@ interface Deduplication {
 }
 
 /**
- * The deduplication with one more location counted for the line at the given index, dropping the lines that continue it.
+ * The deduplication with one more location counted for the line at the given index, dropping the lines that continue
+ * it.
  */
 const repeated = (state: Deduplication, index: number): Deduplication => {
   const key = `${index}`;

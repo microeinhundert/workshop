@@ -44,8 +44,8 @@ type ToolError = (
 >;
 
 /**
- * The ways a test calls Studio tools over MCP: raw messages, any tool call, the images a read delivers, a tool that must
- * succeed and a tool that must fail.
+ * The ways a test calls Studio tools over MCP: raw messages, any tool call, the images a read delivers, a tool that
+ * must succeed and a tool that must fail.
  */
 export interface ToolCalls {
   /**

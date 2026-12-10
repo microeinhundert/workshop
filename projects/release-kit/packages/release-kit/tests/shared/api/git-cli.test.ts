@@ -1,12 +1,12 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertExitSuccess, assertSome } from '@effect/vitest/utils';
+import { failing, HANGING, printing, type ProcessAnswer, scriptedSpawner, signalled, type StartedProcess } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
 import { Array, Effect, Exit, Function, Option, pipe, Ref, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { Git } from '#src/shared/api/git.ts';
 import type { GitCommandFailed } from '#src/shared/model/git-failures.ts';
 import { secondsFromFirst, TRANSIENT_TRY_SECONDS, withRetriesElapsed } from '#tests/helpers/elapsed-retries.ts';
-import { failing, HANGING, printing, type ProcessAnswer, scriptedSpawner, signalled, type StartedProcess } from '#tests/helpers/scripted-processes.ts';
 
 /**
  * Runs an operation of the git service in the context.

@@ -105,8 +105,8 @@ const groupUrl = (info: typeof ResultInfoSchema.Type) => {
 };
 
 /**
- * The image a result page shows: the finished generation its details describe, titled by the day it was made in the viewer's zone,
- * or in UTC while that is not known, with the page of its group when it has one.
+ * The image a result page shows: the finished generation its details describe, titled by the day it was made in the
+ * viewer's zone, or in UTC while that is not known, with the page of its group when it has one.
  */
 export const infoImageIn = (zone: Option.Option<DateTime.TimeZone>) => {
   return (info: typeof ResultInfoSchema.Type): ViewerImage => {

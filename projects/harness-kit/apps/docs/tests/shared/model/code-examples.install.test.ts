@@ -1,6 +1,6 @@
 import { NodeHttpServer, NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { Array, Context, Duration, Effect, FileSystem, Layer, Path, pipe, Ref, Schema, String } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { HttpRouter, HttpServer, type HttpServerRequest, HttpServerResponse } from 'effect/http';
@@ -19,11 +19,6 @@ const CASE_TIMEOUT = Duration.toMillis(Duration.minutes(3));
  * The folder of the installation page's examples, below this package.
  */
 const INSTALLATION = 'examples/getting-started/installation';
-
-/**
- * How long a command the case runs may take to end once it is stopped before it is killed.
- */
-const SHUTDOWN_GRACE = Duration.seconds(1);
 
 /**
  * The fields of the kit's manifest a registry lists for a version: what npm installs it with.
@@ -68,15 +63,15 @@ const runIn = (folder: string, { args, command }: CommandLine, env: Environment)
       cwd: folder,
       env,
       extendEnv: true,
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );
 };
 
 /**
- * Packs the kit's build into a tarball in a folder of the scope, as its release publishes it, and returns its bytes with
- * the kit's manifest and an empty npm cache folder of the scope for the installs.
+ * Packs the kit's build into a tarball in a folder of the scope, as its release publishes it, and returns its bytes
+ * with the kit's manifest and an empty npm cache folder of the scope for the installs.
  */
 const makeInstallFixture = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -215,7 +210,8 @@ const installEnvironment = (project: string, cache: string) => {
 
 /**
  * Sets up the given folder as a project, and runs the page's install script in it with the given npm cache, the
- * `@microeinhundert` scope pointed, by a test-only `.npmrc`, at a fresh registry URL of the stand-in at the given origin.
+ * `@microeinhundert` scope pointed, by a test-only `.npmrc`, at a fresh registry URL of the stand-in at the given
+ * origin.
  */
 const installKit = Effect.fn('installKit')(function* (project: string, origin: string, cache: string) {
   const fileSystem = yield* FileSystem.FileSystem;

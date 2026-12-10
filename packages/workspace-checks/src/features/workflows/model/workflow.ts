@@ -12,11 +12,12 @@ export const PermissionsSchema = Schema.Record(Schema.String, Schema.Literals(['
 export type Permissions = typeof PermissionsSchema.Type;
 
 /**
- * The inputs a step passes its action, as far as the checks read them: a cache step's `key:` and `restore-keys:`, as
- * text.
+ * The inputs a step passes its action, as far as the checks read them: a cache step's `path:`, `key:` and
+ * `restore-keys:`, as text.
  */
 const StepInputsSchema = Schema.Struct({
   key: Schema.optionalKey(Schema.String),
+  path: Schema.optionalKey(Schema.String),
   'restore-keys': Schema.optionalKey(Schema.String),
 });
 
@@ -78,4 +79,31 @@ const decodeWorkflowDocument = Schema.decodeUnknownEffect(WorkflowSchema);
  */
 export const decodeWorkflow = (text: string) => {
   return Effect.flatMap(Effect.fromResult(Yaml.parse(text)), decodeWorkflowDocument);
+};
+
+/**
+ * A composite action (`.github/actions/<name>/action.yml`), as far as the checks read it: its steps.
+ */
+const ActionSchema = Schema.Struct({
+  runs: Schema.Struct({
+    steps: StepSchema.pipe(Schema.Array, Schema.optionalKey),
+  }),
+});
+
+/**
+ * A composite action, decoded.
+ */
+export type Action = typeof ActionSchema.Type;
+
+/**
+ * Decodes a parsed YAML document as a composite action.
+ */
+const decodeActionDocument = Schema.decodeUnknownEffect(ActionSchema);
+
+/**
+ * Reads an action's text like {@link decodeWorkflow} reads a workflow's and decodes it; it fails on text that is not
+ * YAML and on YAML of another shape.
+ */
+export const decodeAction = (text: string) => {
+  return Effect.flatMap(Effect.fromResult(Yaml.parse(text)), decodeActionDocument);
 };

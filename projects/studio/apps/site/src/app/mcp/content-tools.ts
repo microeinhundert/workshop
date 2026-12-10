@@ -35,7 +35,8 @@ import type { AttachmentRequest, WebAttachmentRequest } from '#src/features/draf
 import { requestedReferenceSlot } from '#src/features/drafts/model/upload-slot.ts';
 
 /**
- * Attaches a photo the draft card uploaded, logging the shape of its file input and, on failure, the attachment diagnostics.
+ * Attaches a photo the draft card uploaded, logging the shape of its file input and, on failure, the attachment
+ * diagnostics.
  */
 const attachImage = Effect.fnUntraced(function* (studio: Studio, request: AttachmentRequest) {
   yield* logAttachmentStarted(request.file);

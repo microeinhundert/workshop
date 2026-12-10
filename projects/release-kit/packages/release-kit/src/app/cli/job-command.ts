@@ -42,8 +42,8 @@ const scopeFlags = {
 };
 
 /**
- * Sets the outputs that start or skip the later jobs: the `publish`, `deploy` and `pages` matrices, `release-secret`, `releases`
- * and `dry-run`.
+ * Sets the outputs that start or skip the later jobs: the `publish`, `deploy` and `pages` matrices, `release-secret`,
+ * `releases` and `dry-run`.
  */
 const matrixOutputs = Effect.fn('matrixOutputs')(function* (planned: ReleasePlan, event: ReleaseEvent, config: ReleaseConfig) {
   const runner = yield* Runner;
@@ -238,7 +238,8 @@ const siteFailedJobCommand = Command.make(
 
 /**
  * A job of the reusable workflow: it refuses to run under a reusable workflow of another release-kit version
- * ({@link withWorkflowFile}), and digests each artifact's tarball with Web Crypto, the digest its `artifact.json` names.
+ * ({@link withWorkflowFile}), and digests each artifact's tarball with Web Crypto, the digest its `artifact.json`
+ * names.
  */
 const asJob = <const Name extends string, Input, ContextInput, Failure, Requirements>(command: Command.Command<Name, Input, ContextInput, Failure, Requirements>) => {
   return withWorkflowFile(command).pipe(Command.provide(Digest.layerWebCrypto));

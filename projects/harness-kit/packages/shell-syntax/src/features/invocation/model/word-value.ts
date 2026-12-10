@@ -36,8 +36,8 @@ const isPlainParameter = ({ name, text }: Parameter) => {
 
 /**
  * The text a part expands to, or nothing when it depends on something the walk cannot know or is no one text: a
- * substitution, an arithmetic expansion, an array value, a parameter expansion other than `$name` or `${name}` (`${d/a/b}`, `${#d}`, `${!d}`) or a variable
- * `lookup` does not know.
+ * substitution, an arithmetic expansion, an array value, a parameter expansion other than `$name` or `${name}`
+ * (`${d/a/b}`, `${#d}`, `${!d}`) or a variable `lookup` does not know.
  */
 const partValue = (part: DoubleQuotedPart | WordPart, lookup: VariableLookup): Option.Option<string> => {
   return Match.value(part).pipe(

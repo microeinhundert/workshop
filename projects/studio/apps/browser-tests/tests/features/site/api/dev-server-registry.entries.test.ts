@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { ownProcessId } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, FileSystem, Number, Option, Path, Schema, Stream, String } from 'effect';
+import { ownProcessId, PROCESS_GRACE } from '@microeinhundert/effect-kit';
+import { Array, Effect, FileSystem, Number, Option, Path, Schema, Stream, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { DevServerEntrySchema, entryFile, recordedLines } from '#src/features/site/api/dev-server-recording.ts';
@@ -21,7 +21,7 @@ const PORT = 1;
  * A shell that prints its own id and ends.
  */
 const printsItsId = ChildProcess.make('sh', ['-c', 'echo $$'], {
-  forceKillAfter: Duration.seconds(1),
+  forceKillAfter: PROCESS_GRACE,
   stdin: 'ignore',
 });
 

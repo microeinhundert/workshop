@@ -6,8 +6,8 @@ import { Tracker } from '#src/features/tracker/model/tracker.ts';
 import { ExternalUnsupported } from '#src/shared/model/protocol-failures.ts';
 
 /**
- * `tracker count QUERY`: prints how many issues match the query, which goes to the tracker as given; a query the tracker
- * refuses fails with its reason and a pointer to the query.
+ * `tracker count QUERY`: prints how many issues match the query, which goes to the tracker as given; a query the
+ * tracker refuses fails with its reason and a pointer to the query.
  */
 export const printCount = Effect.fn('printCount')(function* (query: string) {
   const tracker = yield* Tracker;

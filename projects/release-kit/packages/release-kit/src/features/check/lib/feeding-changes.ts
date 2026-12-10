@@ -1,7 +1,7 @@
+import type { Workspace } from '@microeinhundert/workspaces';
 import { Array, Effect, Option } from 'effect';
 
 import { changesetFile, type FileChange, isJudgedByContent, isVersioningWrite } from '#src/features/check/model/versioning-writes.ts';
-import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
 import { Git, type GitPort } from '#src/shared/api/git.ts';
 import type { PendingChangeset } from '#src/shared/model/changeset.ts';
 

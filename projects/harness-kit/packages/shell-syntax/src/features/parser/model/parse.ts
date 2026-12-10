@@ -198,8 +198,9 @@ const stopped = (source: string, message: string) => {
 
 /**
  * Parses shell text into its syntax tree. Text the parser cannot read completely, such as an unterminated quote or an
- * `if` without `fi`, gives a `Partial` result with what it recovered and the raw text. Parsing never throws: a text nested
- * too deeply for the call stack, or any error thrown while the parser runs, gives a `Partial` result that names it.
+ * `if` without `fi`, gives a `Partial` result with what it recovered and the raw text. Parsing never throws: a text
+ * nested too deeply for the call stack, or any error thrown while the parser runs, gives a `Partial` result that names
+ * it.
  */
 export const parse = (source: string, options: ParseOptions = SHELL_OPTIONS): ParseResult => {
   const failures = MutableRef.make<readonly SyntaxFailure[]>([]);

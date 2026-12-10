@@ -120,7 +120,8 @@ const outputFolder = Effect.fnUntraced(function* (output: Option.Option<string>)
 });
 
 /**
- * Walks every critical flow of the Site, or the ones `--flow` names, one after the other, once the ffmpeg build that records them is there, and fails with every flow that did not pass.
+ * Walks every critical flow of the Site, or the ones `--flow` names, one after the other, once the ffmpeg build that
+ * records them is there, and fails with every flow that did not pass.
  */
 const e2e = Effect.fn('e2e')(
   function* ({ flow, output, port }: E2eCommandOptions) {

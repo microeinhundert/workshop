@@ -224,8 +224,8 @@ describe('SQL composition repository', () => {
       const checks = yield* Ref.make(Array.empty<Option.Option<RequestId>>());
 
       /**
-       * Records the claim each check saw, and claims the draft in the first one, as another request does between the check
-       * and the deletion.
+       * Records the claim each check saw, and claims the draft in the first one, as another request does between the
+       * check and the deletion.
        */
       const check = Effect.fnUntraced(function* (stored: Composition) {
         const all = yield* Ref.updateAndGet(checks, Array.append(Option.fromUndefinedOr(stored.lastJob)));

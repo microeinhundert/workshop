@@ -18,9 +18,9 @@ const isBuilderSelect = (member: ESTree.MemberExpression): boolean => {
 };
 
 /**
- * Reports an `h.select`. The Studio's `Select` of `@microeinhundert/studio-ui` is the list of choices of every screen: it draws a
- * labelled trigger and a glass popup on Effect UI kit's `Select`, with the Studio's icon, states and motion, which a
- * native `<select>` cannot be styled to.
+ * Reports an `h.select`. The Studio's `Select` of `@microeinhundert/studio-ui` is the list of choices of every screen:
+ * it draws a labelled trigger and a glass popup on Effect UI kit's `Select`, with the Studio's icon, states and motion,
+ * which a native `<select>` cannot be styled to.
  */
 export const preferStudioSelect = defineRule({
   create: (context) => {

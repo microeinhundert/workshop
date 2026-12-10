@@ -6,7 +6,8 @@ import { loadChunk } from '#src/shared/lib/bundle-chunk.ts';
 import type { UserFailure } from '#src/shared/lib/user-message-report.ts';
 
 /**
- * The user message the failure (not a defect) of a cause carries through `CliError.userMessage`, with the failure, if it has one.
+ * The user message the failure (not a defect) of a cause carries through `CliError.userMessage`, with the failure, if
+ * it has one.
  */
 const causeUserFailure = (cause: Cause.Cause<unknown>): Option.Option<UserFailure> => {
   return pipe(
@@ -56,9 +57,9 @@ const reportUserFailure = Effect.fnUntraced(
 /**
  * Writes a cause that ended the program and that nothing has reported yet to standard error: a failure with a user
  * message as the command line writes it, else the cause that `Runtime.makeRunMain` would log to standard output
- * (`writeUnreportedCause` of kit-foundation, whose `isUnreportedFailure` also decides whether there is anything to write). A
- * hook's report is what the agent reads to fix the call, so it keeps the whole cause, unlike a log line, which names
- * only its event.
+ * (`writeUnreportedCause` of kit-foundation, whose `isUnreportedFailure` also decides whether there is anything to
+ * write). A hook's report is what the agent reads to fix the call, so it keeps the whole cause, unlike a log line,
+ * which names only its event.
  */
 const reportFailure = (cause: Cause.Cause<unknown>) => {
   if (!isUnreportedFailure(cause)) {

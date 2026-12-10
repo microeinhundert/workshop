@@ -1,5 +1,5 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { packageRoot } from '@microeinhundert/oxlint-config/workspace-root';
+import { packageRoot } from '@microeinhundert/workspaces';
 import { Array, Console, Effect, Layer } from 'effect';
 import { Digest } from 'effect/crypto';
 

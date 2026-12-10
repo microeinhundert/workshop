@@ -65,8 +65,8 @@ const make = Effect.gen(function* () {
   });
 
   /**
-   * The detail of one snapshot, asked of the provider its id names: a photograph the provider does not hold fails not found, and a provider that could not
-   * answer fails with a snapshot search error naming it.
+   * The detail of one snapshot, asked of the provider its id names: a photograph the provider does not hold fails not
+   * found, and a provider that could not answer fails with a snapshot search error naming it.
    */
   const detail = Effect.fn('Snapshots.detail')(function* (id: SnapshotId) {
     return yield* snapshotDetail(id).pipe(

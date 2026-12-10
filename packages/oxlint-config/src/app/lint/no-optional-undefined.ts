@@ -10,7 +10,8 @@ import { createTypeAliasEnvironment, keywordMatcher, resolvedTypeMatchesThrough,
 type OptionalProperty = ESTree.PropertyDefinition | ESTree.TSPropertySignature;
 
 /**
- * Matches `undefined`, alone, parenthesized, in a union, through a local alias or inside a transparent wrapper other than `NonNullable`.
+ * Matches `undefined`, alone, parenthesized, in a union, through a local alias or inside a transparent wrapper other
+ * than `NonNullable`.
  */
 const UNDEFINED_TYPE = keywordMatcher('TSUndefinedKeyword');
 
@@ -161,7 +162,8 @@ const undefinedSpan = (text: string, members: readonly ESTree.TSType[], index: n
 };
 
 /**
- * The fix that drops a union's one `undefined` member; a union that names it more than once is left to be fixed by hand.
+ * The fix that drops a union's one `undefined` member; a union that names it more than once is left to be fixed by
+ * hand.
  */
 const undefinedRemoval = (text: string, members: readonly ESTree.TSType[], positions: readonly number[]) => {
   const span = Option.flatMap(Option.liftPredicate(positions, Array.isReadonlyArrayNonEmpty), (named) => {

@@ -3,11 +3,10 @@ import { LookupTable } from '@microeinhundert/effect-kit';
 import { HashMap, Tuple } from 'effect';
 
 /**
- * Source layers from lowest to highest.
- * A module may depend only on its own layer and the layers listed before it. The page route table sits in `shared`, since
- * features and views print page links from it: the query schemas it decodes live in `shared/model` beside it for the same reason;
- * the pages sit below the app, so a page imports features, shared components and queries, and none of them imports a
- * page.
+ * Source layers from lowest to highest. A module may depend only on its own layer and the layers listed before it. The
+ * page route table sits in `shared`, since features and views print page links from it: the query schemas it decodes
+ * live in `shared/model` beside it for the same reason; the pages sit below the app, so a page imports features, shared
+ * components and queries, and none of them imports a page.
  */
 const SOURCE_LAYERS = Tuple.make('src/shared', 'src/features/connections', 'src/features/drafts', 'src/features/generations', 'src/features/results', 'src/features/snapshots', 'src/pages', 'src/app');
 
@@ -97,9 +96,10 @@ const FOLDER_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
 
 /**
  * Modules of the workspace packages with their role, below every layer of the Site: the UI kit's mutation progress is a
- * plain value the domain may describe, every other module of `@microeinhundert/studio-ui` and every icon of `@microeinhundert/studio-icons` is
- * presentation, and the modules of `@microeinhundert/studio-image-search` take the role of their segment: its provider adapters
- * (`api/`) are outbound, its search (`lib/`) application and its records and rules (`model/`) domain.
+ * plain value the domain may describe, every other module of `@microeinhundert/studio-ui` and every icon of
+ * `@microeinhundert/studio-icons` is presentation, and the modules of `@microeinhundert/studio-image-search` take the
+ * role of their segment: its provider adapters (`api/`) are outbound, its search (`lib/`) application and its records
+ * and rules (`model/`) domain.
  */
 const PACKAGE_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
   [/^@microeinhundert\/studio-ui\/shared\/model\/mutation-progress\.ts$/u, 'domain'],

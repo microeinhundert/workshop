@@ -212,8 +212,8 @@ const assignedValue = (word: Word, first: Literal, name: string) => {
 };
 
 /**
- * The variable an argument of an assigning builtin assigns (`d=x` of `export d=x`) with its value as a word, or its bare
- * name, which the builtin may leave unset or empty.
+ * The variable an argument of an assigning builtin assigns (`d=x` of `export d=x`) with its value as a word, or its
+ * bare name, which the builtin may leave unset or empty.
  */
 const builtinArgument = (word: Word): Option.Option<FoundBinding> => {
   return pipe(

@@ -256,7 +256,8 @@ const unsyncedRules = (root: string, reason: string): string => {
 };
 
 /**
- * The rules Policy's rule for the given options: at a session start, refills the target with the rules that apply, removing only the files it wrote before.
+ * The rules Policy's rule for the given options: at a session start, refills the target with the rules that apply,
+ * removing only the files it wrote before.
  */
 export const rulesRule = (options: RulesOptions, entry: ConstructedEntry): RuleRun => {
   const settings = rulesSettings(options);

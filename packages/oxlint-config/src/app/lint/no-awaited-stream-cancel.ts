@@ -82,9 +82,9 @@ const inTryPromise = (references: References, call: ESTree.CallExpression): bool
 };
 
 /**
- * Bans waiting for a stream's `cancel(…)` inside the function of an `Effect.tryPromise` or `Effect.promise`: the effect then holds its fiber
- * until storage settles the cancel, which it may never do, so an aborted request hangs on it. `cancelStream` starts
- * the cancel on a detached fiber and returns without waiting.
+ * Bans waiting for a stream's `cancel(…)` inside the function of an `Effect.tryPromise` or `Effect.promise`: the effect
+ * then holds its fiber until storage settles the cancel, which it may never do, so an aborted request hangs on it.
+ * `cancelStream` starts the cancel on a detached fiber and returns without waiting.
  */
 export const noAwaitedStreamCancel = defineRule({
   create: (context) => {

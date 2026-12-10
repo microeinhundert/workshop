@@ -38,8 +38,8 @@ export const SnapshotCollectionChoiceSchema = Schema.TaggedUnion({
 export type SnapshotCollectionChoice = typeof SnapshotCollectionChoiceSchema.Type;
 
 /**
- * What the saves ask of the Studio RPC client: its calls on the collections, each answering as the Worker does or ending
- * with a failure. The client satisfies it, and a test answers it with a fake.
+ * What the saves ask of the Studio RPC client: its calls on the collections, each answering as the Worker does or
+ * ending with a failure. The client satisfies it, and a test answers it with a fake.
  */
 export interface SnapshotCollectionClient {
   readonly AddToSnapshotCollection: (addition: typeof SnapshotCollectionAdditionSchema.Type) => Effect.Effect<typeof SnapshotMembershipSchema.Type, CallFailure>;

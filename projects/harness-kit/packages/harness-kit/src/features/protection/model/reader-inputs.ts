@@ -151,8 +151,8 @@ const folderOf = (command: ChildProcess.Command, location: Location) => {
 };
 
 /**
- * What an `xargs` of a command supplies its interpreter with beside its input: the files of its `-a` option, each resolved
- * from the folder the command runs in.
+ * What an `xargs` of a command supplies its interpreter with beside its input: the files of its `-a` option, each
+ * resolved from the folder the command runs in.
  */
 const suppliedInput = ({ command, wrappers }: Invocation, location: Location): InterpreterInput => {
   const folder = folderOf(command, location);

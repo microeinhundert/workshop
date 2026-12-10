@@ -80,8 +80,8 @@ const harnessOf = (configPath: string, vars: WorkerVars) => {
 };
 
 /**
- * Starts workerd with the Worker the options describe, closed with the calling scope: `fetchText` sends it a request and
- * reads the body of its answer.
+ * Starts workerd with the Worker the options describe, closed with the calling scope: `fetchText` sends it a request
+ * and reads the body of its answer.
  */
 export const localWorker = Effect.fnUntraced(function* ({ bindings = {}, source }: LocalWorkerOptions) {
   const configPath = yield* workerConfigIn(source);

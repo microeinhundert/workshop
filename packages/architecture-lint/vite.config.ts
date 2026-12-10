@@ -24,7 +24,8 @@ export default defineConfig({
     overrides: [...(HOUSE_PRESET.overrides ?? []), TOOLING_EXEMPTIONS],
   },
   test: {
-    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.
+    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of
+    // it.
     coverage: {
       enabled: COVERAGE,
       include: ['src/**/*.ts'],
@@ -37,7 +38,8 @@ export default defineConfig({
         lines: 90,
       },
     },
-    // Oxlint's RuleTester reports every rule case through the global `describe` and `it`; suites still import them explicitly.
+    // Oxlint's RuleTester reports every rule case through the global `describe` and `it`; suites still import them
+    // explicitly.
     globals: true,
     include: ['tests/**/*.test.ts'],
     isolate: false,

@@ -64,11 +64,11 @@ const siteBundleLayer = Layer.effect(
 /**
  * Every top-level declaration of the bundle named like a bare entry of `PURE_CONSTRUCTORS`, as `<name> <module>`, each
  * read and found to be a constructor that only builds a value (#930). The bundler takes every call of the name as free
- * of side effects, so a new declaration of one of these names, from a dependency or the Site, is reviewed and added here
- * before it ships, or the name leaves the list. Each here is a constructor of Effect's `Schema`, `Duration`, `DateTime` or
- * `Data` (a class factory for `TaggedError`), or its counterpart on the AST, a transformation or a time zone, `flow` of
- * Effect's `Function`, which only composes functions, or one of the Site's schema helpers (`addressedInput`,
- * `shownInput`), which only build a struct schema from their arguments (#931).
+ * of side effects, so a new declaration of one of these names, from a dependency or the Site, is reviewed and added
+ * here before it ships, or the name leaves the list. Each here is a constructor of Effect's `Schema`, `Duration`,
+ * `DateTime` or `Data` (a class factory for `TaggedError`), or its counterpart on the AST, a transformation or a time
+ * zone, `flow` of Effect's `Function`, which only composes functions, or one of the Site's schema helpers
+ * (`addressedInput`, `shownInput`), which only build a struct schema from their arguments (#931).
  */
 const REVIEWED_DECLARATIONS = [
   'ArraySchema effect/dist/Schema.js',
@@ -207,9 +207,9 @@ const isTakenAsPure = (pure: readonly string[], callee: string) => {
 /**
  * The calls of a module's source made for their side effects alone (a statement whose result nothing reads) that the
  * bundler would drop with `pure` as its pure functions, as the names of their callees, one entry per call. Listing
- * `Option` dropped every `Option.match(…, { onSome: … })` statement of `@microeinhundert/studio-ui`, among them the one that lifts the
- * page's `inert` when a modal closes (`modal/inert-page.ts`), so the Snapshot Finder's notices dialog no longer gave
- * focus back to its button (#938).
+ * `Option` dropped every `Option.match(…, { onSome: … })` statement of `@microeinhundert/studio-ui`, among them the one
+ * that lifts the page's `inert` when a modal closes (`modal/inert-page.ts`), so the Snapshot Finder's notices dialog no
+ * longer gave focus back to its button (#938).
  */
 const droppedStatements = (program: Program, pure: readonly string[]): readonly string[] => {
   const calls = MutableList.make<string>();

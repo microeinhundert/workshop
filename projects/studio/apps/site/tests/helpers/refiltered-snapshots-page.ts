@@ -72,7 +72,8 @@ type SnapshotSearches = ScriptedOperation<readonly [filters: SearchedFilters], E
 
 /**
  * The search the refiltered page runs: after {@link SLOW_SEARCH} for the unfiltered address and after
- * {@link QUICK_SEARCH} for one that names a size, with a different photograph each, recording the filters of every call.
+ * {@link QUICK_SEARCH} for one that names a size, with a different photograph each, recording the filters of every
+ * call.
  */
 const scriptedSearch = (): SnapshotSearches => {
   return scriptedEffect((filters: SearchedFilters) => {

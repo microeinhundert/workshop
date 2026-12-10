@@ -56,8 +56,8 @@ const plainText = ({ parts }: Word) => {
 };
 
 /**
- * Whether a redirection feeds its command text that holds an expansion: an unquoted heredoc whose body expands one, or a
- * here-string that does.
+ * Whether a redirection feeds its command text that holds an expansion: an unquoted heredoc whose body expands one, or
+ * a here-string that does.
  */
 const feedsExpansion = (redirection: AnyRedirection) => {
   return Match.valueTags(redirection, {

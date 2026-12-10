@@ -52,8 +52,8 @@ export const scriptedOperation = <Arguments extends readonly unknown[], Answer>(
 
 /**
  * A scripted port operation that answers with an effect, until a test scripts it otherwise; it records a call, and
- * takes the scripted answer for it, when the returned effect runs, so an effect that is dropped or interrupted before it
- * started leaves no call behind.
+ * takes the scripted answer for it, when the returned effect runs, so an effect that is dropped or interrupted before
+ * it started leaves no call behind.
  */
 export const scriptedEffect = <Arguments extends readonly unknown[], Success, Failure, Requirements>(
   answer: (...parameters: Arguments) => Effect.Effect<Success, Failure, Requirements>,

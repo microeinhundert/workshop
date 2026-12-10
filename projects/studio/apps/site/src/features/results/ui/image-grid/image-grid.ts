@@ -128,9 +128,9 @@ const keptTile = (section: ImageSection, opener: Option.Option<Opener>): Option.
 };
 
 /**
- * The tiles of one section, keyed by the section among the grid's sections, on a virtual grid that draws only the tiles near
- * the visible part of the page and, on the server, the first screen of them, which load eagerly. The section holding the opener's tile keeps it drawn, and a tile that
- * the scroll brings into range does not enter.
+ * The tiles of one section, keyed by the section among the grid's sections, on a virtual grid that draws only the tiles
+ * near the visible part of the page and, on the server, the first screen of them, which load eagerly. The section
+ * holding the opener's tile keeps it drawn, and a tile that the scroll brings into range does not enter.
  */
 const ImageGridTiles = <Msg>(h: Html.H<Msg>, options: ImageGridSectionOptions<Msg>) => {
   const { props } = options;

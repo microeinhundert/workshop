@@ -2,6 +2,7 @@ import { unindent } from '@microeinhundert/effect-kit';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { Array, MutableRef } from 'effect';
 
+import { hydrated } from '#src/shared/api/specs/hydrated.ts';
 import { imageViewer, viewerImages } from '#src/shared/api/specs/image-viewer.ts';
 
 /**
@@ -31,12 +32,6 @@ export const NARROW_WINDOW = {
 const SCROLL_DISTANCE = 100_000;
 
 /**
- * How long a click on an image gets to open the viewer before the library is loaded again and the image clicked
- * again, in milliseconds.
- */
-const OPEN_TIME = 3000;
-
-/**
  * The first completed image of the library page.
  */
 export const firstImage = (page: Page) => {
@@ -51,24 +46,18 @@ export const lastImage = (page: Page) => {
 };
 
 /**
- * Opens the viewer from the tile `tile` of the library, once its page has loaded, and returns the `href` of the tile
- * that opened it, which it clicks by that `href`: the tile `tile` names can be another one by the time it is clicked, as
- * the grid draws more tiles. A click that lands before the page is hydrated follows the image's link to its result page
- * instead, so the library is loaded and the tile clicked again until the viewer opens. The page shows no sign of being
- * hydrated to wait for instead.
+ * Opens the viewer from the tile `tile` of the library, once its page has loaded and hydrated, and returns the `href`
+ * of the tile that opened it, which it clicks by that `href`: the tile `tile` names can be another one by the time it
+ * is clicked, as the grid draws more tiles.
  */
 export const openViewerFrom = async (page: Page, tile: (page: Page) => Locator) => {
-  let opener = '';
+  await page.goto('/library');
+  await hydrated(page);
 
-  await expect(async () => {
-    await page.goto('/library');
-    await page.waitForLoadState('load');
-    opener = (await tile(page).getAttribute('href')) ?? '';
-    await page.locator(`main a[href="${opener}"]`).click();
-    await expect(viewerImages(page)).toBeVisible({
-      timeout: OPEN_TIME,
-    });
-  }).toPass();
+  const opener = (await tile(page).getAttribute('href')) ?? '';
+
+  await page.locator(`main a[href="${opener}"]`).click();
+  await expect(viewerImages(page)).toBeVisible();
 
   return opener;
 };
@@ -106,7 +95,8 @@ export const pressStar = async (page: Page, pressed: boolean) => {
 };
 
 /**
- * The name of the function the test exposes to every page, which {@link OBSERVE_DIALOG_CLOSES} calls with what has focus.
+ * The name of the function the test exposes to every page, which {@link OBSERVE_DIALOG_CLOSES} calls with what has
+ * focus.
  */
 const FOCUS_REPORT = 'reportFocusAtClose';
 

@@ -222,8 +222,8 @@ const isAtLineStart = (lexer: Lexer) => {
 };
 
 /**
- * The parts of an unquoted heredoc body, the whole text of the lexer, which the shell expands like text in double quotes
- * but for the quote itself, after `<<-` (`stripTabs`) strips the tabs that start each line.
+ * The parts of an unquoted heredoc body, the whole text of the lexer, which the shell expands like text in double
+ * quotes but for the quote itself, after `<<-` (`stripTabs`) strips the tabs that start each line.
  */
 export const lexHeredocParts = (lexer: Lexer, stripTabs: boolean) => {
   return collectUntilNone(() => {

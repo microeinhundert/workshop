@@ -1,8 +1,8 @@
 import { Array, ByteSize, pipe, String } from 'effect';
 
 /**
- * How many photographs the fake Commons finds for any search: more than the gallery's first screen shows, so the lightbox
- * has photographs to move through, and fewer than a page of Commons holds, so the results end.
+ * How many photographs the fake Commons finds for any search: more than the gallery's first screen shows, so the
+ * lightbox has photographs to move through, and fewer than a page of Commons holds, so the results end.
  */
 export const COMMONS_FILE_COUNT = 8;
 
@@ -33,7 +33,8 @@ const fileOf = (pageId: number) => {
 
 /**
  * The extended metadata every photograph carries, as the Commons API answers it for a search: its name, creator,
- * capture day and licence (shaped like the trimmed answers in `projects/studio/packages/image-search/tests/features/commons/fixtures/`).
+ * capture day and licence (shaped like the trimmed answers in
+ * `projects/studio/packages/image-search/tests/features/commons/fixtures/`).
  */
 const extendedMetadata = (pageId: number) => {
   return {

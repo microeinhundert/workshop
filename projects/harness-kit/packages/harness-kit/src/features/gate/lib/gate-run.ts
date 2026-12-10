@@ -21,8 +21,8 @@ interface StartedRun {
 }
 
 /**
- * The signal a stopped runner reports: Node's runtime interrupts the program alike for `SIGINT` and `SIGTERM`, so a stop
- * is recorded as the `SIGTERM` that stops a process.
+ * The signal a stopped runner reports: Node's runtime interrupts the program alike for `SIGINT` and `SIGTERM`, so a
+ * stop is recorded as the `SIGTERM` that stops a process.
  */
 const STOP_SIGNAL = 15;
 
@@ -54,8 +54,8 @@ const runUntilDeadline = Effect.fnUntraced(function* (run: StartedRun) {
 });
 
 /**
- * The repository root whose lock an exclusive run takes: the toplevel of the working copy the run's folder lies in, else
- * that folder.
+ * The repository root whose lock an exclusive run takes: the toplevel of the working copy the run's folder lies in,
+ * else that folder.
  */
 const lockRoot = Effect.fnUntraced(function* (cwd: string) {
   const checkout = yield* findCheckout(cwd);
@@ -176,9 +176,9 @@ const startRun = Effect.fnUntraced(function* (request: GateRequest) {
 
 /**
  * `gate run`: runs a gate's command under its time limit, alone in its repository root when exclusive, and leaves a
- * one-line finish record (`exited N`, `died (signal N)`, `stopped (signal N)`, `timeout`, `timeout (queued)`); ends with
- * the outcome's exit code (N, 128+N, 124). A stop of the runner is handled to the end: the command is stopped and the
- * record written before the program ends.
+ * one-line finish record (`exited N`, `died (signal N)`, `stopped (signal N)`, `timeout`, `timeout (queued)`); ends
+ * with the outcome's exit code (N, 128+N, 124). A stop of the runner is handled to the end: the command is stopped and
+ * the record written before the program ends.
  */
 export const runGate = Effect.fn('runGate')(function* (request: GateRequest) {
   return yield* Effect.uninterruptibleMask((restore) => {

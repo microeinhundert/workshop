@@ -84,10 +84,10 @@ const LAST_FIRST = Order.flip(
 );
 
 /**
- * The text a command line runs as code: the parsed text with the bodies of its heredocs dropped, unless a heredoc
- * feeds an interpreter (`sh`, `bash`, `python`, `ssh`, …) directly or through a pipe; the substitutions and expansions
- * of an unquoted body stay, one per line, since the shell runs them as it expands the body. A here-string opens no body,
- * and a heredoc whose delimiter never arrives keeps its lines, which the parser read as commands.
+ * The text a command line runs as code: the parsed text with the bodies of its heredocs dropped, unless a heredoc feeds
+ * an interpreter (`sh`, `bash`, `python`, `ssh`, …) directly or through a pipe; the substitutions and expansions of an
+ * unquoted body stay, one per line, since the shell runs them as it expands the body. A here-string opens no body, and
+ * a heredoc whose delimiter never arrives keeps its lines, which the parser read as commands.
  */
 export const liveText = (result: ParseResult) => {
   const bodies = pipe(Array.flatMap(allPipelines(result.script), inertBodies), Array.sort(LAST_FIRST));

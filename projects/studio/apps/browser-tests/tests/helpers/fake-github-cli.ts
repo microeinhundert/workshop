@@ -1,9 +1,7 @@
-import { unindent } from '@microeinhundert/effect-kit';
+import { unindent, WRITE_GRACE } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, FileSystem, Path, type Schema, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
-
-import { TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
 
 /**
  * The login of the account the fake CLI is signed in as.
@@ -59,7 +57,7 @@ const spawnerWithGh = (spawner: (typeof ChildProcessSpawner.ChildProcessSpawner)
       return spawner.spawn(
         ChildProcess.make(gh, command.args, {
           ...command.options,
-          forceKillAfter: TOOL_SHUTDOWN_GRACE,
+          forceKillAfter: WRITE_GRACE,
         }),
       );
     }

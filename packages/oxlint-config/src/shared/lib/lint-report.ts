@@ -74,7 +74,8 @@ export const parseErrorsOf = (folder: string, unruled: readonly Diagnostic[]): r
 };
 
 /**
- * The message of a failed lint run of a package, with what went wrong after the prefix `The lint run of <package> failed:`.
+ * The message of a failed lint run of a package, with what went wrong after the prefix
+ * `The lint run of <package> failed:`.
  */
 export const lintRunMessage = (name: string, detail: string): string => {
   return `The lint run of ${name} failed: ${detail}`;
@@ -90,10 +91,10 @@ export interface ReportedPackage {
 }
 
 /**
- * The lines each rule reported in the report a lint run printed, by the rule's code (`house(no-throw)`). A report that does not decode fails the run with the
- * decoding error as its cause, and so does one with a diagnostic without a rule (usually a parse error), which leaves
- * its file's reports of the rule missing; the failure's message names the file and the message of each, and its
- * `diagnostics` are the diagnostics themselves.
+ * The lines each rule reported in the report a lint run printed, by the rule's code (`house(no-throw)`). A report that
+ * does not decode fails the run with the decoding error as its cause, and so does one with a diagnostic without a rule
+ * (usually a parse error), which leaves its file's reports of the rule missing; the failure's message names the file
+ * and the message of each, and its `diagnostics` are the diagnostics themselves.
  */
 export const readHits = Effect.fn('readHits')(function* ({ folder, name }: ReportedPackage, output: string, codes: readonly string[]) {
   const report = yield* Effect.mapError(decodeReport(output), (cause) => {

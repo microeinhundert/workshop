@@ -1,0 +1,18 @@
+# @microeinhundert/workspaces
+
+The repository's workspaces, discovered once. The chain "read the root manifest, take its `workspaces` (npm's array or Yarn's `{ packages }`), split the `!` negations, glob `<glob>/package.json`, decode each manifest" is written here and nowhere else; every tool that needs the list of workspaces, a workspace's manifest or the repository root imports it.
+
+```ts
+import { repositoryAt } from '@microeinhundert/workspaces';
+
+const { root, manifest, workspaces } = yield * repositoryAt(import.meta.dirname);
+// workspaces: [{ directory, folder, manifest, name }, …], sorted by folder, each manifest decoded once
+```
+
+- `repositoryAt(from)` finds the repository root from any folder in it (the nearest folder at or above `from` whose `package.json` declares `workspaces`, else the nearest one that holds a `package.json`: a repository of one package, whose only workspace is the root, folder `.`) and returns `{ globs, manifest, root, workspaces }`. It fails with `ManifestFolderMissing` where no folder above holds a manifest, with the platform's error where a file cannot be read and with a schema error where a workspace manifest is no JSON object. A folder a glob names without a `package.json` is left out; a workspace manifest without a `name` fails the read, so a mistake is named instead of hidden (the root manifest needs none, and a repository of one package whose root has none has no workspaces).
+- `workspaceRoot(from)` is the strict root finder (a manifest that declares `workspaces`, else `ManifestFolderMissing`), `packageRoot(from)` the nearest folder with a `package.json`; a manifest that is no JSON never declares workspaces. Tests and tooling that only need a path to start from use these. All three climb to the file system's root unless given a `ceiling` (a second argument; `repositoryAt` takes it in its options): the topmost folder to look in, itself included. A test of "nothing found" passes its fixture folder as the ceiling, so a `package.json` above the system's temporary folder cannot change the result.
+- `workspacesAt(root)` lists the workspaces of a root that is known (a git checkout, say): none where its manifest is missing or declares none. `workspacesMatching(root, { include, exclude })` lists those whose manifests a list of globs names, for a caller that has its own.
+- `workspaceGlobs(manifest)` and `manifestGlobs(globs)` are the pure parts: the globs a manifest declares in either form, and the manifest globs with the negations kept apart.
+- `PackageManifestSchema` keeps the fields the tools read (`name`, `version`, `private`, the four dependency kinds, `overrides`, `exports`, `scripts`, `devEngines`, `repository`, `workspaces`), each optional, and ignores every other key. A tool that needs another field adds it here, so a manifest is decoded once, never again with a schema of its own.
+
+`@microeinhundert/oxlint-config` lints this package, so it cannot depend on it: it keeps a copy of the root finder and the folder list for its own rules and scripts, which is the only copy. The package is tagged `config`, like `@microeinhundert/effect-kit`, so any workspace can depend on it. The tools that publish bundle it like `effect-kit`.

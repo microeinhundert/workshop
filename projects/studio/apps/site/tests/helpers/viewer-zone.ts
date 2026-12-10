@@ -20,8 +20,8 @@ export const NEW_YORK = named('America/New_York');
 export const TOKYO = named('Asia/Tokyo');
 
 /**
- * The `DateTime.CurrentTimeZone` the browser entry provides from the browser's own clock, here a viewer in UTC, which is
- * how the server tells dates, so a test that is not about the zone reads the same dates before and after the page
+ * The `DateTime.CurrentTimeZone` the browser entry provides from the browser's own clock, here a viewer in UTC, which
+ * is how the server tells dates, so a test that is not about the zone reads the same dates before and after the page
  * learns it.
  */
 export const viewerInUtc = DateTime.layerCurrentZone(named('UTC'));

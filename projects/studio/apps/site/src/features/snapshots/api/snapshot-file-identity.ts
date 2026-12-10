@@ -17,8 +17,9 @@ const UserAgentSchema = Schema.NonEmptyString.check(Schema.isPattern(/^[ -~]+$/u
 
 /**
  * The identifying user agent from the settings, or none when it is not set: a download is then sent without it. A
- * setting that is present but unusable (an empty value counts as not set, as `ConfigProvider` reads it), or a settings source that cannot be read, fails with an error that names the
- * setting, so it surfaces instead of turning into a refusal from Wikimedia later.
+ * setting that is present but unusable (an empty value counts as not set, as `ConfigProvider` reads it), or a settings
+ * source that cannot be read, fails with an error that names the setting, so it surfaces instead of turning into a
+ * refusal from Wikimedia later.
  */
 const wikimediaUserAgent = Config.option(Config.schema(UserAgentSchema, USER_AGENT_SETTING)).pipe(
   Effect.mapError((cause) => {

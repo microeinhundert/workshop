@@ -1,9 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess, unindent } from '@microeinhundert/effect-kit';
-import { workspaceFolderList } from '@microeinhundert/oxlint-config/workspace-folders';
-import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
+import { PROCESS_GRACE, runProcess, unindent } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { workspaceRoot, workspacesAt } from '@microeinhundert/workspaces';
 import { Array, Duration, Effect, FileSystem, Path, Record, Schema } from 'effect';
 import { Url } from 'effect/http';
 import { ChildProcess } from 'effect/process';
@@ -31,8 +30,8 @@ const PACKED_SOURCES = ['package.json', 'bin/release-kit.mjs', 'CHANGELOG.md', '
 const TARBALL = /^microeinhundert-release-kit-\d+\.\d+\.\d+\.tgz$/u;
 
 /**
- * The manifest of the project the package is installed into: one npm workspace that names its repository, as a Project's
- * target needs.
+ * The manifest of the project the package is installed into: one npm workspace that names its repository, as a
+ * Project's target needs.
  */
 const PROJECT_MANIFEST = {
   name: '@acme/widgets',
@@ -91,11 +90,6 @@ const TSCONFIG = unindent`
 `;
 
 /**
- * How long a command the case runs may take to end once it is stopped before it is killed.
- */
-const SHUTDOWN_GRACE = Duration.seconds(1);
-
-/**
  * Runs a command in the given folder, outside GitHub Actions, and returns its exit code and what it wrote; its
  * standard input is empty.
  */
@@ -110,7 +104,7 @@ const runIn = (folder: string, command: string, args: readonly string[]) => {
         NODE_V8_COVERAGE: undefined,
       },
       extendEnv: true,
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );
@@ -145,22 +139,12 @@ const decodeInstalledManifest = Schema.decodeEffect(Schema.fromJsonString(Instal
  * The names of the repository's workspace packages, which are not published but for the kits.
  */
 const workspaceNames = Effect.gen(function* () {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
   const root = yield* workspaceRoot(import.meta.dirname);
-  const folders = yield* workspaceFolderList(root);
+  const workspaces = yield* workspacesAt(root);
 
-  return yield* Effect.forEach(
-    folders,
-    (folder) => {
-      return Effect.map(Effect.flatMap(fileSystem.readFileString(path.join(root, folder, 'package.json')), decodeInstalledManifest), ({ name }) => {
-        return name;
-      });
-    },
-    {
-      concurrency: 1,
-    },
-  );
+  return Array.map(workspaces, ({ name }) => {
+    return name;
+  });
 });
 
 /**

@@ -3,7 +3,8 @@ import { Context, type Option, type Redacted } from 'effect';
 import type { Operation } from '#src/shared/model/operation.ts';
 
 /**
- * Port that keeps the signed-in user's encrypted BFL API key: reports whether a readable one is saved, reads, saves and removes it.
+ * Port that keeps the signed-in user's encrypted BFL API key: reports whether a readable one is saved, reads, saves and
+ * removes it.
  */
 export interface CredentialVault {
   readonly configured: Operation<boolean>;
@@ -13,8 +14,8 @@ export interface CredentialVault {
 }
 
 /**
- * The signed-in user's credential vault. Request-scoped: each request provides the one bound to its own user, so use cases
- * resolve it per call instead of capturing it when they are built.
+ * The signed-in user's credential vault. Request-scoped: each request provides the one bound to its own user, so use
+ * cases resolve it per call instead of capturing it when they are built.
  *
  * @effect-leakable-service
  */

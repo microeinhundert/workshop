@@ -40,8 +40,9 @@ const buildsPerTest = (opening: ESTree.CallExpression): boolean => {
 };
 
 /**
- * Whether a call opens a named `layer(name, …)` block: anonymous ones (`layer(layer)((it) => …)`) inherit the concurrency
- * of the block or suite around them, whatever options they pass (`@effect/vitest`, `layer` in `src/index.ts`).
+ * Whether a call opens a named `layer(name, …)` block: anonymous ones (`layer(layer)((it) => …)`) inherit the
+ * concurrency of the block or suite around them, whatever options they pass (`@effect/vitest`, `layer` in
+ * `src/index.ts`).
  */
 const isNamedBlock = (block: ESTree.CallExpression): boolean => {
   return Option.exists(Array.head(block.arguments), (name) => {
@@ -66,8 +67,8 @@ const concurrencySetBy = (references: References, node: ESTree.Node): Option.Opt
 };
 
 /**
- * Whether the tests around a node run concurrently: the innermost enclosing named `layer(…)` block or `describe` that sets
- * `concurrent` decides, and tests that none sets run in sequence.
+ * Whether the tests around a node run concurrently: the innermost enclosing named `layer(…)` block or `describe` that
+ * sets `concurrent` decides, and tests that none sets run in sequence.
  */
 const runsConcurrently = (references: References, node: ESTree.Node): boolean => {
   const set = Array.findFirst(ancestorsBelowProgram(node), (ancestor) => {
@@ -96,8 +97,8 @@ const sharedReadProblem = (references: References, node: ESTree.Node): Option.Op
 
 /**
  * Bans reading `TestConsole.logLines` or `TestConsole.errorLines` in a `layer(…)` block whose outermost block does not
- * pass `buildPerTest: true`: the block shares one test console across its tests, so a read also returns what the earlier
- * tests printed. A read in a helper module, or in a constant the block's tests share, is not seen.
+ * pass `buildPerTest: true`: the block shares one test console across its tests, so a read also returns what the
+ * earlier tests printed. A read in a helper module, or in a constant the block's tests share, is not seen.
  */
 export const noSharedConsoleReads = defineRule({
   create: (context) => {
@@ -128,9 +129,9 @@ export const noSharedConsoleReads = defineRule({
     },
     messages: {
       concurrentConsoleRead:
-        'This `layer(…)` block runs its tests concurrently and shares one test console, so a read returns what the other tests printed, and `printedBy` cannot tell them apart. Pass `{ buildPerTest: true }` to the outermost `layer(…)` block: each test then has a console of its own.',
+        'This `layer(…)` block runs its tests concurrently and shares one test console, so a read returns what the other tests printed, and `printedBy` cannot tell them apart. Pass `{ buildPerTest: true }` to the outermost `layer(…)` block: each test then has a console of its own. The accepted form: `// A test console per case, so each reads only what its own run printed.` above `layer(Services, { buildPerTest: true })(\'name\', (it) => …)`, and in a case `const lines = yield* TestConsole.errorLines;` then `Array.join(Array.map(lines, String), "\\n")` (the lines are `unknown`, so `String` first, which `restrict-template-expressions` asks for; `Array.join` rather than `.join`, as `prefer-pipe` asks).',
       sharedConsoleRead:
-        'This `layer(…)` block shares one test console across its tests, so the read also returns what earlier tests printed. Pass `{ buildPerTest: true }` to the outermost `layer(…)` block, or, where its tests run in sequence, read only what one effect printed with `printedBy` from `@microeinhundert/test-kit/features/logs/lib/console-output.ts`.',
+        'This `layer(…)` block shares one test console across its tests, so the read also returns what earlier tests printed. Pass `{ buildPerTest: true }` to the outermost `layer(…)` block, or, where its tests run in sequence, read only what one effect printed with `printedBy` from `@microeinhundert/test-kit/features/logs/lib/console-output.ts`. The accepted form: `// A test console per case, so each reads only what its own run printed.` above `layer(Services, { buildPerTest: true })(\'name\', (it) => …)`, and in a case `const lines = yield* TestConsole.errorLines;` then `Array.join(Array.map(lines, String), "\\n")` (the lines are `unknown`, so `String` first, which `restrict-template-expressions` asks for; `Array.join` rather than `.join`, as `prefer-pipe` asks).',
     },
     type: 'problem',
   },

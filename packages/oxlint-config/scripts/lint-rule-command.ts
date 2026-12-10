@@ -13,10 +13,10 @@ import { checkExit, type LintedPackage, lintedPackages, PACKAGE_CONCURRENCY, run
  * exemptions (`HOUSE_RULE_EXEMPTIONS`, `FILE_EXEMPTIONS` and its own) apply as they do in `npm run lint`, so a hit is a
  * file the rule really checks. The rule has to be enabled in the configuration, as every house rule is. The report
  * comes on standard output; both outputs are read to their end at once, so a tool that writes much to either is never
- * blocked, and standard error is printed whole, under a header naming the package, once both outputs end and before
- * the exit is read, so the runs that overlap never mix their lines.
- * Exit code 1 is no failure, since Oxlint exits with it when it reports errors; any code other than 0 and 1, or a signal,
- * fails the run, after the tool's standard error is printed.
+ * blocked, and standard error is printed whole, under a header naming the package, once both outputs end and before the
+ * exit is read, so the runs that overlap never mix their lines. Exit code 1 is no failure, since Oxlint exits with it
+ * when it reports errors; any code other than 0 and 1, or a signal, fails the run, after the tool's standard error is
+ * printed.
  */
 const reportsOf = Effect.fn('reportsOf')(function* (linted: LintedPackage, asked: LintRuleRequest) {
   const { directory, name } = linted;
@@ -81,8 +81,9 @@ const enabledIn = Effect.fn('enabledIn')(function* ({ directory, name }: LintedP
 
 /**
  * Fails when the request names a rule none of the chosen packages runs: a house rule the plugin does not have (a
- * misspelled rule or package), or a project plugin's rule (`acme/no-bare-ignore`) no chosen package's configuration turns
- * on, which would otherwise print 0 reports as if the rule found nothing; gives the chosen packages back otherwise.
+ * misspelled rule or package), or a project plugin's rule (`acme/no-bare-ignore`) no chosen package's configuration
+ * turns on, which would otherwise print 0 reports as if the rule found nothing; gives the chosen packages back
+ * otherwise.
  */
 const checkRules = Effect.fn('checkRules')(function* (asked: LintRuleRequest, chosen: readonly LintedPackage[], packageNames: readonly string[]) {
   const enabled = yield* Effect.forEach(chosen, enabledIn, {
@@ -192,7 +193,8 @@ const lintRule = Effect.fn('lintRule')(function* (names: readonly string[], prog
 });
 
 /**
- * The `lint:rule` command line: the rules and packages as variadic arguments and the progress flag, whose `--help` is the usage.
+ * The `lint:rule` command line: the rules and packages as variadic arguments and the progress flag, whose `--help` is
+ * the usage.
  */
 export const lintRuleCommand = Command.make(
   'lint:rule',

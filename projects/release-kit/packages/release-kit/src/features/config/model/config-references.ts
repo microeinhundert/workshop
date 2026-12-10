@@ -27,8 +27,8 @@ const isReleaseLane = (lane: Lane) => {
 };
 
 /**
- * The lanes an `after` chain visits from the given lane, the lane itself first, ending where a lane has no `after`, names
- * no lane, or comes back to a lane already visited, which it lists once more.
+ * The lanes an `after` chain visits from the given lane, the lane itself first, ending where a lane has no `after`,
+ * names no lane, or comes back to a lane already visited, which it lists once more.
  */
 const afterChain = (lanes: Lanes, visited: readonly [string, ...string[]]): readonly [string, ...string[]] => {
   const next = pipe(
@@ -379,10 +379,9 @@ const npmSecretProblems = (config: ReleaseConfig): readonly string[] => {
 
 /**
  * The problems of a decoded release configuration that its Schema cannot see, each naming the field and its fix: lanes
- * that `after`, a target's `lanes` or `distTags` or `prerelease` name but `lanes` does not declare or cannot serve, a lane
- * setting its source does not take, an `after` chain that loops, a workspace shipped twice in one kind and npm targets
- * naming different token secrets. None is
- * found in a configuration whose references hold.
+ * that `after`, a target's `lanes` or `distTags` or `prerelease` name but `lanes` does not declare or cannot serve, a
+ * lane setting its source does not take, an `after` chain that loops, a workspace shipped twice in one kind and npm
+ * targets naming different token secrets. None is found in a configuration whose references hold.
  */
 export const configProblems = (config: ReleaseConfig): readonly string[] => {
   return [...laneProblems(config.lanes), ...targetProblems(config), ...prereleaseProblems(config), ...npmSecretProblems(config)];

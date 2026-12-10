@@ -31,7 +31,8 @@ export class GroupProgress extends Query.StreamService<GroupProgress>()('@microe
 }
 
 /**
- * The live progress of the generation its arguments address: the outcome of each poll, until the generation settles. Only erasing all the user's data invalidates it (`USER_DATA_TAG`).
+ * The live progress of the generation its arguments address: the outcome of each poll, until the generation settles.
+ * Only erasing all the user's data invalidates it (`USER_DATA_TAG`).
  */
 export class GenerationProgress extends Query.StreamService<GenerationProgress>()('@microeinhundert/studio-site/features/generations/client/progress-queries/GenerationProgress', {
   args: GenerationRefSchema,

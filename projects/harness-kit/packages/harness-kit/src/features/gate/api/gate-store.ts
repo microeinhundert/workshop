@@ -144,8 +144,8 @@ export const readText = Effect.fn('readText')(function* (file: string) {
 });
 
 /**
- * Takes a lock for a run: creates the symbolic link that names it, which fails while the link exists, so of two runs that
- * try at once one gets it. True when the run holds the lock.
+ * Takes a lock for a run: creates the symbolic link that names it, which fails while the link exists, so of two runs
+ * that try at once one gets it. True when the run holds the lock.
  */
 export const tryLock = Effect.fn('tryLock')(function* (lock: string, runId: RunId) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -223,8 +223,8 @@ export const takeMutex = Effect.fn('takeMutex')(function* (mutex: string) {
 });
 
 /**
- * How long ago an entry of the store (a clearing mutex, a lock) was made, by its modification time; none when it is gone
- * or cannot be read.
+ * How long ago an entry of the store (a clearing mutex, a lock) was made, by its modification time; none when it is
+ * gone or cannot be read.
  */
 export const entryAge = Effect.fn('entryAge')(function* (mutex: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -255,8 +255,8 @@ const POLL_VARIABLE = 'HARNESS_KIT_GATE_POLL_MILLIS';
 
 /**
  * How long a waiting run and `gate await` sleep between looks: `HARNESS_KIT_GATE_POLL_MILLIS`, a whole number of
- * milliseconds above 0, else 5 seconds. Any other value fails with `GateFailed` naming it, so a typo neither slows every
- * wait to the default nor makes a wait spin.
+ * milliseconds above 0, else 5 seconds. Any other value fails with `GateFailed` naming it, so a typo neither slows
+ * every wait to the default nor makes a wait spin.
  */
 export const pollInterval = Config.schema(Schema.Int.check(Schema.isGreaterThan(0)), POLL_VARIABLE).pipe(
   Config.map(Duration.millis),

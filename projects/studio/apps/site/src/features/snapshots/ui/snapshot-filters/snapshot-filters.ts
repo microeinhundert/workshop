@@ -135,7 +135,8 @@ const SnapshotFiltersModel = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptio
 
 /**
  * The text box of the free text a person types, in German or English, passed to the providers as typed, which takes the
- * focus as the dialog opens: each keystroke writes the address, and the page's query waits for the typing to pause before it searches.
+ * focus as the dialog opens: each keystroke writes the address, and the page's query waits for the typing to pause
+ * before it searches.
  */
 const SnapshotFiltersText = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptions<Msg>) => {
   return FormField(h, {
@@ -225,7 +226,8 @@ const SnapshotFiltersScenes = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOpti
 };
 
 /**
- * What the button that saves the filters as the person's defaults says: that they are saved already, or what a press does.
+ * What the button that saves the filters as the person's defaults says: that they are saved already, or what a press
+ * does.
  */
 const defaultsLabel = (isSavedAsDefaults: boolean) => {
   if (isSavedAsDefaults) {
@@ -283,10 +285,10 @@ const SnapshotFiltersFields = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOpti
 
 /**
  * The Snapshot Finder's filters, a search form on the Studio's {@link Form}: a search field with the scene chips, then
- * each filter a labelled select with an icon of its own, which apply as soon as they change, and the search words and the
- * camera model, which apply as they are typed, so submitting the form only asks to show the results; without JavaScript,
- * Enter in a text box submits every filter, the chosen scene included, to the Snapshot Finder's address. Every filter is
- * judged from the snapshot's evidence; the five-year capture window always holds.
+ * each filter a labelled select with an icon of its own, which apply as soon as they change, and the search words and
+ * the camera model, which apply as they are typed, so submitting the form only asks to show the results; without
+ * JavaScript, Enter in a text box submits every filter, the chosen scene included, to the Snapshot Finder's address.
+ * Every filter is judged from the snapshot's evidence; the five-year capture window always holds.
  */
 export const SnapshotFilters = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptions<Msg>) => {
   return Form(h, {

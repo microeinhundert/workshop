@@ -1,10 +1,10 @@
-import { signalProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, signalProcess } from '@microeinhundert/effect-kit';
 import { Array, Cause, Effect, FileSystem, Function, Number, Option, Path, pipe, Schema, String } from 'effect';
 import { ChildProcess, type ChildProcessSpawner } from 'effect/process';
 
 import { DevServerEntrySchema } from '#src/features/site/api/dev-server-recording.ts';
 import { type GroupOutcome, groupOutcomeOfKill, keepsEntry } from '#src/features/site/model/group-outcome.ts';
-import { runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
+import { QUICK_TOOL, runTool } from '#src/shared/api/tool-run.ts';
 import { repositoryPath } from '#src/shared/lib/package-paths.ts';
 
 /**
@@ -82,13 +82,13 @@ const killGroup = (group: number) => {
  */
 const commandsOf = (group: number) => {
   const ps = ChildProcess.make('ps', ['-ww', '-eo', 'pgid=,args='], {
-    forceKillAfter: TOOL_SHUTDOWN_GRACE,
+    forceKillAfter: PROCESS_GRACE,
     stdin: 'ignore',
   });
 
   const prefix = `${group} `;
 
-  return runTool('ps', ps).pipe(
+  return runTool('ps', ps, QUICK_TOOL).pipe(
     Effect.map((run) => {
       const lines = Array.map(String.split(run.stdout, '\n'), String.trim);
 
@@ -230,10 +230,10 @@ const readEntry = Effect.fnUntraced(function* (file: string) {
 });
 
 /**
- * Removes the file of an entry once its group is settled. A group that answers only a refusal (`EPERM`) to its signals is
- * dropped with its entry and then logged once as `dev_server_group_unsignallable` (a failed removal logs nothing, so the
- * next run logs it instead), which every later run would otherwise retry
- * for ever; one whose state is unknown stays.
+ * Removes the file of an entry once its group is settled. A group that answers only a refusal (`EPERM`) to its signals
+ * is dropped with its entry and then logged once as `dev_server_group_unsignallable` (a failed removal logs nothing, so
+ * the next run logs it instead), which every later run would otherwise retry for ever; one whose state is unknown
+ * stays.
  */
 export const settleEntry = Effect.fnUntraced(function* (file: string, group: number, outcome: GroupOutcome) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -259,7 +259,8 @@ export const settleEntry = Effect.fnUntraced(function* (file: string, group: num
 /**
  * Reaps the entry of a file whose run is gone and removes the file once its group is gone; the entry of a run that is
  * alive stays, and so does one that does not decode (a run may be writing it) or whose group could not be settled. A
- * file that vanished is nothing to reap, and one whose name holds no port is left. Returns the group when it was killed.
+ * file that vanished is nothing to reap, and one whose name holds no port is left. Returns the group when it was
+ * killed.
  */
 const reapFile = Effect.fnUntraced(function* (file: string, port: Option.Option<number>, modules: string) {
   const entry = yield* readEntry(file);
@@ -283,8 +284,8 @@ const reapFile = Effect.fnUntraced(function* (file: string, port: Option.Option<
 });
 
 /**
- * Reaps one file of the sweep; a failure or defect of its own (a folder or an unreadable file under its name) is logged as
- * `dev_server_reap_failed` and leaves the file, so the sweep goes on with the others.
+ * Reaps one file of the sweep; a failure or defect of its own (a folder or an unreadable file under its name) is logged
+ * as `dev_server_reap_failed` and leaves the file, so the sweep goes on with the others.
  */
 const reapFileQuietly = (folder: string, name: string, modules: string) => {
   return Path.Path.use((path) => {
@@ -340,10 +341,11 @@ const removeStaleTemporary = Effect.fnUntraced(
 );
 
 /**
- * Kills the dev servers a previous run left behind, which a handler cannot do for a run killed by SIGKILL: every entry of
- * a run that is gone is removed, and its process group is killed when it still runs a dev server of this package on the
- * entry's port or holds only this repository's workerd (`modulesFolder`, by default the repository's `node_modules`, is where it runs from). Entries of a run that is alive (another `serve` or test run beside this one) are left alone, and the
- * temporary files of writers that are gone are removed. Returns the groups killed.
+ * Kills the dev servers a previous run left behind, which a handler cannot do for a run killed by SIGKILL: every entry
+ * of a run that is gone is removed, and its process group is killed when it still runs a dev server of this package on
+ * the entry's port or holds only this repository's workerd (`modulesFolder`, by default the repository's
+ * `node_modules`, is where it runs from). Entries of a run that is alive (another `serve` or test run beside this one)
+ * are left alone, and the temporary files of writers that are gone are removed. Returns the groups killed.
  */
 export const reapLeftoverDevServers = Effect.fn('reapLeftoverDevServers')(function* (folder: string, modulesFolder?: string) {
   const checkout = yield* repositoryPath;

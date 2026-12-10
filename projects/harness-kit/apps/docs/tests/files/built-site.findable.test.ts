@@ -1,10 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { builtSiteLayer, servedText } from '@microeinhundert/docs/tests/helpers/served-site.ts';
-import { findableSuite } from '@microeinhundert/docs/tests/suites/findable-suite.ts';
 import { Effect } from 'effect';
 import { SITE_BASE, SITE_URL } from 'virtual:docs-site';
-
-findableSuite();
 
 layer(builtSiteLayer)('The harness-kit site built for GitHub Pages, for search engines, link previews and agents', (it) => {
   it.effect('serves a sitemap with the Glossary and, for coding agents, llms.txt and the Markdown of the concepts', () => {

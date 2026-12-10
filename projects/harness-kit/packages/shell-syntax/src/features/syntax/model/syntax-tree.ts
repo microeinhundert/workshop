@@ -110,9 +110,9 @@ export class DoubleQuoted extends Schema.TaggedClass<
 }) {}
 
 /**
- * The value of an array assignment (`x=(a "b c" [3]=d)`, `x+=(e)`, also an argument of `declare`, `local` or `typeset`):
- * its source text and its elements, each a word the shell expands as it expands a command's arguments; an `[index]=`
- * element keeps its index as text.
+ * The value of an array assignment (`x=(a "b c" [3]=d)`, `x+=(e)`, also an argument of `declare`, `local` or
+ * `typeset`): its source text and its elements, each a word the shell expands as it expands a command's arguments; an
+ * `[index]=` element keeps its index as text.
  */
 export class ArrayValue extends Schema.TaggedClass<
   ArrayValue,

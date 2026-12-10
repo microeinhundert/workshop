@@ -1,19 +1,15 @@
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
 import { Array, Duration, Effect, Function, Match, Option, pipe, Schema, Stream, String, Struct } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { type GhFailureKind, ghFailureKind } from '#src/features/github/model/gh-failure-kind.ts';
+import { processSetupFailed } from '#src/shared/api/process-setup-failed.ts';
 import { callFailureFields, type ExternalFailure, ExternalNotFound, ExternalProtocolViolated, ExternalRefused, ExternalSetupFailed, ExternalTimedOut, ExternalUnsupported } from '#src/shared/model/protocol-failures.ts';
 
 /**
  * The program every GitHub adapter runs: GitHub's CLI, signed in as the user (`gh auth login`) or through `GH_TOKEN`.
  */
 const GH = 'gh';
-
-/**
- * How long a stopped `gh` may take to end before it is killed.
- */
-const GH_SHUTDOWN_GRACE = Duration.seconds(1);
 
 /**
  * GitHub's own host, where a connection without a host of its own works.
@@ -31,8 +27,8 @@ export interface GitHubConnection {
 }
 
 /**
- * One `gh` call: its arguments, the folder it runs in (none: the process's own), and the JSON body it reads on standard input (`--input -`), if any, so no field value
- * goes on its command line unescaped.
+ * One `gh` call: its arguments, the folder it runs in (none: the process's own), and the JSON body it reads on standard
+ * input (`--input -`), if any, so no field value goes on its command line unescaped.
  */
 export interface GhRequest {
   readonly args: readonly string[];
@@ -91,7 +87,7 @@ const hostArgs = (connection: GhEndpoint) => {
 const ghCommand = (connection: GhEndpoint, request: GhRequest) => {
   return ChildProcess.make(GH, [...request.args, ...hostArgs(connection)], {
     cwd: Option.getOrUndefined(request.cwd),
-    forceKillAfter: GH_SHUTDOWN_GRACE,
+    forceKillAfter: PROCESS_GRACE,
     stdin: Option.match(request.input, {
       onNone: Function.constant<ChildProcess.CommandInput>('ignore'),
       onSome: (text) => {
@@ -102,46 +98,38 @@ const ghCommand = (connection: GhEndpoint, request: GhRequest) => {
 };
 
 /**
- * Runs `gh` with a request made for the given operation, on the connection's host, and returns what it printed. A `gh` that cannot be started fails
- * with `ExternalSetupFailed`, one a signal ends with `ExternalProtocolViolated`, one still running after the
- * connection's timeout with `ExternalTimedOut`, and a failing one with the protocol failure of its kind
- * (`ghFailureKind`): `ExternalNotFound`, `ExternalRefused` or `ExternalSetupFailed`.
+ * Runs `gh` with a request made for the given operation, on the connection's host, and returns what it printed. A `gh`
+ * that cannot be started fails with `ExternalSetupFailed`, one a signal ends with `ExternalProtocolViolated`, one still
+ * running after the connection's timeout with `ExternalTimedOut`, and a failing one with the protocol failure of its
+ * kind (`ghFailureKind`): `ExternalNotFound`, `ExternalRefused` or `ExternalSetupFailed`.
  */
-export const runGh = Effect.fn('runGh')(
-  function* (connection: GhEndpoint, operation: string, request: GhRequest) {
-    const run = yield* runProcess(ghCommand(connection, request)).pipe(
-      Effect.catchTags({
-        PlatformError: (error) => {
-          return Effect.fail(
-            ExternalSetupFailed.make({
-              ...callFailureFields(GH, operation, `it could not be run: ${error.message}`),
-              cause: error,
-            }),
-          );
-        },
-        ProcessSignalled: (error) => {
-          return Effect.fail(unreadableAnswer(operation, `it was ended by ${error.signal}`));
-        },
-      }),
-    );
+export const runGh = Effect.fn('runGh')(function* (connection: GhEndpoint, operation: string, request: GhRequest) {
+  const run = yield* runBoundedProcess(ghCommand(connection, request), connection.timeout).pipe(
+    Effect.mapError((error) => {
+      return Match.value(error.reason).pipe(
+        Match.tags({
+          ProcessLost: processSetupFailed(GH, operation),
+          ProcessNotStarted: processSetupFailed(GH, operation),
+        }),
+        Match.tag('ProcessSignalled', (reason) => {
+          return unreadableAnswer(operation, `it was ended by ${reason.signal}`);
+        }),
+        Match.tag('ProcessTimedOut', () => {
+          return ExternalTimedOut.make(callFailureFields(GH, operation, `no answer within ${Duration.format(connection.timeout)}`));
+        }),
+        Match.exhaustive,
+      );
+    }),
+  );
 
-    if (run.exitCode !== ChildProcessSpawner.ExitCode(0)) {
-      const stderr = String.trim(run.stderr);
+  if (run.exitCode !== ChildProcessSpawner.ExitCode(0)) {
+    const stderr = String.trim(run.stderr);
 
-      return yield* failureOf(operation, ghFailureKind(run.exitCode, stderr), stderr);
-    }
+    return yield* failureOf(operation, ghFailureKind(run.exitCode, stderr), stderr);
+  }
 
-    return run.stdout;
-  },
-  (effect, connection, operation) => {
-    return Effect.timeoutOrElse(effect, {
-      duration: connection.timeout,
-      orElse: () => {
-        return Effect.fail(ExternalTimedOut.make(callFailureFields(GH, operation, `no answer within ${Duration.format(connection.timeout)}`)));
-      },
-    });
-  },
-);
+  return run.stdout;
+});
 
 /**
  * A reader of `gh` answers of the given schema, as JSON: runs a request and decodes what `gh` printed, an answer it

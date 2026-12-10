@@ -30,8 +30,9 @@ const INTERNAL = `
 `;
 
 /**
- * A module that declares duals in the several ways Effect does: an object type of overloads, a trailing line comment, an
- * alias of an internal module, an aliased export, a function with overload signatures, an arrow function and a constructor.
+ * A module that declares duals in the several ways Effect does: an object type of overloads, a trailing line comment,
+ * an alias of an internal module, an aliased export, a function with overload signatures, an arrow function and a
+ * constructor.
  */
 const SOURCE = `
   import * as internal from "./internal/effect.ts"

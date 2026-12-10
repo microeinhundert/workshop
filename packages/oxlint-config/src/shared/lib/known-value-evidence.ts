@@ -125,9 +125,9 @@ const bindingEvidence = (expression: ESTree.Expression, search: EvidenceSearch, 
 };
 
 /**
- * Evidence that an expression holds a known value: a non-broad assertion or `satisfies` check, self-evident syntax, or a
- * binding traced to one, read through non-null assertions.
- * A binding counts through its own non-broad annotation, or else through the stable `const` initializer it was bound to.
+ * Evidence that an expression holds a known value: a non-broad assertion or `satisfies` check, self-evident syntax, or
+ * a binding traced to one, read through non-null assertions. A binding counts through its own non-broad annotation, or
+ * else through the stable `const` initializer it was bound to.
  */
 export const knownValueEvidence = (expression: ESTree.Expression, search: EvidenceSearch): Option.Option<KnownValueEvidence> => {
   return Match.value(unwrapParentheses(expression)).pipe(

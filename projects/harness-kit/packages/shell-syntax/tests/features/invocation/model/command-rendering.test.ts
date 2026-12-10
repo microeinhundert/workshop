@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertFailure, assertSuccess } from '@effect/vitest/utils';
-import { Array, Duration, Option, pipe, Predicate, Redacted, Result, Schema, String, Struct } from 'effect';
+import { PROCESS_GRACE } from '@microeinhundert/effect-kit';
+import { Array, Option, pipe, Predicate, Redacted, Result, Schema, String, Struct } from 'effect';
 import { ChildProcess, CommandLine } from 'effect/process';
 
 import { displayCommand, requireCommandLine, standardCommands } from '#src/features/invocation/model/command-rendering.ts';
@@ -28,7 +29,7 @@ const ShellWords = Schema.NonEmptyArray(
  * The options every command of these tests is built with.
  */
 const OPTIONS: ChildProcess.CommandOptions = {
-  forceKillAfter: Duration.seconds(1),
+  forceKillAfter: PROCESS_GRACE,
   stdin: 'ignore',
 };
 

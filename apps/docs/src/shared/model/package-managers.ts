@@ -72,8 +72,8 @@ export const convertCommands = (commands: string, manager: 'bun' | 'pnpm'): stri
 };
 
 /**
- * The package managers the docs show commands for, as the tabs of a page's ```` ```npm ```` block: npm as written, pnpm and bun
- * converted. Yarn is left out: the kit refuses to run under it.
+ * The package managers the docs show commands for, as the tabs of a page's ```` ```npm ```` block: npm as written, pnpm
+ * and bun converted. Yarn is left out: the kit refuses to run under it.
  */
 export const PACKAGE_MANAGER_TABS: readonly PackageManagerTab[] = [
   {

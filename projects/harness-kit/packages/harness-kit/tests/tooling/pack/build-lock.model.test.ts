@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { Duration, Effect, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
@@ -10,8 +10,8 @@ import { ChildProcess } from 'effect/process';
 const MODELS = ['..', '..', '..', 'tooling', 'models'];
 
 /**
- * How long one model check may take; the fixed protocol explores about 690 000 distinct states in a few seconds, longer while
- * other suites run beside it.
+ * How long one model check may take; the fixed protocol explores about 690 000 distinct states in a few seconds, longer
+ * while other suites run beside it.
  */
 const CHECK_TIMEOUT = Duration.toMillis(Duration.seconds(120));
 
@@ -25,7 +25,7 @@ const modelCheck = Effect.fnUntraced(function* (model: string, configuration: st
   return yield* runProcess(
     ChildProcess.make('npx', ['--no-install', 'everystate', '-config', path.join(models, configuration), path.join(models, model)], {
       cwd: models,
-      forceKillAfter: Duration.seconds(1),
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );

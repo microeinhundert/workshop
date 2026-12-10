@@ -48,9 +48,9 @@ export const ObservedNpmTargetSchema = Schema.Struct({
 export type ObservedNpmTarget = typeof ObservedNpmTargetSchema.Type;
 
 /**
- * A Pages target's durable state: its manifest's version, the release's tag (its name, and the commit it points at where
- * it exists), the GitHub Releases on it (whose site build a deployment unpacks), and the target's Deployments in the
- * Project's lanes, newest first within each lane (each lane's intended release and history).
+ * A Pages target's durable state: its manifest's version, the release's tag (its name, and the commit it points at
+ * where it exists), the GitHub Releases on it (whose site build a deployment unpacks), and the target's Deployments in
+ * the Project's lanes, newest first within each lane (each lane's intended release and history).
  */
 export const ObservedSiteSchema = Schema.Struct({
   deployments: Schema.Array(DeploymentSchema),

@@ -9,28 +9,27 @@ import type { OxlintConfig } from 'vite-plus/lint';
  */
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
-    // The package's entry names each module once, so that a tool imports the foundation from
-    // `@microeinhundert/kit-foundation` instead of from deep paths; the same exemption as the entry of
-    // `@microeinhundert/effect-kit`. The `./effect/platform-node` module is the curated list of `@effect/platform-node`
-    // modules a tool's own `./effect/platform-node` subpath exposes, so it is a barrel by design.
+    // The package's entries name each module once, so that a tool imports the foundation from
+    // `@microeinhundert/kit-foundation` instead of from deep paths, so they are barrels by design. The
+    // `./effect/platform-node` module is the curated list of `@effect/platform-node` modules a tool's own
+    // `./effect/platform-node` subpath exposes.
     files: ['src/app/kit-foundation.ts', 'src/app/effect-platform-node.ts'],
     rules: {
-      'house/no-re-export': 'off',
       'oxc/no-barrel-file': 'off',
     },
   },
   {
-    // A tool's bin runs these before it loads anything else, on whatever Node starts it, so they may not import Effect or
-    // a module that does: they read Node's `process` global, reach `node:module` through `process.getBuiltinModule` once
-    // the check has passed (an old Node fails to link a static import of an export it lacks before any code runs), and
-    // use the language's own arrays, strings, numbers and comparisons.
+    // A tool's bin runs these before it loads anything else, on whatever Node starts it, so they may not import Effect
+    // or a module that does: they read Node's `process` global, reach `node:module` through `process.getBuiltinModule`
+    // once the check has passed (an old Node fails to link a static import of an export it lacks before any code runs),
+    // and use the language's own arrays, strings, numbers and comparisons.
     files: ['src/app/compile-cache.ts', 'src/app/supported-environment.ts'],
     rules: PRE_EFFECT_MODULE_RULES,
   },
   {
     // A kit's command line ends its process once it has answered, also with 0, which Effect's `runMain` leaves to the
-    // event loop: a configuration module that keeps a timer would otherwise hold the kit's caller. Only Node's `process`
-    // ends a process, and importing `node:process` would read standard input when the module loads.
+    // event loop: a configuration module that keeps a timer would otherwise hold the kit's caller. Only Node's
+    // `process` ends a process, and importing `node:process` would read standard input when the module loads.
     files: ['src/app/process-exit.ts'],
     rules: {
       'no-restricted-properties': 'off',
@@ -40,8 +39,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
 ];
 
 /**
- * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules, and this
- * package's exemptions.
+ * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules,
+ * and this package's exemptions.
  */
 const PACKAGE_LINT: OxlintConfig = {
   ...HOUSE_PRESET,
@@ -51,7 +50,8 @@ const PACKAGE_LINT: OxlintConfig = {
 export default defineConfig({
   lint: PACKAGE_LINT,
   test: {
-    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.
+    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of
+    // it.
     coverage: {
       enabled: COVERAGE,
       include: ['src/**/*.ts'],

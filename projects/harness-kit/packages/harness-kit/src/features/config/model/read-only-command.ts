@@ -136,8 +136,9 @@ const plainInvocations = (command: string, cwd: string) => {
 
 /**
  * Whether a Bash command, run from the given folder, only reads: the parser reads all of it, no redirection writes a
- * file other than `/dev/null` and every command it would run (in a list, a pipe, a compound command, a
- * substitution or behind a wrapper such as `sudo` or `xargs`) is a reading one. Text the parser cannot read completely never counts as read-only.
+ * file other than `/dev/null` and every command it would run (in a list, a pipe, a compound command, a substitution or
+ * behind a wrapper such as `sudo` or `xargs`) is a reading one. Text the parser cannot read completely never counts as
+ * read-only.
  */
 export const isReadOnlyCommand = (command: string, cwd: string) => {
   return Option.exists(plainInvocations(command, cwd), (found) => {

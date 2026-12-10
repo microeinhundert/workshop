@@ -38,8 +38,8 @@ export const foldCase = (text: string) => {
 };
 
 /**
- * How texts are made equal for a comparison on the platform: case folded where its file system ignores case, as they are
- * everywhere else.
+ * How texts are made equal for a comparison on the platform: case folded where its file system ignores case, as they
+ * are everywhere else.
  */
 export const caseFold = Effect.fnUntraced(function* () {
   const hostPlatform = yield* HostPlatform;

@@ -114,9 +114,10 @@ const variadicCallback = (references: References, node: ESTree.CallExpression): 
 
 /**
  * Rejects a variadic function of `effect` (`Console.log`, `Console.error`, `Effect.logInfo`, …) passed by name as the
- * callback of a helper that also passes the index: `Effect.forEach(lines, Console.log)` calls `Console.log(line, index)`,
- * which prints the index after every line. Write the arrow `(line) => Console.log(line)`. The same holds for the data-last
- * form (`Array.map(Console.log)`) and the native methods (`lines.forEach(Console.log)`).
+ * callback of a helper that also passes the index: `Effect.forEach(lines, Console.log)` calls
+ * `Console.log(line, index)`, which prints the index after every line. Write the arrow `(line) => Console.log(line)`.
+ * The same holds for the data-last form (`Array.map(Console.log)`) and the native methods
+ * (`lines.forEach(Console.log)`).
  */
 export const noVariadicCallback = defineRule({
   create: (context) => {

@@ -9,8 +9,8 @@ import { sessionStartContext } from '#tests/helpers/session-start.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
- * Runs the Policy at a session start in the given folder, with a free-space limit no disk has less than, and returns the
- * context it adds.
+ * Runs the Policy at a session start in the given folder, with a free-space limit no disk has less than, and returns
+ * the context it adds.
  */
 const startIn = (cwd: string) => {
   return sessionStartContext(WORKTREE_HEALTH_CONSTRUCTOR, cwd, {

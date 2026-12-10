@@ -2,8 +2,8 @@ import { Effect, Schema } from 'effect';
 
 /**
  * An environment variable that turns a hook manager's hooks off, such as husky's `HUSKY=0`, as a configuration writes
- * it (`{ name, value, onlyIfExists? }`): refused only where `onlyIfExists` (a path relative to the working copy, such as
- * `.husky`) exists, or always without it.
+ * it (`{ name, value, onlyIfExists? }`): refused only where `onlyIfExists` (a path relative to the working copy, such
+ * as `.husky`) exists, or always without it.
  */
 export const HookDisableEnvSchema = Schema.Struct({
   name: Schema.NonEmptyString.annotate({

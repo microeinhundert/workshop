@@ -9,11 +9,11 @@ import { SESSION_START_TIMEOUT, sessionStartTimeout } from '#src/features/sessio
  * "always" }, { "from": "rules/stacks/{stack}", "into": "{stack}", "scope": "stack" }, { "from":
  * "rules/groups/{group}", "into": "{stack}", "scope": "group" }] } }` copies rule files into the session's folder
  * (`CLAUDE_PROJECT_DIR`, else the payload's `cwd`) at each session start: it removes the files it wrote before from its
- * target (`.claude/rules/harness` by default, always below `.claude/rules/`; files of another owner stay) and writes the rules of every source that applies
- * to the repository's stack and its project's group, a group variant replacing the stack rule of the same name, so a
- * rule of a stack the repository no longer has is gone. It writes nothing into the home folder or the Claude Code
- * configuration folder, and keeps the target out of git through the repository's `info/exclude`, or warns. It fails
- * open, and no change of its options loosens a guardrail, since it guards nothing.
+ * target (`.claude/rules/harness` by default, always below `.claude/rules/`; files of another owner stay) and writes
+ * the rules of every source that applies to the repository's stack and its project's group, a group variant replacing
+ * the stack rule of the same name, so a rule of a stack the repository no longer has is gone. It writes nothing into
+ * the home folder or the Claude Code configuration folder, and keeps the target out of git through the repository's
+ * `info/exclude`, or warns. It fails open, and no change of its options loosens a guardrail, since it guards nothing.
  */
 export const RULES_CONSTRUCTOR = builtInConstructor({
   decide: ({ rulesRule }, options, entry) => {
