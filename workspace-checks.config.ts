@@ -2,12 +2,20 @@ import { REPOSITORY_CHECKS } from '@microeinhundert/repository-checks';
 import { defineConfig } from '@microeinhundert/workspace-checks';
 
 /**
- * The configuration `@microeinhundert/workspace-checks` checks this repository by: the packages' scope, and this
- * repository's own Checks of `@microeinhundert/repository-checks`, placed as Checks written in code.
+ * The repository's workspace-checks configuration: the Checks the root runs over the whole repository, the built-in
+ * ones by their entries and this repository's own Checks of `@microeinhundert/repository-checks`, placed as Checks
+ * written in code.
  */
 export default defineConfig({
-  checks: [...REPOSITORY_CHECKS],
-  naming: {
-    scope: '@microeinhundert/',
-  },
+  checks: [
+    {
+      id: 'mcp-parity',
+      use: 'mcp-parity',
+    },
+    {
+      id: 'vite-plus-pins',
+      use: 'vite-plus-pins',
+    },
+    ...REPOSITORY_CHECKS,
+  ],
 });
