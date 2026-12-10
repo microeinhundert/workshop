@@ -129,6 +129,21 @@ export const checkBuiltSite = Effect.fn('checkBuiltSite')(function* (folder: str
 });
 
 /**
+ * The folder of the built site of a docs app, given the app's folder, checked as \`checkBuiltSite\` does with the
+ * folders the build reads.
+ */
+export const builtSiteOf = Effect.fn('builtSiteOf')(function* (app: string) {
+  const path = yield* Path.Path;
+
+  return yield* checkBuiltSite(
+    path.join(app, BUILT_SITE),
+    Array.map(SITE_SOURCES, (source) => {
+      return path.join(app, source);
+    }),
+  );
+});
+
+/**
  * The pages of the built site by their path below the base path (`docs/guides/first-steps`, the landing page as the
  * empty path), which Pages serves from each folder's `index.html`.
  */

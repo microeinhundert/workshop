@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect, FileSystem, Path } from 'effect';
 
-import { checkBuiltSite } from '#tests/helpers/built-site.ts';
+import { builtSiteOf, checkBuiltSite } from '#tests/helpers/built-site.ts';
 
 layer(NodeServices.layer)('checkBuiltSite', (it) => {
   it.effect('fails with the command that builds the site when the built folder is missing', () => {
@@ -98,6 +98,27 @@ layer(NodeServices.layer)('checkBuiltSite', (it) => {
       yield* fileSystem.utimes(path.join(content, 'docs', 'reference', 'cli.mdx'), 2000, 2000);
 
       yield* checkBuiltSite(built, [content]);
+    });
+  });
+
+  it.effect('resolves the built site below the docs app it is given, and fails naming the build when that app has none', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const app = yield* fileSystem.makeTempDirectoryScoped();
+
+      const failure = yield* Effect.flip(builtSiteOf(app));
+
+      assert.include(failure.message, path.join(app, 'dist', 'pages'));
+      assert.include(failure.message, 'npm run build');
+
+      yield* fileSystem.makeDirectory(path.join(app, 'dist', 'pages'), {
+        recursive: true,
+      });
+
+      const site = yield* builtSiteOf(app);
+
+      assert.strictEqual(site, path.join(app, 'dist', 'pages'));
     });
   });
 });
