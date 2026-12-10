@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 
-import { describeMismatch, vitePlusPinMismatches } from '#src/features/workspace/lib/vite-plus-pins.ts';
+import { mismatchFinding, vitePlusPinMismatches } from '#src/features/workspace/lib/vite-plus-pins.ts';
 
 /**
  * The `vite` alias that the vite-plus of the fixtures pins.
@@ -152,9 +152,9 @@ describe('vite-plus pins', () => {
     });
   });
 
-  describe('describeMismatch', () => {
+  describe('mismatchFinding', () => {
     it('names the file, the field, the current spec and the spec to set', () => {
-      const text = describeMismatch({
+      const finding = mismatchFinding({
         current: '5.2.0',
         expected: '5.1.2',
         field: 'devDependencies',
@@ -162,11 +162,15 @@ describe('vite-plus pins', () => {
         name: '@vitest/coverage-v8',
       });
 
-      assert.strictEqual(text, 'packages/a/package.json: devDependencies["@vitest/coverage-v8"] is "5.2.0", set it to "5.1.2" (what vite-plus pins)');
+      assert.deepStrictEqual(finding, {
+        fix: 'Set devDependencies["@vitest/coverage-v8"] in packages/a/package.json to "5.1.2".',
+        message: 'packages/a/package.json: devDependencies["@vitest/coverage-v8"] is "5.2.0", but the installed vite-plus pins "5.1.2".',
+        subject: 'packages/a/package.json: devDependencies["@vitest/coverage-v8"]',
+      });
     });
 
     it('says a missing spec is missing', () => {
-      const text = describeMismatch({
+      const finding = mismatchFinding({
         current: undefined,
         expected: '5.1.2',
         field: 'overrides',
@@ -174,7 +178,7 @@ describe('vite-plus pins', () => {
         name: 'vitest',
       });
 
-      assert.strictEqual(text, 'package.json: overrides["vitest"] is missing, set it to "5.1.2" (what vite-plus pins)');
+      assert.strictEqual(finding.message, 'package.json: overrides["vitest"] is missing, but the installed vite-plus pins "5.1.2".');
     });
   });
 });
