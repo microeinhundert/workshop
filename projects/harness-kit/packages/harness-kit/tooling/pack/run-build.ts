@@ -32,7 +32,8 @@ const lockEnvironment = (token: Option.Option<string>) => {
 
 /**
  * Where the build's output goes: `inherit` writes it as it comes, to the run's own output, as a person running the build
- * reads it; `capture` collects it, and a failure names what the build wrote to standard error, as a test reads it.
+ * reads it; `capture` collects it, and a failure names what the build wrote (standard error, or standard output where
+ * standard error is empty, as `vp pack` reports there), as a test reads it.
  */
 export type BuildOutput = 'capture' | 'inherit';
 
@@ -45,15 +46,19 @@ const STREAMS = LookupTable.make<BuildOutput, 'inherit' | 'pipe'>({
 });
 
 /**
- * How a build that exited with the given code and wrote the given standard error failed, for its output mode.
+ * How a build that exited with the given code and wrote the given output failed, for its output mode: its standard
+ * error, or its standard output where standard error is empty.
  */
-const exitMessage = (output: BuildOutput, exitCode: number, stderr: string) => {
+const exitMessage = (output: BuildOutput, exitCode: number, written: { readonly stderr: string; readonly stdout: string }) => {
   return Match.value(output).pipe(
     Match.when('inherit', () => {
       return `the build exited ${exitCode}; its output is above; ${NO_BUILD_ADVICE}`;
     }),
     Match.when('capture', () => {
-      return `the build exited ${exitCode} and wrote: ${String.trim(stderr)}; ${NO_BUILD_ADVICE}`;
+      // `vp pack` reports its failures on standard output, so a build that wrote nothing to standard error names that.
+      const text = String.trim(String.isNonEmpty(String.trim(written.stderr)) ? written.stderr : written.stdout);
+
+      return `the build exited ${exitCode} and wrote: ${text}; ${NO_BUILD_ADVICE}`;
     }),
     Match.exhaustive,
   );
@@ -88,7 +93,7 @@ export const runBuild = Effect.fnUntraced(function* (packageRoot: string, output
 
   if (ended.exitCode !== 0) {
     return yield* PackFailed.make({
-      message: exitMessage(output, ended.exitCode, ended.stderr),
+      message: exitMessage(output, ended.exitCode, ended),
     });
   }
 
