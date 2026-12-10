@@ -7,7 +7,6 @@ import { GLOSSARY_FILE, glossaryPage } from '#src/shared/model/glossary.ts';
 import { decodeHarnessKitReference } from '#src/shared/model/harness-kit-reference.ts';
 import { HarnessKitReferenceMissing } from '#src/shared/model/reference-failures.ts';
 import { REFERENCE_FOLDER, referencePages } from '#src/shared/model/reference/reference-pages.ts';
-import { REPOSITORY_CONFIG } from '#src/shared/model/repository-link.ts';
 
 /**
  * The folder of harness-kit's bundled entries, beside which its build writes `reference.json`: the folder of the
@@ -109,28 +108,10 @@ const writePage = Effect.fn('writePage')(function* (contentFolder: string, page:
 });
 
 /**
- * Copies the repository's own files the pages embed into the given folder (`content/repository/`, beside the content
- * folder): the repository's `harness.config.ts`, found by lookup from this module. The copies replace what an earlier
- * run left, so the pages reach those files by a path inside the package and nothing in it points above itself.
- */
-const copyRepositoryFiles = Effect.fn('copyRepositoryFiles')(function* (folder: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const root = yield* workspaceRoot(import.meta.dirname);
-
-  yield* fileSystem.remove(folder, REMOVE_ALL);
-  yield* fileSystem.makeDirectory(folder, {
-    recursive: true,
-  });
-  yield* fileSystem.copyFile(path.join(root, REPOSITORY_CONFIG), path.join(folder, REPOSITORY_CONFIG));
-});
-
-/**
  * Writes the generated pages into the given content folder, replacing the folders they go in, so a page whose source
- * went away goes with it, and the repository's files the pages embed into the given repository folder, which it
- * replaces whole; it writes nowhere else.
+ * went away goes with it; it writes nowhere else.
  */
-export const writeGeneratedPages = Effect.fn('writeGeneratedPages')(function* (contentFolder: string, repositoryFolder: string) {
+export const writeGeneratedPages = Effect.fn('writeGeneratedPages')(function* (contentFolder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const pages = yield* generatedPages;
@@ -145,8 +126,6 @@ export const writeGeneratedPages = Effect.fn('writeGeneratedPages')(function* (c
       discard: true,
     },
   );
-
-  yield* copyRepositoryFiles(repositoryFolder);
 
   yield* Effect.forEach(
     pages,

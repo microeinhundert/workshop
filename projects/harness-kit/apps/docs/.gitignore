@@ -5,8 +5,6 @@ dist/
 # The pages the build generates from harness-kit (`src/app/cli.ts`): the reference, in its own sidebar tab, and the Glossary
 # page, from the repository's GLOSSARY.md.
 content/docs/reference/
-# The copies of the repository's own files the pages embed (`src/shared/lib/generated-pages.ts`).
-content/repository
 content/docs/(guides)/glossary.mdx
 
 # The configuration folders `tests/shared/model/reference/reference-pages.examples.test.ts` makes in the package and
