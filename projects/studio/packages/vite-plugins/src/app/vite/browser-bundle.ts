@@ -3,8 +3,7 @@ import { build, type InlineConfig, type Rolldown } from 'vite-plus';
 
 import { BrowserBundleError, BrowserModuleKeptOut } from '#src/app/vite/browser-bundle-failures.ts';
 import { type ModuleSizes, moduleSizes, OUT_DIR } from '#src/app/vite/bundle-modules.ts';
-import { studioCssModulesPlugin } from '#src/app/vite/studio-css-modules-plugin.ts';
-import { STUDIO_CSS } from '#src/app/vite/studio-css.ts';
+import { studioBuildPreset } from '#src/app/vite/studio-build-preset.ts';
 
 /**
  * Sources of the browser build's entries, relative to the project root or resolvable from it: the classes of the
@@ -173,6 +172,8 @@ const browserOutput = (isSingleScript: boolean) => {
  * size of each module is measured in the final code.
  */
 const browserBuildConfig = ({ define, entries, isMinified, isSingleScript, root }: BrowserBuild) => {
+  const preset = studioBuildPreset();
+
   const config: InlineConfig = {
     base: './',
     build: {
@@ -193,10 +194,10 @@ const browserBuildConfig = ({ define, entries, isMinified, isSingleScript, root 
       write: false,
     },
     configFile: false,
-    css: STUDIO_CSS,
+    css: preset.css,
     define,
     logLevel: 'warn',
-    plugins: [studioCssModulesPlugin()],
+    plugins: [...preset.plugins],
     root,
   };
 

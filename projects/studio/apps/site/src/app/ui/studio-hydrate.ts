@@ -3,6 +3,7 @@ import { BrowserRouter, HtmlHydrate } from '@effect/ui/html';
 import { Clipboard } from '@microeinhundert/studio-ui/shared/ui/clipboard/clipboard.ts';
 import { DateTime, Effect, Function, Layer, Option, Schema } from 'effect';
 
+import { markHydrated } from '#src/app/ui/hydration-mark.ts';
 import { RenderedStateSchema } from '#src/app/ui/rendered-state.ts';
 import { StudioApp } from '#src/app/ui/studio-app/studio-app.ts';
 import { STUDIO_CLIENT_ROUTES } from '#src/app/ui/studio-client-routes.ts';
@@ -43,7 +44,8 @@ const textOf = (selector: string) => {
  * the links of the Effect UI pages only, and the queries call the Worker over HTTP. Shipped root props that do not
  * decode (`HtmlHydrate.decodeProps`) fail it without recovery: the server and this script ship from one build, so no
  * fallback props could describe the page the server rendered, and the server's HTML stays as it is, its forms posting
- * and its links loading without JavaScript, while the entry logs the failure. Under `vp dev` the DevTools overlay
+ * and its links loading without JavaScript, while the entry logs the failure. Once the app has adopted the DOM it marks
+ * the document hydrated (`markHydrated`). Under `vp dev` the DevTools overlay
  * inspects it.
  */
 export const hydrateStudio = Effect.gen(function* () {
@@ -52,6 +54,7 @@ export const hydrateStudio = Effect.gen(function* () {
   const root = yield* HtmlHydrate.hydrateEffect(StudioApp, studioHydrationProps(state), container, state);
 
   yield* root.adopted;
+  yield* markHydrated(document.documentElement);
 
   return yield* Effect.never;
 }).pipe(

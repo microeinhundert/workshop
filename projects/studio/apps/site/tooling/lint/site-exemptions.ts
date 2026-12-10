@@ -183,8 +183,9 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
   {
     // `widget-theme.ts` is no boot module: it draws the theme's classes on the document root its caller, the widget
-    // entry, passes in, and touches no global, event or frame.
-    files: ['src/app/ui/widget-theme.ts'],
+    // entry, passes in, and touches no global, event or frame. `hydration-mark.ts` likewise sets its attribute on the
+    // document root the hydrate program passes in.
+    files: ['src/app/ui/hydration-mark.ts', 'src/app/ui/widget-theme.ts'],
     rules: {
       'house/no-dom-outside-primitives': 'off',
     },

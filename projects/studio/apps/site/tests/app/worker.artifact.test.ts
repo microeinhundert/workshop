@@ -7,7 +7,7 @@ import { Base64 } from 'effect/encoding';
 import { Url } from 'effect/http';
 
 import type worker from '#src/app/worker.ts';
-import { AdminRoute } from '#src/shared/model/routes/admin-route.ts';
+import { AdminRoute } from '#src/shared/model/routes/server-route.ts';
 import { ORIGIN, OWNER } from '#tests/helpers/addresses.ts';
 import { recordingExecutionContext } from '#tests/helpers/execution-context.ts';
 import { localD1 } from '#tests/helpers/local-d1.ts';

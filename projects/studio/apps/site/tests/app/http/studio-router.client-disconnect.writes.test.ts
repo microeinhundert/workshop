@@ -4,7 +4,7 @@ import { answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operat
 import { Array, Deferred, Duration, Effect, Fiber, Function, MutableRef, Option, Schema } from 'effect';
 import { findAll } from 'effect/sql/SqlSchema';
 
-import { AdminRoute } from '#src/shared/model/routes/admin-route.ts';
+import { AdminRoute } from '#src/shared/model/routes/server-route.ts';
 import { BFL_RESULT_URL, readyStatus } from '#tests/helpers/bfl-api.ts';
 import { abortableToolCall, clientConnection, droppedDuringWrite, studioWithStallableWrites } from '#tests/helpers/client-disconnect.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';

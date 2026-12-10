@@ -1,6 +1,8 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { Function, RegExp } from 'effect';
 
+import { hydrated } from '#src/shared/api/specs/hydrated.ts';
+
 /**
  * The button that opens the lightbox of the snapshot with the title: its tile in the gallery.
  */
@@ -66,25 +68,15 @@ export const expectLightboxClosed = async (page: Page) => {
 const CLICK_TIME = 3000;
 
 /**
- * How long the presses on a tile get to open the lightbox, in milliseconds: a press that lands before the page is
- * hydrated does nothing, so it is made again until the lightbox shows.
- */
-const OPEN_TIME = 15_000;
-
-/**
- * Opens the lightbox of the numbered photograph with a click on its tile, which the page's heading never covers however
- * far the gallery is scrolled, pressing the tile again until the lightbox shows it, since a press before the page is
- * hydrated does nothing.
+ * Opens the lightbox of the numbered photograph with a click on its tile, once the page is hydrated, which the page's
+ * heading never covers however far the gallery is scrolled.
  */
 export const openLightbox = async (page: Page, number: number) => {
-  await expect(async () => {
-    await snapshotTile(page, `Biergarten ${number}`).click({
-      timeout: CLICK_TIME,
-    });
-    await expectLightboxOn(page, number);
-  }).toPass({
-    timeout: OPEN_TIME,
+  await hydrated(page);
+  await snapshotTile(page, `Biergarten ${number}`).click({
+    timeout: CLICK_TIME,
   });
+  await expectLightboxOn(page, number);
 };
 
 /**

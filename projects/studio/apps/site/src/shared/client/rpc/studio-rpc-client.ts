@@ -2,7 +2,7 @@ import { Context, Layer } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { RpcClient, RpcSerialization } from 'effect/rpc';
 
-import { DataRoute } from '#src/shared/model/routes/data-route.ts';
+import { DataRoute } from '#src/shared/model/routes/server-route.ts';
 import { StudioRpcs } from '#src/shared/model/rpc/studio-rpcs.ts';
 
 /**
