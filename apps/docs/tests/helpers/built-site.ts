@@ -19,11 +19,23 @@ const INDEX_FILE = 'index.html';
 export const SITE_SOURCES = ['content', 'examples'];
 
 /**
- * The modification time of a file, in milliseconds; zero where the file system does not report one.
+ * The pages below `content` that the build generates from the kit's code and the repository's glossary, ignored by git:
+ * a test run's setup writes them again after the build, so they are never newer than the build in any sense that a
+ * change of the pages is.
+ */
+const GENERATED_PAGES = ['docs/reference', 'docs/(guides)/glossary.mdx'];
+
+/**
+ * The modification time of a file, in milliseconds; zero for a folder, whose own time moves with whatever is written in
+ * it, and where the file system does not report one.
  */
 const changedAt = Effect.fn('changedAt')(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const info = yield* fileSystem.stat(file);
+
+  if (info.type !== 'File') {
+    return 0;
+  }
 
   return Option.match(info.mtime, {
     onNone: Function.constant(0),
@@ -49,8 +61,14 @@ const changesBelow = Effect.fn('changesBelow')(function* (folder: string) {
     recursive: true,
   });
 
+  const written = Array.filter(files, (file) => {
+    return !Array.some(GENERATED_PAGES, (generated) => {
+      return pipe(file, String.startsWith(generated));
+    });
+  });
+
   return yield* Effect.forEach(
-    files,
+    written,
     (file) => {
       return changedAt(path.join(folder, file));
     },

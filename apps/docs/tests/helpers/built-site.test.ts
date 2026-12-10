@@ -77,4 +77,27 @@ layer(NodeServices.layer)('checkBuiltSite', (it) => {
       yield* checkBuiltSite(built, [content, path.join(folder, 'examples')]);
     });
   });
+
+  it.effect('leaves the generated pages out of the sources, which the setup of a test run writes after the build', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const folder = yield* fileSystem.makeTempDirectoryScoped();
+      const built = path.join(folder, 'pages');
+      const content = path.join(folder, 'content');
+
+      yield* fileSystem.makeDirectory(built, {
+        recursive: true,
+      });
+      yield* fileSystem.makeDirectory(path.join(content, 'docs', 'reference'), {
+        recursive: true,
+      });
+      yield* fileSystem.writeFileString(path.join(built, 'index.html'), '<html/>');
+      yield* fileSystem.writeFileString(path.join(content, 'docs', 'reference', 'cli.mdx'), '# CLI');
+      yield* fileSystem.utimes(path.join(built, 'index.html'), 1000, 1000);
+      yield* fileSystem.utimes(path.join(content, 'docs', 'reference', 'cli.mdx'), 2000, 2000);
+
+      yield* checkBuiltSite(built, [content]);
+    });
+  });
 });
