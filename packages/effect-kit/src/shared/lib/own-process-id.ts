@@ -1,3 +1,5 @@
+// @node-only: runs or signals a child process, which only Node can.
+
 import { Effect } from 'effect';
 
 /**

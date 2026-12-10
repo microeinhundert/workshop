@@ -1,3 +1,5 @@
+// @node-only: runs or signals a child process, which only Node can.
+
 import { Schema } from 'effect';
 
 import { ServerOnlyCause } from '#src/shared/lib/server-only-cause.ts';
