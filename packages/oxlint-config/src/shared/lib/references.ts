@@ -257,3 +257,11 @@ export const isReferenceTo = (references: References, node: ESTree.Node, paths: 
 export const isReferenceStartingWith = (references: References, node: ESTree.Node, prefix: string): boolean => {
   return Option.exists(referencePath(references, node), String.startsWith(prefix));
 };
+
+/**
+ * Whether a node reads a value rather than declares a name: a member, or an identifier that is called or given to a call
+ * (`ignore`, `effect.pipe(ignore)`).
+ */
+export const isRead = (node: ESTree.Node): boolean => {
+  return node.type === 'MemberExpression' || node.parent?.type === 'CallExpression';
+};

@@ -1,6 +1,7 @@
-import { Record } from 'effect';
+import { Predicate, Record } from 'effect';
 
 import { type BannedMembers, bannedMembersRule } from '../../../shared/lib/banned-members.ts';
+import type { RuleEntry, RuleTable } from '../../../shared/lib/rule-plugin.ts';
 
 /**
  * The rules that each ban a few members of a module, by rule name: one row each, so a package's configuration still
@@ -38,6 +39,17 @@ const BANNED_MEMBERS = {
       'Catching or ignoring the whole cause also handles defects and interruption as failures. Map typed failures with `Effect.mapError`; to translate a foreign crash, report it to `ErrorReporter` and use `Effect.catchDefect`. `tapCause` observes a cause and leaves it as it was unless the observer itself fails.',
   },
   /**
+   * Bans `definePlugin` of `vite-plus/lint/plugins`: a plugin is assembled with `rulePlugin` of `src/shared/lib/rule-plugin.ts`
+   * (`@microeinhundert/oxlint-config/rule-kit/rule-plugin.ts`), which guards every rule and takes the namespace once, from
+   * the table that also gives the rules' levels. `rulePlugin` itself is exempt in the lint configuration of this package.
+   */
+  'no-define-plugin': {
+    description: 'Disallow definePlugin; assemble an Oxlint plugin with rulePlugin, which guards its rules and configures them from one table.',
+    members: ['definePlugin'],
+    message: 'Assemble the plugin with `rulePlugin(namespace, table)` of `@microeinhundert/oxlint-config/rule-kit/rule-plugin.ts`: it guards every rule so a crash is reported once, and one table gives the rules and their levels.',
+    packages: ['vite-plus/lint/plugins'],
+  },
+  /**
    * Bans running an effect or a stream without the services of the application runtime: the fiber it starts has no
    * application loggers, error reporters or scheduler. A foreign Promise or stream callback is bridged on the calling
    * fiber's services instead. Every spelling counts: an aliased or namespace import of `effect/Effect` or `effect`, and a
@@ -59,8 +71,10 @@ const BANNED_MEMBERS = {
    */
   'no-effect-from-result': {
     description: 'Disallow Effect.fromResult; lift a Result with domain(() => …).',
+    level: 'off',
     members: ['Effect.fromResult'],
     message: 'Lift a `Result` into an Effect with `domain(() => …)` of `#src/shared/lib/domain-effect.ts`, which evaluates it lazily on each run.',
+    note: 'A package enables it where its rule applies: an application that runs as a Worker.',
   },
   /**
    * Bans transferring or keeping open the request scope by hand (`HttpEffect.scopeTransferToStream` and
@@ -112,8 +126,10 @@ const BANNED_MEMBERS = {
    */
   'no-unbounded-byte-buffer': {
     description: 'Disallow buffering a whole stream without a size limit; read it with a bounded reader.',
+    level: 'off',
     members: ['Stream.mkUint8Array', 'Stream.mkArrayBuffer', 'Stream.mkString'],
     message: 'Read a body into memory with `readBounded` or `readDownload` of `#src/shared/api/byte-stream.ts` and `#src/shared/api/bounded-download.ts`, which cut the transfer off at a size limit, not with an unbounded `Stream.mk…` buffer.',
+    note: 'A package enables it where its rule applies: an application that runs as a Worker.',
   },
   /**
    * Bans `Router.subscription` outside the root component's module. It is the subscription that feeds route changes into
@@ -129,11 +145,25 @@ const BANNED_MEMBERS = {
       'Only the root component feeds route changes into its `update` with `Router.subscription`, holding the route in its Model; a second route source has no documented order against it. Key a `Subscription.make(name, deps, build)` on the prop that carries the route instead.',
     packages: ['@effect/ui'],
   },
-};
+} as const satisfies { readonly [Key in string]: BannedMembers };
 
 /**
  * The banned-member rules, built from their rows.
  */
-export const bannedMemberRules = Record.map(BANNED_MEMBERS, (row: BannedMembers) => {
-  return bannedMembersRule(row);
+export const bannedMemberRules: RuleTable = Record.map(BANNED_MEMBERS, (row: BannedMembers): RuleEntry => {
+  const level = row.level ?? 'error';
+  const rule = bannedMembersRule(row);
+
+  if (Predicate.isUndefined(row.note)) {
+    return {
+      level,
+      rule,
+    };
+  }
+
+  return {
+    level,
+    note: row.note,
+    rule,
+  };
 });

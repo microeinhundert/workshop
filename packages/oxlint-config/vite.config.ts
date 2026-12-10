@@ -151,6 +151,16 @@ const CHECK_WRAPPER_EXEMPTION: NonNullable<OxlintConfig['overrides']>[number] = 
 };
 
 /**
+ * `rulePlugin` is the one place a plugin is assembled from `definePlugin`.
+ */
+const RULE_PLUGIN_EXEMPTION: NonNullable<OxlintConfig['overrides']>[number] = {
+  files: ['src/shared/lib/rule-plugin.ts'],
+  rules: {
+    'house/no-define-plugin': 'off',
+  },
+};
+
+/**
  * A rule test holds the source it checks in a string, and a template literal's `${…}` in that source is what some rules
  * look for, so `no-template-curly-in-string` would report the fixtures themselves.
  */
@@ -173,6 +183,7 @@ export default defineConfig({
       MESSAGE_ID_EXEMPTIONS,
       FAILURE_CAUSE_EXEMPTIONS,
       PACKAGE_FILE_EXEMPTIONS,
+      RULE_PLUGIN_EXEMPTION,
       LOOKUP_TABLE_EXEMPTIONS,
       WIDENED_LOOKUP_EXEMPTIONS,
       EFFECT_KIT_CYCLE_EXEMPTIONS,

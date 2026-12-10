@@ -15,7 +15,7 @@ const dynamic = (code: string) => {
   };
 };
 
-ruleTester.run('no-unchecked-dynamic-regexp', noUncheckedDynamicRegexp, {
+ruleTester.run('house/no-unchecked-dynamic-regexp', noUncheckedDynamicRegexp, {
   invalid: [
     dynamic('const matches = (pattern: string, name: string) => { return new RegExp(pattern, "u").test(name); };'),
     dynamic('const compile = (pattern: string) => { return RegExp(pattern, "u"); };'),

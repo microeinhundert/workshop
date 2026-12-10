@@ -37,7 +37,7 @@ const importsIssueService = (code: string, path: string) => {
   };
 };
 
-scriptRuleTester.run('no-service-constructor-imports', noServiceConstructorImports, {
+scriptRuleTester.run('house/no-service-constructor-imports', noServiceConstructorImports, {
   invalid: [
     importsIssueService('import { makeIssueService } from "./issue-service.ts";', 'src/shared/lib/runtime.ts'),
     importsIssueService('import { makeIssueService as createIssueService } from "../issue-service.ts";', 'src/shared/lib/app/runtime.ts'),

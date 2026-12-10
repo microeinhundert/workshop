@@ -1,7 +1,7 @@
 import { noManualEffectErrorTag } from '#src/app/lint/no-manual-effect-error-tag.ts';
 import { scriptRuleTester } from '#src/shared/lib/rule-tester.ts';
 
-scriptRuleTester.run('no-manual-effect-error-tag', noManualEffectErrorTag, {
+scriptRuleTester.run('house/no-manual-effect-error-tag', noManualEffectErrorTag, {
   invalid: [
     {
       code: 'Effect.catch((error) => error._tag === "NotFound" ? recover : fail);',

@@ -29,6 +29,7 @@
     "./rule-kit/node-ancestors.ts": "./src/shared/lib/node-ancestors.ts",
     "./rule-kit/node-types.ts": "./src/shared/lib/node-types.ts",
     "./rule-kit/references.ts": "./src/shared/lib/references.ts",
+    "./rule-kit/rule-plugin.ts": "./src/shared/lib/rule-plugin.ts",
     "./rule-kit/scope.ts": "./src/shared/lib/scope.ts",
     "./rule-kit/static-name.ts": "./src/shared/lib/static-name.ts",
     "./rule-kit/ui-commands.ts": "./src/shared/lib/ui-commands.ts",

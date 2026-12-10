@@ -1,4 +1,4 @@
-import { isReferenceTo, packageReferences } from '@microeinhundert/oxlint-config/rule-kit/references.ts';
+import { isRead, isReferenceTo, packageReferences } from '@microeinhundert/oxlint-config/rule-kit/references.ts';
 import { pipe, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
@@ -11,14 +11,6 @@ const CLIENT_MODULE = /(?:^|\/)client\/[^/]+\.ts$/u;
  * The combinators that drop a failure or a whole cause unseen.
  */
 const DROPPING_COMBINATORS = ['Effect.ignore', 'Effect.ignoreCause'];
-
-/**
- * Whether a node reads a value rather than declares a name: a member, or an identifier that is called or given to a
- * call (`ignore`, `effect.pipe(ignore)`).
- */
-const isRead = (node: ESTree.Node): boolean => {
-  return node.type === 'MemberExpression' || node.parent?.type === 'CallExpression';
-};
 
 /**
  * Bans a bare `Effect.ignore` and `Effect.ignoreCause` in a module of a `client/` folder. `house/no-silent-command-failure`

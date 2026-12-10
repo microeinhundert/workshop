@@ -22,7 +22,7 @@ const STATEMENT = {
   messageId: 'preferMatchStatement',
 };
 
-scriptRuleTester.run('prefer-effect-match', preferEffectMatch, {
+scriptRuleTester.run('house/prefer-effect-match', preferEffectMatch, {
   invalid: [
     {
       code: 'kind === "a" ? first : kind === "b" ? second : fallback;',

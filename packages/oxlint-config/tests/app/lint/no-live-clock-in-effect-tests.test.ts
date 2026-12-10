@@ -20,7 +20,7 @@ const live = (code: string) => {
   };
 };
 
-ruleTester.run('no-live-clock-in-effect-tests', noLiveClockInEffectTests, {
+ruleTester.run('house/no-live-clock-in-effect-tests', noLiveClockInEffectTests, {
   invalid: [
     live('it.effect("waits", () => { return Effect.gen(function* () { yield* Effect.sleep("1 second"); }).pipe(TestClock.withLive); });'),
     live('it.effect("waits", () => { return Effect.gen(function* () { const outcome = yield* run.pipe(TestClock.withLive); }); });'),

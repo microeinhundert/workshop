@@ -2,6 +2,7 @@ import { Array, type Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isReferenceTo, packageAndGlobalReferences } from './references.ts';
+import type { RuleLevel } from './rule-plugin.ts';
 
 /**
  * What a rule that bans members of imported modules reports.
@@ -16,6 +17,10 @@ export interface BannedMembers {
    */
   readonly description: string;
   /**
+   * The level the plugin's configuration enables the rule at; an error when absent.
+   */
+  readonly level?: RuleLevel;
+  /**
    * The qualified members the rule bans (`Effect.runPromise`).
    */
   readonly members: readonly string[];
@@ -23,6 +28,10 @@ export interface BannedMembers {
    * The diagnostic the rule reports.
    */
   readonly message: string;
+  /**
+   * Why the rule is not an error, when `level` says so.
+   */
+  readonly note?: string;
   /**
    * The packages the members are exported from (`@effect/ui`); without it, `effect` and its entry points.
    */

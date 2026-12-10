@@ -1,5 +1,5 @@
 import { EFFECT_UI } from '@microeinhundert/oxlint-config/rule-kit/effect-ui-components.ts';
-import { isReferenceTo, packageReferences } from '@microeinhundert/oxlint-config/rule-kit/references.ts';
+import { isRead, isReferenceTo, packageReferences } from '@microeinhundert/oxlint-config/rule-kit/references.ts';
 import { isInHandlerOfCommand, isInsideCommand } from '@microeinhundert/oxlint-config/rule-kit/ui-commands.ts';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
@@ -7,14 +7,6 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
  * The combinators a command would settle its call with by hand.
  */
 const HAND_WRITTEN_SETTLES = ['Effect.match', 'Effect.matchCause', 'Effect.matchCauseEager', 'Effect.matchCauseEffect', 'Effect.matchCauseEffectEager', 'Effect.matchEager', 'Effect.matchEffect'];
-
-/**
- * Whether a node reads a value rather than declares a name: a member, or an identifier that is called or given to a
- * call (`match(cases)`, `effect.pipe(matchEffect(cases))`).
- */
-const isRead = (node: ESTree.Node): boolean => {
-  return node.type === 'MemberExpression' || node.parent?.type === 'CallExpression';
-};
 
 /**
  * Requires a command to settle its call with `settleCall` (`#src/shared/model/call-failure.ts`): any `Effect.match` variant

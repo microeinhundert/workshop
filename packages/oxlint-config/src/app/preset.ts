@@ -5,7 +5,8 @@ import { EFFECT_REPLACEMENT_RULES } from '../shared/model/effect-replacements.ts
 import { FILE_EXEMPTIONS } from '../shared/model/file-exemptions.ts';
 import { RELATIVE_IMPORT_GLOBS } from '../shared/model/relative-imports.ts';
 import { checkWrapper } from './check-wrapper.ts';
-import { HOUSE_RULE_EXEMPTIONS, HOUSE_RULES } from './house-rules.ts';
+import { HOUSE_PLUGIN } from './house-plugin.ts';
+import { HOUSE_RULE_EXEMPTIONS } from './house-rules.ts';
 import { PERFECTIONIST_RULES } from './perfectionist-rules.ts';
 
 /**
@@ -191,7 +192,7 @@ export const HOUSE_PRESET: OxlintConfig = {
     // Read Effect's `Effect.catch(effect, f)` as a Promise `.catch` call; Promises appear only at foreign boundaries and `await` is banned by `effecttsgo/async-function`.
     'promise/prefer-await-to-then': 'off',
     'promise/valid-params': 'off',
-    ...HOUSE_RULES,
+    ...HOUSE_PLUGIN.rules,
     // Reports what `house/readonly-types` reports, `Array<T>` and `ReadonlyArray<T>` in every position it checks, so one
     // mistake gave two reports in two wordings (#1127). The house rule exempts only ambient declarations, which mirror
     // types another package owns, so all this rule adds there is the spelling `T[]`.
