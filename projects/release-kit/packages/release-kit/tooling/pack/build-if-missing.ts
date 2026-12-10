@@ -65,16 +65,16 @@ export const buildIfMissing = Effect.fn('buildIfMissing')(function* (packageRoot
     return false;
   }
 
-  return yield* underBuildLock(
-    packageRoot,
-    Effect.gen(function* () {
-      if (yield* fileSystem.exists(outputPath)) {
+  return yield* underBuildLock(packageRoot, (reclaimed) => {
+    return Effect.gen(function* () {
+      // The output a run that was killed left is not a finished build.
+      if (!reclaimed && (yield* fileSystem.exists(outputPath))) {
         return false;
       }
 
       yield* build(packageRoot);
 
       return true;
-    }),
-  );
+    });
+  });
 });
