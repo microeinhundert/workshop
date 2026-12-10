@@ -1,3 +1,5 @@
+// @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
+
 import { Array, Effect, Function, Match, Option, pipe, Record, Schema, String } from 'effect';
 
 import type { GitCommand } from '#src/shared/model/git-commands.ts';

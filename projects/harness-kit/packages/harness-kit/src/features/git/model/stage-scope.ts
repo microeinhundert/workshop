@@ -1,3 +1,5 @@
+// @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
+
 import { argumentGrammar, optionsNamed, type ParsedOption, readArguments } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Effect, Function, Match, Option, pipe, Result, Schema, String } from 'effect';
 

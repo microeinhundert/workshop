@@ -7,7 +7,7 @@ import { hookPayload, hookPayloadOf, preToolUse } from '#src/features/testing/li
 import { runBundledBinCpuIn, runReferenceCpuIn } from '#tests/helpers/bundled-bin.ts';
 import { configProject } from '#tests/helpers/config-files.ts';
 import { NO_PUSH_CONFIG } from '#tests/helpers/config-modules.ts';
-import { repositoryText } from '#tests/helpers/repository-files.ts';
+import { repositoryConfigProject } from '#tests/helpers/repository-files.ts';
 
 /**
  * The most CPU time a warm `PreToolUse` hook may use, from starting Node to its exit, user and system together, on an
@@ -195,11 +195,7 @@ layer(NodeServices.layer, {
     `answers a warm PreToolUse hook of the verifier under the repository's own configuration within ${Duration.format(VERIFIER_BUDGET)} of CPU time`,
     () => {
       return Effect.gen(function* () {
-        const config = yield* repositoryText('harness.config.ts');
-
-        const project = yield* configProject({
-          'harness.config.ts': config,
-        });
+        const project = yield* repositoryConfigProject();
 
         const payload = hookPayloadOf(
           HookInputSchema.cases.PreToolUse.make({

@@ -1,3 +1,5 @@
+// @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
+
 import { Array, type Duration, Function, Option, Schema } from 'effect';
 
 import { sessionStartDeadline } from '#src/features/session/model/session-start-deadline.ts';

@@ -1,3 +1,5 @@
+// @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
+
 import { Duration, Function, Option, Schema } from 'effect';
 
 import type { GitHubIssuesConfig } from '#src/features/github/api/github-issue-reads.ts';

@@ -122,7 +122,7 @@ class ClipboardRefused extends Schema.TaggedError<ClipboardRefused>()('Clipboard
 ## Adding a module
 
 1. Write it in `src/shared/lib/<module>.ts`, exporting what the module is named for: a namespace-like value (`LookupTable`) or the function and the types it takes and returns (`runProcess`, `ProcessRun`); its failure classes go in a `<concern>-failures.ts` module beside it (`ProcessSignalled` in `process-failures.ts`).
-2. Name what it exports once in `src/app/effect-kit.ts`, the package's entry, which the `exports` map points `.` at, and in `src/app/effect-kit-browser.ts` too unless it runs only in Node.js or only in build and test tooling (a module that runs only in Node.js starts with the line `// @node-only: <why>`, and `tests/app/effect-kit-browser.test.ts` leaves what the entry exports from such modules out of the browser entry, so a Node.js-only export needs that one line).
+2. Name what it exports once in `src/app/effect-kit.ts`, the package's entry, which the `exports` map points `.` at, and in `src/app/effect-kit-browser.ts` too unless it runs only in Node.js or only in build and test tooling (a module that runs only in Node.js starts with the line `// @node-only: <why>`, and `tests/app/effect-kit-browser.test.ts` finds such modules with `markedFiles` of `@microeinhundert/workspaces` and leaves what the entry exports from them out of the browser entry, so a Node.js-only export needs that one line).
 3. Test it in `tests/shared/lib/<module>.test.ts`; the package keeps 90% of its lines, branches and functions (`npm run test:coverage`).
 
 ## failClosedTeardown

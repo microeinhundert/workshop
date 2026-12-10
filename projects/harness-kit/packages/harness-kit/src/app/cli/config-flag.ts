@@ -1,3 +1,5 @@
+// @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
+
 import { configFlag } from '@microeinhundert/kit-foundation';
 
 import { HARNESS_KIT_TOOL } from '#src/features/config/model/harness-kit-tool.ts';

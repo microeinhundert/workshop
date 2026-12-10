@@ -1,3 +1,5 @@
+// @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
+
 import { Schema } from 'effect';
 
 import { NothingSchema } from '#src/features/tracker/model/tracker-operations.ts';

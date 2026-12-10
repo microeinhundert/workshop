@@ -1,4 +1,5 @@
 import { defineConfig } from '@microeinhundert/harness-kit';
+import { markedFiles } from '@microeinhundert/workspaces/marked-files';
 
 /**
  * What the verifier reads when a command is refused: the commands it may run.
@@ -11,61 +12,14 @@ const VERIFIER_COMMANDS = 'The verifier only runs: npm run check|lint|typecheck|
  * their options, its presets and its protocol, the modules the docs site's reference is generated from
  * (`projects/harness-kit/packages/harness-kit/tooling/reference/`). A change to one updates the kit's docs in the same
  * change (AGENTS.md).
+ *
+ * Each of them starts with the marker `// @public-surface`, and the list is read from the markers, so no path is
+ * written here: a new module of the surface joins by its marker, and a deleted one leaves the list.
  */
-const HARNESS_KIT_PUBLIC_SURFACE = [
-  'src/app/harness-kit.ts',
-  'src/app/testing.ts',
-  'src/app/github.ts',
-  'src/app/jira.ts',
-  'src/app/cli/*-command.ts',
-  'src/app/cli/*-flag.ts',
-  'src/features/config/model/built-in-constructors.ts',
-  'src/features/config/model/harness-config.ts',
-  'src/features/*/lib/*-policy-constructor.ts',
-  'src/features/*/lib/guard-constructors.ts',
-  'src/features/codegraph/lib/codegraph-constructor.ts',
-  'src/features/format/lib/format-on-edit-constructor.ts',
-  'src/features/paths/lib/*-constructor.ts',
-  'src/features/power/lib/keep-awake-constructor.ts',
-  'src/features/protection/lib/*-constructor.ts',
-  'src/features/pull-request/lib/pull-request-constructor.ts',
-  'src/features/references/lib/references-constructor.ts',
-  'src/features/rules/lib/rules-constructor.ts',
-  'src/features/status-sync/lib/status-sync-constructor.ts',
-  'src/features/stop-command/lib/stop-command-constructor.ts',
-  'src/features/toolchain/lib/toolchain-constructor.ts',
-  'src/features/tracker-fields/lib/tracker-fields-constructor.ts',
-  'src/features/work-saved/lib/work-saved-constructor.ts',
-  'src/features/workspace/lib/workspace-links-constructor.ts',
-  'src/features/worktree/lib/worktree-health-constructor.ts',
-  'src/features/*/model/*-options.ts',
-  'src/features/*/model/*-operations.ts',
-  'src/features/hook/model/decide-operation.ts',
-  'src/features/agents/model/branch-switch.ts',
-  'src/features/agents/model/readonly-agents.ts',
-  'src/features/codegraph/model/codegraph-context.ts',
-  'src/features/command/model/command-presets.ts',
-  'src/features/command/model/command-table.ts',
-  'src/features/forge/model/forge-guard.ts',
-  'src/features/format/model/formatter.ts',
-  'src/features/git/model/branch-name.ts',
-  'src/features/git/model/commit-subject.ts',
-  'src/features/git/model/git-conventions.ts',
-  'src/features/git/model/merge-method.ts',
-  'src/features/git/model/push-target.ts',
-  'src/features/git/model/stage-scope.ts',
-  'src/features/git/model/stash-safety.ts',
-  'src/features/plugins/lib/plugin-freshness-constructor.ts',
-  'src/features/plugins/model/plugin-freshness.ts',
-  'src/features/power/model/keep-awake.ts',
-  'src/features/work-saved/model/work-saved.ts',
-  'src/features/workspace/model/workspace-links.ts',
-  'src/features/worktree/model/worktree-health.ts',
-  'src/shared/lib/protocol-schema-print.ts',
-  'src/shared/model/protocol-message.ts',
-  'src/shared/model/protocol-schema.ts',
-].map((file) => {
-  return `projects/harness-kit/packages/harness-kit/${file}`;
+const HARNESS_KIT_PUBLIC_SURFACE = markedFiles({
+  folder: import.meta.dirname,
+  marker: 'public-surface',
+  pathspecs: ['projects/harness-kit/packages/harness-kit/src'],
 });
 
 /**

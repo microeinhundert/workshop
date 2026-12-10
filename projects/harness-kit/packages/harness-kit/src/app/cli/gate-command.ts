@@ -1,3 +1,5 @@
+// @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
+
 import { Argument, Command, Flag } from 'effect/cli';
 
 import { awaitGateCall } from '#src/features/gate/lib/gate-await.ts';
