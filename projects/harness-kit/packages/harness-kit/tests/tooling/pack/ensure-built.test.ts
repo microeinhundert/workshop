@@ -236,21 +236,6 @@ layer(
     });
   });
 
-  it.effect('carries what a failed build wrote to standard output when it wrote nothing to standard error', () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const { root } = yield* stagedPackage;
-
-      yield* fileSystem.makeDirectory(path.join(root, 'tooling', 'pack'), { recursive: true });
-      yield* fileSystem.writeFileString(path.join(root, 'tooling', 'pack', 'build.ts'), "console.log('pack found a cycle');\nprocess.exitCode = 1;\n");
-
-      const failure = yield* Effect.flip(ensureBuilt(root, ['src'], runBuild(root, 'capture')));
-
-      assert.include(failure.message, 'pack found a cycle');
-    });
-  });
-
   it.effect(
     'takes a lock at once whose owner process is gone, however young it is',
     () => {

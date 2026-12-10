@@ -184,14 +184,13 @@ const findOutputs = (args: readonly string[]) => {
  * The files `sort` writes: the value of each `-o` and `--output`, however it is written.
  */
 const sortOutputs = (args: readonly string[]) => {
-  return Array.filterMap(optionsNamed(readArguments(args, SORT_GRAMMAR).options, SORT_OUTPUTS), ({ value }) => {
-    return Option.match(value, {
-      onNone: () => {
-        return Result.failVoid;
-      },
-      onSome: Result.succeed,
-    });
-  });
+  return pipe(
+    optionsNamed(readArguments(args, SORT_GRAMMAR).options, SORT_OUTPUTS),
+    Array.map(({ value }) => {
+      return value;
+    }),
+    Array.getSomes,
+  );
 };
 
 /**
