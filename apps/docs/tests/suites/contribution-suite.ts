@@ -1,3 +1,5 @@
+import { describe } from '@effect/vitest';
+
 import { accessibilitySuite } from '#tests/suites/accessibility-suite.ts';
 import { builtSiteSuite } from '#tests/suites/built-site-suite.ts';
 import { copyMarkdownSuite } from '#tests/suites/copy-markdown-suite.ts';
@@ -27,8 +29,14 @@ export const contributionSuite = ({ expectedUrls, minimumPages }: ContributionSu
   docsLlmsSuite(minimumPages);
   builtSiteSuite();
   findableSuite();
-  accessibilitySuite();
-  copyMarkdownSuite();
   linksSuite();
-  phoneWidthSuite();
+
+  // The three suites that drive a browser over every page spend most of their time waiting (a page to load, a button to
+  // hydrate), one at a time they took over two minutes of the package's test run; side by side they take as long as the
+  // slowest. Each has its own server and browser, and the copy suite its own context, so they share nothing.
+  describe.concurrent('The built site in browsers', () => {
+    accessibilitySuite();
+    copyMarkdownSuite();
+    phoneWidthSuite();
+  });
 };

@@ -11,10 +11,10 @@ const READ_EXTENSIONS = ['.html', '.md', '.mdx', '.ts', '.tsx', '.json', '.jsonc
 
 /**
  * The names of the repository's workspaces other than the published package: what a docs site of that package must
- * not name. They are read from the repository's manifests, found from this module, never listed here.
+ * not name. They are read from the manifests of the repository the given folder lies in, never listed here.
  */
-const internalPackages = Effect.fn('internalPackages')(function* (publishedPackage: string) {
-  const root = yield* workspaceRoot(import.meta.dirname);
+const internalPackages = Effect.fn('internalPackages')(function* (publishedPackage: string, from: string) {
+  const root = yield* workspaceRoot(from);
   const workspaces = yield* workspacesAt(root);
 
   return Array.filterMap(workspaces, (workspace) => {
@@ -55,11 +55,12 @@ const textFiles = Effect.fn('textFiles')(function* (folder: string) {
 /**
  * Every internal package and monorepo path the text files below the given folders name, one problem for each, with its
  * file: a docs site of the published package (its pages, the examples they embed, the pages generated from the kit)
- * names neither. A folder is read below the working directory, as the tests of a docs package run in it.
+ * names neither. A folder is read as given: the internal-names suites resolve theirs from their own file, not from the
+ * working directory. The internal packages are those of the repository `from` lies in, this module's by default.
  */
-export const internalMentionsIn = Effect.fn('internalMentionsIn')(function* (publishedPackage: string, folders: readonly string[]) {
+export const internalMentionsIn = Effect.fn('internalMentionsIn')(function* (publishedPackage: string, folders: readonly string[], from: string = import.meta.dirname) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const internal = yield* internalPackages(publishedPackage);
+  const internal = yield* internalPackages(publishedPackage, from);
 
   const found = yield* Effect.forEach(folders, textFiles, {
     concurrency: 1,

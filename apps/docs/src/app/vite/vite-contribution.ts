@@ -41,6 +41,15 @@ const LAYOUT_EXEMPTIONS: Exemptions = [
     },
   },
   {
+    // An example is copied into a reader's own configuration, which owes the reader no Effect module: the native
+    // `.filter`, `.join` or `.includes` reads as the reader writes it, and Effect's `Array` would add an import the
+    // example does not need to show.
+    files: ['examples/**'],
+    rules: {
+      'effecttsgo/prefer-effect-array': 'off',
+    },
+  },
+  {
     // The shell's app takes the contribution as the default export of its module.
     files: ['src/app/contribution.ts'],
     rules: {

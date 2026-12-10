@@ -1,6 +1,6 @@
-import type { GeneratedPage } from '@microeinhundert/docs/shared/model/markdown.ts';
+import { writeChangedPages } from '@microeinhundert/docs/shared/lib/generated-pages.ts';
 import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { Array, Effect, FileSystem, Path } from 'effect';
+import { Array, Effect, Path } from 'effect';
 import { Url } from 'effect/http';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
@@ -70,50 +70,12 @@ export const generatedPages = Effect.gen(function* () {
 });
 
 /**
- * Removes a folder with everything in it, and nothing when it is not there.
- */
-const REMOVE_ALL = {
-  force: true,
-  recursive: true,
-};
-
-/**
- * Writes one generated page below the given content folder, making the folder it goes in.
- */
-const writePage = Effect.fn('writePage')(function* (contentFolder: string, page: GeneratedPage) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const file = path.join(contentFolder, page.file);
-
-  yield* fileSystem.makeDirectory(path.dirname(file), {
-    recursive: true,
-  });
-  yield* fileSystem.writeFileString(file, page.text);
-});
-
-/**
- * Writes the generated pages into the given content folder, replacing the reference folder they go in, so a page whose
- * source went away goes with it; it writes nowhere else.
+ * Writes the generated pages into the given content folder, each only where its text changed, and removes the files of
+ * the reference folder that no page is generated for any more, so a page whose source went away goes with it; it
+ * writes nowhere else.
  */
 export const writeGeneratedPages = Effect.fn('writeGeneratedPages')(function* (contentFolder: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
   const pages = yield* generatedPages;
 
-  yield* fileSystem.remove(path.join(contentFolder, REFERENCE_FOLDER), REMOVE_ALL);
-
-  yield* Effect.forEach(
-    pages,
-    (page) => {
-      return writePage(contentFolder, page);
-    },
-    {
-      concurrency: 1,
-      discard: true,
-    },
-  );
-
-  return Array.map(pages, (page) => {
-    return page.file;
-  });
+  return yield* writeChangedPages(contentFolder, [REFERENCE_FOLDER], pages);
 });

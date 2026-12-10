@@ -1,6 +1,6 @@
-import type { GeneratedPage } from '@microeinhundert/docs/shared/model/markdown.ts';
+import { writeChangedPages } from '@microeinhundert/docs/shared/lib/generated-pages.ts';
 import { workspaceRoot } from '@microeinhundert/workspaces';
-import { Array, Effect, FileSystem, Path } from 'effect';
+import { Effect, FileSystem, Path } from 'effect';
 import { Url } from 'effect/http';
 
 import { GLOSSARY_FILE, glossaryPage } from '#src/shared/model/glossary.ts';
@@ -81,64 +81,18 @@ export const generatedPages = Effect.gen(function* () {
 });
 
 /**
- * The folders and files, relative to `content/docs/`, only the build writes, each replaced as a whole.
+ * The folders and files, relative to `content/docs/`, only the build writes: a page is written only when its text
+ * changed, and a file no page is generated for any more is removed, with the folders it leaves empty.
  */
 export const GENERATED_FOLDERS = [REFERENCE_FOLDER, GLOSSARY_FILE];
 
 /**
- * Removes a folder with everything in it, and nothing when it is not there.
- */
-const REMOVE_ALL = {
-  force: true,
-  recursive: true,
-};
-
-/**
- * Writes one generated page below the given content folder, making the folder it goes in.
- */
-const writePage = Effect.fn('writePage')(function* (contentFolder: string, page: GeneratedPage) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const file = path.join(contentFolder, page.file);
-
-  yield* fileSystem.makeDirectory(path.dirname(file), {
-    recursive: true,
-  });
-  yield* fileSystem.writeFileString(file, page.text);
-});
-
-/**
- * Writes the generated pages into the given content folder, replacing the folders they go in, so a page whose source
- * went away goes with it; it writes nowhere else.
+ * Writes the generated pages into the given content folder, each only where its text changed, and removes the files of
+ * the generated folders that no page is generated for any more, so a page whose source went away goes with it; it
+ * writes nowhere else.
  */
 export const writeGeneratedPages = Effect.fn('writeGeneratedPages')(function* (contentFolder: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
   const pages = yield* generatedPages;
 
-  yield* Effect.forEach(
-    GENERATED_FOLDERS,
-    (folder) => {
-      return fileSystem.remove(path.join(contentFolder, folder), REMOVE_ALL);
-    },
-    {
-      concurrency: 1,
-      discard: true,
-    },
-  );
-
-  yield* Effect.forEach(
-    pages,
-    (page) => {
-      return writePage(contentFolder, page);
-    },
-    {
-      concurrency: 1,
-      discard: true,
-    },
-  );
-
-  return Array.map(pages, (page) => {
-    return page.file;
-  });
+  return yield* writeChangedPages(contentFolder, GENERATED_FOLDERS, pages);
 });
