@@ -163,8 +163,9 @@ export const registerRule = (source: string, rule: NewRule): string => {
 };
 
 /**
- * A source text written in a template literal indented by six spaces (the oxlint-config package cannot import `unindent`),
- * without that indentation and the blank lines around it, ending in one line break.
+ * A source text written in a template literal indented by six spaces, without that indentation and the blank lines around
+ * it, ending in one line break. The form `house/require-unindent` names for this package, which cannot import `unindent`
+ * (`@microeinhundert/effect-kit` lints with it), where the indentation of the lines is part of the output.
  */
 export const unindented = (text: string): string => {
   return pipe(text, String.replaceAll(/^ {6}/gmu, ''), String.trim, String.concat('\n'));

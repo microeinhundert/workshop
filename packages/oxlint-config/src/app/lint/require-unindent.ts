@@ -24,7 +24,8 @@ const LINE_BREAK = '\n';
 /**
  * What a report adds where `@microeinhundert/effect-kit` cannot be imported.
  */
-const FALLBACK = 'where that package is unavailable (`@microeinhundert/oxlint-config`, which `@microeinhundert/effect-kit` lints with), indent the lines with the code where the indentation does not matter.';
+const FALLBACK =
+  '`unindent` keeps the indentation the lines have relative to each other, so a template whose indentation is part of its output (a generated source) is tagged too; where that package is unavailable (`@microeinhundert/oxlint-config`, which `@microeinhundert/effect-kit` lints with), indent the lines with the code and pass the template to `unindented` of `src/shared/lib/rule-scaffold.ts`.';
 
 /**
  * Whether a template literal is the template of an `unindent` tag.
@@ -110,8 +111,10 @@ const isLineArrayJoin = (call: ESTree.CallExpression) => {
 /**
  * Requires a multi-line template literal to be indented with the code around it: a line at column 0 breaks the
  * surrounding indentation. Indent the snippet with its code and tag it with `unindent` from `@microeinhundert/effect-kit`, which
- * removes that indentation again (`@microeinhundert/oxlint-config`, which `@microeinhundert/effect-kit` lints with, indents its snippets
- * where the indentation does not matter). A snippet built by joining an array of string or template literals with a line
+ * removes that indentation again and keeps the indentation the lines have relative to each other, so a snippet whose
+ * indentation is part of its output (a generated source) is tagged too. `@microeinhundert/oxlint-config`, which
+ * `@microeinhundert/effect-kit` lints with, cannot import the tag and passes such a snippet, indented with its code, to
+ * `unindented` of `src/shared/lib/rule-scaffold.ts`. A snippet built by joining an array of string or template literals with a line
  * break is reported too, to be written as one such template literal.
  */
 export const requireUnindent = defineRule({

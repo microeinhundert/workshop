@@ -47,7 +47,7 @@ ruleTester.run('house/require-unindent', requireUnindent, {
       errors: [
         {
           message:
-            'This template literal continues at column 0. Indent its lines with the surrounding code and tag it with `unindent` from `@microeinhundert/effect-kit`, which removes that indentation; where that package is unavailable (`@microeinhundert/oxlint-config`, which `@microeinhundert/effect-kit` lints with), indent the lines with the code where the indentation does not matter.',
+            'This template literal continues at column 0. Indent its lines with the surrounding code and tag it with `unindent` from `@microeinhundert/effect-kit`, which removes that indentation; `unindent` keeps the indentation the lines have relative to each other, so a template whose indentation is part of its output (a generated source) is tagged too; where that package is unavailable (`@microeinhundert/oxlint-config`, which `@microeinhundert/effect-kit` lints with), indent the lines with the code and pass the template to `unindented` of `src/shared/lib/rule-scaffold.ts`.',
         },
       ],
       name: 'message that names the fallback where the tag is unavailable',
