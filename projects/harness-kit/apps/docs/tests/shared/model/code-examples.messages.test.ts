@@ -116,9 +116,9 @@ const QUOTED_MESSAGES: readonly QuotedMessage[] = [
   {
     agentType: 'verifier',
     command: 'npm run lint -- --fix',
-    config: '../content/repository/harness.config.ts',
-    page: 'recipes/this-repository.mdx',
-    text: '`npm run lint -- --fix` is refused: the npm command table denies one of its arguments.\nFix: The verifier only runs: npm run check|lint|typecheck|test|fmt:check|boundaries, with no option but --filter and --; git status|diff|log|show, without --output; node -v.',
+    config: 'recipes/complete-setup.config.ts',
+    page: 'recipes/complete-setup.mdx',
+    text: '`npm run lint -- --fix` is refused: the npm command table denies one of its arguments.\nFix: The verifier only runs: npm run lint|typecheck|test|fmt:check, with no option but --; git status|diff|log|show, without --output; node -v.',
   },
 ];
 
@@ -204,7 +204,7 @@ const DECIDED_CALLS: readonly DecidedCall[] = [
   { command: 'rm .env', config: 'recipes/secrets.config.ts', exitCode: 2 },
   { command: 'cat secrets/api.key', config: 'recipes/secrets.config.ts', exitCode: 0 },
   { command: 'echo {} > .claude/settings.json', config: 'recipes/secrets.config.ts', exitCode: 2 },
-  { agentType: 'verifier', command: 'npm run lint', config: '../content/repository/harness.config.ts', exitCode: 0 },
+  { agentType: 'verifier', command: 'npm run lint', config: 'recipes/complete-setup.config.ts', exitCode: 0 },
 ];
 
 layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt('/work/repository', 'feat/abc-1-docs')])), {
