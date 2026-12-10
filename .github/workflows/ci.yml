@@ -1,13 +1,17 @@
 name: CI
 
-# Runs only for main: on every push to it, when a release workflow calls it for a tag that is on main, and when one
-# starts it by hand (`workflow_dispatch`), as a reusable release workflow does to verify a commit no run verified
-# yet. It runs the gates of every workspace through Turborepo and names no project: what one project needs beside them
-# is a task of that project, or a workflow named after that project.
-# Pull requests and other branches run nothing here.
+# Runs for main and for every pull request: on every push to main, on a pull request's every push, when a release
+# workflow calls it for a tag that is on main, and when one starts it by hand (`workflow_dispatch`), as a reusable
+# release workflow does to verify a commit no run verified yet. It runs the gates of every workspace through Turborepo
+# and names no project: what one project needs beside them is a task of that project, or a workflow named after that
+# project.
+# The pull request runs are what the agent's merge gate reads (packages/agent-kit, docs/adr/0029): this repository's
+# plan cannot require a check, so the gate refuses a pull request whose checks are missing, running or failed. A newer
+# push to a pull request cancels the run of the older one; a run for main is never cancelled.
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_call:
   workflow_dispatch:
 
@@ -15,7 +19,7 @@ permissions: {}
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   TURBO_TELEMETRY_DISABLED: '1'
@@ -30,8 +34,10 @@ jobs:
       # The tracker checks below read the states of the issues the packages' documents cite.
       issues: read
     steps:
+      # The whole history, so that the stop checks below find where the pull request's history meets main's.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -60,6 +66,12 @@ jobs:
         run: npx turbo run test:models --output-logs=new-only --ui=stream
       - name: Check package boundaries
         run: npx turbo boundaries
+      # The stop checks of the harness configuration, which a session's Stop hook runs: a pull request written where no
+      # hook runs (a Claude Code Project's thread loads no settings) is held to them here. They read the builds of the
+      # steps above and compare the pull request with `origin/main`.
+      - name: Run the stop checks
+        if: github.event_name == 'pull_request'
+        run: npm run -s stop:check
       # `tracker:check` compares a package's documents with the states of the issues they cite, asking `gh api` with
       # the run's token, which may read issues and nothing more; a failure names each document and issue.
       - name: Check documents against the issue tracker

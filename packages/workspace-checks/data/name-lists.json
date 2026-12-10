@@ -169,6 +169,11 @@
       "file": "scripts/prepare.sh",
       "projects": ["harness-kit"],
       "reason": "The root's prepare script builds the harness kit on every install, so its hooks run."
+    },
+    {
+      "file": "scripts/stop-check.sh",
+      "projects": ["harness-kit"],
+      "reason": "The root's stop:check script hands the harness kit a Stop payload, so CI runs the configuration's stop checks on a pull request."
     }
   ],
   "repository": {
