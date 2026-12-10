@@ -1,6 +1,6 @@
 import { crc32, deflateSync } from 'node:zlib';
 
-import { Array, Bytes, Predicate } from 'effect';
+import { Array, Bytes, Option, Predicate } from 'effect';
 
 import { uint32 } from '#src/features/images/lib/big-endian.ts';
 
@@ -121,4 +121,25 @@ export const png = ({ alpha, color = 96, compression = 6, height = 384, icc, noi
     ),
     chunk('IEND', new Uint8Array()),
   ]);
+};
+
+/**
+ * The width and height of a PNG image from its header chunk (`IHDR`, right after the signature: its width at byte 16,
+ * its height at byte 20, each four bytes big-endian), or none for bytes that are no PNG file.
+ */
+export const pngSize = (bytes: Uint8Array) => {
+  const signed = Array.every(Array.fromIterable(PNG_SIGNATURE), (byte, index) => {
+    return bytes[index] === byte;
+  });
+
+  if (!signed || bytes.length < 24) {
+    return Option.none();
+  }
+
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
+  return Option.some({
+    height: view.getUint32(20),
+    width: view.getUint32(16),
+  });
 };

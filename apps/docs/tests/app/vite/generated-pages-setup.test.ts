@@ -1,21 +1,18 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Effect, FileSystem, Path } from 'effect';
 
 import { PagesNotGenerated } from '#src/app/vite/generated-pages-failures.ts';
 import { generatePages } from '#src/app/vite/generated-pages-setup.ts';
-import { writeFixtureFile } from '#tests/helpers/fixture-workspace.ts';
 
 /**
  * A docs app in a temporary folder whose page generator (`src/app/cli.ts`) has the given body.
  */
 const appWithGenerator = Effect.fn('appWithGenerator')(function* (body: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const directory = yield* fileSystem.makeTempDirectoryScoped();
-
-  yield* writeFixtureFile(directory, 'src/app/cli.ts', body);
-
-  return directory;
+  return yield* temporaryDirectory({
+    'src/app/cli.ts': body,
+  });
 });
 
 layer(NodeServices.layer)('The page generator of a docs contribution’s test run', (it) => {

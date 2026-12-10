@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
+import { exitStatusOf } from '@microeinhundert/test-kit/shared/lib/process-exits.ts';
 import { Array, Effect, Fiber, Function, Predicate, Ref, Sink, Stream } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
-import { exitStatusOf } from '#tests/helpers/exit-status.ts';
 import { GH_DEADLINE, IssueStates } from '#tooling/coverage-matrix/issue-states.ts';
 
 /**

@@ -1,6 +1,6 @@
 import { unindent } from '@microeinhundert/effect-kit';
-import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
-import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { fixtureRepository } from '@microeinhundert/test-kit/shared/lib/fixture-repository.ts';
+import type { FileTree } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, FileSystem, Option, Path } from 'effect';
 
 import { Changesets, type VersionRequest } from '#src/shared/api/changesets.ts';
@@ -73,13 +73,10 @@ export const CHANGESETS_REPOSITORY: FileTree = {
  * A git repository of the given files, committed on `main`, as a release pull request is built from.
  */
 export const committedRepository = Effect.fn('committedRepository')(function* (files: FileTree) {
-  const root = yield* temporaryDirectory(files).pipe(Effect.orDie);
-
-  yield* git(root, ['init', '--quiet']);
-  yield* git(root, ['add', '--all']);
-  yield* git(root, ['commit', '--quiet', '--message', 'Start']);
-
-  return root;
+  return yield* fixtureRepository({
+    files,
+    git: 'commit',
+  }).pipe(Effect.orDie);
 });
 
 /**

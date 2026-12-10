@@ -73,6 +73,7 @@ export const signalledExit = (signal: ChildProcess.Signal): StandInExit => {
       PlatformError.systemError({
         _tag: 'Unknown',
         cause: new Error(`Process interrupted due to receipt of signal: '${signal}'`),
+        description: `Process interrupted due to receipt of signal: '${signal}'`,
         method: 'exitCode',
         module: 'ChildProcess',
       }),

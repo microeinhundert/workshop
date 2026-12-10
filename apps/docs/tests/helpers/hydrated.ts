@@ -1,7 +1,6 @@
+import { waitedInTime } from '@microeinhundert/test-kit/features/browsers/lib/settled-in-time.ts';
 import { Duration } from 'effect';
 import type { Page } from 'playwright';
-
-import { waitedInTime } from '#tests/helpers/settled-in-time.ts';
 
 /**
  * How long React may take to hydrate a page on a loaded machine.

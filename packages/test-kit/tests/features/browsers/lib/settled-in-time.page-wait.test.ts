@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Duration, Effect, Exit } from 'effect';
 import { errors } from 'playwright';
 
-import { waitedInTime } from '#tests/helpers/settled-in-time.ts';
+import { waitedInTime } from '#src/features/browsers/lib/settled-in-time.ts';
 
 describe('waitedInTime', () => {
   it.effect('hands the wait its timeout in milliseconds, and succeeds when it settles', () => {

@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { hangingSpawner } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
 import { forkUntilSleeping } from '@microeinhundert/test-kit/shared/lib/sleeping-fiber.ts';
 import { writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Duration, Effect, Fiber, FileSystem, Option, pipe, String } from 'effect';
@@ -8,7 +9,6 @@ import { TestClock } from 'effect/testing';
 import { INDEX_FILE } from '#src/features/codegraph/model/codegraph-build.ts';
 import { explore, exploreBriefly, indexedWorktree, mainCheckout } from '#tests/helpers/codegraph-explore.ts';
 import { hangingCodeGraphRoot, signalledCodeGraphRoot, unindexedCheckout } from '#tests/helpers/fake-codegraph.ts';
-import { hangingSpawner } from '#tests/helpers/scripted-spawner.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 layer(SESSION_STATE_LAYER)('codegraph_explore checks that cannot finish', (it) => {

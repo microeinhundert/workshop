@@ -1,11 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, FileSystem, Path } from 'effect';
 
 import { NoDocumentedProjects, ProjectMetadataMissing } from '#src/app/cli/assemble-failures.ts';
 import { assemble, documentedProjects } from '#src/app/cli/assemble.ts';
 import { PAGES_ORIGIN } from '#src/app/vite/site-location.ts';
-import { builtApp, FIXTURE_BASE, fixtureWorkspace, writeApp, writeFixtureFile } from '#tests/helpers/fixture-workspace.ts';
+import { builtApp, FIXTURE_BASE, fixtureWorkspace, writeApp } from '#tests/helpers/fixture-workspace.ts';
 
 layer(NodeServices.layer)('The docs assembler', (it) => {
   it.effect('finds the projects with built docs by folder and skips a project without a docs app or without built pages', () => {
@@ -86,7 +87,9 @@ layer(NodeServices.layer)('The docs assembler', (it) => {
       const path = yield* Path.Path;
       const { out, root } = yield* fixtureWorkspace([builtApp('alpha', 'Alpha')]);
 
-      yield* writeFixtureFile(out, 'stale/index.html', 'stale');
+      yield* writeFiles(out, {
+        'stale/index.html': 'stale',
+      });
       yield* assemble(root, out, FIXTURE_BASE);
       yield* writeApp(root, builtApp('gamma', 'Gamma'));
 
