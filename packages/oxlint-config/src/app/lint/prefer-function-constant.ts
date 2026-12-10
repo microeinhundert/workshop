@@ -4,8 +4,9 @@ import { defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 import { functionConstantFix, type Reported } from '../../shared/lib/function-constant-fix.ts';
 import type { FunctionLike } from '../../shared/lib/local-definitions.ts';
 import type { LiteralNode } from '../../shared/lib/node-types.ts';
-import { isReferenceTo, packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageAndGlobalReferences, packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
+import { isSwallowingHandler } from '../../shared/lib/swallowed-file-system-calls.ts';
 import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
 import { constInitializer, isReassigned } from '../../shared/lib/variable-bindings.ts';
 
@@ -314,18 +315,21 @@ const reportedOf = (references: References, node: FunctionLike): Option.Option<R
 /**
  * Requires `Function.constant` or one of the `Function.const*` helpers for a parameterless arrow function or function
  * expression that only returns a literal, `undefined`, an empty array or object, a binding that does not change, or a
- * member of an `effect` namespace import. The fix writes the helper and adds `Function` to the module's import of
- * `effect` (or a declaration of its own), except where `functionConstantFix` says why it may not.
+ * member of an `effect` namespace import, except a handler that swallows the failure of a file system call, which
+ * `no-swallowed-file-system-error` reports whatever the fix writes. The fix writes the helper and adds `Function` to
+ * the module's import of `effect` (or a declaration of its own), except where `functionConstantFix` says why it may
+ * not.
  */
 export const preferFunctionConstant = defineRule({
   create: (context) => {
     const references = packageReferences(context.sourceCode, 'effect');
+    const swallowing = packageAndGlobalReferences(context.sourceCode, 'effect');
 
     return {
       'ArrowFunctionExpression, FunctionExpression': (node: FunctionLike) => {
         const reported = reportedOf(references, node);
 
-        if (Option.isNone(reported)) {
+        if (Option.isNone(reported) || isSwallowingHandler(swallowing, node)) {
           return;
         }
 
