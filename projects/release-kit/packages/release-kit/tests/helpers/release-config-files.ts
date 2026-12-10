@@ -41,6 +41,23 @@ export const VALID_CONFIG: ReleaseConfigInput = {
 };
 
 /**
+ * {@link VALID_CONFIG} with its npm target naming the secret `WIDGETS_NPM` for its token.
+ */
+export const NAMED_SECRET_CONFIG: ReleaseConfigInput = {
+  ...VALID_CONFIG,
+  targets: [
+    {
+      kind: 'npm',
+      secrets: {
+        npmToken: 'WIDGETS_NPM',
+      },
+      tag: 'widgets@{version}',
+      workspace: '@acme/widgets',
+    },
+  ],
+};
+
+/**
  * Decodes a configuration as it is written.
  */
 const decodeConfig = Schema.decodeUnknownEffect(ReleaseConfigSchema);

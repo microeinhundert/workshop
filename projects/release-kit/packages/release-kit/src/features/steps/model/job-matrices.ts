@@ -1,5 +1,6 @@
-import { Array, Order, pipe, Predicate, Schema, Struct } from 'effect';
+import { Array, Function, Option, Order, pipe, Predicate, Schema, Struct } from 'effect';
 
+import type { NpmTokenSecrets } from '#src/features/config/model/release-config.ts';
 import type { ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 
 /**
@@ -7,6 +8,11 @@ import type { ReleasePlan } from '#src/features/plan/model/release-plan.ts';
  */
 export const MatrixEntrySchema = Schema.Struct({
   lane: Schema.NonEmptyString,
+  /**
+   * The name of the repository secret holding the npm token of an npm target that names one (`secrets.npmToken`); the
+   * jobs read `NPM_TOKEN` where it is absent.
+   */
+  secret: Schema.NonEmptyString.pipe(Schema.optionalKey),
   target: Schema.NonEmptyString,
 });
 
@@ -30,6 +36,12 @@ export interface JobMatrices {
   readonly pages: readonly MatrixEntry[];
   readonly publish: readonly MatrixEntry[];
   readonly releases: boolean;
+  /**
+   * The secret the release job reads its npm token from, to list the versions the publish jobs staged: the one a
+   * releasing target names (every npm target of a Project names the same, `configProblems`); empty where none does,
+   * which leaves `NPM_TOKEN`. The release job is one job for every target, so it holds one token.
+   */
+  readonly releaseSecret: string;
 }
 
 /**
@@ -55,12 +67,22 @@ const ENTRY_ORDER = Order.combine(
 /**
  * The distinct target × lane entries of a plan's lists, each once, in {@link ENTRY_ORDER}.
  */
-const entriesOf = (lists: readonly (readonly InLane[])[]) => {
+const entriesOf = (lists: readonly (readonly InLane[])[], secrets: NpmTokenSecrets) => {
   return pipe(
     Array.flatten(lists),
     Array.map(({ lane, workspace }): MatrixEntry => {
+      const secret = secrets[workspace];
+
+      if (Predicate.isUndefined(secret)) {
+        return {
+          lane,
+          target: workspace,
+        };
+      }
+
       return {
         lane,
+        secret,
         target: workspace,
       };
     }),
@@ -72,16 +94,25 @@ const entriesOf = (lists: readonly (readonly InLane[])[]) => {
 };
 
 /**
- * The matrices of a plan ({@link JobMatrices}).
+ * The matrices of a plan ({@link JobMatrices}), each entry of a target naming a token secret carrying it.
  */
-export const jobMatrices = (plan: ReleasePlan): JobMatrices => {
+export const jobMatrices = (plan: ReleasePlan, secrets: NpmTokenSecrets): JobMatrices => {
   const siteSignOffs = Array.filter(plan.siteDeploys, Struct.get('signOff'));
   const siteDeploys = Array.filter(plan.siteDeploys, Predicate.not(Struct.get('signOff')));
 
+  const publish = entriesOf([plan.releases], secrets);
+
   return {
-    deploy: entriesOf([plan.releases, plan.awaitingApproval, plan.approved, plan.superseded, plan.rejected, plan.deploys, plan.signOffs, plan.drift, siteSignOffs]),
-    pages: entriesOf([siteDeploys]),
-    publish: entriesOf([plan.releases]),
+    deploy: entriesOf([plan.releases, plan.awaitingApproval, plan.approved, plan.superseded, plan.rejected, plan.deploys, plan.signOffs, plan.drift, siteSignOffs], secrets),
+    pages: entriesOf([siteDeploys], secrets),
+    publish,
     releases: Array.isReadonlyArrayNonEmpty(plan.releases) || Array.isReadonlyArrayNonEmpty(plan.siteReleases),
+    releaseSecret: pipe(
+      publish,
+      Array.findFirst(({ secret }) => {
+        return Option.fromNullishOr(secret);
+      }),
+      Option.getOrElse(Function.constant('')),
+    ),
   };
 };

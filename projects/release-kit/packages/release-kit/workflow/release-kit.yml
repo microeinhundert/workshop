@@ -78,7 +78,7 @@ on:
         default: false
     secrets:
       NPM_TOKEN:
-        description: An npm token for publishing and moving dist-tags, where no trusted publisher is set up.
+        description: An npm token for publishing and moving dist-tags, where no trusted publisher is set up. A target whose `secrets.npmToken` names another secret reads that one, which the thin workflow passes by inheriting its secrets.
         required: false
 
 permissions: {}
@@ -113,6 +113,7 @@ jobs:
       pages: ${{ steps.plan.outputs.pages }}
       plan: ${{ steps.plan.outputs.plan }}
       publish: ${{ steps.plan.outputs.publish }}
+      release-secret: ${{ steps.plan.outputs.release-secret }}
       releases: ${{ steps.plan.outputs.releases }}
       verify: ${{ steps.plan.outputs.verify }}
     steps:
@@ -315,13 +316,24 @@ jobs:
         with:
           name: release-kit-artifacts
           path: ${{ runner.temp }}/artifacts
+      # A named secret the caller did not pass (`secrets:` mapping the secret away instead of `secrets: inherit`) reads
+      # empty, and the job would run without a token.
+      - name: Check the npm token secret
+        env:
+          SECRET: ${{ matrix.secret }}
+          TOKEN: ${{ secrets[matrix.secret || 'NPM_TOKEN'] }}
+        run: |
+          if [ -n "$SECRET" ] && [ -z "$TOKEN" ]; then
+            echo "::error title=release-kit%3A secret $SECRET is empty::The secret $SECRET named by secrets.npmToken is not set or not passed to this workflow. Call the reusable workflow with secrets: inherit, or remove secrets.npmToken from the release configuration."
+            exit 1
+          fi
       - name: Publish
         id: publish
         env:
           CONFIG: ${{ inputs.config }}
           GITHUB_TOKEN: ${{ github.token }}
           LANE: ${{ matrix.lane }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets[matrix.secret || 'NPM_TOKEN'] }}
           TARGET: ${{ matrix.target }}
         run: npx --no-install release-kit job publish --config "$CONFIG" --artifacts "$RUNNER_TEMP/artifacts" --target "$TARGET" --lane "$LANE"
       # Attests the artifact.json of each version this leg staged (none in a dry run or a rerun). Attestations need a
@@ -360,14 +372,26 @@ jobs:
       - *setup-node
       - *install
       - *download
+      # A named secret the caller did not pass (`secrets:` mapping the secret away instead of `secrets: inherit`) reads
+      # empty, and the job would run without a token.
+      - name: Check the npm token secret
+        env:
+          SECRET: ${{ needs.plan.outputs.release-secret }}
+          TOKEN: ${{ secrets[needs.plan.outputs.release-secret || 'NPM_TOKEN'] }}
+        run: |
+          if [ -n "$SECRET" ] && [ -z "$TOKEN" ]; then
+            echo "::error title=release-kit%3A secret $SECRET is empty::The secret $SECRET named by secrets.npmToken is not set or not passed to this workflow. Call the reusable workflow with secrets: inherit, or remove secrets.npmToken from the release configuration."
+            exit 1
+          fi
       # The npm token lets the job list the versions the publish jobs staged (`npm stage list`, which only an
       # authenticated user reads): npm records a staged version by its tarball, which the job matches against the
-      # artifacts before it tags. It stages and moves nothing.
+      # artifacts before it tags. It stages and moves nothing. One job serves every target, so it holds the token of
+      # the first releasing target that names a secret (`release-secret`), `NPM_TOKEN` where none does.
       - name: Tag and draft the releases
         env:
           CONFIG: ${{ inputs.config }}
           GITHUB_TOKEN: ${{ github.token }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets[needs.plan.outputs.release-secret || 'NPM_TOKEN'] }}
         run: npx --no-install release-kit job release --config "$CONFIG" --artifacts "$RUNNER_TEMP/artifacts"
 
   deploy:
@@ -395,12 +419,23 @@ jobs:
           persist-credentials: false
       - *setup-node
       - *install
+      # A named secret the caller did not pass (`secrets:` mapping the secret away instead of `secrets: inherit`) reads
+      # empty, and the job would run without a token.
+      - name: Check the npm token secret
+        env:
+          SECRET: ${{ matrix.secret }}
+          TOKEN: ${{ secrets[matrix.secret || 'NPM_TOKEN'] }}
+        run: |
+          if [ -n "$SECRET" ] && [ -z "$TOKEN" ]; then
+            echo "::error title=release-kit%3A secret $SECRET is empty::The secret $SECRET named by secrets.npmToken is not set or not passed to this workflow. Call the reusable workflow with secrets: inherit, or remove secrets.npmToken from the release configuration."
+            exit 1
+          fi
       - name: Deploy
         env:
           CONFIG: ${{ inputs.config }}
           GITHUB_TOKEN: ${{ github.token }}
           LANE: ${{ matrix.lane }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets[matrix.secret || 'NPM_TOKEN'] }}
           TARGET: ${{ matrix.target }}
         run: npx --no-install release-kit job deploy --config "$CONFIG" --target "$TARGET" --lane "$LANE"
 

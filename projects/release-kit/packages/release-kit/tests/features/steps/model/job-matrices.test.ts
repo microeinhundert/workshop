@@ -21,6 +21,7 @@ describe('Job matrices', () => {
         pages: [],
         publish: [],
         releases: false,
+        releaseSecret: '',
       },
       plan: planOf(),
       title: 'run no later job for a plan with nothing to do',
@@ -49,6 +50,7 @@ describe('Job matrices', () => {
           },
         ],
         releases: true,
+        releaseSecret: '',
       },
       plan: planOf(STAGING, {
         ...STAGING,
@@ -72,6 +74,7 @@ describe('Job matrices', () => {
         pages: [],
         publish: [],
         releases: false,
+        releaseSecret: '',
       },
       plan: {
         ...planOf(),
@@ -98,6 +101,7 @@ describe('Job matrices', () => {
         ],
         publish: [],
         releases: true,
+        releaseSecret: '',
       },
       plan: {
         ...planOf(),
@@ -135,6 +139,7 @@ describe('Job matrices', () => {
         ],
         publish: [],
         releases: false,
+        releaseSecret: '',
       },
       plan: {
         ...planOf(),
@@ -163,6 +168,7 @@ describe('Job matrices', () => {
         pages: [],
         publish: [],
         releases: false,
+        releaseSecret: '',
       },
       plan: {
         ...planOf(),
@@ -180,6 +186,35 @@ describe('Job matrices', () => {
       title: 'record a Pages site awaiting its sign-off in the deploy job, entering no github-pages environment',
     },
   ])('$title', ({ matrices, plan }) => {
-    assert.deepStrictEqual(jobMatrices(plan), matrices);
+    assert.deepStrictEqual(jobMatrices(plan, {}), matrices);
+  });
+
+  it('hands each leg of the targets naming a token secret that name, and the release job the same', () => {
+    const plan = planOf(STAGING, {
+      ...STAGING,
+      workspace: '@acme/gadgets',
+    });
+
+    const matrices = jobMatrices(plan, {
+      '@acme/gadgets': 'SHARED_NPM',
+      '@acme/widgets': 'SHARED_NPM',
+    });
+
+    const secrets = [
+      {
+        lane: 'prod',
+        secret: 'SHARED_NPM',
+        target: '@acme/gadgets',
+      },
+      {
+        lane: 'prod',
+        secret: 'SHARED_NPM',
+        target: '@acme/widgets',
+      },
+    ];
+
+    assert.deepStrictEqual(matrices.publish, secrets);
+    assert.deepStrictEqual(matrices.deploy, secrets);
+    assert.strictEqual(matrices.releaseSecret, 'SHARED_NPM');
   });
 });

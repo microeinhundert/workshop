@@ -213,7 +213,7 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('The reusable work
       const seeing = yield* observedProjectPlan(configFile, PUSH_TO_MAIN).pipe(inJob(world, 'run-2'));
       const blind = yield* observedProjectPlan(configFile, PUSH_TO_MAIN).pipe(inJob(world, 'run-2', draftBlind(world)));
 
-      assert.deepStrictEqual(jobMatrices(seeing.plan), {
+      assert.deepStrictEqual(jobMatrices(seeing.plan, {}), {
         deploy: [
           {
             lane: 'prod',
@@ -223,8 +223,9 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('The reusable work
         pages: [],
         publish: [],
         releases: false,
+        releaseSecret: '',
       });
-      assert.isTrue(jobMatrices(blind.plan).releases);
+      assert.isTrue(jobMatrices(blind.plan, {}).releases);
     });
   });
 
