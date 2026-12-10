@@ -4,7 +4,7 @@ import { Digest } from 'effect/crypto';
 
 import { configFlag } from '#src/app/cli/config-flag.ts';
 import { reportSettings } from '#src/app/cli/settings-report.ts';
-import { withWorkflowVersion } from '#src/app/cli/workflow-version.ts';
+import { withWorkflowFile } from '#src/app/cli/workflow-file.ts';
 import { planSummary } from '#src/features/plan/model/plan-summary.ts';
 import { isDryRun, type ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { type ReleasePlan, ReleasePlanSchema } from '#src/features/plan/model/release-plan.ts';
@@ -235,10 +235,10 @@ const siteFailedJobCommand = Command.make(
 
 /**
  * A job of the reusable workflow: it refuses to run under a reusable workflow of another release-kit version
- * ({@link withWorkflowVersion}), and digests each artifact's tarball with Web Crypto, the digest its `artifact.json` names.
+ * ({@link withWorkflowFile}), and digests each artifact's tarball with Web Crypto, the digest its `artifact.json` names.
  */
 const asJob = <const Name extends string, Input, ContextInput, Failure, Requirements>(command: Command.Command<Name, Input, ContextInput, Failure, Requirements>) => {
-  return withWorkflowVersion(command).pipe(Command.provide(Digest.layerWebCrypto));
+  return withWorkflowFile(command).pipe(Command.provide(Digest.layerWebCrypto));
 };
 
 /**

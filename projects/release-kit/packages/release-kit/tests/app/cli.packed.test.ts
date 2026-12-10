@@ -23,7 +23,7 @@ const PACKAGE_ROOT = ['..', '..'];
  * The files of the package that `npm pack` reads beside the build: the manifest, the committed stand-in bin and the
  * changelog.
  */
-const PACKED_SOURCES = ['package.json', 'bin/release-kit.mjs', 'CHANGELOG.md'];
+const PACKED_SOURCES = ['package.json', 'bin/release-kit.mjs', 'CHANGELOG.md', 'workflow/release-kit.yml'];
 
 /**
  * The tarball `npm pack` writes for the package.
@@ -177,6 +177,7 @@ const packedTarball = Effect.fnUntraced(function* (folder: string) {
   const vitePlus = yield* installedFolder('vite-plus');
 
   yield* fileSystem.makeDirectory(path.join(stage, 'bin'));
+  yield* fileSystem.makeDirectory(path.join(stage, 'workflow'));
 
   yield* Effect.forEach(
     PACKED_SOURCES,
@@ -220,6 +221,7 @@ layer(NodeServices.layer, {
         const nodeTypes = yield* installedFolder('@types/node');
 
         const project = yield* temporaryDirectory({
+          'other.yml': 'name: release-kit\n',
           'package.json': PROJECT_MANIFEST,
           'release.config.ts': CONFIG,
           'tsconfig.json': TSCONFIG,
@@ -233,6 +235,9 @@ layer(NodeServices.layer, {
         const typeCheck = yield* runIn(project, 'node', [path.join(typeScript, 'bin', 'tsc'), '-p', path.join(project, 'tsconfig.json')]);
         const help = yield* runIn(project, command, ['--help']);
         const plan = yield* runIn(project, command, ['plan', '--config', 'release.config.ts']);
+        const shipped = path.join(project, 'node_modules', '@microeinhundert', 'release-kit', 'workflow', 'release-kit.yml');
+        const underShipped = yield* runIn(project, 'env', [`RELEASE_KIT_WORKFLOW=${shipped}`, command, 'plan', '--config', 'release.config.ts']);
+        const underOther = yield* runIn(project, 'env', [`RELEASE_KIT_WORKFLOW=${path.join(project, 'other.yml')}`, command, 'plan', '--config', 'release.config.ts']);
 
         const installed = yield* Effect.flatMap(fileSystem.readFileString(path.join(project, 'node_modules', '@microeinhundert', 'release-kit', 'package.json')), decodeInstalledManifest);
         const workspaces = yield* workspaceNames;
@@ -248,6 +253,9 @@ layer(NodeServices.layer, {
         assert.deepStrictEqual([plan.exitCode, plan.stdout], [1, ''], plan.stderr);
         assert.include(plan.stderr, '`lanes` declares no `beta` lane');
         assert.include(plan.stderr, '\nFix: Correct ');
+        assert.include(underShipped.stderr, '`lanes` declares no `beta` lane', 'the bundle finds the workflow its package ships and runs under it');
+        assert.strictEqual(underOther.exitCode, 1);
+        assert.include(underOther.stderr, 'other.yml, differs from the workflow release-kit');
       });
     },
     CASE_TIMEOUT,

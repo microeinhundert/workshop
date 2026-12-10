@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, describe, layer } from '@effect/vitest';
+import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { ConfigProvider, Effect, Path, Record, Ref, type Schema } from 'effect';
 import { Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
@@ -7,6 +8,7 @@ import { TestConsole } from 'effect/testing';
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
 import { Changesets } from '#src/shared/api/changesets.ts';
 import { Runner } from '#src/shared/api/runner.ts';
+import { shippedWorkflowFile } from '#src/shared/api/shipped-workflow.ts';
 import { committedRepository } from '#tests/helpers/changesets-repository.ts';
 import { makeWorld } from '#tests/helpers/fake-world.ts';
 import { emptyReport, recordedRunner } from '#tests/helpers/recorded-runner.ts';
@@ -165,24 +167,56 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('refuses to run under a reusable workflow of another release-kit version', () => {
+  it.effect('refuses to run under a workflow file other than the one release-kit ships, naming the fix', () => {
     return Effect.gen(function* () {
+      const folder = yield* temporaryDirectory({
+        'release-kit.yml': 'name: release-kit\n',
+      }).pipe(Effect.orDie);
+
       const run = yield* runJobPlan({
         ...PUSH,
-        RELEASE_KIT_WORKFLOW_VERSION: '9.9.9',
+        RELEASE_KIT_WORKFLOW: `${folder}/release-kit.yml`,
       });
 
       assert.strictEqual(run.exit._tag, 'Failure');
       assert.deepStrictEqual(run.report.outputs, {});
-      assert.include(String(run.errors[0]), 'runs under the reusable workflow of release-kit 9.9.9');
+      assert.include(String(run.errors[0]), `${folder}/release-kit.yml, differs from the workflow release-kit`);
+      assert.include(String(run.errors[0]), 'release-kit setup');
     });
   });
 
-  it.effect('takes an empty workflow version as none, as a job outside the reusable workflow has', () => {
+  it.effect('refuses to run under a workflow file it cannot read, naming it', () => {
+    return Effect.gen(function* () {
+      const folder = yield* temporaryDirectory({}).pipe(Effect.orDie);
+
+      const run = yield* runJobPlan({
+        ...PUSH,
+        RELEASE_KIT_WORKFLOW: `${folder}/release-kit.yml`,
+      });
+
+      assert.strictEqual(run.exit._tag, 'Failure');
+      assert.include(String(run.errors[0]), `cannot read the workflow file this job runs, ${folder}/release-kit.yml`);
+    });
+  });
+
+  it.effect('runs under the workflow file it ships', () => {
+    return Effect.gen(function* () {
+      const shipped = yield* shippedWorkflowFile();
+
+      const run = yield* runJobPlan({
+        ...PUSH,
+        RELEASE_KIT_WORKFLOW: shipped,
+      });
+
+      assert.strictEqual(run.exit._tag, 'Success');
+    });
+  });
+
+  it.effect('takes an empty workflow file as none, as a job outside the reusable workflow has', () => {
     return Effect.gen(function* () {
       const run = yield* runJobPlan({
         ...PUSH,
-        RELEASE_KIT_WORKFLOW_VERSION: '',
+        RELEASE_KIT_WORKFLOW: '',
       });
 
       assert.strictEqual(run.exit._tag, 'Success');

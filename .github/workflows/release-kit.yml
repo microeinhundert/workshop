@@ -32,10 +32,13 @@ name: release-kit
 #   release whose version npm freed on a rejection, needs none. So "Re-run failed jobs", which keeps the plan job's
 #   outputs while every job re-plans, ends as a fresh run does, and a leg with nothing to do succeeds quietly.
 #
-# The command line is the repository's own `@microeinhundert/release-kit`, installed by `npm ci` (and built by the
-# `setup` input where it is a workspace of the repository). The jobs read release-kit's version at this workflow's own
-# ref and pass it as RELEASE_KIT_WORKFLOW_VERSION, and the command line refuses to run under a workflow of another
-# version, so a `uses:` ref and a dependency that name different releases fail at the first job, naming both.
+# This file ships in the `@microeinhundert/release-kit` package (`workflow/release-kit.yml`), and a repository keeps it
+# unchanged as `.github/workflows/release-kit.yml`: `release-kit setup` writes it there and `release-kit check` fails a
+# pull request whose copy differs, so the thin workflow calls `./.github/workflows/release-kit.yml` and the call reads
+# nothing outside the repository. The command line is the repository's own `@microeinhundert/release-kit`, installed by
+# `npm ci` (and built by the `setup` input where it is a workspace of the repository). Each job passes the path of the
+# workflow file it runs as RELEASE_KIT_WORKFLOW, and the command line refuses to run under a file other than the one it
+# ships, so a dependency updated without its workflow fails at the first job, naming the fix.
 on:
   workflow_call:
     inputs:
@@ -117,16 +120,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - &release-kit-version
-        name: Read release-kit's version at this workflow's ref
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ${{ job.workflow_repository }}
-          ref: ${{ job.workflow_sha }}
-          path: .release-kit-workflow
-          sparse-checkout: projects/release-kit/packages/release-kit/package.json
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
       - &setup-node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -138,15 +131,14 @@ jobs:
         name: Install npm and the dependencies
         env:
           SETUP: ${{ inputs.setup }}
+          WORKFLOW_FILE: ${{ job.workflow_file_path }}
         run: |
           npm install --global "npm@$NPM_VERSION"
           npm ci
           if [[ -n "$SETUP" ]]; then
             bash -c "$SETUP"
           fi
-          version="$(node -p "require('./.release-kit-workflow/projects/release-kit/packages/release-kit/package.json').version")"
-          echo "RELEASE_KIT_WORKFLOW_VERSION=$version" >> "$GITHUB_ENV"
-          rm -rf .release-kit-workflow
+          echo "RELEASE_KIT_WORKFLOW=$GITHUB_WORKSPACE/$WORKFLOW_FILE" >> "$GITHUB_ENV"
       - name: Plan the run
         id: plan
         env:
@@ -171,7 +163,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - *release-kit-version
       - *setup-node
       - *install
       - name: Open or update the release pull request
@@ -271,7 +262,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - *release-kit-version
       - *setup-node
       - *install
       - name: Build the artifacts
@@ -314,7 +304,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - *release-kit-version
       - *setup-node
       - *install
       # A build that uploaded nothing leaves nothing to download; a job that needs an artifact then fails naming it, and
@@ -368,7 +357,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - *release-kit-version
       - *setup-node
       - *install
       - *download
@@ -405,7 +393,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - *release-kit-version
       - *setup-node
       - *install
       - name: Deploy
@@ -449,7 +436,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - *release-kit-version
       - *setup-node
       - *install
       - name: Unpack the site build

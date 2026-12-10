@@ -37,7 +37,7 @@ permissions:
 
 jobs:
   release:
-    uses: <owner>/<repository>/.github/workflows/release-kit.yml@<commit>
+    uses: ./.github/workflows/release-kit.yml
     with:
       config: release.config.ts
       target: ${{ inputs.target }}

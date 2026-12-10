@@ -1,6 +1,6 @@
 # release-kit
 
-The terms of release-kit, which releases a Project's targets into its lanes from GitHub Actions: the package (`projects/release-kit/packages/release-kit`, `@microeinhundert/release-kit`) and its decisions ([`docs/adr/`](docs/adr/), 0020 to 0027).
+The terms of release-kit, which releases a Project's targets into its lanes from GitHub Actions: the package (`projects/release-kit/packages/release-kit`, `@microeinhundert/release-kit`) and its decisions ([`docs/adr/`](docs/adr/), 0020 to 0028).
 
 ## Language
 
