@@ -36,6 +36,27 @@ const interrupted = Effect.fn(function* (fiber: Fiber.Fiber<void>) {
 
 (`tests/shared/lib/scripted-processes.test.ts` does so for a process that pauses before it hangs.)
 
+## Asserting what a test printed
+
+A `layer(…)` block builds its test console once for all its cases unless it passes `buildPerTest: true` (`house/no-shared-console-reads`), and the lines are `unknown`, so they go through `String` before `Array.join` (`restrict-template-expressions` refuses them in a template, `prefer-pipe` a `.join` call):
+
+```ts
+// A test console per case, so each reads only what its own run printed.
+layer(Services, {
+  buildPerTest: true,
+})('Greeting', (it) => {
+  it.effect('prints a greeting to standard error', () => {
+    return Effect.gen(function* () {
+      yield* Console.error('hello');
+
+      const lines = yield* TestConsole.errorLines;
+
+      assert.strictEqual(Array.join(Array.map(lines, String), '\n'), 'hello');
+    });
+  });
+});
+```
+
 ## Running an effect under another environment variable
 
 The kit has no helper for it: Effect reads configuration through the `ConfigProvider` service, so a test replaces the provider for the effect under test, with no process state to set or restore:
