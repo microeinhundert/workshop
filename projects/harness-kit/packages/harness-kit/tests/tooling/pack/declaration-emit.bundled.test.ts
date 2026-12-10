@@ -31,6 +31,9 @@ const REPOSITORY = {
   'packages/effect-kit/package.json': {
     name: '@microeinhundert/effect-kit',
   },
+  'packages/git/package.json': {
+    name: '@microeinhundert/git',
+  },
   'packages/kit-foundation/package.json': {
     name: '@microeinhundert/kit-foundation',
   },

@@ -1,6 +1,6 @@
-import { PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, FileSystem, Match, Path, pipe, String } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { gitRun } from '@microeinhundert/git';
+import { Array, Duration, Effect, FileSystem, Path, pipe, String } from 'effect';
+import { ChildProcessSpawner } from 'effect/process';
 
 import { GitLookupFailed } from '#src/features/paths/model/path-failures.ts';
 import { existsWhenReadable } from '#src/shared/lib/absent-when-unreadable.ts';
@@ -37,41 +37,15 @@ const nearestFolder = Effect.fnUntraced(function* (folder: string): Effect.fn.Re
 const OUTSIDE_REPOSITORY = /not a git repository/u;
 
 /**
- * The failure of a git command, for a reason.
- */
-const lookupFailure = (command: string) => {
-  return (reason: string) => {
-    return Effect.fail(
-      GitLookupFailed.make({
-        message: `${command} ${reason}`,
-      }),
-    );
-  };
-};
-
-/**
  * Runs git in the given folder with the given arguments: a `GitLookupFailed` when git cannot be run or does not answer
  * within {@link LOOKUP_TIMEOUT}.
  */
 const runGit = (folder: string, args: readonly string[]) => {
-  const lookupFailed = lookupFailure(`git -C ${folder} ${Array.join(args, ' ')}`);
-
-  return runBoundedProcess(
-    ChildProcess.make('git', ['-C', folder, ...args], {
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
-    }),
-    LOOKUP_TIMEOUT,
-  ).pipe(
-    Effect.catchTag('ProcessUnfinished', (error) => {
-      return Match.value(error.reason).pipe(
-        Match.tag('ProcessTimedOut', () => {
-          return lookupFailed(`did not answer within ${Duration.format(LOOKUP_TIMEOUT)}`);
-        }),
-        Match.orElse(() => {
-          return lookupFailed(error.message);
-        }),
-      );
+  return gitRun(folder, args, LOOKUP_TIMEOUT).pipe(
+    Effect.mapError(({ message }) => {
+      return GitLookupFailed.make({
+        message,
+      });
     }),
   );
 };
@@ -92,7 +66,7 @@ const gitFinds = Effect.fnUntraced(function* (folder: string, args: readonly str
   }
 
   return yield* GitLookupFailed.make({
-    message: `git -C ${folder} ${Array.join(args, ' ')} exited with ${run.exitCode}: ${String.trim(run.stderr)}`,
+    message: `git ${Array.join(args, ' ')} in ${folder}: exit ${run.exitCode}: ${String.trim(run.stderr)}`,
   });
 });
 

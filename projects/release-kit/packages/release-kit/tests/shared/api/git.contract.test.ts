@@ -58,12 +58,17 @@ const releasedRepository = Effect.fn('releasedRepository')(function* () {
 });
 
 /**
+ * How a command names the working directory it is started in.
+ */
+const WORKING_DIRECTORY = '.';
+
+/**
  * A spawner that starts every command without a folder of its own in the given folder, as a job started there would:
- * the live layer's commands on the checkout run in the working directory.
+ * the live layer's commands on the checkout run in the working directory, which they name as `.`.
  */
 const spawningIn = (spawner: ChildProcessSpawner.ChildProcessSpawner['Service'], folder: string) => {
   return ChildProcessSpawner.make((command) => {
-    if (!ChildProcess.isStandardCommand(command) || Predicate.isNotUndefined(command.options.cwd)) {
+    if (!ChildProcess.isStandardCommand(command) || (Predicate.isNotUndefined(command.options.cwd) && command.options.cwd !== WORKING_DIRECTORY)) {
       return spawner.spawn(command);
     }
 

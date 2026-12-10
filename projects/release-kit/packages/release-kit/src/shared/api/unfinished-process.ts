@@ -36,7 +36,7 @@ const words = (fix: string, message: string) => {
  * caller puts them in its own failure.
  */
 export const unfinishedWords = ({ line, tool, within }: UnfinishedCommand) => {
-  return (error: ProcessUnfinished) => {
+  return (error: Pick<ProcessUnfinished, 'reason'>) => {
     return Match.value(error.reason).pipe(
       Match.tag('ProcessTimedOut', () => {
         return words('Rerun the job; should the command keep hanging, run it by hand to see what it waits for.', `\`${line}\` had not ended after ${within}, so release-kit stopped it.`);

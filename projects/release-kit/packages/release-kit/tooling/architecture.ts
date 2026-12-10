@@ -27,7 +27,7 @@ type SourceRole = 'application' | 'composition' | 'domain' | 'outbound';
  */
 const ROLE_RULES = LookupTable.make<SourceRole, RoleRule<SourceRole>>({
   application: {
-    packages: ['@microeinhundert/effect-kit', '@microeinhundert/kit-foundation', '@microeinhundert/workspaces', 'effect'],
+    packages: ['@microeinhundert/effect-kit', '@microeinhundert/git', '@microeinhundert/kit-foundation', '@microeinhundert/workspaces', 'effect'],
     roles: ['application', 'domain', 'outbound'],
   },
   composition: {
@@ -35,7 +35,7 @@ const ROLE_RULES = LookupTable.make<SourceRole, RoleRule<SourceRole>>({
     roles: ['application', 'composition', 'domain', 'outbound'],
   },
   domain: {
-    packages: ['@microeinhundert/effect-kit', '@microeinhundert/kit-foundation', '@microeinhundert/workspaces', 'effect'],
+    packages: ['@microeinhundert/effect-kit', '@microeinhundert/git', '@microeinhundert/kit-foundation', '@microeinhundert/workspaces', 'effect'],
     roles: ['domain'],
   },
   outbound: {
@@ -49,6 +49,7 @@ const ROLE_RULES = LookupTable.make<SourceRole, RoleRule<SourceRole>>({
       '@changesets/types',
       '@manypkg/get-packages',
       '@microeinhundert/effect-kit',
+      '@microeinhundert/git',
       '@microeinhundert/kit-foundation',
       '@microeinhundert/workspaces',
       'effect',

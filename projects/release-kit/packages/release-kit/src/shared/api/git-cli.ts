@@ -1,11 +1,11 @@
-import { runBoundedProcess } from '@microeinhundert/effect-kit';
+import { gitRunWithin } from '@microeinhundert/git';
 import { Array, Duration, Effect, Schema, String } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { ChildProcessSpawner } from 'effect/process';
 
+import { gitCommandFailed, refusedWords } from '#src/shared/api/git-failure-words.ts';
 import { gitReads } from '#src/shared/api/git-reads.ts';
 import type { GitPort } from '#src/shared/api/git.ts';
 import { retryTransient, TRANSIENT_TRIES } from '#src/shared/api/transient-retry.ts';
-import { unfinishedWords } from '#src/shared/api/unfinished-process.ts';
 import { GitCommandFailed, GitUnavailable } from '#src/shared/model/git-failures.ts';
 
 /**
@@ -24,33 +24,24 @@ const GIT_GRACE = Duration.seconds(5);
 const BOT_IDENTITY = ['-c', 'user.name=github-actions[bot]', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com'];
 
 /**
+ * The fix of a checkout git cannot read.
+ */
+const CHECKOUT_FIX = 'Run release-kit in a git checkout of the repository (`actions/checkout`), then rerun the job.';
+
+/**
  * What git writes when it cannot reach the remote now, as opposed to a refusal.
  */
 const UNREACHABLE = /could not resolve host|connection (?:reset|refused|timed out)|operation timed out|remote end hung up|rpc failed|http 5\d\d/iu;
 
 /**
- * Starts git with the given arguments in the job's checkout and collects what it printed; a git that does not run to
- * its end fails as `unfinishedWords` says.
+ * Starts git with the given arguments in the job's checkout (the working directory) and collects what it printed; a git
+ * that does not run to its end fails as `unfinishedWords` says.
  */
-const spawnGit = (spawner: ChildProcessSpawner.ChildProcessSpawner['Service'], args: readonly string[], command: string) => {
-  return runBoundedProcess(
-    ChildProcess.make('git', args, {
-      forceKillAfter: GIT_GRACE,
-      stdin: 'ignore',
-    }),
-    GIT_TIMEOUT,
-  ).pipe(
-    Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
-    Effect.mapError((error) => {
-      return GitCommandFailed.make(
-        unfinishedWords({
-          line: command,
-          tool: 'git',
-          within: `${Duration.toSeconds(GIT_TIMEOUT)} seconds`,
-        })(error),
-      );
-    }),
-  );
+const spawnGit = (spawner: ChildProcessSpawner.ChildProcessSpawner['Service'], args: readonly string[]) => {
+  return gitRunWithin('.', args, {
+    deadline: GIT_TIMEOUT,
+    grace: GIT_GRACE,
+  }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner), Effect.mapError(gitCommandFailed(GIT_TIMEOUT, refusedWords(CHECKOUT_FIX))));
 };
 
 /**
@@ -59,7 +50,7 @@ const spawnGit = (spawner: ChildProcessSpawner.ChildProcessSpawner['Service'], a
  */
 const runGit = Effect.fnUntraced(function* (spawner: ChildProcessSpawner.ChildProcessSpawner['Service'], args: readonly string[], fix: string) {
   const command = String.concat('git ', Array.join(args, ' '));
-  const run = yield* spawnGit(spawner, args, command);
+  const run = yield* spawnGit(spawner, args);
 
   if (run.exitCode === ChildProcessSpawner.ExitCode(0)) {
     return run.stdout;
@@ -96,11 +87,6 @@ const runGitRetried = (spawner: ChildProcessSpawner.ChildProcessSpawner['Service
     }),
   );
 };
-
-/**
- * The fix of a checkout git cannot read.
- */
-const CHECKOUT_FIX = 'Run release-kit in a git checkout of the repository (`actions/checkout`), then rerun the job.';
 
 /**
  * The fix of a read of tags and history the checkout does not hold.

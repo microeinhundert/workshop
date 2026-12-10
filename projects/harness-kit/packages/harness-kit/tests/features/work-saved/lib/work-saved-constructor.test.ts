@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { GitFailed } from '@microeinhundert/git';
 import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
 import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Effect, FileSystem, Schema } from 'effect';
@@ -10,7 +11,6 @@ import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { ProjectResolver } from '#src/features/project/model/project-resolver.ts';
 import { recordTouch } from '#src/features/session/lib/touches.ts';
 import { WORK_SAVED_CONSTRUCTOR } from '#src/features/work-saved/lib/work-saved-constructor.ts';
-import { GitFailed } from '#src/shared/model/git-failures.ts';
 import { clonedRepository, commitAll } from '#tests/helpers/git-repositories.ts';
 import { catalogSettings, placedAt } from '#tests/helpers/project-repositories.ts';
 import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';

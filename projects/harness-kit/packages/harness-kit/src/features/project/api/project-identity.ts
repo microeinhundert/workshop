@@ -1,46 +1,42 @@
-import { PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
+import { originUrl, parseRepositorySlug } from '@microeinhundert/git';
 import { Array, Duration, Effect, Function, Match, Option, Path, pipe, Predicate, String } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import type { ProjectIdentity } from '#src/features/project/model/project-settings.ts';
+import { logGitReadFailed } from '#src/shared/api/git-failure-log.ts';
 
 /**
  * How long reading the `origin` remote may take; git answers from its config file, far sooner.
  */
-const REMOTE_TIMEOUT = Duration.seconds(5);
+const REMOTE_DEADLINE = Duration.seconds(5);
 
 /**
  * The URL of the `origin` remote of the repository at the given root; none when it has none, or git cannot tell.
  */
-const originUrl = (root: string) => {
-  return runBoundedProcess(
-    ChildProcess.make('git', ['-C', root, 'remote', 'get-url', 'origin'], {
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
-    }),
-    REMOTE_TIMEOUT,
-  ).pipe(
-    Effect.map((run) => {
-      const url = String.trim(run.stdout);
-
-      if (run.exitCode !== ChildProcessSpawner.ExitCode(0) || String.isEmpty(url)) {
-        return Option.none<string>();
-      }
-
-      return Option.some(url);
-    }),
-    Effect.orElseSucceed(Option.none<string>),
-  );
+const originOf = (root: string) => {
+  return originUrl(root, REMOTE_DEADLINE).pipe(Effect.tapError(logGitReadFailed), Effect.orElseSucceed(Option.none<string>));
 };
 
 /**
- * The name a remote URL gives its repository: the last segment after `/` or `:`, without a trailing `/` or `.git`, so
- * `https://host/team/api.git` and `git@host:team/api.git` both give `api`.
+ * The last segment of an address, without a trailing `/` or `.git`.
+ */
+const lastSegment = (url: string) => {
+  return pipe(url, String.replace(/\/+$/u, ''), String.replace(/\.git$/u, ''), String.split(/[/:]/u), Array.lastNonEmpty);
+};
+
+/**
+ * The name a remote URL gives its repository: the name of the slug it names, so `https://host/team/api.git` and
+ * `git@host:team/api.git` both give `api`, and the last segment of an address with no owner (`https://host/api.git`);
+ * none for an address with no segment.
  */
 export const remoteBasename = (url: string) => {
-  const trimmed = pipe(url, String.replace(/\/+$/u, ''), String.replace(/\.git$/u, ''));
-
-  return pipe(trimmed, String.split(/[/:]/u), Array.lastNonEmpty);
+  return parseRepositorySlug(url).pipe(
+    Option.map(({ name }) => {
+      return name;
+    }),
+    Option.orElse(() => {
+      return Option.liftPredicate(lastSegment(url), String.isNonEmpty);
+    }),
+  );
 };
 
 /**
@@ -56,15 +52,12 @@ export const projectName = Effect.fn('projectName')(function* (root: string, ide
       return Effect.succeed(dirname);
     }),
     Match.when('origin-basename', () => {
-      return Effect.map(originUrl(root), (url) => {
-        return Option.match(url, {
-          onNone: Function.constant(dirname),
-          onSome: remoteBasename,
-        });
+      return Effect.map(originOf(root), (url) => {
+        return pipe(url, Option.flatMap(remoteBasename), Option.getOrElse(Function.constant(dirname)));
       });
     }),
     Match.when('remote-url', () => {
-      return Effect.map(originUrl(root), Option.getOrElse(Function.constant(dirname)));
+      return Effect.map(originOf(root), Option.getOrElse(Function.constant(dirname)));
     }),
     Match.when(Predicate.isObject, (explicit) => {
       return Effect.succeed(explicit.explicit);

@@ -1,4 +1,5 @@
 import { PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
+import { originUrl, parseRepositorySlug, repositorySlugText } from '@microeinhundert/git';
 import { Duration, Effect, Option, pipe, Redacted, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
@@ -17,11 +18,6 @@ type Spawner = ChildProcessSpawner.ChildProcessSpawner['Service'];
  * once.
  */
 const LOOKUP_TIMEOUT = Duration.seconds(10);
-
-/**
- * A GitHub remote's address, over HTTPS or SSH, with the owner and the name as its last two segments.
- */
-const REMOTE_ADDRESS = /[:/](?<owner>[^/:\s]+)\/(?<name>[^/\s]+?)(?:\.git)?\/?$/u;
 
 /**
  * What a command printed, trimmed, where it ran and succeeded with output; none where it is missing, failed or printed
@@ -61,30 +57,23 @@ export const ghToken = (spawner: Spawner) => {
 };
 
 /**
- * The `owner/name` of a GitHub remote's address, none for an address of another shape.
+ * The repository of the checkout's `origin` (`git remote get-url origin`), none where the checkout has none on GitHub;
+ * fails with `GitFailed` where git does not run to an answer (not started, lost, signalled, out of time), which says
+ * nothing about the origin. A git that exits with an error, as outside a checkout, has no origin.
  */
-const repositoryOfAddress = (address: string) => {
-  return pipe(
-    address,
-    String.match(REMOTE_ADDRESS),
-    Option.flatMapNullishOr((match) => {
-      return match.groups;
-    }),
-    Option.flatMap((groups) => {
-      return Option.all([Option.fromNullishOr(groups.owner), Option.fromNullishOr(groups.name)]);
-    }),
-    Option.map(([owner, name]) => {
-      return `${owner}/${name}`;
+const originRepository = (spawner: Spawner) => {
+  return originUrl('.', LOOKUP_TIMEOUT).pipe(
+    Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+    Effect.map((address) => {
+      return pipe(address, Option.flatMap(parseRepositorySlug), Option.map(repositorySlugText));
     }),
   );
 };
 
 /**
- * The repository of the checkout's `origin` (`git remote get-url origin`), none where the checkout has none on GitHub.
+ * The fix of a git that does not run where release-kit reads the checkout's `origin`.
  */
-const originRepository = (spawner: Spawner) => {
-  return Effect.map(printedBy(spawner, 'git', ['remote', 'get-url', 'origin']), Option.flatMap(repositoryOfAddress));
-};
+const GIT_FIX = "Run the command where git works, or export `GITHUB_REPOSITORY=<owner>/<name>` and a token in `GITHUB_TOKEN` (such as `gh auth token`'s).";
 
 /**
  * The fix of a repository release-kit cannot tell on a maintainer's machine: both variables a command there reads.
@@ -103,7 +92,14 @@ export const repositoryOn = (spawner: Spawner, inJob: boolean) => {
   return Effect.catch(
     currentRepository,
     Effect.fnUntraced(function* (failure) {
-      const origin = yield* originRepository(spawner);
+      const origin = yield* originRepository(spawner).pipe(
+        Effect.catchTag('GitFailed', (gitFailure) => {
+          return RepositoryUnknown.make({
+            fix: GIT_FIX,
+            message: `${failure.message} Reading the checkout's origin failed too: ${gitFailure.message}.`,
+          });
+        }),
+      );
 
       if (Option.isSome(origin)) {
         return origin.value;
