@@ -1,9 +1,10 @@
-import { Array, Effect, Schema } from 'effect';
+import { WRITE_GRACE } from '@microeinhundert/effect-kit';
+import { Array, Duration, Effect, Schema } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { type Scenario, ScenarioJsonSchema } from '#src/features/scenarios/model/scenario.ts';
 import { seedEnvironment, type SeedTarget } from '#src/features/seeding/model/seed-environment.ts';
-import { checkSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
+import { checkSuccess, runTool } from '#src/shared/api/tool-run.ts';
 import { packagePath, sitePath } from '#src/shared/lib/package-paths.ts';
 import { VP } from '#src/shared/model/vite-plus.ts';
 
@@ -35,9 +36,10 @@ export const seedSite = Effect.fn('seedSite')(function* (target: SeedTarget, sce
     cwd,
     env: seedEnvironment(target, scenarioJson),
     extendEnv: true,
-    forceKillAfter: TOOL_SHUTDOWN_GRACE,
+    forceKillAfter: WRITE_GRACE,
     stdin: 'ignore',
   });
 
-  yield* Effect.flatMap(runTool('the seeding', command), checkSuccess);
+  // No deadline of its own: the seeding takes as long as its scenario, and the run's time limit bounds the run.
+  yield* Effect.flatMap(runTool('the seeding', command, Duration.infinity), checkSuccess);
 });

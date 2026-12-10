@@ -65,6 +65,14 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('runs a process to its end under an infinite deadline, for a command whose length is unbounded by nature', () => {
+    return Effect.gen(function* () {
+      const run = yield* runBoundedProcess(node(`process.stdout.write('done');`), Duration.infinity);
+
+      assert.strictEqual(run.stdout, 'done');
+    });
+  });
+
   it.effect(
     'fails as timed out after the deadline, once a process that ignores SIGTERM is killed after its grace',
     () => {

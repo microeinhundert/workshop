@@ -6,7 +6,7 @@ export { ProcessLost, ProcessNotStarted, ProcessSignalled, ProcessTimedOut, Proc
 
 export { provideBuilt } from '#src/shared/lib/provide-built.ts';
 
-export { PROCESS_GRACE, runBoundedProcess } from '#src/shared/lib/run-bounded-process.ts';
+export { PROCESS_GRACE, runBoundedProcess, WRITE_GRACE } from '#src/shared/lib/run-bounded-process.ts';
 
 export { type ProcessRun, runProcess } from '#src/shared/lib/run-process.ts';
 

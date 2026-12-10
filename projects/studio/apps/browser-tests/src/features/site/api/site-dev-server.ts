@@ -1,4 +1,4 @@
-import { ownProcessId } from '@microeinhundert/effect-kit';
+import { ownProcessId, WRITE_GRACE } from '@microeinhundert/effect-kit';
 import { Array, Deferred, Duration, Effect, Function, type PlatformError, Ref, Schedule, Stream } from 'effect';
 import { HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 import { ChildProcess } from 'effect/process';
@@ -7,7 +7,6 @@ import { entryFile, type OwnedEntryLocation, recordedLines } from '#src/features
 import { forgetDevServerOnClose, OVERLAY_CONFIG, reapLeftoverDevServers } from '#src/features/site/api/dev-server-registry.ts';
 import { siteOrigin } from '#src/features/site/api/free-port.ts';
 import { siteEnvironment, type SiteEnvironmentOptions, TEST_MIGRATION_TOKEN } from '#src/features/site/model/site-environment.ts';
-import { TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
 import { packagePath, sitePath } from '#src/shared/lib/package-paths.ts';
 import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 import { VP } from '#src/shared/model/vite-plus.ts';
@@ -66,7 +65,7 @@ const devCommand = Effect.fnUntraced(function* ({ port, ...environment }: SiteDe
     cwd,
     env: siteEnvironment(environment),
     extendEnv: true,
-    forceKillAfter: TOOL_SHUTDOWN_GRACE,
+    forceKillAfter: WRITE_GRACE,
     stdin: 'ignore',
   });
 });

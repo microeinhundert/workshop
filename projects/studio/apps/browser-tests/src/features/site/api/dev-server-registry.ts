@@ -1,10 +1,10 @@
-import { signalProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, signalProcess } from '@microeinhundert/effect-kit';
 import { Array, Cause, Effect, FileSystem, Function, Number, Option, Path, pipe, Schema, String } from 'effect';
 import { ChildProcess, type ChildProcessSpawner } from 'effect/process';
 
 import { DevServerEntrySchema } from '#src/features/site/api/dev-server-recording.ts';
 import { type GroupOutcome, groupOutcomeOfKill, keepsEntry } from '#src/features/site/model/group-outcome.ts';
-import { runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
+import { QUICK_TOOL, runTool } from '#src/shared/api/tool-run.ts';
 import { repositoryPath } from '#src/shared/lib/package-paths.ts';
 
 /**
@@ -82,13 +82,13 @@ const killGroup = (group: number) => {
  */
 const commandsOf = (group: number) => {
   const ps = ChildProcess.make('ps', ['-ww', '-eo', 'pgid=,args='], {
-    forceKillAfter: TOOL_SHUTDOWN_GRACE,
+    forceKillAfter: PROCESS_GRACE,
     stdin: 'ignore',
   });
 
   const prefix = `${group} `;
 
-  return runTool('ps', ps).pipe(
+  return runTool('ps', ps, QUICK_TOOL).pipe(
     Effect.map((run) => {
       const lines = Array.map(String.split(run.stdout, '\n'), String.trim);
 

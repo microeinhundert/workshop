@@ -1,7 +1,8 @@
+import { WRITE_GRACE } from '@microeinhundert/effect-kit';
 import { Effect } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { checkSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
+import { checkSuccess, REMOTE_TOOL, runTool } from '#src/shared/api/tool-run.ts';
 
 /**
  * Runs GitHub's CLI in the checkout's repository and returns what it printed; it authenticates with `GH_TOKEN` or the
@@ -12,9 +13,10 @@ export const gh = Effect.fnUntraced(function* (args: readonly string[]) {
     runTool(
       'gh',
       ChildProcess.make('gh', args, {
-        forceKillAfter: TOOL_SHUTDOWN_GRACE,
+        forceKillAfter: WRITE_GRACE,
         stdin: 'ignore',
       }),
+      REMOTE_TOOL,
     ),
     checkSuccess,
   );

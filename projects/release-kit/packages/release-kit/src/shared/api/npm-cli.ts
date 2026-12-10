@@ -1,4 +1,4 @@
-import { runBoundedProcess } from '@microeinhundert/effect-kit';
+import { runBoundedProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
 import { Array, Duration, Effect, Function, Match, Option, pipe, Schema, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
@@ -12,11 +12,6 @@ import { npmCodeClass, npmErrorCode } from '#src/shared/model/platform-failure-c
  * How long an npm command may take before it is stopped: packing or staging a package takes seconds.
  */
 const NPM_TIMEOUT = Duration.minutes(5);
-
-/**
- * How long a stopped npm command has to end before it is killed.
- */
-const NPM_GRACE = Duration.seconds(5);
 
 /**
  * The process spawner the npm command line runs on.
@@ -85,7 +80,7 @@ export const runCommand = (spawner: Spawner, line: readonly [string, ...string[]
   return runBoundedProcess(
     ChildProcess.make(command, Array.tailNonEmpty(line), {
       ...inFolder(cwd),
-      forceKillAfter: NPM_GRACE,
+      forceKillAfter: WRITE_GRACE,
       stdin: 'ignore',
     }),
     NPM_TIMEOUT,
@@ -115,7 +110,7 @@ const terminalStatus = Effect.fnUntraced(
   function* (spawner: Spawner, line: readonly [string, ...string[]]) {
     const handle = yield* spawner.spawn(
       ChildProcess.make(Array.headNonEmpty(line), Array.tailNonEmpty(line), {
-        forceKillAfter: NPM_GRACE,
+        forceKillAfter: WRITE_GRACE,
         stderr: 'inherit',
         stdin: 'inherit',
         stdout: 'inherit',

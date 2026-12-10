@@ -8,6 +8,7 @@ import { redactedSecretConfig } from '../redacted-secret-config.ts';
 import { requireChildProcessExtendEnv } from '../require-child-process-extend-env.ts';
 import { requireChildProcessForceKill } from '../require-child-process-force-kill.ts';
 import { requireChildProcessStdin } from '../require-child-process-stdin.ts';
+import { requireProcessGraceConstant } from '../require-process-grace-constant.ts';
 import { requireServiceOf } from '../require-service-of.ts';
 import { resultFunctionName } from '../result-function-name.ts';
 import { serviceBindingName } from '../service-binding-name.ts';
@@ -53,6 +54,11 @@ export const effectRules: RuleTable = {
   'require-child-process-stdin': {
     level: 'error',
     rule: requireChildProcessStdin,
+  },
+  'require-process-grace-constant': {
+    level: 'off',
+    note: "Enabled for source below; a test or a tool of a package's own tooling picks the grace it needs, and `@microeinhundert/oxlint-config`, which effect-kit's lint configuration comes from, cannot import effect-kit.",
+    rule: requireProcessGraceConstant,
   },
   'require-service-of': {
     level: 'error',

@@ -1,4 +1,4 @@
-import { Console, Effect, FileSystem, Path } from 'effect';
+import { Console, Duration, Effect, FileSystem, Path } from 'effect';
 
 import { copyPackage } from '#src/features/checkout/api/package-copy.ts';
 import { readWorkspacePackages } from '#src/features/checkout/api/workspace-packages.ts';
@@ -6,6 +6,12 @@ import { preparedSiteManifest, requireVendoringPlan, vendoredManifest, type Vend
 import { readManifest, writeManifest } from '#src/shared/api/package-manifest.ts';
 import { runTool } from '#src/shared/api/tool-run.ts';
 import { failedWith, preparationFailed } from '#src/shared/model/preparation-failures.ts';
+
+/**
+ * How long resolving the lockfile may take: `npm` reads the registry's metadata of every dependency, which takes a minute
+ * at most on a slow connection.
+ */
+const LOCKFILE_DEADLINE = Duration.minutes(5);
 
 /**
  * The hosting manifest every checkout of the `projects/studio/apps/site/` subtree carries.
@@ -56,6 +62,7 @@ const writeLockfile = (checkout: string) => {
   return runTool({
     args: ['install', '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund'],
     cwd: checkout,
+    deadline: LOCKFILE_DEADLINE,
     tool: 'npm',
   });
 };

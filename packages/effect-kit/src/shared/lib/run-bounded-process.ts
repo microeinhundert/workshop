@@ -14,6 +14,15 @@ import { runProcessStaged } from '#src/shared/lib/run-process.ts';
 export const PROCESS_GRACE = Duration.seconds(1);
 
 /**
+ * How long a process that is being stopped gets to end after `SIGTERM` before it is killed, for a command whose stop must
+ * not cut off work it has begun: a push, a publish, a lockfile or a version bump, a tool that flushes files (an
+ * encoder, a test runner's report) or a dev server that closes its files. A killed git leaves its lock file behind and a
+ * killed writer a half-written file, so these get five seconds where a read has {@link PROCESS_GRACE}. It goes in the
+ * command's own `forceKillAfter`, like `PROCESS_GRACE`; `house/require-process-grace-constant` accepts only these two.
+ */
+export const WRITE_GRACE = Duration.seconds(5);
+
+/**
  * The words of a failure that ended the process before its deadline, which `ProcessUnfinished.message` carries.
  */
 const wordsOf = (reason: ProcessLost | ProcessNotStarted | ProcessSignalled) => {

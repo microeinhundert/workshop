@@ -12,6 +12,7 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'house/no-sql-transaction': 'error',
       'house/no-throw': 'error',
       'house/no-unchecked-dynamic-regexp': 'error',
+      'house/require-process-grace-constant': 'error',
     },
   },
   {

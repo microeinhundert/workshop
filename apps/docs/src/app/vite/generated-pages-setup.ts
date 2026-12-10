@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
-import { Duration, Effect } from 'effect';
+import { WRITE_GRACE } from '@microeinhundert/effect-kit';
+import { Effect } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { PagesNotGenerated } from '#src/app/vite/generated-pages-failures.ts';
@@ -23,7 +24,7 @@ export const generatePages = Effect.fn('generatePages')(function* (directory: st
   const exitCode = yield* childProcessSpawner.exitCode(
     ChildProcess.make('node', ['src/app/cli.ts'], {
       cwd: directory,
-      forceKillAfter: Duration.seconds(2),
+      forceKillAfter: WRITE_GRACE,
       stderr: 'inherit',
       stdin: 'ignore',
       stdout: 'inherit',
