@@ -1,4 +1,4 @@
-import { Array, Record, String } from 'effect';
+import { Array, Option, Record, String } from 'effect';
 
 import { bannedMemberRules } from '#src/app/lint/registry/banned-member-rules.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
@@ -25,8 +25,15 @@ const ERROR = {
   messageId: 'banned',
 };
 
+/**
+ * The rule registered under a name.
+ */
+const bannedRule = (name: string) => {
+  return Option.getOrThrow(Record.get(bannedMemberRules, name)).rule;
+};
+
 Array.forEach(Record.toEntries(MEMBERS), ([name, members]) => {
-  ruleTester.run(`house/${name}`, bannedMemberRules[name], {
+  ruleTester.run(`house/${name}`, bannedRule(name), {
     invalid: Array.map(members, (member) => {
       return {
         code: `const used = ${member}(input);`,
@@ -39,7 +46,7 @@ Array.forEach(Record.toEntries(MEMBERS), ([name, members]) => {
   });
 });
 
-ruleTester.run('house/no-detached-effect-run', bannedMemberRules['no-detached-effect-run'], {
+ruleTester.run('house/no-detached-effect-run', bannedRule('no-detached-effect-run'), {
   invalid: [
     {
       code: "import { runPromise } from 'effect/Effect'; const bytes = runPromise(asset.readBytes);",
@@ -63,5 +70,30 @@ ruleTester.run('house/no-detached-effect-run', bannedMemberRules['no-detached-ef
     'const response = runtime.runPromise(program, { signal });',
     "import { runPromise } from 'other-library'; runPromise(task);",
     "import type { Effect } from 'effect'; const program: Effect.Effect<void> = task;",
+  ],
+});
+
+ruleTester.run('house/no-define-plugin', bannedRule('no-define-plugin'), {
+  invalid: [
+    {
+      code: "import { definePlugin } from 'vite-plus/lint/plugins'; export default definePlugin({ meta: { name: 'atlas' }, rules: {} });",
+      errors: [ERROR],
+      name: 'the import',
+    },
+    {
+      code: "import { definePlugin as define } from 'vite-plus/lint/plugins'; export default define({ meta: { name: 'atlas' }, rules: {} });",
+      errors: [ERROR],
+      name: 'a renamed import, reported at the import',
+    },
+  ],
+  valid: [
+    {
+      code: "import { definePlugin } from './local'; export default definePlugin({ meta: { name: 'atlas' }, rules: {} });",
+      name: 'a local function of the same name',
+    },
+    {
+      code: "import { defineRule } from 'vite-plus/lint/plugins'; export const rule = defineRule({ create: () => ({}) });",
+      name: 'defineRule, which a rule is still written with',
+    },
   ],
 });

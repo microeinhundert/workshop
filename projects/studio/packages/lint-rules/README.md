@@ -1,6 +1,6 @@
 # @microeinhundert/studio-lint-rules
 
-The Studio's own lint rules, the `studio` Oxlint plugin (`src/app/plugin.ts`). They name the Studio's code, so they live in the Studio and not in the house preset of [`@microeinhundert/oxlint-config`](../../../../packages/oxlint-config/README.md):
+The Studio's own lint rules, the `studio` Oxlint plugin (`src/app/plugin.ts`), built with `rulePlugin` from the one table in `src/app/studio-plugin.ts`, which also gives `STUDIO_RULES` the level of each rule. They name the Studio's code, so they live in the Studio and not in the house preset of [`@microeinhundert/oxlint-config`](../../../../packages/oxlint-config/README.md):
 
 - `studio/no-bare-ignore-in-client-module` reports a bare `Effect.ignore` or `Effect.ignoreCause` in a `client/` module of the Site, whose helpers its commands run and `house/no-silent-command-failure` does not follow; `ignoreLogged` and `ignoreCauseLogged` replace it.
 - `studio/prefer-studio-select` reports a native `h.select`, which the Studio's select component of its design system replaces.

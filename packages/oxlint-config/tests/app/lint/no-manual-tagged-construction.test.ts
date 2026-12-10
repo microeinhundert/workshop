@@ -1,7 +1,7 @@
 import { noManualTaggedConstruction } from '#src/app/lint/no-manual-tagged-construction.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-ruleTester.run('no-manual-tagged-construction', noManualTaggedConstruction, {
+ruleTester.run('house/no-manual-tagged-construction', noManualTaggedConstruction, {
   invalid: [
     {
       code: 'const value = { _tag: "Ready", payload };',

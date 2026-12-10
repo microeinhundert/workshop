@@ -1,3 +1,4 @@
+import type { RuleTable } from '../../../shared/lib/rule-plugin.ts';
 import { childNamedMessages } from '../child-named-messages.ts';
 import { componentFileKind } from '../component-file-kind.ts';
 import { componentNamePrefix } from '../component-name-prefix.ts';
@@ -25,28 +26,99 @@ import { viewFunctionOptions } from '../view-function-options.ts';
 /**
  * Rules on Effect UI components, views, messages and their files.
  */
-export const uiRules = {
-  'child-named-messages': childNamedMessages,
-  'component-file-kind': componentFileKind,
-  'component-name-prefix': componentNamePrefix,
-  'component-props-doc': componentPropsDoc,
-  'controlled-value-needs-input': controlledValueNeedsInput,
-  'each-object-rows': eachObjectRows,
-  'no-changed-after-loaded': noChangedAfterLoaded,
-  'no-classnames-in-class': noClassnamesInClass,
-  'no-dom-outside-primitives': noDomOutsidePrimitives,
-  'no-effect-run-in-components': noEffectRunInComponents,
-  'no-prop-copy-in-init': noPropCopyInInit,
-  'no-scene-start': noSceneStart,
-  'no-skeleton-components': noSkeletonComponents,
-  'no-spread-view-children': noSpreadViewChildren,
-  'one-component-per-file': oneComponentPerFile,
-  'past-tense-messages': pastTenseMessages,
-  'pick-captured-context': pickCapturedContext,
-  'prefer-controlled-form-value': preferControlledFormValue,
-  'prefer-kit-form': preferKitForm,
-  'ui-definition-name': uiDefinitionName,
-  'ui-schema-type-name': uiSchemaTypeName,
-  'view-function-case': viewFunctionCase,
-  'view-function-options': viewFunctionOptions,
+export const uiRules: RuleTable = {
+  'child-named-messages': {
+    level: 'error',
+    rule: childNamedMessages,
+  },
+  'component-file-kind': {
+    level: 'error',
+    rule: componentFileKind,
+  },
+  'component-name-prefix': {
+    level: 'error',
+    rule: componentNamePrefix,
+  },
+  'component-props-doc': {
+    level: 'error',
+    rule: componentPropsDoc,
+  },
+  'controlled-value-needs-input': {
+    level: 'error',
+    rule: controlledValueNeedsInput,
+  },
+  'each-object-rows': {
+    level: 'off',
+    note: 'Enabled for tests below, where the case tables are.',
+    rule: eachObjectRows,
+  },
+  'no-changed-after-loaded': {
+    level: 'error',
+    rule: noChangedAfterLoaded,
+  },
+  'no-classnames-in-class': {
+    level: 'error',
+    rule: noClassnamesInClass,
+  },
+  'no-dom-outside-primitives': {
+    level: 'error',
+    rule: noDomOutsidePrimitives,
+  },
+  'no-effect-run-in-components': {
+    level: 'error',
+    rule: noEffectRunInComponents,
+  },
+  'no-prop-copy-in-init': {
+    level: 'error',
+    rule: noPropCopyInInit,
+  },
+  'no-scene-start': {
+    level: 'off',
+    note: 'Enabled for tests below; only a test renders a scene.',
+    rule: noSceneStart,
+  },
+  'no-skeleton-components': {
+    level: 'error',
+    rule: noSkeletonComponents,
+  },
+  'no-spread-view-children': {
+    level: 'error',
+    rule: noSpreadViewChildren,
+  },
+  'one-component-per-file': {
+    level: 'error',
+    rule: oneComponentPerFile,
+  },
+  'past-tense-messages': {
+    level: 'error',
+    rule: pastTenseMessages,
+  },
+  'pick-captured-context': {
+    level: 'error',
+    rule: pickCapturedContext,
+  },
+  'prefer-controlled-form-value': {
+    level: 'error',
+    rule: preferControlledFormValue,
+  },
+  'prefer-kit-form': {
+    level: 'error',
+    rule: preferKitForm,
+  },
+  'ui-definition-name': {
+    level: 'error',
+    rule: uiDefinitionName,
+  },
+  'ui-schema-type-name': {
+    level: 'error',
+    rule: uiSchemaTypeName,
+  },
+  'view-function-case': {
+    level: 'error',
+    rule: viewFunctionCase,
+  },
+  'view-function-options': {
+    level: 'error',
+    rule: viewFunctionOptions,
+  },
 };
