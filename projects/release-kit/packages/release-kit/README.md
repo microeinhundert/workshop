@@ -150,7 +150,7 @@ Pull requests otherwise run nothing in this repository. `.github/workflows/relea
 ## Differences from the conventions
 
 - The bin (`src/app/bin.ts`) and its committed stand-in (`bin/release-kit.mjs`) are held to `PRE_EFFECT_MODULE_RULES`: they run on whatever Node starts them, before Effect loads.
-- The library entry re-exports the configuration's surface (`house/no-re-export` off for `src/app/release-kit.ts`).
+- The library entry re-exports the configuration's surface (`house/no-re-export` exempts a package's entries, the modules of `src/app/` its `exports` map stands for).
 
 ## License
 

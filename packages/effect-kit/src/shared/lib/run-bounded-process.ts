@@ -1,3 +1,5 @@
+// @node-only: runs or signals a child process, which only Node can.
+
 import { Duration, Effect, Match } from 'effect';
 import type { ChildProcess } from 'effect/process';
 

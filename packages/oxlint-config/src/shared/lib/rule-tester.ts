@@ -1,6 +1,11 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { Array, pipe, Predicate, Record, String } from 'effect';
 import { RuleTester } from 'vite-plus/lint/plugins-dev';
 import { assert } from 'vite-plus/test';
+
+import { unknownEffectMembers } from './effect-member-names.ts';
 
 /**
  * The arguments of `RuleTester.run`.
@@ -69,8 +74,31 @@ export const unusedExpectedData = (rule: RunArguments[1], tests: RunArguments[2]
 };
 
 /**
- * How a failing test is registered for a rule whose cases expect data their messages do not use: its name and the
- * problems as sentences.
+ * The text of a house rule's module, `src/app/lint/<rule>.ts` for the rule `house/<rule>` (or `<rule>`); empty for a rule
+ * of another plugin, whose module is elsewhere.
+ */
+const houseRuleSource = (ruleName: string): string => {
+  const file = join(import.meta.dirname, '..', '..', 'app', 'lint', `${pipe(ruleName, String.replace('house/', ''))}.ts`);
+
+  if (!existsSync(file)) {
+    return '';
+  }
+
+  return readFileSync(file, 'utf8');
+};
+
+/**
+ * The sentences that say which Effect members a rule's module quotes that Effect does not export.
+ */
+const unknownMemberProblems = (source: string): readonly string[] => {
+  return Array.map(unknownEffectMembers(source), (name) => {
+    return `The rule names \`${name}\`, which the installed Effect does not export.`;
+  });
+};
+
+/**
+ * How a failing test is registered for a rule whose cases expect data their messages do not use, or whose module names
+ * an Effect member that does not exist: its name and the problems as sentences.
  */
 export type FailingRegistration = (ruleName: string, problems: readonly [string, ...string[]]) => void;
 
@@ -79,7 +107,7 @@ export type FailingRegistration = (ruleName: string, problems: readonly [string,
  */
 const registerFailing: FailingRegistration = (ruleName, problems) => {
   RuleTester.describe(ruleName, () => {
-    RuleTester.it('expects only data its message uses', () => {
+    RuleTester.it('expects only data its message uses and names only Effect members that exist', () => {
       assert.fail(Array.join(problems, '\n'));
     });
   });
@@ -87,12 +115,14 @@ const registerFailing: FailingRegistration = (ruleName, problems) => {
 
 /**
  * A RuleTester that registers a failing test (`register`), instead of the rule's cases, for an expected error whose
- * `data` its message does not use ({@link unusedExpectedData}).
+ * `data` its message does not use ({@link unusedExpectedData}), or for a house rule whose module quotes a `Module.name` that
+ * Effect does not export ({@link unknownEffectMembers}), which the rule's own run then catches, not only the
+ * helper-table test.
  */
-export const checked = (tester: Pick<RuleTester, 'run'>, register: FailingRegistration = registerFailing): Pick<RuleTester, 'run'> => {
+export const checked = (tester: Pick<RuleTester, 'run'>, register: FailingRegistration = registerFailing, sourceOf: (ruleName: string) => string = houseRuleSource): Pick<RuleTester, 'run'> => {
   return {
     run: (ruleName, rule, tests) => {
-      const problems = unusedExpectedData(rule, tests);
+      const problems = [...unusedExpectedData(rule, tests), ...unknownMemberProblems(sourceOf(ruleName))];
 
       if (!Array.isReadonlyArrayNonEmpty(problems)) {
         tester.run(ruleName, rule, tests);

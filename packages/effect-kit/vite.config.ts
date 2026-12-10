@@ -22,15 +22,6 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'house/no-encoded-failure-cause': 'off',
     },
   },
-  {
-    // The package's entry names each module of the kit once, so that `import { LookupTable } from '@microeinhundert/effect-kit'`
-    // reads like an Effect module import; the browser entry, which a browser build resolves the package to, names those
-    // that run in a browser.
-    files: ['src/app/effect-kit.ts', 'src/app/effect-kit-browser.ts'],
-    rules: {
-      'house/no-re-export': 'off',
-    },
-  },
 ];
 
 /**

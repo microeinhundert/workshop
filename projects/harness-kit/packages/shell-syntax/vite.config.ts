@@ -18,14 +18,6 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'eslint/no-use-before-define': 'off',
     },
   },
-  {
-    // The package's entry names each public module once, so that a guard imports `parse` and the tree from
-    // `@microeinhundert/harness-kit-shell-syntax` instead of from deep paths; the same exemption as the entry of `@microeinhundert/effect-kit`.
-    files: ['src/app/shell-syntax.ts'],
-    rules: {
-      'house/no-re-export': 'off',
-    },
-  },
 ];
 
 /**

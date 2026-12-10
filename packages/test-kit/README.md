@@ -20,6 +20,22 @@ A test's `console` output shows in an agent session only with `npx vp test run -
 
 `git` (`shared/lib/hermetic-git.ts`) runs the git calls a test makes itself with no configuration of the machine's, a fixed identity and `main` as the first branch. `hermeticGit(effect)` gives the code under test the same environment: every git it starts runs with an empty global configuration of its own, no system configuration and none of the variables that point git elsewhere. Wrap the effect with it where a test reads what git reports through the code under test (a remote's URL, a configured value): a developer's global `url.<base>.insteadOf` would otherwise make the test pass on one machine and fail on another. The wrapped effect shares the caller's scope, so the empty config file lives until that scope closes and a resource the effect leaves in scope stays open. A piped command (`PipedCommand`) passes through unchanged, and a service that captured the spawner when its layer was built does not see the replacement: build such a service inside the wrapped effect.
 
+## Asserting that a fiber was interrupted
+
+In Effect 4, `Fiber.interrupt(fiber)` returns `Effect<void>`, not the fiber's exit, so a test that asserts an interruption awaits the fiber afterwards and asks the exit:
+
+```ts
+const interrupted = Effect.fn(function* (fiber: Fiber.Fiber<void>) {
+  yield* Fiber.interrupt(fiber);
+
+  const exit = yield* Fiber.await(fiber);
+
+  assert.isTrue(Exit.hasInterrupts(exit));
+});
+```
+
+(`tests/shared/lib/scripted-processes.test.ts` does so for a process that pauses before it hangs.)
+
 ## Running an effect under another environment variable
 
 The kit has no helper for it: Effect reads configuration through the `ConfigProvider` service, so a test replaces the provider for the effect under test, with no process state to set or restore:
