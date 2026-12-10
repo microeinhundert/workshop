@@ -30,13 +30,15 @@ export const COLOR_SCHEMES: readonly ColorScheme[] = ['light', 'dark'];
  * on the live clock.
  */
 const pageViolations = (page: Page, url: string, scheme: ColorScheme) => {
-  return checkedPage(page, `${url} (${scheme})`, {
+  const label = `${url} (${scheme})`;
+
+  return checkedPage(page, label, {
     bestPractices: true,
     skippedRules: SKIPPED_RULES,
   }).pipe(
     withinTime({
       awaited: "axe's check",
-      page: url,
+      page: label,
       timeout: AXE_CHECK_TIMEOUT,
     }),
   );
