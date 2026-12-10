@@ -1,6 +1,6 @@
 ---
 title: Migrating hand-written hooks
-description: Replacing a project's hook scripts with harness-kit Policies, with this repository's own configuration as the worked example.
+description: Replacing a project's hook scripts with harness-kit Policies, with a complete configuration as the worked example.
 ---
 
 **You'll:** replace the hook scripts registered in `.claude/settings.json` with one command line and a list of Policies. Hand-written hooks each read the payload themselves and must get Claude Code's exit codes right: a crash, or an exit code other than 0 and 2, lets the tool call through. The harness-kit hook fails closed.
@@ -35,9 +35,9 @@ For each hook script, write down the event and tools it is registered for, what 
 
 **Write the configuration**
 
-This repository's own hooks went through these steps. Its session-start scripts became `codegraph`, `workspace-links` and `worktree-health`. The script that screened the commands of its `verifier` subagent became three `command-policy` entries for that agent type. A stop check reminds an agent that changed harness-kit to update these docs:
+A project's hooks go through these steps like so. Its session-start scripts become `workspace-links` and `worktree-health`. The script that screened the commands of a `verifier` subagent becomes three `command-policy` entries for that agent type. A stop check reminds an agent that changed the public surface to update the docs. The result is [a complete setup](/docs/recipes/complete-setup):
 
-<include meta='title="harness.config.ts"'>../../../repository/harness.config.ts</include>
+<include meta='title="harness.config.ts"'>../../../../examples/recipes/complete-setup.config.ts</include>
 
 The verifier's agent file declares no hook of its own: the project's `PreToolUse` entry fires inside subagents too, and a Policy with `agentTypes` runs only for those agents.
 
