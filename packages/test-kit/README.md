@@ -16,6 +16,20 @@ A test's `console` output shows in an agent session only with `npx vp test run -
 
 `fixtureRepository({ workspaces, files, git })` writes a temporary folder of workspace manifests (and the root manifest that lists them) and files, as a git repository on `main` with `git: 'init'` or with one commit with `git: 'commit'`; `fixtureTree` gives the same files without a folder. It only writes files and knows no workspace discovery (`@microeinhundert/workspaces` would make a cycle), so installing or linking the workspaces stays in a project's own helper.
 
+## Asserting that a fiber was interrupted
+
+In Effect 4, `Fiber.interrupt(fiber)` returns `Effect<void>`, not the fiber's exit, so a test that asserts an interruption awaits the fiber afterwards and asks the exit:
+
+```ts
+yield * Fiber.interrupt(fiber);
+
+const exit = yield * Fiber.await(fiber);
+
+assert.isTrue(Exit.hasInterrupts(exit));
+```
+
+(`tests/shared/lib/scripted-processes.test.ts` does so for a process that pauses before it hangs.)
+
 ## Running an effect under another environment variable
 
 The kit has no helper for it: Effect reads configuration through the `ConfigProvider` service, so a test replaces the provider for the effect under test, with no process state to set or restore:
