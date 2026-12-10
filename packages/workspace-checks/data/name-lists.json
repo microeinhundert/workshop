@@ -71,6 +71,11 @@
       "reason": "The repository's glossary warns that release-kit's Project is not a project of this repository, the one term both contexts define."
     },
     {
+      "file": "apps/docs/CHANGELOG.md",
+      "projects": ["harness-kit", "release-kit"],
+      "reason": "The release tool writes the docs site's changelog, which names each package the site follows with the release it was built after."
+    },
+    {
       "file": "apps/docs/README.md",
       "projects": ["release-kit"],
       "reason": "The docs shell is released by release-kit: its README names the tool, its reusable workflow and its setup command where it says how the site is deployed."
@@ -202,6 +207,10 @@
       {
         "file": "README.md",
         "reason": "The root README is titled after the repository it describes."
+      },
+      {
+        "file": "apps/docs/CHANGELOG.md",
+        "reason": "The release tool writes the docs site's changelog, whose links to the followed packages' releases carry the repository's address."
       },
       {
         "file": "docs/adr/0015-one-monorepo-of-projects.md",
