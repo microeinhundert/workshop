@@ -26,7 +26,7 @@ A change to the followed package's workspace needs no changeset naming the follo
 
 ## When an entry is refused
 
-Each entry of `targets[].follows` must name a target of another Project of the repository that feeds the following target. The configuration is refused, naming the entry and the fix, when it names:
+Each entry of `targets[].follows` must name a target of another Project of the repository that feeds the following target. The run is refused before it plans, naming each entry and the fix, when an entry names:
 
 - a target of the same Project, which releases together with it anyway;
 - a package no other Project ships;

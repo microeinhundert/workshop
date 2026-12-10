@@ -28,7 +28,7 @@ layer(NodeServices.layer, {
           plan: '{"approved":[],"awaitingApproval":[],"deploys":[],"drift":[],"notices":[],"project":"widgets","rejected":[],"releases":[],"signOffs":[],"siteDeploys":[],"siteReleases":[],"superseded":[]}',
         },
         summary:
-          '## Release plan of widgets\n\nNothing to release.\n\n### Approval\n\n- `next` of `@acme/widgets`: a manual run signs it off (`release-kit deploy`)\n- `prod` of `@acme/widgets`: npm two-factor approval of the staged publish (`release-kit approve`)\n- `staging` of `@acme/widgets`: no approval\n',
+          '## Release plan of widgets\n\nNothing to release.\n\n### Approval\n\n- `next` of `@acme/widgets`: a manual run of the release workflow or `release-kit deploy` signs it off\n- `prod` of `@acme/widgets`: npm two-factor approval of the staged publish (`release-kit approve`)\n- `staging` of `@acme/widgets`: no approval\n',
         warnings: [
           'GitHub settings drifted from what `release-kit setup` makes: the environment `widgets/next` does not exist.',
           'GitHub settings drifted from what `release-kit setup` makes: the environment `widgets/prod` does not exist.',

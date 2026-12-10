@@ -4,10 +4,11 @@ import { carries, type Lane, type ReleaseConfig, type Target } from '#src/featur
 
 /**
  * How a release into a target's lane is approved: not at all, by npm's two-factor approval of the staged publish
- * (`release-kit approve`), by the manual run that signs it off (`release-kit deploy`), or by the environment's required
- * reviewers.
+ * (`release-kit approve`), by a manual run of the release workflow or `release-kit deploy` that signs an npm target's
+ * lane off, by a manual run of the release workflow only (`workflow-run`, a Pages site's lane, which `release-kit
+ * deploy` refuses), or by the environment's required reviewers.
  */
-export type ApprovalMechanism = 'manual-run' | 'none' | 'npm-staging' | 'reviewers';
+export type ApprovalMechanism = 'manual-run' | 'none' | 'npm-staging' | 'reviewers' | 'workflow-run';
 
 /**
  * A target's lane and how releases into it are approved.
@@ -44,11 +45,12 @@ const npmMechanism = (lane: Lane): ApprovalMechanism => {
 
 /**
  * How a lane with approval of a target of a kind other than npm is approved: by the environment's reviewers where the
- * repository can have them, else by a manual run.
+ * repository can have them, else by a manual run of the release workflow, since `release-kit deploy` deploys npm
+ * targets only.
  */
 const otherMechanism = (reviewersAvailable: boolean): ApprovalMechanism => {
   if (!reviewersAvailable) {
-    return 'manual-run';
+    return 'workflow-run';
   }
 
   return 'reviewers';
@@ -56,7 +58,7 @@ const otherMechanism = (reviewersAvailable: boolean): ApprovalMechanism => {
 
 /**
  * How a target's lane is approved: with no approval not at all, an npm target's by {@link npmMechanism}; any other
- * kind's by the environment's reviewers where the repository can have them, else by a manual run.
+ * kind's by {@link otherMechanism}.
  */
 const mechanismOf = (target: Target, lane: Lane, reviewersAvailable: boolean): ApprovalMechanism => {
   if (!lane.approval) {
@@ -99,10 +101,11 @@ export const laneApprovals = (config: ReleaseConfig, reviewersAvailable: boolean
  */
 const mechanismText = (mechanism: ApprovalMechanism) => {
   return Match.value(mechanism).pipe(
-    Match.when('manual-run', Function.constant('a manual run signs it off (`release-kit deploy`)')),
+    Match.when('manual-run', Function.constant('a manual run of the release workflow or `release-kit deploy` signs it off')),
     Match.when('none', Function.constant('no approval')),
     Match.when('npm-staging', Function.constant('npm two-factor approval of the staged publish (`release-kit approve`)')),
     Match.when('reviewers', Function.constant("the environment's required reviewers")),
+    Match.when('workflow-run', Function.constant('a manual run of the release workflow signs it off')),
     Match.exhaustive,
   );
 };
