@@ -46,7 +46,7 @@ Create `.github/workflows/release.yml`. It runs on every push to `main` and on a
 
 <include meta='title=".github/workflows/release.yml"'>../../../../examples/getting-started/release.yml</include>
 
-The reusable workflow ships in the `@microeinhundert/release-kit` package, and your repository keeps a copy of it: `release-kit setup`, in the next step, writes it to `.github/workflows/release-kit.yml`, and you commit it. Each job compares that copy with the workflow the installed release-kit ships and fails at once when they differ, so after updating release-kit, run `setup` again and commit the new copy with the update. `release-kit check` reports a stale copy on the pull request.
+The reusable workflow ships in the `@microeinhundert/release-kit` package, and your repository keeps a copy of it: `release-kit setup`, in the next step, writes it to `.github/workflows/release-kit.yml`, and you commit it. Each job compares that copy with the workflow the installed release-kit ships and fails at once when they differ, so after updating release-kit, run `npx release-kit workflow`, which writes the new copy and needs no token, and commit it with the update. `release-kit check` reports a stale copy on the pull request.
 
 The `permissions` block is the most any job gets; each job of the reusable workflow asks only for what it needs. The manual run's inputs are what [deploying](/docs/operate/deploy-and-roll-back) and [recording a rejection](/docs/operate/approve-and-reject) use.
 

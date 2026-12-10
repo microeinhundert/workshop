@@ -12,7 +12,7 @@ export const WORKFLOW_COPY = '.github/workflows/release-kit.yml';
 /**
  * The fix that writes the repository's copy of the reusable workflow.
  */
-export const WRITE_COPY = `Run \`npx release-kit setup --config <file>\`, which writes the workflow the installed release-kit ships to \`${WORKFLOW_COPY}\`, commit it, and call it from the thin workflow as \`uses: ./${WORKFLOW_COPY}\`.`;
+export const WRITE_COPY = `Run \`npx release-kit workflow\`, which writes the workflow the installed release-kit ships to \`${WORKFLOW_COPY}\` and needs no token, commit it, and call it from the thin workflow as \`uses: ./${WORKFLOW_COPY}\`.`;
 
 /**
  * The fix where the installed release-kit lacks the workflow it ships.
@@ -124,7 +124,7 @@ export const writeWorkflowCopy = Effect.fn('writeWorkflowCopy')(function* (root:
       Effect.andThen(fileSystem.writeFileString(file, text)),
       Effect.mapError((cause) => {
         return WorkflowCopyFailed.make({
-          fix: `Make ${folder} writable, then run \`release-kit setup\` again.`,
+          fix: `Make ${folder} writable, then run the command again.`,
           message: `release-kit cannot write its workflow to ${file}: ${cause.message}`,
         });
       }),

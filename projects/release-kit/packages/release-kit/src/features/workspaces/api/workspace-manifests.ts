@@ -78,9 +78,9 @@ const repositoryRoot = Effect.fn('repositoryRoot')(function* (folder: string, ne
 });
 
 /**
- * The repository root at or above a folder, which must hold one.
+ * The repository root at or above a folder, which must hold one, read from the root manifest alone.
  */
-const rootOf = Effect.fn('rootOf')(function* (folder: string) {
+export const rootOf = Effect.fn('rootOf')(function* (folder: string) {
   const found = yield* repositoryRoot(folder, Option.none());
 
   return yield* Effect.fromOption(found, () => {

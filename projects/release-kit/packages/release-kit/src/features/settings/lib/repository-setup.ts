@@ -1,14 +1,13 @@
-import { Array, Effect, Function, Option, type Predicate, Result } from 'effect';
+import { Array, Effect, Function, Option, Path, type Predicate, Result } from 'effect';
 
 import { loadReleaseConfig } from '#src/features/config/lib/config-loading.ts';
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { isActive } from '#src/features/observe/model/deployments.ts';
+import { settleWorkflowCopy } from '#src/features/settings/lib/workflow-copy.ts';
 import { environmentNamed, environmentSetUp, type IntendedEnvironment, intendedEnvironments, intendedProtection, isCustom, isLaneInstance, protectionDiffers, requiredSecrets } from '#src/features/settings/model/intended-environments.ts';
 import { refChanges } from '#src/features/settings/model/ref-policies.ts';
 import { hasPagesTarget, pagesProblems } from '#src/features/settings/model/settings-drift.ts';
-import { repositoryWorkspaces } from '#src/features/workspaces/api/workspace-manifests.ts';
 import { GitHub } from '#src/shared/api/github.ts';
-import { shippedWorkflow, WORKFLOW_COPY, workflowCopy, writeWorkflowCopy } from '#src/shared/api/shipped-workflow.ts';
 import type { Environment, Reviewer } from '#src/shared/model/github-settings.ts';
 
 /**
@@ -225,24 +224,6 @@ const pagesSteps = Effect.fnUntraced(function* (config: ReleaseConfig) {
 });
 
 /**
- * Writes the workflow this release of release-kit ships as the repository's copy ({@link WORKFLOW_COPY}), which the
- * thin workflows call, where it is missing or differs; what it did, none where the copy already was the one shipped.
- */
-const settleWorkflowCopy = Effect.fnUntraced(function* (configFile: string) {
-  const { root } = yield* repositoryWorkspaces(configFile);
-  const shipped = yield* shippedWorkflow();
-  const copy = yield* workflowCopy(root);
-
-  if (Option.contains(copy, shipped)) {
-    return Option.none<string>();
-  }
-
-  yield* writeWorkflowCopy(root, shipped);
-
-  return Option.some(`Wrote the workflow the installed release-kit ships to \`${WORKFLOW_COPY}\`: commit it, and call it from the thin workflow as \`uses: ./${WORKFLOW_COPY}\`.`);
-});
-
-/**
  * `setup`: run by a repository admin with an admin's token, it makes the repository's settings what the Project's
  * configuration needs, and only where they differ, so a second run changes nothing: the copy of the workflow the thin
  * workflows call ({@link settleWorkflowCopy}), each lane's environment (the refs
@@ -252,8 +233,9 @@ const settleWorkflowCopy = Effect.fnUntraced(function* (configFile: string) {
  * line each.
  */
 export const repositorySetup = Effect.fn('repositorySetup')(function* (configFlag: string) {
+  const path = yield* Path.Path;
   const { config, file } = yield* loadReleaseConfig(configFlag);
-  const workflow = yield* settleWorkflowCopy(file);
+  const workflow = yield* settleWorkflowCopy(path.dirname(file));
   const settled = yield* settleEnvironments(config);
   const immutable = yield* settleImmutableReleases;
   const pruned = yield* pruneInstances(config, settled.environments);

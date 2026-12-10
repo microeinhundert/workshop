@@ -34,7 +34,7 @@ These changes never need one:
 
 It also fails, naming each problem, on what the release would refuse:
 
-- a copy of the reusable workflow, `.github/workflows/release-kit.yml`, that is missing or differs from the one the installed release-kit ships, as after updating release-kit without running `release-kit setup`;
+- a copy of the reusable workflow, `.github/workflows/release-kit.yml`, that is missing or differs from the one the installed release-kit ships, as after updating release-kit without running `npx release-kit workflow`;
 - a `.changeset/pre.json` from Changesets' pre mode: use the [`prerelease` key](/docs/concepts/prerelease-trains) instead;
 - a changeset naming packages of two Projects, or a package no Project ships;
 - a workspace that belongs to two Projects, or two Projects with the same name;
