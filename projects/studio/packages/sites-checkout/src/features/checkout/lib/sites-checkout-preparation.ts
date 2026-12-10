@@ -98,6 +98,6 @@ export const prepareSitesCheckout = Effect.fn('prepareSitesCheckout')(
   },
   Effect.catchTags({
     PlatformError: failedWith('Could not prepare the checkout'),
-    SchemaError: failedWith("The repository's root package.json declares no workspaces"),
+    SchemaError: failedWith('A package.json of the repository could not be decoded'),
   }),
 );
