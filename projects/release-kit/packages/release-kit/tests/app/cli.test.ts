@@ -6,6 +6,7 @@ import { Duration, Effect, Path, pipe, Predicate, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import manifest from '#package.json' with { type: 'json' };
+import { shippedWorkflowFile } from '#src/shared/api/shipped-workflow.ts';
 import { configModuleText, VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
 
 /**
@@ -206,35 +207,39 @@ layer(NodeServices.layer, {
   );
 
   it.effect(
-    'refuses to run under a reusable workflow of another release-kit version, naming both versions and the fix',
+    'refuses to run under a workflow file other than the one release-kit ships, naming the file and the fix',
     () => {
       return Effect.gen(function* () {
         const module = yield* configModuleText(VALID_CONFIG);
 
         const run = yield* planIn(module, false, {
           env: {
-            RELEASE_KIT_WORKFLOW_VERSION: '9.9.9',
+            RELEASE_KIT_WORKFLOW: 'release-kit.yml',
+          },
+          files: {
+            'release-kit.yml': 'name: release-kit\n',
           },
         });
 
         assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(1));
         assert.strictEqual(run.stdout, '');
-        assert.include(run.stderr, `release-kit ${manifest.version} runs under the reusable workflow of release-kit 9.9.9`);
-        assert.include(run.stderr, '\nFix: ');
+        assert.include(run.stderr, `The workflow file this job runs, release-kit.yml, differs from the workflow release-kit ${manifest.version} ships`);
+        assert.include(run.stderr, '\nFix: Run `npx release-kit setup');
       });
     },
     CASE_TIMEOUT,
   );
 
   it.effect(
-    'runs under a reusable workflow of its own version',
+    'runs under the workflow file it ships',
     () => {
       return Effect.gen(function* () {
         const module = yield* configModuleText(VALID_CONFIG);
+        const shipped = yield* shippedWorkflowFile();
 
         const run = yield* planIn(module, false, {
           env: {
-            RELEASE_KIT_WORKFLOW_VERSION: manifest.version,
+            RELEASE_KIT_WORKFLOW: shipped,
           },
         });
 
@@ -245,18 +250,18 @@ layer(NodeServices.layer, {
   );
 
   it.effect(
-    'takes an empty workflow version as none',
+    'takes an empty workflow file as none',
     () => {
       return Effect.gen(function* () {
         const module = yield* configModuleText(VALID_CONFIG);
 
         const run = yield* planIn(module, false, {
           env: {
-            RELEASE_KIT_WORKFLOW_VERSION: '',
+            RELEASE_KIT_WORKFLOW: '',
           },
         });
 
-        assert.notInclude(run.stderr, 'RELEASE_KIT_WORKFLOW_VERSION');
+        assert.notInclude(run.stderr, 'RELEASE_KIT_WORKFLOW');
         assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(0));
       });
     },

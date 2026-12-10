@@ -7,13 +7,13 @@ Every failure release-kit ends with prints what is wrong, then a `Fix:` line wit
 
 ## The workflow and its version
 
-### release-kit runs under the reusable workflow of another release
+### The workflow differs from the one release-kit ships
 
 ```text
-release-kit 1.4.0 runs under the reusable workflow of release-kit 1.3.0, whose jobs may expect other commands and outputs.
+The workflow file this job runs, /home/runner/work/widgets/widgets/.github/workflows/release-kit.yml, differs from the workflow release-kit 1.4.0 ships, so its jobs may expect other commands and outputs.
 ```
 
-The `uses:` line of your release workflow and the `@microeinhundert/release-kit` version in your lockfile name different releases. Point `uses:` at the commit of the release you installed, or update the dependency, so that both name one release.
+Your copy of the reusable workflow, `.github/workflows/release-kit.yml`, is not the one the installed release-kit ships, as after updating `@microeinhundert/release-kit` without its workflow. Run `npx release-kit setup --config <file>`, which writes the shipped workflow there, and commit it. `release-kit check` reports the same on the pull request, before any job runs.
 
 ### The verify workflow did not start
 

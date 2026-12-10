@@ -42,11 +42,11 @@ on:
 
 ### Add the release workflow
 
-Create `.github/workflows/release.yml`. It runs on every push to `main` and on a manual run, and calls release-kit's reusable workflow with your configuration:
+Create `.github/workflows/release.yml`. It runs on every push to `main` and on a manual run, and calls release-kit's reusable workflow, `.github/workflows/release-kit.yml`, with your configuration:
 
 <include meta='title=".github/workflows/release.yml"'>../../../../examples/getting-started/release.yml</include>
 
-Replace `<owner>/<repository>` and `<commit>` with the repository and commit of the release-kit release you installed. Each job compares the reusable workflow's release-kit version with the one in your lockfile and fails at once, naming both, when they differ, so update both together.
+The reusable workflow ships in the `@microeinhundert/release-kit` package, and your repository keeps a copy of it: `release-kit setup`, in the next step, writes it to `.github/workflows/release-kit.yml`, and you commit it. Each job compares that copy with the workflow the installed release-kit ships and fails at once when they differ, so after updating release-kit, run `setup` again and commit the new copy with the update. `release-kit check` reports a stale copy on the pull request.
 
 The `permissions` block is the most any job gets; each job of the reusable workflow asks only for what it needs. The manual run's inputs are what [deploying](/docs/operate/deploy-and-roll-back) and [recording a rejection](/docs/operate/approve-and-reject) use.
 
@@ -71,7 +71,7 @@ From the repository root, as an admin:
 npx release-kit setup --config release.config.ts
 ```
 
-`setup` creates the GitHub environment `widgets/prod`, limited to the default branch and the target's tags, turns on immutable releases, and names any secret the Project needs that the repository lacks. Run it again whenever you change the lanes; a second run changes nothing. See [Repository settings and status](/docs/operate/setup-and-status).
+`setup` writes the reusable workflow to `.github/workflows/release-kit.yml` (commit it), creates the GitHub environment `widgets/prod`, limited to the default branch and the target's tags, turns on immutable releases, and names any secret the Project needs that the repository lacks. Run it again whenever you change the lanes; a second run changes nothing. See [Repository settings and status](/docs/operate/setup-and-status).
 
 </Step>
 <Step>

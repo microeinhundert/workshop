@@ -1,4 +1,4 @@
-import { Array, Effect, Function, Path } from 'effect';
+import { Array, Effect, Function, Option, Path } from 'effect';
 
 import { checkedTargets } from '#src/features/check/lib/checked-targets.ts';
 import { changesSince, releasingNothingSince } from '#src/features/check/lib/feeding-changes.ts';
@@ -12,6 +12,7 @@ import { preJsonProblems } from '#src/features/plan/model/prerelease-train.ts';
 import { folderRepository } from '#src/features/workspaces/api/workspace-manifests.ts';
 import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
 import { Changesets } from '#src/shared/api/changesets.ts';
+import { shippedWorkflow, WORKFLOW_COPY, workflowCopy } from '#src/shared/api/shipped-workflow.ts';
 import type { PendingChangeset } from '#src/shared/model/changeset.ts';
 
 /**
@@ -125,6 +126,31 @@ const feedingProblems = Effect.fn('feedingProblems')(function* (repository: Chec
 });
 
 /**
+ * The problem of the repository's copy of the reusable workflow ({@link WORKFLOW_COPY}), where it is missing or differs
+ * from the workflow this release of release-kit ships, as after a dependency update that left the copy as it was.
+ * Nothing is checked where no Project is configured.
+ */
+const workflowProblems = Effect.fn('workflowProblems')(function* (repository: CheckedRepository) {
+  if (!Array.isReadonlyArrayNonEmpty(repository.projects)) {
+    return [];
+  }
+
+  const shipped = yield* shippedWorkflow();
+  const copy = yield* workflowCopy(repository.root);
+  const write = `run \`npx release-kit setup --config <file>\`, which writes it, and commit it`;
+
+  if (Option.isNone(copy)) {
+    return [`the repository has no copy of the workflow the installed release-kit ships at \`${WORKFLOW_COPY}\`, which its thin workflows call: ${write}`];
+  }
+
+  if (copy.value !== shipped) {
+    return [`\`${WORKFLOW_COPY}\` differs from the workflow the installed release-kit ships, so its jobs may expect other commands and outputs: ${write}`];
+  }
+
+  return [];
+});
+
+/**
  * Fails the check with the given problems, if there are any.
  */
 const failOn = (problems: readonly string[]) => {
@@ -143,7 +169,8 @@ const failOn = (problems: readonly string[]) => {
 
 /**
  * The repository-wide pull request check, run in a folder of the repository against the pull request's base (a commit
- * or ref): over every Project's configuration in the repository, it fails on Changesets' own pre mode
+ * or ref): over every Project's configuration in the repository, it fails on a copy of the reusable workflow that is
+ * missing or differs from the one release-kit ships ({@link workflowProblems}), on Changesets' own pre mode
  * (`.changeset/pre.json`), on what makes the shared `.changeset/` ambiguous (a changeset spanning two Projects or naming a package no Project ships, a workspace in two Projects, two
  * Projects of one name, a dependent bump across Projects) and on each target whose feeding workspaces the pull request
  * changed with no pending changeset covering it, what versioning wrote left out. It gives how many Projects and
@@ -151,10 +178,11 @@ const failOn = (problems: readonly string[]) => {
  */
 export const repositoryCheck = Effect.fn('repositoryCheck')(function* (folder: string, base: string) {
   const repository = yield* checkedRepository(folder);
+  const workflow = yield* workflowProblems(repository);
   const changesets = yield* changesetProblems(repository);
   const feeding = yield* feedingProblems(repository, base);
 
-  yield* failOn([...changesets, ...feeding.problems]);
+  yield* failOn([...workflow, ...changesets, ...feeding.problems]);
 
   return {
     projects: repository.configs.length,

@@ -1,6 +1,6 @@
 # A reusable workflow is the entry point and runs the command line
 
-- Status: accepted
+- Status: accepted; how other repositories get the workflow is amended by [ADR 0028](0028-the-reusable-workflow-ships-in-the-package.md)
 - Date: 2026-12-08
 - Issue: #1281 (spec #1280; decided in #1248, #1254 and #1264)
 

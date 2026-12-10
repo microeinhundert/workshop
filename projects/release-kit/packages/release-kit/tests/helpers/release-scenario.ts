@@ -5,6 +5,7 @@ import type { ReleaseConfigInput } from '#src/features/config/model/release-conf
 import { REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
 import { type ReleaseEvent, ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import { buildStage, releaseStage } from '#src/features/steps/lib/release-stages.ts';
+import { shippedWorkflow } from '#src/shared/api/shipped-workflow.ts';
 import type { Deployment } from '#src/shared/model/github-records.ts';
 import { pointedDistTag } from '#tests/helpers/fake-npm.ts';
 import { type FakeWorld, type RegistryEntry, runExit, type World, worldFacts } from '#tests/helpers/fake-world.ts';
@@ -115,6 +116,7 @@ export const widgetsRepository = Effect.fn('widgetsRepository')(function* (versi
   const path = yield* Path.Path;
 
   const files: FileTree = {
+    '.github/workflows/release-kit.yml': yield* shippedWorkflow(),
     'package.json': {
       name: 'acme',
       private: true,

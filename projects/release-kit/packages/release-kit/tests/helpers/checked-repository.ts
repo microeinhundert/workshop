@@ -5,6 +5,7 @@ import { CliError } from 'effect/cli';
 import { repositoryCheck } from '#src/features/check/lib/repository-check.ts';
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
 import { Changesets } from '#src/shared/api/changesets.ts';
+import { shippedWorkflow } from '#src/shared/api/shipped-workflow.ts';
 import { CHANGESETS_REPOSITORY } from '#tests/helpers/changesets-repository.ts';
 import { type FakeWorld, makeWorld } from '#tests/helpers/fake-world.ts';
 import { configModuleText, VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
@@ -97,6 +98,7 @@ const WORKSPACE_FILES: FileTree = {
 export const checkedFiles = Effect.fn('checkedFiles')(function* (files: FileTree = {}, widgets: ReleaseConfigInput = WIDGETS_PROJECT, gadgets: ReleaseConfigInput = GADGETS_PROJECT) {
   const tree: FileTree = {
     '.changeset/config.json': CHANGESETS_REPOSITORY['.changeset/config.json'] ?? {},
+    '.github/workflows/release-kit.yml': yield* shippedWorkflow(),
     'package-lock.json': CHANGESETS_REPOSITORY['package-lock.json'] ?? {},
     'package.json': CHANGESETS_REPOSITORY['package.json'] ?? {},
     ...WORKSPACE_FILES,
@@ -217,6 +219,7 @@ export const checkedPullRequest = Effect.fn('checkedPullRequest')(function* (cha
  */
 export const releasedPullRequest = Effect.fn('releasedPullRequest')(function* (change: FileTree) {
   const released: FileTree = {
+    '.github/workflows/release-kit.yml': yield* shippedWorkflow(),
     'package.json': {
       name: '@acme/widgets',
       repository: REPOSITORY_URL,

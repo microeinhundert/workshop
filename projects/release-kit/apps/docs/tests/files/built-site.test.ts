@@ -56,7 +56,7 @@ layer(builtSiteLayer)('The release-kit site built for GitHub Pages', (it) => {
       const npm = yield* servedText('docs/targets/npm/');
       const check = yield* servedText('docs/operate/pull-request-check/');
 
-      assert.include(first, 'release-kit.yml@');
+      assert.include(first, './.github/workflows/release-kit.yml');
       assert.include(first, '@acme/widgets');
       assert.include(npm, 'WIDGETS_NPM_TOKEN');
       assert.include(check, 'BASE_SHA');

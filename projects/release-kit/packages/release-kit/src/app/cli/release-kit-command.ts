@@ -9,7 +9,7 @@ import { rejectCommand } from '#src/app/cli/reject-command.ts';
 import { releasePrCommand } from '#src/app/cli/release-pr-command.ts';
 import { setupCommand } from '#src/app/cli/setup-command.ts';
 import { statusCommand } from '#src/app/cli/status-command.ts';
-import { withWorkflowVersion } from '#src/app/cli/workflow-version.ts';
+import { withWorkflowFile } from '#src/app/cli/workflow-file.ts';
 
 /**
  * release-kit's command line: `plan`, `check` and `release-pr`, the jobs of the reusable workflow under `job` (`plan`,
@@ -18,5 +18,5 @@ import { withWorkflowVersion } from '#src/app/cli/workflow-version.ts';
  */
 export const releaseKitCommand = Command.make('release-kit').pipe(
   Command.withDescription('Release a Project, the targets and lanes of one release.config.ts, from GitHub Actions'),
-  Command.withSubcommands([withWorkflowVersion(planCommand), withWorkflowVersion(checkCommand), withWorkflowVersion(releasePrCommand), jobCommand, approveCommand, rejectCommand, deployCommand, setupCommand, statusCommand]),
+  Command.withSubcommands([withWorkflowFile(planCommand), withWorkflowFile(checkCommand), withWorkflowFile(releasePrCommand), jobCommand, approveCommand, rejectCommand, deployCommand, setupCommand, statusCommand]),
 );
