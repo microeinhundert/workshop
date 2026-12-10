@@ -1,6 +1,6 @@
 export { packageRoot, repositoryRoot, workspaceRoot } from '#src/shared/api/repository-root.ts';
 
-export { repositoryAt, workspacesAt, workspacesMatching } from '#src/shared/api/repository.ts';
+export { type ReadOptions, repositoryAt, workspacesAt, workspacesMatching } from '#src/shared/api/repository.ts';
 
 export { type ManifestGlobs, manifestGlobs, workspaceGlobs } from '#src/shared/lib/workspace-globs.ts';
 

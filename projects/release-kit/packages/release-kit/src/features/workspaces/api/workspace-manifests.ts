@@ -40,10 +40,13 @@ export const rootOf = Effect.fn('rootOf')(function* (folder: string) {
  * The repository a folder lies in, read from its manifests (`repositoryAt` of `@microeinhundert/workspaces`): its root,
  * the nearest folder at or above it whose `package.json` declares `workspaces`, else the nearest one that holds a
  * `package.json` at all (a repository of one package), and its workspaces, those the root manifest's `workspaces` globs
- * name, or the root package alone where it declares none.
+ * name, or the root package alone where it declares none; a workspace whose manifest has no name is left out, as
+ * release-kit, which runs on repositories it does not own, always did.
  */
 export const folderRepository = Effect.fn('folderRepository')(function* (folder: string) {
-  const repository = yield* repositoryAt(folder).pipe(
+  const repository = yield* repositoryAt(folder, {
+    nameless: 'drop',
+  }).pipe(
     Effect.catchTag('ManifestFolderMissing', () => {
       return notFound(folder);
     }),

@@ -31,10 +31,50 @@ const manifestIn = Effect.fn('manifestIn')(function* (folder: string) {
 });
 
 /**
- * The workspace in a folder below the root, read from its manifest once; none where the folder holds no manifest. A
- * manifest that cannot be decoded, one without a name included, fails.
+ * How the workspaces are read: what becomes of a workspace manifest without a name, which `fail` reports as a schema
+ * error, so a mistake is named, and `drop` leaves out, for a tool that runs on repositories it does not own.
  */
-const workspaceIn = Effect.fn('workspaceIn')(function* (root: string, folder: string) {
+export interface ReadOptions {
+  readonly nameless: 'drop' | 'fail';
+}
+
+/**
+ * The options a read takes when it is given none: a nameless manifest fails.
+ */
+const DEFAULT_OPTIONS: ReadOptions = {
+  nameless: 'fail',
+};
+
+/**
+ * The workspace a manifest's text makes of a folder: under `drop` none for a manifest without a name, else a manifest
+ * that cannot be decoded, one without a name included, fails.
+ */
+const workspaceOf = Effect.fn('workspaceOf')(function* (location: Pick<Workspace, 'directory' | 'folder'>, text: string, options: ReadOptions) {
+  if (options.nameless !== 'drop') {
+    const strict = yield* decodeWorkspaceManifest(text);
+
+    return Option.some<Workspace>({
+      ...location,
+      manifest: strict,
+      name: strict.name,
+    });
+  }
+
+  const manifest = yield* decodeManifest(text);
+
+  return Option.map(Option.fromUndefinedOr(manifest.name), (name): Workspace => {
+    return {
+      ...location,
+      manifest,
+      name,
+    };
+  });
+});
+
+/**
+ * The workspace in a folder below the root, read from its manifest once; none where the folder holds no manifest.
+ */
+const workspaceIn = Effect.fn('workspaceIn')(function* (root: string, folder: string, options: ReadOptions) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const directory = path.join(root, folder);
@@ -46,14 +86,15 @@ const workspaceIn = Effect.fn('workspaceIn')(function* (root: string, folder: st
   }
 
   const text = yield* fileSystem.readFileString(file);
-  const manifest = yield* decodeWorkspaceManifest(text);
 
-  return Option.some<Workspace>({
-    directory,
-    folder,
-    manifest,
-    name: manifest.name,
-  });
+  return yield* workspaceOf(
+    {
+      directory,
+      folder,
+    },
+    text,
+    options,
+  );
 });
 
 /**
@@ -61,7 +102,7 @@ const workspaceIn = Effect.fn('workspaceIn')(function* (root: string, folder: st
  * and `exclude` holds the `!` rules of `FileSystem.glob`, which read nothing inside a folder they name. Sorted by
  * folder, each once; a folder without a manifest is left out, and a manifest without a name fails.
  */
-export const workspacesMatching = Effect.fn('workspacesMatching')(function* (root: string, { exclude, include }: ManifestGlobs) {
+export const workspacesMatching = Effect.fn('workspacesMatching')(function* (root: string, { exclude, include }: ManifestGlobs, options: ReadOptions = DEFAULT_OPTIONS) {
   const fileSystem = yield* FileSystem.FileSystem;
 
   const found = yield* Effect.forEach(
@@ -81,7 +122,7 @@ export const workspacesMatching = Effect.fn('workspacesMatching')(function* (roo
   const workspaces = yield* Effect.forEach(
     folders,
     (folder) => {
-      return workspaceIn(root, folder);
+      return workspaceIn(root, folder, options);
     },
     {
       concurrency: 'unbounded',
@@ -94,7 +135,7 @@ export const workspacesMatching = Effect.fn('workspacesMatching')(function* (roo
 /**
  * The workspaces the root manifest's `workspaces` globs name, none where the root has no manifest or it declares none.
  */
-export const workspacesAt = Effect.fn('workspacesAt')(function* (root: string) {
+export const workspacesAt = Effect.fn('workspacesAt')(function* (root: string, options: ReadOptions = DEFAULT_OPTIONS) {
   const manifest = yield* manifestIn(root);
 
   const globs = Option.match(manifest, {
@@ -102,7 +143,7 @@ export const workspacesAt = Effect.fn('workspacesAt')(function* (root: string) {
     onSome: workspaceGlobs,
   });
 
-  return yield* workspacesMatching(root, manifestGlobs(globs));
+  return yield* workspacesMatching(root, manifestGlobs(globs), options);
 });
 
 /**
@@ -128,12 +169,22 @@ const rootManifest = Effect.fn('rootManifest')(function* (from: string) {
 });
 
 /**
+ * A repository root with its manifest.
+ */
+interface RootManifest {
+  readonly manifest: PackageManifest;
+  readonly root: string;
+}
+
+/**
  * The workspaces of a repository whose root manifest declares the globs: those the globs name, or the root package alone
  * where it declares none (none where it has no name either).
  */
-const workspacesOf = Effect.fn('workspacesOf')(function* (root: string, manifest: PackageManifest, globs: readonly string[]) {
+const workspacesOf = Effect.fn('workspacesOf')(function* ({ manifest, root }: RootManifest, options: ReadOptions) {
+  const globs = workspaceGlobs(manifest);
+
   if (Array.isReadonlyArrayNonEmpty(globs)) {
-    return yield* workspacesMatching(root, manifestGlobs(globs));
+    return yield* workspacesMatching(root, manifestGlobs(globs), options);
   }
 
   const { name } = manifest;
@@ -158,11 +209,17 @@ const workspacesOf = Effect.fn('workspacesOf')(function* (root: string, manifest
  * no folder above holds a manifest, and with the platform's error or a schema error where a manifest cannot be read or
  * decoded.
  */
-export const repositoryAt = Effect.fn('repositoryAt')(function* (from: string) {
+export const repositoryAt = Effect.fn('repositoryAt')(function* (from: string, options: ReadOptions = DEFAULT_OPTIONS) {
   const { manifest, root } = yield* rootManifest(from);
   const globs = workspaceGlobs(manifest);
 
-  const workspaces = yield* workspacesOf(root, manifest, globs);
+  const workspaces = yield* workspacesOf(
+    {
+      manifest,
+      root,
+    },
+    options,
+  );
 
   const repository: Repository = {
     globs,

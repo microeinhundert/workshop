@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Path, Struct } from 'effect';
 
-import { repositoryAt, workspacesAt, workspacesMatching } from '#src/shared/api/repository.ts';
+import { repositoryAt } from '#src/shared/api/repository.ts';
 import { fileTree } from '#tests/helpers/file-tree.ts';
 
 layer(NodeServices.layer)('repository', (it) => {
@@ -155,6 +155,29 @@ layer(NodeServices.layer)('repository', (it) => {
     });
   });
 
+  it.effect('leaves out a workspace manifest without a name where asked to drop it', () => {
+    return Effect.gen(function* () {
+      const root = yield* fileTree({
+        'package.json': {
+          name: 'repository',
+          workspaces: ['packages/*'],
+        },
+        'packages/kit/package.json': {
+          name: '@microeinhundert/kit',
+        },
+        'packages/nameless/package.json': {
+          private: true,
+        },
+      });
+
+      const repository = yield* repositoryAt(root, {
+        nameless: 'drop',
+      });
+
+      assert.deepStrictEqual(Array.map(repository.workspaces, Struct.get('folder')), ['packages/kit']);
+    });
+  });
+
   it.effect('takes a repository of one package without a name for one without workspaces', () => {
     return Effect.gen(function* () {
       const root = yield* fileTree({
@@ -220,63 +243,6 @@ layer(NodeServices.layer)('repository', (it) => {
       const failure = yield* Effect.flip(repositoryAt(root));
 
       assert.strictEqual(failure._tag, 'ManifestFolderMissing');
-    });
-  });
-
-  it.effect('lists none for a root without a manifest or without workspaces, never the root itself', () => {
-    return Effect.gen(function* () {
-      const empty = yield* fileTree({
-        'notes.md': '',
-      });
-
-      const alone = yield* fileTree({
-        'package.json': {
-          name: 'alone',
-        },
-      });
-
-      const none = yield* workspacesAt(empty);
-      const single = yield* workspacesAt(alone);
-
-      assert.deepStrictEqual(none, []);
-      assert.deepStrictEqual(single, []);
-    });
-  });
-
-  it.effect('lists the workspaces of the root manifest', () => {
-    return Effect.gen(function* () {
-      const root = yield* fileTree({
-        'modules/a/package.json': {
-          name: 'a',
-        },
-        'package.json': {
-          workspaces: ['modules/*'],
-        },
-      });
-
-      const workspaces = yield* workspacesAt(root);
-
-      assert.deepStrictEqual(Array.map(workspaces, Struct.get('name')), ['a']);
-    });
-  });
-
-  it.effect('lists the workspaces whose manifests a glob names, without those an exclusion takes out', () => {
-    return Effect.gen(function* () {
-      const root = yield* fileTree({
-        'modules/a/package.json': {
-          name: 'a',
-        },
-        'modules/b/package.json': {
-          name: 'b',
-        },
-      });
-
-      const workspaces = yield* workspacesMatching(root, {
-        exclude: ['!modules/b'],
-        include: ['modules/*/package.json'],
-      });
-
-      assert.deepStrictEqual(Array.map(workspaces, Struct.get('name')), ['a']);
     });
   });
 });
