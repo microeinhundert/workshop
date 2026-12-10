@@ -51,6 +51,13 @@ const REFERENCE_IDLE = Duration.millis(75);
 const MEASURED_RUNS = 11;
 
 /**
+ * How often a failed measurement is taken again: load from other workers of a root check comes and goes within seconds
+ * (#1728) and inflates every one of a measurement's runs at once, which the load factor, taken from the fastest runs of
+ * two moments, does not always show. A regression of the kit fails every attempt; a stretch of load rarely spans three.
+ */
+const RETRIES = 2;
+
+/**
  * How long the suite may take: the runs' wall time, unlike their CPU time, grows with the machine's load.
  */
 const SUITE_TIMEOUT = Duration.seconds(60);
@@ -178,7 +185,10 @@ layer(NodeServices.layer, {
         });
       });
     },
-    Duration.toMillis(SUITE_TIMEOUT),
+    {
+      retry: RETRIES,
+      timeout: Duration.toMillis(SUITE_TIMEOUT),
+    },
   );
 
   it.effect(
@@ -204,6 +214,9 @@ layer(NodeServices.layer, {
         });
       });
     },
-    Duration.toMillis(SUITE_TIMEOUT),
+    {
+      retry: RETRIES,
+      timeout: Duration.toMillis(SUITE_TIMEOUT),
+    },
   );
 });
