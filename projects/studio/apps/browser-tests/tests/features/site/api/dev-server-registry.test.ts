@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { ownProcessId } from '@microeinhundert/effect-kit';
+import { ownProcessId, PROCESS_GRACE } from '@microeinhundert/effect-kit';
 import { Boolean, Deferred, Duration, Effect, FileSystem, Function, Number, Option, Path, Schedule, Schema, Stream, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
@@ -69,7 +69,7 @@ const startedGroup = Effect.fnUntraced(function* (name: string, owner: string, o
   };
 
   const command = ChildProcess.make('sh', ['-c', script, name, '--port', `${served}`], {
-    forceKillAfter: Duration.seconds(1),
+    forceKillAfter: PROCESS_GRACE,
     stdin: 'ignore',
   });
 

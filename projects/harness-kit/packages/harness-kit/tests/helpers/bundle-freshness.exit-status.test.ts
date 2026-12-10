@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { workspaceRoot } from '@microeinhundert/workspaces';
 import { Array, Duration, Effect, FileSystem, Path } from 'effect';
@@ -51,11 +51,6 @@ const NESTED_ENVIRONMENT = {
   VITEST_POOL_ID: undefined,
   VITEST_WORKER_ID: undefined,
 };
-
-/**
- * How long the nested run may take to stop once the case is interrupted.
- */
-const SHUTDOWN_GRACE = Duration.seconds(1);
 
 /**
  * A stand-in of the workspace in a temporary folder, laid out as the repository is: its root manifest and
@@ -117,7 +112,7 @@ const testCoverageRun = (standIn: string) => {
     ChildProcess.make('npm', ['run', '-s', 'test:coverage', '--prefix', standIn, '--', 'run', BUNDLED_BIN_SUITE, ...NO_THRESHOLDS], {
       env: NESTED_ENVIRONMENT,
       extendEnv: true,
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );

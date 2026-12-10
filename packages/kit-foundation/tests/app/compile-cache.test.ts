@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess, unindent } from '@microeinhundert/effect-kit';
+import { runProcess, unindent, WRITE_GRACE } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Duration, Effect, FileSystem, Path, Schema } from 'effect';
+import { Effect, FileSystem, Path, Schema } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 /**
@@ -60,7 +60,7 @@ layer(NodeServices.layer)('Compile cache', (it) => {
             NODE_V8_COVERAGE: undefined,
           },
           extendEnv: true,
-          forceKillAfter: Duration.seconds(5),
+          forceKillAfter: WRITE_GRACE,
           stdin: 'ignore',
         }),
       );

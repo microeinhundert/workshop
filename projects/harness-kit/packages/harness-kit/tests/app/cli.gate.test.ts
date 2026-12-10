@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess, unindent } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess, unindent } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Duration, Effect } from 'effect';
 import { ChildProcess } from 'effect/process';
@@ -65,7 +65,7 @@ const scenario = Effect.fn('scenario')(function* (script: string) {
         HARNESS_KIT_GATE_POLL_MILLIS: '100',
       },
       extendEnv: true,
-      forceKillAfter: Duration.seconds(1),
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );

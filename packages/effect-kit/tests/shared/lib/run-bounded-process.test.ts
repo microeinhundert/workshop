@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { PROCESS_GRACE } from '@microeinhundert/effect-kit';
 import { Clock, Duration, Effect, Function, PlatformError, Sink, Stream } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
@@ -12,16 +13,11 @@ import { runBoundedProcess } from '#src/shared/lib/run-bounded-process.ts';
 const CASE_TIMEOUT = Duration.seconds(30);
 
 /**
- * How long a child gets to stop when its run is interrupted before it is killed.
- */
-const SHUTDOWN_GRACE = Duration.millis(300);
-
-/**
  * A Node child that runs a script, with no standard input.
  */
 const node = (script: string) => {
   return ChildProcess.make('node', ['-e', script], {
-    forceKillAfter: SHUTDOWN_GRACE,
+    forceKillAfter: PROCESS_GRACE,
     stdin: 'ignore',
   });
 };
@@ -86,7 +82,7 @@ layer(NodeServices.layer, {
         assert.instanceOf(failure, ProcessUnfinished);
         assert.instanceOf(failure.reason, ProcessTimedOut);
         assert.strictEqual(Duration.toMillis(failure.reason.after), 400);
-        assert.isAtLeast(elapsed, 400 + Duration.toMillis(SHUTDOWN_GRACE) - 50);
+        assert.isAtLeast(elapsed, 400 + Duration.toMillis(PROCESS_GRACE) - 50);
         assert.isBelow(elapsed, Duration.toMillis(CASE_TIMEOUT));
       });
     },
@@ -110,7 +106,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const failure = yield* runBoundedProcess(
         ChildProcess.make('atlas-no-such-tool', {
-          forceKillAfter: SHUTDOWN_GRACE,
+          forceKillAfter: PROCESS_GRACE,
           stdin: 'ignore',
         }),
         Duration.seconds(20),

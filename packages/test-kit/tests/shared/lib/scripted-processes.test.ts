@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { ProcessLost, ProcessNotStarted, ProcessSignalled, ProcessTimedOut, ProcessUnfinished, runBoundedProcess, runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, ProcessLost, ProcessNotStarted, ProcessSignalled, ProcessTimedOut, ProcessUnfinished, runBoundedProcess, runProcess } from '@microeinhundert/effect-kit';
 import { Array, Duration, Effect, Exit, Fiber, Option, PlatformError, Ref } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
@@ -27,7 +27,7 @@ import {
  * A command no program runs.
  */
 const COMMAND = ChildProcess.make('tool', ['--flag', 'value'], {
-  forceKillAfter: Duration.seconds(1),
+  forceKillAfter: PROCESS_GRACE,
   stdin: 'ignore',
 });
 
@@ -145,7 +145,7 @@ describe('Scripted processes', () => {
 
         const other = ChildProcess.make('other', [], {
           cwd: '/work',
-          forceKillAfter: Duration.seconds(1),
+          forceKillAfter: PROCESS_GRACE,
           stdin: 'ignore',
         });
 
@@ -219,7 +219,7 @@ describe('Scripted processes', () => {
     it.effect('sh fails to start and every other command is left to the spawner of the context', () => {
       return Effect.gen(function* () {
         const shell = ChildProcess.make('sh', ['-c', 'true'], {
-          forceKillAfter: Duration.seconds(1),
+          forceKillAfter: PROCESS_GRACE,
           stdin: 'ignore',
         });
 

@@ -1,9 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import type { HookInput } from '@microeinhundert/harness-kit';
 import { checkoutAt, hookPayloadOf, inMemorySessionState, preToolUse, runHook } from '@microeinhundert/harness-kit/testing';
-import { Array, Duration, Effect, FileSystem, Layer, Option, Path, pipe, Predicate, Stream, String } from 'effect';
+import { Array, Effect, FileSystem, Layer, Option, Path, pipe, Predicate, Stream, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { harnessKitDist } from '#src/shared/lib/generated-pages.ts';
@@ -133,7 +133,7 @@ const runBin = Effect.fn('runBin')(function* (config: string, input: HookInput) 
 
   return yield* runProcess(
     ChildProcess.make('node', [path.join(dist, 'cli.mjs'), 'hook', input._tag, '--config', config], {
-      forceKillAfter: Duration.seconds(1),
+      forceKillAfter: PROCESS_GRACE,
       stdin: Stream.encodeText(Stream.make(payload)),
     }),
   );

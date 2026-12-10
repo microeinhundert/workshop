@@ -1,5 +1,5 @@
-import { runProcess, unindent } from '@microeinhundert/effect-kit';
-import { Array, Console, Duration, Effect, FileSystem, Number, Option, Path, Stream, String } from 'effect';
+import { runProcess, unindent, WRITE_GRACE } from '@microeinhundert/effect-kit';
+import { Array, Console, Effect, FileSystem, Number, Option, Path, Stream, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { type HookEvent, type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
@@ -9,11 +9,6 @@ import { hookInputOf, hookPayloadOf, postToolUseEdit, preToolUse } from '#src/fe
 import { hintBundle } from './bundle-hints.ts';
 import { CompileHintsFailed } from './compile-hints-failures.ts';
 import { executedFunctions } from './compile-hints.ts';
-
-/**
- * How long a run of the bin may take to stop once interrupted before it is killed.
- */
-const SHUTDOWN_GRACE = Duration.seconds(5);
 
 /**
  * The configuration the bin answers the profiled hooks with: a custom Policy in TypeScript that imports the kit and its
@@ -136,7 +131,7 @@ const profiledRun = Effect.fn('profiledRun')(function* (profile: Profile, call: 
         NODE_V8_COVERAGE: profile.coverage,
       },
       extendEnv: true,
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: WRITE_GRACE,
       stdin: Stream.encodeText(Stream.make(payload)),
     }),
   ).pipe(

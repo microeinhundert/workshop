@@ -1,5 +1,5 @@
-import { runProcess, unindent } from '@microeinhundert/effect-kit';
-import { Array, Context, Duration, Effect, FileSystem, Function, Option, Path, type PlatformError, Predicate, Random, Schema, String } from 'effect';
+import { PROCESS_GRACE, runProcess, unindent } from '@microeinhundert/effect-kit';
+import { Array, Context, Effect, FileSystem, Function, Option, Path, type PlatformError, Predicate, Random, Schema, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { runnerPid, SIGNALABLE_FUNCTION } from '#src/features/gate/api/gate-processes.ts';
@@ -185,11 +185,6 @@ export const hostId = Effect.fn('hostId')(function* () {
 const SCRIPT_NAME = 'harness-kit-build-lock';
 
 /**
- * How long the shell that probes a process may take to stop once interrupted.
- */
-const SHUTDOWN_GRACE = Duration.seconds(1);
-
-/**
  * Exits 0 while the process of its first argument lives: a signal 0 reaches it, or is refused for want of permission (a
  * process of another user lives), or its `/proc` entry exists. The refusal is read in the C locale.
  */
@@ -209,7 +204,7 @@ export const isProcessLive = Effect.fn('isProcessLive')(function* (pid: number) 
   const run = yield* runProcess(
     ChildProcess.make('sh', ['-c', LIVENESS_SCRIPT, SCRIPT_NAME, `${pid}`], {
       detached: false,
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   ).pipe(Effect.orElseSucceed(Function.constant(undefined)));

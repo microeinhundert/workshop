@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess } from '@microeinhundert/effect-kit';
-import { Duration, Effect, Path } from 'effect';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
+import { Effect, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { SITE_ORIGIN_VARIABLE, SPEC_OUTPUT_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
@@ -21,7 +21,7 @@ layer(NodeServices.layer)('The Playwright configuration', (it) => {
               [SPEC_OUTPUT_VARIABLE]: undefined,
             },
             extendEnv: true,
-            forceKillAfter: Duration.seconds(1),
+            forceKillAfter: PROCESS_GRACE,
             stdin: 'ignore',
           }),
         );

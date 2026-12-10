@@ -1,4 +1,4 @@
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
 import { Array, Config, Duration, Effect, FileSystem, Function, Option, Path, pipe, Record, Schema, String } from 'effect';
 import { ChildProcess } from 'effect/process';
@@ -267,7 +267,7 @@ const runStep = Effect.fn('runStep')(function* (folder: string, message: Reposit
         PATH: `${path.join(folder, 'node_modules', '.bin')}:${programs}`,
       },
       extendEnv: true,
-      forceKillAfter: Duration.seconds(1),
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );

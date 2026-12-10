@@ -1,6 +1,6 @@
 import { NodeHttpServer, NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { Array, Context, Duration, Effect, FileSystem, Layer, Path, pipe, Ref, Schema, String } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { HttpRouter, HttpServer, type HttpServerRequest, HttpServerResponse } from 'effect/http';
@@ -19,11 +19,6 @@ const CASE_TIMEOUT = Duration.toMillis(Duration.minutes(3));
  * The folder of the installation page's examples, below this package.
  */
 const INSTALLATION = 'examples/getting-started/installation';
-
-/**
- * How long a command the case runs may take to end once it is stopped before it is killed.
- */
-const SHUTDOWN_GRACE = Duration.seconds(1);
 
 /**
  * The fields of the kit's manifest a registry lists for a version: what npm installs it with.
@@ -68,7 +63,7 @@ const runIn = (folder: string, { args, command }: CommandLine, env: Environment)
       cwd: folder,
       env,
       extendEnv: true,
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );

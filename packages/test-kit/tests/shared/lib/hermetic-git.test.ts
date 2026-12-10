@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, FileSystem, pipe, String } from 'effect';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
+import { Array, Effect, FileSystem, pipe, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { git, hermeticGit } from '#src/shared/lib/hermetic-git.ts';
@@ -134,7 +134,7 @@ layer(NodeServices.layer)('Hermetic git', (it) => {
             GIT_CONFIG_PARAMETERS: "'url.https://example.invalid/.insteadOf'='git@example.invalid:'",
           },
           extendEnv: true,
-          forceKillAfter: Duration.seconds(1),
+          forceKillAfter: PROCESS_GRACE,
           stdin: 'ignore',
         }),
       );

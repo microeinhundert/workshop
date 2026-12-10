@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { ownProcessId, runProcess } from '@microeinhundert/effect-kit';
+import { ownProcessId, PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { structuredLogs } from '@microeinhundert/test-kit/features/logs/lib/structured-logs.ts';
-import { Array, Duration, Effect, Exit, FileSystem, Layer, Path, PlatformError, Predicate, Ref } from 'effect';
+import { Array, Effect, Exit, FileSystem, Layer, Path, PlatformError, Predicate, Ref } from 'effect';
 import { ChildProcess } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
@@ -14,7 +14,7 @@ import { specWorkspace } from '#src/features/authoring/api/spec-workspace.ts';
 const endedProcessId = Effect.gen(function* () {
   const run = yield* runProcess(
     ChildProcess.make('node', ['-e', ''], {
-      forceKillAfter: Duration.seconds(1),
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );

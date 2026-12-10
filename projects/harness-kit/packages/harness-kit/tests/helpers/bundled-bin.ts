@@ -1,14 +1,9 @@
 import { inject } from '@effect/vitest';
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { BigInt, Duration, Effect, FileSystem, Function, Number, Option, Path, Stream, String, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { HOOK_NODE_OPTIONS } from '#src/features/settings/model/hook-settings.ts';
-
-/**
- * How long a bin that ignores its interruption may run on before it is killed.
- */
-const SHUTDOWN_GRACE = Duration.seconds(1);
 
 /**
  * A Node option that loads, before the bin, a module that makes reading `process.stdin` throw.
@@ -132,7 +127,7 @@ const runNode = Effect.fn('runNode')(function* (run: BinRun, args: readonly stri
   return yield* runProcess(
     ChildProcess.make('node', [...HOOK_NODE_OPTIONS, ...run.nodeOptions, bin, ...args], {
       ...projectOptions(run),
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: Stream.encodeText(Stream.make(text)),
     }),
   );

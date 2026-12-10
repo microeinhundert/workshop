@@ -1,15 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { Clock, ConfigProvider, Duration, Effect, FileSystem, Layer, Number, Option, Path, Ref, String } from 'effect';
 import { Digest } from 'effect/crypto';
 import { ChildProcess } from 'effect/process';
 
 import { encodeOwner, GUARD_FOLDER, hostId, LOCK_FOLDER, type Owner, OWNER_FILE } from '#tooling/pack/build-lock-owner.ts';
-
-/**
- * How long the shell that tells a process id may take to stop once interrupted.
- */
-const SHUTDOWN_GRACE = Duration.seconds(1);
 
 /**
  * Where a record names a process id that means nothing here: another host, boot and process id namespace.
@@ -41,7 +36,7 @@ export const buildLockServices = Layer.mergeAll(
 export const deadPid = Effect.gen(function* () {
   const run = yield* runProcess(
     ChildProcess.make('sh', ['-c', 'echo $$'], {
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );

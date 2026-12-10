@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runBoundedProcess, unindent } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runBoundedProcess, unindent } from '@microeinhundert/effect-kit';
 import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Config, Duration, Effect, FileSystem, Path, pipe, Predicate, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
@@ -102,7 +102,7 @@ const planIn = Effect.fn('planIn')(function* (configText: string, inActions: boo
         ...env,
       },
       extendEnv: true,
-      forceKillAfter: Duration.seconds(1),
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
     RUN_DEADLINE,
@@ -299,7 +299,7 @@ layer(NodeServices.layer, {
               PATH: `${path.join(root, 'bin')}:${inherited}`,
             },
             extendEnv: true,
-            forceKillAfter: Duration.seconds(1),
+            forceKillAfter: PROCESS_GRACE,
             stdin: 'ignore',
           }),
           RUN_DEADLINE,

@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { PROCESS_GRACE } from '@microeinhundert/effect-kit';
 import { ByteSize, Duration, Effect, Fiber, Function, PlatformError, Ref, Sink, Stream } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
@@ -17,16 +18,11 @@ const MEBIBYTE = ByteSize.toNumberUnsafe(ByteSize.mebibytes(1));
 const CASE_TIMEOUT = Duration.seconds(30);
 
 /**
- * How long a child gets to stop when its run is interrupted before it is killed.
- */
-const SHUTDOWN_GRACE = Duration.seconds(2);
-
-/**
  * A Node child that runs a script, with no standard input.
  */
 const node = (script: string) => {
   return ChildProcess.make('node', ['-e', script], {
-    forceKillAfter: SHUTDOWN_GRACE,
+    forceKillAfter: PROCESS_GRACE,
     stdin: 'ignore',
   });
 };
@@ -140,7 +136,7 @@ layer(NodeServices.layer, {
       return Effect.gen(function* () {
         const failure = yield* runProcess(
           ChildProcess.make('atlas-no-such-tool', {
-            forceKillAfter: SHUTDOWN_GRACE,
+            forceKillAfter: PROCESS_GRACE,
             stdin: 'ignore',
           }),
         ).pipe(Effect.flip);
@@ -220,7 +216,7 @@ layer(NodeServices.layer, {
         // `kill -0` exits with an error for a process that is gone.
         const probe = yield* childProcessSpawner.exitCode(
           ChildProcess.make('kill', ['-0', `${recorded[0]}`], {
-            forceKillAfter: SHUTDOWN_GRACE,
+            forceKillAfter: PROCESS_GRACE,
             stderr: 'ignore',
             stdin: 'ignore',
             stdout: 'ignore',

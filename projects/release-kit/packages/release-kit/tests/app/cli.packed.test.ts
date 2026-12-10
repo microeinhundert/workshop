@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess, unindent } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess, unindent } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { workspaceRoot, workspacesAt } from '@microeinhundert/workspaces';
 import { Array, Duration, Effect, FileSystem, Path, Record, Schema } from 'effect';
@@ -90,11 +90,6 @@ const TSCONFIG = unindent`
 `;
 
 /**
- * How long a command the case runs may take to end once it is stopped before it is killed.
- */
-const SHUTDOWN_GRACE = Duration.seconds(1);
-
-/**
  * Runs a command in the given folder, outside GitHub Actions, and returns its exit code and what it wrote; its
  * standard input is empty.
  */
@@ -109,7 +104,7 @@ const runIn = (folder: string, command: string, args: readonly string[]) => {
         NODE_V8_COVERAGE: undefined,
       },
       extendEnv: true,
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );

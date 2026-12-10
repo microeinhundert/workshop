@@ -1,15 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Duration, Effect, Number, Option, String } from 'effect';
+import { PROCESS_GRACE } from '@microeinhundert/effect-kit';
+import { Effect, Number, Option, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { ownProcessId } from '#src/shared/lib/own-process-id.ts';
 import { runProcess } from '#src/shared/lib/run-process.ts';
-
-/**
- * How long a child gets to stop when its run is interrupted before it is killed.
- */
-const SHUTDOWN_GRACE = Duration.seconds(2);
 
 layer(NodeServices.layer, {
   excludeTestServices: true,
@@ -18,7 +14,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const run = yield* runProcess(
         ChildProcess.make('node', ['-e', 'process.stdout.write(String(process.ppid))'], {
-          forceKillAfter: SHUTDOWN_GRACE,
+          forceKillAfter: PROCESS_GRACE,
           stdin: 'ignore',
         }),
       );

@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { checkoutAt, inMemorySessionState, preToolUse, runHook } from '@microeinhundert/harness-kit/testing';
-import { Array, Duration, Effect, FileSystem, Layer, Order, Path, pipe, Result, String } from 'effect';
+import { Array, Effect, FileSystem, Layer, Order, Path, pipe, Result, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { harnessKitDist } from '#src/shared/lib/generated-pages.ts';
@@ -101,7 +101,7 @@ layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt(REPOSITOR
 
         const shown = yield* runProcess(
           ChildProcess.make('node', [path.join(dist, 'cli.mjs'), 'tracker', 'show', 'OPS-1', '--config', path.resolve(EXAMPLES, 'guides', 'external-tracker.config.ts')], {
-            forceKillAfter: Duration.seconds(2),
+            forceKillAfter: PROCESS_GRACE,
             stdin: 'ignore',
           }),
         );

@@ -1,9 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { documentOf } from '@microeinhundert/docs/shared/model/schema-reference.ts';
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { DECIDE_OPERATION } from '@microeinhundert/harness-kit';
-import { Array, Duration, Effect, FileSystem, Path, pipe, Record, Result, Schema, String } from 'effect';
+import { Array, Effect, FileSystem, Path, pipe, Record, Result, Schema, String } from 'effect';
 import { Jsonc } from 'effect/encoding';
 import { ChildProcess } from 'effect/process';
 
@@ -126,7 +126,7 @@ const configCheck = Effect.fnUntraced(function* (folder: string, code: string) {
 
   const run = yield* runProcess(
     ChildProcess.make('node', [path.join(dist, 'cli.mjs'), 'config', 'check', '--root', folder, '--config', config], {
-      forceKillAfter: Duration.seconds(2),
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );

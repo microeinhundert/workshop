@@ -1,15 +1,10 @@
-import { LookupTable, runProcess } from '@microeinhundert/effect-kit';
-import { Duration, Effect, Function, Match, Option, String } from 'effect';
+import { LookupTable, runProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
+import { Effect, Function, Match, Option, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { HeldLockToken, LOCK_TOKEN_VARIABLE } from './build-lock-owner.ts';
 import { NO_BUILD_VARIABLE } from './ensure-built.ts';
 import { PackFailed } from './pack-failures.ts';
-
-/**
- * How long the build may take to stop once interrupted before it is killed.
- */
-const SHUTDOWN_GRACE = Duration.seconds(5);
 
 /**
  * What to do to run the suites that need no bundle where the build fails.
@@ -78,7 +73,7 @@ export const runBuild = Effect.fnUntraced(function* (packageRoot: string, output
       cwd: packageRoot,
       env: lockEnvironment(heldLockToken),
       extendEnv: true,
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: WRITE_GRACE,
       stderr: stream,
       stdin: 'ignore',
       stdout: stream,

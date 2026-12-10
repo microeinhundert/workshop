@@ -1,6 +1,6 @@
 import { inject } from '@effect/vitest';
-import { runProcess } from '@microeinhundert/effect-kit';
-import { Duration, Effect, Option } from 'effect';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
+import { Effect, Option } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 /**
@@ -11,7 +11,7 @@ import { ChildProcess } from 'effect/process';
 export const probeAsNobody = Effect.fn('probeAsNobody')(function* (script: string, ...args: readonly string[]) {
   const run = yield* runProcess(
     ChildProcess.make('setpriv', ['--reuid=65534', '--regid=65534', '--clear-groups', 'sh', '-c', script, 'probe', ...args], {
-      forceKillAfter: Duration.seconds(1),
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   ).pipe(Effect.option);

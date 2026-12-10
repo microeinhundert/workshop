@@ -1,14 +1,9 @@
-import { type ProcessRun, runProcess } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, FileSystem, Option, Path, pipe, Result, String } from 'effect';
+import { PROCESS_GRACE, type ProcessRun, runProcess } from '@microeinhundert/effect-kit';
+import { Array, Effect, FileSystem, Option, Path, pipe, Result, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { DeclarationEmitFailed } from './declaration-emit-failures.ts';
 import { bundledSources } from './source-hashes.ts';
-
-/**
- * How long `tsc` gets to stop before it is killed.
- */
-const TSC_SHUTDOWN_GRACE = Duration.seconds(2);
 
 /**
  * How `tsc --listEmittedFiles` names a file it wrote.
@@ -106,7 +101,7 @@ const emitDeclarations = (packageRoot: string, scope: EmitScope, emit: { readonl
   return runProcess(
     ChildProcess.make('tsc', ['--noEmit', 'false', '--declaration', '--emitDeclarationOnly', '-p', tsconfig, '--outDir', outDir, '--rootDir', rootDir, '--noCheck', '--listEmittedFiles'], {
       cwd: packageRoot,
-      forceKillAfter: TSC_SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );
