@@ -25,20 +25,4 @@ describe('Build failure report', () => {
       assert.deepStrictEqual(lines, ['vp pack exited 1; its output is above.']);
     });
   });
-
-  it.effect('writes any other failure as Effect prints a cause', () => {
-    return Effect.gen(function* () {
-      const lines = yield* reportOf(Effect.die('the staging folder vanished'));
-
-      assert.include(String(lines), 'the staging folder vanished');
-    });
-  });
-
-  it.effect('writes nothing for an interruption', () => {
-    return Effect.gen(function* () {
-      const lines = yield* reportOf(Effect.interrupt);
-
-      assert.deepStrictEqual(lines, []);
-    });
-  });
 });

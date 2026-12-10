@@ -25,12 +25,4 @@ describe('Build failure report', () => {
       assert.deepStrictEqual(lines, ['the build exited 1 and wrote: vp pack found a cycle']);
     });
   });
-
-  it.effect('writes any other failure as Effect prints a cause', () => {
-    return Effect.gen(function* () {
-      const lines = yield* reportOf(Effect.die('npm vanished'));
-
-      assert.include(String(lines), 'npm vanished');
-    });
-  });
 });

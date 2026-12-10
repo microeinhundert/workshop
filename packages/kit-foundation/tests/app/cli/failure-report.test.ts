@@ -1,8 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Cause, Config, Context, Effect, Layer, Runtime } from 'effect';
+import { Array, Cause, Config, Context, Effect, Layer, Runtime, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import { isUnreportedFailure, withFailureReport, withLayerFailureReport } from '#src/app/cli/failure-report.ts';
+import { isUnreportedFailure, withFailureReport, withLayerFailureReport, withMessageReport } from '#src/app/cli/failure-report.ts';
+import { StepFailed } from '#tests/helpers/stand-in-failures.ts';
 
 /**
  * A service whose layer cannot be built, as one whose `make` reads a variable that is not set.
@@ -16,6 +17,15 @@ class Broken extends Context.Service<Broken>()('@microeinhundert/kit-foundation/
 }) {
   static readonly layer = Layer.effect(this, this.make);
 }
+
+/**
+ * Runs the program with the step's failure reported as its message alone, and gives what it wrote to standard error.
+ */
+const reportOf = Effect.fn('reportOf')(function* <Failure>(program: Effect.Effect<void, Failure>) {
+  yield* program.pipe(withMessageReport(Schema.is(StepFailed)), Effect.exit);
+
+  return yield* TestConsole.errorLines;
+});
 
 /**
  * A failure as `Command.run` leaves one it has printed: marked as reported.
@@ -71,5 +81,33 @@ describe('Failure report', () => {
 
   it('tells an unreported failure or defect from a printed failure and an interruption', () => {
     assert.deepStrictEqual(Array.map([Cause.fail('broke'), Cause.die('broke'), Cause.fail(PRINTED), Cause.interrupt()], isUnreportedFailure), [true, true, false, false]);
+  });
+
+  it.effect('writes a failure the predicate holds for as its message alone, without its stack', () => {
+    return Effect.gen(function* () {
+      const lines = yield* reportOf(
+        StepFailed.make({
+          message: 'the step exited 1',
+        }).pipe(Effect.fail),
+      );
+
+      assert.deepStrictEqual(lines, ['the step exited 1']);
+    });
+  });
+
+  it.effect('writes any other failure as Effect prints a cause', () => {
+    return Effect.gen(function* () {
+      const lines = yield* reportOf(Effect.die('the staging folder vanished'));
+
+      assert.include(String(lines), 'the staging folder vanished');
+    });
+  });
+
+  it.effect('writes nothing for an interruption', () => {
+    return Effect.gen(function* () {
+      const lines = yield* reportOf(Effect.interrupt);
+
+      assert.deepStrictEqual(lines, []);
+    });
   });
 });
