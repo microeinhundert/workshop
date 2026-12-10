@@ -27,7 +27,7 @@ const surface = yield * markedFiles({ folder: path.join(import.meta.dirname, 'sr
 ```
 
 - A file carries the marker when a line starts `// @<marker>` and the name ends there (`// @node-only-ish` and a marker quoted inside a line do not count). The marker is a name of lower-case words joined by hyphens; any other text fails with `MarkerNameInvalid`.
-- It is an Effect that needs a `FileSystem` and a `Path`, like the rest of the package, and reads every file below the folder, but those of `node_modules` and of hidden folders: give it a package's source folder rather than a whole repository. A folder or file that cannot be read fails with the platform's error.
+- It is an Effect that needs a `FileSystem` and a `Path`, like the rest of the package, and reads every file below the folder, but those of `node_modules` and of hidden folders, and follows no symbolic link: give it a package's source folder rather than a whole repository. A folder or file that cannot be read fails with the platform's error.
 - Every reader of a marker uses it: the harness configuration (the modules of harness-kit's public surface, which its docs reminder watches), which runs it at its top level with `await Effect.runPromise(…)`, and effect-kit's browser-entry test (the Node.js-only modules).
 
 `@microeinhundert/oxlint-config` lints this package, so it cannot depend on it: it keeps a copy of the root finder and the folder list for its own rules and scripts, which is the only copy. The package is tagged `config`, like `@microeinhundert/effect-kit`, so any workspace can depend on it. The tools that publish bundle it like `effect-kit`.

@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, Path } from 'effect';
+import { Effect, FileSystem, Path } from 'effect';
 
 import { markedFiles } from '#src/shared/api/marked-files.ts';
 import { type FileTree, fileTree } from '#tests/helpers/file-tree.ts';
@@ -83,14 +83,32 @@ layer(NodeServices.layer)('markedFiles', (it) => {
       const path = yield* Path.Path;
       const root = yield* fileTree({});
 
-      const failure = yield* Effect.flip(
-        markedFiles({
-          folder: path.join(root, 'missing'),
-          marker: 'node-only',
-        }),
-      );
+      const failure = yield* markedFiles({
+        folder: path.join(root, 'missing'),
+        marker: 'node-only',
+      }).pipe(Effect.catchTag('MarkerNameInvalid', Effect.die), Effect.flip);
 
       assert.strictEqual(failure._tag, 'PlatformError');
+      assert.strictEqual(failure.reason._tag, 'NotFound');
+    });
+  });
+
+  it.effect('follows no symbolic link: one to a folder above, and one to nothing, are passed over', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fileTree(FILES);
+
+      yield* fileSystem.symlink(root, path.join(root, 'src', 'above'));
+      yield* fileSystem.symlink(path.join(root, 'gone.ts'), path.join(root, 'src', 'dangling.ts'));
+      yield* fileSystem.symlink(path.join(root, 'src', 'marked.ts'), path.join(root, 'src', 'linked.ts'));
+
+      const found = yield* markedFiles({
+        folder: path.join(root, 'src'),
+        marker: 'node-only',
+      });
+
+      assert.deepStrictEqual(found, ['marked.ts', 'nested/bare.ts']);
     });
   });
 });

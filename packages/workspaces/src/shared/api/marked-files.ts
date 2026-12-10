@@ -36,15 +36,19 @@ const isSearched = (name: string) => {
 const filesBelow: (folder: string, below: readonly string[]) => Effect.Effect<readonly string[], PlatformError, FileSystem.FileSystem | Path.Path> = Effect.fnUntraced(function* (folder, below) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const names = yield* fileSystem.readDirectory(path.join(folder, ...below));
+  const entries = yield* fileSystem.readDirectoryEntries(path.join(folder, ...below));
+
+  const searched = Array.filter(entries, ({ name }) => {
+    return isSearched(name);
+  });
 
   const found = yield* Effect.forEach(
-    Array.filter(names, isSearched),
-    Effect.fnUntraced(function* (name: string) {
+    searched,
+    ({ name, type }) => {
       const entry = [...below, name];
-      const { type } = yield* fileSystem.stat(path.join(folder, ...entry));
 
-      return yield* Match.value(type).pipe(
+      // The type is the entry's own, so a symbolic link is neither a folder nor a file and is passed over.
+      return Match.value(type).pipe(
         Match.when('Directory', () => {
           return filesBelow(folder, entry);
         }),
@@ -55,7 +59,7 @@ const filesBelow: (folder: string, below: readonly string[]) => Effect.Effect<re
           return Effect.succeed([]);
         }),
       );
-    }),
+    },
     {
       concurrency: READS_AT_ONCE,
     },
@@ -69,7 +73,8 @@ const filesBelow: (folder: string, below: readonly string[]) => Effect.Effect<re
  * says what it is in its own text, and a reader maps the marker back to the paths, so no list of paths is kept beside
  * the files. The paths are relative to the folder, with `/` between their parts, in alphabetical order.
  *
- * Every file below the folder is read, but those of `node_modules` and of hidden folders, so the folder is a package's
+ * Every file below the folder is read, but those of `node_modules` and of hidden folders, and no symbolic link is
+ * followed, so the search stays in the folder and a link to nothing does not fail it; the folder is a package's
  * source rather than a whole repository. Fails with `MarkerNameInvalid` for a marker that is no name, and with the
  * platform's error where the folder or a file cannot be read.
  */
