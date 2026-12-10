@@ -298,6 +298,28 @@ Lint interactions (`npm run check`):
 - `effecttsgo/missing-concurrency-option` requires an explicit `concurrency` on `Effect.forEach` and `Effect.all`, so `{ concurrency: 1 }` stays even though sequential is the default.
 - `typescript/unbound-method` rejects point-free schema constructors (`Effect.map(uuid, schema.make)` in `newId`); keep the lambda.
 
+Lint-clean forms for new Effect code (each form was linted once as a real file; write these first, the rules reject the natural spellings one round at a time):
+
+- **A branch on a tag, a field or a string** is a `Match`, not an `if` that returns or a ternary (`house/prefer-effect-match`):
+
+  ```ts
+  Match.value(fault).pipe(Match.discriminator('type')('File', Function.constant('a file')), Match.discriminator('type')('Directory', Function.constant('a folder')), Match.exhaustive);
+  Match.value(kind).pipe(Match.when('file', Function.constant(1)), Match.orElse(Function.constant(0)));
+  ```
+
+  `Match.discriminator('type')` needs a union of object types, one member per tag; a single interface with a literal-union field is a type error. A result that is a constant is `Function.constant(x)`, not `() => x` (`house/prefer-function-constant`).
+
+- **`Effect.filter` and `Effect.forEach`** each take an explicit `concurrency` (`effecttsgo/missing-concurrency-option`; `Effect.filter` too, not only `forEach` and `all`):
+
+  ```ts
+  const kept = yield * Effect.filter(entries, isEmpty, { concurrency: 1 });
+  const sizes = yield * Effect.forEach(kept, (entry) => Effect.succeed(entry.size), { concurrency: 4 });
+  ```
+
+- **A `yield*` is never a call argument** (`effecttsgo/yield-in-call-argument`): `Array.length(yield* read())` fails; bind it first, `const sized = yield* read();`, then `Number.increment(sized.count)`.
+- **An object literal has a line break after its opening brace** (`house/require-multiline-objects`), and the fix is two steps: `npm run -s lint --prefix <package> -- --fix <files>` breaks only that line (`{` and `concurrency: 1 });` are left over), then `npx vp fmt <files>` from the repository root lays the object out. Write an object literal multi-line from the start (the examples above are shortened to one line).
+- **An optional value that a branch produces** is read after early returns (`if (Option.isNone(first)) { return Option.none<string>(); }`, then `first.value`), not from `Effect.if` with `Effect.undefined` in one branch followed by `info?.name`. `Effect.if` is no Effect 4 API (`Effect.when` replaces it), so such code types as `any` and reports `no-unsafe-member-access` and `outdated-api`, and leaves an `unknown` context in the tests.
+
 ## Rules from the Effect audit
 
 Each rule below failed or partly held in an audit against the installed Effect documentation (run by the [`effect-auditor`](../../agents/effect-auditor.md) agent) and was then fixed across the codebase. The mechanically detectable ones are enforced by house lint rules (`house/no-detached-effect-run`, `no-effect-promise`, `no-catch-cause`, `no-inline-codec`, `no-fork-in-layer`, `no-encoded-failure-cause`, `no-discarded-failure-cause`, `tagged-error-reason-union`, `prefer-match-status`, `no-unsafe-effect-apis`, `effect-fn-span-name`, `require-service-of`, `no-redundant-test-services`, `no-manual-scope-transfer`, `no-swallowed-config-error`, `no-swallowed-file-system-error` (a recovery applied directly to a `FileSystem` call, `exists` included: `orElseSucceed`, `option`, `ignore`, a recovering inline handler of `catch`/`catchTag`/`catchTags`/`catchReason`/`catchReasons` of `PlatformError`, or a blind `match`; an inline handler that returns `Effect.fail`/`Effect.die` is allowed; the forms it leaves out are listed in the `@microeinhundert/oxlint-config` README), `no-silent-command-failure`, `require-user-scoped-sql` (a statement is scoped by `user_id` in its `WHERE`, `ON CONFLICT` target or insert columns, by `this.userId` in an interpolation, or by `helper(this, …)`/`this.method(…)` naming `user_id` or listed in the rule's option), `prefer-record-is-empty`, `no-manual-semaphore-permits`, `require-child-process-force-kill`, `require-process-grace-constant`, `require-child-process-extend-env`, `no-raw-child-process-spawn`, `prefer-run-bounded-process`, `require-child-process-stdin`, `effect-ui-test-file-kind`, `no-effect-run-in-components`, `test-host-beneath-app-layers`, `no-immediate-data-last-call`, `prefer-pipe`, `pick-captured-context`); this table records the documentation behind each one.
