@@ -86,8 +86,8 @@ export const requireSubmissionClaim = (draft: Composition, claim: SubmissionClai
 };
 
 /**
- * Fails unless the draft still holds every upload the request was prepared with, so a claim never lets a request name an
- * upload the draft dropped meanwhile, which may be removed once nothing names it.
+ * Fails unless the draft still holds every upload the request was prepared with, so a claim never lets a request name
+ * an upload the draft dropped meanwhile, which may be removed once nothing names it.
  */
 export const requireHeldImages = (draft: Composition, prepared: Composition): Result.Result<void, ValidationError> => {
   const held = imageIdsOf(draft);

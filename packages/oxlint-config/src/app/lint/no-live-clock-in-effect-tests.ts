@@ -72,8 +72,8 @@ const isInTestClockBody = (references: References, node: ESTree.Node): boolean =
 /**
  * Bans `TestClock.withLive` in an `it.effect` body: it makes the test wait on real time and the machine's timers
  * instead of moving the test clock, which is slow and fails on a loaded machine. The `TestClock` documentation
- * prescribes forking the effect that sleeps, `TestClock.adjust` past its wait, and joining it. A test that must wait on a
- * real child process, whose deadline never comes on the test clock, states why in a `// Live clock: <why>` comment
+ * prescribes forking the effect that sleeps, `TestClock.adjust` past its wait, and joining it. A test that must wait on
+ * a real child process, whose deadline never comes on the test clock, states why in a `// Live clock: <why>` comment
  * before the statement that holds it. A helper outside a test body, and `it.live`, which runs on the live clock anyway,
  * are not checked.
  */

@@ -109,8 +109,8 @@ layer(Layer.merge(NodeServices.layer, structuredLogs), {
       const exit = yield* Effect.scoped(specWorkspace).pipe(Effect.provideService(FileSystem.FileSystem, stuck), Effect.exit);
       const lines = yield* TestConsole.logLines;
 
-      // The folder the stuck file system could not remove is the test's own to remove, with the real one: left behind it
-      // would pile up in `generated-specs` with every run of the suite.
+      // The folder the stuck file system could not remove is the test's own to remove, with the real one: left behind
+      // it would pile up in `generated-specs` with every run of the suite.
       const folders = yield* Ref.get(kept);
 
       yield* Effect.forEach(

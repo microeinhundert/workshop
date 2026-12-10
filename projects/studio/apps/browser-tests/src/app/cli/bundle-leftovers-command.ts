@@ -58,8 +58,8 @@ const summary = (leftovers: readonly LeftoverStatement[]) => {
 };
 
 /**
- * Builds a project's browser entries unminified with `build`, the page build's config, and prints each top-level statement the
- * bundle keeps whose value nothing reads, as `<module>: <first line of its code>`, then their count.
+ * Builds a project's browser entries unminified with `build`, the page build's config, and prints each top-level
+ * statement the bundle keeps whose value nothing reads, as `<module>: <first line of its code>`, then their count.
  */
 export const listBundleLeftovers = Effect.fn('listBundleLeftovers')(function* (bundle: UnminifiedBundle, build: UnminifiedBuild) {
   const files = yield* build(bundle);

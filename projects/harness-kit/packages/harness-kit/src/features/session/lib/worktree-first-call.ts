@@ -9,9 +9,9 @@ import { checkedMark, linkedGitDir } from '#src/features/session/api/worktree-ma
 import { type SessionStartCheck, sessionStartRule } from '#src/features/session/lib/session-start-check.ts';
 
 /**
- * Creates the given Policy's mark on the linked worktree the given folder lies in, exclusively, so of two calls at once only one
- * makes it: true when this call made the mark; false when it was there already, and for a checkout that is no linked
- * worktree, the call's folder lying in none. Any other failure, or a defect, is the caller's to recover from.
+ * Creates the given Policy's mark on the linked worktree the given folder lies in, exclusively, so of two calls at once
+ * only one makes it: true when this call made the mark; false when it was there already, and for a checkout that is no
+ * linked worktree, the call's folder lying in none. Any other failure, or a defect, is the caller's to recover from.
  */
 const createMark = Effect.fnUntraced(function* (cwd: string, id: PolicyId) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -42,10 +42,10 @@ const createMark = Effect.fnUntraced(function* (cwd: string, id: PolicyId) {
 });
 
 /**
- * Marks the given Policy's check as run on the linked worktree the given folder lies in ({@link createMark}). It never fails: a
- * mark that cannot be made, for any reason but its being there (the commondir probe, the folder or the write failing
- * or dying), is logged (`worktree_check_mark_failed`, with the problem) and reads as false, so a tool call goes ahead
- * unchecked rather than reach the Policy's fail mode, and a session start checks all the same.
+ * Marks the given Policy's check as run on the linked worktree the given folder lies in ({@link createMark}). It never
+ * fails: a mark that cannot be made, for any reason but its being there (the commondir probe, the folder or the write
+ * failing or dying), is logged (`worktree_check_mark_failed`, with the problem) and reads as false, so a tool call goes
+ * ahead unchecked rather than reach the Policy's fail mode, and a session start checks all the same.
  */
 const markChecked = (cwd: string, id: PolicyId) => {
   /**

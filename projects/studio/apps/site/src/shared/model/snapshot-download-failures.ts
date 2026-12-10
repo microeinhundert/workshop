@@ -90,8 +90,8 @@ export class DownloadTransportFailed extends Schema.TaggedError<
 >()('DownloadTransportFailed', {}) {}
 
 /**
- * A snapshot download could not be completed by the provider: it answered with an error status or a redirect Studio does
- * not follow, or it could not be reached or broke off. Trying again may succeed.
+ * A snapshot download could not be completed by the provider: it answered with an error status or a redirect Studio
+ * does not follow, or it could not be reached or broke off. Trying again may succeed.
  */
 export class SnapshotDownloadFailedError extends Schema.TaggedError<
   SnapshotDownloadFailedError,
@@ -113,8 +113,8 @@ export class SnapshotDownloadFailedError extends Schema.TaggedError<
 }
 
 /**
- * A setting a snapshot download needs is configured but unusable, such as the Wikimedia user agent: the message names the
- * setting, and the cause stays on the server.
+ * A setting a snapshot download needs is configured but unusable, such as the Wikimedia user agent: the message names
+ * the setting, and the cause stays on the server.
  */
 export class SnapshotDownloadConfigurationError extends Schema.TaggedError<
   SnapshotDownloadConfigurationError,

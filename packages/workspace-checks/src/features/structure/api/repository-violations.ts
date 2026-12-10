@@ -201,9 +201,9 @@ const linksScope = Effect.fn('linksScope')(function* (root: string, files: reado
 });
 
 /**
- * Every violation of the repository below the root: the workspaces' locations, names, dependencies and entry modules, the projects'
- * names outside their folders, the retired names, the repository's name, the projects' own files and the broken relative links of the Markdown files. This package's
- * data files are left out of the text checks.
+ * Every violation of the repository below the root: the workspaces' locations, names, dependencies and entry modules,
+ * the projects' names outside their folders, the retired names, the repository's name, the projects' own files and the
+ * broken relative links of the Markdown files. This package's data files are left out of the text checks.
  */
 export const repositoryViolations = Effect.fn('repositoryViolations')(function* (root: string) {
   const lists = yield* nameLists();

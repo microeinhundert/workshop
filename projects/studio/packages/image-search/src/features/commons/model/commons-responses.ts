@@ -21,8 +21,8 @@ const CommonsFileMetadataSchema = Schema.Struct({
 
 /**
  * What Commons answers about one file (`prop=imageinfo`): the original's size, media type and address, the page that
- * describes it, the preview it rendered, its extended metadata and its common metadata, and for a file's detail its size
- * in bytes and the `timestamp` of its upload, which a search does not ask for and which is no capture date.
+ * describes it, the preview it rendered, its extended metadata and its common metadata, and for a file's detail its
+ * size in bytes and the `timestamp` of its upload, which a search does not ask for and which is no capture date.
  */
 export const CommonsImageInfoSchema = Schema.Struct({
   commonmetadata: CommonsFileMetadataSchema.pipe(Schema.Array, Schema.optionalKey),
@@ -64,8 +64,8 @@ export const CommonsCoordinateSchema = Schema.Struct({
 export type CommonsCoordinate = typeof CommonsCoordinateSchema.Type;
 
 /**
- * One file page a search found: its stable page id, its title, its place among the search's results, its coordinates and its file's
- * information, which a batch may leave for the continuation.
+ * One file page a search found: its stable page id, its title, its place among the search's results, its coordinates
+ * and its file's information, which a batch may leave for the continuation.
  */
 export const CommonsPageSchema = Schema.Struct({
   coordinates: CommonsCoordinateSchema.pipe(Schema.Array, Schema.optionalKey),
@@ -128,8 +128,8 @@ export type CommonsDetailResponse = typeof CommonsDetailResponseSchema.Type;
 const ContinuationValueSchema = Schema.Union([Schema.String, Schema.Finite]);
 
 /**
- * The Commons API's answer to a file search with file information: the pages found, where the results continue (the two parameters a search continues with), or
- * the error it reports instead.
+ * The Commons API's answer to a file search with file information: the pages found, where the results continue (the two
+ * parameters a search continues with), or the error it reports instead.
  */
 export const CommonsSearchResponseSchema = Schema.Struct({
   continue: Schema.optionalKey(

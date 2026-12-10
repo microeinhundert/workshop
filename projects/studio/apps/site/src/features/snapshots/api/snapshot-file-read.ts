@@ -22,8 +22,8 @@ const requireWithin = (maxBytes: number) => {
 
 /**
  * Reads the file of a target into memory through the source's download, within the scope of that download: a declared
- * size over `maxBytes` is refused before a byte is pulled, and the transfer is cancelled as soon as more than `maxBytes`
- * have streamed, whatever size the provider declared or left out.
+ * size over `maxBytes` is refused before a byte is pulled, and the transfer is cancelled as soon as more than
+ * `maxBytes` have streamed, whatever size the provider declared or left out.
  */
 export const readSnapshotFile = (files: Pick<SnapshotFilesPort, 'download'>, target: SnapshotDownloadTarget, maxBytes: number) => {
   return Effect.scoped(

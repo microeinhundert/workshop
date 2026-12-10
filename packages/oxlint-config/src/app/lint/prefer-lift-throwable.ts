@@ -29,8 +29,8 @@ const returnedByBlock = (block: ESTree.BlockStatement): Option.Option<ESTree.Exp
 };
 
 /**
- * Requires `Option.liftThrowable` (or `Result.try` to keep the error) to turn a throwing call into a value, instead of a
- * `try` whose block only returns a call and whose `catch` only returns a fallback.
+ * Requires `Option.liftThrowable` (or `Result.try` to keep the error) to turn a throwing call into a value, instead of
+ * a `try` whose block only returns a call and whose `catch` only returns a fallback.
  */
 export const preferLiftThrowable = defineRule({
   create: (context) => {

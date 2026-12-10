@@ -22,8 +22,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
 
 /**
  * The workspace packages release-kit imports, which are not published, so the bundle and its declarations carry them:
- * named one by one (`tooling/bundled-packages.ts`, which the architecture rule reads too), since the repository's private
- * packages share release-kit's published scope.
+ * named one by one (`tooling/bundled-packages.ts`, which the architecture rule reads too), since the repository's
+ * private packages share release-kit's published scope.
  */
 const BUNDLED_WORKSPACES = Array.map(BUNDLED_PACKAGES, (name) => {
   return new RegExp(`^${name}(?:/|$)`, 'u');

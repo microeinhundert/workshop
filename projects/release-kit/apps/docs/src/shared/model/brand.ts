@@ -2,8 +2,8 @@ import { markFavicon } from '@microeinhundert/docs/shared/model/brand.ts';
 
 /**
  * The strokes of the release-kit mark, in a 24 by 24 box: a lower lane, an upper lane, and a release that leaves the
- * lower lane and climbs into the upper one, its arrow pointing along it: a promotion. Drawn in one colour, it still reads
- * at 16 px.
+ * lower lane and climbs into the upper one, its arrow pointing along it: a promotion. Drawn in one colour, it still
+ * reads at 16 px.
  */
 export const MARK_PATHS: readonly string[] = ['M3 19.5h18', 'M14 4.5h7', 'M6.5 19.5V11a6.5 6.5 0 0 1 6.5-6.5h2', 'm12.5 1.75 2.75 2.75-2.75 2.75'];
 

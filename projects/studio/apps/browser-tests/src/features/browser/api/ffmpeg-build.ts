@@ -166,8 +166,8 @@ const usableBuilds = Effect.fnUntraced(function* (real: string, entries: readonl
 });
 
 /**
- * Where the synthesized browsers folder is built from and into, the name of the ffmpeg build the pinned Playwright wants
- * and the executables a build may hold.
+ * Where the synthesized browsers folder is built from and into, the name of the ffmpeg build the pinned Playwright
+ * wants and the executables a build may hold.
  */
 interface SynthesisOptions {
   readonly executables: readonly string[];
@@ -271,11 +271,11 @@ const buildFolder = (options: SynthesisOptions) => {
 /**
  * Fails at once, naming the folder and the fix, when no ffmpeg build the pinned Playwright records video with can be
  * found, and succeeds with the browsers folder to run Playwright with. Playwright finds its ffmpeg only as
- * `$PLAYWRIGHT_BROWSERS_PATH/ffmpeg-<revision>` for the revision it is pinned to, and a cloud image ships another one, so
- * the folder is synthesized in the package's `node_modules/.cache/browser-tests/browsers`: a link to every entry of the
- * real browsers folder, and the newest shipped `ffmpeg-<revision>` that holds an executable under the wanted name where
- * that one is missing or holds none. Every command that records video runs it first (`BrowsersFolder`); without a build
- * every spec fails minutes into a run, before a page opens.
+ * `$PLAYWRIGHT_BROWSERS_PATH/ffmpeg-<revision>` for the revision it is pinned to, and a cloud image ships another one,
+ * so the folder is synthesized in the package's `node_modules/.cache/browser-tests/browsers`: a link to every entry of
+ * the real browsers folder, and the newest shipped `ffmpeg-<revision>` that holds an executable under the wanted name
+ * where that one is missing or holds none. Every command that records video runs it first (`BrowsersFolder`); without a
+ * build every spec fails minutes into a run, before a page opens.
  */
 export const ffmpegBrowsersFolder = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;

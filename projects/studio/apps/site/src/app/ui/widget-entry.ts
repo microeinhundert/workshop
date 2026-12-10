@@ -21,9 +21,9 @@ const HOST_WINDOW: BridgeWindow = globalThis;
 /**
  * Mounts the widget in `#app` for the life of the frame, on the Studio's design tokens and element defaults (the
  * classes of the document root) in the chat theme of its host, first the one the window says (`widgetTheme`) and then
- * every one the host names (`followingHostTheme`, over the one bridge to the host), with the origin the server pinned for its links in the `studio-origin`
- * meta element (`documentOrigin`) and whether the host adds its file uploads to the window (`canUploadFiles`), and
- * keeps it running; its host is the frame's parent window.
+ * every one the host names (`followingHostTheme`, over the one bridge to the host), with the origin the server pinned
+ * for its links in the `studio-origin` meta element (`documentOrigin`) and whether the host adds its file uploads to
+ * the window (`canUploadFiles`), and keeps it running; its host is the frame's parent window.
  */
 const widget = Effect.gen(function* () {
   const container = yield* Effect.fromNullishOr(document.querySelector<HTMLElement>('#app'));

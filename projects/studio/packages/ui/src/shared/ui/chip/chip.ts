@@ -38,8 +38,8 @@ export interface ChipProps {
  */
 export interface ChipOptions<Msg, Events, Node, Tag extends string, Leading extends View.Children<Msg> = readonly []> {
   /**
-   * The builder the chip is drawn on: a `h.span` for a plain chip, a button or a link for one that takes a press, or the
-   * element a kit part gets.
+   * The builder the chip is drawn on: a `h.span` for a plain chip, a button or a link for one that takes a press, or
+   * the element a kit part gets.
    */
   readonly element: Html.Element<Msg, never, Events, Node, Tag>;
   /**

@@ -9,8 +9,8 @@ type GitEnvironment = { readonly [Name in string]: string };
 
 /**
  * The environment every test git runs with, beside its own global configuration: no system configuration, so the
- * machine's settings (commit signing, push negotiation, hooks) neither slow a test down nor change what it sees, a fixed
- * author and committer, so a commit needs no configuration, and `main` as the first branch of a new repository.
+ * machine's settings (commit signing, push negotiation, hooks) neither slow a test down nor change what it sees, a
+ * fixed author and committer, so a commit needs no configuration, and `main` as the first branch of a new repository.
  */
 const HERMETIC_GIT = {
   GIT_AUTHOR_EMAIL: 'test@example.com',
@@ -54,10 +54,11 @@ const hermeticEnvironment = (globalConfig: string) => {
 
 /**
  * Runs git in `cwd` with no configuration of the machine's and a fixed identity, beside the given environment, and
- * returns its trimmed standard output, with no variable inherited from a git that runs the test pointing it elsewhere. Its global configuration is an empty temporary file of its own, removed once it
- * ends: never `/dev/null`, which a `git config --global` would replace with a regular file for every process of the
- * machine. A git that exits with an error fails the test at its setup, with what git wrote to standard error. Every test
- * helper that runs git runs it through this.
+ * returns its trimmed standard output, with no variable inherited from a git that runs the test pointing it elsewhere.
+ * Its global configuration is an empty temporary file of its own, removed once it ends: never `/dev/null`, which a
+ * `git config --global` would replace with a regular file for every process of the machine. A git that exits with an
+ * error fails the test at its setup, with what git wrote to standard error. Every test helper that runs git runs it
+ * through this.
  */
 export const git = Effect.fnUntraced(function* (cwd: string, args: readonly string[], env: GitEnvironment = {}) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -86,10 +87,10 @@ export const git = Effect.fnUntraced(function* (cwd: string, args: readonly stri
 /**
  * Runs the code under test, whichever git it starts, in the environment `git` gives a test's own calls: the spawner it
  * uses starts every standard command with no configuration of the machine's (an empty global configuration of its own,
- * removed when the caller's scope closes), the fixed identity and none of the variables that point git elsewhere, over the
- * command's own environment. Use it where a test reads what git reports through the code under test (a remote's URL, a
- * configured value), since a developer's `url.<base>.insteadOf` or signing setting would otherwise change the result
- * on one machine and not on another.
+ * removed when the caller's scope closes), the fixed identity and none of the variables that point git elsewhere, over
+ * the command's own environment. Use it where a test reads what git reports through the code under test (a remote's
+ * URL, a configured value), since a developer's `url.<base>.insteadOf` or signing setting would otherwise change the
+ * result on one machine and not on another.
  *
  * Only a standard command is changed: a piped command (`PipedCommand`) passes through unchanged. Only the effect given
  * sees the replacement: a service that captured the spawner when its layer was built keeps the real one. The effect

@@ -25,7 +25,8 @@ export const GeoPointSchema = Schema.Struct({
 export type GeoPoint = typeof GeoPointSchema.Type;
 
 /**
- * A box of latitudes and longitudes, wholly on one side of the antimeridian: `south` below `north`, `west` below `east`.
+ * A box of latitudes and longitudes, wholly on one side of the antimeridian: `south` below `north`, `west` below
+ * `east`.
  */
 export const GeoBoxSchema = Schema.Struct({
   east: GeoPointSchema.fields.lon,

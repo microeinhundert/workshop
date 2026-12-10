@@ -33,7 +33,8 @@ const DemoConfigSchema = Schema.Struct({
 type DemoRule = typeof DemoRuleSchema.Type;
 
 /**
- * The demo tool's chain: a file's rules each listed once, and a file that extends another may only raise a rule's level.
+ * The demo tool's chain: a file's rules each listed once, and a file that extends another may only raise a rule's
+ * level.
  */
 const demoChain = loadChain<typeof DemoConfigSchema.Type, readonly DemoRule[], readonly DemoRule[], ConfigInvalid | ConfigLoosened, never>(DEMO_TOOL, {
   extend: (file, { central, local }) => {

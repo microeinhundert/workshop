@@ -178,9 +178,9 @@ const isFallback = (references: References, step: ESTree.Node | undefined): bool
 };
 
 /**
- * Whether a call is a matcher on a boolean that ends in `Match.orElse`: `Match.value(a === b).pipe(…, Match.orElse(…))`, or
- * a pipeline from `Match.value(value)` with a `Match.when(true, …)` or `Match.when(false, …)` case. A boolean has two
- * cases, which an `if` with an early return says without the matcher.
+ * Whether a call is a matcher on a boolean that ends in `Match.orElse`:
+ * `Match.value(a === b).pipe(…, Match.orElse(…))`, or a pipeline from `Match.value(value)` with a `Match.when(true, …)`
+ * or `Match.when(false, …)` case. A boolean has two cases, which an `if` with an early return says without the matcher.
  */
 export const isBooleanMatch = (references: References, call: ESTree.CallExpression): boolean => {
   return Option.exists(pipeCall(references, call), ({ steps, value }) => {

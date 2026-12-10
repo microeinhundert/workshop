@@ -2,10 +2,10 @@ import { Array, Equivalence, Match, Option, pipe, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 /**
- * Whether an optional node is the given node itself, by identity. `Option.contains` uses `Equal.equals`, which walks the
- * nodes deeply through their parent and child links and caches its results on objects that a later mutation of the tree
- * can leave stale, where identity is one comparison. The equivalence is built once here, where `Option.containsWith(…)(a, b)`
- * at each call site would build it on every call.
+ * Whether an optional node is the given node itself, by identity. `Option.contains` uses `Equal.equals`, which walks
+ * the nodes deeply through their parent and child links and caches its results on objects that a later mutation of the
+ * tree can leave stale, where identity is one comparison. The equivalence is built once here, where
+ * `Option.containsWith(…)(a, b)` at each call site would build it on every call.
  */
 export const containsNode = Option.containsWith(Equivalence.strictEqual<ESTree.Node>());
 

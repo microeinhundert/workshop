@@ -361,8 +361,8 @@ const planLanes = (config: ReleaseConfig) => {
  * The release plan of a Project for the state observed and the event that started the run: pure, so that it is tested
  * as a table. An event that starts the `release` lanes (a push to the default branch, or a manual run there) stages
  * each npm target's untagged manifest version into its release lane and settles the versions made before (awaiting
- * approval, approved, superseded or rejected); a manual run's `target`, `version` and `lane` inputs deploy that
- * release ({@link requireRequestedDeploy}, refused before planning where it is invalid); then every plan promotes along the
+ * approval, approved, superseded or rejected); a manual run's `target`, `version` and `lane` inputs deploy that release
+ * ({@link requireRequestedDeploy}, refused before planning where it is invalid); then every plan promotes along the
  * `after` chains and corrects every lane's drift. The Pages targets are planned alongside ({@link planSites}).
  */
 export const planReleases = (config: ReleaseConfig, state: ObservedState, event: ReleaseEvent): ReleasePlan => {

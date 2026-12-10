@@ -124,8 +124,8 @@ const SnapshotListRows = <Msg>(h: Html.H<Msg>, options: SnapshotListOptions<Msg>
 
 /**
  * The saved snapshots in the gallery's layout: a loading region while they load, the failure's message as an alert when
- * they could not be read, its empty state while there are none, and otherwise the snapshots in justified rows, whose tiles open
- * the same lightbox as the gallery's.
+ * they could not be read, its empty state while there are none, and otherwise the snapshots in justified rows, whose
+ * tiles open the same lightbox as the gallery's.
  */
 export const SnapshotList = <Msg>(h: Html.H<Msg>, options: SnapshotListOptions<Msg>) => {
   const { label, result } = options.props;

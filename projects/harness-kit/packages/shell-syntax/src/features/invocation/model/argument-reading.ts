@@ -132,8 +132,8 @@ const letterFlag = (letter: string): ParsedOption => {
 };
 
 /**
- * The options of a word of short options: one flag per letter up to the first letter that takes a value, which takes the
- * letters after it or the next word.
+ * The options of a word of short options: one flag per letter up to the first letter that takes a value, which takes
+ * the letters after it or the next word.
  */
 const readCluster = (word: string, rest: readonly string[], grammar: ArgumentGrammar): OptionStep => {
   const letters = pipe(word, String.slice(1), String.split(''));

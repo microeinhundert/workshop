@@ -8,8 +8,8 @@ import { runTool } from '#src/shared/api/tool-run.ts';
 import { failedWith, preparationFailed } from '#src/shared/model/preparation-failures.ts';
 
 /**
- * How long resolving the lockfile may take: `npm` reads the registry's metadata of every dependency, which takes a minute
- * at most on a slow connection.
+ * How long resolving the lockfile may take: `npm` reads the registry's metadata of every dependency, which takes a
+ * minute at most on a slow connection.
  */
 const LOCKFILE_DEADLINE = Duration.minutes(5);
 
@@ -68,9 +68,9 @@ const writeLockfile = (checkout: string) => {
 };
 
 /**
- * Makes the checkout of the `projects/studio/apps/site/` subtree buildable on its own, as ChatGPT Sites builds it: copies every
- * workspace package of `repository` the Site needs into the checkout's `vendor/`, points each dependency at that copy
- * and writes the `package-lock.json` the workspace keeps in its root.
+ * Makes the checkout of the `projects/studio/apps/site/` subtree buildable on its own, as ChatGPT Sites builds it:
+ * copies every workspace package of `repository` the Site needs into the checkout's `vendor/`, points each dependency
+ * at that copy and writes the `package-lock.json` the workspace keeps in its root.
  */
 export const prepareSitesCheckout = Effect.fn('prepareSitesCheckout')(
   function* (repository: string, checkout: string) {

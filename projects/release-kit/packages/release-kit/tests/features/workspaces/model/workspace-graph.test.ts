@@ -21,8 +21,8 @@ const workspaceOf = (name: string, folder: string, fields: Partial<PackageManife
 };
 
 /**
- * A repository's workspaces: widgets depends on core, which peer-depends on tokens; the docs shell is depended on by the
- * widgets docs, which depends on widgets; the tester, which depends on mocks, ships in nothing.
+ * A repository's workspaces: widgets depends on core, which peer-depends on tokens; the docs shell is depended on by
+ * the widgets docs, which depends on widgets; the tester, which depends on mocks, ships in nothing.
  */
 const WORKSPACES: readonly Workspace[] = [
   workspaceOf('@acme/core', 'packages/core', {

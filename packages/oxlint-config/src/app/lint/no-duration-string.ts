@@ -2,8 +2,8 @@ import { Array, Function, Match, Option, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 /**
- * A string that is a whole Effect duration input and nothing else, such as `'20 seconds'`, `'250 millis'` and `'-5 seconds'`.
- * Its number may be any token that starts like a number (`'1E3 millis'`, `'.5 seconds'`, `'+1 hour'`,
+ * A string that is a whole Effect duration input and nothing else, such as `'20 seconds'`, `'250 millis'` and
+ * `'-5 seconds'`. Its number may be any token that starts like a number (`'1E3 millis'`, `'.5 seconds'`, `'+1 hour'`,
  * `'0x10 millis'`): such a string type-checks as a `Duration.Input` but throws when it is parsed, because the installed
  * `Duration` accepts only an optional minus, digits and an optional fraction.
  */
@@ -90,10 +90,10 @@ const spellsDuration = (node: ESTree.TemplateLiteral): boolean => {
 };
 
 /**
- * Rejects a time span written as a string, such as `Effect.sleep('2 seconds')`; code writes every
- * span with a `Duration` constructor (`Duration.seconds(2)`, `Duration.infinity`), so spans read, compare and convert the
- * same way everywhere. Prose that merely mentions a span, such as `'Wait 20 seconds'`, a key and a literal type are no
- * duration input and pass.
+ * Rejects a time span written as a string, such as `Effect.sleep('2 seconds')`; code writes every span with a
+ * `Duration` constructor (`Duration.seconds(2)`, `Duration.infinity`), so spans read, compare and convert the same way
+ * everywhere. Prose that merely mentions a span, such as `'Wait 20 seconds'`, a key and a literal type are no duration
+ * input and pass.
  */
 export const noDurationString = defineRule({
   create: (context) => {

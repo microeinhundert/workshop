@@ -48,8 +48,8 @@ export const withFailureReport = <Value, Failure, Requirements>(program: Effect.
 
 /**
  * Builds the entry point's layer with the cause of a failed build (a `Config` read, a service's `make`) written to
- * standard error as Effect prints a cause. `effecttsgo/strict-effect-provide` keeps {@link withFailureReport} inside the
- * provide, so the layer is built outside it, and its program never starts when the build fails; `runMain` with
+ * standard error as Effect prints a cause. `effecttsgo/strict-effect-provide` keeps {@link withFailureReport} inside
+ * the provide, so the layer is built outside it, and its program never starts when the build fails; `runMain` with
  * `disableErrorReporting: true` reports nothing itself.
  */
 export const withLayerFailureReport = <Services, Failure, Requirements>(layer: Layer.Layer<Services, Failure, Requirements>) => {

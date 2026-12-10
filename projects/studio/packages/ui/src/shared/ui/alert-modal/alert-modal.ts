@@ -44,7 +44,8 @@ export interface AlertModalProps {
 }
 
 /**
- * Options of {@link AlertModal}: the caller's mark, the key that tells it apart from the other dialogs of its parent, if it has any, its props and the messages of its two choices.
+ * Options of {@link AlertModal}: the caller's mark, the key that tells it apart from the other dialogs of its parent,
+ * if it has any, its props and the messages of its two choices.
  */
 export interface AlertModalOptions<Msg> {
   readonly icon: View.Content<Msg>;
@@ -118,11 +119,12 @@ const AlertModalContent = <Msg>(h: Html.H<Msg>, options: AlertModalPartOptions<M
 
 /**
  * A confirmation on Effect UI kit's `AlertDialog`, destructive unless its `tone` is `primary`, which holds the caller's
- * mark in a danger ring (an accent ring for `primary`), the title and the description that name the alert, the failure of the last
- * attempt announced as an alert, and the keep and confirm choices. It is always modal and a press outside asks
- * nothing; Escape sends `onKeep` like the keep choice, and focus goes back to what had it before the alert opened as
- * the close starts. It veils what is behind it even when drawn inside another dialog, such as an image viewer, whose
- * nested dialogs the kit draws without a backdrop. Keep its props while it closes, since it stays on screen until its close has played out.
+ * mark in a danger ring (an accent ring for `primary`), the title and the description that name the alert, the failure
+ * of the last attempt announced as an alert, and the keep and confirm choices. It is always modal and a press outside
+ * asks nothing; Escape sends `onKeep` like the keep choice, and focus goes back to what had it before the alert opened
+ * as the close starts. It veils what is behind it even when drawn inside another dialog, such as an image viewer, whose
+ * nested dialogs the kit draws without a backdrop. Keep its props while it closes, since it stays on screen until its
+ * close has played out.
  */
 export const AlertModal = <Msg>(h: Html.H<Msg>, options: AlertModalOptions<Msg>) => {
   return AlertDialog(h, {

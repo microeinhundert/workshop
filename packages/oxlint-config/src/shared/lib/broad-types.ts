@@ -109,7 +109,8 @@ const isBroadIndexSignatureLiteral = (type: ESTree.TSType): boolean => {
 };
 
 /**
- * Whether a type is an open record of top values: `Record<string, unknown>`, its `Readonly` form or an index signature literal.
+ * Whether a type is an open record of top values: `Record<string, unknown>`, its `Readonly` form or an index signature
+ * literal.
  */
 const isBroadRecordType = (type: ESTree.TSType): boolean => {
   const unwrapped = unwrapTypeParentheses(type);

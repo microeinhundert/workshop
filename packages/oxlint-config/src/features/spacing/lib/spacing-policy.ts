@@ -15,11 +15,11 @@ interface SpacingEntry {
 }
 
 /**
- * Spacing policy in precedence order: the last entry that matches a statement pair decides, and unmatched pairs are free.
- * Blank lines separate imports from code, module-level statements, declarations, multiline bindings, control flow and blocks;
- * consecutive imports, undocumented single-line bindings and overload groups may stay together. In a class body, methods,
- * static blocks, multiline members and documented members stand apart, while undocumented single-line fields and
- * method overloads may stay together.
+ * Spacing policy in precedence order: the last entry that matches a statement pair decides, and unmatched pairs are
+ * free. Blank lines separate imports from code, module-level statements, declarations, multiline bindings, control flow
+ * and blocks; consecutive imports, undocumented single-line bindings and overload groups may stay together. In a class
+ * body, methods, static blocks, multiline members and documented members stand apart, while undocumented single-line
+ * fields and method overloads may stay together.
  */
 const SPACING_POLICY: readonly SpacingEntry[] = [
   {

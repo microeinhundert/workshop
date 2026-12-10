@@ -29,8 +29,8 @@ const FLOW_FUNCTIONS: readonly string[] = ['Function.flow', 'flow'];
 
 /**
  * What a reported call is replaced as: the whole call by the guard applied to the value (`call`), the whole call by the
- * bare guard (`bare`), the two steps of a longer `pipe` or `flow` by the guard (`steps`), or the constructor call a pipe
- * starts from, in `pipe(…)` or before `.pipe(…)`, by the guard applied to its argument (`receiver`).
+ * bare guard (`bare`), the two steps of a longer `pipe` or `flow` by the guard (`steps`), or the constructor call a
+ * pipe starts from, in `pipe(…)` or before `.pipe(…)`, by the guard applied to its argument (`receiver`).
  */
 type ReplacementKind = 'bare' | 'call' | 'receiver' | 'steps';
 
@@ -199,7 +199,8 @@ const pipedReplacement = (references: References, call: ESTree.CallExpression): 
 };
 
 /**
- * The replacement of a `flow` of a constructor followed by a test: `Function.flow(Option.fromNullishOr, Option.isSome)`.
+ * The replacement of a `flow` of a constructor followed by a test:
+ * `Function.flow(Option.fromNullishOr, Option.isSome)`.
  */
 const flowReplacement = (references: References, call: ESTree.CallExpression): Option.Option<Replacement> => {
   return pipe(

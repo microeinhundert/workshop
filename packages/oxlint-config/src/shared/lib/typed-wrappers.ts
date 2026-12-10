@@ -23,8 +23,8 @@ const TYPED_WRAPPERS = HashSet.make('ParenthesizedExpression', 'TSAsExpression',
 const SYNTAX_WRAPPERS = HashSet.add(TYPED_WRAPPERS, 'ChainExpression');
 
 /**
- * Node types of the wrappers that check a value without claiming a new type for it: parentheses, non-null assertions and
- * `satisfies` clauses.
+ * Node types of the wrappers that check a value without claiming a new type for it: parentheses, non-null assertions
+ * and `satisfies` clauses.
  */
 const CHECKED_WRAPPERS = HashSet.make('ParenthesizedExpression', 'TSNonNullExpression', 'TSSatisfiesExpression');
 

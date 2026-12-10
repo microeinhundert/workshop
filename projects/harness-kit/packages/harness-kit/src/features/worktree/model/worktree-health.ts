@@ -190,7 +190,8 @@ const cleanupSentence = (storePrune: Option.Option<string>) => {
 /**
  * The session context when the disk of the checkout at `root` has less free space than the limit: the free space, the
  * other worktrees' installs (`modules`) with their sizes, and how to clear them under the project's package manager
- * (`storePrune`, see `ProjectPackageManager`). A failed install or tests that fail at random are what a full disk looks like.
+ * (`storePrune`, see `ProjectPackageManager`). A failed install or tests that fail at random are what a full disk looks
+ * like.
  */
 export const lowDiskContext = (root: string, free: ByteSize.ByteSize, { modules, storePrune }: { readonly modules: readonly InstalledModules[]; readonly storePrune: Option.Option<string> }) => {
   return Array.join([`Only ${sizeLabel(free)} are free on the disk of ${root}; an install in a worktree fails with a bare "Disk full" and gates that run meanwhile fail tests at random.`, installsSentence(modules), cleanupSentence(storePrune)], ' ');

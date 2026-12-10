@@ -48,8 +48,8 @@ const nested = Effect.fn('nested')(function* (root: string) {
 });
 
 /**
- * Starts a process that holds the mutex of the checkout until it is ended, and waits until it does. Gives the fiber of the
- * process: interrupting it ends the process.
+ * Starts a process that holds the mutex of the checkout until it is ended, and waits until it does. Gives the fiber of
+ * the process: interrupting it ends the process.
  */
 const startHolder = Effect.fn('startHolder')(function* (root: string) {
   const fileSystem = yield* FileSystem.FileSystem;

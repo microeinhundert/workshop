@@ -21,7 +21,8 @@ const COMMAND = "import { Command } from '@effect/ui';\n";
 const ISSUER = "import { Html } from '@effect/ui/html';\nexport const Card = Html.component(definition).make(behaviour);\n";
 
 /**
- * The fixture directories: `card/` holds a component that imports its commands module, `aliased/` one that imports it through the package alias, `lone/` one that does not.
+ * The fixture directories: `card/` holds a component that imports its commands module, `aliased/` one that imports it
+ * through the package alias, `lone/` one that does not.
  */
 const FIXTURES = join(import.meta.dirname, '..', '..', 'fixtures', 'issuer-directory');
 

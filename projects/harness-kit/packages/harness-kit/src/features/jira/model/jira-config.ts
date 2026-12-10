@@ -24,8 +24,8 @@ const NamesSchema = Schema.Record(Schema.String, Schema.String);
 
 /**
  * What counts as a write to Jira, as `capabilities` reports it: the names of MCP tools that write
- * (`mcp__atlassian__editJiraIssue`, or a name with `*` for any run of characters), and regular expressions of command lines that write to
- * Jira or create an issue in it.
+ * (`mcp__atlassian__editJiraIssue`, or a name with `*` for any run of characters), and regular expressions of command
+ * lines that write to Jira or create an issue in it.
  */
 const JiraWritesSchema = Schema.Struct({
   cliPatterns: Schema.Array(RegExpTextSchema),
@@ -38,11 +38,12 @@ const JiraWritesSchema = Schema.Struct({
  *
  * - `site`: the site's URL, such as `https://example.atlassian.net`.
  * - `credentials`: the names of the environment variables that hold the account's email address and its API token. The
- *   adapter reads them when it starts and sends them only in the `Authorization` header of its requests; a variable that
- *   is not set fails every call as a setup failure, before any request.
+ *   adapter reads them when it starts and sends them only in the `Authorization` header of its requests; a variable
+ *   that is not set fails every call as a setup failure, before any request.
  * - `fields`: Jira field ids by the names the kit uses, such as `estimate` and `sprint` (`customfield_10016`);
  *   `projectFields` overrides them for one project.
- * - `linkTypes`: Jira link type names by the names a caller uses (`blocks` → `Blocks`); a name not listed is sent as given.
+ * - `linkTypes`: Jira link type names by the names a caller uses (`blocks` → `Blocks`); a name not listed is sent as
+ *   given.
  * - `statuses`: Jira status names by the status words a caller uses (`review` → `In Review`, `Code Review`); a word not
  *   listed is a status name itself.
  * - `writes`: what counts as a write to Jira (`capabilities`).

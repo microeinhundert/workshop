@@ -109,9 +109,9 @@ const actionOf = (step: WorkflowStep): string => {
 };
 
 /**
- * The cache paths of the install action's steps against the workspace globs: every glob's `node_modules` folder is cached
- * by each restore and save step, and nothing else but the root's, so a workspace added to the root manifest's `workspaces`
- * is installed from the cache too. Each difference names the step and the entry.
+ * The cache paths of the install action's steps against the workspace globs: every glob's `node_modules` folder is
+ * cached by each restore and save step, and nothing else but the root's, so a workspace added to the root manifest's
+ * `workspaces` is installed from the cache too. Each difference names the step and the entry.
  */
 export const installCachePathMismatches = (globs: readonly string[], action: Action): readonly string[] => {
   const expected = Array.map(includedGlobs(globs), cachePathOf);
@@ -138,9 +138,9 @@ const negationsOf = (command: string): readonly string[] => {
 };
 
 /**
- * The negations of the root format scripts against the workspace globs: each script leaves out the folder of every glob,
- * so the files the workspaces own are formatted by their own package, never twice. Each difference names the script and
- * the entry, and a script the root manifest lacks is named.
+ * The negations of the root format scripts against the workspace globs: each script leaves out the folder of every
+ * glob, so the files the workspaces own are formatted by their own package, never twice. Each difference names the
+ * script and the entry, and a script the root manifest lacks is named.
  */
 export const formatNegationMismatches = (globs: readonly string[], scripts: { readonly [script in string]: string }): readonly string[] => {
   const expected = Array.map(includedGlobs(globs), negationOf);
@@ -160,8 +160,8 @@ export const formatNegationMismatches = (globs: readonly string[], scripts: { re
 };
 
 /**
- * The places that repeat the workspace globs, read against the repository's `workspaces`: the install action's cache paths
- * and the negations of the root format scripts, as the lines of what differs.
+ * The places that repeat the workspace globs, read against the repository's `workspaces`: the install action's cache
+ * paths and the negations of the root format scripts, as the lines of what differs.
  */
 export const repositoryGlobCopyMismatches = Effect.fn('repositoryGlobCopyMismatches')(function* (repository: Repository) {
   const fileSystem = yield* FileSystem.FileSystem;

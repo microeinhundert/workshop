@@ -56,19 +56,21 @@ const finish = Effect.fnUntraced(function* (handle: ChildProcessSpawner.ChildPro
 });
 
 /**
- * Runs a command to its end and returns its exit code with both outputs. With `streamProcessLines`, this module is the only place that spawns a process and holds
- * its handle (`runProcessStaged` below spawns too, for `runBoundedProcess`): the handle is scoped to this call, which stops the process when the call is interrupted (it needs no scope
- * from its caller), and standard output and standard error are read to their end at once, so a child that writes more
- * than a pipe holds to either of them is never blocked. A command whose standard output or standard error is not piped
+ * Runs a command to its end and returns its exit code with both outputs. With `streamProcessLines`, this module is the
+ * only place that spawns a process and holds its handle (`runProcessStaged` below spawns too, for `runBoundedProcess`):
+ * the handle is scoped to this call, which stops the process when the call is interrupted (it needs no scope from its
+ * caller), and standard output and standard error are read to their end at once, so a child that writes more than a
+ * pipe holds to either of them is never blocked. A command whose standard output or standard error is not piped
  * (`'ignore'`, `'inherit'`) yields an empty text for it.
  *
  * Fails with the platform's error when the command cannot be run (or its exit cannot be observed), and with
- * `ProcessSignalled`, which names the signal and carries what the process wrote, when a signal ended it. What a non-zero exit code means is the caller's to decide.
+ * `ProcessSignalled`, which names the signal and carries what the process wrote, when a signal ended it. What a
+ * non-zero exit code means is the caller's to decide.
  *
  * It returns when both pipes have closed, then reads the exit status, which says whether the process exited with a code
- * or a signal ended it. A tool that exits and leaves a descendant holding one
- * of its pipes keeps the call waiting, as it does a raw read; bound the call with `runBoundedProcess` for a tool that may do
- * that. The service's own `exitCode` helper returns on exit, and discards the output.
+ * or a signal ended it. A tool that exits and leaves a descendant holding one of its pipes keeps the call waiting, as
+ * it does a raw read; bound the call with `runBoundedProcess` for a tool that may do that. The service's own `exitCode`
+ * helper returns on exit, and discards the output.
  */
 export const runProcess = Effect.fn('runProcess')(function* (command: ChildProcess.Command) {
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;

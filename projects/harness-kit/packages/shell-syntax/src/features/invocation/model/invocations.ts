@@ -18,8 +18,8 @@ interface PipelineStep {
 }
 
 /**
- * Records the file redirections of a compound command, then walks the scripts it runs one after another, through the same shell (a `cd` in a condition moves the
- * body), or apart from it for a subshell and a function body.
+ * Records the file redirections of a compound command, then walks the scripts it runs one after another, through the
+ * same shell (a `cd` in a condition moves the body), or apart from it for a subshell and a function body.
  */
 const walkCompound = (command: Exclude<Command, SimpleCommand>, shell: Shell, walk: Walk) => {
   walkApart(walk, Array.flatMap(commandWords(command), wordScripts), shell);

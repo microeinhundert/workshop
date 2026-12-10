@@ -128,8 +128,9 @@ const targetNotice = (repository: PlannedRepository, project: string) => {
 
 /**
  * The plan's notices, never a failure: one for each target of the Project whose feeding workspaces changed since its
- * last release with no pending changeset covering it, nor a follow-on release (a target it follows tagged since), so that a direct push to the default branch that ships nothing is
- * noticed without blocking a release. The plan has resolved every target's workspace before.
+ * last release with no pending changeset covering it, nor a follow-on release (a target it follows tagged since), so
+ * that a direct push to the default branch that ships nothing is noticed without blocking a release. The plan has
+ * resolved every target's workspace before.
  */
 export const feedingNotices = Effect.fn('feedingNotices')(function* (loaded: LoadedConfig, repository: PlannedRepository) {
   yield* Effect.forEach(loaded.config.targets, targetNotice(repository, loaded.config.name), {

@@ -19,8 +19,8 @@ export interface ConfiguredTracker {
 }
 
 /**
- * The failure of a configuration that names no tracker: `harness-kit tracker` ends with 2, as for a missing tool, before
- * it asks anything.
+ * The failure of a configuration that names no tracker: `harness-kit tracker` ends with 2, as for a missing tool,
+ * before it asks anything.
  */
 const UNCONFIGURED = CommandFailed.make({
   exitCode: 2,

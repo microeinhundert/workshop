@@ -4,8 +4,9 @@ import type { Program } from '#src/features/paths/model/code-program.ts';
 import { BEFORE_NAME, characterAt, type CodeScan, compile, type Compiled, continuesName, holds, PAIR_FIRST_CHARACTER, rowOf, SCAN_STEP, type ScanProgress, type Span, startScan } from '#src/features/paths/model/code-scan.ts';
 
 /**
- * How many characters before the end of a match the text a scan names may start at most: a match longer than this is named
- * by its last characters, so that no text of megabytes is named, and the search for where the match starts costs little.
+ * How many characters before the end of a match the text a scan names may start at most: a match longer than this is
+ * named by its last characters, so that no text of megabytes is named, and the search for where the match starts costs
+ * little.
  */
 const NAMED_TEXT = 1024;
 
@@ -21,8 +22,8 @@ const MOST_SITUATIONS = 4096;
 const ASCII = 128;
 
 /**
- * A move of the automaton: the situation after a character, and whether that character ended a match (the pattern is whole
- * after it, where the name it ends allows it).
+ * A move of the automaton: the situation after a character, and whether that character ended a match (the pattern is
+ * whole after it, where the name it ends allows it).
  */
 interface Move {
   readonly accepts: boolean;

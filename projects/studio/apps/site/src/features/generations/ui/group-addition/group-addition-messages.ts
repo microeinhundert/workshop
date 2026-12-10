@@ -20,9 +20,9 @@ export const AdditionDraftSchema = Schema.Struct({
 export type AdditionDraft = typeof AdditionDraftSchema.Type;
 
 /**
- * What the addition is told: the user pressed "Add images", asked to close the dialog, typed or stepped the count, left its field
- * and submitted the dialog's form; the request ID of the addition was minted, and a round of its submission was accepted, with more
- * images still to submit or not, or failed.
+ * What the addition is told: the user pressed "Add images", asked to close the dialog, typed or stepped the count, left
+ * its field and submitted the dialog's form; the request ID of the addition was minted, and a round of its submission
+ * was accepted, with more images still to submit or not, or failed.
  */
 export const GroupAdditionMessage = UiSchema.TaggedEnum({
   ClickedAddImages: {},

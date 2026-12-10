@@ -23,8 +23,8 @@ const assembleFromWorkspace = Effect.fn('assembleFromWorkspace')(function* (out:
 });
 
 /**
- * `assemble <out>`: copies every project's built docs into `<out>/<project>/` and writes the pages beside them that list,
- * index and map the projects.
+ * `assemble <out>`: copies every project's built docs into `<out>/<project>/` and writes the pages beside them that
+ * list, index and map the projects.
  */
 const assembleCommand = Command.make(
   'assemble',

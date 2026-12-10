@@ -31,7 +31,8 @@ export interface WidgetStateApi {
 }
 
 /**
- * The window of a widget, as far as its widget state uses it: the host's widget-state extension, when the host adds one.
+ * The window of a widget, as far as its widget state uses it: the host's widget-state extension, when the host adds
+ * one.
  */
 export interface WidgetStateHostWindow {
   readonly openai?: WidgetStateApi;
@@ -59,7 +60,8 @@ const encodeSharedImages = Schema.encodeEffect(SharedImagesSchema);
 
 /**
  * Sets the widget state of the host to the images the widget shows the model and their text; a host without the
- * operation leaves it undone. It fails with `HostRequestFailed` when the state cannot be encoded or the host refuses it.
+ * operation leaves it undone. It fails with `HostRequestFailed` when the state cannot be encoded or the host refuses
+ * it.
  */
 export const showImagesOnHost = ({ openai }: WidgetStateHostWindow) => {
   return (images: SharedImages) => {
@@ -93,8 +95,8 @@ export const showImagesOnHost = ({ openai }: WidgetStateHostWindow) => {
 };
 
 /**
- * What the widget shared before, as the host holds it in the widget's state: none when the host holds no state or one of
- * another shape.
+ * What the widget shared before, as the host holds it in the widget's state: none when the host holds no state or one
+ * of another shape.
  */
 export const readSharedImages = ({ openai }: WidgetStateHostWindow): Option.Option<SharedImages> => {
   return decodeSharedImages(openai?.widgetState);

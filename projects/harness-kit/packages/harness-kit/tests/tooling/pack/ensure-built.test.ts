@@ -91,7 +91,8 @@ layer(ENSURE_BUILT_SERVICES, {
         });
       };
 
-      // The older build is in dist; the cache holds the newer one, of the same sources, and turbo writes its files over the folder.
+      // The older build is in dist; the cache holds the newer one, of the same sources, and turbo writes its files over
+      // the folder.
       yield* stagedBuild('rule-OLD.mjs');
       yield* fileSystem.writeFileString(path.join(dist, 'rule-NEW.mjs'), 'rule-NEW.mjs');
       yield* fileSystem.writeFileString(path.join(dist, 'files.txt'), 'cli.mjs\nrule-NEW.mjs\nsources.sha256\n');
@@ -110,8 +111,8 @@ layer(ENSURE_BUILT_SERVICES, {
     return Effect.gen(function* () {
       const { root } = yield* stagedPackage;
 
-      // The package has no `tooling/pack/build.ts`, so the real build step exits non-zero; its output is captured into the
-      // failure rather than written into the test run.
+      // The package has no `tooling/pack/build.ts`, so the real build step exits non-zero; its output is captured into
+      // the failure rather than written into the test run.
       const failure = yield* Effect.flip(ensureBuilt(root, ['src'], runBuild(root, 'capture')));
 
       assert.strictEqual(failure._tag, 'PackFailed');

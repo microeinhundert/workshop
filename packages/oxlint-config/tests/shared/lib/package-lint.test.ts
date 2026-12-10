@@ -35,7 +35,8 @@ const optionOf = (option: 'cwd' | 'stderr') => {
 };
 
 /**
- * A spawner that records the command of every process it starts and ends each with the given exit code, printing nothing.
+ * A spawner that records the command of every process it starts and ends each with the given exit code, printing
+ * nothing.
  */
 const exitingSpawner = (commands: Ref.Ref<readonly ChildProcess.Command[]>, exitCode: number, output: string) => {
   const printed = Stream.make(new TextEncoder().encode(output));

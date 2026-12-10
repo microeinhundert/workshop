@@ -81,8 +81,8 @@ const snapshotImageSources = (flickr: boolean) => {
 };
 
 /**
- * What varies the page policy besides its nonce: the DevTools server under `vp dev` with the DevTools on, and whether the
- * Flickr adapter is on, whose image host the policy then allows.
+ * What varies the page policy besides its nonce: the DevTools server under `vp dev` with the DevTools on, and whether
+ * the Flickr adapter is on, whose image host the policy then allows.
  */
 export interface PolicySources {
   readonly devTools: Option.Option<string>;

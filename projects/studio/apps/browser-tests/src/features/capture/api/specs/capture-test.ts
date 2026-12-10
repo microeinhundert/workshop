@@ -86,8 +86,8 @@ const accessibilityProblems = (page: Page) => {
 };
 
 /**
- * Checks the page at the current width, `<state>/<page>.<width>`: compares its screenshot and its text with the baseline and runs
- * axe on it, and writes what failed into the run's records.
+ * Checks the page at the current width, `<state>/<page>.<width>`: compares its screenshot and its text with the
+ * baseline and runs axe on it, and writes what failed into the run's records.
  */
 const checkPage = Effect.fnUntraced(function* (target: CaptureTarget, name: string, width: number) {
   const { page, state } = target;

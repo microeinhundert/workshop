@@ -5,7 +5,7 @@ import { HARNESS_KIT_TOOL } from '#src/features/config/model/harness-kit-tool.ts
 
 /**
  * The harness configuration a file holds: the JSON of a `.json` file, the default export of any other, which Node
- * imports as a module (`harness.config.ts` through type stripping), decoded as a harness configuration, refusing unknown
- * keys.
+ * imports as a module (`harness.config.ts` through type stripping), decoded as a harness configuration, refusing
+ * unknown keys.
  */
 export const configModule = kitConfigModule(HARNESS_KIT_TOOL, HarnessConfigSchema);

@@ -46,8 +46,8 @@ export interface OxlintRun {
 }
 
 /**
- * What one probe run left: Oxlint's exit code, its printed report and the source of each module afterwards, in the order
- * given.
+ * What one probe run left: Oxlint's exit code, its printed report and the source of each module afterwards, in the
+ * order given.
  */
 export interface ProbeRun extends OxlintRun {
   readonly sources: readonly string[];

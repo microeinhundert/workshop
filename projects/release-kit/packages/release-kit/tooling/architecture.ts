@@ -22,10 +22,10 @@ type SourceRole = 'application' | 'composition' | 'domain' | 'outbound';
 /**
  * What each role may import: the domain stays pure, the application reaches platforms only through the services of
  * `api/`, and only an adapter or the composition imports Node's platform layer or a third-party package. The domain and
- * the application import effect-kit for its pure helpers (`LookupTable`, which `house/prefer-lookup-table` asks for); its
- * process runner stays with the adapters, which the services of `api/` wrap. They import the types of
- * `@microeinhundert/workspaces` (`Workspace`, `PackageManifest`); reading the repository (`repositoryAt`) is the adapter's, in
- * `src/features/workspaces/api/`.
+ * the application import effect-kit for its pure helpers (`LookupTable`, which `house/prefer-lookup-table` asks for);
+ * its process runner stays with the adapters, which the services of `api/` wrap. They import the types of
+ * `@microeinhundert/workspaces` (`Workspace`, `PackageManifest`); reading the repository (`repositoryAt`) is the
+ * adapter's, in `src/features/workspaces/api/`.
  */
 const ROLE_RULES = LookupTable.make<SourceRole, RoleRule<SourceRole>>({
   application: {
@@ -59,8 +59,8 @@ const FOLDER_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
 ];
 
 /**
- * release-kit's architecture, which its rule `release-kit/hexagonal-architecture` (`tooling/lint/release-kit-plugin.ts`)
- * enforces.
+ * release-kit's architecture, which its rule `release-kit/hexagonal-architecture`
+ * (`tooling/lint/release-kit-plugin.ts`) enforces.
  */
 export const RELEASE_KIT_ARCHITECTURE: Architecture<SourceRole> = {
   layers: SOURCE_LAYERS,

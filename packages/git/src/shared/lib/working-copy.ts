@@ -134,8 +134,8 @@ export const gitRun = (root: string, args: readonly string[], deadline: Duration
 };
 
 /**
- * Runs git and gives its standard output as written; fails with `GitFailed` (a `GitRefused` reason, naming the exit code
- * and what git wrote to standard error) on any exit code but 0.
+ * Runs git and gives its standard output as written; fails with `GitFailed` (a `GitRefused` reason, naming the exit
+ * code and what git wrote to standard error) on any exit code but 0.
  */
 export const gitStdout = Effect.fn('gitStdout')(function* (root: string, args: readonly string[], deadline: Duration.Duration) {
   const ran = yield* gitRun(root, args, deadline);
@@ -250,8 +250,8 @@ export interface ChangedPaths {
 }
 
 /**
- * The paths that differ between a commit and another (the working tree, when none is given) as `git diff --name-only -z`
- * lists them, relative to the repository's root unless `relative` is set.
+ * The paths that differ between a commit and another (the working tree, when none is given) as
+ * `git diff --name-only -z` lists them, relative to the repository's root unless `relative` is set.
  */
 export const changedPaths = Effect.fn('changedPaths')(function* (root: string, comparison: ChangedPaths, deadline: Duration.Duration) {
   const args = ['diff', '--name-only', '-z', ...(comparison.followRenames === true ? [] : ['--no-renames']), ...(comparison.relative === true ? ['--relative'] : []), comparison.base, ...Option.toArray(Option.fromUndefinedOr(comparison.to))];

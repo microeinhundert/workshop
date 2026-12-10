@@ -27,8 +27,8 @@ export interface GitHubConnection {
 }
 
 /**
- * One `gh` call: its arguments, the folder it runs in (none: the process's own), and the JSON body it reads on standard input (`--input -`), if any, so no field value
- * goes on its command line unescaped.
+ * One `gh` call: its arguments, the folder it runs in (none: the process's own), and the JSON body it reads on standard
+ * input (`--input -`), if any, so no field value goes on its command line unescaped.
  */
 export interface GhRequest {
   readonly args: readonly string[];
@@ -98,10 +98,10 @@ const ghCommand = (connection: GhEndpoint, request: GhRequest) => {
 };
 
 /**
- * Runs `gh` with a request made for the given operation, on the connection's host, and returns what it printed. A `gh` that cannot be started fails
- * with `ExternalSetupFailed`, one a signal ends with `ExternalProtocolViolated`, one still running after the
- * connection's timeout with `ExternalTimedOut`, and a failing one with the protocol failure of its kind
- * (`ghFailureKind`): `ExternalNotFound`, `ExternalRefused` or `ExternalSetupFailed`.
+ * Runs `gh` with a request made for the given operation, on the connection's host, and returns what it printed. A `gh`
+ * that cannot be started fails with `ExternalSetupFailed`, one a signal ends with `ExternalProtocolViolated`, one still
+ * running after the connection's timeout with `ExternalTimedOut`, and a failing one with the protocol failure of its
+ * kind (`ghFailureKind`): `ExternalNotFound`, `ExternalRefused` or `ExternalSetupFailed`.
  */
 export const runGh = Effect.fn('runGh')(function* (connection: GhEndpoint, operation: string, request: GhRequest) {
   const run = yield* runBoundedProcess(ghCommand(connection, request), connection.timeout).pipe(

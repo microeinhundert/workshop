@@ -49,8 +49,8 @@ export const referenceImages = (draft: typeof DraftReadSchema.Type) => {
 };
 
 /**
- * Inline image content for the previews of inspected snapshots, in the order they were asked for, so the model can judge
- * them.
+ * Inline image content for the previews of inspected snapshots, in the order they were asked for, so the model can
+ * judge them.
  */
 export const snapshotImages = (inspected: { readonly previews: readonly SnapshotPreview[] }) => {
   return Array.map(inspected.previews, (preview) => {

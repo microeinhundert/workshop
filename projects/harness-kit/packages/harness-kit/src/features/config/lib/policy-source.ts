@@ -202,9 +202,9 @@ const builtInPolicies = Effect.gen(function* () {
 
 /**
  * The configuration at the given path as `harness-kit settings`, `harness-kit config check` and `harness-kit tracker`
- * read it: its adapters, its tracker settings, and every Policy a hook of it runs, its own and the kit's, built with the built-in constructors, for what they say
- * about where they run (the kit's own still need their services to run). Fails with the configuration's failure where
- * a hook would fall back to the broken configuration's Policies.
+ * read it: its adapters, its tracker settings, and every Policy a hook of it runs, its own and the kit's, built with
+ * the built-in constructors, for what they say about where they run (the kit's own still need their services to run).
+ * Fails with the configuration's failure where a hook would fall back to the broken configuration's Policies.
  */
 export const activeConfig = Effect.fn('activeConfig')(function* (configFile: string) {
   const loaded = yield* loadedConfig(BUILT_IN_CONSTRUCTORS, configFile);

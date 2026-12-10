@@ -8,9 +8,9 @@ import { PidSchema } from '#src/shared/model/pid.ts';
 import { PackFailed } from './pack-failures.ts';
 
 /**
- * The folder, beside `dist/`, whose existence says that a run is building. It is created atomically: its owner record is
- * written into a folder of its own, which is renamed to this name, and a rename onto a folder with files in it fails, so
- * the lock is never seen without its record and never replaces another.
+ * The folder, beside `dist/`, whose existence says that a run is building. It is created atomically: its owner record
+ * is written into a folder of its own, which is renamed to this name, and a rename onto a folder with files in it
+ * fails, so the lock is never seen without its record and never replaces another.
  */
 export const LOCK_FOLDER = 'dist.lock';
 
@@ -92,8 +92,8 @@ export const ownPid = Effect.fn('ownPid')(function* () {
 });
 
 /**
- * Whether the failure of a rename or a create is that the lock is there already: the reason of a rename onto a folder with
- * files in it, or of a create where the name is taken.
+ * Whether the failure of a rename or a create is that the lock is there already: the reason of a rename onto a folder
+ * with files in it, or of a create where the name is taken.
  */
 export const isTaken = (error: PlatformError.PlatformError) => {
   return Predicate.isTagged(error.reason, 'AlreadyExists') || Predicate.isTagged(error.reason, 'DirectoryNotEmpty');
@@ -201,9 +201,9 @@ export const LIVENESS_SCRIPT = unindent`
 `;
 
 /**
- * Whether the process with the given id lives, where a lock is concerned: a process of another user counts as alive (the
- * gate's probe, `isAlive`, counts it so too), and a shell that cannot be asked counts as alive, so that no lock is taken
- * over on a guess.
+ * Whether the process with the given id lives, where a lock is concerned: a process of another user counts as alive
+ * (the gate's probe, `isAlive`, counts it so too), and a shell that cannot be asked counts as alive, so that no lock is
+ * taken over on a guess.
  */
 export const isProcessLive = Effect.fn('isProcessLive')(function* (pid: number) {
   const run = yield* runProcess(

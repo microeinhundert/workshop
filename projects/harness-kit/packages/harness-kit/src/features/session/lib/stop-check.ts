@@ -249,9 +249,9 @@ const onStop = <Failure, Requirements>(judge: (stop: StopInput) => Effect.Effect
  * - **It judges only what the session touched**: a session with no Touch is never blocked, and its check never runs.
  * - **It waits for running background subagents**: while the transcript shows one launched and not finished, it allows
  *   the stop without judging, and judges again at the next stop.
- * - **It blocks once per state**: it stores the fingerprint of the state it blocked on, as its own marker in the session
- *   state, and does not block again until the state changes. It never reads `stop_hook_active`, which every Stop hook
- *   shares: after another check's block this one still blocks, and after its own it does not.
+ * - **It blocks once per state**: it stores the fingerprint of the state it blocked on, as its own marker in the
+ *   session state, and does not block again until the state changes. It never reads `stop_hook_active`, which every
+ *   Stop hook shares: after another check's block this one still blocks, and after its own it does not.
  *
  * Every other event is allowed. A marker that is a symbolic link or owned by another user fails the check with
  * `StateEntryRefused`, which its fail mode answers.

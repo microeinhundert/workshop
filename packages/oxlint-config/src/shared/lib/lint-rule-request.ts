@@ -1,8 +1,8 @@
 import { Array, Effect, pipe, Predicate, Record, Result, Schema, String } from 'effect';
 
 /**
- * What a `lint:rule` command line asks for: the diagnostic codes of the rules to report, in the order it names them, the
- * packages to lint by package name, every package when it names none, and whether to print the run's progress.
+ * What a `lint:rule` command line asks for: the diagnostic codes of the rules to report, in the order it names them,
+ * the packages to lint by package name, every package when it names none, and whether to print the run's progress.
  */
 export interface LintRuleRequest {
   readonly codes: readonly string[];
@@ -79,7 +79,8 @@ const decodePrintedConfig = Schema.decodeEffect(PrintedConfigSchema);
 const OFF_SEVERITIES: readonly Schema.Json[] = ['allow', 'off', 0];
 
 /**
- * Whether a rule's setting turns it on: its severity, alone or first beside its options, is none of {@link OFF_SEVERITIES}.
+ * Whether a rule's setting turns it on: its severity, alone or first beside its options, is none of
+ * {@link OFF_SEVERITIES}.
  */
 const isOn = (setting: Schema.Json): boolean => {
   const severity = Array.isArray(setting) ? setting[0] : setting;
@@ -106,9 +107,9 @@ const codesOn = (rules: undefined | { readonly [Name in string]: Schema.Json }):
 };
 
 /**
- * The diagnostic codes of every namespaced rule a package's resolved lint configuration turns on, in its rules or in any
- * of its overrides, read from the text `vp lint --print-config` prints: a project plugin's rules (`acme(require-x)`)
- * appear only in the packages whose configuration loads the plugin.
+ * The diagnostic codes of every namespaced rule a package's resolved lint configuration turns on, in its rules or in
+ * any of its overrides, read from the text `vp lint --print-config` prints: a project plugin's rules
+ * (`acme(require-x)`) appear only in the packages whose configuration loads the plugin.
  */
 export const enabledCodes = Effect.fn('enabledCodes')(function* (printed: string) {
   const config = yield* decodePrintedConfig(printed);
@@ -124,8 +125,8 @@ export const enabledCodes = Effect.fn('enabledCodes')(function* (printed: string
 });
 
 /**
- * The codes of a request that name no rule of the house plugin, whose rules are given by name (`no-throw`): a misspelled
- * rule, or a package name the workspace does not have; and the codes of a project plugin's rules
+ * The codes of a request that name no rule of the house plugin, whose rules are given by name (`no-throw`): a
+ * misspelled rule, or a package name the workspace does not have; and the codes of a project plugin's rules
  * (`acme/no-bare-ignore`) that no linted package turns on, given as `enabled` (from {@link enabledCodes}): a misspelled
  * one, or one of a plugin none of the chosen packages loads.
  */

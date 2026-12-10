@@ -5,9 +5,9 @@ import { Function, Option, pipe, Struct } from 'effect';
 import { neighboursOf, positionOf, type SnapshotNeighbours } from '#src/features/snapshots/model/snapshot-neighbours.ts';
 
 /**
- * What the page knows of the lightbox: the snapshot its address names (`?snapshot=`), the one it remembers showing last,
- * which stays on screen while the lightbox closes, the snapshots the gallery holds and whether the gallery has a next
- * page to load.
+ * What the page knows of the lightbox: the snapshot its address names (`?snapshot=`), the one it remembers showing
+ * last, which stays on screen while the lightbox closes, the snapshots the gallery holds and whether the gallery has a
+ * next page to load.
  */
 export interface LightboxMemory {
   readonly address: Option.Option<SnapshotId>;

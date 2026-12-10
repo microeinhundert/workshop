@@ -19,7 +19,8 @@ const indented = (paths: string) => {
 };
 
 /**
- * An install action whose restore and save steps cache the given paths, one per line, and whose other step caches nothing.
+ * An install action whose restore and save steps cache the given paths, one per line, and whose other step caches
+ * nothing.
  */
 const installAction = (restorePaths: string, savePaths: string) => {
   const lines = [

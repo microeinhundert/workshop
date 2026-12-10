@@ -64,8 +64,8 @@ export interface GroupFoldersPropsOptions {
 }
 
 /**
- * The props of the groups listing for the listing query's result and the options it is told. A refetch that fails keeps the page it held, so only a query that never held one
- * shows its failure.
+ * The props of the groups listing for the listing query's result and the options it is told. A refetch that fails keeps
+ * the page it held, so only a query that never held one shows its failure.
  */
 export const groupFoldersProps = (result: AsyncResult.AsyncResult<ListingPage, StreamFailure>, options: GroupFoldersPropsOptions): GroupFoldersProps => {
   const { enter, start, zone } = options;

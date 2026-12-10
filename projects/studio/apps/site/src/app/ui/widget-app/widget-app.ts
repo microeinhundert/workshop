@@ -132,8 +132,8 @@ export class TrackGeneration extends Command.Service<TrackGeneration>()('@microe
 
 /**
  * Uploads the photo the user chose in the draft card and has the Studio save it in the card's slot, through
- * `uploadingPhoto`, a stream Command: it answers the photo's preview once read from the file, which the card shows while
- * the photo uploads, and the saved draft's tool result or the reason the photo was not saved.
+ * `uploadingPhoto`, a stream Command: it answers the photo's preview once read from the file, which the card shows
+ * while the photo uploads, and the saved draft's tool result or the reason the photo was not saved.
  */
 export class UploadPhoto extends Command.Service<UploadPhoto>()('@microeinhundert/studio-site/app/ui/widget-app/widget-app/UploadPhoto', {
   args: {

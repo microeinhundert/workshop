@@ -43,7 +43,8 @@ const unfinished = (tool: string) => {
 /**
  * Runs a tool in a directory to its end within its deadline and returns its standard output; fails with everything it
  * printed when it exits with an error or is stopped by a signal, and with the reason when it cannot be run at all, was
- * lost or has not ended by its deadline. A tool may write (`npm` writes the lockfile), so its stop gets {@link WRITE_GRACE}.
+ * lost or has not ended by its deadline. A tool may write (`npm` writes the lockfile), so its stop gets
+ * {@link WRITE_GRACE}.
  */
 export const runTool = Effect.fn('runTool')(function* ({ args, cwd, deadline, tool }: ToolInvocation) {
   const { exitCode, stderr, stdout } = yield* runBoundedProcess(

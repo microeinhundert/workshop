@@ -6,7 +6,8 @@ import { nodesInField, stringField } from '../compile-hints/chunk-syntax.ts';
 import { BOUNDARY_ADVICE, OFF_CHUNK_EXPORTS, OPTION_GRAMMAR_CHUNK, SHELL_SYNTAX_CHUNK } from './shell-syntax-chunk.ts';
 
 /**
- * Where the shell parser's entry module lies in the repository, which `@microeinhundert/harness-kit-shell-syntax` names.
+ * Where the shell parser's entry module lies in the repository, which `@microeinhundert/harness-kit-shell-syntax`
+ * names.
  */
 const SHELL_SYNTAX_ENTRY = 'projects/harness-kit/packages/shell-syntax/src/app/shell-syntax.ts';
 

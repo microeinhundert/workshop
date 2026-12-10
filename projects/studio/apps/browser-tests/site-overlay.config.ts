@@ -18,8 +18,9 @@ const STAND_IN_ORIGIN = Effect.runSync(Config.String(STAND_IN_ORIGIN_VARIABLE));
 const CACHE_FOLDER = Effect.runSync(Config.String(CACHE_FOLDER_VARIABLE));
 
 /**
- * The Site's own Vite configuration, with a dependency cache of its own, plus the outbound redirect. The Site's `vp dev` loads this file with Node's
- * native loader, so it resolves nothing through Vite and adds no second Vite to the Site's.
+ * The Site's own Vite configuration, with a dependency cache of its own, plus the outbound redirect. The Site's
+ * `vp dev` loads this file with Node's native loader, so it resolves nothing through Vite and adds no second Vite to
+ * the Site's.
  */
 const SITE_OVERLAY = {
   ...siteConfig,

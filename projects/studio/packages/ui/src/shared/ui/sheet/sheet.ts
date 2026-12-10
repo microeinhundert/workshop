@@ -116,8 +116,8 @@ export interface SheetPanelOptions<Msg, Content extends View.Children<Msg>> {
  * `closeLabel` on wide screens, and a drawer along the bottom with a grab handle over a progressive blur on a phone. It
  * slides in from its side and back out, without motion under reduced motion, and draws nothing while the sheet is
  * closed. The content waits while the opening sheet is held at its starting style (see {@link isContentDeferred}), and
- * stays through the close; in a browser the sheet never shows without it, while under `TestHost` and in a server render,
- * which never leave the starting style, it draws the frame alone.
+ * stays through the close; in a browser the sheet never shows without it, while under `TestHost` and in a server
+ * render, which never leave the starting style, it draws the frame alone.
  */
 export const SheetPanel = <Msg, const Content extends View.Children<Msg>>(h: Html.H<Msg>, options: SheetPanelOptions<Msg, Content>) => {
   const { parts: drawer } = options;
@@ -166,10 +166,11 @@ export interface SheetOptions<Msg, Requirements> {
 /**
  * A sheet on Effect UI kit's `Drawer`. It is drawn in place and not modal, so the page stays usable and the toasts stay
  * above it, and a press outside or focus leaving it does not close it; opening it leaves focus on its trigger. Its
- * trigger, its close button and a swipe down send `onClose`, and so does Escape unless the sheet has an `onEscape`, which Escape sends instead: the kit's swipe, from anywhere on the sheet,
- * closes it past half its height or on a fast flick. As the close starts, focus inside goes back to the trigger. The
- * view draws the trigger and the sheet with {@link SheetPanel}, from the parts, which names the sheet from its first
- * frame and draws its content once the kit lets the opening sheet in, which only a browser host does.
+ * trigger, its close button and a swipe down send `onClose`, and so does Escape unless the sheet has an `onEscape`,
+ * which Escape sends instead: the kit's swipe, from anywhere on the sheet, closes it past half its height or on a fast
+ * flick. As the close starts, focus inside goes back to the trigger. The view draws the trigger and the sheet with
+ * {@link SheetPanel}, from the parts, which names the sheet from its first frame and draws its content once the kit
+ * lets the opening sheet in, which only a browser host does.
  */
 export const Sheet = <Msg, Requirements>(h: Html.H<Msg>, options: SheetOptions<Msg, Requirements>) => {
   return Drawer(h, {

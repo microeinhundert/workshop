@@ -17,7 +17,8 @@ const CLOCK_START = 'import.meta.env.STUDIO_CLOCK_START';
 const SERVER_STARTED_AT = 'import.meta.env.STUDIO_SERVER_STARTED_AT';
 
 /**
- * Options of {@link studioClockPlugin}: the instant the Worker's clock starts at under `vp dev`, none for the real clock.
+ * Options of {@link studioClockPlugin}: the instant the Worker's clock starts at under `vp dev`, none for the real
+ * clock.
  */
 export interface StudioClockOptions {
   readonly start: Option.Option<DateTime.Utc>;

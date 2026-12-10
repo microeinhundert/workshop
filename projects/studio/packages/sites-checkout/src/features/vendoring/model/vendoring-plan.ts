@@ -110,8 +110,8 @@ const requireVendoredPackages = (workspace: Workspace, queue: readonly Requireme
 
 /**
  * Every workspace package the Site needs: the ones its manifest lists, with the section that lists them, then the
- * runtime dependencies those bring along, breadth first. Fails on a `@microeinhundert/*` dependency that is no package in
- * `packages/`.
+ * runtime dependencies those bring along, breadth first. Fails on a `@microeinhundert/*` dependency that is no package
+ * in `packages/`.
  */
 export const requireVendoringPlan = (site: PackageManifest, workspace: Workspace) => {
   const { dependencies, devDependencies, name } = site.fields;

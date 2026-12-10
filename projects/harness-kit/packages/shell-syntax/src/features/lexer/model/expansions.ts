@@ -265,8 +265,8 @@ const lexBacktickSubstitution = (lexer: Lexer, start: number) => {
 };
 
 /**
- * The expansion or substitution at the cursor (`$((…))`, `$(…)`, `${ …; }`, `${…}`, `$name`, or a backtick pair unless the
- * caller withholds the backtick), or nothing when the cursor is at none.
+ * The expansion or substitution at the cursor (`$((…))`, `$(…)`, `${ …; }`, `${…}`, `$name`, or a backtick pair unless
+ * the caller withholds the backtick), or nothing when the cursor is at none.
  */
 export const lexExpansion = (lexer: Lexer): Option.Option<Arithmetic | CommandSubstitution | Parameter> => {
   const start = position(lexer);

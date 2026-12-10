@@ -6,8 +6,9 @@ import { requireSettleCall } from './lint/require-settle-call.ts';
 import { requireUserScopedSql } from './lint/require-user-scoped-sql.ts';
 
 /**
- * The Studio's own lint rules: they name the Studio's select component, the Site's `settleCall` and its per-user tables, so they belong
- * to the Studio and not to the house preset. The plugin (`plugin.ts`) and the rules the Studio's packages enable (`rules.ts`) come from this one table.
+ * The Studio's own lint rules: they name the Studio's select component, the Site's `settleCall` and its per-user
+ * tables, so they belong to the Studio and not to the house preset. The plugin (`plugin.ts`) and the rules the Studio's
+ * packages enable (`rules.ts`) come from this one table.
  */
 export const STUDIO_PLUGIN = rulePlugin('studio', {
   'no-bare-ignore-in-client-module': {

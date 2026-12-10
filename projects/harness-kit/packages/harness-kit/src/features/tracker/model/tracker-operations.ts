@@ -94,7 +94,8 @@ export const NothingSchema = Schema.Record(Schema.String, Schema.Never);
 
 /**
  * `capabilities` of a tracker, `{}` → `{operations[], key_pattern, issue_url_template, mcp_write_tools[],
- * cli_write_patterns[], create_patterns[]}`: the same operation every adapter answers, read with the fields a tracker adds.
+ * cli_write_patterns[], create_patterns[]}`: the same operation every adapter answers, read with the fields a tracker
+ * adds.
  */
 export const TRACKER_CAPABILITIES_OPERATION = defineOperation('capabilities', NothingSchema, TrackerCapabilitiesSchema);
 

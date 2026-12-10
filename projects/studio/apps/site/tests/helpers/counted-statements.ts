@@ -13,7 +13,8 @@ const isTemplateCall = (call: readonly unknown[]): call is readonly [TemplateStr
 };
 
 /**
- * A database client that records the text of every statement it is asked to run and runs it as the client it wraps does.
+ * A database client that records the text of every statement it is asked to run and runs it as the client it wraps
+ * does.
  */
 const recordingClient = (client: SqlClient, statements: MutableRef.MutableRef<readonly string[]>): SqlClient => {
   return new Proxy(client, {

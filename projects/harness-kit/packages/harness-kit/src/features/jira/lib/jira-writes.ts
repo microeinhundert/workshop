@@ -26,8 +26,8 @@ const decodeTransitions = HttpClientResponse.schemaBodyJson(JiraTransitionsSchem
 const isAddLink = Schema.is(AddLinkSchema);
 
 /**
- * The fields of an issue as Jira takes them: a `description` given as Markdown text becomes rich text, every other field
- * goes as it is given.
+ * The fields of an issue as Jira takes them: a `description` given as Markdown text becomes rich text, every other
+ * field goes as it is given.
  */
 const jiraFields = (fields: IssueFields) => {
   return Record.map(fields, (value, name) => {
@@ -207,8 +207,8 @@ const linkRequest = Effect.fnUntraced(function* (jira: JiraConnection, input: Pa
 });
 
 /**
- * `link`: adds a link (`POST /rest/api/3/issueLink`), `from` as the inward issue, so `from` blocks `to` for `Blocks`; or
- * removes the link of an id (`DELETE /rest/api/3/issueLink/{id}`).
+ * `link`: adds a link (`POST /rest/api/3/issueLink`), `from` as the inward issue, so `from` blocks `to` for `Blocks`;
+ * or removes the link of an id (`DELETE /rest/api/3/issueLink/{id}`).
  */
 export const link = (jira: JiraConnection): TrackerCall<typeof LINK_OPERATION> => {
   return Effect.fn('jiraLink')(function* (input) {

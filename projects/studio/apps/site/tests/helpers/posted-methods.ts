@@ -13,7 +13,8 @@ const recordingMethodsInto = (posted: MutableRef.MutableRef<readonly string[]>) 
 
 /**
  * The methods of the requests and notifications posted to the test window, in order, which is where a widget's posts to
- * its parent land in the test document, since the window is its own parent there; listens until the test's scope closes.
+ * its parent land in the test document, since the window is its own parent there; listens until the test's scope
+ * closes.
  */
 export const postedMethods = Effect.gen(function* () {
   const posted = MutableRef.make<readonly string[]>([]);

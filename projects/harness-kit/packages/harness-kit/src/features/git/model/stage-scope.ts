@@ -63,8 +63,8 @@ const given = (options: readonly ParsedOption[], wanted: readonly string[]) => {
 };
 
 /**
- * Whether a `git add`'s options make it stage nothing at once or read what to stage elsewhere: a dry run, an interactive
- * stage and a pathspec file.
+ * Whether a `git add`'s options make it stage nothing at once or read what to stage elsewhere: a dry run, an
+ * interactive stage and a pathspec file.
  */
 const addsNothingAtOnce = (options: readonly ParsedOption[]) => {
   return given(options, ['-e', '-i', '-n', '-p', '--dry-run', '--edit', '--interactive', '--patch', '--pathspec-from-file']);

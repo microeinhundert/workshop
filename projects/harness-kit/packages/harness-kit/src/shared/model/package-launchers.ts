@@ -8,8 +8,8 @@ import { Array, Boolean, Option, pipe, Predicate, Result, String } from 'effect'
 const LAUNCHERS: readonly string[] = ['npx', 'npm exec', 'npm x', 'pnpm exec', 'pnpm dlx', 'pnpx', 'yarn exec', 'yarn dlx', 'bunx', 'bun x', 'uv run', 'uvx', 'pipx run'];
 
 /**
- * The launcher options that take the next word as their value: the package to fetch, the packages, Python version, folder
- * or environment file `uv run` and `uvx` take, and the package `pipx run` takes.
+ * The launcher options that take the next word as their value: the package to fetch, the packages, Python version,
+ * folder or environment file `uv run` and `uvx` take, and the package `pipx run` takes.
  */
 const VALUE_OPTIONS: readonly string[] = ['-p', '--package', '--with', '--with-requirements', '--with-editable', '--python', '--directory', '--project', '--env-file', '--group', '--extra', '--index', '--index-url', '--from', '--spec', '--pip-args'];
 
@@ -59,8 +59,8 @@ type Words = readonly [string, ...string[]];
 
 /**
  * What a launcher's words hold: the command it runs, as read, the folder its options move it to, and the commands that
- * are possible when an option the launcher table does not know came before the program (its value may be the next word),
- * which start at each later word.
+ * are possible when an option the launcher table does not know came before the program (its value may be the next
+ * word), which start at each later word.
  */
 export interface Launched {
   readonly command: Words;
@@ -162,8 +162,8 @@ export const launchedAs = (words: readonly string[]): Option.Option<Launched> =>
 };
 
 /**
- * The command a package launcher runs, as its words, the program first (`launchedAs`); none for words that start with no
- * launcher or name no program after it.
+ * The command a package launcher runs, as its words, the program first (`launchedAs`); none for words that start with
+ * no launcher or name no program after it.
  */
 export const launchedCommand = (words: readonly string[]): Option.Option<readonly [string, ...string[]]> => {
   return Option.map(launchedAs(words), ({ command }) => {

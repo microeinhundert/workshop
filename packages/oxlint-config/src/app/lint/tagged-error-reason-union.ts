@@ -105,8 +105,9 @@ const reasonSchemas = (call: ESTree.CallExpression): readonly ESTree.Node[] => {
 
 /**
  * Rejects a tagged error whose `reason` field is a `Schema.Literal`/`Schema.Literals` (or a module `const` of one) in
- * `Schema.TaggedError<…>()('Name', { … })`, also inside `Schema.optional` or `Schema.optionalKey`: the reasons are classes of their own, joined
- * with `Schema.Union`, so a handler can match one with `Effect.catchReason` and a reason can carry fields.
+ * `Schema.TaggedError<…>()('Name', { … })`, also inside `Schema.optional` or `Schema.optionalKey`: the reasons are
+ * classes of their own, joined with `Schema.Union`, so a handler can match one with `Effect.catchReason` and a reason
+ * can carry fields.
  */
 export const taggedErrorReasonUnion = defineRule({
   create: (context) => {

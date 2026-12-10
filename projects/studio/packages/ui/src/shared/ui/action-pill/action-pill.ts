@@ -42,8 +42,8 @@ export interface ActionPillButtonOptions {
 
 /**
  * One round control of an {@link ActionPill}: a button named `label` that shows only its icon, which turns to the
- * favorite's colour and fills its icon while it is `aria-pressed`. The caller chains the icon, its press and any further
- * attributes.
+ * favorite's colour and fills its icon while it is `aria-pressed`. The caller chains the icon, its press and any
+ * further attributes.
  */
 export const ActionPillButton = <Msg>(h: Html.H<Msg>, options: ActionPillButtonOptions) => {
   const { label, tone } = options.props;

@@ -1,8 +1,8 @@
 import { LookupTable, type ProcessSignalOutcome } from '@microeinhundert/effect-kit';
 
 /**
- * What became of the process group an entry names: no longer there, killed, not a dev server of this package (its id was
- * reused), still there for a reason `ps` hides, or there but answering only a refusal (`EPERM`) to its signals.
+ * What became of the process group an entry names: no longer there, killed, not a dev server of this package (its id
+ * was reused), still there for a reason `ps` hides, or there but answering only a refusal (`EPERM`) to its signals.
  */
 export type GroupOutcome = 'foreign' | 'gone' | 'killed' | 'unknown' | 'unsignallable';
 
@@ -17,7 +17,8 @@ const OF_KILL = LookupTable.make<ProcessSignalOutcome, GroupOutcome>({
 
 /**
  * What a `SIGKILL` sent to a group says of it: delivered means killed, `gone` means it left meanwhile, and a refusal
- * means it cannot be signalled by this run (on macOS a group of zombies answers `EPERM`), which no later run will change.
+ * means it cannot be signalled by this run (on macOS a group of zombies answers `EPERM`), which no later run will
+ * change.
  */
 export const groupOutcomeOfKill = (outcome: ProcessSignalOutcome): GroupOutcome => {
   return OF_KILL.get(outcome);

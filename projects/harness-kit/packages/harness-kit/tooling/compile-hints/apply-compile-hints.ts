@@ -199,8 +199,8 @@ const profiledFunctions = Effect.fn('profiledFunctions')(function* (profile: Pro
 /**
  * A package folder in the scratch folder whose `dist` is the given build, so the profiled hooks and the configuration's
  * import of `@microeinhundert/harness-kit` load that build, which the build writes beside `dist/` until it is complete
- * (`staged-build.ts`): the package's `package.json`, whose exports the import resolves through, and `dist` linked to the
- * build.
+ * (`staged-build.ts`): the package's `package.json`, whose exports the import resolves through, and `dist` linked to
+ * the build.
  */
 const packageOfBuild = Effect.fn('packageOfBuild')(function* (packageRoot: string, dist: string, folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;

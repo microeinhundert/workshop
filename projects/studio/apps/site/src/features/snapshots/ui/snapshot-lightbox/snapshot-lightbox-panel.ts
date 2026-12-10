@@ -86,8 +86,8 @@ interface SnapshotLightboxPanelRightsOptions {
 }
 
 /**
- * What the loaded detail says of the file and the rights: what the download says of its file, and the links to where the
- * photograph and its licence are stated.
+ * What the loaded detail says of the file and the rights: what the download says of its file, and the links to where
+ * the photograph and its licence are stated.
  */
 const SnapshotLightboxPanelRights = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxPanelRightsOptions) => {
   const { detail, licenceMode } = options.props;

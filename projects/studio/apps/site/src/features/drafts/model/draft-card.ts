@@ -55,7 +55,8 @@ export const DraftCardSchema = Schema.Struct({
 });
 
 /**
- * The `_meta` of a tool result whose draft the widget shows as a card: the card, under the key the widget reads it from.
+ * The `_meta` of a tool result whose draft the widget shows as a card: the card, under the key the widget reads it
+ * from.
  */
 export const DraftCardMetaSchema = Schema.Struct({
   draftCard: DraftCardSchema,

@@ -10,8 +10,8 @@ import { guardedRule } from './guarded-rule.ts';
 export type RuleLevel = NonNullable<OxlintConfig['rules']>[string];
 
 /**
- * One rule of a plugin's table: the rule, the level the plugin's configuration enables it at (`off` for a rule that a package
- * enables where it applies, or that only some files follow) and, for a rule that is not an error, why.
+ * One rule of a plugin's table: the rule, the level the plugin's configuration enables it at (`off` for a rule that a
+ * package enables where it applies, or that only some files follow) and, for a rule that is not an error, why.
  */
 export interface RuleEntry {
   readonly level: RuleLevel;
@@ -30,8 +30,9 @@ export type RuleLevels = { readonly [Key in string]: RuleLevel };
 export type RuleTable = { readonly [Key in string]: RuleEntry };
 
 /**
- * A rule plugin as a package adds it to the house preset (`withRulePlugins`): the plugin modules Oxlint loads (resolved from
- * the package, so a package specifier such as `@microeinhundert/<project>-lint-rules/plugin`) and the rules they enable.
+ * A rule plugin as a package adds it to the house preset (`withRulePlugins`): the plugin modules Oxlint loads (resolved
+ * from the package, so a package specifier such as `@microeinhundert/<project>-lint-rules/plugin`) and the rules they
+ * enable.
  */
 export interface RulePlugin {
   readonly jsPlugins: readonly string[];
@@ -39,7 +40,8 @@ export interface RulePlugin {
 }
 
 /**
- * What a table of rules makes: the Oxlint plugin, the rules record of its configuration, and the configuration fragment.
+ * What a table of rules makes: the Oxlint plugin, the rules record of its configuration, and the configuration
+ * fragment.
  */
 export interface RulePluginParts {
   /**
@@ -66,10 +68,10 @@ const rulesOf = (namespace: string, table: RuleTable): RuleLevels => {
 };
 
 /**
- * A plugin's rules from one table per namespace: the Oxlint plugin, with each rule guarded so a crash is reported once under
- * its qualified name (`guardedRule`), and the configuration that enables them (a rule is named once, in the table, and
- * its level sits beside it). A plugin module default-exports `plugin`; a package adds `config(<its specifier>)` to its lint
- * configuration.
+ * A plugin's rules from one table per namespace: the Oxlint plugin, with each rule guarded so a crash is reported once
+ * under its qualified name (`guardedRule`), and the configuration that enables them (a rule is named once, in the
+ * table, and its level sits beside it). A plugin module default-exports `plugin`; a package adds
+ * `config(<its specifier>)` to its lint configuration.
  */
 export const rulePlugin = (namespace: string, table: RuleTable): RulePluginParts => {
   return {

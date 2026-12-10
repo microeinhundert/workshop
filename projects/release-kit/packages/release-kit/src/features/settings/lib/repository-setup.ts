@@ -193,7 +193,8 @@ const settleImmutableReleases = Effect.gen(function* () {
 });
 
 /**
- * The secrets the Project's jobs read that the repository lacks, each as a line naming it; release-kit never writes one.
+ * The secrets the Project's jobs read that the repository lacks, each as a line naming it; release-kit never writes
+ * one.
  */
 const missingSecrets = Effect.fnUntraced(function* (secrets: readonly string[]) {
   const gitHub = yield* GitHub;

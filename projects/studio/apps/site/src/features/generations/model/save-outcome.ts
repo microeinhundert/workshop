@@ -5,10 +5,9 @@ import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * What saving a generation record did: it was written, or it was refused because the stored record is a deletion
- * tombstone or, for a save of an unfinished record, a finished one, which the outcome carries so callers need not read it
- * again. A `Data.TaggedEnum`, not a Schema union: it
- * is never encoded, and a Schema constructor would rebuild a generation tombstone as the group class its fields also
- * satisfy.
+ * tombstone or, for a save of an unfinished record, a finished one, which the outcome carries so callers need not read
+ * it again. A `Data.TaggedEnum`, not a Schema union: it is never encoded, and a Schema constructor would rebuild a
+ * generation tombstone as the group class its fields also satisfy.
  */
 export type SaveOutcome = Data.TaggedEnum<{
   readonly Deleted: {

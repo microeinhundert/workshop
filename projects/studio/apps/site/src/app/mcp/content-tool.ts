@@ -256,7 +256,8 @@ const completeResult = Effect.fnUntraced(function* <Input, Value, Presented>(spe
 });
 
 /**
- * Answers one call: undecodable input is an invalid-params error worded as the toolkit tools word it, and a failed call an error result.
+ * Answers one call: undecodable input is an invalid-params error worded as the toolkit tools word it, and a failed call
+ * an error result.
  */
 const handleWith = <Input, Value, Presented>(spec: ContentSpec<Input, Value, Presented>) => {
   const decode = Schema.decodeUnknownEffect(spec.view.input);

@@ -41,8 +41,8 @@ const failsOpenSooner = (central: PolicySettings, local: PolicySettings) => {
 
 /**
  * Each way the local settings of a Policy loosen those of the extended configuration: opening its fail mode, or
- * shortening the timeout of an open Policy. Closing a fail mode tightens it, and so does any timeout of a closed Policy,
- * which denies when it runs out.
+ * shortening the timeout of an open Policy. Closing a fail mode tightens it, and so does any timeout of a closed
+ * Policy, which denies when it runs out.
  */
 export const settingLoosenings = (central: PolicySettings, local: PolicySettings) => {
   const loosenings = [

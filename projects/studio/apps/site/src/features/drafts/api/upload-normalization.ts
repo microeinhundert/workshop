@@ -148,10 +148,10 @@ const checkedUpright = Effect.fnUntraced(function* (data: Uint8Array) {
 });
 
 /**
- * Normalizes an uploaded image of any format the codec library reads: under the given codec permit it checks the image's
- * size from its header and then stores an upright JPEG of its first frame with the source's ICC profile instead of the
- * original bytes. Only the wait for the permit is interruptible; the header check and the codec work run to their end
- * so the permit is never released while a codec is still reading the image or a bitmap is still in memory.
+ * Normalizes an uploaded image of any format the codec library reads: under the given codec permit it checks the
+ * image's size from its header and then stores an upright JPEG of its first frame with the source's ICC profile instead
+ * of the original bytes. Only the wait for the permit is interruptible; the header check and the codec work run to
+ * their end so the permit is never released while a codec is still reading the image or a bitmap is still in memory.
  */
 export const normalizeImage = Effect.fn('Attachments.normalizeImage')(function* (data: Uint8Array, permit: CodecPermit['Service']) {
   const upright = yield* Effect.uninterruptible(checkedUpright(data)).pipe(permit.withPermit(codecBusy));

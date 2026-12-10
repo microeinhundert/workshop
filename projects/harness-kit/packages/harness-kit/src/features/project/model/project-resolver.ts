@@ -14,9 +14,9 @@ import type { PolicyScope } from '#src/features/project/model/stacks.ts';
  *   repository root that holds one of its markers; none for a file outside the repository or when no folder does. Each
  *   scope is looked up once per starting folder.
  * - `resolve(root)`: the project of the repository at a root, named by the configured identity and looked up in the
- *   configured source; fails with `NotListed` (with the stack detected at the root) for a repository the source does not
- *   list, and with `ProjectCatalogInvalid` or `ProjectSourceFailed` when the source cannot tell. Each root is resolved
- *   once per resolver, its failure included, so the Policies of one hook call share one lookup.
+ *   configured source; fails with `NotListed` (with the stack detected at the root) for a repository the source does
+ *   not list, and with `ProjectCatalogInvalid` or `ProjectSourceFailed` when the source cannot tell. Each root is
+ *   resolved once per resolver, its failure included, so the Policies of one hook call share one lookup.
  */
 export interface ProjectResolverApi {
   readonly repositoryRoot: (cwd: Option.Option<string>) => Effect.Effect<string>;

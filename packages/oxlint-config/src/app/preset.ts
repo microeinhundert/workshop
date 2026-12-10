@@ -10,8 +10,9 @@ import { HOUSE_RULE_EXEMPTIONS } from './house-rules.ts';
 import { PERFECTIONIST_RULES } from './perfectionist-rules.ts';
 
 /**
- * Import pattern that bans relative paths in favor of the package's subpath imports (`#src/`, `#tests/`, and `#scripts/` or `#tooling/` for a package that has such a folder), which Node
- * resolves natively. The preset applies it to every package, so a package's configuration repeats none of it.
+ * Import pattern that bans relative paths in favor of the package's subpath imports (`#src/`, `#tests/`, and
+ * `#scripts/` or `#tooling/` for a package that has such a folder), which Node resolves natively. The preset applies it
+ * to every package, so a package's configuration repeats none of it.
  */
 export const RELATIVE_IMPORT_PATTERN = {
   group: RELATIVE_IMPORT_GLOBS,
@@ -21,8 +22,8 @@ export const RELATIVE_IMPORT_PATTERN = {
 checkWrapper();
 
 /**
- * The house Oxlint configuration: every stable category (all but `nursery`) as an error, Effect's strict preset, the house rules, and
- * the documented exemptions. Plugin paths resolve from the project root, where `vite.config.ts` lives.
+ * The house Oxlint configuration: every stable category (all but `nursery`) as an error, Effect's strict preset, the
+ * house rules, and the documented exemptions. Plugin paths resolve from the project root, where `vite.config.ts` lives.
  */
 export const HOUSE_PRESET: OxlintConfig = {
   categories: {
@@ -39,8 +40,9 @@ export const HOUSE_PRESET: OxlintConfig = {
   options: {
     reportUnusedDisableDirectives: 'error',
     typeAware: true,
-    // The typecheck task reports the same compiler diagnostics for whole projects; lint keeps them so that linting
-    // only the changed files, the gate run while working, still reports type errors (about 2 s of 11 s on the largest package).
+    // The typecheck task reports the same compiler diagnostics for whole projects; lint keeps them so that linting only
+    // the changed files, the gate run while working, still reports type errors (about 2 s of 11 s on the largest
+    // package).
     typeCheck: true,
   },
   overrides: [...HOUSE_RULE_EXEMPTIONS, ...FILE_EXEMPTIONS],
@@ -54,17 +56,21 @@ export const HOUSE_PRESET: OxlintConfig = {
     // From the `style` preset: a service id is its package, module path and class name. By default it checks services;
     // errors pass no identifier, so their schema identifier defaults to the `_tag` that `catchTag` matches.
     'effecttsgo/deterministic-keys': 'error',
-    // Effect UI marks its whole API experimental; it is adopted deliberately from a snapshot pinned by commit (ADR 0006).
+    // Effect UI marks its whole API experimental; it is adopted deliberately from a snapshot pinned by commit (ADR
+    // 0006).
     'effecttsgo/experimental-api-usage': 'off',
-    // From the `style` preset (a warning there): owns the nested-call form (`Effect.exit(Effect.scoped(x))`); `house/prefer-pipe` reports only what this rule does not.
+    // From the `style` preset (a warning there): owns the nested-call form (`Effect.exit(Effect.scoped(x))`);
+    // `house/prefer-pipe` reports only what this rule does not.
     'effecttsgo/missed-pipeable-opportunity': 'error',
     // From the `style` preset: `Effect.forEach` and `Effect.all` name their concurrency, sequential included.
     'effecttsgo/missing-concurrency-option': 'error',
-    // Data-first/data-last overloads (`Function.dual`) are for pipeable library modules; application operations are called directly.
+    // Data-first/data-last overloads (`Function.dual`) are for pipeable library modules; application operations are
+    // called directly.
     'effecttsgo/missing-pipeable-signature': 'off',
-    // From the `antipattern` preset, which the strict preset leaves out: a layer is provided at an entry point, and below it
-    // code builds the layer with `Layer.build` (the playbook's "Composition root"). It reports only `x.pipe(Effect.provide(layer))`
-    // not handed to a run; `house/no-bare-layer-provide` reports the bare `Effect.provide(layer)` a helper returns or a constant holds.
+    // From the `antipattern` preset, which the strict preset leaves out: a layer is provided at an entry point, and
+    // below it code builds the layer with `Layer.build` (the playbook's "Composition root"). It reports only
+    // `x.pipe(Effect.provide(layer))` not handed to a run; `house/no-bare-layer-provide` reports the bare
+    // `Effect.provide(layer)` a helper returns or a constant holds.
     'effecttsgo/strict-effect-provide': 'error',
     // Contradicts the convention that every arrow function has a block body with an explicit return.
     'effecttsgo/unnecessary-arrow-block': 'off',
@@ -110,8 +116,9 @@ export const HOUSE_PRESET: OxlintConfig = {
     'eslint/no-await-in-loop': 'off',
     'eslint/no-bitwise': 'off',
     'eslint/no-continue': 'off',
-    // A bundler annotation (`/* @__PURE__ */`, `/* @__NO_SIDE_EFFECTS__ */`) has to sit inline, right before the call or
-    // function it describes: a top-level call whose value nothing reads is dropped from a browser bundle only then (#931).
+    // A bundler annotation (`/* @__PURE__ */`, `/* @__NO_SIDE_EFFECTS__ */`) has to sit inline, right before the call
+    // or function it describes: a top-level call whose value nothing reads is dropped from a browser bundle only then
+    // (#931).
     'eslint/no-inline-comments': [
       'error',
       {
@@ -169,7 +176,8 @@ export const HOUSE_PRESET: OxlintConfig = {
     'import/no-named-export': 'off',
     'import/no-relative-parent-imports': 'off',
     'import/prefer-default-export': 'off',
-    // Effect's language service reads `@effect-leakable-service` on services that intentionally pass request-scoped requirements through.
+    // Effect's language service reads `@effect-leakable-service` on services that intentionally pass request-scoped
+    // requirements through.
     'jsdoc/check-tag-names': [
       'error',
       {
@@ -178,7 +186,10 @@ export const HOUSE_PRESET: OxlintConfig = {
     ],
     'jsdoc/require-param': 'off',
     'jsdoc/require-returns': 'off',
-    // Off for `house/no-reduce-accumulator-copy`, which reports the same spreads in every reducer form (oxc misses the Effect data-first `Array.reduce` and named reducers) and recommends `Array.mapAccum` where oxc's help says to mutate the accumulator, which `house/no-mutation` bans (#1079). `PRE_EFFECT_MODULE_RULES` turns it back on, since there `house/no-loops` and `house/no-mutation` are off and oxc's push advice is allowed.
+    // Off for `house/no-reduce-accumulator-copy`, which reports the same spreads in every reducer form (oxc misses the
+    // Effect data-first `Array.reduce` and named reducers) and recommends `Array.mapAccum` where oxc's help says to
+    // mutate the accumulator, which `house/no-mutation` bans (#1079). `PRE_EFFECT_MODULE_RULES` turns it back on, since
+    // there `house/no-loops` and `house/no-mutation` are off and oxc's push advice is allowed.
     'oxc/no-accumulating-spread': 'off',
     'oxc/no-async-await': 'off',
     'oxc/no-optional-chaining': 'off',
@@ -186,19 +197,22 @@ export const HOUSE_PRESET: OxlintConfig = {
     ...PERFECTIONIST_RULES,
     'promise/avoid-new': 'off',
     // Matches the parameter name `callback` or `cb` and calls of it, whatever the function is: an AST visitor, a stream
-    // `pull` or an Effect handler is flagged as much as a Node-style callback, and no option scopes it. The codebase has
-    // no Node-style callbacks (Promises appear only at foreign boundaries, which `effecttsgo/async-function` enforces).
+    // `pull` or an Effect handler is flagged as much as a Node-style callback, and no option scopes it. The codebase
+    // has no Node-style callbacks (Promises appear only at foreign boundaries, which `effecttsgo/async-function`
+    // enforces).
     'promise/prefer-await-to-callbacks': 'off',
-    // Read Effect's `Effect.catch(effect, f)` as a Promise `.catch` call; Promises appear only at foreign boundaries and `await` is banned by `effecttsgo/async-function`.
+    // Read Effect's `Effect.catch(effect, f)` as a Promise `.catch` call; Promises appear only at foreign boundaries
+    // and `await` is banned by `effecttsgo/async-function`.
     'promise/prefer-await-to-then': 'off',
     'promise/valid-params': 'off',
     ...HOUSE_PLUGIN.rules,
-    // Reports what `house/readonly-types` reports, `Array<T>` and `ReadonlyArray<T>` in every position it checks, so one
-    // mistake gave two reports in two wordings (#1127). The house rule exempts only ambient declarations, which mirror
-    // types another package owns, so all this rule adds there is the spelling `T[]`.
+    // Reports what `house/readonly-types` reports, `Array<T>` and `ReadonlyArray<T>` in every position it checks, so
+    // one mistake gave two reports in two wordings (#1127). The house rule exempts only ambient declarations, which
+    // mirror types another package owns, so all this rule adds there is the spelling `T[]`.
     'typescript/array-type': 'off',
     // Prefers `Record<K, V>` to an index signature, which `house/readonly-types` bans: the record type is mutable, so
-    // `{ readonly [key: string]: V }` is the one way to write a readonly dictionary and the two rules would rewrite each other.
+    // `{ readonly [key: string]: V }` is the one way to write a readonly dictionary and the two rules would rewrite
+    // each other.
     'typescript/consistent-indexed-object-style': 'off',
     // Cannot see that `yield*` of an Effect that never succeeds ends the generator, so in an `Effect.fn` with an early
     // `return;` it rejects the `return yield* failure` that `effecttsgo/missing-return-yield-star` asks for, and
@@ -215,8 +229,8 @@ export const HOUSE_PRESET: OxlintConfig = {
     'typescript/explicit-member-accessibility': 'off',
     'typescript/explicit-module-boundary-types': 'off',
     // A defaulted parameter of an `Effect.fn` generator is typed `any` inside the body unless it is annotated, which
-    // `typescript/no-unsafe-assignment` and `typescript/no-unsafe-return` report; the annotation (`unreadable: number = 0`)
-    // is the one lint-clean form, so a parameter's trivially inferrable type is allowed.
+    // `typescript/no-unsafe-assignment` and `typescript/no-unsafe-return` report; the annotation
+    // (`unreadable: number = 0`) is the one lint-clean form, so a parameter's trivially inferrable type is allowed.
     'typescript/no-inferrable-types': [
       'error',
       {
@@ -224,16 +238,17 @@ export const HOUSE_PRESET: OxlintConfig = {
       },
     ],
     'typescript/no-invalid-void-type': 'off',
-    // Demands deeply read-only parameter types, including types the project cannot change (`Uint8Array`, `Request`, Effect
-    // data types, ESTree nodes); `house/readonly-types` checks the declarations the project owns instead.
+    // Demands deeply read-only parameter types, including types the project cannot change (`Uint8Array`, `Request`,
+    // Effect data types, ESTree nodes); `house/readonly-types` checks the declarations the project owns instead.
     'typescript/prefer-readonly-parameter-types': 'off',
-    // Requires `async` on Promise-returning functions, which `effecttsgo/async-function` bans; Promises appear only at foreign boundaries.
+    // Requires `async` on Promise-returning functions, which `effecttsgo/async-function` bans; Promises appear only at
+    // foreign boundaries.
     'typescript/promise-function-async': 'off',
     'typescript/return-await': ['error', 'always'],
     // The three string fixers break what `vp lint --fix` rewrites: a module that imports Effect's `String` writes the
     // global one as `globalThis.String`, so the `String.raw` that `prefer-string-raw` inserts resolves to Effect's module,
-    // and the two escape fixers rewrite `\x1b` inside a `globalThis.String.raw` template, whose text is its raw spelling,
-    // to `\x1B` and `\u001B`, changing the value.
+    // and the two escape fixers rewrite `\x1b` inside a `globalThis.String.raw` template, whose text is its raw
+    // spelling, to `\x1B` and `\u001B`, changing the value.
     'unicorn/escape-case': 'off',
     'unicorn/import-style': 'off',
     'unicorn/max-nested-calls': 'off',
@@ -241,8 +256,8 @@ export const HOUSE_PRESET: OxlintConfig = {
     // Recommends the `for…of` loop that `house/no-loops` bans, also for `Array.forEach` of `effect`.
     'unicorn/no-array-for-each': 'off',
     'unicorn/no-array-method-this-argument': 'off',
-    // Flags the data-last `Array.reduce(initial, f)` of Effect as a native `.reduce`, which `house/prefer-pipe` asks for
-    // once the folded data is a `pipe`, and advises the `for` loop that `house/no-loops` bans;
+    // Flags the data-last `Array.reduce(initial, f)` of Effect as a native `.reduce`, which `house/prefer-pipe` asks
+    // for once the folded data is a `pipe`, and advises the `for` loop that `house/no-loops` bans;
     // `effecttsgo/prefer-effect-array` reports the native `.reduce`.
     'unicorn/no-array-reduce': 'off',
     'unicorn/no-array-reverse': [
@@ -251,8 +266,8 @@ export const HOUSE_PRESET: OxlintConfig = {
         allowExpressionStatement: false,
       },
     ],
-    // Flags the data-last `Array.sort(order)` of Effect as a native `.sort`, which `house/prefer-pipe` asks for once the
-    // sorted data is a `pipe`; `house/no-mutation` rejects the native `.sort()` and `.reverse()` calls.
+    // Flags the data-last `Array.sort(order)` of Effect as a native `.sort`, which `house/prefer-pipe` asks for once
+    // the sorted data is a `pipe`; `house/no-mutation` rejects the native `.sort()` and `.reverse()` calls.
     'unicorn/no-array-sort': 'off',
     'unicorn/no-await-expression-member': 'off',
     // See `unicorn/escape-case`.
@@ -265,13 +280,14 @@ export const HOUSE_PRESET: OxlintConfig = {
       },
     ],
     'unicorn/number-literal-case': 'off',
-    // Its fixer rewrites the initialiser of a `readonly string[]` constant into `new Set(…)` and keeps the declared array
-    // type, so the type check fails after `lint --fix` (#1300); the project's constants are read-only arrays by design.
+    // Its fixer rewrites the initialiser of a `readonly string[]` constant into `new Set(…)` and keeps the declared
+    // array type, so the type check fails after `lint --fix` (#1300); the project's constants are read-only arrays by
+    // design.
     'unicorn/prefer-set-has': 'off',
-    // Its fixer rewrites the copy `data.slice()` of a `Uint8Array` or any other typed array into `[...data]`, a `number[]`,
-    // which a `File` or `Blob` constructor rejects, so the type check fails after `lint --fix` (#1418); a rule without
-    // types cannot tell a typed array from an array. Copy an array with `Array.copy` of `effect` or `[...items]`, a typed
-    // array with `data.slice()` or `new Uint8Array(data)`.
+    // Its fixer rewrites the copy `data.slice()` of a `Uint8Array` or any other typed array into `[...data]`, a
+    // `number[]`, which a `File` or `Blob` constructor rejects, so the type check fails after `lint --fix` (#1418); a
+    // rule without types cannot tell a typed array from an array. Copy an array with `Array.copy` of `effect` or
+    // `[...items]`, a typed array with `data.slice()` or `new Uint8Array(data)`.
     'unicorn/prefer-spread': 'off',
     // See `unicorn/escape-case`.
     'unicorn/prefer-string-raw': 'off',
@@ -279,14 +295,15 @@ export const HOUSE_PRESET: OxlintConfig = {
     // `house/prefer-top-level-await` reports the same promise chains, async IIFEs and async calls, but no call on a
     // module of Effect.
     'unicorn/prefer-top-level-await': 'off',
-    // Flags every `…Error()` call, including Effect's `Schema.TaggedError<X>()(…)` class heritage; TypeScript already rejects calling a class without `new`.
+    // Flags every `…Error()` call, including Effect's `Schema.TaggedError<X>()(…)` class heritage; TypeScript already
+    // rejects calling a class without `new`.
     'unicorn/throw-new-error': 'off',
-    // Chai's `assert.*` and the `@effect/vitest/utils` helpers (`assertSome`, `assertSuccess`, ...) are the suite's assertions,
-    // with the helpers' `deepStrictEqual` (Node's, which compares an error's fields) for a constructed failure;
-    // `expect*` and `assert*` also match `expectTypeOf` and `assertType`, which a type-only case asserts with.
-    // The suites call their cases `it`, which `@effect/vitest` exports (with `it.effect` and `it.layer`) and `test` does not
-    // mirror: the default (`test` outside a `describe`) rewrites a helper's `it.each` into a `test.each` the module does
-    // not import, so the type check fails after `lint --fix` (#1596).
+    // Chai's `assert.*` and the `@effect/vitest/utils` helpers (`assertSome`, `assertSuccess`, ...) are the suite's
+    // assertions, with the helpers' `deepStrictEqual` (Node's, which compares an error's fields) for a constructed
+    // failure; `expect*` and `assert*` also match `expectTypeOf` and `assertType`, which a type-only case asserts with.
+    // The suites call their cases `it`, which `@effect/vitest` exports (with `it.effect` and `it.layer`) and `test`
+    // does not mirror: the default (`test` outside a `describe`) rewrites a helper's `it.each` into a `test.each` the
+    // module does not import, so the type check fails after `lint --fix` (#1596).
     'vitest/consistent-test-it': [
       'error',
       {
@@ -308,7 +325,9 @@ export const HOUSE_PRESET: OxlintConfig = {
       },
     ],
     'vitest/prefer-called-once': 'off',
-    // A suite is titled with a string, even for a function it names (`describe('ffmpegInstallLocation', …)`): `vitest/valid-title` rejects a function title and the `describe` of `@effect/vitest` does not type one, so this rule would contradict both.
+    // A suite is titled with a string, even for a function it names (`describe('ffmpegInstallLocation', …)`):
+    // `vitest/valid-title` rejects a function title and the `describe` of `@effect/vitest` does not type one, so this
+    // rule would contradict both.
     'vitest/prefer-describe-function-title': 'off',
     'vitest/prefer-expect-assertions': 'off',
     'vitest/prefer-lowercase-title': 'off',

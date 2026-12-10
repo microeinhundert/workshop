@@ -90,9 +90,9 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
   {
     // The functions Playwright runs inside the page are sent there as their source text, without imports or the
-    // module's scope (a `Predicate` of `effect` is undefined there, as is every import and module constant): they use the
-    // page's own arrays and checks, define their helpers inside, and return the JSON of the page's performance entries,
-    // which the spec decodes with a Schema.
+    // module's scope (a `Predicate` of `effect` is undefined there, as is every import and module constant): they use
+    // the page's own arrays and checks, define their helpers inside, and return the JSON of the page's performance
+    // entries, which the spec decodes with a Schema.
     files: ['src/features/capture/api/specs/in-page.ts'],
     rules: {
       ...PRE_EFFECT_MODULE_RULES,
@@ -131,8 +131,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
 ];
 
 /**
- * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules, and this
- * package's exemptions.
+ * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules,
+ * and this package's exemptions.
  */
 const PACKAGE_LINT: OxlintConfig = {
   ...HOUSE_PRESET,
@@ -144,9 +144,9 @@ const PACKAGE_LINT: OxlintConfig = {
 export default defineConfig({
   lint: PACKAGE_LINT,
   test: {
-    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/. The Playwright
-    // specs (the `specs/` folders of src/) are tests themselves, run by Playwright in a browser rather than by these
-    // suites, so they are left out of the measurement; every other source file counts.
+    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/. The
+    // Playwright specs (the `specs/` folders of src/) are tests themselves, run by Playwright in a browser rather than
+    // by these suites, so they are left out of the measurement; every other source file counts.
     coverage: {
       enabled: COVERAGE,
       exclude: ['src/**/specs/**'],

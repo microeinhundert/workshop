@@ -74,26 +74,26 @@ const ENTRY_SAFE_CHUNKS = {
  * top-level table, schema or constant of a module the browser imports that nothing reads is dropped instead of kept for
  * an effect the bundler cannot rule out (#853, #887, #931): Effect's schema constructors, `flow`, and the Site's schema
  * helpers `addressedInput` and `shownInput`. The bundler applies the list to every call of these names, in function
- * bodies too, so it holds exact constructors only, never a whole namespace: `Array` would take `Array.forEach`,
- * whose calls are their side effects, and dropping those broke the snapshot gallery's layout. It matches a call by the
- * name it resolves to: `LookupTable.make` is a method of an object, but `Schema.Struct` of `effect`'s `Schema`
- * namespace resolves to the module's own `Struct`, so Effect's constructors are listed by their declared names too
- * (`ArraySchema` is `Schema.Array`). A listed name also covers the calls of its members (`Struct` would take
- * `Struct.map(…)`), so the Site's `tests/tooling/vite/browser-bundle.test.ts` fails on any declaration of a bare name in
- * its bundle that was not reviewed as a pure constructor, and on any call of a member of an object so named; today the
- * bundle declares each only in Effect's own modules and the Site's two helpers and calls no such member, since a namespace's members are resolved
- * to their own names (`Struct.map` of `effect/Struct` is rendered as `map`); the same suite also fails on a call made
- * for its side effects alone in the source of a bundled module that a listed name would drop. `Struct` saves 148 B
- * gzipped. `Option` and `Record` stay out: a listed `Option` drops every `Option.match(…, { onSome: … })` statement,
- * such as the one of `@microeinhundert/studio-ui`'s `modal/inert-page.ts` that lifts the page's `inert` when a modal closes, so the
- * Snapshot Finder's notices dialog no longer gave focus back to its button (#938). A call that may throw on bad input
- * (`zoneMakeNamedUnsafe`) is dropped only where its value is never read. What the list cannot name, a call on a schema
- * (`.pipe`, `.mapFields`), `Struct.assign`, `Effect.succeed`, `Schema.Option`, `Array.map` over a constant and `new
- * Intl.DateTimeFormat`, carries its own `/* @__PURE__ *\/` comment in the Site's and its packages' sources (#931; the
- * house lint allows that one inline comment): each such call of a top-level declaration, and each call among its
- * arguments, since an unannotated argument call keeps the statement. They saved 517 B gzipped. What stays are the
- * statements that read a property or spread an object (`{ ...CARD_FIELDS }`), whose getters the bundler cannot rule
- * out, and the side effects the page needs.
+ * bodies too, so it holds exact constructors only, never a whole namespace: `Array` would take `Array.forEach`, whose
+ * calls are their side effects, and dropping those broke the snapshot gallery's layout. It matches a call by the name
+ * it resolves to: `LookupTable.make` is a method of an object, but `Schema.Struct` of `effect`'s `Schema` namespace
+ * resolves to the module's own `Struct`, so Effect's constructors are listed by their declared names too (`ArraySchema`
+ * is `Schema.Array`). A listed name also covers the calls of its members (`Struct` would take `Struct.map(…)`), so the
+ * Site's `tests/tooling/vite/browser-bundle.test.ts` fails on any declaration of a bare name in its bundle that was not
+ * reviewed as a pure constructor, and on any call of a member of an object so named; today the bundle declares each
+ * only in Effect's own modules and the Site's two helpers and calls no such member, since a namespace's members are
+ * resolved to their own names (`Struct.map` of `effect/Struct` is rendered as `map`); the same suite also fails on a
+ * call made for its side effects alone in the source of a bundled module that a listed name would drop. `Struct` saves
+ * 148 B gzipped. `Option` and `Record` stay out: a listed `Option` drops every `Option.match(…, { onSome: … })`
+ * statement, such as the one of `@microeinhundert/studio-ui`'s `modal/inert-page.ts` that lifts the page's `inert` when
+ * a modal closes, so the Snapshot Finder's notices dialog no longer gave focus back to its button (#938). A call that
+ * may throw on bad input (`zoneMakeNamedUnsafe`) is dropped only where its value is never read. What the list cannot
+ * name, a call on a schema (`.pipe`, `.mapFields`), `Struct.assign`, `Effect.succeed`, `Schema.Option`, `Array.map`
+ * over a constant and `new Intl.DateTimeFormat`, carries its own `/* @__PURE__ *\/` comment in the Site's and its
+ * packages' sources (#931; the house lint allows that one inline comment): each such call of a top-level declaration,
+ * and each call among its arguments, since an unannotated argument call keeps the statement. They saved 517 B gzipped.
+ * What stays are the statements that read a property or spread an object (`{ ...CARD_FIELDS }`), whose getters the
+ * bundler cannot rule out, and the side effects the page needs.
  */
 export const PURE_CONSTRUCTORS = [
   'addressedInput',
@@ -164,12 +164,12 @@ const browserOutput = (isSingleScript: boolean) => {
 };
 
 /**
- * The Vite config of one browser build: ES modules, minified unless the build is read rather than served, stable entry names that keep their exports,
- * content-hashed shared chunks and one content-hashed stylesheet of every CSS module the entries import, scoped like
- * the Worker's. A relative base resolves the chunks a dynamic import preloads against the importing module, so they load
- * from the assets path the Worker serves them on. The build ignores the project config, so the Worker's plugins never
- * apply to browser code; the defines it needs are handed to it. Every chunk carries a hidden source map, by which the
- * size of each module is measured in the final code.
+ * The Vite config of one browser build: ES modules, minified unless the build is read rather than served, stable entry
+ * names that keep their exports, content-hashed shared chunks and one content-hashed stylesheet of every CSS module the
+ * entries import, scoped like the Worker's. A relative base resolves the chunks a dynamic import preloads against the
+ * importing module, so they load from the assets path the Worker serves them on. The build ignores the project config,
+ * so the Worker's plugins never apply to browser code; the defines it needs are handed to it. Every chunk carries a
+ * hidden source map, by which the size of each module is measured in the final code.
  */
 const browserBuildConfig = ({ define, entries, isMinified, isSingleScript, root }: BrowserBuild) => {
   const preset = studioBuildPreset();
@@ -355,8 +355,8 @@ export interface UnminifiedBundle {
 }
 
 /**
- * A build of the page entries a reader looks into: {@link bundleUnminifiedEntries}, or a stand-in for it in a test of the
- * tooling that reads the build.
+ * A build of the page entries a reader looks into: {@link bundleUnminifiedEntries}, or a stand-in for it in a test of
+ * the tooling that reads the build.
  */
 export type UnminifiedBuild = (bundle: UnminifiedBundle) => Effect.Effect<readonly BundleFile[], BrowserBundleError>;
 

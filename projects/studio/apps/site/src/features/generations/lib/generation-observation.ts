@@ -65,8 +65,8 @@ const ageOf = Effect.fn('Generations.ageOf')(function* (generation: Generation) 
 });
 
 /**
- * Downloads the finished image from BFL and stores it together with the generation record that points at it, unless
- * the generation was deleted meanwhile. A result whose delivery expired is recorded as such instead (`Generation.expired`).
+ * Downloads the finished image from BFL and stores it together with the generation record that points at it, unless the
+ * generation was deleted meanwhile. A result whose delivery expired is recorded as such instead (`Generation.expired`).
  */
 const storeResult = Effect.fn('Generations.storeResult')(function* (services: ObservationServices, generation: Generation, sample: string | undefined) {
   const age = yield* ageOf(generation);
@@ -80,7 +80,8 @@ const storeResult = Effect.fn('Generations.storeResult')(function* (services: Ob
   const image = fetched.value;
   const downloaded = generation.downloaded(sample ?? '');
 
-  // The download above is interruptible; storing the image with the record that points at it finishes despite a disconnect.
+  // The download above is interruptible; storing the image with the record that points at it finishes despite a
+  // disconnect.
   yield* Effect.uninterruptible(
     services.storedResult.store(
       DerivedFileSchema.cases.Original.make({
@@ -112,8 +113,9 @@ const observeProvider = Effect.fn('Generations.observeProvider')(function* (serv
 });
 
 /**
- * Polls BFL for a generation without a stored result and saves the outcome, unless it already ended without an image (a failed generation, such as one whose result expired, is final and keeps its record); once the result is ready it is announced,
- * its previews are prepared and it is described.
+ * Polls BFL for a generation without a stored result and saves the outcome, unless it already ended without an image (a
+ * failed generation, such as one whose result expired, is final and keeps its record); once the result is ready it is
+ * announced, its previews are prepared and it is described.
  */
 const refreshFromProvider = Effect.fn('Generations.refreshFromProvider')(function* (services: ObservationServices, generation: Generation, timeout: Duration.Duration) {
   const { pollingUrl } = generation;
@@ -144,7 +146,8 @@ const refreshFromProvider = Effect.fn('Generations.refreshFromProvider')(functio
 
 /**
  * Builds the check of one generation: a stored result is described once its previews are prepared, which costs one
- * cache lookup when they already are; otherwise BFL is polled and the outcome saved. It leaves the generation's group alone, so a group poll can check several members and project once.
+ * cache lookup when they already are; otherwise BFL is polled and the outcome saved. It leaves the generation's group
+ * alone, so a group poll can check several members and project once.
  */
 export const observeOperation = (services: ObservationServices) => {
   return Effect.fn('Generations.observe')(function* (ref: GenerationRef, requestedTimeout?: Duration.Duration) {

@@ -41,8 +41,9 @@ const exportTargets = (exports: Schema.Json | undefined): readonly string[] => {
 };
 
 /**
- * The built module `./dist/<name>.mjs` (or its `.d.mts`, `.js` and `.d.ts`) of a package that publishes its build: it is
- * built from `src/app/<name>.ts`, a folder of the name a dash (`./dist/effect/cli.mjs` from `src/app/effect-cli.ts`).
+ * The built module `./dist/<name>.mjs` (or its `.d.mts`, `.js` and `.d.ts`) of a package that publishes its build: it
+ * is built from `src/app/<name>.ts`, a folder of the name a dash (`./dist/effect/cli.mjs` from
+ * `src/app/effect-cli.ts`).
  */
 const BUILT_ENTRY = /^\.\/dist\/(?<name>.+?)(?:\.d\.mts|\.d\.ts|\.mjs|\.js)$/u;
 
@@ -87,7 +88,8 @@ export interface Manifest {
    */
   readonly dependencies: readonly string[];
   /**
-   * The modules of `src/app/` that the package's `exports` map stands for (pointing at them or at their build in `dist/`), as paths from its root: the package's entries.
+   * The modules of `src/app/` that the package's `exports` map stands for (pointing at them or at their build in
+   * `dist/`), as paths from its root: the package's entries.
    */
   readonly entryModules: readonly string[];
   /**
@@ -128,8 +130,8 @@ export const readText = Option.liftThrowable((path: string) => {
 });
 
 /**
- * The name of a package, the names of its `dependencies` and its subpath imports, read from the `package.json` in its root; none when the
- * file cannot be read.
+ * The name of a package, the names of its `dependencies` and its subpath imports, read from the `package.json` in its
+ * root; none when the file cannot be read.
  */
 export const packageManifest = (root: string): Option.Option<Manifest> => {
   return pipe(

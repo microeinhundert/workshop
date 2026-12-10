@@ -67,8 +67,8 @@ const readSources = Effect.fnUntraced(function* (root: string) {
 /**
  * The classification of a helper as the tables list it. The helpers of a package other than `effect` are never unary
  * steps: a bare unary helper of another package is as often a constructor (`Router.make(config)`) as a step, and
- * `NodeRuntime.runMain` is no step at all, since a bare `runMain` in a `pipe` is rejected by `strict-void-return` and the
- * step is `runMain()`. A call of `runMain` with a `pipe` is told by `FIRST_ARGUMENTS` instead.
+ * `NodeRuntime.runMain` is no step at all, since a bare `runMain` in a `pipe` is rejected by `strict-void-return` and
+ * the step is `runMain()`. A call of `runMain` with a `pipe` is told by `FIRST_ARGUMENTS` instead.
  */
 const withoutUnarySteps = (prefix: string, classification: Classification): Classification => {
   return {

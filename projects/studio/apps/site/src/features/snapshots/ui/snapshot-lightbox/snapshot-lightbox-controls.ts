@@ -77,8 +77,8 @@ const SnapshotLightboxControlsNext = (h: Html.H<typeof SnapshotLightboxMessage.T
 };
 
 /**
- * The controls over the photograph: the back button that leaves the lightbox and the arrows to the previous and the next
- * snapshot. The details sheet lies over the next arrow when it is open, as the library viewer's does.
+ * The controls over the photograph: the back button that leaves the lightbox and the arrows to the previous and the
+ * next snapshot. The details sheet lies over the next arrow when it is open, as the library viewer's does.
  */
 export const SnapshotLightboxControls = (h: Html.H<typeof SnapshotLightboxMessage.Type>, options: SnapshotLightboxControlsOptions) => {
   return h.div.class(styles.controls).children(SnapshotLightboxControlsClose(h, options), SnapshotLightboxControlsPrevious(h, options), SnapshotLightboxControlsNext(h, options));

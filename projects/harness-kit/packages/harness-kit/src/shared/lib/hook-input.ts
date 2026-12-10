@@ -2,8 +2,8 @@ import { Duration, Effect, Stdio, Stream } from 'effect';
 
 /**
  * How long the hook waits for Claude Code to write its payload and close standard input. Claude Code writes the payload
- * at once; a standard input that never closes would otherwise hold the hook until Claude Code kills it at its configured
- * `timeout`, which lets the tool call through.
+ * at once; a standard input that never closes would otherwise hold the hook until Claude Code kills it at its
+ * configured `timeout`, which lets the tool call through.
  */
 export const HOOK_INPUT_DEADLINE = Duration.seconds(5);
 

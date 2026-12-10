@@ -20,8 +20,8 @@ export interface GitHubIssuesConfig extends GitHubConnection {
 const SEARCH_RESULTS_LIMIT = 1000;
 
 /**
- * The query of one issue: its fields, its type, first assignee and labels, its parent and its sub-issues, and the issues
- * it blocks and is blocked by (GitHub's issue dependencies).
+ * The query of one issue: its fields, its type, first assignee and labels, its parent and its sub-issues, and the
+ * issues it blocks and is blocked by (GitHub's issue dependencies).
  */
 const ISSUE_QUERY =
   'query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issue(number: $number) { number title body state issueType { name } assignees(first: 1) { nodes { login name } } labels(first: 100) { nodes { name } } parent { number } subIssues(first: 100) { nodes { number } } blockedBy(first: 100) { nodes { number } } blocking(first: 100) { nodes { number } } } } }';

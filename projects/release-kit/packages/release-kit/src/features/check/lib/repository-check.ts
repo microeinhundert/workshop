@@ -171,10 +171,10 @@ const failOn = (problems: readonly string[]) => {
  * The repository-wide pull request check, run in a folder of the repository against the pull request's base (a commit
  * or ref): over every Project's configuration in the repository, it fails on a copy of the reusable workflow that is
  * missing or differs from the one release-kit ships ({@link workflowProblems}), on Changesets' own pre mode
- * (`.changeset/pre.json`), on what makes the shared `.changeset/` ambiguous (a changeset spanning two Projects or naming a package no Project ships, a workspace in two Projects, two
- * Projects of one name, a dependent bump across Projects) and on each target whose feeding workspaces the pull request
- * changed with no pending changeset covering it, what versioning wrote left out. It gives how many Projects and
- * targets it checked.
+ * (`.changeset/pre.json`), on what makes the shared `.changeset/` ambiguous (a changeset spanning two Projects or
+ * naming a package no Project ships, a workspace in two Projects, two Projects of one name, a dependent bump across
+ * Projects) and on each target whose feeding workspaces the pull request changed with no pending changeset covering it,
+ * what versioning wrote left out. It gives how many Projects and targets it checked.
  */
 export const repositoryCheck = Effect.fn('repositoryCheck')(function* (folder: string, base: string) {
   const repository = yield* checkedRepository(folder);

@@ -5,10 +5,10 @@ import { GUARD_FOLDER, HeldLockCheck, hostId, isTaken, LOCK_FOLDER, LOCK_TOKEN_V
 import { PackFailed } from './pack-failures.ts';
 
 /**
- * How old a lock may be before it is taken to be left by a killed run where its owner record cannot say so: a record that
- * cannot be read, or one of another host, boot or process id namespace, whose process id means nothing here. A build
- * takes under a minute, so ten minutes of a lock with no one building is a build that never ended. A lock whose owner
- * process lives is never taken over by age, however old; one whose owner process is gone is taken over at once.
+ * How old a lock may be before it is taken to be left by a killed run where its owner record cannot say so: a record
+ * that cannot be read, or one of another host, boot or process id namespace, whose process id means nothing here. A
+ * build takes under a minute, so ten minutes of a lock with no one building is a build that never ended. A lock whose
+ * owner process lives is never taken over by age, however old; one whose owner process is gone is taken over at once.
  */
 export const STALE_LOCK_AGE = Duration.minutes(10);
 
@@ -33,7 +33,8 @@ const NEW_PREFIX = `${LOCK_FOLDER}.new-`;
 const TAKEN_PREFIX = `${LOCK_FOLDER}.taken-`;
 
 /**
- * Whether the folder at the lock's path is stale (see `isOwnerGone`: its owner process is gone, or, where the record names none, it is older than {@link STALE_LOCK_AGE}); false where there is none.
+ * Whether the folder at the lock's path is stale (see `isOwnerGone`: its owner process is gone, or, where the record
+ * names none, it is older than {@link STALE_LOCK_AGE}); false where there is none.
  */
 const isStale = Effect.fn('isStale')(function* (lock: string) {
   const age = yield* ageOf(lock);
@@ -86,11 +87,11 @@ const removeLock = Effect.fn('removeLock')(function* (root: string, lock: string
 });
 
 /**
- * Takes over a stale lock without ever removing a fresh one. A first look, with no guard, lets a run that waits on a live
- * lock go on waiting without touching the guard. Where the lock looks stale the run takes the guard, looks again and
- * only then removes the lock: while it holds the guard no other run removes, moves or rewrites the lock, and a new lock
- * cannot replace one that has files in it, so the lock it judged stale is the lock it removes. Where the guard is held,
- * the run goes back to waiting; the next poll tries again.
+ * Takes over a stale lock without ever removing a fresh one. A first look, with no guard, lets a run that waits on a
+ * live lock go on waiting without touching the guard. Where the lock looks stale the run takes the guard, looks again
+ * and only then removes the lock: while it holds the guard no other run removes, moves or rewrites the lock, and a new
+ * lock cannot replace one that has files in it, so the lock it judged stale is the lock it removes. Where the guard is
+ * held, the run goes back to waiting; the next poll tries again.
  */
 const takeOver = Effect.fn('takeOver')(function* (root: string, lock: string, holder: Holder) {
   const stale = yield* isStale(lock);
@@ -114,9 +115,10 @@ const takeOver = Effect.fn('takeOver')(function* (root: string, lock: string, ho
 
 /**
  * Removes the lock, but only while it names the run's own token: a lock that was taken over and is now another run's is
- * not this run's to remove. It goes under the guard, so that no take-over moves the lock between the look and the removal.
- * A finalizer, so a failure is logged, with its cause, and goes no further; so is a guard that was never free in twice the
- * time a guard may stay held, where the lock stays (named by this process, so it goes stale once the process ends).
+ * not this run's to remove. It goes under the guard, so that no take-over moves the lock between the look and the
+ * removal. A finalizer, so a failure is logged, with its cause, and goes no further; so is a guard that was never free
+ * in twice the time a guard may stay held, where the lock stays (named by this process, so it goes stale once the
+ * process ends).
  */
 const releaseLock = Effect.fn('releaseLock')(
   function* (root: string, lock: string, owner: typeof Owner.Type) {
@@ -152,8 +154,8 @@ const releaseLock = Effect.fn('releaseLock')(
 
 /**
  * Creates the lock atomically (see `createOwned`): the owner record is written into a folder of its own beside it, and
- * that folder is renamed to the lock's name, so a rename onto a folder that has files in it fails and it never replaces a
- * lock. A folder that holds nothing, as an older version left between its two steps, is replaced.
+ * that folder is renamed to the lock's name, so a rename onto a folder that has files in it fails and it never replaces
+ * a lock. A folder that holds nothing, as an older version left between its two steps, is replaced.
  */
 const createLock = (root: string, lock: string, owner: typeof Owner.Type) => {
   return createOwned(
@@ -308,10 +310,10 @@ export const holding = Effect.fn('holding')(function* <Value, Failure, Services>
 });
 
 /**
- * Runs the effect (a build of `dist/`) under the lock on the package at `root`, unless the run that started it holds the
- * lock already: it passes its token in {@link LOCK_TOKEN_VARIABLE}, trusted only while the lock names that token, so a
- * stale or made-up value never skips the lock. A build that trusts the token takes the record over (`adoptLock`). The
- * effect finds, in `HeldLockCheck`, the check that the lock is still its own.
+ * Runs the effect (a build of `dist/`) under the lock on the package at `root`, unless the run that started it holds
+ * the lock already: it passes its token in {@link LOCK_TOKEN_VARIABLE}, trusted only while the lock names that token,
+ * so a stale or made-up value never skips the lock. A build that trusts the token takes the record over (`adoptLock`).
+ * The effect finds, in `HeldLockCheck`, the check that the lock is still its own.
  */
 export const underBuildLock = Effect.fn('underBuildLock')(function* <Value, Failure, Services>(root: string, effect: Effect.Effect<Value, Failure, Services>) {
   const path = yield* Path.Path;

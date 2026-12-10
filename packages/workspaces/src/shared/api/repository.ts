@@ -118,9 +118,10 @@ const insideRoot = (root: string, globs: readonly string[]) => {
 };
 
 /**
- * The workspaces whose manifests the globs match, below the root: `include` names manifests (`packages/*\/package.json`)
- * and `exclude` holds the `!` rules of `FileSystem.glob`, which read nothing inside a folder they name. Sorted by
- * folder, each once; a folder without a manifest is left out, and a manifest without a name fails.
+ * The workspaces whose manifests the globs match, below the root: `include` names manifests
+ * (`packages/*\/package.json`) and `exclude` holds the `!` rules of `FileSystem.glob`, which read nothing inside a
+ * folder they name. Sorted by folder, each once; a folder without a manifest is left out, and a manifest without a name
+ * fails.
  */
 export const workspacesMatching = Effect.fn('workspacesMatching')(function* (root: string, { exclude, include }: ManifestGlobs, options: ReadOptions = DEFAULT_OPTIONS) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -170,7 +171,8 @@ export const workspacesAt = Effect.fn('workspacesAt')(function* (root: string, o
 
 /**
  * The root of the repository a folder lies in: the nearest folder at or above `from` whose `package.json` declares
- * `workspaces`, else the nearest one that holds a `package.json` at all (a repository of one package), with its manifest.
+ * `workspaces`, else the nearest one that holds a `package.json` at all (a repository of one package), with its
+ * manifest.
  */
 const rootManifest = Effect.fn('rootManifest')(function* (from: string, ceiling: string | undefined) {
   const root = yield* repositoryRoot(from, ceiling);
@@ -199,8 +201,8 @@ interface RootManifest {
 }
 
 /**
- * The workspaces of a repository whose root manifest declares the globs: those the globs name, or the root package alone
- * where it declares none (none where it has no name either).
+ * The workspaces of a repository whose root manifest declares the globs: those the globs name, or the root package
+ * alone where it declares none (none where it has no name either).
  */
 const workspacesOf = Effect.fn('workspacesOf')(function* ({ manifest, root }: RootManifest, options: ReadOptions) {
   const globs = workspaceGlobs(manifest);
@@ -226,10 +228,10 @@ const workspacesOf = Effect.fn('workspacesOf')(function* ({ manifest, root }: Ro
 });
 
 /**
- * The repository a folder lies in, read from its manifests: its root (`rootManifest`) and its workspaces, those the root
- * manifest's globs name, or the root package alone where it declares none. It fails with `ManifestFolderMissing` where
- * no folder above holds a manifest, and with the platform's error or a schema error where a manifest cannot be read or
- * decoded.
+ * The repository a folder lies in, read from its manifests: its root (`rootManifest`) and its workspaces, those the
+ * root manifest's globs name, or the root package alone where it declares none. It fails with `ManifestFolderMissing`
+ * where no folder above holds a manifest, and with the platform's error or a schema error where a manifest cannot be
+ * read or decoded.
  */
 export const repositoryAt = Effect.fn('repositoryAt')(function* (from: string, options: ReadOptions = DEFAULT_OPTIONS) {
   const { manifest, root } = yield* rootManifest(from, options.ceiling);

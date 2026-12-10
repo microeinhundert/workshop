@@ -4,7 +4,8 @@ import { Runner } from '#src/shared/api/runner.ts';
 import type { Annotation } from '#src/shared/model/annotation.ts';
 
 /**
- * What a run reported to its runner: its notices, warnings and annotations, its job outputs by name and its job summary.
+ * What a run reported to its runner: its notices, warnings and annotations, its job outputs by name and its job
+ * summary.
  */
 export interface RunnerReport {
   readonly annotations: readonly Annotation[];
@@ -96,7 +97,8 @@ const summarized = (markdown: string): ReportChange => {
 };
 
 /**
- * A runner that hands each notice, warning, annotation, output and summary a run writes to `update` as a change of its report.
+ * A runner that hands each notice, warning, annotation, output and summary a run writes to `update` as a change of its
+ * report.
  */
 export const reportingRunner = (update: (change: ReportChange) => Effect.Effect<void>) => {
   return Runner.of({

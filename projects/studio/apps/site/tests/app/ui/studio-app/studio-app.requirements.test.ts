@@ -23,7 +23,8 @@ type PatchesSearch = Router.PatchSearch | ViewsImages;
 
 /**
  * A page or the root whose requirement widens to `unknown` (a headless view placed wrongly, say) fails its own line
- * here, instead of surfacing as "missing service `unknown`" in `pages-controller.ts`, `hydrate-entry.ts` and the app tests.
+ * here, instead of surfacing as "missing service `unknown`" in `pages-controller.ts`, `hydrate-entry.ts` and the app
+ * tests.
  */
 describe('Studio app requirements', () => {
   it('leaves each page with the services the entry provides, and the root with the routing services too', () => {

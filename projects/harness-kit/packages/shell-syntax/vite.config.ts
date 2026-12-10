@@ -9,9 +9,9 @@ import type { OxlintConfig } from 'vite-plus/lint';
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
     // The syntax tree is recursive: a script holds commands, which hold scripts, so some class names one declared after
-    // it, inside the `Schema.suspend` thunk that defers reading it until the class exists. For the same reason it is one
-    // module past the line limit: every node from a word to a script is on that cycle, and splitting it would make two
-    // modules that import each other as they load.
+    // it, inside the `Schema.suspend` thunk that defers reading it until the class exists. For the same reason it is
+    // one module past the line limit: every node from a word to a script is on that cycle, and splitting it would make
+    // two modules that import each other as they load.
     files: ['src/features/syntax/model/syntax-tree.ts'],
     rules: {
       'eslint/max-lines': 'off',
@@ -21,8 +21,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
 ];
 
 /**
- * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules, and this
- * package's exemptions.
+ * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules,
+ * and this package's exemptions.
  */
 const PACKAGE_LINT: OxlintConfig = {
   ...HOUSE_PRESET,
@@ -32,7 +32,8 @@ const PACKAGE_LINT: OxlintConfig = {
 export default defineConfig({
   lint: PACKAGE_LINT,
   test: {
-    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.
+    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of
+    // it.
     coverage: {
       enabled: COVERAGE,
       include: ['src/**/*.ts'],

@@ -68,8 +68,8 @@ export const installedCheckout = Effect.gen(function* () {
 export const uninstalledCheckout = fixtureRepository(CHECKOUT);
 
 /**
- * A git worktree with no `node_modules`, inside an installed main checkout as `.claude/worktrees` puts it, with the `.git` folder of the main checkout and the
- * `.git` file of the worktree; both are removed with the scope.
+ * A git worktree with no `node_modules`, inside an installed main checkout as `.claude/worktrees` puts it, with the
+ * `.git` folder of the main checkout and the `.git` file of the worktree; both are removed with the scope.
  */
 export const worktreeOfInstalledCheckout = Effect.gen(function* () {
   const path = yield* Path.Path;

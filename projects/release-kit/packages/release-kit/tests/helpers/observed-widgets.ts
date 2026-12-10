@@ -65,7 +65,8 @@ export const DRAFT: GitHubRelease = {
 };
 
 /**
- * The state of a run on {@link RELEASED_COMMIT} in a repository whose default branch is `main`, with the given npm targets.
+ * The state of a run on {@link RELEASED_COMMIT} in a repository whose default branch is `main`, with the given npm
+ * targets.
  */
 export const stateWith = (...targets: readonly ObservedNpmTarget[]): ObservedState => {
   return {
@@ -135,8 +136,8 @@ export const PENDING_DEPLOYMENT: Deployment = {
 };
 
 /**
- * `@acme/widgets` 1.3.0 staged, tagged, drafted and recorded as pending: as an earlier version beside a newer one in the
- * manifest.
+ * `@acme/widgets` 1.3.0 staged, tagged, drafted and recorded as pending: as an earlier version beside a newer one in
+ * the manifest.
  */
 export const EARLIER_WAITING: ObservedVersion = {
   deployment: Option.some(PENDING_DEPLOYMENT),

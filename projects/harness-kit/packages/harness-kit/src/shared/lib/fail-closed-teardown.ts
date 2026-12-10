@@ -2,8 +2,8 @@ import { Array, Cause, Context, Exit, Function, Number, Option, pipe, Predicate,
 import { CliError } from 'effect/cli';
 
 /**
- * The exit code with which a hook blocks: Claude Code refuses the tool call, the prompt or the stop and shows the hook's
- * standard error to the agent as the reason.
+ * The exit code with which a hook blocks: Claude Code refuses the tool call, the prompt or the stop and shows the
+ * hook's standard error to the agent as the reason.
  */
 const BLOCK = 2;
 
@@ -58,7 +58,8 @@ const failureExitCode = (cause: Cause.Cause<unknown>): number => {
  * defect there. A subcommand whose run must never block recovers its own failures, down to defects, so it ends with 0.
  * The one exception is a failure that names its exit code with Effect's `Runtime.errorExitCode` marker, which only a
  * command that is not a hook raises (`tracker`'s `CommandFailed`, 1 when the remote refused, as the scripts it replaces
- * exit; `gate`'s `CommandExited`), or an interruption annotated with `Runtime.InterruptExitCode` (a stopped `gate run`).
+ * exit; `gate`'s `CommandExited`), or an interruption annotated with `Runtime.InterruptExitCode` (a stopped
+ * `gate run`).
  */
 export const failClosedTeardown: Runtime.Teardown = (exit, onExit) => {
   if (Exit.isSuccess(exit)) {

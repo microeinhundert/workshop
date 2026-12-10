@@ -54,8 +54,8 @@ export interface FlickrSearchParameters {
 }
 
 /**
- * The request of one Flickr method, as a `POST` whose form body carries the method, the answer format and the key: the key
- * is in no address, so no log, trace, error message or cache key holds it, and the answer is never cached under it.
+ * The request of one Flickr method, as a `POST` whose form body carries the method, the answer format and the key: the
+ * key is in no address, so no log, trace, error message or cache key holds it, and the answer is never cached under it.
  */
 const methodRequest = (method: string, key: Redacted.Redacted, parameters: { readonly [Name in string]: string }) => {
   return HttpClientRequest.bodyUrlParams(HttpClientRequest.post(FLICKR_REST), {

@@ -16,8 +16,8 @@ export const MAX_SAVED_COLLECTIONS = 10;
 export const MAX_SAVED_COLLECTION_SNAPSHOTS = 10;
 
 /**
- * A collection as a model reads it: its id and name, how many snapshots it holds and the newest of them as summaries, at
- * most {@link MAX_SAVED_COLLECTION_SNAPSHOTS}, those the saved licence mode allows.
+ * A collection as a model reads it: its id and name, how many snapshots it holds and the newest of them as summaries,
+ * at most {@link MAX_SAVED_COLLECTION_SNAPSHOTS}, those the saved licence mode allows.
  */
 export const SavedCollectionSchema = Schema.Struct({
   id: SnapshotCollectionIdSchema,
@@ -71,8 +71,8 @@ export const hiddenInCollection = (mode: LicenceMode, listed: CollectionWithMemb
 };
 
 /**
- * The collections a model reads: the newest of them with their newest snapshots the licence mode allows, as summaries, and
- * their count.
+ * The collections a model reads: the newest of them with their newest snapshots the licence mode allows, as summaries,
+ * and their count.
  */
 export const savedCollections = (collections: readonly SnapshotCollection[], listed: readonly CollectionWithMembers[], mode: LicenceMode): SavedCollections => {
   return {

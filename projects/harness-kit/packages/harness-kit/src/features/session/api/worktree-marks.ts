@@ -60,10 +60,10 @@ const unmarkedWorktree = Effect.fnUntraced(function* (cwd: string, id: PolicyId)
 });
 
 /**
- * Whether the given Policy's worktree check has anything to do for a call: always at a session start, and on a tool call
- * only from a linked worktree that has no mark of the Policy yet. It reads a few files and loads nothing, so the rule's
- * module loads for neither a call from a main checkout nor one from a worktree already checked. A read that fails or
- * dies admits the call, whose rule recovers from it and logs it (`worktreeFirstCallRule`).
+ * Whether the given Policy's worktree check has anything to do for a call: always at a session start, and on a tool
+ * call only from a linked worktree that has no mark of the Policy yet. It reads a few files and loads nothing, so the
+ * rule's module loads for neither a call from a main checkout nor one from a worktree already checked. A read that
+ * fails or dies admits the call, whose rule recovers from it and logs it (`worktreeFirstCallRule`).
  */
 export const worktreeCheckPending = (id: PolicyId): RuleGate => {
   return (input: HookInput) => {

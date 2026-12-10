@@ -1,8 +1,8 @@
 import { Schema } from 'effect';
 
 /**
- * The stable id of a row of the coverage matrix: `<inventory>/<entry>` for an inventory entry, `<inventory>/<entry>/<n>`
- * for its n-th edge case. An id is never reused for another row.
+ * The stable id of a row of the coverage matrix: `<inventory>/<entry>` for an inventory entry,
+ * `<inventory>/<entry>/<n>` for its n-th edge case. An id is never reused for another row.
  */
 export const CoverageIdSchema = Schema.NonEmptyString.pipe(Schema.brand('CoverageId'));
 
@@ -24,8 +24,8 @@ export const TestsCoverageSchema = Schema.Struct({
 });
 
 /**
- * A row harness-kit does not reproduce, with the reason: a known gap of the reference harness (`spec.md` §8) or work out
- * of scope, such as the §5 recipes.
+ * A row harness-kit does not reproduce, with the reason: a known gap of the reference harness (`spec.md` §8) or work
+ * out of scope, such as the §5 recipes.
  */
 export const WaivedCoverageSchema = Schema.Struct({
   waived: Schema.NonEmptyString,
@@ -39,8 +39,8 @@ export const PlannedCoverageSchema = Schema.Struct({
 });
 
 /**
- * What proves a row: the tests that cover it, the reason it is waived, or the open issue of spec #643 that will cover it;
- * exactly one of them, so a row that is both tested and planned fails to decode.
+ * What proves a row: the tests that cover it, the reason it is waived, or the open issue of spec #643 that will cover
+ * it; exactly one of them, so a row that is both tested and planned fails to decode.
  */
 export const CoverageSchema = Schema.Union([TestsCoverageSchema, WaivedCoverageSchema, PlannedCoverageSchema], {
   mode: 'oneOf',
@@ -89,8 +89,8 @@ const EntryRowSchema = Schema.Struct({
 export type EntryRow = typeof EntryRowSchema.Type;
 
 /**
- * The coverage matrix of the reference harness (`tooling/coverage-matrix/coverage-matrix.json`): a row for every entry of
- * `projects/harness-kit/docs/reference-harness/inventory/` and for every edge case its tests prove.
+ * The coverage matrix of the reference harness (`tooling/coverage-matrix/coverage-matrix.json`): a row for every entry
+ * of `projects/harness-kit/docs/reference-harness/inventory/` and for every edge case its tests prove.
  */
 export const CoverageMatrixSchema = Schema.Struct({
   entries: Schema.Array(EntryRowSchema),

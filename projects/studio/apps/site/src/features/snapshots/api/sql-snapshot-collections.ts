@@ -73,13 +73,15 @@ const MembersRequestSchema = Schema.Struct({
 /**
  * Keeps one user's snapshot collections in the `snapshot_collections` and `snapshot_collection_members` tables. Each
  * write is keyed by the user, so it reaches no other user's rows, and is one statement, so a repeat changes nothing: a
- * collection is created once under its id, a snapshot joins a collection once and keeps the record and time of its first
- * addition, and a rename sets the name. Deleting a collection is one batch that deletes its members and the collection;
- * no statement touches the favorites. Every time is written as the ISO text of `Schema.DateTimeUtcFromString`.
+ * collection is created once under its id, a snapshot joins a collection once and keeps the record and time of its
+ * first addition, and a rename sets the name. Deleting a collection is one batch that deletes its members and the
+ * collection; no statement touches the favorites. Every time is written as the ISO text of
+ * `Schema.DateTimeUtcFromString`.
  */
 export class SqlSnapshotCollections implements SnapshotCollectionRepository {
   /**
-   * Adds a snapshot to a collection of the user; a snapshot already in it, or a collection that is none, changes nothing.
+   * Adds a snapshot to a collection of the user; a snapshot already in it, or a collection that is none, changes
+   * nothing.
    */
   readonly addRow = run({
     execute: ({ addedAt, collectionId, snapshot, snapshotId }: typeof AdditionWriteSchema.Encoded) => {
@@ -134,8 +136,8 @@ export class SqlSnapshotCollections implements SnapshotCollectionRepository {
   });
 
   /**
-   * Makes a collection while the user keeps fewer than {@link MAX_COLLECTIONS}; one under the same id keeps its name and
-   * its time. The count and the insert are one statement.
+   * Makes a collection while the user keeps fewer than {@link MAX_COLLECTIONS}; one under the same id keeps its name
+   * and its time. The count and the insert are one statement.
    */
   readonly createRow = run({
     execute: ({ createdAt, id, name }: typeof CreationWriteSchema.Encoded) => {

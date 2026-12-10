@@ -84,7 +84,8 @@ const isManifestName = (name: string): boolean => {
 };
 
 /**
- * Whether the target holds the manifest of an owner other than the one named: someone has migrated to manifests already.
+ * Whether the target holds the manifest of an owner other than the one named: someone has migrated to manifests
+ * already.
  */
 export const hasOtherManifest = Effect.fnUntraced(function* (target: string, own: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -135,8 +136,8 @@ export const removeIfEmpty = Effect.fnUntraced(function* (target: string) {
 });
 
 /**
- * Removes the files an earlier run listed and this one no longer writes, and the folders they leave empty. A listed path
- * that leaves the target is ignored.
+ * Removes the files an earlier run listed and this one no longer writes, and the folders they leave empty. A listed
+ * path that leaves the target is ignored.
  */
 export const removeStale = Effect.fnUntraced(function* (target: string, previous: readonly string[], kept: readonly string[]) {
   const fileSystem = yield* FileSystem.FileSystem;

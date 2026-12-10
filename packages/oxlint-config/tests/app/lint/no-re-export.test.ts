@@ -11,8 +11,8 @@ const ERROR = {
 };
 
 /**
- * The root of the fixture package under `tests/fixtures/`, whose `exports` map points at three modules of `src/app/`, the
- * build of a fourth in `dist/` and one module of `src/shared/lib/`.
+ * The root of the fixture package under `tests/fixtures/`, whose `exports` map points at three modules of `src/app/`,
+ * the build of a fourth in `dist/` and one module of `src/shared/lib/`.
  */
 const ENTRY_ROOT = join(import.meta.dirname, '..', '..', 'fixtures', 'entry-package');
 

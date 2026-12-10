@@ -8,16 +8,16 @@ import { runProcessStaged } from '#src/shared/lib/run-process.ts';
 
 /**
  * How long a process that is being stopped gets to end after `SIGTERM` before it is killed, for a command that has no
- * reason to differ. It goes in the command's own `forceKillAfter` (`house/require-child-process-force-kill` asks for the
- * option on every command), which is where the spawner reads it.
+ * reason to differ. It goes in the command's own `forceKillAfter` (`house/require-child-process-force-kill` asks for
+ * the option on every command), which is where the spawner reads it.
  */
 export const PROCESS_GRACE = Duration.seconds(1);
 
 /**
- * How long a process that is being stopped gets to end after `SIGTERM` before it is killed, for a command whose stop must
- * not cut off work it has begun: a push, a publish, a lockfile or a version bump, a tool that flushes files (an
- * encoder, a test runner's report) or a dev server that closes its files. A killed git leaves its lock file behind and a
- * killed writer a half-written file, so these get five seconds where a read has {@link PROCESS_GRACE}. It goes in the
+ * How long a process that is being stopped gets to end after `SIGTERM` before it is killed, for a command whose stop
+ * must not cut off work it has begun: a push, a publish, a lockfile or a version bump, a tool that flushes files (an
+ * encoder, a test runner's report) or a dev server that closes its files. A killed git leaves its lock file behind and
+ * a killed writer a half-written file, so these get five seconds where a read has {@link PROCESS_GRACE}. It goes in the
  * command's own `forceKillAfter`, like `PROCESS_GRACE`; `house/require-process-grace-constant` accepts only these two.
  */
 export const WRITE_GRACE = Duration.seconds(5);
@@ -71,8 +71,8 @@ const timedOut = (after: Duration.Duration) => {
  * command could not be run), a `ProcessLost` (it started, but the platform could not observe its end or output), a
  * `ProcessSignalled` (a signal ended it, naming the signal and what it wrote) or a `ProcessTimedOut` (the deadline
  * passed; the process is stopped, and killed after the command's `forceKillAfter`, before the call ends). What a
- * non-zero exit code means is the caller's to decide; a caller maps the reasons, with its own error type and wording, in
- * one place.
+ * non-zero exit code means is the caller's to decide; a caller maps the reasons, with its own error type and wording,
+ * in one place.
  */
 export const runBoundedProcess = Effect.fn('runBoundedProcess')(function* (command: ChildProcess.Command, deadline: Duration.Duration) {
   return yield* runProcessStaged(command).pipe(

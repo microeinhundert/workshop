@@ -288,7 +288,8 @@ const isVendored = (path: string, vendored: readonly string[]): boolean => {
 };
 
 /**
- * The relative links of the tracked Markdown files that name a path no tracked file has, leaving out the vendored skills.
+ * The relative links of the tracked Markdown files that name a path no tracked file has, leaving out the vendored
+ * skills.
  */
 export const brokenLinkViolations = (scope: MarkdownLinksScope): readonly Violation[] => {
   const checked = Array.filter(scope.files, ({ path }) => {

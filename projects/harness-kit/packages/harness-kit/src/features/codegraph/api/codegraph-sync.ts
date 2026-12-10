@@ -26,10 +26,10 @@ const checkSynced = (exitCode: ChildProcessSpawner.ExitCode, output: string) => 
 
 /**
  * Brings the CodeGraph index of the repository at `root` up to date with its working tree with the `codegraph` command
- * at `bin`, running `codegraph sync` to its end, which absorbs every edit made while no CodeGraph MCP server watched it.
- * Two syncs of one index may run at once: SQLite locks the index itself, and the one it turns away exits with an error
- * ("database is locked"). A sync that exits with an error fails with `CodeGraphSyncFailed`, with what it printed; one
- * that cannot be run or that a signal ends fails as its process does.
+ * at `bin`, running `codegraph sync` to its end, which absorbs every edit made while no CodeGraph MCP server watched
+ * it. Two syncs of one index may run at once: SQLite locks the index itself, and the one it turns away exits with an
+ * error ("database is locked"). A sync that exits with an error fails with `CodeGraphSyncFailed`, with what it printed;
+ * one that cannot be run or that a signal ends fails as its process does.
  */
 export const syncIndex = Effect.fn('syncIndex')(function* (bin: string, root: string) {
   const { exitCode, stderr, stdout } = yield* runProcess(
@@ -102,9 +102,9 @@ const logUnreadable = (root: string, error: GateFailed | PlatformError.PlatformE
 /**
  * Looks at the lock file of the index at `root` without touching it ({@link LockLook}): `Held` where the process it
  * names lives, `Gone` where that process is gone, `Unknown` where the file is gone, names no process or cannot be read,
- * or where the check cannot be run. The check is of this host: a process id on another host
- * that shares the checkout may look gone, and the id of a process that died may be reused by a live one, whose lock then
- * stays and the sync fails as before.
+ * or where the check cannot be run. The check is of this host: a process id on another host that shares the checkout
+ * may look gone, and the id of a process that died may be reused by a live one, whose lock then stays and the sync
+ * fails as before.
  */
 export const lockLook = (root: string) => {
   return readLock(root).pipe(

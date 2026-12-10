@@ -39,8 +39,9 @@ export interface BannedMembers {
 }
 
 /**
- * The submodule entry points of the package the banned members are exported from (`effect/http`, `effect/sql`): `import { HttpEffect } from 'effect/http'` reads as
- * `HttpEffect.x`, so a rule lists each member once, as `Owner.member`, whichever entry point the code imports it from.
+ * The submodule entry points of the package the banned members are exported from (`effect/http`, `effect/sql`):
+ * `import { HttpEffect } from 'effect/http'` reads as `HttpEffect.x`, so a rule lists each member once, as
+ * `Owner.member`, whichever entry point the code imports it from.
  */
 const SUBMODULES = [
   'ai',
@@ -113,8 +114,8 @@ export const bannedReads = (context: Context, { members, packages = PACKAGES }: 
 /**
  * A rule that reports every read of the given qualified members, called or passed as a value, as `referencePath`
  * resolves it: `Owner.member`, through an aliased or a namespace import of the package (`import * as Fx from
- * 'effect/Effect'` then `Fx.runPromise`), through a TypeScript wrapper, or imported by name (`import { runPromise } from
- * 'effect/Effect'`, reported at the import).
+ * 'effect/Effect'` then `Fx.runPromise`), through a TypeScript wrapper, or imported by name (`import { runPromise }
+ * from 'effect/Effect'`, reported at the import).
  */
 export const bannedMembersRule = (banned: BannedMembers) => {
   return defineRule({

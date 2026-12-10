@@ -62,9 +62,9 @@ const PROVIDER_CLIENT = Layer.effect(
 ).pipe(Layer.provide(WorkersResponseCache.layer));
 
 /**
- * The Snapshot Finder's providers, Wikimedia Commons, Openverse and Flickr, on the provider client. Flickr is in the list
- * always and searches only while its key is set and its permitted use confirmed; otherwise it reports its configuration
- * issue without a request.
+ * The Snapshot Finder's providers, Wikimedia Commons, Openverse and Flickr, on the provider client. Flickr is in the
+ * list always and searches only while its key is set and its permitted use confirmed; otherwise it reports its
+ * configuration issue without a request.
  */
 const SNAPSHOT_PROVIDERS = Layer.effect(
   SnapshotProviders,
@@ -80,7 +80,8 @@ const SNAPSHOT_PROVIDERS = Layer.effect(
 ).pipe(Layer.provide(PROVIDER_CLIENT));
 
 /**
- * The application-wide adapters: the BFL provider, the image adapters, the Snapshot Finder's providers and its file source and the blocks of the providers that asked it to wait.
+ * The application-wide adapters: the BFL provider, the image adapters, the Snapshot Finder's providers and its file
+ * source and the blocks of the providers that asked it to wait.
  */
 const ADAPTERS = Layer.mergeAll(MEASURED_BFL_PROVIDER, IMAGE_ADAPTERS, SNAPSHOT_PROVIDERS, SnapshotFileSource.layerNoDeps, MemoryProviderBlocks.layer);
 

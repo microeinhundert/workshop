@@ -40,8 +40,8 @@ const TEST_SUPPORT_EXEMPTIONS = Array.flatMap(HOUSE_PRESET.overrides ?? [], (ove
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
     // The suite of `assertNoMount` starts its scenes: a mount it asserts absent must stay unacknowledged, which the end
-    // check of `HtmlScene.make` would fail on. `renderedView` starts the scene of the view it renders for a test and reads
-    // its defect without that end check, so that a defect fails the test with the message the view threw.
+    // check of `HtmlScene.make` would fail on. `renderedView` starts the scene of the view it renders for a test and
+    // reads its defect without that end check, so that a defect fails the test with the message the view threw.
     files: ['src/features/views/lib/rendered-view.ts', 'tests/features/views/lib/scene-mounts.test.ts'],
     rules: {
       'house/no-scene-start': 'off',
@@ -60,8 +60,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // A git hook that runs the tests sets `GIT_DIR` in the test process's own environment; the test of `git` sets it the
-    // same way, for its scope, to show the helper does not inherit it.
+    // A git hook that runs the tests sets `GIT_DIR` in the test process's own environment; the test of `git` sets it
+    // the same way, for its scope, to show the helper does not inherit it.
     files: ['tests/shared/lib/hermetic-git.test.ts'],
     rules: {
       'effecttsgo/process-env-in-effect': 'off',
@@ -97,7 +97,8 @@ export default defineConfig({
     overrides: [...(HOUSE_PRESET.overrides ?? []), ...TEST_SUPPORT_EXEMPTIONS, ...PACKAGE_EXEMPTIONS],
   },
   test: {
-    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.
+    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of
+    // it.
     coverage: {
       enabled: COVERAGE,
       include: ['src/**/*.ts'],

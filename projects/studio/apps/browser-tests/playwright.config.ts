@@ -77,7 +77,8 @@ const SIGN_IN_COOKIE: Cookie = {
 
 /**
  * How the specs run: one at a time in a signed-in 1280×720 Chromium, each recorded from its first frame, with a
- * screenshot of a failure and a JSON report the CLI reads; `verify` adds the baseline its screenshots are compared with.
+ * screenshot of a failure and a JSON report the CLI reads; `verify` adds the baseline its screenshots are compared
+ * with.
  */
 const PLAYWRIGHT_CONFIG = defineConfig({
   ...SNAPSHOTS,

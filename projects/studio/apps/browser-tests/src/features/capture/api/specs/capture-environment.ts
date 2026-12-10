@@ -8,8 +8,8 @@ import { BASELINE_FOLDER_VARIABLE, CAPTURE_FOLDER_VARIABLE, DEFAULT_SPEC_OUTPUT,
 export const CAPTURE_FOLDER = Config.String(CAPTURE_FOLDER_VARIABLE).pipe(Config.option, Effect.runSync);
 
 /**
- * Folder of the baseline `verify` checks the pages against, which it sets for Playwright's `toHaveScreenshot` and for the
- * text recorded beside each screenshot.
+ * Folder of the baseline `verify` checks the pages against, which it sets for Playwright's `toHaveScreenshot` and for
+ * the text recorded beside each screenshot.
  */
 export const BASELINE_FOLDER = Config.String(BASELINE_FOLDER_VARIABLE).pipe(Config.option, Effect.runSync);
 

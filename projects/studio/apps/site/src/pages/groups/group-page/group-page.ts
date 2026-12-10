@@ -74,8 +74,9 @@ export class RefreshGroup extends Command.Service<RefreshGroup>()('@microeinhund
  * group generating, follows its progress, deriving what it shows from the two queries on every render, so its Model
  * holds no copy of fetched data; the server renders the saved group alone. Pressing an image opens it in the viewer,
  * whose image is the address's `?image=`, which the page writes into its route's search itself (`namedImage`, a
- * `Router.patchSearch`); "Delete group" asks in an alert dialog before it deletes the group, and a deletion that empties or deletes the group leaves for the groups (`RequestedGroups`); a group it
- * cannot load reports its failure (`FailedLookup`), which the server answers with.
+ * `Router.patchSearch`); "Delete group" asks in an alert dialog before it deletes the group, and a deletion that
+ * empties or deletes the group leaves for the groups (`RequestedGroups`); a group it cannot load reports its failure
+ * (`FailedLookup`), which the server answers with.
  */
 export const GroupPageNoDeps = Html.component({
   events: GroupPageEvents,

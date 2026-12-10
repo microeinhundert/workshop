@@ -4,7 +4,8 @@ import { Array, Boolean, Function, Option, Predicate, Result } from 'effect';
 import { feedingSubstitutions } from '#src/features/protection/model/substituted-input.ts';
 
 /**
- * Every command of the given scripts, at any depth: those of groups, branches, loops, function bodies and substitutions.
+ * Every command of the given scripts, at any depth: those of groups, branches, loops, function bodies and
+ * substitutions.
  */
 export const lineCommands = (scripts: readonly Script[]) => {
   return Array.flatMap(scripts, (script) => {
@@ -102,8 +103,8 @@ const spansOf = (held: readonly Command[]) => {
 };
 
 /**
- * The spans of the scripts of the substitutions of a line's commands (`$(…)`, a backtick, `<(…)`), those of the items of
- * a `for` loop (`for f in $(ls *.json)`) apart from the others.
+ * The spans of the scripts of the substitutions of a line's commands (`$(…)`, a backtick, `<(…)`), those of the items
+ * of a `for` loop (`for f in $(ls *.json)`) apart from the others.
  */
 const substitutionSpans = (commands: readonly Command[]) => {
   return {
@@ -114,8 +115,8 @@ const substitutionSpans = (commands: readonly Command[]) => {
 
 /**
  * The spans of the stages of a pipeline that may feed an interpreter of it (`readers` are the segments of the commands
- * that run one): all of them when an interpreter is a simple command of the pipeline, which the walk gives the segment of
- * the whole pipeline, else those before the last stage that holds one.
+ * that run one): all of them when an interpreter is a simple command of the pipeline, which the walk gives the segment
+ * of the whole pipeline, else those before the last stage that holds one.
  */
 const stageSpans = ({ commands: stages, span: pipeline }: Pipeline, readers: readonly Span[]) => {
   const spans = Array.map(stages, ({ span }) => {
@@ -144,10 +145,10 @@ const stageSpans = ({ commands: stages, span: pipeline }: Pipeline, readers: rea
 };
 
 /**
- * Where in the text of the top-level script a command may feed an interpreter that reads its code from its input, though
- * the tree does not say it does: the stages before a stage that holds such an interpreter (`readers` are the segments of
- * the commands that run one), at any depth (`{ cat x.py; } | (python3)`), the substitutions of the line (`python3 <<<
- * "$(cat x.py)"`, `< <(cat x.py)`, `X=$(cat x.py)`) and the bodies of the functions it defines.
+ * Where in the text of the top-level script a command may feed an interpreter that reads its code from its input,
+ * though the tree does not say it does: the stages before a stage that holds such an interpreter (`readers` are the
+ * segments of the commands that run one), at any depth (`{ cat x.py; } | (python3)`), the substitutions of the line
+ * (`python3 <<< "$(cat x.py)"`, `< <(cat x.py)`, `X=$(cat x.py)`) and the bodies of the functions it defines.
  */
 export const feedingPlaces = (script: Script, readers: readonly Span[]): FeedingPlaces => {
   const commands = lineCommands([script]);
@@ -184,9 +185,9 @@ const isDerived = ({ wrappers }: Invocation) => {
 };
 
 /**
- * Whether a command of the walk is a stage of a pipeline before an interpreter that reads its code from its input, at any
- * depth (`{ cat x.py; } | (python3)`), or a stage beside a compound one in a pipeline that holds such an interpreter: its
- * output is that interpreter's input, which a substitution or a function body only may be.
+ * Whether a command of the walk is a stage of a pipeline before an interpreter that reads its code from its input, at
+ * any depth (`{ cat x.py; } | (python3)`), or a stage beside a compound one in a pipeline that holds such an
+ * interpreter: its output is that interpreter's input, which a substitution or a function body only may be.
  */
 export const feedsByPipe = ({ piped, pipelines }: FeedingPlaces, invocation: Invocation) => {
   return Boolean.some([
@@ -206,8 +207,8 @@ export const feedsBySubstitution = ({ substituted }: FeedingPlaces, invocation: 
 };
 
 /**
- * Whether a command of the walk may feed an interpreter an argument the guards cannot name (`mayFeed`, but a command in the
- * items of a `for` loop is left out: the loop takes its output apart).
+ * Whether a command of the walk may feed an interpreter an argument the guards cannot name (`mayFeed`, but a command in
+ * the items of a `for` loop is left out: the loop takes its output apart).
  */
 export const mayFeedUnnamed = ({ pipelines, regions }: FeedingPlaces, invocation: Invocation) => {
   return Boolean.some([

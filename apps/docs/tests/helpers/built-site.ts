@@ -31,8 +31,8 @@ export const checkBuiltSite = Effect.fn('checkBuiltSite')(function* (folder: str
 });
 
 /**
- * The pages of the built site by their path below the base path (`docs/guides/first-steps`, the landing page as the empty path),
- * which Pages serves from each folder's `index.html`.
+ * The pages of the built site by their path below the base path (`docs/guides/first-steps`, the landing page as the
+ * empty path), which Pages serves from each folder's `index.html`.
  */
 export const builtPagePaths = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;

@@ -206,8 +206,8 @@ const plainReferences = (text: string, lookup: ScopedLookup, offset: number) => 
 
 /**
  * The texts of the given words that read like an expansion (`$NAME$`, `$(x)`) but that no word of them expands: each is
- * written in single quotes (or escaped) in every word that holds it, so the shell passes it on as it is. A text that one
- * word quotes and another expands stays an expansion.
+ * written in single quotes (or escaped) in every word that holds it, so the shell passes it on as it is. A text that
+ * one word quotes and another expands stays an expansion.
  */
 export const literalTexts = (words: readonly WalkedWord[]) => {
   const expanded = Array.filterMap(words, ({ expands, text }) => {

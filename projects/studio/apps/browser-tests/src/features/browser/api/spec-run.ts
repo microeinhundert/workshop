@@ -54,8 +54,9 @@ const readReport = Effect.fnUntraced(function* (run: ToolRun, output: string) {
 });
 
 /**
- * Runs one spec in a recorded browser against the dev server and returns its outcome. It runs Playwright with the {@link BrowsersFolder} the command built. A failing spec is an outcome,
- * not a failure: Playwright's exit code is not read, only its report.
+ * Runs one spec in a recorded browser against the dev server and returns its outcome. It runs Playwright with the
+ * {@link BrowsersFolder} the command built. A failing spec is an outcome, not a failure: Playwright's exit code is not
+ * read, only its report.
  */
 export const runSpec = Effect.fn('runSpec')(function* ({ args = [], output, siteOrigin, spec, variables = {} }: SpecRunOptions) {
   const config = yield* packagePath(PLAYWRIGHT_CONFIG);
@@ -73,7 +74,8 @@ export const runSpec = Effect.fn('runSpec')(function* ({ args = [], output, site
     stdin: 'ignore',
   });
 
-  // No deadline of its own: a spec's length is what the spec does. `run` bounds the suite with its `--time-limit`; `capture`, `e2e` and `serve` run what the person asked for, and Ctrl-C stops them.
+  // No deadline of its own: a spec's length is what the spec does. `run` bounds the suite with its `--time-limit`;
+  // `capture`, `e2e` and `serve` run what the person asked for, and Ctrl-C stops them.
   const run = yield* runTool(`Playwright (${spec})`, command, Duration.infinity);
   const report = yield* readReport(run, output);
 

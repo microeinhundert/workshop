@@ -123,9 +123,9 @@ const plainTextName = (sourceCode: SourceCode, references: References, node: EST
 
 /**
  * Requires a credential read from the environment to be redacted, through `Config.Redacted` or a `Config.schema` of a
- * `Schema.Redacted`: a plain `Config.String` or `Config.schema` of a variable named for a key, secret, token or password
- * holds the credential as a plain value, which a log line, an error message or a span attribute prints; a `Redacted`
- * prints as `<redacted>` until `Redacted.value` reads it at the one call that sends it.
+ * `Schema.Redacted`: a plain `Config.String` or `Config.schema` of a variable named for a key, secret, token or
+ * password holds the credential as a plain value, which a log line, an error message or a span attribute prints; a
+ * `Redacted` prints as `<redacted>` until `Redacted.value` reads it at the one call that sends it.
  */
 export const redactedSecretConfig = defineRule({
   create: (context) => {

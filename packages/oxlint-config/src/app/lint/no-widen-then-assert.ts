@@ -58,7 +58,8 @@ const wideningAssertion = (initializer: ESTree.Expression): Option.Option<TypeAs
 };
 
 /**
- * How a stable `const` declaration widens its value, through its annotation or an initializer assertion, and the value it widens.
+ * How a stable `const` declaration widens its value, through its annotation or an initializer assertion, and the value
+ * it widens.
  */
 const declarationWidening = (binding: ESTree.BindingIdentifier, initializer: ESTree.Expression): Option.Option<Widening> => {
   const assertion = wideningAssertion(initializer);
@@ -129,8 +130,8 @@ const restatesKnownType = (sourceText: string, binding: WidenedBinding, asserted
 };
 
 /**
- * Whether an assertion narrows a widened binding back to a type its known value already had.
- * After a top type any non-broad assertion recreates evidence; after `object` or an open record, only object or narrower record types do.
+ * Whether an assertion narrows a widened binding back to a type its known value already had. After a top type any
+ * non-broad assertion recreates evidence; after `object` or an open record, only object or narrower record types do.
  */
 const assertionIsNarrower = (sourceText: string, binding: WidenedBinding, assertedType: ESTree.TSType): boolean => {
   if (Option.isSome(broadTypeKind(assertedType))) {

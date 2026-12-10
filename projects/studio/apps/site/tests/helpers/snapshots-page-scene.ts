@@ -8,8 +8,8 @@ import { SnapshotsPageNoDeps } from '#src/pages/snapshots/snapshots-page/snapsho
 
 /**
  * What a scene of the Snapshot Finder's page loads beside its search before a test starts: the search defaults a person
- * saved (the filters' own until a test names others), no favorite, no rejection and no collection, and, while its address
- * names a snapshot, none of the collections that snapshot is in.
+ * saved (the filters' own until a test names others), no favorite, no rejection and no collection, and, while its
+ * address names a snapshot, none of the collections that snapshot is in.
  */
 export interface SnapshotsPageSaved {
   readonly preferences?: SnapshotPreferences;

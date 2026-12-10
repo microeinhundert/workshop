@@ -3,8 +3,8 @@ import { Schema } from 'effect';
 /**
  * The repository is not a project of the catalog: no entry has its name, or the project source command answers
  * `not_found`. A failure of its own, so a caller tells "unlisted" apart from "cannot tell" by its tag, never by its
- * text. It carries the repository's name and the stack detected at the repository root (none when no marker is found), which an unlisted
- * repository works with.
+ * text. It carries the repository's name and the stack detected at the repository root (none when no marker is found),
+ * which an unlisted repository works with.
  */
 export class NotListed extends Schema.TaggedError<
   NotListed,

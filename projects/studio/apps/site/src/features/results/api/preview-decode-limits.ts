@@ -50,12 +50,13 @@ export interface PreviewDecodeLimits {
 }
 
 /**
- * Decoding limits for an original of `inputBytes` bytes that keep a hostile or oversized original from exhausting Worker
- * memory. A render holds the original, its decoded frame, the resized frame and the encoded preview at once; the
+ * Decoding limits for an original of `inputBytes` bytes that keep a hostile or oversized original from exhausting
+ * Worker memory. A render holds the original, its decoded frame, the resized frame and the encoded preview at once; the
  * resized frame and the encoded preview are bounded by the largest preview, not by the original, so the pixels left to
  * the decoded frame are what {@link CODEC_MEMORY_BUDGET_BYTES} leaves after the original and those two. A phone photo
- * of a few MiB keeps room for tens of megapixels, while an original of the largest size (48 MiB) keeps about two. An original larger than that is counted as the largest size, and
- * `maxInputBytes` makes the codec refuse it before it decodes anything, so it has no preview.
+ * of a few MiB keeps room for tens of megapixels, while an original of the largest size (48 MiB) keeps about two. An
+ * original larger than that is counted as the largest size, and `maxInputBytes` makes the codec refuse it before it
+ * decodes anything, so it has no preview.
  */
 export const previewDecodeLimits = (inputBytes: number): PreviewDecodeLimits => {
   const frameBytes = CODEC_MEMORY_BUDGET_BYTES - Number.min(inputBytes, MAX_RESULT_BYTES) - 2 * PREVIEW_FRAME_BYTES;

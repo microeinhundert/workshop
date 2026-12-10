@@ -6,10 +6,11 @@ import type { LibraryStart } from '#src/shared/model/library-query.ts';
 import type { Operation, Page } from '#src/shared/model/operation.ts';
 
 /**
- * Port that keeps the signed-in user's favorites: marks and unmarks live individual generations and lists the
- * favorites page by page from where a page starts, newest favorite first, only those whose prompt holds the words of the start's search, if it has one. A favorite reads as the record's `favoritedAt`; marking one answers
- * its favorite time, keeping the first one, and unmarking whether the generation is live; both answer none or `false`
- * for a deleted, unknown or group record. A deletion tombstone clears the favorite.
+ * Port that keeps the signed-in user's favorites: marks and unmarks live individual generations and lists the favorites
+ * page by page from where a page starts, newest favorite first, only those whose prompt holds the words of the start's
+ * search, if it has one. A favorite reads as the record's `favoritedAt`; marking one answers its favorite time, keeping
+ * the first one, and unmarking whether the generation is live; both answer none or `false` for a deleted, unknown or
+ * group record. A deletion tombstone clears the favorite.
  */
 export interface FavoriteRepository {
   readonly favorite: (ref: GenerationRef, now: DateTime.Utc) => Operation<Option.Option<DateTime.Utc>>;

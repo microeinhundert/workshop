@@ -3,8 +3,8 @@ import { Effect, FileSystem, Path } from 'effect';
 import { bundledSources, SOURCE_HASHES_FILE, sourceHashes } from './source-hashes.ts';
 
 /**
- * Writes the hashes of the sources `vp pack` just bundled beside the bundle in the given folder (`npm run build` runs it
- * after the pack, `build.ts`), so the bundled-bin tests can tell by content whether `dist/` is current.
+ * Writes the hashes of the sources `vp pack` just bundled beside the bundle in the given folder (`npm run build` runs
+ * it after the pack, `build.ts`), so the bundled-bin tests can tell by content whether `dist/` is current.
  */
 export const writeSourceHashes = Effect.fn('writeSourceHashes')(function* (packageRoot: string, folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;

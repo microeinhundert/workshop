@@ -32,8 +32,8 @@ const words = (fix: string, message: string) => {
 
 /**
  * The message and the fix of a command that did not run to its end: one that had not ended after its deadline or that a
- * signal ended (the runner out of memory, a cancelled job) needs a rerun; one that was lost after it started needs a rerun too; one that could not start needs the tool. Each
- * caller puts them in its own failure.
+ * signal ended (the runner out of memory, a cancelled job) needs a rerun; one that was lost after it started needs a
+ * rerun too; one that could not start needs the tool. Each caller puts them in its own failure.
  */
 export const unfinishedWords = ({ line, tool, within }: UnfinishedCommand) => {
   return (error: Pick<ProcessUnfinished, 'reason'>) => {

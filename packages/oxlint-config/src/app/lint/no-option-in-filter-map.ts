@@ -7,8 +7,8 @@ import { createScope, returnedExpressions, type Scope } from '../../shared/lib/r
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**
- * The `filterMap` functions of `effect` that take a `Filter`, a function that returns a `Result`, and keep the successes:
- * every `filterMap` of the installed `effect` but those of `effect/cli` (`Argument`, `Flag`, `Param`), which
+ * The `filterMap` functions of `effect` that take a `Filter`, a function that returns a `Result`, and keep the
+ * successes: every `filterMap` of the installed `effect` but those of `effect/cli` (`Argument`, `Flag`, `Param`), which
  * take a function that returns an `Option`. The filter is the last argument in the data-first and the data-last form.
  */
 const RESULT_FILTER_MAPS: readonly string[] = [
@@ -153,15 +153,15 @@ const returnsOption = (scope: Scope, filter: ESTree.Node): boolean => {
 
 /**
  * Reports a filter that returns an `Option` passed to a `filterMap` of `effect` that takes a `Filter`, which returns a
- * `Result`: `Array.filterMap` and the `filterMap` of every other collection, `Effect`, `Stream`, `Channel`, `Option` and
- * `Arbitrary`. At runtime an `Option` is no `Result` and raises no error: most of them keep an element only on a
+ * `Result`: `Array.filterMap` and the `filterMap` of every other collection, `Effect`, `Stream`, `Channel`, `Option`
+ * and `Arbitrary`. At runtime an `Option` is no `Result` and raises no error: most of them keep an element only on a
  * successful `Result`, so they drop every element, and `Channel.filterMap` drops one only on a failed `Result`, so it
- * passes `undefined` on in its place; the type check catches it only where it runs. The filter
- * returns an `Option` when it is an `Option` function passed by reference (`Option.some`, `Option.fromNullishOr`, …), a
- * lift into `Option` (`Option.liftPredicate(predicate)`, `Option.liftNullishOr(f)`, `Option.liftThrowable(f)`), the
- * data-last form of a dual `Option` function (`Option.map(f)`), or a function one of whose returns is a call of an
- * `Option` constructor (`Option.some(x)`, `Option.none()`, `Option.map(option, f)`, …) or an `Option` value; returns of
- * the functions nested in it do not count. A filter wrapped with `Filter.fromPredicateOption` is a `Filter`.
+ * passes `undefined` on in its place; the type check catches it only where it runs. The filter returns an `Option` when
+ * it is an `Option` function passed by reference (`Option.some`, `Option.fromNullishOr`, …), a lift into `Option`
+ * (`Option.liftPredicate(predicate)`, `Option.liftNullishOr(f)`, `Option.liftThrowable(f)`), the data-last form of a
+ * dual `Option` function (`Option.map(f)`), or a function one of whose returns is a call of an `Option` constructor
+ * (`Option.some(x)`, `Option.none()`, `Option.map(option, f)`, …) or an `Option` value; returns of the functions nested
+ * in it do not count. A filter wrapped with `Filter.fromPredicateOption` is a `Filter`.
  */
 export const noOptionInFilterMap = defineRule({
   create: (context) => {

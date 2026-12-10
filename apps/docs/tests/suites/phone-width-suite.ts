@@ -15,7 +15,8 @@ import { builtSiteLayer } from '#tests/helpers/served-site.ts';
 const PAGES_TIMEOUT = Duration.toMillis(Duration.minutes(5));
 
 /**
- * Registers the suite that loads every page of the built sub-site at phone width and fails on one that is wider than the viewport: every page the docs source lists must be built.
+ * Registers the suite that loads every page of the built sub-site at phone width and fails on one that is wider than
+ * the viewport: every page the docs source lists must be built.
  */
 export const phoneWidthSuite = () => {
   // The live clock, so that the caps of the measurements in the page (`withinTime`) run out.

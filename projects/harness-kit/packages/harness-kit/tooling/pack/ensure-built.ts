@@ -20,8 +20,10 @@ export const NO_BUILD_VARIABLE = 'HARNESS_KIT_TEST_NO_BUILD';
  * global setup run, so that `npm run test` never meets a bundle the bundled-bin tests stop on. It does nothing where
  * {@link NO_BUILD_VARIABLE} is true.
  *
- * Runs that start together build once: the check and the build run under the lock (`build-lock.ts`), whose token the build inherits (`HeldLockToken`) and whose check that the lock is still its own the build runs just before its swap (`HeldLockCheck`), and a run that waited
- * for the lock checks again, finds the bundle the other built and builds nothing.
+ * Runs that start together build once: the check and the build run under the lock (`build-lock.ts`), whose token the
+ * build inherits (`HeldLockToken`) and whose check that the lock is still its own the build runs just before its swap
+ * (`HeldLockCheck`), and a run that waited for the lock checks again, finds the bundle the other built and builds
+ * nothing.
  */
 export const ensureBuilt = Effect.fn('ensureBuilt')(function* <Failure, Services>(root: string, sources: readonly string[], build: Effect.Effect<unknown, Failure, Services>) {
   const leave = yield* Config.Boolean(NO_BUILD_VARIABLE).pipe(Config.withDefault(false));

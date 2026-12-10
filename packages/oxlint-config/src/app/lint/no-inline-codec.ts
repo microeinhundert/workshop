@@ -12,7 +12,8 @@ const CODEC_CONSTRUCTOR = /^Schema\.(?:decode|encode)(?:Unknown)?(?:Effect|Exit|
 
 /**
  * The HTTP functions that build a parser or encoder from a schema when called and return what applies it (a function or
- * an Effect that closes over it), such as `HttpServerResponse.schemaJson(schema)` and `HttpServerRequest.schemaHeaders(schema)`.
+ * an Effect that closes over it), such as `HttpServerResponse.schemaJson(schema)` and
+ * `HttpServerRequest.schemaHeaders(schema)`.
  */
 const HTTP_CODEC_CONSTRUCTOR =
   /^(?:HttpBody\.jsonSchema|HttpClientRequest\.schemaBodyJson|HttpClientResponse\.schema(?:BodyJson|BodyUrlParams|Headers|Json|NoBody)|HttpIncomingMessage\.schema(?:BodyJson|BodyUrlParams|Headers)|HttpRouter\.schema(?:Json|NoBody|Params|PathParams)|HttpServerRequest\.schema(?:BodyForm|BodyFormJson|BodyJson|BodyMultipart|BodyUrlParams|Cookies|Headers|SearchParams)|HttpServerResponse\.schemaJson|Multipart\.schema(?:Json|Persisted))$/u;
@@ -47,8 +48,8 @@ const httpCodecConstructor = (references: References, call: ESTree.CallExpressio
 };
 
 /**
- * Name of the HTTP codec constructor a function receives as an argument, as in `Schema.pipe(HttpServerRequest.schemaHeaders)`,
- * inside a function.
+ * Name of the HTTP codec constructor a function receives as an argument, as in
+ * `Schema.pipe(HttpServerRequest.schemaHeaders)`, inside a function.
  */
 const httpCodecArgument = (references: References, member: ESTree.MemberExpression): Option.Option<string> => {
   const { parent } = member;
@@ -130,9 +131,10 @@ const reportConstructor = (context: Context, messageId: 'inlineCodec' | 'inlineH
 
 /**
  * Bans building a codec and applying it in one expression (`Schema.decodeEffect(schema)(value)`) or as a step of
- * `pipe`, `.pipe` or `Effect.flatMap` inside a function, which rebuilds the codec on every call, and calling a curried HTTP schema function (`HttpServerResponse.schemaJson(schema)`) inside a
- * function or handing it to `pipe`, which rebuilds it on every call too. A Schema codec is built once, at module scope
- * or in a factory that runs once per schema; an HTTP schema codec is built at module scope.
+ * `pipe`, `.pipe` or `Effect.flatMap` inside a function, which rebuilds the codec on every call, and calling a curried
+ * HTTP schema function (`HttpServerResponse.schemaJson(schema)`) inside a function or handing it to `pipe`, which
+ * rebuilds it on every call too. A Schema codec is built once, at module scope or in a factory that runs once per
+ * schema; an HTTP schema codec is built at module scope.
  */
 export const noInlineCodec = defineRule({
   create: (context) => {

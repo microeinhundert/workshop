@@ -5,8 +5,8 @@ import { Schema } from 'effect';
 import { ServerOnlyCause } from '#src/shared/lib/server-only-cause.ts';
 
 /**
- * A process that was started and read to the end of its output, but ended with no exit code: a signal killed it. It names
- * the signal (`SIGKILL`) and keeps what the process wrote, for the report of whoever ran it.
+ * A process that was started and read to the end of its output, but ended with no exit code: a signal killed it. It
+ * names the signal (`SIGKILL`) and keeps what the process wrote, for the report of whoever ran it.
  */
 export class ProcessSignalled extends Schema.TaggedError<
   ProcessSignalled,

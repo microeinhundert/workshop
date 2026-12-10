@@ -43,8 +43,8 @@ export const RuleSourceSchema = Schema.Struct({
 export type RuleSource = typeof RuleSourceSchema.Type;
 
 /**
- * The folder Claude Code reads rules from, below which every target must lie: the first sync of an older kit's target empties it, so it may
- * never name a folder of the project's own.
+ * The folder Claude Code reads rules from, below which every target must lie: the first sync of an older kit's target
+ * empties it, so it may never name a folder of the project's own.
  */
 const RULES_FOLDER = '.claude/rules/';
 

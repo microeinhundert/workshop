@@ -2,9 +2,9 @@ import { Effect, Schema, String } from 'effect';
 import { CliError } from 'effect/cli';
 
 /**
- * The checkout could not be prepared: it is no checkout of the `projects/studio/apps/site/` subtree, a dependency names no workspace
- * package, a manifest is unreadable, or a tool failed; `output` holds what the tool printed. `Command.run` prints the
- * failure once to standard error, through its user message.
+ * The checkout could not be prepared: it is no checkout of the `projects/studio/apps/site/` subtree, a dependency names
+ * no workspace package, a manifest is unreadable, or a tool failed; `output` holds what the tool printed. `Command.run`
+ * prints the failure once to standard error, through its user message.
  */
 export class PreparationFailed extends Schema.TaggedError<
   PreparationFailed,

@@ -113,8 +113,8 @@ const sweepStale = Effect.fnUntraced(function* (generated: string) {
 });
 
 /**
- * A fresh folder for this run inside `generated`, removed when the scope closes, made after the folders of runs that are
- * over have been swept.
+ * A fresh folder for this run inside `generated`, removed when the scope closes, made after the folders of runs that
+ * are over have been swept.
  */
 const runFolder = Effect.fnUntraced(function* (generated: string) {
   const fileSystem = yield* FileSystem.FileSystem;

@@ -38,8 +38,8 @@ const BY_REACH = Order.mapInput(Number.Order, (element: WideElement) => {
 });
 
 /**
- * How long one measurement in a page may take, a `page.evaluate` that takes no timeout of its own: walking every element
- * of the longest page takes well under a second.
+ * How long one measurement in a page may take, a `page.evaluate` that takes no timeout of its own: walking every
+ * element of the longest page takes well under a second.
  */
 export const MEASURE_TIMEOUT = Duration.seconds(5);
 

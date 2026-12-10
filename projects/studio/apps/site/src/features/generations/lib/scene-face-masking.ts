@@ -58,8 +58,8 @@ const sentSize = (images: GenerationImages) => {
 };
 
 /**
- * Blurs the face in the scene; a failure or crash leaves the scene unblurred, is logged and is recorded, so the blur never
- * blocks the paid submission.
+ * Blurs the face in the scene; a failure or crash leaves the scene unblurred, is logged and is recorded, so the blur
+ * never blocks the paid submission.
  */
 const blurSceneFace = Effect.fnUntraced(function* (faceMask: SceneFaceMask['Service'], images: GenerationImages, faceBox: BoundingBox) {
   const scene = yield* Effect.fromOption(Record.get(images, 'scene'));

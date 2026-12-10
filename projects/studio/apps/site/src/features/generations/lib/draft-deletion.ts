@@ -44,8 +44,9 @@ const hasUnrecordedClaim = Effect.fnUntraced(function* (draft: Composition) {
 });
 
 /**
- * Fails while the draft has a generation that was not deleted or a claim without a record. It runs on the draft as it is
- * stored when it is deleted (`CompositionRepository.discard`), so a request that claimed the draft meanwhile is seen.
+ * Fails while the draft has a generation that was not deleted or a claim without a record. It runs on the draft as it
+ * is stored when it is deleted (`CompositionRepository.discard`), so a request that claimed the draft meanwhile is
+ * seen.
  */
 const checkUnused = Effect.fnUntraced(function* (draft: Composition) {
   const generations = yield* Generations;

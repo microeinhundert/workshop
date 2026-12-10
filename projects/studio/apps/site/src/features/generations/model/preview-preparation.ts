@@ -6,9 +6,9 @@ import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import type { Results } from '#src/shared/model/result-store.ts';
 
 /**
- * Port that prepares the previews of a freshly stored result, so its first viewer finds them rendered. Preparing has
- * no typed failure: a preview that cannot be rendered now is rendered when it is first requested. It reads the signed-in user's
- * records and result store, which the calling request provides.
+ * Port that prepares the previews of a freshly stored result, so its first viewer finds them rendered. Preparing has no
+ * typed failure: a preview that cannot be rendered now is rendered when it is first requested. It reads the signed-in
+ * user's records and result store, which the calling request provides.
  */
 export interface PreviewPreparing {
   readonly prepare: (ref: GenerationRef) => Effect.Effect<void, never, Compositions | Generations | Results>;

@@ -10,7 +10,8 @@ export const FLICKR: ProviderVoice = {
 };
 
 /**
- * The failure of a Flickr answer of one kind, with its message and, when there is one, the cause it keeps for the server.
+ * The failure of a Flickr answer of one kind, with its message and, when there is one, the cause it keeps for the
+ * server.
  */
 export const flickrFailure = (reason: SnapshotProviderFailureReason, message: string, cause?: unknown) => {
   return providerFailure(FLICKR, {

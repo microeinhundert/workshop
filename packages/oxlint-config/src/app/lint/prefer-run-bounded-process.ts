@@ -32,7 +32,8 @@ const isRunProcessCall = (kit: References, node: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a node is a call of one of Effect's timeout functions, `Effect.timeout(deadline)` or `Effect.timeout(effect, deadline)`.
+ * Whether a node is a call of one of Effect's timeout functions, `Effect.timeout(deadline)` or
+ * `Effect.timeout(effect, deadline)`.
  */
 const isTimeoutCall = (effect: References, node: ESTree.Node): node is ESTree.CallExpression => {
   const written = unwrapSyntax(node);
@@ -41,8 +42,8 @@ const isTimeoutCall = (effect: References, node: ESTree.Node): node is ESTree.Ca
 };
 
 /**
- * Whether a call bounds a `runProcess` call: `Effect.timeout(runProcess(…), deadline)`, or a `pipe` of a `runProcess` call
- * with a timeout among its steps.
+ * Whether a call bounds a `runProcess` call: `Effect.timeout(runProcess(…), deadline)`, or a `pipe` of a `runProcess`
+ * call with a timeout among its steps.
  */
 const boundsProcess = (references: { readonly effect: References; readonly kit: References }, call: ESTree.CallExpression): boolean => {
   const { effect, kit } = references;
@@ -65,14 +66,14 @@ const boundsProcess = (references: { readonly effect: References; readonly kit: 
 };
 
 /**
- * Requires `runBoundedProcess(command, deadline)` of `@microeinhundert/effect-kit` to bound a process by a deadline, not
- * `Effect.timeout`, `Effect.timeoutOption`, or `Effect.timeoutOrElse` applied to a `runProcess(…)`
- * call. The timeout stops the process as well (it waits for the finalizers, so the spawner's grace and kill apply); the
- * choice is the one closed outcome of `runBoundedProcess` (`ProcessUnfinished` with a `ProcessTimedOut` reason) in place
- * of a `TimeoutError`, an `Option.none` or an `orElse` that each caller handles in its own way. The
- * rule sees the call piped (`runProcess(x).pipe(…, Effect.timeout(d))`, `pipe(runProcess(x), …)`) or passed
- * (`Effect.timeout(runProcess(x), d)`) to the timeout, `runProcess` imported from the package or from the module of
- * `@microeinhundert/effect-kit` itself; a process started in a variable, a function or a `yield*` first is not followed.
+ * Requires `runBoundedProcess(command, deadline)` of `@microeinhundert/effect-kit` to bound a process by a deadline,
+ * not `Effect.timeout`, `Effect.timeoutOption`, or `Effect.timeoutOrElse` applied to a `runProcess(…)` call. The
+ * timeout stops the process as well (it waits for the finalizers, so the spawner's grace and kill apply); the choice is
+ * the one closed outcome of `runBoundedProcess` (`ProcessUnfinished` with a `ProcessTimedOut` reason) in place of a
+ * `TimeoutError`, an `Option.none` or an `orElse` that each caller handles in its own way. The rule sees the call piped
+ * (`runProcess(x).pipe(…, Effect.timeout(d))`, `pipe(runProcess(x), …)`) or passed (`Effect.timeout(runProcess(x), d)`)
+ * to the timeout, `runProcess` imported from the package or from the module of `@microeinhundert/effect-kit` itself; a
+ * process started in a variable, a function or a `yield*` first is not followed.
  */
 export const preferRunBoundedProcess = defineRule({
   create: (context) => {

@@ -19,8 +19,8 @@ import type { ImageBytes } from '#src/shared/model/images.ts';
 import { PreviewUnavailableError, type StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
- * The collaborators previewing snapshots needs: the snapshot detail, the file source and the reference preview renderer,
- * which scales images under the codec permit.
+ * The collaborators previewing snapshots needs: the snapshot detail, the file source and the reference preview
+ * renderer, which scales images under the codec permit.
  */
 interface PreviewServices {
   readonly previewLine: FairPermitLine;
@@ -35,7 +35,8 @@ interface PreviewServices {
 const decodeMime = Schema.decodeUnknownEffect(SnapshotPreviewSchema.fields.mime);
 
 /**
- * The failure of the preview of a snapshot that cannot be delivered, naming the snapshot; the cause stays on the server.
+ * The failure of the preview of a snapshot that cannot be delivered, naming the snapshot; the cause stays on the
+ * server.
  */
 const unavailable = (id: SnapshotId, cause?: unknown) => {
   return PreviewUnavailableError.make({
@@ -47,10 +48,10 @@ const unavailable = (id: SnapshotId, cause?: unknown) => {
 /**
  * The line of previews: one at a time across requests, and a request waits 15 s for its turn, a little longer than the
  * codec permit's own 10 s wait, since the holder before it reads its file and then waits for that permit. A ticket that
- * holds the permit goes stale after three minutes: the wait, the minute {@link PREVIEW_READ_DEADLINE} holds the file read
- * to, and twice the 45 s the codec permit allows its waiter (10 s wait, 5 s of I/O, 30 s of codec work), since a card's
- * picture renders at up to two sides under one ticket (`cardPreviewPlan`), so a fiber workerd dropped without leaving the
- * line blocks the others no longer than that.
+ * holds the permit goes stale after three minutes: the wait, the minute {@link PREVIEW_READ_DEADLINE} holds the file
+ * read to, and twice the 45 s the codec permit allows its waiter (10 s wait, 5 s of I/O, 30 s of codec work), since a
+ * card's picture renders at up to two sides under one ticket (`cardPreviewPlan`), so a fiber workerd dropped without
+ * leaving the line blocks the others no longer than that.
  */
 const PREVIEW_LINE = {
   checkInterval: Duration.millis(50),
@@ -182,8 +183,8 @@ const previewOf = Effect.fnUntraced(function* (services: PreviewServices, plan: 
 });
 
 /**
- * Previews the snapshots the request names, each once, one after the other to bound memory use; the previews together stay
- * within `MAX_SNAPSHOT_PREVIEW_BYTES`, each with an equal share.
+ * Previews the snapshots the request names, each once, one after the other to bound memory use; the previews together
+ * stay within `MAX_SNAPSHOT_PREVIEW_BYTES`, each with an equal share.
  */
 const preview = Effect.fn('Snapshots.preview')(function* (services: PreviewServices, request: SnapshotPreviewRequest) {
   const ids = Array.dedupe(request.ids);

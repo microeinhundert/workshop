@@ -15,7 +15,8 @@ interface AnalysisOptions {
 
 /**
  * Runs axe on a page as it is, for WCAG 2.2 AA (and the best practices, where `bestPractices` is set) without the
- * `skippedRules`. The promise rejects where axe cannot run; `checkedPage` is the effect that turns the rejection into `AxeCheckFailed`.
+ * `skippedRules`. The promise rejects where axe cannot run; `checkedPage` is the effect that turns the rejection into
+ * `AxeCheckFailed`.
  */
 export const analyzedPage = (page: Page, options: AnalysisOptions = {}) => {
   return new AxeBuilder({

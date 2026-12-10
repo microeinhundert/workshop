@@ -57,8 +57,8 @@ export const SettingsFileSchema = Schema.StructWithRest(
 export type SettingsFile = typeof SettingsFileSchema.Type;
 
 /**
- * The kit's bundled bin as the hook entries name it: its path, and whether that path is absolute (`settings sync` tells,
- * with `Path.isAbsolute`) or relative to the folder the settings belong to.
+ * The kit's bundled bin as the hook entries name it: its path, and whether that path is absolute (`settings sync`
+ * tells, with `Path.isAbsolute`) or relative to the folder the settings belong to.
  */
 export interface HookBin {
   readonly absolute: boolean;
@@ -246,8 +246,8 @@ const matcherOf = (event: HookEvent, policies: readonly Pick<Policy, 'tools'>[])
 };
 
 /**
- * How long, in seconds, Claude Code lets the kit's hook for each event run, unless a Policy of the event needs longer: a
- * minute at a session start, which may sync a code index, and ten seconds elsewhere, as the repository's hooks had
+ * How long, in seconds, Claude Code lets the kit's hook for each event run, unless a Policy of the event needs longer:
+ * a minute at a session start, which may sync a code index, and ten seconds elsewhere, as the repository's hooks had
  * before the kit. Claude Code lets a call through when its hook runs out of time, so the entry must outlast the kit's
  * own answer.
  */

@@ -64,8 +64,8 @@ const tabUrls = (folder: Folder): readonly string[] => {
 };
 
 /**
- * Registers the checks of the docs source of a contribution: it serves every page of `content/docs` under the docs route
- * (the given URLs among them, the generated reference too), and splits the sidebar into the guides and the API
+ * Registers the checks of the docs source of a contribution: it serves every page of `content/docs` under the docs
+ * route (the given URLs among them, the generated reference too), and splits the sidebar into the guides and the API
  * reference, with every generated page in the second.
  */
 export const docsSourceSuite = (expectedUrls: readonly string[]) => {

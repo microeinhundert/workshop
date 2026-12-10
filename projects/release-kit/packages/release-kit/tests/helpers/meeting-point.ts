@@ -19,9 +19,9 @@ export interface MeetingPoint {
 const MEETING_LIMIT = Duration.seconds(4);
 
 /**
- * A meeting point for `parties` concurrent runs ({@link MeetingPoint}), each waiting at most `within` of real time
- * (the live clock, since a case's test clock never moves on its own). It reads the live clock through the `TestClock`, so
- * it runs only under `it.effect`, which provides one.
+ * A meeting point for `parties` concurrent runs ({@link MeetingPoint}), each waiting at most `within` of real time (the
+ * live clock, since a case's test clock never moves on its own). It reads the live clock through the `TestClock`, so it
+ * runs only under `it.effect`, which provides one.
  */
 export const meetingPoint = Effect.fnUntraced(function* (parties: number, within: Duration.Duration = MEETING_LIMIT) {
   const arrived = yield* Ref.make(0);

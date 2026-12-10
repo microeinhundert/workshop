@@ -102,8 +102,8 @@ const gestureSteps = (zooming: Zooming) => {
 };
 
 /**
- * The args of {@link TrackZoomGestures}: whether the host is the one on screen; a host taken off screen is drawn as it is
- * again.
+ * The args of {@link TrackZoomGestures}: whether the host is the one on screen; a host taken off screen is drawn as it
+ * is again.
  */
 export interface TrackZoomGesturesArgs {
   readonly isShown: boolean;

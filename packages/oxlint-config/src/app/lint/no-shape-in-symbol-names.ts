@@ -6,7 +6,8 @@ import { isImportBinding, resolveVariable } from '../../shared/lib/scope.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**
- * The identifier a callee starts from, through member accesses, calls and TypeScript wrappers (`z.object` starts from `z`).
+ * The identifier a callee starts from, through member accesses, calls and TypeScript wrappers (`z.object` starts from
+ * `z`).
  */
 const calleeRoot = (node: ESTree.Node): Option.Option<IdentifierNode> => {
   return Match.value(unwrapSyntax(node)).pipe(
@@ -53,9 +54,9 @@ const isForeignOptions = (sourceCode: SourceCode, object: ESTree.Node): boolean 
 };
 
 /**
- * Whether a property key names a member another value owns: the key of a destructuring pattern (`{ shape: fields }`), or
- * an option key of a foreign function's options object (`z.object({ shape: … })`). A shorthand property's value is the
- * local binding, still checked as its own node.
+ * Whether a property key names a member another value owns: the key of a destructuring pattern (`{ shape: fields }`),
+ * or an option key of a foreign function's options object (`z.object({ shape: … })`). A shorthand property's value is
+ * the local binding, still checked as its own node.
  */
 const isForeignKey = (sourceCode: SourceCode, node: ESTree.Node, property: ESTree.Node): boolean => {
   return Match.value(property).pipe(

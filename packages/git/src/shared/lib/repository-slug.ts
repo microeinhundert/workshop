@@ -54,9 +54,9 @@ const slugOfMatch = (match: RegExpMatchArray) => {
 };
 
 /**
- * The repository an address or shorthand names: a remote's address over https, ssh or git (`https://github.com/o/r.git`,
- * `git@github.com:o/r.git`, `ssh://git@host:22/o/r`, npm's `git+https://…`), npm's shorthand (`o/r`, `github:o/r`), which
- * names a GitHub repository; none for text of another shape.
+ * The repository an address or shorthand names: a remote's address over https, ssh or git
+ * (`https://github.com/o/r.git`, `git@github.com:o/r.git`, `ssh://git@host:22/o/r`, npm's `git+https://…`), npm's
+ * shorthand (`o/r`, `github:o/r`), which names a GitHub repository; none for text of another shape.
  */
 export const parseRepositorySlug = (text: string): Option.Option<RepositorySlug> => {
   return pipe(

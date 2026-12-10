@@ -127,8 +127,8 @@ const dualCallOfDefinition = (scope: Scope, definition: Definition, resolve: Res
 };
 
 /**
- * What the `dual(…)` call that defines a name proves, followed through the aliases of the name, or nothing when it is no
- * dual.
+ * What the `dual(…)` call that defines a name proves, followed through the aliases of the name, or nothing when it is
+ * no dual.
  */
 export const proofOfName = (scope: Scope, name: string, resolve: Resolve): DualProof => {
   return pipe(

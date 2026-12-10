@@ -37,7 +37,8 @@ const continuationText = (value: number | string) => {
 };
 
 /**
- * A search's answer as one page of candidates, in the search's order, where its results continue and how many of its files were unreadable.
+ * A search's answer as one page of candidates, in the search's order, where its results continue and how many of its
+ * files were unreadable.
  */
 export const commonsPage = (response: CommonsSearchResponse): ProviderPage => {
   const pages = Array.sort(response.query?.pages ?? [], BY_INDEX);

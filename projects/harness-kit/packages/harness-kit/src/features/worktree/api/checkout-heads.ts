@@ -106,8 +106,8 @@ const baseOf = Effect.fnUntraced(function* (root: string, { commonDirectory, git
 });
 
 /**
- * The checkout at `root` against the main checkout it belongs to, none when `root` is no git checkout or a HEAD cannot be
- * read.
+ * The checkout at `root` against the main checkout it belongs to, none when `root` is no git checkout or a HEAD cannot
+ * be read.
  */
 export const checkoutBase = Effect.fn('checkoutBase')(function* (root: string) {
   const directories = yield* directoriesOf(root);

@@ -195,8 +195,8 @@ const graphqlKind = (call: GhApiCall): CommandKind => {
 };
 
 /**
- * The method of a REST call: the one it was given, unquoted and in capitals, or the one `gh` picks, `POST` when it sends
- * fields or a body and `GET` otherwise.
+ * The method of a REST call: the one it was given, unquoted and in capitals, or the one `gh` picks, `POST` when it
+ * sends fields or a body and `GET` otherwise.
  */
 const restMethod = (call: GhApiCall) => {
   return Option.match(call.method, {

@@ -18,7 +18,8 @@ const isTypePredicateSubject = (signature: FunctionSignature, parameterName: str
 };
 
 /**
- * Disallows unknown inputs except explicitly named error-cause enrichment and the handler of the `catch` option of `Effect.try` and `Effect.tryPromise`, which turns the `unknown` those calls hand it into a domain failure.
+ * Disallows unknown inputs except explicitly named error-cause enrichment and the handler of the `catch` option of
+ * `Effect.try` and `Effect.tryPromise`, which turns the `unknown` those calls hand it into a domain failure.
  */
 export const noUnknownParameters = defineRule({
   create: (context) => {
@@ -26,7 +27,8 @@ export const noUnknownParameters = defineRule({
     const references = packageAndGlobalReferences(context.sourceCode, 'effect');
 
     /**
-     * Reports a parameter annotated with `unknown` unless it is a `cause` or the subject of the signature's type predicate.
+     * Reports a parameter annotated with `unknown` unless it is a `cause` or the subject of the signature's type
+     * predicate.
      */
     const checkParameter = (signature: FunctionSignature, parameter: ESTree.ParamPattern) => {
       const annotation = parameterTypeAnnotation(parameter);

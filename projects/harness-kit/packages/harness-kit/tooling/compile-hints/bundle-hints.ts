@@ -7,8 +7,8 @@ import type { DeclarationPlacement } from './hoisted-declarations.ts';
 import { chunksInImportCycles, staticImports } from './import-cycles.ts';
 
 /**
- * The functions that ran in each chunk of a bundle, by the chunk's key: its `file:` URL relative to the bundle's folder,
- * as `executedFunctions` reads it from Node's coverage (forward slashes, percent-encoded).
+ * The functions that ran in each chunk of a bundle, by the chunk's key: its `file:` URL relative to the bundle's
+ * folder, as `executedFunctions` reads it from Node's coverage (forward slashes, percent-encoded).
  */
 export type ExecutedChunks = { readonly [Key in string]: readonly FunctionRange[] };
 

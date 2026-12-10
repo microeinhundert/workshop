@@ -72,8 +72,8 @@ export const standInSpawner = (exit: StandInExit, output: Stream.Stream<Uint8Arr
 export const hangingSpawner = standInSpawner(lastingExit(Effect.never), Stream.never);
 
 /**
- * A spawner that cannot start a process: its spawn fails as Node's does for a program that is not there, before anything
- * runs.
+ * A spawner that cannot start a process: its spawn fails as Node's does for a program that is not there, before
+ * anything runs.
  */
 export const unspawnableSpawner = ChildProcessSpawner.make(() => {
   return Effect.fail(

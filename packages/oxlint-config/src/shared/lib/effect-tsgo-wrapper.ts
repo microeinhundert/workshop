@@ -26,8 +26,8 @@ const runsOxlint = (argv: readonly string[]): boolean => {
 
 /**
  * The message that tells a lint run to go through the `effect-tsgo` wrapper, when the process runs Oxlint without the
- * `EFFECT_TSGO_OXLINT_BINDING` variable the wrapper sets for the Oxlint it starts; `none` for every other process, which
- * does not load the plugin.
+ * `EFFECT_TSGO_OXLINT_BINDING` variable the wrapper sets for the Oxlint it starts; `none` for every other process,
+ * which does not load the plugin.
  */
 export const wrapperMissing = (argv: readonly string[], binding: string | undefined): Option.Option<string> => {
   if (Predicate.isNotUndefined(binding) || !runsOxlint(argv)) {

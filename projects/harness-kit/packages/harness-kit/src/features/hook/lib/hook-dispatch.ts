@@ -109,9 +109,9 @@ const unread = (policy: Pick<Policy, 'failMode' | 'id'>, event: HookEvent, probl
 };
 
 /**
- * The Policies of a hook call that are running, and those that ran longer than their timeout and are done: a Policy that
- * holds the event loop makes the timers of every other Policy fire late, so the one whose timer fires first is not always
- * the one that was slow, and the slow one may have returned before any timer fired.
+ * The Policies of a hook call that are running, and those that ran longer than their timeout and are done: a Policy
+ * that holds the event loop makes the timers of every other Policy fire late, so the one whose timer fires first is not
+ * always the one that was slow, and the slow one may have returned before any timer fired.
  */
 interface Running {
   readonly overran: MutableHashSet.MutableHashSet<PolicyId>;

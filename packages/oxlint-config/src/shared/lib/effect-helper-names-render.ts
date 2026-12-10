@@ -264,8 +264,8 @@ const exported = ({ body, documentation, name, type }: Declaration): string => {
 };
 
 /**
- * The source of `effect-helper-names.ts`: the tables `house/prefer-pipe` reads, from the classification of the installed
- * helpers.
+ * The source of `effect-helper-names.ts`: the tables `house/prefer-pipe` reads, from the classification of the
+ * installed helpers.
  */
 export const renderHelperNames = (helpers: { readonly [key: string]: Classification }): string => {
   const numberedSources = Array.map(NUMBERED_TABLES, ({ documentation, name, pick }) => {

@@ -16,9 +16,9 @@ import styles from '#src/shared/ui/virtual-grid/virtual-grid.module.css';
 const UNMEASURED_CELL_SHARE = 40;
 
 /**
- * The class a virtual grid's list takes while the kit says it is scrolling (by the user, a scroll request such as `keep`,
- * or the list keeping its rows in place): it takes no pointer until the page has stayed still for 100ms, so no hover
- * starts on a cell that slides under a pointer held still.
+ * The class a virtual grid's list takes while the kit says it is scrolling (by the user, a scroll request such as
+ * `keep`, or the list keeping its rows in place): it takes no pointer until the page has stayed still for 100ms, so no
+ * hover starts on a cell that slides under a pointer held still.
  */
 export const SCROLLING_GRID = styles.scrolling;
 
@@ -161,19 +161,19 @@ export interface VirtualGridOptions<Msg, Item, Requirements> {
 
 /**
  * A grid that draws only the cells near the visible part of the page, on Effect UI kit's `VirtualList`, and holds room
- * for the others, so the page scrolls as if every cell were there. Its `<div>` takes the caller's `class`: a CSS grid of
- * equal columns, whose columns the kit reads from the cells it draws, so the grid's breakpoints keep working. Each
+ * for the others, so the page scrolls as if every cell were there. Its `<div>` takes the caller's `class`: a CSS grid
+ * of equal columns, whose columns the kit reads from the cells it draws, so the grid's breakpoints keep working. Each
  * cell is a `<div>` keyed by its item's key that holds `cell` of its item and says where it sits in the whole grid
- * (`aria-posinset`, `aria-setsize`), and the list writes its own `padding-block` for the cells left out. While the page scrolls, the grid takes no pointer
- * (`SCROLLING_GRID`). The server, and
- * a host that runs no mounts, draws the first `initialCount` cells. The kit keeps the focused cell drawn wherever the
- * page scrolls only while focus is inside the grid: a caller that moves focus out, such as to a modal, and back keeps
- * the cell drawn some other way, by naming it as `keep` while focus is out: the grid then scrolls to that cell, and
- * keeps it in range as the page resizes, until the page scrolls or the user wheels, touches, presses a key or a pointer
- * on the window, which ends the kit's pin; a new `id` of `keep` scrolls to the cell again, and pins it again, and a grid mounted afresh scrolls to `keep` at
- * once, so a caller drops `keep` when the cell is no longer to be kept. With `refocus`, the kept cell hands focus to its
- * first link or button as it is drawn, for a modal that gave focus back before the cell was there. Cells put before the visible ones leave those in
- * place. It scrolls with the page.
+ * (`aria-posinset`, `aria-setsize`), and the list writes its own `padding-block` for the cells left out. While the page
+ * scrolls, the grid takes no pointer (`SCROLLING_GRID`). The server, and a host that runs no mounts, draws the first
+ * `initialCount` cells. The kit keeps the focused cell drawn wherever the page scrolls only while focus is inside the
+ * grid: a caller that moves focus out, such as to a modal, and back keeps the cell drawn some other way, by naming it
+ * as `keep` while focus is out: the grid then scrolls to that cell, and keeps it in range as the page resizes, until
+ * the page scrolls or the user wheels, touches, presses a key or a pointer on the window, which ends the kit's pin; a
+ * new `id` of `keep` scrolls to the cell again, and pins it again, and a grid mounted afresh scrolls to `keep` at once,
+ * so a caller drops `keep` when the cell is no longer to be kept. With `refocus`, the kept cell hands focus to its
+ * first link or button as it is drawn, for a modal that gave focus back before the cell was there. Cells put before the
+ * visible ones leave those in place. It scrolls with the page.
  */
 export const VirtualGrid = <Msg, Item, Requirements>(h: Html.H<Msg>, options: VirtualGridOptions<Msg, Item, Requirements>) => {
   const { items, keep, keyOf } = options.props;

@@ -31,14 +31,15 @@ const PACKAGE_ENTRIES = ['package.json', 'src', 'tests', 'tooling', 'vite.config
 const BUNDLED_BIN_SUITE = 'tests/app/cli.debug.test.ts';
 
 /**
- * Coverage thresholds of zero, so that only the suite's outcome, not the coverage of one suite, decides the exit status.
+ * Coverage thresholds of zero, so that only the suite's outcome, not the coverage of one suite, decides the exit
+ * status.
  */
 const NO_THRESHOLDS = ['--coverage.thresholds.lines=0', '--coverage.thresholds.branches=0', '--coverage.thresholds.functions=0'];
 
 /**
- * The environment of the nested run beside this run's own: without what this Vitest run sets for its workers, so that the
- * nested Vitest starts as `npm run test:coverage` does in a shell, and without colour, which Turborepo and CI turn on and
- * whose codes would split the summary lines the cases read.
+ * The environment of the nested run beside this run's own: without what this Vitest run sets for its workers, so that
+ * the nested Vitest starts as `npm run test:coverage` does in a shell, and without colour, which Turborepo and CI turn
+ * on and whose codes would split the summary lines the cases read.
  */
 const NESTED_ENVIRONMENT = {
   FORCE_COLOR: undefined,

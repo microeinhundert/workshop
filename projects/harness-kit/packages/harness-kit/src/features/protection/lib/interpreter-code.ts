@@ -51,8 +51,8 @@ export interface GuardedPlaces {
 }
 
 /**
- * The files the command copies, moves or links into the given one, as the sources of the copies that may land on it, and
- * theirs in turn.
+ * The files the command copies, moves or links into the given one, as the sources of the copies that may land on it,
+ * and theirs in turn.
  */
 const sourcesOf = (file: string, copies: readonly CopiedFile[], seen: readonly string[] = []): readonly string[] => {
   const sources = Array.filterMap(copies, ({ source, target }) => {
@@ -171,9 +171,9 @@ const writtenScript = (run: InterpreterRun, command: string, found: ShellWrites)
 };
 
 /**
- * The text that reaches an interpreter that reads its code from its input (`InterpreterRun.input`), or the whole command
- * when the parser could not read it completely. The text is that of this interpreter alone where the line's shape tells
- * which text reaches which.
+ * The text that reaches an interpreter that reads its code from its input (`InterpreterRun.input`), or the whole
+ * command when the parser could not read it completely. The text is that of this interpreter alone where the line's
+ * shape tells which text reaches which.
  */
 const inputCode = (run: InterpreterRun, command: string, found: ShellWrites): readonly RunCode[] => {
   if (!run.stdin) {
@@ -248,8 +248,8 @@ export type NamedCode<Found> = Found & {
 };
 
 /**
- * The first of the codes that the given reading finds something in, read one after the other (a reading may take its turns
- * to give other fibers theirs), with the interpreter and where the code is; none when no code holds anything.
+ * The first of the codes that the given reading finds something in, read one after the other (a reading may take its
+ * turns to give other fibers theirs), with the interpreter and where the code is; none when no code holds anything.
  */
 const firstNamed = <Found extends object>(codes: readonly ProgramCode[], reading: (code: string) => Effect.Effect<Option.Option<Found>>): Effect.Effect<Option.Option<NamedCode<Found>>> => {
   return Array.match(codes, {

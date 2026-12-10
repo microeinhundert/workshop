@@ -8,8 +8,8 @@ import type { EmptyListingCopy } from '#src/shared/model/empty-listing-copy.ts';
 export type SnapshotSavedListKind = 'collection' | 'favorites';
 
 /**
- * What the placeholder of an empty list of saved snapshots says, and whether the list stands below the tools of its page
- * (a collection's rename and delete), which the placeholder then makes room for.
+ * What the placeholder of an empty list of saved snapshots says, and whether the list stands below the tools of its
+ * page (a collection's rename and delete), which the placeholder then makes room for.
  */
 export interface SnapshotSavedEmptyCopy extends EmptyListingCopy {
   readonly isBelowContent: boolean;

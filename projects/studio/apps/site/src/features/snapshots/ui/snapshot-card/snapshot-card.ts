@@ -29,8 +29,8 @@ interface SnapshotCardTileOptions {
 }
 
 /**
- * The picture of a tile, drawn from the base64 thumbnail the tool result carries and contained whole over a blurred copy
- * of itself, as the result card draws its pictures; or the note that it has none.
+ * The picture of a tile, drawn from the base64 thumbnail the tool result carries and contained whole over a blurred
+ * copy of itself, as the result card draws its pictures; or the note that it has none.
  */
 const SnapshotCardPicture = <Msg>(h: Html.H<Msg>, options: SnapshotCardTileOptions) => {
   const tile = options.props;

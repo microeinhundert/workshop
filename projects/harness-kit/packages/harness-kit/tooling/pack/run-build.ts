@@ -31,9 +31,9 @@ const lockEnvironment = (token: Option.Option<string>) => {
 };
 
 /**
- * Where the build's output goes: `inherit` writes it as it comes, to the run's own output, as a person running the build
- * reads it; `capture` collects it, and a failure names what the build wrote (standard error, or standard output where
- * standard error is empty, as `vp pack` reports there), as a test reads it.
+ * Where the build's output goes: `inherit` writes it as it comes, to the run's own output, as a person running the
+ * build reads it; `capture` collects it, and a failure names what the build wrote (standard error, or standard output
+ * where standard error is empty, as `vp pack` reports there), as a test reads it.
  */
 export type BuildOutput = 'capture' | 'inherit';
 

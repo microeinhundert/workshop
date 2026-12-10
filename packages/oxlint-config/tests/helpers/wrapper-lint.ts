@@ -30,9 +30,9 @@ const FIXTURE_PREFIX = '.lint-probe-';
 const FIXTURE_TSCONFIG = '{ "extends": "../../tsconfig.json", "include": ["*.ts"] }\n';
 
 /**
- * Writes the fixture modules to one folder of their own below {@link FIXTURE_PARENT}, which two runs at once never share
- * (`probe-0.ts`, `probe-1.ts`, in the order given), beside its {@link FIXTURE_TSCONFIG}, and removes the folder when
- * the scope closes. Returns each module's path from the package, in the order given.
+ * Writes the fixture modules to one folder of their own below {@link FIXTURE_PARENT}, which two runs at once never
+ * share (`probe-0.ts`, `probe-1.ts`, in the order given), beside its {@link FIXTURE_TSCONFIG}, and removes the folder
+ * when the scope closes. Returns each module's path from the package, in the order given.
  */
 export const writeFixtures = Effect.fn('writeFixtures')(function* (sources: readonly string[]) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -65,13 +65,13 @@ export const writeFixtures = Effect.fn('writeFixtures')(function* (sources: read
 /**
  * Lints the modules through the effect-tsgo wrapper (`effect-tsgo --tsrs-lint vp lint`), which loads the `effecttsgo`
  * plugin that the Oxlint probe and the plain `oxlint` binary refuse ("Unknown plugin"), with this package's own
- * configuration, in one run, and returns the exit code, the printed report, standard output then standard error, and for
- * each module, in the order given, the lines of the report that name it. The modules are written to one fixture folder of the
- * run's own in the package and removed after it, so runs at once, of one test file or of several, never see each other's
- * modules. A table of shapes lints them in one run (each run takes about 1.5 s), one module per shape. The report is
- * asked for in the `unix` format (`<file>:<line>:<column>: <message> [Error/<rule>]`), one line per diagnostic: the
- * default format depends on the environment, and under Turbo's strict environment it is the graphical one, whose lines
- * do not start with the module's path.
+ * configuration, in one run, and returns the exit code, the printed report, standard output then standard error, and
+ * for each module, in the order given, the lines of the report that name it. The modules are written to one fixture
+ * folder of the run's own in the package and removed after it, so runs at once, of one test file or of several, never
+ * see each other's modules. A table of shapes lints them in one run (each run takes about 1.5 s), one module per shape.
+ * The report is asked for in the `unix` format (`<file>:<line>:<column>: <message> [Error/<rule>]`), one line per
+ * diagnostic: the default format depends on the environment, and under Turbo's strict environment it is the graphical
+ * one, whose lines do not start with the module's path.
  */
 export const wrapperLintAll = Effect.fn('wrapperLintAll')(function* (sources: readonly string[]) {
   const path = yield* Path.Path;
@@ -100,8 +100,8 @@ export const wrapperLintAll = Effect.fn('wrapperLintAll')(function* (sources: re
 }, Effect.scoped);
 
 /**
- * Lints one module like {@link wrapperLintAll}, and returns the exit code and the printed report. The module is written to a
- * fixture folder of the run's own.
+ * Lints one module like {@link wrapperLintAll}, and returns the exit code and the printed report. The module is written
+ * to a fixture folder of the run's own.
  */
 export const wrapperLint = Effect.fn('wrapperLint')(function* (source: string) {
   const { exitCode, output } = yield* wrapperLintAll([source]);

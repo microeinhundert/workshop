@@ -58,9 +58,9 @@ interface SiteDevServerOptions extends SiteEnvironmentOptions {
 }
 
 /**
- * The Site's `vp dev` with the overlay configuration, run in the Site package with the browser-testing environment.
- * The spawner runs it as a process group, so stopping it also stops its workerd; `recordedLines` records the group in
- * the registry when it spawns it, so a run killed without a chance to stop it leaves the means for the next run to do so.
+ * The Site's `vp dev` with the overlay configuration, run in the Site package with the browser-testing environment. The
+ * spawner runs it as a process group, so stopping it also stops its workerd; `recordedLines` records the group in the
+ * registry when it spawns it, so a run killed without a chance to stop it leaves the means for the next run to do so.
  */
 const devCommand = Effect.fnUntraced(function* ({ port, ...environment }: SiteDevServerOptions) {
   const overlay = yield* packagePath(OVERLAY_CONFIG);
@@ -178,7 +178,8 @@ const answering = (origin: string) => {
 };
 
 /**
- * Waits until the dev server answers, failing when it ends or cannot be run first or stays silent past the startup limit.
+ * Waits until the dev server answers, failing when it ends or cannot be run first or stays silent past the startup
+ * limit.
  */
 const awaitStart = (ended: Deferred.Deferred<void, PlatformError.PlatformError>, output: Ref.Ref<readonly string[]>, origin: string) => {
   const exited = Effect.matchEffect(Deferred.await(ended), {

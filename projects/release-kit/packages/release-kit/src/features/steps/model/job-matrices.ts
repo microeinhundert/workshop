@@ -24,8 +24,8 @@ export type MatrixEntry = typeof MatrixEntrySchema.Type;
 /**
  * What the plan job hands the later jobs of the reusable workflow: the target × lane entries the publish jobs run for
  * (the plan's releases), those the deploy jobs run for (the releases, the versions made before and the lane moves, a
- * Pages site awaiting its sign-off included), and whether the run releases anything, npm package or Pages site, which starts the build and release jobs. An empty
- * matrix skips its job.
+ * Pages site awaiting its sign-off included), and whether the run releases anything, npm package or Pages site, which
+ * starts the build and release jobs. An empty matrix skips its job.
  */
 export interface JobMatrices {
   readonly deploy: readonly MatrixEntry[];

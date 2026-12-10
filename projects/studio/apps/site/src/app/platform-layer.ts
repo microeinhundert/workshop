@@ -12,9 +12,9 @@ import { defectReporter } from '#src/app/http/defect-reporting.ts';
 const observabilityLayer = Layer.mergeAll(Logger.layer([Logger.withLeveledConsole(Logger.formatJson)]), ErrorReporter.layer([defectReporter]));
 
 /**
- * The platform the Studio runs on: HTTP over the global `fetch`, Web Crypto randomness and digests, JSON logging and the
- * clock `devClockLayer` chooses for the `STUDIO_CLOCK_START` and `STUDIO_SERVER_STARTED_AT` defines (Effect's own clock
- * in every build), beside the defaults of Effect's console and metric registry. Fibers yield on microtasks, so a
+ * The platform the Studio runs on: HTTP over the global `fetch`, Web Crypto randomness and digests, JSON logging and
+ * the clock `devClockLayer` chooses for the `STUDIO_CLOCK_START` and `STUDIO_SERVER_STARTED_AT` defines (Effect's own
+ * clock in every build), beside the defaults of Effect's console and metric registry. Fibers yield on microtasks, so a
  * request's continuations stay in that request's async context instead of a timer another request scheduled in this
  * shared runtime.
  */

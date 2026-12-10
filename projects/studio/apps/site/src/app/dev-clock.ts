@@ -42,9 +42,9 @@ export const shiftedClock = (underlying: Clock.Clock, offsetMillis: number): Clo
 };
 
 /**
- * A clock that reads `start` at the instant the clock it replaces reads `anchor`, and advances from there with it: every
- * runtime built with the same two instants reads one continuous clock, whenever it is built, so the dates the Worker
- * stamps are the same on every day while "now" still moves for the timing that compares against it.
+ * A clock that reads `start` at the instant the clock it replaces reads `anchor`, and advances from there with it:
+ * every runtime built with the same two instants reads one continuous clock, whenever it is built, so the dates the
+ * Worker stamps are the same on every day while "now" still moves for the timing that compares against it.
  */
 export const clockStartingAt = (start: DateTime.Utc, anchor: DateTime.Utc) => {
   return Layer.effect(
@@ -67,9 +67,10 @@ const devClock = Effect.fnUntraced(function* (start: string, serverStartedAt: st
 
 /**
  * The Worker's clock for the `STUDIO_CLOCK_START` and `STUDIO_SERVER_STARTED_AT` defines of `studioClockPlugin`
- * (`@microeinhundert/studio-vite-plugins`): the real clock for an empty start, as every build and every run without the variable has,
- * and under `vp dev` with it, as browser testing's capture and verify runs set, a clock that read the start when the
- * dev server started, so a reload of the Worker, which builds a new runtime, keeps the clock where it was.
+ * (`@microeinhundert/studio-vite-plugins`): the real clock for an empty start, as every build and every run without the
+ * variable has, and under `vp dev` with it, as browser testing's capture and verify runs set, a clock that read the
+ * start when the dev server started, so a reload of the Worker, which builds a new runtime, keeps the clock where it
+ * was.
  */
 export const devClockLayer = (start: string, serverStartedAt: string) => {
   if (String.isEmpty(start)) {

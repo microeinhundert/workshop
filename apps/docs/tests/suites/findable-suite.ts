@@ -38,8 +38,8 @@ interface ListingFiles {
 }
 
 /**
- * The files of the three that list the pages and leave out the page at the URL: the sitemap by its absolute URL, `llms.txt`
- * by the link to the page's Markdown, and `llms-full.txt` by the page's title.
+ * The files of the three that list the pages and leave out the page at the URL: the sitemap by its absolute URL,
+ * `llms.txt` by the link to the page's Markdown, and `llms-full.txt` by the page's title.
  */
 const missingFromFiles = (url: string, title: string, files: ListingFiles) => {
   const listed = [
@@ -58,7 +58,9 @@ const missingFromFiles = (url: string, title: string, files: ListingFiles) => {
 };
 
 /**
- * Registers the suite that checks what search engines, link previews and coding agents read of the built sub-site: every page's head, the social card, the sitemap, `llms.txt`, `llms-full.txt` and each page's Markdown: every page the docs source lists must be built.
+ * Registers the suite that checks what search engines, link previews and coding agents read of the built sub-site:
+ * every page's head, the social card, the sitemap, `llms.txt`, `llms-full.txt` and each page's Markdown: every page the
+ * docs source lists must be built.
  */
 export const findableSuite = () => {
   layer(builtSiteLayer)('The site built for GitHub Pages, for search engines, link previews and agents', (it) => {

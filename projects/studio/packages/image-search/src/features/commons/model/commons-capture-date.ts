@@ -43,7 +43,8 @@ const MARKUP = /<[^>]*>/gu;
 const EXIF_DATE_SEPARATORS = /^(\d{4}):(\d{2}):(\d{2})/u;
 
 /**
- * The date a description states, as plain text: its `<time>` element's machine-readable date, or its text without markup.
+ * The date a description states, as plain text: its `<time>` element's machine-readable date, or its text without
+ * markup.
  */
 const descriptionText = (stated: string) => {
   return pipe(

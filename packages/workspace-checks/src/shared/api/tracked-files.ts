@@ -7,8 +7,8 @@ import { trackedPaths } from '#src/shared/lib/tracked-paths.ts';
 import type { TrackedFile } from '#src/shared/model/tracked-file.ts';
 
 /**
- * The variables that point git at another repository, index or work tree, which a git hook running the checks sets: each
- * is removed, so git lists the files of the folder it runs in.
+ * The variables that point git at another repository, index or work tree, which a git hook running the checks sets:
+ * each is removed, so git lists the files of the folder it runs in.
  */
 const REDIRECTING_GIT = {
   GIT_COMMON_DIR: undefined,

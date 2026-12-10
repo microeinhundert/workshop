@@ -62,7 +62,8 @@ export interface Gate {
 
 /**
  * The name of a gate written as a bare command line: the line with every run of other characters than a name allows
- * turned into one `-` and every run of `-` into one (`bin/rspec --fail-fast` → `bin-rspec-fail-fast`); `gate` for a line that keeps nothing.
+ * turned into one `-` and every run of `-` into one (`bin/rspec --fail-fast` → `bin-rspec-fail-fast`); `gate` for a
+ * line that keeps nothing.
  */
 const nameOfCommand = (run: string) => {
   const name = pipe(run, String.replaceAll(/[^A-Za-z0-9._-]+/gu, '-'), String.replaceAll(/-{2,}/gu, '-'), String.replace(/^-+/u, ''), String.replace(/-+$/u, ''));
@@ -180,8 +181,8 @@ export const holdsValueAt = (value: Schema.Json, path: readonly string[]) => {
 };
 
 /**
- * The project's gates followed by the derived ones that apply, each derived gate left out when a gate before it runs the
- * same command line.
+ * The project's gates followed by the derived ones that apply, each derived gate left out when a gate before it runs
+ * the same command line.
  */
 export const withDerived = (gates: readonly Gate[], derived: readonly Gate[]) => {
   /**

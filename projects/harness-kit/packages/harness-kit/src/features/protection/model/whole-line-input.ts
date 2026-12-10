@@ -8,8 +8,8 @@ import { hasSuppliedReader, invocationInput, mergedInput, readerSegments } from 
 import { feedingStages, operandInput, redirectedInput, stagesOf } from '#src/features/protection/model/redirected-input.ts';
 
 /**
- * A command line as the guards read it: its top-level script, that and the scripts the walk derived from text, the walk and
- * where the line starts.
+ * A command line as the guards read it: its top-level script, that and the scripts the walk derived from text, the walk
+ * and where the line starts.
  */
 export interface Line {
   readonly location: Location;
@@ -19,8 +19,8 @@ export interface Line {
 }
 
 /**
- * The commands of a line that may feed an interpreter that reads its code from its input, with where they lie and whether
- * a program supplies one (`xargs`, a `coproc`), which any command of the line may then feed.
+ * The commands of a line that may feed an interpreter that reads its code from its input, with where they lie and
+ * whether a program supplies one (`xargs`, a `coproc`), which any command of the line may then feed.
  */
 interface Feeders {
   readonly feeding: readonly Invocation[];
@@ -30,8 +30,8 @@ interface Feeders {
 }
 
 /**
- * The stages of the feeding commands that the given place test lets feed an interpreter, all of them when a program supplies
- * one.
+ * The stages of the feeding commands that the given place test lets feed an interpreter, all of them when a program
+ * supplies one.
  */
 const stagesFeeding = ({ feeding, location, supplied }: Feeders, feeds: Predicate.Predicate<Invocation>) => {
   return feedingStages(
@@ -70,12 +70,12 @@ const feedersInput = (feeders: Feeders): InterpreterInput => {
 };
 
 /**
- * Everything the line could feed an interpreter: the text of every heredoc and here-string, the arguments of every `echo`
- * and `printf` command, the files of every `<` redirection, and the file operands of the commands that may feed one
- * (`mayFeed`) and of those before it in its own pipe, at any depth, in derived scripts and process substitutions too. The
- * files another command of the line names (`wc -l notes.md` after a group) are no input of any interpreter and are left
- * out, unless a program supplies an interpreter (`xargs`, a `coproc`, whose input any command of the line may write):
- * then every command of the line may feed it.
+ * Everything the line could feed an interpreter: the text of every heredoc and here-string, the arguments of every
+ * `echo` and `printf` command, the files of every `<` redirection, and the file operands of the commands that may feed
+ * one (`mayFeed`) and of those before it in its own pipe, at any depth, in derived scripts and process substitutions
+ * too. The files another command of the line names (`wc -l notes.md` after a group) are no input of any interpreter and
+ * are left out, unless a program supplies an interpreter (`xargs`, a `coproc`, whose input any command of the line may
+ * write): then every command of the line may feed it.
  */
 export const wholeLineInput = ({ location, script, scripts, walk }: Line): InterpreterInput => {
   const where = feedingPlaces(script, readerSegments(walk, location));

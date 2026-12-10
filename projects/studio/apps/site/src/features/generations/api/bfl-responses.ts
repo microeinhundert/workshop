@@ -211,8 +211,8 @@ const resultImage = Effect.fnUntraced(function* (response: HttpClientResponse.Ht
 });
 
 /**
- * The outcome of a submission: accepted with its polling URL, rejected by one of the statuses BFL documents as a refusal
- * of the request itself (400, 401, 402, 403, 422, 429), or uncertain for any other status.
+ * The outcome of a submission: accepted with its polling URL, rejected by one of the statuses BFL documents as a
+ * refusal of the request itself (400, 401, 402, 403, 422, 429), or uncertain for any other status.
  */
 export const submissionOutcome = HttpClientResponse.matchStatus({
   '2xx': acceptedSubmission,

@@ -126,8 +126,8 @@ export const diagnosticHost = (url: URL) => {
 };
 
 /**
- * Makes the check of a download URL under a policy: it parses the URL, resolved against a base when one is given, checks
- * that the policy lets Studio fetch it, and fails with the given failures otherwise.
+ * Makes the check of a download URL under a policy: it parses the URL, resolved against a base when one is given,
+ * checks that the policy lets Studio fetch it, and fails with the given failures otherwise.
  */
 export const requireUrlWith = <Failure>(failures: UrlFailures<Failure>, policy: UrlPolicy) => {
   return (downloadUrl: string, base?: string): Result.Result<string, Failure> => {

@@ -14,7 +14,8 @@ export class BrowsersFolder extends Context.Service<BrowsersFolder>()('@microein
   }),
 }) {
   /**
-   * The folder `ffmpegBrowsersFolder` synthesizes; building it fails, naming the fix, where no ffmpeg build can be found.
+   * The folder `ffmpegBrowsersFolder` synthesizes; building it fails, naming the fix, where no ffmpeg build can be
+   * found.
    */
   static readonly layerNoDeps = Layer.effect(this, this.make);
 }

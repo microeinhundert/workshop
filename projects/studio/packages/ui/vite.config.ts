@@ -85,8 +85,8 @@ const UI_LINT: OxlintConfig = {
 /**
  * The suites that run in a real browser rather than in happy-dom, because they need what happy-dom does not have: the
  * popover API that the kit's dialogs and drawers open in, real focus and layout, and default actions a listener can
- * cancel, such as following a link. Each mirrors its module in `tests/` as `<name>.test.ts`, or as `<name>.<aspect>.test.ts`
- * for one aspect of it; list it here to move it.
+ * cancel, such as following a link. Each mirrors its module in `tests/` as `<name>.test.ts`, or as
+ * `<name>.<aspect>.test.ts` for one aspect of it; list it here to move it.
  */
 const BROWSER_SUITES = [
   'tests/shared/ui/alert-modal/alert-modal.nested.test.ts',
@@ -122,7 +122,8 @@ export default defineConfig({
   lint: UI_LINT,
   plugins: [...STUDIO_BUILD.plugins],
   test: {
-    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.
+    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of
+    // it.
     coverage: {
       enabled: COVERAGE,
       include: ['src/**/*.ts'],

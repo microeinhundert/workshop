@@ -225,8 +225,8 @@ const filtersArray = (references: References, node: FunctionLike): boolean => {
 };
 
 /**
- * Requires `Filter.fromPredicate` (or `Array.filter` as the function of `Array.filterMap`) for a hand-written filter that
- * keeps its input when a condition holds and drops it otherwise: `if (!p(x)) return Result.failVoid; return
+ * Requires `Filter.fromPredicate` (or `Array.filter` as the function of `Array.filterMap`) for a hand-written filter
+ * that keeps its input when a condition holds and drops it otherwise: `if (!p(x)) return Result.failVoid; return
  * Result.succeed(x)`, its reverse, an `if` with an `else` or a conditional expression, with `Result.fail(x)` as the
  * drop too.
  */

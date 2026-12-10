@@ -214,7 +214,8 @@ export const pageOf = Effect.fnUntraced(function* (rows: readonly ListingRow[], 
 });
 
 /**
- * The stored position a listing continues after: the decoded cursor the page starts after, or none at the listing's start.
+ * The stored position a listing continues after: the decoded cursor the page starts after, or none at the listing's
+ * start.
  */
 export const listingAfter = (start: ListingStart) => {
   return domain(() => {

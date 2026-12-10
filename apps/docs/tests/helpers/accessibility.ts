@@ -45,8 +45,8 @@ const pageViolations = (page: Page, url: string, scheme: ColorScheme) => {
 };
 
 /**
- * The violations axe finds (WCAG 2.2 AA and its best practices, which hold the headings to their order and the landmarks to one `main`) on each of the given URLs in one colour scheme, once
- * each page has loaded.
+ * The violations axe finds (WCAG 2.2 AA and its best practices, which hold the headings to their order and the
+ * landmarks to one `main`) on each of the given URLs in one colour scheme, once each page has loaded.
  */
 export const accessibilityProblems = Effect.fn('accessibilityProblems')(function* (browser: Browser, scheme: ColorScheme, urls: readonly string[]) {
   const context = yield* scopedContext(browser, {

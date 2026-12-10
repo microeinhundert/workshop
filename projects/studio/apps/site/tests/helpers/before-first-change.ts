@@ -5,8 +5,9 @@ import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
  * A draft repository that runs another request once before its first change, which falls between a request's
- * preparation and its write to the draft, with the Ref that holds the exit of that request once it ran (none while it never ran), so a test can
- * assert that the injected request itself succeeded and not only what the interrupted one saw.
+ * preparation and its write to the draft, with the Ref that holds the exit of that request once it ran (none while it
+ * never ran), so a test can assert that the injected request itself succeeded and not only what the interrupted one
+ * saw.
  */
 export const beforeFirstChange = Effect.fnUntraced(function* <Requirements>(compositions: CompositionRepository, other: Effect.Effect<unknown, StudioFailure, Requirements>) {
   const context = yield* Effect.context<Requirements>();

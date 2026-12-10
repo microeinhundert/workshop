@@ -10,7 +10,8 @@ import { Array, Option, pipe, Predicate, Record, Result, String, Tuple } from 'e
 const OPEN_COVERAGE_SCRIPT = /^(?:\w+=\S+ )*HOUSE_COVERAGE=true (?:\w+=\S+ )*vp test$/u;
 
 /**
- * The `test:coverage` scripts of the workspace, by package folder relative to the repository root (`projects/atlas/apps/site`).
+ * The `test:coverage` scripts of the workspace, by package folder relative to the repository root
+ * (`projects/atlas/apps/site`).
  */
 type CoverageScripts = { readonly [folder in string]: string };
 

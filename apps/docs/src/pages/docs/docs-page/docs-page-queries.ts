@@ -12,8 +12,8 @@ const slugsOf = (splat: string): readonly string[] => {
 /**
  * What a docs page renders: the serialized page tree of the sidebar, the path of the page's MDX file below
  * `content/docs/`, and what its head says of it (`summary`: its title, its description and its path below the site's
- * base, for `pageMeta`). It fails with `NoSuchElementError` for a URL that names no page, which only a prerender of a path the
- * content does not have reaches, and so fails the build.
+ * base, for `pageMeta`). It fails with `NoSuchElementError` for a URL that names no page, which only a prerender of a
+ * path the content does not have reaches, and so fails the build.
  */
 export const docsPageData = Effect.fn('docsPageData')(function* (splat: string) {
   const page = yield* Effect.fromNullishOr(docsSource.getPage([...slugsOf(splat)]));

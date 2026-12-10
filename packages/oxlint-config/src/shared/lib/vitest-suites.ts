@@ -50,9 +50,9 @@ const variantConcurrency = (member: ESTree.MemberExpression): Option.Option<bool
 };
 
 /**
- * The concurrency a `describe` call gives its suite: `describe.concurrent(…)` and `describe(name, { concurrent: true }, fn)`
- * run it concurrently, `describe.sequential(…)` and `concurrent: false` in sequence; none for a call that sets nothing,
- * which inherits.
+ * The concurrency a `describe` call gives its suite: `describe.concurrent(…)` and
+ * `describe(name, { concurrent: true }, fn)` run it concurrently, `describe.sequential(…)` and `concurrent: false` in
+ * sequence; none for a call that sets nothing, which inherits.
  */
 export const describeConcurrency = (references: References, call: ESTree.CallExpression): Option.Option<boolean> => {
   return Match.value(call.callee).pipe(

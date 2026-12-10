@@ -11,8 +11,8 @@ import { JustifiedVirtualGrid } from '#src/shared/ui/justified-virtual-grid/just
 
 /**
  * A gallery of twelve linked landscape photos, each 2:1, in rows aiming at 200px on a grid taken to be 1000px wide, so
- * three photos fill a row at 165.33px, and the first six photos take two of the four rows: the room for the other two is
- * their height and their gap below, twice 169.33px.
+ * three photos fill a row at 165.33px, and the first six photos take two of the four rows: the room for the other two
+ * is their height and their gap below, twice 169.33px.
  */
 const PhotoGrid = (h: Html.H<never>) => {
   return JustifiedVirtualGrid(h, {

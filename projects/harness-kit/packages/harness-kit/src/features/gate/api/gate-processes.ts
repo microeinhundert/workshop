@@ -155,8 +155,8 @@ const outcomeOfRun = <Requirements>(run: Effect.Effect<ProcessRun, PlatformError
 /**
  * Runs a gate's command in the given folder, in a process group of its own, until it ends, and returns how it ended.
  * The group's id is in the run's group file before the command starts. Interrupting the run (its time limit, the
- * runner's stop) sends a TERM to the whole group, then a KILL after {@link PROCESS_GRACE}; once the command ends, a child it
- * left running in its group is stopped the same way.
+ * runner's stop) sends a TERM to the whole group, then a KILL after {@link PROCESS_GRACE}; once the command ends, a
+ * child it left running in its group is stopped the same way.
  */
 export const runCommand = (command: readonly string[], files: RunFiles, cwd: string) => {
   const shell = ChildProcess.make('sh', ['-c', COMMAND_SCRIPT, SCRIPT_NAME, files.group, files.log, ...command], {

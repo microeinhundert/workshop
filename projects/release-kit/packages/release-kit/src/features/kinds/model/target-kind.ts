@@ -48,8 +48,8 @@ export const siteHandle = (tag: string, workspace: string, version: string) => {
 
 /**
  * The base path GitHub Pages serves a site under, from the address its configuration gives (`html_url`): the address's
- * path without its trailing slash, `/widgets` for `https://acme.github.io/widgets/`, empty for a custom domain's root, as
- * `actions/configure-pages` gives it. None for an address that is no URL.
+ * path without its trailing slash, `/widgets` for `https://acme.github.io/widgets/`, empty for a custom domain's root,
+ * as `actions/configure-pages` gives it. None for an address that is no URL.
  */
 export const pagesBasePath = (url: string): Option.Option<string> => {
   return pipe(

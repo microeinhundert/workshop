@@ -10,7 +10,8 @@ import { isReferenceTo, packageReferences, referencePath, type References } from
 const NON_EMPTY_TWINS: HashMap.HashMap<string, string> = HashMap.make(Tuple.make('Array.head', 'Array.headNonEmpty'), Tuple.make('Array.last', 'Array.lastNonEmpty'));
 
 /**
- * The reader of `Array` a node refers to (`Array.head`, `Array.last`) with its twin, whatever name the program imports it under.
+ * The reader of `Array` a node refers to (`Array.head`, `Array.last`) with its twin, whatever name the program imports
+ * it under.
  */
 const readerOf = (references: References, node: ESTree.Node | undefined): Option.Option<readonly [string, string]> => {
   return Option.flatMap(Option.fromUndefinedOr(node), (found) => {

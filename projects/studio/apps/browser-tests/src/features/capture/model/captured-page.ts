@@ -1,8 +1,8 @@
 import { Schema } from 'effect';
 
 /**
- * A page or state a capture spec visited and recorded, under its name `<state>/<page>`, with the build hash of the Site it loaded
- * (the `?v=` of its `hydrate.js`, absent when it loaded none, as an interaction's state does).
+ * A page or state a capture spec visited and recorded, under its name `<state>/<page>`, with the build hash of the Site
+ * it loaded (the `?v=` of its `hydrate.js`, absent when it loaded none, as an interaction's state does).
  */
 export const CapturedVisitSchema = Schema.TaggedStruct('Visit', {
   build: Schema.OptionFromNullOr(Schema.NonEmptyString),

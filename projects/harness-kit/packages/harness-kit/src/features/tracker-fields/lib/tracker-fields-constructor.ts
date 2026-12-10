@@ -5,9 +5,9 @@ import { TrackerFieldsOptionsSchema } from '#src/features/tracker-fields/model/t
 
 /**
  * `tracker-fields` (P16): `{ "use": "tracker-fields", "id": "tracker-fields", "options": { "defaults": { "estimate":
- * true }, "projects": { "OPS": { "sprint": false } }, "overrideFile": "~/.config/harness-kit/required-fields.json" } }`,
- * every option optional: after a Bash or MCP call that wrote to the tracker, every issue it wrote that is in progress
- * must have the required fields of its project. It fails open within 30 seconds of tracker reads.
+ * true }, "projects": { "OPS": { "sprint": false } }, "overrideFile": "~/.config/harness-kit/required-fields.json" }
+ * }`, every option optional: after a Bash or MCP call that wrote to the tracker, every issue it wrote that is in
+ * progress must have the required fields of its project. It fails open within 30 seconds of tracker reads.
  */
 export const TRACKER_FIELDS_CONSTRUCTOR = builtInConstructor({
   decide: ({ trackerFieldsRule }, options) => {

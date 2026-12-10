@@ -68,9 +68,9 @@ const headerOf = (libraryImages: LibraryImagesProps, query: LibraryQuery, model:
  * only the favorites; its head carries the count and the switch between the two. It reads one page of the listing of
  * its filter at the start its props name and derives the listing's props from the query's result on every render, so
  * its Model holds no copy of fetched data. Pressing an image opens it in the full-screen `ImageViewer` over the page,
- * which follows the image as the listing changes and closes once none of its images is left. Which image is open is
- * the address's `?image=`, never the Model's: the page writes it into its route's search itself
- * (`namedImage`, a `Router.patchSearch`). A history entry saves it as never listed, so after Back the page it restores is simply there
+ * which follows the image as the listing changes and closes once none of its images is left. Which image is open is the
+ * address's `?image=`, never the Model's: the page writes it into its route's search itself (`namedImage`, a
+ * `Router.patchSearch`). A history entry saves it as never listed, so after Back the page it restores is simply there
  * again, with the viewer open at the image its address names.
  */
 export const LibraryPageNoDeps = Html.component({

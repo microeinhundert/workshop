@@ -15,8 +15,8 @@ export const COPYING_PROGRAMS = ['cp', 'install', 'ln', 'rsync'];
 const TARGET_OPTIONS = ['-t', '--target-directory'];
 
 /**
- * The options of the programs that copy, move or link which take a value in the next word, by program; a value that is a
- * folder written to is among {@link TARGET_OPTIONS}. A program without an entry (`rsync`, whose options are many and
+ * The options of the programs that copy, move or link which take a value in the next word, by program; a value that is
+ * a folder written to is among {@link TARGET_OPTIONS}. A program without an entry (`rsync`, whose options are many and
  * whose values may name files it writes) is read with every dashed word an option without a value.
  */
 const COPY_VALUE_OPTIONS = LookupTable.make<'cp' | 'install' | 'ln' | 'mv', readonly string[]>({

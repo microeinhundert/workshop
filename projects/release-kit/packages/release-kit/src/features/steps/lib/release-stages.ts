@@ -300,13 +300,13 @@ export const followersToCome = (others: readonly ReleaseConfig[], published: rea
 };
 
 /**
- * The release stage: records the rejection a manual run's `reject` input names ({@link recordRejectionInput}),
- * observes and plans the Project afresh, then runs each planned release's steps
- * ({@link releaseOne}), each probing before it writes, so a rerun does nothing until the first missing fact, then
- * settles the versions made before ({@link settleMade}); a newer version never waits for an older one. Then it moves
- * the lanes ({@link moveLanes}: promotions, a manual run's deployment, sign-offs awaited, drift corrected). It ends
- * with the run's summary, the versions awaiting approval in it with their commands. The reusable workflow runs it inside the
- * target's concurrency group.
+ * The release stage: records the rejection a manual run's `reject` input names ({@link recordRejectionInput}), observes
+ * and plans the Project afresh, then runs each planned release's steps ({@link releaseOne}), each probing before it
+ * writes, so a rerun does nothing until the first missing fact, then settles the versions made before
+ * ({@link settleMade}); a newer version never waits for an older one. Then it moves the lanes ({@link moveLanes}:
+ * promotions, a manual run's deployment, sign-offs awaited, drift corrected). It ends with the run's summary, the
+ * versions awaiting approval in it with their commands. The reusable workflow runs it inside the target's concurrency
+ * group.
  */
 export const releaseStage = Effect.fn('releaseStage')(function* (configFlag: string, event: ReleaseEvent, artifacts: readonly Artifact[]) {
   const runner = yield* Runner;

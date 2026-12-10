@@ -38,12 +38,12 @@ const hasDefault = (pattern: ESTree.ArrayPattern): boolean => {
 /**
  * Rejects destructuring an array that is not a tuple, since `noUncheckedIndexedAccess` types each element as present
  * while the list may be shorter: a declaration whose initializer is a property read (`const [first] = node.arguments`)
- * or has an empty array literal as its fallback (`const [first] = list ?? []`), and an array pattern with a default
- * for an element (`const [red = 0] = pixels`). Read the element with `Array.head` or `Array.get` and handle the `Option`.
+ * or has an empty array literal as its fallback (`const [first] = list ?? []`), and an array pattern with a default for
+ * an element (`const [red = 0] = pixels`). Read the element with `Array.head` or `Array.get` and handle the `Option`.
  *
- * The rule sees only the syntax tree, not types, so it reports no call, identifier or parameter pattern, whose tuple
- * or list type it cannot tell (`const [width, height] = yield* size`, `([name, value]) => …`), and a property read
- * that holds a tuple is reported too; bind it to a local name, narrow that name (`Predicate.isTupleOf`) and destructure it.
+ * The rule sees only the syntax tree, not types, so it reports no call, identifier or parameter pattern, whose tuple or
+ * list type it cannot tell (`const [width, height] = yield* size`, `([name, value]) => …`), and a property read that
+ * holds a tuple is reported too; bind it to a local name, narrow that name (`Predicate.isTupleOf`) and destructure it.
  */
 export const noArrayDestructuring = defineRule({
   create: (context) => {

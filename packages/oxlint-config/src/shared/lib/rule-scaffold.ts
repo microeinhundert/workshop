@@ -11,8 +11,8 @@ export const RuleArea = Schema.Literals(['effect', 'effect-ban', 'effect-prefer'
 export const RuleLevel = Schema.Literals(['error', 'off']);
 
 /**
- * A new rule as the registry names it: its name, the level its entry enables it at and, for a rule that is not an error,
- * why.
+ * A new rule as the registry names it: its name, the level its entry enables it at and, for a rule that is not an
+ * error, why.
  */
 export interface NewRule {
   readonly level: typeof RuleLevel.Type;
@@ -90,8 +90,8 @@ const entryLines = ({ level, name, note }: NewRule): readonly string[] => {
 };
 
 /**
- * Where the lines a pattern reads, ordered by their key, take a new key: the index of the first such line whose key sorts
- * after it.
+ * Where the lines a pattern reads, ordered by their key, take a new key: the index of the first such line whose key
+ * sorts after it.
  */
 const firstAfter = (lines: readonly string[], pattern: RegExp, key: string): Option.Option<number> => {
   return Array.findFirstIndex(lines, (line) => {
@@ -109,8 +109,8 @@ const firstAfter = (lines: readonly string[], pattern: RegExp, key: string): Opt
 };
 
 /**
- * Where a rule's entry goes in the lines of a registry: before the first entry named after it, else before the line that
- * closes the table.
+ * Where a rule's entry goes in the lines of a registry: before the first entry named after it, else before the line
+ * that closes the table.
  */
 const entryIndex = (lines: readonly string[], name: string): number => {
   return pipe(
@@ -151,8 +151,8 @@ const insertLines = (lines: readonly string[], index: number, inserted: readonly
 };
 
 /**
- * A registry with the rule imported and entered in its table, both in the sorted place the lint rules for sorted imports
- * and keys keep, so the file needs no further fix.
+ * A registry with the rule imported and entered in its table, both in the sorted place the lint rules for sorted
+ * imports and keys keep, so the file needs no further fix.
  */
 export const registerRule = (source: string, rule: NewRule): string => {
   const lines = pipe(source, String.split('\n'));
@@ -163,9 +163,9 @@ export const registerRule = (source: string, rule: NewRule): string => {
 };
 
 /**
- * A source text written in a template literal indented by six spaces, without that indentation and the blank lines around
- * it, ending in one line break. The form `house/require-unindent` names for this package, which cannot import `unindent`
- * (`@microeinhundert/effect-kit` lints with it), where the indentation of the lines is part of the output.
+ * A source text written in a template literal indented by six spaces, without that indentation and the blank lines
+ * around it, ending in one line break. The form `house/require-unindent` names for this package, which cannot import
+ * `unindent` (`@microeinhundert/effect-kit` lints with it), where the indentation of the lines is part of the output.
  */
 export const unindented = (text: string): string => {
   return pipe(text, String.replaceAll(/^ {6}/gmu, ''), String.trim, String.concat('\n'));
@@ -198,7 +198,8 @@ export const ruleModule = (name: string): string => {
 };
 
 /**
- * The suite of a new rule: one rejected case the rule does not report yet, so the suite fails until the rule is written.
+ * The suite of a new rule: one rejected case the rule does not report yet, so the suite fails until the rule is
+ * written.
  */
 export const ruleSuite = (name: string): string => {
   return unindented(`

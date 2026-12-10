@@ -45,7 +45,8 @@ const aboutShown = (place: SnapshotsPageLightboxOptions['props'], message: (id: 
 
 /**
  * The change a press on a collection chooses for the snapshot shown: taking it out of a collection that holds it, else
- * putting it in with the gallery's record of it. None for a snapshot the gallery does not hold, which nothing could add.
+ * putting it in with the gallery's record of it. None for a snapshot the gallery does not hold, which nothing could
+ * add.
  */
 const toggledCollection = (place: SnapshotsPageLightboxOptions['props'], collectionId: SnapshotCollectionId): Option.Option<SnapshotCollectionChoice> => {
   const isMember = Array.some(place.collections, (mark) => {
@@ -94,8 +95,8 @@ const requestsAbout = (place: SnapshotsPageLightboxOptions['props']) => {
 };
 
 /**
- * What the lightbox asks about the choices a person leaves on the snapshot it shows: to save its rating and notes, and to
- * put it in a collection or take it out.
+ * What the lightbox asks about the choices a person leaves on the snapshot it shows: to save its rating and notes, and
+ * to put it in a collection or take it out.
  */
 const requestsToSave = (place: SnapshotsPageLightboxOptions['props']) => {
   return {
@@ -120,9 +121,9 @@ const requestsToSave = (place: SnapshotsPageLightboxOptions['props']) => {
 };
 
 /**
- * What the lightbox is given of the snapshot it shows: the gallery's record of it, its neighbours and position, whether it is open,
- * the collections marked with whether it is in them, its favorite, how the last save of its rating and notes stands and
- * the licence mode its download is checked against.
+ * What the lightbox is given of the snapshot it shows: the gallery's record of it, its neighbours and position, whether
+ * it is open, the collections marked with whether it is in them, its favorite, how the last save of its rating and
+ * notes stands and the licence mode its download is checked against.
  */
 const lightboxPropsOf = (place: SnapshotsPageLightboxOptions['props']) => {
   return {

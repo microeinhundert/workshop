@@ -75,8 +75,8 @@ const runIn = (folder: string, { args, command }: CommandLine, env: Environment)
 };
 
 /**
- * Packs the kit's build into a tarball in a folder of the scope, as its release publishes it, and returns its bytes with
- * the kit's manifest and an empty npm cache folder of the scope for the installs.
+ * Packs the kit's build into a tarball in a folder of the scope, as its release publishes it, and returns its bytes
+ * with the kit's manifest and an empty npm cache folder of the scope for the installs.
  */
 const makeInstallFixture = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -215,7 +215,8 @@ const installEnvironment = (project: string, cache: string) => {
 
 /**
  * Sets up the given folder as a project, and runs the page's install script in it with the given npm cache, the
- * `@microeinhundert` scope pointed, by a test-only `.npmrc`, at a fresh registry URL of the stand-in at the given origin.
+ * `@microeinhundert` scope pointed, by a test-only `.npmrc`, at a fresh registry URL of the stand-in at the given
+ * origin.
  */
 const installKit = Effect.fn('installKit')(function* (project: string, origin: string, cache: string) {
   const fileSystem = yield* FileSystem.FileSystem;

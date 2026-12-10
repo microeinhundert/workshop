@@ -39,7 +39,8 @@ export const locationEvidenceLabel = (evidence: LocationEvidence) => {
 };
 
 /**
- * The names of the places a location says, as one line: the shortcut place before its country, none while it names none.
+ * The names of the places a location says, as one line: the shortcut place before its country, none while it names
+ * none.
  */
 export const locationPlacesLabel = (location: SnapshotLocation) => {
   return Array.join(placeNamesOf(location), ', ');

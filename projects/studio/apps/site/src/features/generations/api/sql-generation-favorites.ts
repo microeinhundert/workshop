@@ -77,8 +77,8 @@ export class SqlGenerationFavorites implements FavoriteRepository {
   });
 
   /**
-   * Lists the favorites' cards from where the page starts, newest favorite first, whose prompt holds the searched words,
-   * if the start names any.
+   * Lists the favorites' cards from where the page starts, newest favorite first, whose prompt holds the searched
+   * words, if the start names any.
    */
   readonly list = Effect.fn('SqlGenerationFavorites.list')(
     {

@@ -142,9 +142,9 @@ export const refuseUnparsable = Effect.fn('refuseUnparsable')(function* (name: s
 /**
  * Lints the package in the working directory with the given Oxlint arguments, through the `effect-tsgo` wrapper its
  * configuration needs (spawned through `npx`, so it also runs outside an npm script), with Oxlint's own output passed
- * through. It prints {@link LINT_PASSED} when Oxlint ends with 0, and otherwise prints {@link lintFailed} and fails with
- * the code Oxlint ended with. A run that fixes (`--fix`, `--fix-suggestions`, `--fix-dangerously`) first lints once
- * without fixing and refuses to fix when a file does not parse ({@link fixRefused}).
+ * through. It prints {@link LINT_PASSED} when Oxlint ends with 0, and otherwise prints {@link lintFailed} and fails
+ * with the code Oxlint ended with. A run that fixes (`--fix`, `--fix-suggestions`, `--fix-dangerously`) first lints
+ * once without fixing and refuses to fix when a file does not parse ({@link fixRefused}).
  */
 export const runPackageLint = Effect.fn('runPackageLint')(function* (args: readonly string[]) {
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;

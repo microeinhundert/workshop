@@ -22,8 +22,8 @@ const make = Effect.gen(function* () {
   };
 
   /**
-   * The photograph's file as a stream, byte for byte: its rights are checked again, and an unavailable original is refused instead of
-   * becoming a smaller file; the preview is fetched only when the request asks for it.
+   * The photograph's file as a stream, byte for byte: its rights are checked again, and an unavailable original is
+   * refused instead of becoming a smaller file; the preview is fetched only when the request asks for it.
    */
   const file = Effect.fn('SnapshotDownloads.file')(function* (request: SnapshotDownloadRequest) {
     const { detail, target } = yield* plan(request);

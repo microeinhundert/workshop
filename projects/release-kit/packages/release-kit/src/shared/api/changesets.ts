@@ -311,8 +311,8 @@ const finishRelease = (root: string, packages: Packages) => {
 /**
  * Applies the requested changesets: each versioned workspace's manifest and `CHANGELOG.md`, the internal dependency
  * ranges, and the consumed changeset files, deleted (moved to `.changeset/pre/` in a train); then runs each versioned
- * workspace's `version` script, in its folder, and refreshes npm's `package-lock.json` (`refreshLockfile`). Returns what
- * was versioned, with each changelog entry.
+ * workspace's `version` script, in its folder, and refreshes npm's `package-lock.json` (`refreshLockfile`). Returns
+ * what was versioned, with each changelog entry.
  */
 const version = Effect.fn('Changesets.version')(function* (root: string, request: VersionRequest) {
   const { config, packages, plan } = yield* planOf(root, request);
@@ -356,9 +356,10 @@ const make = Effect.gen(function* () {
 /**
  * Changesets as a library, the one module that imports `@changesets/*`: `pending` reads the repository's changesets,
  * `bumps` plans the versions some of them apply, writing nothing, and `version` applies them, then runs each versioned
- * workspace's `version` npm script and refreshes npm's `package-lock.json` at the root. It never runs Changesets' repository-wide `version` and never versions by
- * `pre.json`, which `preState` reads only for the plan to refuse it: a request names the changesets and the train's
- * tag. A test gives the fake over the in-memory world, `Changesets.of(fakeChangesets(world))` (`tests/helpers/fake-changesets.ts`).
+ * workspace's `version` npm script and refreshes npm's `package-lock.json` at the root. It never runs Changesets'
+ * repository-wide `version` and never versions by `pre.json`, which `preState` reads only for the plan to refuse it: a
+ * request names the changesets and the train's tag. A test gives the fake over the in-memory world,
+ * `Changesets.of(fakeChangesets(world))` (`tests/helpers/fake-changesets.ts`).
  */
 export class Changesets extends Context.Service<Changesets>()('@microeinhundert/release-kit/shared/api/changesets', {
   make,

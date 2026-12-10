@@ -15,7 +15,8 @@ import { constInitializer, isReassigned } from '../../shared/lib/variable-bindin
 type Returned = Option.Option<ESTree.Expression>;
 
 /**
- * What a function body that is one statement returns: `none` when it is another shape, `some(none)` for a bare `return`.
+ * What a function body that is one statement returns: `none` when it is another shape, `some(none)` for a bare
+ * `return`.
  */
 const returnedByStatement = (statement: ESTree.Directive | ESTree.Statement): Option.Option<Returned> => {
   return Match.value(statement).pipe(
@@ -29,7 +30,8 @@ const returnedByStatement = (statement: ESTree.Directive | ESTree.Statement): Op
 };
 
 /**
- * What a block body returns: `none` for a body that does more than return, `some(none)` for an empty one or a bare `return`.
+ * What a block body returns: `none` for a body that does more than return, `some(none)` for an empty one or a bare
+ * `return`.
  */
 const returnedByBlock = (body: ESTree.FunctionBody): Option.Option<Returned> => {
   if (Array.isReadonlyArrayEmpty(body.body)) {
@@ -119,8 +121,8 @@ const isSettledBinding = (references: References, arrow: FunctionLike, identifie
 
 /**
  * The functions of `effect` that run their function argument to make a fresh value each time (`Effect.sync(() => [])`,
- * `Array.makeBy(n, () => [])`), where one shared `[]` or `{}` would be mutated by every user of it. The generated helper
- * tables list only `dual` helpers, which these are not, so the list is written out.
+ * `Array.makeBy(n, () => [])`), where one shared `[]` or `{}` would be mutated by every user of it. The generated
+ * helper tables list only `dual` helpers, which these are not, so the list is written out.
  */
 const FRESH_VALUE_FUNCTIONS: readonly string[] = [
   'Array.makeBy',

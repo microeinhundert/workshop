@@ -6,8 +6,8 @@ import type { Environment } from '#src/shared/model/github-settings.ts';
 
 /**
  * A Project with an npm target and a Pages site: `prod` fed by releases and approved, `beta` after it and approved,
- * `next` pushed from `develop`, `hotfix` by manual runs and `preview` by pull requests, which no target carries (a Pages
- * site carries only `prod`, since it declines pushed and pull request lanes).
+ * `next` pushed from `develop`, `hotfix` by manual runs and `preview` by pull requests, which no target carries (a
+ * Pages site carries only `prod`, since it declines pushed and pull request lanes).
  */
 export const MIXED: ReleaseConfigInput = {
   lanes: {

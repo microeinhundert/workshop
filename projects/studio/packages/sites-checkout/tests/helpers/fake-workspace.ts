@@ -11,8 +11,8 @@ type Manifest = {
 };
 
 /**
- * The files of a workspace with three packages: `@microeinhundert/alpha`, which depends on `@microeinhundert/beta` at runtime and on
- * `@microeinhundert/gamma` only for development, `@microeinhundert/beta`, and `@microeinhundert/gamma`.
+ * The files of a workspace with three packages: `@microeinhundert/alpha`, which depends on `@microeinhundert/beta` at
+ * runtime and on `@microeinhundert/gamma` only for development, `@microeinhundert/beta`, and `@microeinhundert/gamma`.
  */
 const WORKSPACE_FILES: FileTree = {
   'package.json': {

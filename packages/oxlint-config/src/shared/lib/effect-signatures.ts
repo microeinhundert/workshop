@@ -32,13 +32,13 @@ export interface Classification {
 }
 
 /**
- * How a helper that the declarations cannot tell is proven data-first, with the reason it is reviewed by hand. The `dual`
- * of each is told by its first argument (`isEffect(args[0])`, `typeof arguments[0] !== "string"`), and the first argument
- * of its data-last form is a kind of value a `pipe` can build (a string, a number, a function, a `Scope`) or one whose
- * declared type is a type parameter the syntax cannot resolve. A call with a `pipe` first is then reported only when the
- * rest of it proves the data-first form; a helper whose data-first form is told only by the kind of a later argument
- * (`Effect.catchTag`, `Effect.withSpan`) is left out, so a call of it with a `pipe` first is reported only when its
- * argument count proves the data-first form (`DUAL_THRESHOLDS`).
+ * How a helper that the declarations cannot tell is proven data-first, with the reason it is reviewed by hand. The
+ * `dual` of each is told by its first argument (`isEffect(args[0])`, `typeof arguments[0] !== "string"`), and the first
+ * argument of its data-last form is a kind of value a `pipe` can build (a string, a number, a function, a `Scope`) or
+ * one whose declared type is a type parameter the syntax cannot resolve. A call with a `pipe` first is then reported
+ * only when the rest of it proves the data-first form; a helper whose data-first form is told only by the kind of a
+ * later argument (`Effect.catchTag`, `Effect.withSpan`) is left out, so a call of it with a `pipe` first is reported
+ * only when its argument count proves the data-first form (`DUAL_THRESHOLDS`).
  */
 interface Review {
   /**

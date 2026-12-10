@@ -48,7 +48,8 @@ const describeVideo = Effect.fnUntraced(function* (file: string) {
  */
 const ENCODING_TIMEOUT = 30_000;
 
-// A live clock: the deadline of `runTool` never fires on the test clock, which a real ffmpeg of about 3 seconds would also warn about.
+// A live clock: the deadline of `runTool` never fires on the test clock, which a real ffmpeg of about 3 seconds would
+// also warn about.
 layer(NodeServices.layer, {
   excludeTestServices: true,
 })('MP4 encoding', (it) => {

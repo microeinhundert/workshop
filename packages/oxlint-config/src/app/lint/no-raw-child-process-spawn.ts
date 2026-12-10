@@ -140,17 +140,17 @@ const isYieldedCommand = (references: References, node: ESTree.YieldExpression):
 /**
  * Bans `spawn` of the `ChildProcessSpawner` service outside the module of the shared process primitive: its handle
  * leaves every piped output nobody reads to fill its pipe, which blocks the child, and whether a handle is drained is a
- * property of how data flows through the code, which no lint rule can prove. Spawn through the primitive, which owns the
- * handle and reads every output to its end, or through the helpers of the service (`exitCode`, `string`, `lines`,
- * `streamString`, `streamLines`), which drain what they do not return. The rule sees the member read from the service, from
- * what is yielded from it or from a `const` bound to either, called or taken as a value, and `yield*` of a
- * `ChildProcess.make(…)` command (or a template tagged `ChildProcess.make`), written in place or bound to a `const`, which spawns it. The implementation of a spawner
- * (`ChildProcessSpawner.make(…)`), which delegates to another's `spawn`, is allowed, as are the primitives' own modules
- * (`run-process.ts` and `stream-process-lines.ts`, exempt in `packages/effect-kit/vite.config.ts`) and the CLI test of
- * this package (`vite.config.ts` of `@microeinhundert/oxlint-config`), which cannot depend on it. In a module of a `tests/`
- * folder the helpers `string` and `lines` are reported too: they return the standard output alone, so a command that
- * fails shows only a missing substring; a test runs its process through `runProcess`, whose failure carries the exit code
- * and both outputs.
+ * property of how data flows through the code, which no lint rule can prove. Spawn through the primitive, which owns
+ * the handle and reads every output to its end, or through the helpers of the service (`exitCode`, `string`, `lines`,
+ * `streamString`, `streamLines`), which drain what they do not return. The rule sees the member read from the service,
+ * from what is yielded from it or from a `const` bound to either, called or taken as a value, and `yield*` of a
+ * `ChildProcess.make(…)` command (or a template tagged `ChildProcess.make`), written in place or bound to a `const`,
+ * which spawns it. The implementation of a spawner (`ChildProcessSpawner.make(…)`), which delegates to another's
+ * `spawn`, is allowed, as are the primitives' own modules (`run-process.ts` and `stream-process-lines.ts`, exempt in
+ * `packages/effect-kit/vite.config.ts`) and the CLI test of this package (`vite.config.ts` of
+ * `@microeinhundert/oxlint-config`), which cannot depend on it. In a module of a `tests/` folder the helpers `string`
+ * and `lines` are reported too: they return the standard output alone, so a command that fails shows only a missing
+ * substring; a test runs its process through `runProcess`, whose failure carries the exit code and both outputs.
  */
 export const noRawChildProcessSpawn = defineRule({
   create: (context) => {

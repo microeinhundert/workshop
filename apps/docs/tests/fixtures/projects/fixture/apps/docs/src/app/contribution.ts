@@ -21,8 +21,8 @@ const docs = defineDocs({
 });
 
 /**
- * The contribution the shell's own tests build with: a logo, a landing page with a backdrop, a demo and a way through two
- * pages.
+ * The contribution the shell's own tests build with: a logo, a landing page with a backdrop, a demo and a way through
+ * two pages.
  */
 const CONTRIBUTION: DocsContribution = {
   ...PROFILE,

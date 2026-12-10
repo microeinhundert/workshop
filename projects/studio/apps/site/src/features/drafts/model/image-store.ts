@@ -20,8 +20,8 @@ export interface ImageStore {
 }
 
 /**
- * The signed-in user's uploaded image store. Request-scoped: each request provides the one bound to its own user, so use cases
- * resolve it per call instead of capturing it when they are built.
+ * The signed-in user's uploaded image store. Request-scoped: each request provides the one bound to its own user, so
+ * use cases resolve it per call instead of capturing it when they are built.
  *
  * @effect-leakable-service
  */

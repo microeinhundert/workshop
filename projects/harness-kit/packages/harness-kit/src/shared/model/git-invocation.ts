@@ -7,7 +7,8 @@ import { Array, Option } from 'effect';
 const VALUE_OPTIONS = ['-C', '-c', '--config-env', '--git-dir', '--namespace', '--super-prefix', '--work-tree'];
 
 /**
- * How git's arguments read up to the subcommand: its global options, a short one with its value attached (`-c<setting>`).
+ * How git's arguments read up to the subcommand: its global options, a short one with its value attached
+ * (`-c<setting>`).
  */
 const GLOBAL_GRAMMAR = argumentGrammar(VALUE_OPTIONS, {
   attached: true,

@@ -64,9 +64,9 @@ export const AuthenticityFilterSchema = Schema.Literals(['reviewable', 'sooc-dec
 export type AuthenticityFilter = typeof AuthenticityFilterSchema.Type;
 
 /**
- * The filters of a search, on top of the capture-date rule that always holds: besides the rules that judge a photograph,
- * the scene preset and the free text that become the words the provider searches for. A country and a shortcut place
- * ask for where the photograph was taken; `locationEvidence` says whether inferred locations count too.
+ * The filters of a search, on top of the capture-date rule that always holds: besides the rules that judge a
+ * photograph, the scene preset and the free text that become the words the provider searches for. A country and a
+ * shortcut place ask for where the photograph was taken; `locationEvidence` says whether inferred locations count too.
  */
 export const SnapshotFiltersSchema = Schema.Struct({
   aspect: AspectFilterSchema,

@@ -155,7 +155,8 @@ export const ACTIVE_SPRINT_OPERATION = defineOperation(
 );
 
 /**
- * `fields`: the tracker's ids of the fields the kit names, for a project, `{project}` → `{estimate: id, sprint: id, …}`.
+ * `fields`: the tracker's ids of the fields the kit names, for a project, `{project}` →
+ * `{estimate: id, sprint: id, …}`.
  */
 export const FIELDS_OPERATION = defineOperation(
   'fields',

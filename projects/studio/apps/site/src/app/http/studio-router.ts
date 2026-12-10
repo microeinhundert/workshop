@@ -11,8 +11,8 @@ import { studioMiddleware } from '#src/app/http/studio-middleware.ts';
 import { mcpRoutes } from '#src/app/mcp/mcp-server.ts';
 
 /**
- * The Studio's web layer: every route of the Worker on one `effect/http` router, behind the router-wide middleware, with
- * a plain-text 404 for every other path. Its routes run Effect programs on the application's services and the request's
- * own (its storage and configuration), and the MCP endpoint registers itself.
+ * The Studio's web layer: every route of the Worker on one `effect/http` router, behind the router-wide middleware,
+ * with a plain-text 404 for every other path. Its routes run Effect programs on the application's services and the
+ * request's own (its storage and configuration), and the MCP endpoint registers itself.
  */
 export const studioRouter = Layer.mergeAll(adminRoutes, assetRoutes, dataRoutes, fileRoutes, formRoutes, pageRoutes, snapshotFileRoutes, mcpRoutes, studioMiddleware);

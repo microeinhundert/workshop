@@ -63,10 +63,10 @@ const signalOf = ({ signal }: ProcessSignalTarget) => {
 
 /**
  * Signals a process or a process group, without a `kill` subprocess. A group is signalled through its negative id, as
- * `kill -- -<id>` does; the leader of a group started by the spawner has the group's id (`ProcessRun.pid`). Never fails:
- * a target that is gone and one that may not be signalled are outcomes the caller decides on, and only `'gone'` says the
- * target does not exist, so a caller that must not act on a live target treats `'refused'` as alive. Like `runProcess`
- * it runs only in Node.js, so the browser entry leaves it out.
+ * `kill -- -<id>` does; the leader of a group started by the spawner has the group's id (`ProcessRun.pid`). Never
+ * fails: a target that is gone and one that may not be signalled are outcomes the caller decides on, and only `'gone'`
+ * says the target does not exist, so a caller that must not act on a live target treats `'refused'` as alive. Like
+ * `runProcess` it runs only in Node.js, so the browser entry leaves it out.
  */
 export const signalProcess = (target: ProcessSignalTarget) => {
   return Effect.try({

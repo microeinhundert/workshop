@@ -18,8 +18,8 @@ export interface ImageViewerProps extends ViewerStageViewProps {
 }
 
 /**
- * Options of {@link ImageViewer}: its props, the slot for the image on screen, what offers to try it again when it did not finish, and the messages its close, the end of its
- * close and its strip send.
+ * Options of {@link ImageViewer}: its props, the slot for the image on screen, what offers to try it again when it did
+ * not finish, and the messages its close, the end of its close and its strip send.
  */
 interface ImageViewerOptions<Msg, Actions extends View.Children<Msg>, Retry extends View.Children<Msg>> {
   readonly actions: (image: ViewerImage) => Actions;
@@ -88,9 +88,9 @@ const ImageViewerDialog = <Msg, Actions extends View.Children<Msg>, Retry extend
  * The full-screen viewer a grid opens over itself, as a modal dialog (`#viewer`, named "Image viewer") on the kit
  * `Dialog` of `Modal`: its back button (`#viewer-close`), the Escape key and Android's back gesture close it. Opening
  * it moves focus to its popup (the kit's `initialFocus` part), from which the strip of its stage is the next tab stop,
- * and closing it gives focus back to the tile that opened it. It grows and fades in as it opens and back out as it closes, without motion
- * under reduced motion, and stays on screen until its close has played out, so the page keeps its images in props
- * until then. `actions` fills the stage's slot for the image on screen.
+ * and closing it gives focus back to the tile that opened it. It grows and fades in as it opens and back out as it
+ * closes, without motion under reduced motion, and stays on screen until its close has played out, so the page keeps
+ * its images in props until then. `actions` fills the stage's slot for the image on screen.
  */
 export const ImageViewer = <Msg, Actions extends View.Children<Msg>, Retry extends View.Children<Msg>>(h: Html.H<Msg>, options: ImageViewerOptions<Msg, Actions, Retry>) => {
   return Modal(h, {

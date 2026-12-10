@@ -34,8 +34,8 @@ interface SnapshotLightboxSheetPanelOptions {
 }
 
 /**
- * The details panel of the sheet, whose button and assessment ask the lightbox to copy the snapshot's ID, to put it in a
- * collection or take it out and to save the rating and notes.
+ * The details panel of the sheet, whose button and assessment ask the lightbox to copy the snapshot's ID, to put it in
+ * a collection or take it out and to save the rating and notes.
  */
 const SnapshotLightboxSheetPanel = (h: Html.H<typeof SnapshotLightboxMessage.Type>, options: SnapshotLightboxSheetPanelOptions) => {
   return SnapshotLightboxPanel(h, {

@@ -5,7 +5,8 @@ import { defineConfig } from 'vite-plus';
 export default defineConfig({
   lint: HOUSE_PRESET,
   test: {
-    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.
+    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of
+    // it.
     coverage: {
       enabled: COVERAGE,
       include: ['src/**/*.ts'],
@@ -21,7 +22,8 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'],
     isolate: false,
     restoreMocks: true,
-    // The repository checks list and read every tracked file, which takes seconds while a workspace-wide run loads the machine.
+    // The repository checks list and read every tracked file, which takes seconds while a workspace-wide run loads the
+    // machine.
     testTimeout: 30_000,
     unstubGlobals: true,
   },

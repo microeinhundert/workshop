@@ -54,10 +54,11 @@ const callbackReporter = (reportReference: (node: ESTree.Node, messageId: Refere
 
 /**
  * Bans parsing text with the global `Number`: a `Number(…)` call, `new Number(…)`, or `Number` handed on as a callback
- * (`Option.map(Number)`). It turns an empty or blank text into `0` and any other text that is no number into `NaN`, so a
- * caller that forgets the check works with a wrong number; `Number.parse` of `effect` returns an `Option` that is none for
- * empty, blank and non-numeric text (but some for `"NaN"` and for text of a non-finite number such as `"Infinity"` or
- * `"1e999"`, which `Option.filter` with the global `Number.isFinite` keeps out). A literal that is no string (`Number(true)`, `Number(10n)`) parses nothing and stays.
+ * (`Option.map(Number)`). It turns an empty or blank text into `0` and any other text that is no number into `NaN`, so
+ * a caller that forgets the check works with a wrong number; `Number.parse` of `effect` returns an `Option` that is
+ * none for empty, blank and non-numeric text (but some for `"NaN"` and for text of a non-finite number such as
+ * `"Infinity"` or `"1e999"`, which `Option.filter` with the global `Number.isFinite` keeps out). A literal that is no
+ * string (`Number(true)`, `Number(10n)`) parses nothing and stays.
  */
 export const noNumberConstructor = defineRule({
   create: (context) => {

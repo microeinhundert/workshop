@@ -46,7 +46,8 @@ export const isOverloadOrImplementation = (statement: ESTree.Node): boolean => {
 };
 
 /**
- * `const`, `let`, `var` or `using` declarations, optionally exported, written on one line where the formatter keeps them.
+ * `const`, `let`, `var` or `using` declarations, optionally exported, written on one line where the formatter keeps
+ * them.
  */
 export const isSinglelineBinding = (statement: ESTree.Node, sourceCode: SourceCode): boolean => {
   return declarationOf(statement)?.type === 'VariableDeclaration' && staysOnOneLine(statement, sourceCode);

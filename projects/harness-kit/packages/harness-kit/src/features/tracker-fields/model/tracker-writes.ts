@@ -48,8 +48,8 @@ const decodeAnsweredIssue = Schema.decodeUnknownOption(
 const DEFAULT_ISSUE_KEY_FIELD = 'issueIdOrKey';
 
 /**
- * Entries of `issueKeyFields`, the most specific first: a whole tool name before any wildcard name, a longer wildcard name before a
- * shorter.
+ * Entries of `issueKeyFields`, the most specific first: a whole tool name before any wildcard name, a longer wildcard
+ * name before a shorter.
  */
 const MOST_SPECIFIC_FIRST = Order.flip(
   Order.combine(
@@ -63,7 +63,8 @@ const MOST_SPECIFIC_FIRST = Order.flip(
 );
 
 /**
- * Whether a tool name is one of the tracker's MCP write tools: the name itself, or a name with `*` for any run of characters.
+ * Whether a tool name is one of the tracker's MCP write tools: the name itself, or a name with `*` for any run of
+ * characters.
  */
 const isWriteTool = (tool: string, capabilities: TrackerCapabilities) => {
   return Array.some(capabilities.mcpWriteTools, (name) => {
@@ -136,8 +137,8 @@ const keysIn = (text: string, capabilities: TrackerCapabilities) => {
 };
 
 /**
- * The keys a Bash call wrote to: once one of its commands matches a write pattern, the keys the command line names, and,
- * after a command a create pattern matches, those its answer printed.
+ * The keys a Bash call wrote to: once one of its commands matches a write pattern, the keys the command line names,
+ * and, after a command a create pattern matches, those its answer printed.
  */
 const shellWrites = (call: ShellCall, capabilities: TrackerCapabilities): readonly string[] => {
   const commands = screenedCommands(call.command, call.start);

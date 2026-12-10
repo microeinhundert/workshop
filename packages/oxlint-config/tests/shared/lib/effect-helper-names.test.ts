@@ -25,7 +25,8 @@ const collapsed = (source: string): string => {
 const TABLE_LINE = /^export const (\w+)/u;
 
 /**
- * A line that opens a key of a table, a module (`'@effect/ui/Command'` included) or a number, indented two spaces per level.
+ * A line that opens a key of a table, a module (`'@effect/ui/Command'` included) or a number, indented two spaces per
+ * level.
  */
 const KEY_LINE = /^( *)'?([\w.@/-]+)'?: [`{]/u;
 
@@ -169,8 +170,8 @@ const isListedHelper = (helpers: Helpers, name: string): boolean => {
 };
 
 /**
- * The `Module.name` strings a source quotes whose module is one of the installed Effect's, that the installed Effect does
- * not export.
+ * The `Module.name` strings a source quotes whose module is one of the installed Effect's, that the installed Effect
+ * does not export.
  */
 const unknownNames = (source: string, helpers: Helpers): readonly string[] => {
   return pipe(

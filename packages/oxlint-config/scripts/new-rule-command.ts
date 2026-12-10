@@ -76,9 +76,10 @@ const unregisteredIn = Effect.fn('unregisteredIn')(function* (files: RuleFiles, 
 
 /**
  * Writes a new house rule from the template: its module `src/app/lint/<name>.ts`, its suite
- * `tests/app/lint/<name>.test.ts` with a rejected case the rule does not report yet, and its import and entry, at the level
- * asked for, in the area's module of `src/app/lint/registry/`. It writes nothing for a name that is no kebab-case rule
- * name, for a rule whose module or suite exists or that its registry names, or for a rule that is off without a note.
+ * `tests/app/lint/<name>.test.ts` with a rejected case the rule does not report yet, and its import and entry, at the
+ * level asked for, in the area's module of `src/app/lint/registry/`. It writes nothing for a name that is no kebab-case
+ * rule name, for a rule whose module or suite exists or that its registry names, or for a rule that is off without a
+ * note.
  */
 export const scaffoldRule = Effect.fn('scaffoldRule')(function* (root: string, request: ScaffoldRequest) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -100,7 +101,8 @@ export const scaffoldRule = Effect.fn('scaffoldRule')(function* (root: string, r
 });
 
 /**
- * The `new-rule` command line: the rule's name and area as arguments, its level and note as flags, whose `--help` is the usage.
+ * The `new-rule` command line: the rule's name and area as arguments, its level and note as flags, whose `--help` is
+ * the usage.
  */
 export const newRuleCommand = Command.make(
   'new-rule',

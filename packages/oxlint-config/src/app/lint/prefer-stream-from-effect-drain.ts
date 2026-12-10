@@ -45,8 +45,8 @@ const isDrainCall = (references: References, node: ESTree.CallExpression): boole
 /**
  * Requires `Stream.fromEffectDrain(effect)`, which runs the effect and emits no elements, instead of `Stream.drain`
  * applied to `Stream.fromEffect(effect)`: `Stream.fromEffect(effect).pipe(Stream.drain)`,
- * `pipe(Stream.fromEffect(effect), Stream.drain)` and `Stream.drain(Stream.fromEffect(effect))`, which build a stream of
- * one element only to discard it. Only `Stream.drain` directly after the source counts.
+ * `pipe(Stream.fromEffect(effect), Stream.drain)` and `Stream.drain(Stream.fromEffect(effect))`, which build a stream
+ * of one element only to discard it. Only `Stream.drain` directly after the source counts.
  */
 export const preferStreamFromEffectDrain = defineRule({
   create: (context) => {

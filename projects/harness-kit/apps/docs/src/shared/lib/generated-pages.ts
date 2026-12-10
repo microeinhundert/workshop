@@ -110,8 +110,8 @@ const writePage = Effect.fn('writePage')(function* (contentFolder: string, page:
 
 /**
  * Copies the repository's own files the pages embed into the given folder (`content/repository/`, beside the content
- * folder): the repository's `harness.config.ts`, found by lookup from this module. The copies replace what an earlier run left, so the pages reach those files by a path inside the package
- * and nothing in it points above itself.
+ * folder): the repository's `harness.config.ts`, found by lookup from this module. The copies replace what an earlier
+ * run left, so the pages reach those files by a path inside the package and nothing in it points above itself.
  */
 const copyRepositoryFiles = Effect.fn('copyRepositoryFiles')(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;

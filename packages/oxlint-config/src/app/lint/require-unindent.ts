@@ -110,12 +110,13 @@ const isLineArrayJoin = (call: ESTree.CallExpression) => {
 
 /**
  * Requires a multi-line template literal to be indented with the code around it: a line at column 0 breaks the
- * surrounding indentation. Indent the snippet with its code and tag it with `unindent` from `@microeinhundert/effect-kit`, which
- * removes that indentation again and keeps the indentation the lines have relative to each other, so a snippet whose
- * indentation is part of its output (a generated source) is tagged too. `@microeinhundert/oxlint-config`, which
- * `@microeinhundert/effect-kit` lints with, cannot import the tag and passes such a snippet, indented with its code, to
- * `unindented` of `src/shared/lib/rule-scaffold.ts`. A snippet built by joining an array of string or template literals with a line
- * break is reported too, to be written as one such template literal.
+ * surrounding indentation. Indent the snippet with its code and tag it with `unindent` from
+ * `@microeinhundert/effect-kit`, which removes that indentation again and keeps the indentation the lines have relative
+ * to each other, so a snippet whose indentation is part of its output (a generated source) is tagged too.
+ * `@microeinhundert/oxlint-config`, which `@microeinhundert/effect-kit` lints with, cannot import the tag and passes
+ * such a snippet, indented with its code, to `unindented` of `src/shared/lib/rule-scaffold.ts`. A snippet built by
+ * joining an array of string or template literals with a line break is reported too, to be written as one such template
+ * literal.
  */
 export const requireUnindent = defineRule({
   create: (context) => {

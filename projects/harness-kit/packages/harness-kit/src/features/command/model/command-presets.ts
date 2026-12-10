@@ -140,8 +140,8 @@ const HELM: CommandTable = {
 };
 
 /**
- * No Argo CD command line: a deployment syncs from the repository, so `argocd` is refused wherever it runs, while a path
- * or a name that holds the word (`argocd/apps`, `argocd-apps`) passes.
+ * No Argo CD command line: a deployment syncs from the repository, so `argocd` is refused wherever it runs, while a
+ * path or a name that holds the word (`argocd/apps`, `argocd-apps`) passes.
  */
 const ARGOCD: CommandTable = {
   alwaysDenyTokens: [

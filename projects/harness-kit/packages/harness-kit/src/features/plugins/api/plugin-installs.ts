@@ -7,7 +7,8 @@ import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
 
 /**
- * One install of a plugin in Claude Code's registry (`plugins/installed_plugins.json`), reduced to what the check reads.
+ * One install of a plugin in Claude Code's registry (`plugins/installed_plugins.json`), reduced to what the check
+ * reads.
  */
 const InstallSchema = Schema.Struct({
   installPath: Schema.optionalKey(Schema.String),

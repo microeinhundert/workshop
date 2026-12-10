@@ -8,7 +8,8 @@ import { typeReferenceName } from '../../shared/lib/type-references.ts';
 import { classifyUnsafeDictionary, classifyUnsafeDictionaryValue, type UnsafeValue } from '../../shared/lib/unsafe-dictionary.ts';
 
 /**
- * Node types of TypeScript type expressions, whose enclosing dictionaries are reported instead of the types inside them.
+ * Node types of TypeScript type expressions, whose enclosing dictionaries are reported instead of the types inside
+ * them.
  */
 const TYPE_NODE_TYPES = HashSet.make(
   'JSDocNonNullableType',
@@ -67,7 +68,8 @@ const isInsideTypeAliasDeclaration = (type: ESTree.TSType): boolean => {
 };
 
 /**
- * Whether a type is a plain use of a visible local alias outside alias declarations; the alias itself is reported instead.
+ * Whether a type is a plain use of a visible local alias outside alias declarations; the alias itself is reported
+ * instead.
  */
 const isPlainAliasConsumerUse = (type: ESTree.TSType, environment: TypeEnvironment): boolean => {
   if (type.type !== 'TSTypeReference' || (type.typeArguments?.params.length ?? 0) > 0) {

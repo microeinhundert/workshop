@@ -53,8 +53,8 @@ const basePath = Effect.fn('basePath')(function* () {
 
 /**
  * The `Build` step of a Pages target: its build task (`buildTask`, `build` when absent) under the base path GitHub
- * Pages serves the site at, then its output folder packed into the site's tarball in the workspace's folder. A build has
- * no durable fact to probe; the release attaches this tarball, and every deployment unpacks the release's.
+ * Pages serves the site at, then its output folder packed into the site's tarball in the workspace's folder. A build
+ * has no durable fact to probe; the release attaches this tarball, and every deployment unpacks the release's.
  */
 export const buildSite = Effect.fn('buildSite')(function* ({ root, target, workspace }: SiteWorkspace, release: SiteRelease) {
   const site = yield* Site;

@@ -39,8 +39,8 @@ const workingCopyPlace = Effect.fnUntraced(function* (folder: string) {
 
 /**
  * Adds a pattern to the exclude file on a line of its own, after a newline when its last line has none, so its last
- * pattern stays whole; a file that cannot be read or written is left as it is, never overwritten with less, and the failure is logged as a
- * warning and a defect dropped (the exclusion is best effort, so it never fails the rule).
+ * pattern stays whole; a file that cannot be read or written is left as it is, never overwritten with less, and the
+ * failure is logged as a warning and a defect dropped (the exclusion is best effort, so it never fails the rule).
  */
 const appendPattern = Effect.fnUntraced(
   function* (excludeFile: string, pattern: string) {
@@ -73,7 +73,8 @@ const appendPattern = Effect.fnUntraced(
 );
 
 /**
- * Where the target is not ignored: the pattern that would ignore it, the probe git is asked about, and the exclude file.
+ * Where the target is not ignored: the pattern that would ignore it, the probe git is asked about, and the exclude
+ * file.
  */
 interface UnignoredTarget {
   readonly excludeFile: string;

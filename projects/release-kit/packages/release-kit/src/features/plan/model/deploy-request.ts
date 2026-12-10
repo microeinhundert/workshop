@@ -342,8 +342,8 @@ const describeEvent = (event: ReleaseEvent) => {
 };
 
 /**
- * The problems of the event that started a run: no lane accepts it ({@link acceptingLanes}), or the manual run's
- * deploy inputs are refused ({@link requireRequestedDeploy}, {@link requireRequestedSiteDeploy}). None where the run may plan.
+ * The problems of the event that started a run: no lane accepts it ({@link acceptingLanes}), or the manual run's deploy
+ * inputs are refused ({@link requireRequestedDeploy}, {@link requireRequestedSiteDeploy}). None where the run may plan.
  */
 export const eventProblems = (config: ReleaseConfig, state: ObservedState, event: ReleaseEvent): readonly string[] => {
   if (Array.isReadonlyArrayEmpty(acceptingLanes(config, event, state.defaultBranch))) {

@@ -4,9 +4,9 @@ import type { ReferenceKind } from '#src/features/references/model/references-op
 import { checkedRegExp, type RegExpText, wrapped } from '#src/shared/model/regexp-text.ts';
 
 /**
- * What the reference scan looks for: the kinds of reference, the pattern of a tracker key (a regular expression without anchors)
- * and the project prefixes a key must start with; without prefixes no tracker key is looked for, so a word such as
- * `UTF-8` is never one.
+ * What the reference scan looks for: the kinds of reference, the pattern of a tracker key (a regular expression without
+ * anchors) and the project prefixes a key must start with; without prefixes no tracker key is looked for, so a word
+ * such as `UTF-8` is never one.
  */
 export interface ReferenceScan {
   readonly keyPattern: RegExpText;

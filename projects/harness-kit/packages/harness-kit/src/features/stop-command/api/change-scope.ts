@@ -32,7 +32,8 @@ const sessionStartCommit = Effect.fnUntraced(function* (root: string, start: Opt
 });
 
 /**
- * The fork point of `HEAD` from a ref, or the ref's own commit when they share none or git cannot tell (it exits with an error, as with no commit on `HEAD` yet); none when the ref names no commit.
+ * The fork point of `HEAD` from a ref, or the ref's own commit when they share none or git cannot tell (it exits with
+ * an error, as with no commit on `HEAD` yet); none when the ref names no commit.
  */
 const mergeBaseCommit = Effect.fnUntraced(function* (root: string, ref: string) {
   const commit = yield* commitOf(root, ref);
@@ -138,8 +139,8 @@ const STATUS_LISTINGS: readonly (readonly string[])[] = [
 ];
 
 /**
- * The files `git status` shows as changed below a folder of a working copy: unstaged, staged and untracked (ignored files
- * left out), each relative to the folder, and none for a folder that is no working copy.
+ * The files `git status` shows as changed below a folder of a working copy: unstaged, staged and untracked (ignored
+ * files left out), each relative to the folder, and none for a folder that is no working copy.
  */
 export const statusFiles = Effect.fn('statusFiles')(function* (root: string) {
   const listings = yield* Effect.forEach(

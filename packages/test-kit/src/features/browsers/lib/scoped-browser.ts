@@ -42,8 +42,8 @@ const PAGE_LOAD_TIMEOUT = Duration.seconds(15);
 const PAGE_WAIT_TIMEOUT = Duration.seconds(5);
 
 /**
- * Playwright's Chromium for the scope, closed when it ends: Playwright's own launch, or the build `installedChromium` finds
- * installed where the one the pinned Playwright wants is missing.
+ * Playwright's Chromium for the scope, closed when it ends: Playwright's own launch, or the build `installedChromium`
+ * finds installed where the one the pinned Playwright wants is missing.
  */
 export const scopedBrowser = Effect.acquireRelease(
   Effect.flatMap(installedChromium(chromium.executablePath()), (executable) => {

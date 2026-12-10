@@ -2,14 +2,14 @@ import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Function, Number, Option, pipe, String } from 'effect';
 
 /**
- * Script and style elements with the code they hold, which are no text of the value. An element never closed runs to the
- * end of the value, as a browser reads it, so the first one consumes the rest and the search stays linear.
+ * Script and style elements with the code they hold, which are no text of the value. An element never closed runs to
+ * the end of the value, as a browser reads it, so the first one consumes the rest and the search stays linear.
  */
 const EXECUTABLE_ELEMENTS = /<(script|style)\b(?:.*?<\/\1\s*>|.*)/gisu;
 
 /**
- * Markup a metadata value may hold: a tag holds no `<`, so a `<` that is never closed ends where the next one starts and
- * the search stays linear.
+ * Markup a metadata value may hold: a tag holds no `<`, so a `<` that is never closed ends where the next one starts
+ * and the search stays linear.
  */
 const MARKUP = /<[^<>]*>/gu;
 
@@ -114,8 +114,8 @@ interface Resolved {
 }
 
 /**
- * The text with its character references resolved in one pass, so a reference that spells another (`&#38;lt;`, `&amp;lt;`)
- * resolves once and stays `&lt;`; a reference that names no character stays as written.
+ * The text with its character references resolved in one pass, so a reference that spells another (`&#38;lt;`,
+ * `&amp;lt;`) resolves once and stays `&lt;`; a reference that names no character stays as written.
  */
 const withResolvedReferences = (text: string) => {
   const matches = pipe(text, String.matchAll(CHARACTER_REFERENCE), Array.fromIterable);

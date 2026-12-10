@@ -29,8 +29,8 @@ const BEYOND = Duration.minutes(1);
 const FRESH = 'fresh-holder';
 
 /**
- * When a rival takes the guard in the middle of a break: on the second read of the guard's record (after the break judged
- * it, before it acts on that), or at the move or removal of the guard (after the break's last look).
+ * When a rival takes the guard in the middle of a break: on the second read of the guard's record (after the break
+ * judged it, before it acts on that), or at the move or removal of the guard (after the break's last look).
  */
 type Rival = 'move' | 'reread';
 
@@ -42,8 +42,8 @@ interface RivalCase {
 }
 
 /**
- * The file system in context, where a run holding a live process takes the guard at the moment the break of the guard it
- * judged gone looks again or acts: the guard's folder is replaced, once, by one that names {@link FRESH}.
+ * The file system in context, where a run holding a live process takes the guard at the moment the break of the guard
+ * it judged gone looks again or acts: the guard's folder is replaced, once, by one that names {@link FRESH}.
  */
 const withRival = Effect.fn('withRival')(function* (root: string, when: Rival) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -302,8 +302,8 @@ layer(buildLockServices, {
     });
   });
 
-  // For the user `nobody` this test's own process belongs to another user: the signal is refused, not unanswered. Where the
-  // test cannot become that user, `setpriv` fails even on `exit 0`: the test is skipped, not passed.
+  // For the user `nobody` this test's own process belongs to another user: the signal is refused, not unanswered. Where
+  // the test cannot become that user, `setpriv` fails even on `exit 0`: the test is skipped, not passed.
   it.effect.skipIf(!canBecomeNobody())('with a process of another user as alive', () => {
     return Effect.gen(function* () {
       const live = yield* ownPid();

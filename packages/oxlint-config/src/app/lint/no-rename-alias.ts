@@ -259,8 +259,8 @@ const RESERVED_WORDS: readonly string[] = [
 ];
 
 /**
- * Every name the file declares, in any scope: its imports, its module-scope declarations and every parameter or local of
- * a function or block, such as the `it` a `layer` callback takes.
+ * Every name the file declares, in any scope: its imports, its module-scope declarations and every parameter or local
+ * of a function or block, such as the `it` a `layer` callback takes.
  */
 const declaredNames = (context: Context): readonly string[] => {
   return Array.flatMap(context.sourceCode.scopeManager.scopes, ({ variables }) => {
@@ -305,10 +305,11 @@ const reportImports = (context: Context, taken: readonly string[], declaration: 
  * it is the package's public name for a scoped class. Nor is a constant with a type annotation (`const X: Narrow = Y`),
  * which gives the value another type. Declarations inside functions and blocks, and ambient ones, are not module scope
  * and not reported. A renaming import (`import { Effect as Fx }`) is the same alias, reported unless the original name
- * is declared elsewhere in the file, in any scope, or is a keyword (`import { void as run }`, `import { Button as KitButton }` beside a local
- * `Button`). A constant bound to a member that the installed Effect does not export from one of its modules
- * (`Duration.minute`) is reported once as missing, naming the member, not as a rename: "use it directly" would send the
- * author to a name that does not exist, and the type check and `import/namespace` report the same name besides.
+ * is declared elsewhere in the file, in any scope, or is a keyword (`import { void as run }`,
+ * `import { Button as KitButton }` beside a local `Button`). A constant bound to a member that the installed Effect
+ * does not export from one of its modules (`Duration.minute`) is reported once as missing, naming the member, not as a
+ * rename: "use it directly" would send the author to a name that does not exist, and the type check and
+ * `import/namespace` report the same name besides.
  */
 export const noRenameAlias = defineRule({
   create: (context) => {

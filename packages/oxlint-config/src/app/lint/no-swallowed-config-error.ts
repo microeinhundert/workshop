@@ -137,8 +137,8 @@ const isCatchTagsOfConfigError = (references: References, call: ESTree.CallExpre
 };
 
 /**
- * Whether a node is a handler that swallows a failure: `Effect.orElseSucceed(…)`, `Effect.ignore`, `Effect.catch(…)`, or
- * `Effect.catchTag('ConfigError', …)`, called or passed as it is.
+ * Whether a node is a handler that swallows a failure: `Effect.orElseSucceed(…)`, `Effect.ignore`, `Effect.catch(…)`,
+ * or `Effect.catchTag('ConfigError', …)`, called or passed as it is.
  */
 const isSwallowingStep = (references: References, node: ESTree.Node): boolean => {
   const step = unwrapSyntax(node);
@@ -190,11 +190,12 @@ const swallowsConfigError = (references: References, call: ESTree.CallExpression
 /**
  * Bans swallowing the failure of a configuration read: a `Config.*` effect piped into `Effect.orElseSucceed`,
  * `Effect.ignore`, `Effect.exit`, `Effect.match` (and its `Eager`, `Effect`, `Cause`, `CauseEager`, `CauseEffect` and
- * `CauseEffectEager` forms), `Effect.catch` (and its `Eager`, `If`, `Filter`, `CauseIf` and `CauseFilter` forms), `Effect.catchTag('ConfigError', …)` or `Effect.catchTags({ ConfigError })`, or either of those
- * two with an `orElse` fallback. `Config.option` turns only a missing setting into `None`; a value that is
- * present but invalid, or a source that errors, still fails, and swallowing that failure treats a wrong value as unset,
- * which shows up later as a failure of whatever the setting configures. Map the failure to a typed one that names the
- * setting (`Effect.mapError`).
+ * `CauseEffectEager` forms), `Effect.catch` (and its `Eager`, `If`, `Filter`, `CauseIf` and `CauseFilter` forms),
+ * `Effect.catchTag('ConfigError', …)` or `Effect.catchTags({ ConfigError })`, or either of those two with an `orElse`
+ * fallback. `Config.option` turns only a missing setting into `None`; a value that is present but invalid, or a source
+ * that errors, still fails, and swallowing that failure treats a wrong value as unset, which shows up later as a
+ * failure of whatever the setting configures. Map the failure to a typed one that names the setting
+ * (`Effect.mapError`).
  */
 export const noSwallowedConfigError = defineRule({
   create: (context) => {

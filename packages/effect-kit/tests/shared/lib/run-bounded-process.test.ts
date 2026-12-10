@@ -27,8 +27,8 @@ const node = (script: string) => {
 };
 
 /**
- * A spawner whose process starts, ends with no output and whose exit cannot be observed: its `exitStatus` fails with the
- * given error.
+ * A spawner whose process starts, ends with no output and whose exit cannot be observed: its `exitStatus` fails with
+ * the given error.
  */
 const lostSpawner = (failure: PlatformError.PlatformError) => {
   return ChildProcessSpawner.make(() => {

@@ -33,7 +33,8 @@ const PROBE_IMPORTS = [
 ];
 
 /**
- * The exit code and printed report of one Oxlint run, with only the preset's `no-restricted-imports` entry, on one module per probe import.
+ * The exit code and printed report of one Oxlint run, with only the preset's `no-restricted-imports` entry, on one
+ * module per probe import.
  */
 const lintProbeImports = Effect.fn('lintProbeImports')(function* () {
   const fileSystem = yield* FileSystem.FileSystem;

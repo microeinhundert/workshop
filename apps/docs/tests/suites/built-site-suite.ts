@@ -69,7 +69,9 @@ const tabPages = () => {
 };
 
 /**
- * Registers the suite that serves the sub-site built for GitHub Pages and checks the landing page, the docs layout, every page, every URL a page references, the data a navigation loads, the fallback page and the search of the exported index: every page the docs source lists must be built.
+ * Registers the suite that serves the sub-site built for GitHub Pages and checks the landing page, the docs layout,
+ * every page, every URL a page references, the data a navigation loads, the fallback page and the search of the
+ * exported index: every page the docs source lists must be built.
  */
 export const builtSiteSuite = () => {
   layer(builtSiteLayer)('The site built for GitHub Pages', (it) => {

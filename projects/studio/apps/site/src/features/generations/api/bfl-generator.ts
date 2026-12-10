@@ -126,7 +126,8 @@ export class BflImageGenerator implements ImageGenerator, KeyVerifier {
   );
 
   /**
-   * Submits a generation; one of BFL's documented refusals becomes a `Rejected` status, and any other failing status, like a timeout, an uncertain outcome.
+   * Submits a generation; one of BFL's documented refusals becomes a `Rejected` status, and any other failing status,
+   * like a timeout, an uncertain outcome.
    */
   readonly submit = Effect.fn('BflImageGenerator.submit')(
     {

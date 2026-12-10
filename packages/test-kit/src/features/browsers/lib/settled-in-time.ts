@@ -39,8 +39,8 @@ export const settledInTime = (wait: Function.LazyArg<Promise<unknown>>) => {
 };
 
 /**
- * What a Playwright wait on a page waits for, with its own timeout: the page's URL, what it waits for and how long it may
- * take.
+ * What a Playwright wait on a page waits for, with its own timeout: the page's URL, what it waits for and how long it
+ * may take.
  */
 export interface PageWaitTarget {
   readonly awaited: string;

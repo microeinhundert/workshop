@@ -23,8 +23,8 @@ const timeoutOfRun = () => {
 
 /**
  * Time a suite of CPU-bound image work may take per case: decoding, resizing, blurring and encoding large images runs
- * slower under coverage and several times slower on a machine loaded by parallel runs, far past Vitest's default of five
- * seconds, so the bound grows by `COVERAGE_SCALE` under coverage. No case waits on a fixed sleep, and a case that asserts promptness bounds its own wait below the code
- * timeout it must not reach, so a longer bound hides no hang.
+ * slower under coverage and several times slower on a machine loaded by parallel runs, far past Vitest's default of
+ * five seconds, so the bound grows by `COVERAGE_SCALE` under coverage. No case waits on a fixed sleep, and a case that
+ * asserts promptness bounds its own wait below the code timeout it must not reach, so a longer bound hides no hang.
  */
 export const IMAGE_WORK_TIMEOUT = timeoutOfRun();

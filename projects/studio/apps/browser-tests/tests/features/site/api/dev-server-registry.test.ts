@@ -18,7 +18,8 @@ const GONE_WITHIN = Duration.seconds(5);
 const STARTUP_WITHIN = Duration.seconds(10);
 
 /**
- * The id of a run that is gone: above the largest process id Linux (4194304) or macOS (99998) hands out, so no process has it.
+ * The id of a run that is gone: above the largest process id Linux (4194304) or macOS (99998) hands out, so no process
+ * has it.
  */
 const GONE_RUNNER = '2147483000';
 

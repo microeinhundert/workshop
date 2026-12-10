@@ -47,10 +47,11 @@ const readRange = Effect.fnUntraced(function* ({ blocks, source }: BlockedSource
 
 /**
  * Adapts a range-readable source to the codec's reader, which `inspect` of the preview renderer uses to read an
- * original's dimensions without loading it whole (a render reads the whole original once instead). Blocks of {@link READ_BLOCK_BYTES} are kept in a small
- * least-recently-used `Cache`, avoiding a storage request for every codec read; concurrent reads of one block share
- * its lookup. The foreign codec requires Promise callbacks, so reads run on the calling fiber's services (scheduler,
- * clock, tracer) rather than a separate runtime, and the codec's abort signal interrupts the read in flight.
+ * original's dimensions without loading it whole (a render reads the whole original once instead). Blocks of
+ * {@link READ_BLOCK_BYTES} are kept in a small least-recently-used `Cache`, avoiding a storage request for every codec
+ * read; concurrent reads of one block share its lookup. The foreign codec requires Promise callbacks, so reads run on
+ * the calling fiber's services (scheduler, clock, tracer) rather than a separate runtime, and the codec's abort signal
+ * interrupts the read in flight.
  */
 export const bufferedSource = Effect.fnUntraced(function* (source: RangeImageSource) {
   const blocks = yield* Cache.make({

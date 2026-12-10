@@ -37,8 +37,8 @@ const defaultExpression = (declaration: ESTree.ExportDefaultDeclaration['declara
 
 /**
  * Whether a file is an entry of its package: a module of `src/app/` that the `exports` map of the package's
- * `package.json` points at, or whose build in `dist/` it points at, which names the modules the package offers so that a consumer imports them from the package
- * instead of from deep paths.
+ * `package.json` points at, or whose build in `dist/` it points at, which names the modules the package offers so that
+ * a consumer imports them from the package instead of from deep paths.
  */
 const isPackageEntry = (filename: string): boolean => {
   return pipe(

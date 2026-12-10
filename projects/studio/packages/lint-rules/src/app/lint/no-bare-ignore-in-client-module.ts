@@ -13,11 +13,11 @@ const CLIENT_MODULE = /(?:^|\/)client\/[^/]+\.ts$/u;
 const DROPPING_COMBINATORS = ['Effect.ignore', 'Effect.ignoreCause'];
 
 /**
- * Bans a bare `Effect.ignore` and `Effect.ignoreCause` in a module of a `client/` folder. `house/no-silent-command-failure`
- * sees only the code inside a command, and a command runs the helpers of its feature's `client/` modules, which it
- * imports and the rule does not follow, so a defect could end the command unseen. The helpers log the event with the
- * failure's tag, then drop it (`ignoreLogged`, `ignoreCauseLogged` of `#src/shared/lib/logged-failures.ts`), so only the
- * Site, which has them, enables the rule.
+ * Bans a bare `Effect.ignore` and `Effect.ignoreCause` in a module of a `client/` folder.
+ * `house/no-silent-command-failure` sees only the code inside a command, and a command runs the helpers of its
+ * feature's `client/` modules, which it imports and the rule does not follow, so a defect could end the command unseen.
+ * The helpers log the event with the failure's tag, then drop it (`ignoreLogged`, `ignoreCauseLogged` of
+ * `#src/shared/lib/logged-failures.ts`), so only the Site, which has them, enables the rule.
  */
 export const noBareIgnoreInClientModule = defineRule({
   create: (context) => {

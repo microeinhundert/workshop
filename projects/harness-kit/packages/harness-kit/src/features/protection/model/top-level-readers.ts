@@ -21,7 +21,8 @@ export interface Reader {
 }
 
 /**
- * The reader a stage of a pipeline is, if it is a simple command that runs an interpreter reading its code from its input.
+ * The reader a stage of a pipeline is, if it is a simple command that runs an interpreter reading its code from its
+ * input.
  */
 const requireReader = (stages: readonly Command[], index: number, folder: string) => {
   const stage = Array.get(stages, index);

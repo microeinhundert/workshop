@@ -13,7 +13,8 @@ export const LicenceKindSchema = Schema.Literals(['cc0', 'public-domain', 'cc-by
 export type LicenceKind = typeof LicenceKindSchema.Type;
 
 /**
- * What the photograph is used for: a commercial use, or a noncommercial one that also accepts the noncommercial licences.
+ * What the photograph is used for: a commercial use, or a noncommercial one that also accepts the noncommercial
+ * licences.
  */
 export const LicenceModeSchema = Schema.Literals(['commercial', 'noncommercial']);
 

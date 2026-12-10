@@ -13,8 +13,8 @@ import { pidOf, type RunId, runnerPidOf } from '#src/features/gate/model/gate-ru
 const MUTEX_STALE_AGE = Duration.seconds(10);
 
 /**
- * A run waiting for the lock of its repository root: the lock, the run's id, the store, the time (epoch milliseconds) it
- * gives up at, how long it sleeps between tries, and what it does the first time it finds the lock held, with the
+ * A run waiting for the lock of its repository root: the lock, the run's id, the store, the time (epoch milliseconds)
+ * it gives up at, how long it sleeps between tries, and what it does the first time it finds the lock held, with the
  * holder's id.
  */
 export interface LockWait {
@@ -211,8 +211,8 @@ const acquireWith = Effect.fnUntraced(function* (wait: LockWait, watch: LockWatc
 
 /**
  * Takes the lock of the run's repository root (`tryLock`), waiting while a live run holds it and clearing it once both
- * its holder's runner and command group are dead (`isRunAlive`) or, on a later try, while it stays unreadable (an
- * entry that is no link to a run) and has stood for {@link MUTEX_STALE_AGE}; announces the first holder it waits behind with
+ * its holder's runner and command group are dead (`isRunAlive`) or, on a later try, while it stays unreadable (an entry
+ * that is no link to a run) and has stood for {@link MUTEX_STALE_AGE}; announces the first holder it waits behind with
  * `onQueued`. True once the run holds the lock, false when its deadline passed while it waited.
  */
 export const acquireLock = Effect.fn('acquireLock')(function* (wait: LockWait) {

@@ -3,9 +3,9 @@ import { applyMdxPreset } from 'fumadocs-mdx/config';
 import { PACKAGE_MANAGER_TABS } from '#src/shared/model/package-managers.ts';
 
 /**
- * The remark plugins a project adds to fumadocs' own, as `applyMdxPreset` takes them: a function from the plugins so far
- * to the plugins to run. A plugin changes the page's syntax tree in place: one that copies a node garbles the processed
- * Markdown the files for agents and the "Copy Markdown" button serve.
+ * The remark plugins a project adds to fumadocs' own, as `applyMdxPreset` takes them: a function from the plugins so
+ * far to the plugins to run. A plugin changes the page's syntax tree in place: one that copies a node garbles the
+ * processed Markdown the files for agents and the "Copy Markdown" button serve.
  */
 export type RemarkPlugins = NonNullable<NonNullable<Parameters<typeof applyMdxPreset>[0]>['remarkPlugins']>;
 
@@ -18,10 +18,10 @@ export const DOCS_POSTPROCESS = {
 };
 
 /**
- * The `mdxOptions` of a project's `defineDocs` collection (fumadocs-mdx reads `dir` and `async` from the source text, so
- * the project writes those literals and cannot spread options): code blocks highlighted by Shiki in themes that keep WCAG
- * AA contrast, a `text` block shown as written, an `npm` code block turned into tabs for the package managers, and the
- * project's remark plugins.
+ * The `mdxOptions` of a project's `defineDocs` collection (fumadocs-mdx reads `dir` and `async` from the source text,
+ * so the project writes those literals and cannot spread options): code blocks highlighted by Shiki in themes that keep
+ * WCAG AA contrast, a `text` block shown as written, an `npm` code block turned into tabs for the package managers, and
+ * the project's remark plugins.
  */
 export const docsMdxOptions = (remarkPlugins: RemarkPlugins) => {
   return applyMdxPreset({

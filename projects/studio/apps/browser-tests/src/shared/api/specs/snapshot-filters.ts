@@ -23,8 +23,8 @@ export const filtersDialog = (page: Page) => {
 };
 
 /**
- * What shows of the dialog while it is open: its title. The dialog element itself takes no room, since its panel is laid
- * over the page, so it is the title that is visible or hidden.
+ * What shows of the dialog while it is open: its title. The dialog element itself takes no room, since its panel is
+ * laid over the page, so it is the title that is visible or hidden.
  */
 export const filtersTitle = (page: Page) => {
   return filtersDialog(page).getByRole('heading', {

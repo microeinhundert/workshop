@@ -79,9 +79,9 @@ export interface ModalPanelOptions<Msg, Content extends View.Children<Msg>> {
 
 /**
  * The glass panel of a modal, centred over a veil of the page, with its `view` in it: scaling up and fading in as it
- * opens and back out as it closes, without motion under reduced motion, on a {@link ModalPopup}. A wide panel, for a form of
- * many fields, is as wide as `--size-dialog-wide` and, on a phone, docks to the bottom of the screen as a sheet. It
- * draws nothing while the modal is closed.
+ * opens and back out as it closes, without motion under reduced motion, on a {@link ModalPopup}. A wide panel, for a
+ * form of many fields, is as wide as `--size-dialog-wide` and, on a phone, docks to the bottom of the screen as a
+ * sheet. It draws nothing while the modal is closed.
  */
 export const ModalPanel = <Msg, const Content extends View.Children<Msg>>(h: Html.H<Msg>, options: ModalPanelOptions<Msg, Content>) => {
   const { parts: dialog } = options;

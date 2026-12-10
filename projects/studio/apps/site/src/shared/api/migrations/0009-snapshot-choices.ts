@@ -2,8 +2,8 @@ import { Effect } from 'effect';
 import { SqlClient } from 'effect/sql/SqlClient';
 
 /**
- * The saved snapshots: one row per user and snapshot id with the finder's record of it as JSON, the time its licence was
- * checked, the person's rating (one to five) and notes, and when it was first saved. No bytes are stored.
+ * The saved snapshots: one row per user and snapshot id with the finder's record of it as JSON, the time its licence
+ * was checked, the person's rating (one to five) and notes, and when it was first saved. No bytes are stored.
  */
 const snapshotFavoritesTable = (sql: SqlClient) => {
   return sql`CREATE TABLE snapshot_favorites (

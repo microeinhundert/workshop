@@ -46,9 +46,9 @@ export const lastImage = (page: Page) => {
 };
 
 /**
- * Opens the viewer from the tile `tile` of the library, once its page has loaded and hydrated, and returns the `href` of
- * the tile that opened it, which it clicks by that `href`: the tile `tile` names can be another one by the time it is
- * clicked, as the grid draws more tiles.
+ * Opens the viewer from the tile `tile` of the library, once its page has loaded and hydrated, and returns the `href`
+ * of the tile that opened it, which it clicks by that `href`: the tile `tile` names can be another one by the time it
+ * is clicked, as the grid draws more tiles.
  */
 export const openViewerFrom = async (page: Page, tile: (page: Page) => Locator) => {
   await page.goto('/library');
@@ -95,7 +95,8 @@ export const pressStar = async (page: Page, pressed: boolean) => {
 };
 
 /**
- * The name of the function the test exposes to every page, which {@link OBSERVE_DIALOG_CLOSES} calls with what has focus.
+ * The name of the function the test exposes to every page, which {@link OBSERVE_DIALOG_CLOSES} calls with what has
+ * focus.
  */
 const FOCUS_REPORT = 'reportFocusAtClose';
 

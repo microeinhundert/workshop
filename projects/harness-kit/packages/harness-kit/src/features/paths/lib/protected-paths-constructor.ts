@@ -47,8 +47,8 @@ const pathLoosenings = (central: ProtectedPathsOptions, local: ProtectedPathsOpt
  * [".claude/settings.json"] } }` refuses a Bash command that would write a file the globs match, relative to the folder
  * the Policy works in: through a redirection, `tee`, an in-place edit, a copy, a move or a removal, also behind
  * wrappers and in `sh -c`, and refuses a language interpreter run (`python3`, `node`, …) whose code names a protected
- * path, since the kit cannot see what such code writes. The editing tools are left to Claude Code's permission prompt. An extending configuration
- * may add paths but not drop one.
+ * path, since the kit cannot see what such code writes. The editing tools are left to Claude Code's permission prompt.
+ * An extending configuration may add paths but not drop one.
  */
 export const PROTECTED_PATHS = builtInConstructor({
   decide: ({ protectedPathsRule }, options) => {

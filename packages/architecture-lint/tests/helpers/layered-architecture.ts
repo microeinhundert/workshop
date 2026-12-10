@@ -10,7 +10,8 @@ export type LayeredRole = 'application' | 'composition' | 'contract' | 'domain' 
 
 /**
  * A small layered architecture in the Site's mold: `shared` below `features` below `app`, roles derived from folder
- * names, one composition root, a layer-spanning contract and the domain modules of a workspace package `@microeinhundert/kernel`.
+ * names, one composition root, a layer-spanning contract and the domain modules of a workspace package
+ * `@microeinhundert/kernel`.
  */
 export const LAYERED_ARCHITECTURE: Architecture<LayeredRole> = {
   layers: ['src/shared', 'src/features', 'src/app'],

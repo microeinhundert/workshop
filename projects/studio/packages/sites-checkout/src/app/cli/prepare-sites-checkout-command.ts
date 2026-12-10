@@ -19,8 +19,8 @@ const prepareFromWorkspace = Effect.fn('prepareFromWorkspace')(
 );
 
 /**
- * `prepare-sites-checkout <checkout>`: makes a checkout of the `projects/studio/apps/site/` subtree buildable on its own for ChatGPT
- * Sites.
+ * `prepare-sites-checkout <checkout>`: makes a checkout of the `projects/studio/apps/site/` subtree buildable on its
+ * own for ChatGPT Sites.
  */
 export const prepareSitesCheckoutCommand = Command.make(
   'prepare-sites-checkout',

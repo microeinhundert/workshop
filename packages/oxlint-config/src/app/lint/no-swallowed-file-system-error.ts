@@ -136,8 +136,8 @@ const recovers = (references: References, handler: ESTree.Node | undefined, blin
 };
 
 /**
- * Whether the `onFailure` handler of a `match` never looks at the error: a recovering function without a parameter, or a
- * constant function (`Function.constFalse`, `Function.constant(…)`).
+ * Whether the `onFailure` handler of a `match` never looks at the error: a recovering function without a parameter, or
+ * a constant function (`Function.constFalse`, `Function.constant(…)`).
  */
 const isBlind = (references: References, handler: ESTree.Node | undefined): boolean => {
   if (recovers(references, handler, true)) {
@@ -331,10 +331,11 @@ const swallowedFileSystemCall = (references: References, call: ESTree.CallExpres
  * - `Effect.orElseSucceed`, `Effect.option`, `Effect.ignore`, `Effect.ignoreCause`.
  * - `Effect.catch` (`catchEager`) with an inline function none of whose returned branches fails again (`Effect.fail`,
  *   `failSync`, `failCause`, `failCauseSync`, `die`).
- * - `Effect.match`, `matchEffect` and `matchEager` whose `onFailure` is an inline function without a parameter or a constant function
- *   (`Function.constFalse`, `Function.constant(…)`).
+ * - `Effect.match`, `matchEffect` and `matchEager` whose `onFailure` is an inline function without a parameter or a
+ *   constant function (`Function.constFalse`, `Function.constant(…)`).
  * - `Effect.catchTag('PlatformError', …)` and `Effect.catchTags({ PlatformError: … })` with such an inline handler.
- * - `Effect.catchReason('PlatformError', 'Unknown', …)` and `Effect.catchReasons('PlatformError', { Unknown: … })` with such a handler.
+ * - `Effect.catchReason('PlatformError', 'Unknown', …)` and `Effect.catchReasons('PlatformError', { Unknown: … })` with
+ *   such a handler.
  * - A recovering `orElse` (the last argument) of those four that is handed a `PlatformError` or some of its reasons.
  *
  * After `exists`, which answers `false` for a missing file itself, such a recovery has its own message: all it can
@@ -344,7 +345,8 @@ const swallowedFileSystemCall = (references: References, call: ESTree.CallExpres
  * function of the module that reaches the file system, `Effect.exit` and `Effect.result`.
  *
  * Recover the reasons that are meant instead, `Effect.catchReason('PlatformError', 'NotFound', …)`
- * (`Effect.catchReasons` for several), or map the failure to a typed one (`Effect.mapError`), the one fix after `exists`.
+ * (`Effect.catchReasons` for several), or map the failure to a typed one (`Effect.mapError`), the one fix after
+ * `exists`.
  */
 export const noSwallowedFileSystemError = defineRule({
   create: (context) => {

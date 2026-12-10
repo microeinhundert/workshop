@@ -7,8 +7,8 @@ import { HookEventSchema } from '#src/features/hook/model/claude-code/hook-input
 
 /**
  * `hook <event>`: the command a Claude Code hook configuration runs for one event, with the event's payload on standard
- * input. The bin answers the forms a hook configuration writes without the command line (`harness-kit-program.ts`); this
- * subcommand answers the rest, such as a hook call with `--log-level`.
+ * input. The bin answers the forms a hook configuration writes without the command line (`harness-kit-program.ts`);
+ * this subcommand answers the rest, such as a hook call with `--log-level`.
  */
 export const hookCommand = Command.make(
   'hook',

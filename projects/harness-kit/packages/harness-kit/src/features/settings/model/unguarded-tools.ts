@@ -16,9 +16,9 @@ type GuardedPolicy = Pick<Policy, 'failMode' | 'tools'>;
 const ALWAYS_GUARDED: readonly string[] = ['Bash', ...EDITING_TOOLS];
 
 /**
- * The tools of an event's Policies that no fail-closed Policy of it runs for, by their exact names, Bash and the editing
- * tools aside ({@link ALWAYS_GUARDED}): a hook whose bin is not built lets their calls through, since no guard would
- * judge them, as a CodeGraph query. None where a fail-closed Policy runs for every tool.
+ * The tools of an event's Policies that no fail-closed Policy of it runs for, by their exact names, Bash and the
+ * editing tools aside ({@link ALWAYS_GUARDED}): a hook whose bin is not built lets their calls through, since no guard
+ * would judge them, as a CodeGraph query. None where a fail-closed Policy runs for every tool.
  */
 export const unguardedTools = (policies: readonly GuardedPolicy[]): readonly string[] => {
   const closed = Array.filter(policies, (policy) => {

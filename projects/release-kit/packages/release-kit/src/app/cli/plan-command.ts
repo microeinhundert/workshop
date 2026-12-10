@@ -14,8 +14,8 @@ import { Runner } from '#src/shared/api/runner.ts';
 const encodePlan = Schema.encodeEffect(Schema.fromJsonString(ReleasePlanSchema));
 
 /**
- * Plans the Project's releases and prints the plan's JSON, which also becomes the job's `plan` output, with the plan and
- * how each lane is approved in the job summary and a warning for each setting that drifted from what `setup` makes.
+ * Plans the Project's releases and prints the plan's JSON, which also becomes the job's `plan` output, with the plan
+ * and how each lane is approved in the job summary and a warning for each setting that drifted from what `setup` makes.
  */
 const plan = Effect.fn('plan')(function* (flags: { readonly config: string }) {
   const runner = yield* Runner;

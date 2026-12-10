@@ -1,10 +1,10 @@
 import { Array, Data, Function, Match, pipe, type Predicate, String } from 'effect';
 
 /**
- * What one part of a pattern stands for in code: a character a test accepts (`Character`, with the character itself when
- * it reads one only, and whether a name character before it makes the name it starts a member of a longer one), a run of
- * characters of a file name, which may be empty (`Run`), and any number of folders, each ending in its slash, which may be
- * none (`Folders`).
+ * What one part of a pattern stands for in code: a character a test accepts (`Character`, with the character itself
+ * when it reads one only, and whether a name character before it makes the name it starts a member of a longer one), a
+ * run of characters of a file name, which may be empty (`Run`), and any number of folders, each ending in its slash,
+ * which may be none (`Folders`).
  */
 export type Element = Data.TaggedEnum<{
   readonly Character: {
@@ -26,7 +26,8 @@ export type Element = Data.TaggedEnum<{
 export const Element = Data.taggedEnum<Element>();
 
 /**
- * A state of the automaton: the characters it consumes, the states that follow, and whether the pattern is whole after it.
+ * A state of the automaton: the characters it consumes, the states that follow, and whether the pattern is whole after
+ * it.
  */
 export interface State {
   readonly accepts: boolean;
@@ -43,8 +44,8 @@ export interface State {
 export interface Program {
   readonly accepts: boolean;
   /**
-   * The texts the pattern holds as written, in order, which code that lacks any of them, or holds them in another order,
-   * cannot match.
+   * The texts the pattern holds as written, in order, which code that lacks any of them, or holds them in another
+   * order, cannot match.
    */
   readonly literals: readonly string[];
   readonly start: readonly number[];
@@ -93,8 +94,8 @@ const isSlash: Predicate.Predicate<string> = (character) => {
 };
 
 /**
- * A character of a file name as code writes it, which a wildcard of a glob stands for: any code character but a slash (a
- * wildcard never crosses a folder).
+ * A character of a file name as code writes it, which a wildcard of a glob stands for: any code character but a slash
+ * (a wildcard never crosses a folder).
  */
 export const isNameCharacter: Predicate.Predicate<string> = (character) => {
   return isCodeCharacter(character) && !isSlash(character);
@@ -134,8 +135,8 @@ const NOTHING_LEFT: Entry = {
 };
 
 /**
- * The states a position of a pattern leads to: its element's own and, for an element that may match nothing, those of the
- * rest.
+ * The states a position of a pattern leads to: its element's own and, for an element that may match nothing, those of
+ * the rest.
  */
 const entryOf = (rest: Entry, { element, index }: IndexedElement): Entry => {
   return Match.valueTags(element, {
@@ -264,8 +265,9 @@ const literalTexts = (elements: readonly Element[]) => {
 };
 
 /**
- * The automaton of a pattern: its elements in order, and whether the match must end a name. The entries of the positions
- * are found from the end of the pattern backwards, the states of each element from its own entry and the one after it.
+ * The automaton of a pattern: its elements in order, and whether the match must end a name. The entries of the
+ * positions are found from the end of the pattern backwards, the states of each element from its own entry and the one
+ * after it.
  */
 export const compileProgram = (elements: readonly Element[], wholeName: boolean): Program => {
   const indexed = Array.map(elements, (element, index): IndexedElement => {

@@ -88,7 +88,8 @@ const isOnParameter = ({ field }: GuardCall): boolean => {
 };
 
 /**
- * What the lambda is made of: a negated guard, guards joined by `&&` or `||`, or guards of different fields joined by `&&`.
+ * What the lambda is made of: a negated guard, guards joined by `&&` or `||`, or guards of different fields joined by
+ * `&&`.
  */
 const kindOf = (context: Context, expression: ESTree.Expression, parameter: string): Option.Option<Kind> => {
   return Match.value(unwrapParentheses(expression)).pipe(
@@ -170,10 +171,10 @@ const reportCall = (context: Context, references: References, node: ESTree.CallE
 };
 
 /**
- * Requires `Predicate.not`, `Predicate.and`, `Predicate.or` and `Predicate.Struct` for a lambda that only negates or joins
- * guards, a chain of `Predicate.and`/`or` for `Predicate.every`/`some` over an array literal, and a pipe chain for
- * `Predicate.and`/`or` nested in the first argument of another, and a predicate callback of `Array.some`, `Array.every`,
- * `Option.exists` or `Option.filter` whose logical body nests another `some`, `every` or `exists` call.
+ * Requires `Predicate.not`, `Predicate.and`, `Predicate.or` and `Predicate.Struct` for a lambda that only negates or
+ * joins guards, a chain of `Predicate.and`/`or` for `Predicate.every`/`some` over an array literal, and a pipe chain
+ * for `Predicate.and`/`or` nested in the first argument of another, and a predicate callback of `Array.some`,
+ * `Array.every`, `Option.exists` or `Option.filter` whose logical body nests another `some`, `every` or `exists` call.
  */
 export const preferPredicateCombinators = defineRule({
   create: (context) => {

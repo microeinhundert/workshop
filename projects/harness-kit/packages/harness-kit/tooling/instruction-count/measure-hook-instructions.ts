@@ -248,10 +248,11 @@ const countsOf = Effect.fn('countsOf')(function* (measurement: Measurement, payl
 });
 
 /**
- * Prepares the two builds the command line names (`[before] [after] [--runs N]`: a revision, built in a detached worktree,
- * or a built `dist` folder, run as it is; `HEAD` and the working tree unless given), and prints, for a few hook
- * payloads, how many instructions a warm hook run of each bin executes (`valgrind --tool=callgrind`): unlike CPU time,
- * the count hardly varies with the machine's load, so it resolves a change of a few milliseconds that timing cannot.
+ * Prepares the two builds the command line names (`[before] [after] [--runs N]`: a revision, built in a detached
+ * worktree, or a built `dist` folder, run as it is; `HEAD` and the working tree unless given), and prints, for a few
+ * hook payloads, how many instructions a warm hook run of each bin executes (`valgrind --tool=callgrind`): unlike CPU
+ * time, the count hardly varies with the machine's load, so it resolves a change of a few milliseconds that timing
+ * cannot.
  */
 const measureHookInstructions = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;

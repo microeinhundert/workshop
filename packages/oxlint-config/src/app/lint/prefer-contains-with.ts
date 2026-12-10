@@ -199,11 +199,11 @@ const predicateLambda = (references: References, call: ESTree.CallExpression): O
 };
 
 /**
- * Requires `Array.containsWith(equivalence)(items, value)` for a membership test written as `Array.some(items, (item) =>
- * equivalence(value, item))`, where `equivalence` is an `Equivalence` (a `const` of `Array.makeEquivalence(…)`,
+ * Requires `Array.containsWith(equivalence)(items, value)` for a membership test written as `Array.some(items, (item)
+ * => equivalence(value, item))`, where `equivalence` is an `Equivalence` (a `const` of `Array.makeEquivalence(…)`,
  * `Record.makeEquivalence(…)`, `Schema.toEquivalence(…)` or any `Equivalence.*` helper, or a member such as
- * `String.Equivalence`) that the lambda
- * applies to its parameter and one other value, in either order, as an expression or a returned block.
+ * `String.Equivalence`) that the lambda applies to its parameter and one other value, in either order, as an expression
+ * or a returned block.
  */
 export const preferContainsWith = defineRule({
   create: (context) => {

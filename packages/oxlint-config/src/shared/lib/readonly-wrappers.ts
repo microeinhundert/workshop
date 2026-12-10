@@ -9,8 +9,8 @@ import { typeArgument } from './type-references.ts';
 
 /**
  * What a wrapper type is, by the message that reports it: `ReadonlyArray<T>` and `Array<T>` (`arrayWrapper`),
- * `Array.NonEmptyReadonlyArray<T>` (`nonEmptyWrapper`), `Readonly<T>` (`readonlyWrapper`), and `Record<K, V>` or Effect's
- * `Record.ReadonlyRecord<K, V>` (`recordWrapper`).
+ * `Array.NonEmptyReadonlyArray<T>` (`nonEmptyWrapper`), `Readonly<T>` (`readonlyWrapper`), and `Record<K, V>` or
+ * Effect's `Record.ReadonlyRecord<K, V>` (`recordWrapper`).
  */
 type WrapperKind = 'arrayWrapper' | 'nonEmptyWrapper' | 'readonlyWrapper' | 'recordWrapper';
 
@@ -84,8 +84,8 @@ export const globalTypeName = (context: Context, typeName: ESTree.Node): Option.
 
 /**
  * The kind of wrapper a type reference names: a global (`Readonly`, `Record`, `ReadonlyArray`, `Array`, also through
- * `globalThis`) that no local declaration shadows, or Effect's `Record.ReadonlyRecord` and `Array.NonEmptyReadonlyArray`
- * under any import name.
+ * `globalThis`) that no local declaration shadows, or Effect's `Record.ReadonlyRecord` and
+ * `Array.NonEmptyReadonlyArray` under any import name.
  */
 export const wrapperKind = (context: Context, node: ESTree.TSTypeReference): Option.Option<WrapperKind> => {
   const references = typeReferences(packageReferences(context.sourceCode, 'effect'));
@@ -146,8 +146,8 @@ const inPosition = (node: ESTree.Node, text: string): string => {
 };
 
 /**
- * Whether a key type is `keyof T`, which a mapped type copies the optional and readonly modifiers of `T` through, so that
- * the table would stop being exhaustive.
+ * Whether a key type is `keyof T`, which a mapped type copies the optional and readonly modifiers of `T` through, so
+ * that the table would stop being exhaustive.
  */
 const isKeyofOperator = (key: ESTree.TSType): boolean => {
   const unwrapped = unparenthesize(key);
@@ -246,8 +246,8 @@ const declaresType = (statement: ESTree.Node, name: string): boolean => {
 };
 
 /**
- * Whether a type reference names an interface or object type alias declared at the top level of this file, which the rule
- * makes `readonly` itself.
+ * Whether a type reference names an interface or object type alias declared at the top level of this file, which the
+ * rule makes `readonly` itself.
  */
 const isDeclaredHere = (context: Context, reference: ESTree.TSTypeReference): boolean => {
   const { typeName } = reference;
@@ -328,7 +328,8 @@ const wrapperReplacement = (context: Context, node: ESTree.TSTypeReference, kind
 };
 
 /**
- * Whether a type reference is `Readonly<Record<K, V>>` (or `Readonly<Record.ReadonlyRecord<K, V>>`), a record wrapped twice.
+ * Whether a type reference is `Readonly<Record<K, V>>` (or `Readonly<Record.ReadonlyRecord<K, V>>`), a record wrapped
+ * twice.
  */
 const isReadonlyRecord = (context: Context, node: ESTree.TSTypeReference): boolean => {
   return Option.exists(typeArgument(node, 0), (argument) => {

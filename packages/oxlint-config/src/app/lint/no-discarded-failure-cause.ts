@@ -151,8 +151,9 @@ const previousStep = (references: References, call: ESTree.CallExpression): Opti
 
 /**
  * Whether a handler call maps the failure of such an effect directly: given it as its first argument (data-first), or
- * run as the pipe step right after the effect is made, whether the effect is piped (`Effect.fromOption(option).pipe(…)`)
- * or made by an earlier step (`option.pipe(Effect.fromOption, …)`, `pipe(option, Effect.fromOption, …)`).
+ * run as the pipe step right after the effect is made, whether the effect is piped
+ * (`Effect.fromOption(option).pipe(…)`) or made by an earlier step (`option.pipe(Effect.fromOption, …)`,
+ * `pipe(option, Effect.fromOption, …)`).
  */
 const mapsMissingValue = (references: References, call: ESTree.CallExpression): boolean => {
   const dataFirst = Option.exists(Array.head(call.arguments), (argument) => {
@@ -168,7 +169,8 @@ const mapsMissingValue = (references: References, call: ESTree.CallExpression): 
 
 /**
  * Whether a call of an object-taking function reads its handler from the property: for `Effect.mapBoth` only
- * `onFailure`, for `Effect.try`, `Effect.tryPromise` and `Result.try` only `catch`, for `Stream.fromReadableStream` only `onError`, for `Effect.catchTags` any.
+ * `onFailure`, for `Effect.try`, `Effect.tryPromise` and `Result.try` only `catch`, for `Stream.fromReadableStream`
+ * only `onError`, for `Effect.catchTags` any.
  */
 const isFailureProperty = (references: References, call: ESTree.CallExpression, property: Keyed): boolean => {
   const named = Array.findFirst(FAILURE_PROPERTIES, ({ callees }) => {
@@ -305,13 +307,15 @@ const discardsFailure = (references: References, handler: FunctionLike): boolean
 
 /**
  * Rejects a failure handler of `Effect.mapError`, `Effect.mapErrorEager`, `Stream.mapError`, `Effect.mapBoth`
- * (`onFailure`), `Effect.try`, `Effect.tryPromise` and `Result.try` (`catch`), `Stream.fromReadableStream` (`onError`), `Stream.fromAsyncIterable` (its second argument), `Effect.catch`, `Effect.catchEager`, `Effect.catchIf`, `Effect.catchFilter`, `Effect.catchTag` and
- * `Effect.catchTags` that takes no parameter and returns a failure built with `X.make({ … })` or `new X({ … })`
- * (directly or as `Effect.fail(…)`): the failure it handles is thrown away, so the new one cannot name it as its
- * `cause`. Only the handler's own returned expressions are looked at; a failure built in a nested function, or from a
- * handler that takes the failure, is left alone, as are the handlers of failures that carry nothing (`catchTag` and
- * `catchTags` of `NoSuchElementError` or `TimeoutError`, and a handler mapping the failure of an effect built directly
- * with `Effect.fromNullishOr`, `fromNullOr`, `fromUndefinedOr` or `fromOption`, called or passed as the pipe step before it).
+ * (`onFailure`), `Effect.try`, `Effect.tryPromise` and `Result.try` (`catch`), `Stream.fromReadableStream` (`onError`),
+ * `Stream.fromAsyncIterable` (its second argument), `Effect.catch`, `Effect.catchEager`, `Effect.catchIf`,
+ * `Effect.catchFilter`, `Effect.catchTag` and `Effect.catchTags` that takes no parameter and returns a failure built
+ * with `X.make({ … })` or `new X({ … })` (directly or as `Effect.fail(…)`): the failure it handles is thrown away, so
+ * the new one cannot name it as its `cause`. Only the handler's own returned expressions are looked at; a failure built
+ * in a nested function, or from a handler that takes the failure, is left alone, as are the handlers of failures that
+ * carry nothing (`catchTag` and `catchTags` of `NoSuchElementError` or `TimeoutError`, and a handler mapping the
+ * failure of an effect built directly with `Effect.fromNullishOr`, `fromNullOr`, `fromUndefinedOr` or `fromOption`,
+ * called or passed as the pipe step before it).
  */
 export const noDiscardedFailureCause = defineRule({
   create: (context) => {

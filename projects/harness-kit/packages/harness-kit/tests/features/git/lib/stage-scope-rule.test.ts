@@ -41,7 +41,8 @@ const wrote = (root: string, file: string): HookInput => {
 };
 
 /**
- * What the Policy answers to the Bash command the session is about to run in the clone, as its refusal text, or `allow`.
+ * What the Policy answers to the Bash command the session is about to run in the clone, as its refusal text, or
+ * `allow`.
  */
 const answer = Effect.fnUntraced(function* (root: string, command: string, options: Schema.Json = {}) {
   const rule = yield* stageScopeRule(options);

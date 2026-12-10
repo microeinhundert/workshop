@@ -3,7 +3,8 @@ import { Array, Effect, Function, Layer, MutableRef, Option, PlatformError, Sche
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 /**
- * One call of the scripted `gh`: its arguments, the folder it ran in (none for the process's own) and what it read on standard input.
+ * One call of the scripted `gh`: its arguments, the folder it ran in (none for the process's own) and what it read on
+ * standard input.
  */
 export interface GhCall {
   readonly args: readonly string[];

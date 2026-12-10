@@ -6,8 +6,8 @@ import { Array, Function, Match, Number, Option, Order, pipe, Schema, String } f
  * - `exact`: the same version.
  * - `prefix`: the pin or a version below it, so a pin `3.3` accepts `3.3.6` but not `3.30.1`.
  * - `major`: the same first number, so a pin `24` accepts `24.1.0`.
- * - `atLeast`: the pin or a newer version of the same major, compared as semver (a prerelease is older than its release),
- *   so a pin `1.4.8` accepts `1.4.9` and `1.5.0` but not `1.4.7` or `2.0.0`.
+ * - `atLeast`: the pin or a newer version of the same major, compared as semver (a prerelease is older than its
+ *   release), so a pin `1.4.8` accepts `1.4.9` and `1.5.0` but not `1.4.7` or `2.0.0`.
  */
 export const VersionMatchSchema = Schema.Literals(['atLeast', 'exact', 'major', 'prefix']);
 
@@ -42,8 +42,8 @@ const firstMatch = (pattern: RegExp) => {
 export const installedVersion: (output: string) => Option.Option<string> = firstMatch(INSTALLED_VERSION);
 
 /**
- * The version a pin file or a configured pin names: its first run of dotted numbers, so whitespace, a `v` and a
- * `ruby-` before it are dropped; none for a pin that names no number, such as `lts/jod`, which nothing is compared with.
+ * The version a pin file or a configured pin names: its first run of dotted numbers, so whitespace, a `v` and a `ruby-`
+ * before it are dropped; none for a pin that names no number, such as `lts/jod`, which nothing is compared with.
  */
 export const pinnedVersion: (text: string) => Option.Option<string> = firstMatch(PINNED_VERSION);
 

@@ -195,8 +195,8 @@ const passesParameters = (call: ESTree.CallExpression, parameters: readonly Forw
 };
 
 /**
- * Whether the function declares its return type (`value is Row`, `FetchStub`): it fixes a type the callee leaves open or
- * wide, so it is no plain forward.
+ * Whether the function declares its return type (`value is Row`, `FetchStub`): it fixes a type the callee leaves open
+ * or wide, so it is no plain forward.
  */
 const hasReturnType = (node: FunctionNode): boolean => {
   return Predicate.isNotNullish(node.returnType);
@@ -296,10 +296,11 @@ const boundFunction = (declarator: ESTree.VariableDeclarator): Option.Option<Fun
  * can call that function directly. Reported are a `const` bound to an arrow or function expression and a function
  * declaration, in any scope, exported or not, whose body is one call that passes exactly the function's own parameters
  * (a rest parameter as `...rest`) to a callee that reads none of them. Not reported are inline callbacks (an arrow
- * passed as an argument, and a function itself passed around as a callback, which may guard against the extra arguments the caller adds), functions with type parameters
- * (they may fix generics) or a declared return type (they fix a type), destructured or defaulted parameters, an added, dropped, reordered or transformed argument,
- * a callee that is a parameter or a member of one, or of `this`, a `new` call, an async or generator function, a
- * function without parameters, and the methods and properties of objects and classes, which satisfy an interface.
+ * passed as an argument, and a function itself passed around as a callback, which may guard against the extra arguments
+ * the caller adds), functions with type parameters (they may fix generics) or a declared return type (they fix a type),
+ * destructured or defaulted parameters, an added, dropped, reordered or transformed argument, a callee that is a
+ * parameter or a member of one, or of `this`, a `new` call, an async or generator function, a function without
+ * parameters, and the methods and properties of objects and classes, which satisfy an interface.
  */
 export const noThinWrapper = defineRule({
   create: (context) => {

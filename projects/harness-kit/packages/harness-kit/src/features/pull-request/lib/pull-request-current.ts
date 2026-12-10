@@ -84,8 +84,8 @@ const sharedOrDeploy = Effect.fnUntraced(function* (touch: Touch, options: PrCur
 });
 
 /**
- * A touched branch with its open pull request, read from git: none for a shared or deploy branch, a branch that is gone,
- * one without an open pull request, or one whose pull request comes from a fork.
+ * A touched branch with its open pull request, read from git: none for a shared or deploy branch, a branch that is
+ * gone, one without an open pull request, or one whose pull request comes from a fork.
  */
 const branchRequest = Effect.fnUntraced(function* (touch: Touch, options: PrCurrentOptions, deploy: readonly string[]) {
   if (yield* sharedOrDeploy(touch, options, deploy)) {

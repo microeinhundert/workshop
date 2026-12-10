@@ -80,8 +80,8 @@ const unreadableIn = (pages: AnsweredPages) => {
 };
 
 /**
- * The scan after a round it took whole: every provider that answered moves on to its continuation, the unreadable files of
- * the round's pages count as candidates dropped by the unreadable rule, and no candidate is left to pass over.
+ * The scan after a round it took whole: every provider that answered moves on to its continuation, the unreadable files
+ * of the round's pages count as candidates dropped by the unreadable rule, and no candidate is left to pass over.
  */
 const finishRound = (scan: Scan, pages: AnsweredPages): Scan => {
   const unreadable = unreadableIn(pages);
@@ -102,8 +102,8 @@ const finishRound = (scan: Scan, pages: AnsweredPages): Scan => {
 };
 
 /**
- * The scan as a round's answers leave it before any candidate is judged: the round counted and the providers that failed
- * holding their failure.
+ * The scan as a round's answers leave it before any candidate is judged: the round counted and the providers that
+ * failed holding their failure.
  */
 const roundOf = (scan: Scan, answers: readonly Answer[]): Scan => {
   return {
@@ -125,10 +125,10 @@ interface RoundTaken {
 }
 
 /**
- * The origin keys of the photographs the scan shows of the round after it took the candidates: those it showed before and
- * those among the taken that it kept, of the photographs the round holds now: the keys of a provider that left the round
- * are not carried on, which keeps them within the round's size. A candidate it dropped is judged again, and dropped again,
- * by the next page.
+ * The origin keys of the photographs the scan shows of the round after it took the candidates: those it showed before
+ * and those among the taken that it kept, of the photographs the round holds now: the keys of a provider that left the
+ * round are not carried on, which keeps them within the round's size. A candidate it dropped is judged again, and
+ * dropped again, by the next page.
  */
 const shownAfter = (shown: readonly SnapshotId[], judged: Scan, { round, taken }: RoundTaken) => {
   const keptKeys = Array.map(judged.kept, originKeyOf);
@@ -158,9 +158,10 @@ interface RoundAnswers {
 }
 
 /**
- * Takes the merged candidates of a round into the scan, those the scan showed of the round already left out. A round the
- * scan ends inside leaves every provider at the position it asked, and `shown` holds the photographs of it shown so far, so
- * the next search asks the same pages and leaves them out; a round taken whole is finished by {@link finishRound}.
+ * Takes the merged candidates of a round into the scan, those the scan showed of the round already left out. A round
+ * the scan ends inside leaves every provider at the position it asked, and `shown` holds the photographs of it shown so
+ * far, so the next search asks the same pages and leaves them out; a round taken whole is finished by
+ * {@link finishRound}.
  */
 const takeRound = (scope: ScanScope, before: Scan, { pages, settled }: RoundAnswers): Scan => {
   const merged = dedupeSnapshots(
@@ -192,12 +193,12 @@ const takeRound = (scope: ScanScope, before: Scan, { pages, settled }: RoundAnsw
 };
 
 /**
- * Takes a round's answers into the scan. The pages of the providers that answered are merged, each photograph once, led by
- * the most trusted provider's record with every origin kept, and taken by {@link takeRound}. A provider that failed is left
- * out, whether the round is new or resumed (a provider held to an earlier wait, as one that is rate-limited, is not asked
- * at all): it keeps its position and is asked again by a later round, whose pages show its photographs then, a photograph
- * it shares with a provider that showed it already once more, under its own ID and the same origin key. Only the providers
- * that answered advance.
+ * Takes a round's answers into the scan. The pages of the providers that answered are merged, each photograph once, led
+ * by the most trusted provider's record with every origin kept, and taken by {@link takeRound}. A provider that failed
+ * is left out, whether the round is new or resumed (a provider held to an earlier wait, as one that is rate-limited, is
+ * not asked at all): it keeps its position and is asked again by a later round, whose pages show its photographs then,
+ * a photograph it shares with a provider that showed it already once more, under its own ID and the same origin key.
+ * Only the providers that answered advance.
  */
 export const takeAnswers = (scope: ScanScope, scan: Scan, answers: readonly Answer[]): Scan => {
   const pages: AnsweredPages = Array.filterMap(answers, (answer) => {

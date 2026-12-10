@@ -10,7 +10,8 @@ import { idsOf } from '#tests/helpers/snapshot-providers.ts';
 type PageSearch = (cursor: Option.Option<string>) => Effect.Effect<SnapshotPage, SnapshotCursorError | SnapshotProviderError>;
 
 /**
- * Where a walk through the pages of a search stands: the cursor it was left with, the ids it was shown and the pages it took.
+ * Where a walk through the pages of a search stands: the cursor it was left with, the ids it was shown and the pages it
+ * took.
  */
 export interface Walked {
   readonly cursor: Option.Option<string>;

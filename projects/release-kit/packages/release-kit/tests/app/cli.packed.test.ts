@@ -30,8 +30,8 @@ const PACKED_SOURCES = ['package.json', 'bin/release-kit.mjs', 'CHANGELOG.md', '
 const TARBALL = /^microeinhundert-release-kit-\d+\.\d+\.\d+\.tgz$/u;
 
 /**
- * The manifest of the project the package is installed into: one npm workspace that names its repository, as a Project's
- * target needs.
+ * The manifest of the project the package is installed into: one npm workspace that names its repository, as a
+ * Project's target needs.
  */
 const PROJECT_MANIFEST = {
   name: '@acme/widgets',

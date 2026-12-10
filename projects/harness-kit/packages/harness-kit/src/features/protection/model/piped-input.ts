@@ -66,8 +66,8 @@ export const operandFiles = ({ args, command: program, options }: ChildProcess.S
 };
 
 /**
- * What makes a text name more than one file, or a file the guards cannot tell: a variable, a pattern (`*`, `?`, `[…]`), a
- * brace group or a home folder of a user (`~name`) the shell expands.
+ * What makes a text name more than one file, or a file the guards cannot tell: a variable, a pattern (`*`, `?`, `[…]`),
+ * a brace group or a home folder of a user (`~name`) the shell expands.
  */
 const EXPANDED_TEXT = /[$*?[{]|^~/u;
 

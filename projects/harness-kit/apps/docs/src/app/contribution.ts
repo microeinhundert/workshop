@@ -12,7 +12,8 @@ import { MDX_COMPONENTS } from '#src/shared/ui/mdx-components.ts';
 import { PolicyRails } from '#src/shared/ui/policy-rails.tsx';
 
 /**
- * What harness-kit contributes to the docs: its pages, the components they use, its mark, its landing page and its social card.
+ * What harness-kit contributes to the docs: its pages, the components they use, its mark, its landing page and its
+ * social card.
  */
 const CONTRIBUTION: DocsContribution = {
   ...PROFILE,

@@ -25,9 +25,9 @@ const reportConstAssertion = (context: Context, node: TypeAssertion) => {
 };
 
 /**
- * Rejects `as const` and `<const>value`: a tuple is built with `Tuple.make`, a list of literals is the `literals` of its
- * `Schema.Literals`, and a value with literal fields is built by its schema's `make` or typed by its schema. A value
- * checked against a type while its literal types are kept is written `as const satisfies Type`.
+ * Rejects `as const` and `<const>value`: a tuple is built with `Tuple.make`, a list of literals is the `literals` of
+ * its `Schema.Literals`, and a value with literal fields is built by its schema's `make` or typed by its schema. A
+ * value checked against a type while its literal types are kept is written `as const satisfies Type`.
  */
 export const noAsConst = defineRule({
   create: (context) => {

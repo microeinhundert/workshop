@@ -61,8 +61,8 @@ const FINGERPRINT_LENGTH = 12;
 
 /**
  * The fingerprint of an inventory heading or edge case: the first hexadecimal digits of the SHA-256 digest of its text
- * with each run of whitespace read as one space. The matrix names entries and cases by fingerprint, so it quotes none of
- * the reference harness's text, and a case whose text changes no longer matches its row.
+ * with each run of whitespace read as one space. The matrix names entries and cases by fingerprint, so it quotes none
+ * of the reference harness's text, and a case whose text changes no longer matches its row.
  */
 export const fingerprintOf = Effect.fn('fingerprintOf')(function* (text: string) {
   const digest = yield* Digest.Digest;

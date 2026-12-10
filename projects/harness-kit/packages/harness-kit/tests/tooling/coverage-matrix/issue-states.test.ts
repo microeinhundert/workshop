@@ -71,8 +71,8 @@ const fakeSpawner = (run: FakeRun, commandLines: Ref.Ref<readonly string[]>) => 
 };
 
 /**
- * The issue states `IssueStates` builds (`IssueStates.layerNoDeps` is this, as a layer) on a spawner that hands out the given
- * run.
+ * The issue states `IssueStates` builds (`IssueStates.layerNoDeps` is this, as a layer) on a spawner that hands out the
+ * given run.
  */
 const issueStatesFrom = Effect.fn('issueStatesFrom')(function* (run: FakeRun, commandLines: Ref.Ref<readonly string[]>) {
   return yield* Effect.provideService(IssueStates.make, ChildProcessSpawner.ChildProcessSpawner, fakeSpawner(run, commandLines));

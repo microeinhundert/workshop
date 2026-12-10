@@ -45,8 +45,8 @@ const snapshotLayer = () => {
 };
 
 /**
- * The Studio facade over every use case, built once per application on the global adapters (provider, chat
- * images, previews, the snapshot provider, randomness). The signed-in user's repositories are request-scoped, so the use cases resolve
- * them per call from the context each request provides.
+ * The Studio facade over every use case, built once per application on the global adapters (provider, chat images,
+ * previews, the snapshot provider, randomness). The signed-in user's repositories are request-scoped, so the use cases
+ * resolve them per call from the context each request provides.
  */
 export const studioLayer = StudioService.layerNoDeps.pipe(Layer.provide(Layer.mergeAll(ConnectionService.layerNoDeps, snapshotLayer().pipe(Layer.provideMerge(generationLayer())))));

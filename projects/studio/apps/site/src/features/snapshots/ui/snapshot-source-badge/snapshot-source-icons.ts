@@ -5,8 +5,8 @@ import { PhotoFrameIcon } from '@microeinhundert/studio-icons/shared/ui/photo-fr
 import type { SnapshotProviderName } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
 
 /**
- * The glyph in front of each provider's name on a snapshot's source badge: a generic mark of the kind of site it is, never
- * the provider's own logo.
+ * The glyph in front of each provider's name on a snapshot's source badge: a generic mark of the kind of site it is,
+ * never the provider's own logo.
  */
 export const SNAPSHOT_SOURCE_ICONS = LookupTable.make<SnapshotProviderName, typeof ArchiveIcon>({
   commons: ArchiveIcon,

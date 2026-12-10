@@ -40,8 +40,8 @@ const budgetNotices = (coverage: SnapshotCoverage): readonly (typeof SnapshotNot
 };
 
 /**
- * Everything the search says about itself: a notice for each provider of the last page that could not answer, a note for
- * each that states no capture date, and the warning that the request budget ended the scan.
+ * Everything the search says about itself: a notice for each provider of the last page that could not answer, a note
+ * for each that states no capture date, and the warning that the request budget ended the scan.
  */
 export const searchNoticesOf = (coverage: SnapshotCoverage): typeof SnapshotSearchNoticesSchema.Type => {
   return {

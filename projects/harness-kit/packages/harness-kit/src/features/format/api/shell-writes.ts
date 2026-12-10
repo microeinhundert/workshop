@@ -181,8 +181,8 @@ const writtenAfter = (mark: ShellMark, survey: Survey) => {
 };
 
 /**
- * The files a `Bash` call added or touched once it ended, by absolute path: those changed or untracked now that the mark
- * did not list, or whose modification time is later than the mark's. The mark is used once. None while a merge, a
+ * The files a `Bash` call added or touched once it ended, by absolute path: those changed or untracked now that the
+ * mark did not list, or whose modification time is later than the mark's. The mark is used once. None while a merge, a
  * rebase or a cherry-pick is in progress, and where no mark was taken.
  */
 export const writtenSince = Effect.fnUntraced(function* (call: SessionCall, policy: string, folder: string) {

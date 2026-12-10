@@ -22,9 +22,9 @@ export const LONG_KEY_MESSAGE = `A BFL API key has at most ${MAX_KEY_LENGTH} cha
 
 /**
  * A BFL API key as typed, trimmed of the whitespace a paste brings along: between {@link MIN_KEY_LENGTH} and
- * {@link MAX_KEY_LENGTH} characters once trimmed, each bound stating its own message. The key field's rule and the Worker's check of every submitted key
- * (`requireBflKey`, for the RPC and the form post alike) decode this one schema, so the page and the Worker never
- * disagree on a key.
+ * {@link MAX_KEY_LENGTH} characters once trimmed, each bound stating its own message. The key field's rule and the
+ * Worker's check of every submitted key (`requireBflKey`, for the RPC and the form post alike) decode this one schema,
+ * so the page and the Worker never disagree on a key.
  */
 export const ConnectionKeySchema = Schema.Trim.check(
   Schema.isMinLength(MIN_KEY_LENGTH, {

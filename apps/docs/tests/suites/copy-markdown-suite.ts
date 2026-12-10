@@ -24,7 +24,8 @@ const COPY_TIMEOUT = Duration.toMillis(Duration.minutes(10));
 const COPIED_TIMEOUT = Duration.toMillis(Duration.seconds(10));
 
 /**
- * What holds in the page once React has hydrated its "Copy Markdown" button: React puts its props on a DOM node it hydrated.
+ * What holds in the page once React has hydrated its "Copy Markdown" button: React puts its props on a DOM node it
+ * hydrated.
  */
 const HYDRATED_BUTTON = "Array.from(document.querySelectorAll('button')).some((button) => button.textContent === 'Copy Markdown' && Object.keys(button).some((key) => key.startsWith('__reactProps$')))";
 
@@ -113,7 +114,8 @@ const copyProblems = (path: string, copied: Option.Option<string>, served: strin
 };
 
 /**
- * Registers the suite that clicks "Copy Markdown" on every docs page of the built sub-site and compares what it copied with the Markdown served: every page the docs source lists must be built.
+ * Registers the suite that clicks "Copy Markdown" on every docs page of the built sub-site and compares what it copied
+ * with the Markdown served: every page the docs source lists must be built.
  */
 export const copyMarkdownSuite = () => {
   // The live clock, so that the caps of the page waits (`withinTime`) run out.

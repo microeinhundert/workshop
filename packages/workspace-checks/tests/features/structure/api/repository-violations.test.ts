@@ -7,8 +7,9 @@ import { Array, Effect, FileSystem, Path } from 'effect';
 import { projects, repositoryViolations } from '#src/features/structure/api/repository-violations.ts';
 
 /**
- * A repository with one project, a shared package that depends on it and exports a module not named after it, a README that names it and links a missing guide, a vendored skill with a broken link, a binary file and a
- * symbolic link that name it too, and a workspace in no workspace folder.
+ * A repository with one project, a shared package that depends on it and exports a module not named after it, a README
+ * that names it and links a missing guide, a vendored skill with a broken link, a binary file and a symbolic link that
+ * name it too, and a workspace in no workspace folder.
  */
 const FIXTURE = {
   '.agents/skills/grill-me/SKILL.md': '[gone](missing.md)\n',

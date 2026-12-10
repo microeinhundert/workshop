@@ -5,8 +5,8 @@ import { type ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
- * The deadline of a tool that reads and answers at once (`git`, `ps`, a Playwright dry run): none of them takes a minute
- * unless it hangs.
+ * The deadline of a tool that reads and answers at once (`git`, `ps`, a Playwright dry run): none of them takes a
+ * minute unless it hangs.
  */
 export const QUICK_TOOL = Duration.minutes(1);
 
@@ -61,10 +61,10 @@ const unfinished = (tool: string) => {
 
 /**
  * Runs a tool to its end within a deadline and returns its exit code, its standard output on its own (what a caller
- * decodes) and everything it printed (what a failure shows). The deadline is the caller's to give ({@link QUICK_TOOL}, `Duration.infinity` for
- * a tool whose length is unbounded by nature, with the reason at the call). Fails when the tool cannot be run at all, was
- * lost, has not ended by its deadline, and when a signal stopped it, with what it printed; what a non-zero exit code means
- * is the caller's to decide.
+ * decodes) and everything it printed (what a failure shows). The deadline is the caller's to give ({@link QUICK_TOOL},
+ * `Duration.infinity` for a tool whose length is unbounded by nature, with the reason at the call). Fails when the tool
+ * cannot be run at all, was lost, has not ended by its deadline, and when a signal stopped it, with what it printed;
+ * what a non-zero exit code means is the caller's to decide.
  */
 export const runTool = Effect.fn('runTool')(function* (tool: string, command: ChildProcess.Command, deadline: Duration.Duration) {
   const { exitCode, stderr, stdout } = yield* runBoundedProcess(command, deadline).pipe(Effect.mapError(unfinished(tool)));

@@ -58,8 +58,8 @@ interface ChipGroupChipOptions {
 }
 
 /**
- * The radio of an item, a chip: its words, with the kit's indicator before them, which holds a tick while the chip is chosen and
- * through its exit, and is none otherwise.
+ * The radio of an item, a chip: its words, with the kit's indicator before them, which holds a tick while the chip is
+ * chosen and through its exit, and is none otherwise.
  */
 const ChipGroupChip = <Msg>(h: Html.H<Msg>, options: ChipGroupChipOptions) => {
   const { parts, props } = options;

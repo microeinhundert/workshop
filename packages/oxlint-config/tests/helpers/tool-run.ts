@@ -19,9 +19,9 @@ const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) =
 
 /**
  * Runs a command to its end and returns its exit code and both of its outputs. Both are read to their end at once, so
- * neither pipe fills, and the exit code after them, as `runProcess` of `@microeinhundert/effect-kit` does, which this package lints
- * and so cannot depend on; a test that fails on the run shows the exit code and the standard error, not only a missing
- * substring.
+ * neither pipe fills, and the exit code after them, as `runProcess` of `@microeinhundert/effect-kit` does, which this
+ * package lints and so cannot depend on; a test that fails on the run shows the exit code and the standard error, not
+ * only a missing substring.
  */
 export const toolRun = Effect.fn('toolRun')(function* (command: ChildProcess.Command) {
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;

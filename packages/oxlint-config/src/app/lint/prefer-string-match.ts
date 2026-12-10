@@ -55,8 +55,8 @@ const execCallIn = (node: ESTree.Node): Option.Option<ESTree.Node> => {
 /**
  * Requires `String.match` of `effect` for a regular expression's match as an `Option`: `Option.fromNullOr(pattern.exec(
  * text))` and `Option.fromNullishOr(pattern.exec(text)?.groups)` are written `pipe(text, String.match(pattern))`, then
- * `Option.flatMapNullishOr((match) => match.groups)` for a part of the match. `String.match` reads a pattern without the
- * `g` flag exactly as `exec` does.
+ * `Option.flatMapNullishOr((match) => match.groups)` for a part of the match. `String.match` reads a pattern without
+ * the `g` flag exactly as `exec` does.
  */
 export const preferStringMatch = defineRule({
   create: (context) => {

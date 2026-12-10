@@ -174,7 +174,8 @@ const wellFormedVersions = Effect.fn('wellFormedVersions')(function* (observed: 
 
 /**
  * An npm target's release facts at its manifest's version and at each earlier version ({@link observeEarlier}), its
- * dist-tags and published versions on the registry ({@link observeRegistry}), and its Deployments in the Project's lanes.
+ * dist-tags and published versions on the registry ({@link observeRegistry}), and its Deployments in the Project's
+ * lanes.
  */
 const observeNpmTarget = Effect.fn('observeNpmTarget')(function* (target: Target, workspace: Workspace, deployments: readonly Deployment[]) {
   const version = yield* manifestVersion(target, workspace);

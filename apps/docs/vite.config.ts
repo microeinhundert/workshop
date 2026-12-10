@@ -45,8 +45,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // The suites in `tests/suites/` are test files the docs apps of the projects register by importing them, so they take
-    // the relaxations of a test file: a suite groups its cases in one callback.
+    // The suites in `tests/suites/` are test files the docs apps of the projects register by importing them, so they
+    // take the relaxations of a test file: a suite groups its cases in one callback.
     files: ['tests/suites/**'],
     rules: {
       'eslint/max-lines-per-function': 'off',
@@ -87,8 +87,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
 ];
 
 /**
- * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules, and this
- * package's exemptions.
+ * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules,
+ * and this package's exemptions.
  */
 const PACKAGE_LINT: OxlintConfig = {
   ...HOUSE_PRESET,
@@ -104,8 +104,8 @@ export default defineConfig({
   }),
   lint: PACKAGE_LINT,
   test: {
-    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's TypeScript modules; the
-    // pages (`*.tsx`) are checked in the prerendered build of each project's sub-site instead.
+    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's TypeScript
+    // modules; the pages (`*.tsx`) are checked in the prerendered build of each project's sub-site instead.
     coverage: {
       enabled: COVERAGE,
       // `src/app/cli.ts` only runs the assembler on Node's file system; the suites run the assembler itself.

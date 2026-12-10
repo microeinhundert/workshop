@@ -1,5 +1,6 @@
 /**
- * `@microeinhundert/harness-kit-shell-syntax`: the parser, its syntax tree and the commands a line would run, each module named once.
+ * `@microeinhundert/harness-kit-shell-syntax`: the parser, its syntax tree and the commands a line would run, each
+ * module named once.
  */
 export { type ArgumentGrammar, argumentGrammar, optionsNamed, type ParsedArguments, type ParsedOption, readArguments } from '#src/features/invocation/model/argument-reading.ts';
 

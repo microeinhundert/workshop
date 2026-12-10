@@ -24,9 +24,9 @@ const unreadable = (error: { readonly message: string }) => {
 };
 
 /**
- * The repository root at or above a folder, which must hold one, read from the root manifest alone
- * (`repositoryRoot` of `@microeinhundert/workspaces`). The search climbs to the file system's root, or stops at `ceiling`
- * where a test gives one.
+ * The repository root at or above a folder, which must hold one, read from the root manifest alone (`repositoryRoot` of
+ * `@microeinhundert/workspaces`). The search climbs to the file system's root, or stops at `ceiling` where a test gives
+ * one.
  */
 export const rootOf = Effect.fn('rootOf')(function* (folder: string, ceiling?: string) {
   return yield* repositoryRoot(folder, ceiling).pipe(

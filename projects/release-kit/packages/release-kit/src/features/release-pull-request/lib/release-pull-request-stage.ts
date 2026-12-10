@@ -56,9 +56,9 @@ const publishPullRequest = Effect.fnUntraced(function* (pullRequest: ReleasePull
 const NOTHING_PENDING = 'no pending changeset names a package of the Project.';
 
 /**
- * Closes each pull request still open from the release branch once nothing is pending, so that none offers versions
- * no run will release: its body says why above the release notes it kept, and the job summary names it; with none open, the summary says there is no release pull
- * request.
+ * Closes each pull request still open from the release branch once nothing is pending, so that none offers versions no
+ * run will release: its body says why above the release notes it kept, and the job summary names it; with none open,
+ * the summary says there is no release pull request.
  */
 const closeStale = Effect.fnUntraced(function* (branch: string) {
   const gitHub = yield* GitHub;

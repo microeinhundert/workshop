@@ -7,8 +7,8 @@ import { OPENVERSE_IMAGE_HOSTS } from '#src/features/openverse/model/openverse-i
 
 /**
  * The hosts the finder fetches a provider's original from: the Commons upload host, Flickr's photo host and the
- * Openverse host, each as its adapter allows it. An original a provider holds anywhere else, such as one Openverse lists
- * on a third party's host, is never fetched.
+ * Openverse host, each as its adapter allows it. An original a provider holds anywhere else, such as one Openverse
+ * lists on a third party's host, is never fetched.
  */
 export const SNAPSHOT_ORIGINAL_HOSTS: readonly string[] = [...COMMONS_ORIGINAL_HOSTS, ...FLICKR_IMAGE_HOSTS, ...OPENVERSE_IMAGE_HOSTS];
 

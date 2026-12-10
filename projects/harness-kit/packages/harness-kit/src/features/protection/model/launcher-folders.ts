@@ -21,7 +21,8 @@ const unreadable = (value: ChildProcess.StandardCommand['args'][number] | undefi
 };
 
 /**
- * Whether the arguments give the folder option a value the guards cannot read: in the next word or attached to the option.
+ * Whether the arguments give the folder option a value the guards cannot read: in the next word or attached to the
+ * option.
  */
 const unreadableFolder = (args: ChildProcess.StandardCommand['args'], location: Location) => {
   return Array.some(args, (arg, index) => {

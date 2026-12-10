@@ -47,8 +47,8 @@ const searcherOver = Effect.fnUntraced(function* (pageSize: number, ...providers
 });
 
 /**
- * A provider named so that holds the pages given, one for each of its requests that does not fail, and fails the requests
- * whose number the reason is given for.
+ * A provider named so that holds the pages given, one for each of its requests that does not fail, and fails the
+ * requests whose number the reason is given for.
  */
 const failingAt = (name: 'commons' | 'flickr' | 'openverse', failingCalls: readonly number[], reason: SnapshotProviderFailureReason) => {
   return providerScripted(name, (_search, call) => {

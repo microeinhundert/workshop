@@ -39,8 +39,8 @@ const searchChip = (page: Page) => {
 };
 
 /**
- * Searches for {@link SEARCH_WORDS} in the filter dialog, closes it and scrolls the gallery down to the seventh snapshot,
- * returning how far the page is scrolled.
+ * Searches for {@link SEARCH_WORDS} in the filter dialog, closes it and scrolls the gallery down to the seventh
+ * snapshot, returning how far the page is scrolled.
  */
 const searchAndScrollDown = async (page: Page) => {
   await openFilters(page);

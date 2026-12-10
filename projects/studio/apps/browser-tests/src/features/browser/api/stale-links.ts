@@ -12,8 +12,8 @@ export const LINK_FOLDER_PREFIX = '.link-';
 const LINK_FOLDER_GRACE = Duration.minutes(5);
 
 /**
- * Removes the entry at `entry` when it is a symbolic link, and reports whether it did. Never follows the link, and never
- * removes anything else.
+ * Removes the entry at `entry` when it is a symbolic link, and reports whether it did. Never follows the link, and
+ * never removes anything else.
  */
 const removeIfLink = Effect.fnUntraced(function* (entry: string) {
   const fileSystem = yield* FileSystem.FileSystem;

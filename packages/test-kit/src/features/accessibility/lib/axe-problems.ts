@@ -7,8 +7,8 @@ import { Array, Predicate } from 'effect';
 export const WCAG_22_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 /**
- * What a check of the axe rule tags may add to WCAG 2.2 AA: axe's best practices, which hold the headings to their order
- * (`heading-order`) and the landmarks to one `main`.
+ * What a check of the axe rule tags may add to WCAG 2.2 AA: axe's best practices, which hold the headings to their
+ * order (`heading-order`) and the landmarks to one `main`.
  */
 interface AxeTagOptions {
   readonly bestPractices?: boolean;

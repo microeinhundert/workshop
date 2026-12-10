@@ -78,8 +78,8 @@ const cornersOf = (box: GeoBox): readonly GeoPoint[] => {
 };
 
 /**
- * The circle around a box's centre that covers the whole box: its radius is the distance to the farthest corner, rounded
- * up to a whole kilometre.
+ * The circle around a box's centre that covers the whole box: its radius is the distance to the farthest corner,
+ * rounded up to a whole kilometre.
  */
 export const circleAround = (box: GeoBox): GeoCircle => {
   const centre = centreOf(box);

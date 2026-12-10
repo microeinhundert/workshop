@@ -22,8 +22,8 @@ const ANOTHER_HOST = 'another-host|another-boot|pid:[1]';
 const SLOW_SWAP = Duration.millis(300);
 
 /**
- * The services the suites of the build lock run on: a live clock is the caller's to ask for (`excludeTestServices`), since
- * the runners wait for one another on it; the environment is empty, so that the shell's does not matter.
+ * The services the suites of the build lock run on: a live clock is the caller's to ask for (`excludeTestServices`),
+ * since the runners wait for one another on it; the environment is empty, so that the shell's does not matter.
  */
 export const buildLockServices = Layer.mergeAll(
   NodeServices.layer,

@@ -36,7 +36,8 @@ export interface EnvironmentRefusal {
 
 /**
  * How a call answers the message: a session start shows it as a notice on standard output, a stop keeps it on standard
- * error and lets the agent stop, and every other hook call and command fails with exit 2, the message on standard error.
+ * error and lets the agent stop, and every other hook call and command fails with exit 2, the message on standard
+ * error.
  */
 const refusalOf = (args: readonly string[], text: string): EnvironmentRefusal => {
   const at = args.indexOf('hook');

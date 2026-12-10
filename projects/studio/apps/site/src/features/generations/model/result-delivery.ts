@@ -14,7 +14,8 @@ const EXPIRY_MARGIN = Duration.minutes(5);
 
 /**
  * The age of a generation beyond which a refused result download means its delivery expired: a refusal of a younger
- * generation may be transient (clock skew, storage not yet consistent) and the download is tried again by the next poll.
+ * generation may be transient (clock skew, storage not yet consistent) and the download is tried again by the next
+ * poll.
  */
 export const RESULT_EXPIRY_AGE = Duration.sum(DELIVERY_WINDOW, EXPIRY_MARGIN);
 

@@ -7,7 +7,8 @@ import { markdownLosses } from '#src/shared/model/processed-markdown.ts';
 import { RENDER_TIMEOUT } from '#tests/helpers/route-response.ts';
 
 /**
- * Registers the check that the Markdown of every page of a contribution, for agents, keeps what its source holds: the pages number more than `minimumPages`.
+ * Registers the check that the Markdown of every page of a contribution, for agents, keeps what its source holds: the
+ * pages number more than `minimumPages`.
  */
 export const docsLlmsSuite = (minimumPages: number) => {
   describe('The Markdown of every page, for agents', () => {

@@ -11,8 +11,8 @@ const IMAGE_SEARCH_LINT: OxlintConfig = {
   overrides: [
     ...(HOUSE_PRESET.overrides ?? []),
     {
-      // `MAX_ORIGINAL_BYTES` is loaded by the browser too, so it is a count of bytes rather than `ByteSize.mebibytes(32)`,
-      // whose module would add to the browser bundle; its test holds it to 32 MiB.
+      // `MAX_ORIGINAL_BYTES` is loaded by the browser too, so it is a count of bytes rather than
+      // `ByteSize.mebibytes(32)`, whose module would add to the browser bundle; its test holds it to 32 MiB.
       files: ['src/shared/model/snapshot-download-target.ts'],
       rules: {
         'house/no-byte-arithmetic': 'off',
@@ -31,8 +31,8 @@ const IMAGE_SEARCH_LINT: OxlintConfig = {
       },
     },
     {
-      // Tests build fixtures at fixed instants, which reads no clock, and of sizes written as byte-size constants (see the
-      // house rules).
+      // Tests build fixtures at fixed instants, which reads no clock, and of sizes written as byte-size constants (see
+      // the house rules).
       files: ['tests/**'],
       rules: {
         'house/no-unsafe-effect-apis': [
@@ -49,7 +49,8 @@ const IMAGE_SEARCH_LINT: OxlintConfig = {
 export default defineConfig({
   lint: IMAGE_SEARCH_LINT,
   test: {
-    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.
+    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of
+    // it.
     coverage: {
       enabled: COVERAGE,
       include: ['src/**/*.ts'],
@@ -81,8 +82,8 @@ export default defineConfig({
               test: {
                 include: ['tests/**/*.live.test.ts'],
                 name: 'live',
-                // A live search may take as long as its deadline and more; this bounds each test, which a `layer` option
-                // does not (it bounds the layer's hooks only).
+                // A live search may take as long as its deadline and more; this bounds each test, which a `layer`
+                // option does not (it bounds the layer's hooks only).
                 testTimeout: 30_000,
               },
             },

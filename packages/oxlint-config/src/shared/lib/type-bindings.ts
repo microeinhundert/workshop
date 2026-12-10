@@ -25,7 +25,8 @@ export type TypeBindingsByName = {
 const TYPE_SCOPE_TYPES = HashSet.make('BlockStatement', 'Program', 'StaticBlock', 'SwitchStatement', 'TSModuleBlock');
 
 /**
- * Nearest ancestor of a declaration that opens a type scope, starting at `ancestor`; the declaration itself when none does.
+ * Nearest ancestor of a declaration that opens a type scope, starting at `ancestor`; the declaration itself when none
+ * does.
  */
 const enclosingTypeScope = (ancestor: ESTree.Node | null, declaration: ESTree.Node): ESTree.Node => {
   if (Predicate.isNull(ancestor)) {
@@ -124,7 +125,8 @@ const scopeDistance = (scope: ESTree.Node, node: ESTree.Node | null): Option.Opt
 };
 
 /**
- * Bindings of a name whose scope encloses a use most closely; several when the innermost scope declares it more than once.
+ * Bindings of a name whose scope encloses a use most closely; several when the innermost scope declares it more than
+ * once.
  */
 export const nearestTypeBindings = (bindingsByName: TypeBindingsByName, name: string, use: ESTree.Node): readonly TypeBinding[] => {
   const candidates = Option.getOrElse(Record.get(bindingsByName, name), Function.constant([]));
