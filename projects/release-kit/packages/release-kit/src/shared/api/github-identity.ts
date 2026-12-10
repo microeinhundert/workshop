@@ -1,4 +1,5 @@
 import { PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
+import { originUrl, parseRepositorySlug, repositorySlugText } from '@microeinhundert/git';
 import { Duration, Effect, Option, pipe, Redacted, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
@@ -17,11 +18,6 @@ type Spawner = ChildProcessSpawner.ChildProcessSpawner['Service'];
  * once.
  */
 const LOOKUP_TIMEOUT = Duration.seconds(10);
-
-/**
- * A GitHub remote's address, over HTTPS or SSH, with the owner and the name as its last two segments.
- */
-const REMOTE_ADDRESS = /[:/](?<owner>[^/:\s]+)\/(?<name>[^/\s]+?)(?:\.git)?\/?$/u;
 
 /**
  * What a command printed, trimmed, where it ran and succeeded with output; none where it is missing, failed or printed
@@ -61,29 +57,16 @@ export const ghToken = (spawner: Spawner) => {
 };
 
 /**
- * The `owner/name` of a GitHub remote's address, none for an address of another shape.
- */
-const repositoryOfAddress = (address: string) => {
-  return pipe(
-    address,
-    String.match(REMOTE_ADDRESS),
-    Option.flatMapNullishOr((match) => {
-      return match.groups;
-    }),
-    Option.flatMap((groups) => {
-      return Option.all([Option.fromNullishOr(groups.owner), Option.fromNullishOr(groups.name)]);
-    }),
-    Option.map(([owner, name]) => {
-      return `${owner}/${name}`;
-    }),
-  );
-};
-
-/**
  * The repository of the checkout's `origin` (`git remote get-url origin`), none where the checkout has none on GitHub.
  */
 const originRepository = (spawner: Spawner) => {
-  return Effect.map(printedBy(spawner, 'git', ['remote', 'get-url', 'origin']), Option.flatMap(repositoryOfAddress));
+  return originUrl('.', LOOKUP_TIMEOUT).pipe(
+    Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+    Effect.option,
+    Effect.map((address) => {
+      return pipe(address, Option.flatten, Option.flatMap(parseRepositorySlug), Option.map(repositorySlugText));
+    }),
+  );
 };
 
 /**

@@ -1,9 +1,9 @@
-import { PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, Option, pipe, String } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { type GitFailed, gitRun, gitStdout, gitText, changedPaths as sharedChangedPaths, mergeBase as sharedMergeBase } from '@microeinhundert/git';
+import { Duration, Effect, Option, String } from 'effect';
+import { ChildProcessSpawner } from 'effect/process';
 
+import { gitCommandFailed, refusedWords } from '#src/shared/api/git-failure-words.ts';
 import type { GitPort } from '#src/shared/api/git.ts';
-import { unfinishedWords } from '#src/shared/api/unfinished-process.ts';
 import { GitCommandFailed } from '#src/shared/model/git-failures.ts';
 
 /**
@@ -17,62 +17,22 @@ type Spawner = ChildProcessSpawner.ChildProcessSpawner['Service'];
 const GIT_TIMEOUT = Duration.seconds(30);
 
 /**
- * The separator of `-z` output's paths.
- */
-const NUL = '\u0000';
-
-/**
- * The exit code of `git merge-base` when the two histories have no commit in common.
- */
-const NO_COMMON_HISTORY = ChildProcessSpawner.ExitCode(1);
-
-/**
  * The fix of a git read that failed in the checkout.
  */
 const CHECKOUT_FIX = 'Run release-kit in a git checkout of the repository with its full history (`actions/checkout` with `fetch-depth: 0`), with git on the PATH.';
 
 /**
- * Runs git in the repository's root and gives its exit code and output, whatever the exit code; fails as
- * `unfinishedWords` says when git does not run to its end.
+ * A git read's failure as release-kit words it.
  */
-const gitRun = Effect.fnUntraced(function* (spawner: Spawner, root: string, args: readonly string[]) {
-  return yield* runBoundedProcess(
-    ChildProcess.make('git', args, {
-      cwd: root,
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
-    }),
-    GIT_TIMEOUT,
-  ).pipe(
-    Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
-    Effect.mapError((error) => {
-      return GitCommandFailed.make(
-        unfinishedWords({
-          line: `git ${Array.join(args, ' ')}`,
-          tool: 'git',
-          within: `${Duration.toSeconds(GIT_TIMEOUT)} seconds`,
-        })(error),
-      );
-    }),
-  );
-});
+const failedAs = gitCommandFailed(GIT_TIMEOUT, refusedWords(CHECKOUT_FIX));
 
 /**
- * Git's standard output, as written; fails, naming the command and what git wrote to standard error, on any exit code
- * but 0.
+ * Runs a shared git read in the checkout with the spawner the adapter was built with, its failure worded as
+ * {@link failedAs} says.
  */
-const gitText = Effect.fnUntraced(function* (spawner: Spawner, root: string, args: readonly string[]) {
-  const run = yield* gitRun(spawner, root, args);
-
-  if (run.exitCode !== ChildProcessSpawner.ExitCode(0)) {
-    return yield* GitCommandFailed.make({
-      fix: CHECKOUT_FIX,
-      message: `\`git ${Array.join(args, ' ')}\` failed in ${root} with ${run.exitCode}: ${String.trim(run.stderr)}.`,
-    });
-  }
-
-  return run.stdout;
-});
+const onSpawner = <Success>(spawner: Spawner, read: Effect.Effect<Success, GitFailed, ChildProcessSpawner.ChildProcessSpawner>) => {
+  return read.pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner), Effect.mapError(failedAs));
+};
 
 /**
  * `GitPort.mergeBase`: `git merge-base <revision> HEAD`, telling histories with no commit in common from a revision the
@@ -80,23 +40,26 @@ const gitText = Effect.fnUntraced(function* (spawner: Spawner, root: string, arg
  */
 const mergeBase = (spawner: Spawner) => {
   return Effect.fn('Git.mergeBase')(function* (root: string, revision: string) {
-    const run = yield* gitRun(spawner, root, ['merge-base', revision, 'HEAD']);
+    const forkPoint = yield* sharedMergeBase(root, revision, GIT_TIMEOUT).pipe(
+      Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+      Effect.mapError(
+        gitCommandFailed(GIT_TIMEOUT, (reason, failure) => {
+          return {
+            fix: 'Check out the full history (`actions/checkout` with `fetch-depth: 0`) and pass a commit or ref the repository has.',
+            message: `release-kit cannot tell what changed since \`${revision}\`: \`git merge-base\` failed in ${failure.folder} with ${reason.exitCode}: ${String.trim(reason.stderr)}.`,
+          };
+        }),
+      ),
+    );
 
-    if (run.exitCode === NO_COMMON_HISTORY) {
+    if (Option.isNone(forkPoint)) {
       return yield* GitCommandFailed.make({
         fix: 'Pass a base whose history the checked-out commit shares, with the full history checked out (`actions/checkout` with `fetch-depth: 0`).',
         message: `The checkout has no history in common with \`${revision}\`, so release-kit cannot tell what changed since it.`,
       });
     }
 
-    if (run.exitCode !== ChildProcessSpawner.ExitCode(0)) {
-      return yield* GitCommandFailed.make({
-        fix: 'Check out the full history (`actions/checkout` with `fetch-depth: 0`) and pass a commit or ref the repository has.',
-        message: `release-kit cannot tell what changed since \`${revision}\`: \`git merge-base\` failed in ${root} with ${run.exitCode}: ${String.trim(run.stderr)}.`,
-      });
-    }
-
-    return String.trim(run.stdout);
+    return forkPoint.value;
   });
 };
 
@@ -105,9 +68,17 @@ const mergeBase = (spawner: Spawner) => {
  */
 const changedPaths = (spawner: Spawner) => {
   return Effect.fn('Git.changedPaths')(function* (root: string, commit: string) {
-    const text = yield* gitText(spawner, root, ['diff', '--name-only', '--no-renames', '-z', commit, 'HEAD']);
-
-    return Array.filter(String.split(text, NUL), String.isNonEmpty);
+    return yield* onSpawner(
+      spawner,
+      sharedChangedPaths(
+        root,
+        {
+          base: commit,
+          to: 'HEAD',
+        },
+        GIT_TIMEOUT,
+      ),
+    );
   });
 };
 
@@ -117,16 +88,25 @@ const changedPaths = (spawner: Spawner) => {
  */
 const addedWith = (spawner: Spawner) => {
   return Effect.fn('Git.addedWith')(function* (root: string, since: string, path: string) {
-    const log = yield* gitText(spawner, root, ['log', '--no-renames', '--diff-filter=A', '--format=%H', '-1', `${since}..HEAD`, '--', path]);
-    const commit = String.trim(log);
+    const commit = yield* onSpawner(spawner, gitText(root, ['log', '--no-renames', '--diff-filter=A', '--format=%H', '-1', `${since}..HEAD`, '--', path], GIT_TIMEOUT));
 
     if (!String.isNonEmpty(commit)) {
       return Option.none<readonly string[]>();
     }
 
-    const text = yield* gitText(spawner, root, ['diff', '--name-only', '--no-renames', '-z', since, commit]);
+    const changed = yield* onSpawner(
+      spawner,
+      sharedChangedPaths(
+        root,
+        {
+          base: since,
+          to: commit,
+        },
+        GIT_TIMEOUT,
+      ),
+    );
 
-    return pipe(String.split(text, NUL), Array.filter(String.isNonEmpty), Option.some);
+    return Option.some(changed);
   });
 };
 
@@ -136,13 +116,13 @@ const addedWith = (spawner: Spawner) => {
  */
 const fileAt = (spawner: Spawner) => {
   return Effect.fn('Git.fileAt')(function* (root: string, revision: string, path: string) {
-    const listed = yield* gitText(spawner, root, ['ls-tree', '--name-only', '-z', revision, '--', path]);
+    const listed = yield* onSpawner(spawner, gitStdout(root, ['ls-tree', '--name-only', '-z', revision, '--', path], GIT_TIMEOUT));
 
     if (!String.isNonEmpty(listed)) {
       return Option.none<string>();
     }
 
-    const text = yield* gitText(spawner, root, ['cat-file', 'blob', `${revision}:${path}`]);
+    const text = yield* onSpawner(spawner, gitStdout(root, ['cat-file', 'blob', `${revision}:${path}`], GIT_TIMEOUT));
 
     return Option.some(text);
   });
@@ -154,14 +134,14 @@ const fileAt = (spawner: Spawner) => {
  */
 const nearestTag = (spawner: Spawner) => {
   return Effect.fn('Git.nearestTag')(function* (root: string, pattern: string) {
-    const run = yield* gitRun(spawner, root, ['describe', '--tags', '--abbrev=0', '--match', pattern, 'HEAD']);
+    const ran = yield* onSpawner(spawner, gitRun(root, ['describe', '--tags', '--abbrev=0', '--match', pattern, 'HEAD'], GIT_TIMEOUT));
 
-    if (run.exitCode === ChildProcessSpawner.ExitCode(0)) {
-      return Option.some(String.trim(run.stdout));
+    if (ran.exitCode === ChildProcessSpawner.ExitCode(0)) {
+      return Option.some(String.trim(ran.stdout));
     }
 
     // `git describe` fails alike for no matching tag and for no checkout: only a checkout with a commit means no tag.
-    yield* gitText(spawner, root, ['rev-parse', '--verify', '--quiet', 'HEAD']);
+    yield* onSpawner(spawner, gitText(root, ['rev-parse', '--verify', '--quiet', 'HEAD'], GIT_TIMEOUT));
 
     return Option.none<string>();
   });

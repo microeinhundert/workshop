@@ -1,0 +1,4 @@
+{
+  "extends": "@microeinhundert/typescript-config/worker.json",
+  "include": ["src/**/*.ts"]
+}

@@ -1,6 +1,6 @@
-import { PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
+import { gitRead } from '@microeinhundert/git';
 import { Array, Context, Duration, Effect, FileSystem, Layer, Option, String } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { ChildProcessSpawner } from 'effect/process';
 
 import { GitReadFailed } from '#src/features/git/model/git-failures.ts';
 import type { GitLocation } from '#src/shared/model/git-commands.ts';
@@ -52,20 +52,11 @@ const read = Effect.fnUntraced(function* (location: GitLocation, args: readonly 
     return Option.none<string>();
   }
 
-  const run = yield* runBoundedProcess(
-    ChildProcess.make('git', [...locationOptions(location), ...args], {
-      cwd: location.folder,
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
+  return yield* gitRead(location.folder, [...locationOptions(location), ...args], READ_TIMEOUT).pipe(
+    Effect.mapError(({ reason }) => {
+      return noAnswer(location, args)(reason);
     }),
-    READ_TIMEOUT,
-  ).pipe(Effect.mapError(noAnswer(location, args)));
-
-  if (run.exitCode !== ChildProcessSpawner.ExitCode(0)) {
-    return Option.none<string>();
-  }
-
-  return Option.some(String.trimEnd(run.stdout));
+  );
 });
 
 /**

@@ -1,19 +1,16 @@
+import { changedPaths, gitRun, gitText, headCommit as headCommitOf, mergeBase, verifyCommit } from '@microeinhundert/git';
 import { Array, Duration, Effect, Function, Match, Option, pipe, Result, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import type { DiffBase } from '#src/features/stop-command/model/stop-command-options.ts';
-import { gitRun, gitText } from '#src/shared/api/git-command.ts';
+import { GIT_READ_DEADLINE } from '#src/shared/model/git-deadlines.ts';
 
 /**
  * The commit a ref names, if it names one.
  */
-const commitOf = Effect.fnUntraced(function* (root: string, ref: string) {
-  const run = yield* gitRun(root, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]);
-
-  return Option.liftPredicate(String.trim(run.stdout), () => {
-    return run.exitCode === ChildProcessSpawner.ExitCode(0);
-  });
-});
+const commitOf = (root: string, ref: string) => {
+  return verifyCommit(root, ref, GIT_READ_DEADLINE);
+};
 
 /**
  * How long the search for the session's start in the history may take: a cold checkout reads its history from disk,
@@ -44,9 +41,9 @@ const mergeBaseCommit = Effect.fnUntraced(function* (root: string, ref: string) 
     return commit;
   }
 
-  const run = yield* gitRun(root, ['merge-base', commit.value, 'HEAD']);
+  const forkPoint = yield* mergeBase(root, commit.value, GIT_READ_DEADLINE);
 
-  return Option.some(run.exitCode === ChildProcessSpawner.ExitCode(0) ? String.trim(run.stdout) : commit.value);
+  return Option.some(Option.getOrElse(forkPoint, Function.constant(commit.value)));
 });
 
 /**
@@ -93,7 +90,7 @@ export const diffBaseCommit = Effect.fn('diffBaseCommit')(function* (root: strin
  * The commit `HEAD` points at.
  */
 export const headCommit = (root: string) => {
-  return gitText(root, ['rev-parse', '--verify', 'HEAD']);
+  return headCommitOf(root, GIT_READ_DEADLINE);
 };
 
 /**
@@ -101,10 +98,19 @@ export const headCommit = (root: string) => {
  * and untracked (ignored files left out), each relative to the folder.
  */
 export const changedSince = Effect.fn('changedSince')(function* (root: string, base: string) {
-  const changed = yield* gitText(root, ['diff', '--name-only', '--relative', base]);
-  const untracked = yield* gitText(root, ['ls-files', '--others', '--exclude-standard']);
+  const changed = yield* changedPaths(
+    root,
+    {
+      base,
+      followRenames: true,
+      relative: true,
+    },
+    GIT_READ_DEADLINE,
+  );
 
-  return pipe(Array.appendAll(String.split(changed, '\n'), String.split(untracked, '\n')), Array.filter(String.isNonEmpty), Array.dedupe);
+  const untracked = yield* gitText(root, ['ls-files', '--others', '--exclude-standard'], GIT_READ_DEADLINE);
+
+  return pipe(Array.appendAll(changed, String.split(untracked, '\n')), Array.filter(String.isNonEmpty), Array.dedupe);
 });
 
 /**
@@ -112,7 +118,7 @@ export const changedSince = Effect.fn('changedSince')(function* (root: string, b
  * working copy.
  */
 const listedFiles = Effect.fnUntraced(function* (root: string, args: readonly string[]) {
-  const run = yield* gitRun(root, ['-c', 'core.quotepath=off', ...args]);
+  const run = yield* gitRun(root, ['-c', 'core.quotepath=off', ...args], GIT_READ_DEADLINE);
 
   if (run.exitCode !== ChildProcessSpawner.ExitCode(0)) {
     return [];

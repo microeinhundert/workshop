@@ -72,6 +72,7 @@
     "@effect/vitest": "4.2.0",
     "@microeinhundert/architecture-lint": "*",
     "@microeinhundert/effect-kit": "*",
+    "@microeinhundert/git": "*",
     "@microeinhundert/kit-foundation": "*",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/test-kit": "*",

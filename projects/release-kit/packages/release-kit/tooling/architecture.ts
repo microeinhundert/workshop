@@ -25,7 +25,7 @@ type SourceRole = 'application' | 'composition' | 'domain' | 'outbound';
  */
 const ROLE_RULES = LookupTable.make<SourceRole, RoleRule<SourceRole>>({
   application: {
-    packages: ['@microeinhundert/effect-kit', '@microeinhundert/kit-foundation', 'effect'],
+    packages: ['@microeinhundert/effect-kit', '@microeinhundert/git', '@microeinhundert/kit-foundation', 'effect'],
     roles: ['application', 'domain', 'outbound'],
   },
   composition: {
@@ -33,13 +33,24 @@ const ROLE_RULES = LookupTable.make<SourceRole, RoleRule<SourceRole>>({
     roles: ['application', 'composition', 'domain', 'outbound'],
   },
   domain: {
-    packages: ['@microeinhundert/effect-kit', '@microeinhundert/kit-foundation', 'effect'],
+    packages: ['@microeinhundert/effect-kit', '@microeinhundert/git', '@microeinhundert/kit-foundation', 'effect'],
     roles: ['domain'],
   },
   outbound: {
     // Changesets and the workspace reader it plans over are imported by the Changesets adapter alone
     // (`src/shared/api/changesets.ts`); effect-kit runs processes.
-    packages: ['@changesets/apply-release-plan', '@changesets/assemble-release-plan', '@changesets/config', '@changesets/read', '@changesets/types', '@manypkg/get-packages', '@microeinhundert/effect-kit', '@microeinhundert/kit-foundation', 'effect'],
+    packages: [
+      '@changesets/apply-release-plan',
+      '@changesets/assemble-release-plan',
+      '@changesets/config',
+      '@changesets/read',
+      '@changesets/types',
+      '@manypkg/get-packages',
+      '@microeinhundert/effect-kit',
+      '@microeinhundert/git',
+      '@microeinhundert/kit-foundation',
+      'effect',
+    ],
     roles: ['domain', 'outbound'],
   },
 });

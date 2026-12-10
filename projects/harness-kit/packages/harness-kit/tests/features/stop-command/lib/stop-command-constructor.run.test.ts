@@ -1,11 +1,11 @@
 import { assert, layer } from '@effect/vitest';
+import { GitFailed } from '@microeinhundert/git';
 import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, Schema } from 'effect';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { recordTouch } from '#src/features/session/lib/touches.ts';
 import { STOP_COMMAND_CONSTRUCTOR } from '#src/features/stop-command/lib/stop-command-constructor.ts';
-import { GitFailed } from '#src/shared/model/git-failures.ts';
 import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
 import { blockText, stopIn } from '#tests/helpers/stop-answers.ts';
 import { callsIn, checkAnswer, DATED_TRANSCRIPT, optionsFor, toolsWith, touchedClone } from '#tests/helpers/stop-command-world.ts';

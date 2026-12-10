@@ -1,9 +1,10 @@
+import { parseRepositorySlug, repositorySlugText } from '@microeinhundert/git';
 import { Array, Match, Option, pipe, Record, String } from 'effect';
 
 /**
- * What a repository named on a command line reads as: `owner/name`, without a shell expansion.
+ * What a shell expands before `gh` sees it: a name holding one is not the repository the command names.
  */
-const REPOSITORY = /^[^/\s$]+\/[^/\s$]+$/u;
+const SHELL_EXPANSION = /[$`]/u;
 
 /**
  * The value an option word carries itself: `--repo=x`, `-R=x` and `-Rx`.
@@ -56,7 +57,9 @@ export const ghNamedRepository = (words: readonly string[], environment: { reado
       return Record.get(environment, 'GH_REPO');
     }),
     Option.filter((repository) => {
-      return REPOSITORY.test(repository);
+      return !SHELL_EXPANSION.test(repository);
     }),
+    Option.flatMap(parseRepositorySlug),
+    Option.map(repositorySlugText),
   );
 };

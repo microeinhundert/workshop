@@ -1,6 +1,5 @@
-import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { Array, Effect, Option, Path, String } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { gitFind, gitRead } from '@microeinhundert/git';
+import { Array, Duration, Effect, Option, Path, String } from 'effect';
 
 /**
  * Where a checkout stands against the main checkout it belongs to: the main checkout's folder and how the HEADs relate.
@@ -17,33 +16,18 @@ export interface CheckoutBase {
 }
 
 /**
- * Runs `git -C <root>` with the arguments and returns its exit code and trimmed standard output.
+ * How long one git read may take; git answers from the repository's files, far sooner.
  */
-const git = Effect.fnUntraced(function* (root: string, args: readonly string[]) {
-  const { exitCode, stdout } = yield* runProcess(
-    ChildProcess.make('git', ['-C', root, ...args], {
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
-    }),
-  );
-
-  return {
-    exitCode,
-    stdout: String.trim(stdout),
-  };
-});
+const GIT_DEADLINE = Duration.seconds(5);
 
 /**
- * The lines a git command printed, none when it exits with an error (not a repository, a HEAD that does not exist yet).
+ * The lines a git command printed, none when it exits with an error (not a repository, a HEAD that does not exist yet)
+ * or cannot be run.
  */
 const gitLines = Effect.fnUntraced(function* (root: string, args: readonly string[]) {
-  const { exitCode, stdout } = yield* git(root, args);
+  const output = yield* gitRead(root, args, GIT_DEADLINE).pipe(Effect.orElseSucceed(Option.none<string>));
 
-  if (exitCode !== ChildProcessSpawner.ExitCode(0)) {
-    return Option.none<readonly string[]>();
-  }
-
-  return Option.some(String.split(stdout, '\n'));
+  return Option.map(output, String.split('\n'));
 });
 
 /**
@@ -103,10 +87,10 @@ const baseOf = Effect.fnUntraced(function* (root: string, { commonDirectory, git
     return Option.none<CheckoutBase>();
   }
 
-  const ancestry = yield* git(root, ['merge-base', '--is-ancestor', mainHead.value, head]);
+  const ancestry = yield* gitFind(root, ['merge-base', '--is-ancestor', mainHead.value, head], GIT_DEADLINE).pipe(Effect.orElseSucceed(Option.none<string>));
 
   return Option.some<CheckoutBase>({
-    current: ancestry.exitCode === ChildProcessSpawner.ExitCode(0),
+    current: Option.isSome(ancestry),
     head,
     mainHead: mainHead.value,
     mainRoot,
