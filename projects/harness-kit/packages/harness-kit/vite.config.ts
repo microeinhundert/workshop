@@ -153,7 +153,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
  * The workspace packages the kit imports, which are not published, so the bundle and its declarations carry them: named
  * one by one, since the repository's private packages share the kit's published scope.
  */
-const BUNDLED_WORKSPACES = [/^@microeinhundert\/effect-kit(?:\/|$)/u, /^@microeinhundert\/harness-kit-shell-syntax(?:\/|$)/u, /^@microeinhundert\/kit-foundation(?:\/|$)/u];
+const BUNDLED_WORKSPACES = [/^@microeinhundert\/effect-kit(?:\/|$)/u, /^@microeinhundert\/harness-kit-shell-syntax(?:\/|$)/u, /^@microeinhundert\/kit-foundation(?:\/|$)/u, /^@microeinhundert\/workspaces(?:\/|$)/u];
 
 /**
  * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules, and this
@@ -172,7 +172,7 @@ export default defineConfig({
     // `@microeinhundert/harness-kit/effect` loads the copy the bin already loaded. Dependencies are bundled too, since
     // loading Effect unbundled from node_modules alone takes longer than a hook's startup budget, and so are the
     // workspace packages the kit uses (`@microeinhundert/harness-kit-shell-syntax`, `@microeinhundert/effect-kit`,
-    // `@microeinhundert/kit-foundation`), which are not published.
+    // `@microeinhundert/kit-foundation`, `@microeinhundert/workspaces`), which are not published.
     deps: {
       alwaysBundle: [/.*/u],
       // The declarations carry the types of the workspace packages too, and name Effect's by import: Effect and

@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
+import { workspaceRoot } from '@microeinhundert/workspaces';
 import { Effect, FileSystem, Path } from 'effect';
 
 import { readHarnessKitReference, writeGeneratedPages } from '#src/shared/lib/generated-pages.ts';

@@ -1,5 +1,5 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
+import { workspaceRoot } from '@microeinhundert/workspaces';
 import { Array, Console, Effect, FileSystem, Path, Record, Schema } from 'effect';
 
 import { dataFolder, RECORDED_VIOLATIONS_FILE, repositoryViolations } from '#src/features/structure/api/repository-violations.ts';

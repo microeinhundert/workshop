@@ -1,0 +1,11 @@
+export { packageRoot, repositoryRoot, workspaceRoot } from '#src/shared/api/repository-root.ts';
+
+export { repositoryAt, workspacesAt, workspacesMatching } from '#src/shared/api/repository.ts';
+
+export { type ManifestGlobs, manifestGlobs, workspaceGlobs } from '#src/shared/lib/workspace-globs.ts';
+
+export { decodeManifest, type PackageManifest, PackageManifestSchema, type RepositoryField } from '#src/shared/model/package-manifest.ts';
+
+export type { Repository, Workspace } from '#src/shared/model/workspace.ts';
+
+export { ManifestFolderMissing } from '#src/shared/model/workspaces-failures.ts';

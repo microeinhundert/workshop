@@ -1,4 +1,4 @@
-import { workspaceFolderList } from '@microeinhundert/oxlint-config/workspace-folders';
+import type { PackageManifest, Repository } from '@microeinhundert/workspaces';
 import { Array, Effect, FileSystem, Path, pipe, Predicate, Schema, String } from 'effect';
 
 /**
@@ -12,23 +12,11 @@ const DependencyFieldSchema = Schema.Literals(['dependencies', 'devDependencies'
 type DependencyField = typeof DependencyFieldSchema.Type;
 
 /**
- * A manifest, reduced to the fields that can hold a companion of `vite-plus`; an override may be a nested object, so
- * its values stay unknown until a companion is read.
- */
-const ManifestSchema = Schema.Struct({
-  dependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
-  devDependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
-  optionalDependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
-  overrides: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
-  peerDependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
-});
-
-/**
  * The manifest of a package, with its folder relative to the repository root (`.` for the root).
  */
 interface FolderManifest {
   readonly folder: string;
-  readonly manifest: typeof ManifestSchema.Type;
+  readonly manifest: PackageManifest;
 }
 
 /**
@@ -167,11 +155,6 @@ export const describeMismatch = (mismatch: PinMismatch): string => {
 };
 
 /**
- * Decodes the text of a package's `package.json` to the fields that can hold a companion.
- */
-const decodeManifest = Schema.decodeEffect(Schema.fromJsonString(ManifestSchema));
-
-/**
  * The installed `vite-plus`, reduced to the dependencies that are its companions' pins.
  */
 const VitePlusSchema = Schema.Struct({
@@ -192,40 +175,32 @@ type VitePlusPins = typeof VitePlusSchema.Type.dependencies;
 const decodeVitePlus = Schema.decodeEffect(Schema.fromJsonString(VitePlusSchema));
 
 /**
- * Reads and decodes the `package.json` of one workspace folder (`.` for the root).
+ * The manifests of a repository the check reads, each with its folder relative to the root (`.` for the root).
  */
-const readManifest = Effect.fn('readManifest')(function* (root: string, folder: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const text = yield* fileSystem.readFileString(path.join(root, folder, 'package.json'));
-  const manifest = yield* decodeManifest(text);
-
-  return {
-    folder,
-    manifest,
-  };
-});
+export const repositoryManifests = (repository: Repository): readonly FolderManifest[] => {
+  return [
+    {
+      folder: '.',
+      manifest: repository.manifest,
+    },
+    ...Array.map(repository.workspaces, ({ folder, manifest }) => {
+      return {
+        folder,
+        manifest,
+      };
+    }),
+  ];
+};
 
 /**
  * The mismatches between the installed `vite-plus` (`node_modules/vite-plus`, which `npm ci` installs from the
- * lockfile) and the root manifest and every workspace manifest.
+ * lockfile) and the root manifest and every workspace manifest of the repository, read once.
  */
-export const repositoryVitePlusMismatches = Effect.fn('repositoryVitePlusMismatches')(function* (root: string) {
+export const repositoryVitePlusMismatches = Effect.fn('repositoryVitePlusMismatches')(function* (repository: Repository) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const folders = yield* workspaceFolderList(root);
-  const vitePlusText = yield* fileSystem.readFileString(path.join(root, 'node_modules', 'vite-plus', 'package.json'));
+  const vitePlusText = yield* fileSystem.readFileString(path.join(repository.root, 'node_modules', 'vite-plus', 'package.json'));
   const vitePlus = yield* decodeVitePlus(vitePlusText);
 
-  const manifests = yield* Effect.forEach(
-    ['.', ...folders],
-    (folder) => {
-      return readManifest(root, folder);
-    },
-    {
-      concurrency: 'unbounded',
-    },
-  );
-
-  return vitePlusPinMismatches(vitePlus.dependencies, manifests);
+  return vitePlusPinMismatches(vitePlus.dependencies, repositoryManifests(repository));
 });

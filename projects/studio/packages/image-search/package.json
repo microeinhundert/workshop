@@ -31,6 +31,7 @@
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/test-kit": "*",
     "@microeinhundert/typescript-config": "*",
+    "@microeinhundert/workspaces": "*",
     "@types/node": "26.6.11",
     "@vitest/coverage-v8": "5.1.2",
     "eslint-plugin-perfectionist": "5.14.0",

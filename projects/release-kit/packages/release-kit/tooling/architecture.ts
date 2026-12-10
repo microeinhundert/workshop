@@ -21,11 +21,13 @@ type SourceRole = 'application' | 'composition' | 'domain' | 'outbound';
  * What each role may import: the domain stays pure, the application reaches platforms only through the services of
  * `api/`, and only an adapter or the composition imports Node's platform layer or a third-party package. The domain and
  * the application import effect-kit for its pure helpers (`LookupTable`, which `house/prefer-lookup-table` asks for); its
- * process runner stays with the adapters, which the services of `api/` wrap.
+ * process runner stays with the adapters, which the services of `api/` wrap. They import the types of
+ * `@microeinhundert/workspaces` (`Workspace`, `PackageManifest`); reading the repository (`repositoryAt`) is the adapter's, in
+ * `src/features/workspaces/api/`.
  */
 const ROLE_RULES = LookupTable.make<SourceRole, RoleRule<SourceRole>>({
   application: {
-    packages: ['@microeinhundert/effect-kit', '@microeinhundert/kit-foundation', 'effect'],
+    packages: ['@microeinhundert/effect-kit', '@microeinhundert/kit-foundation', '@microeinhundert/workspaces', 'effect'],
     roles: ['application', 'domain', 'outbound'],
   },
   composition: {
@@ -33,13 +35,24 @@ const ROLE_RULES = LookupTable.make<SourceRole, RoleRule<SourceRole>>({
     roles: ['application', 'composition', 'domain', 'outbound'],
   },
   domain: {
-    packages: ['@microeinhundert/effect-kit', '@microeinhundert/kit-foundation', 'effect'],
+    packages: ['@microeinhundert/effect-kit', '@microeinhundert/kit-foundation', '@microeinhundert/workspaces', 'effect'],
     roles: ['domain'],
   },
   outbound: {
     // Changesets and the workspace reader it plans over are imported by the Changesets adapter alone
     // (`src/shared/api/changesets.ts`); effect-kit runs processes.
-    packages: ['@changesets/apply-release-plan', '@changesets/assemble-release-plan', '@changesets/config', '@changesets/read', '@changesets/types', '@manypkg/get-packages', '@microeinhundert/effect-kit', '@microeinhundert/kit-foundation', 'effect'],
+    packages: [
+      '@changesets/apply-release-plan',
+      '@changesets/assemble-release-plan',
+      '@changesets/config',
+      '@changesets/read',
+      '@changesets/types',
+      '@manypkg/get-packages',
+      '@microeinhundert/effect-kit',
+      '@microeinhundert/kit-foundation',
+      '@microeinhundert/workspaces',
+      'effect',
+    ],
     roles: ['domain', 'outbound'],
   },
 });

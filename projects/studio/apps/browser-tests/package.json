@@ -27,6 +27,7 @@
     "@microeinhundert/studio-site": "*",
     "@microeinhundert/studio-vite-plugins": "*",
     "@microeinhundert/test-kit": "*",
+    "@microeinhundert/workspaces": "*",
     "@playwright/test": "1.65.2",
     "axe-core": "4.14.1",
     "effect": "4.2.0",

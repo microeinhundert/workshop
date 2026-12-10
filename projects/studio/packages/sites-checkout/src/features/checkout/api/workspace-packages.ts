@@ -1,5 +1,5 @@
-import { workspaceFolderList } from '@microeinhundert/oxlint-config/workspace-folders';
-import { Effect, Path, Record } from 'effect';
+import { workspacesAt } from '@microeinhundert/workspaces';
+import { Array, Effect, Path, Record } from 'effect';
 
 import type { Workspace, WorkspacePackage } from '#src/features/vendoring/model/vendoring-plan.ts';
 import { readManifest } from '#src/shared/api/package-manifest.ts';
@@ -25,10 +25,12 @@ const workspacePackage = Effect.fnUntraced(function* (repository: string, direct
  * holds a `package.json`, wherever the globs put it; a folder without a manifest is skipped.
  */
 export const readWorkspacePackages = Effect.fn('readWorkspacePackages')(function* (repository: string) {
-  const folders = yield* workspaceFolderList(repository);
+  const workspaces = yield* workspacesAt(repository);
 
   const found = yield* Effect.forEach(
-    folders,
+    Array.map(workspaces, ({ folder }) => {
+      return folder;
+    }),
     (directory) => {
       return workspacePackage(repository, directory);
     },

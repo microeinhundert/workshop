@@ -1,3 +1,4 @@
+import type { Workspace } from '@microeinhundert/workspaces';
 import { Array, Effect, Option, Path } from 'effect';
 
 import type { PagesTarget, ReleaseConfig } from '#src/features/config/model/release-config.ts';
@@ -12,7 +13,6 @@ import { tagStep } from '#src/features/steps/lib/tag-step.ts';
 import { type BuiltArtifact, builtOf, type SiteArtifact } from '#src/features/steps/model/artifact.ts';
 import { ArtifactMismatch, ArtifactMissing, SiteAssetMissing } from '#src/features/steps/model/step-failures.ts';
 import { changelogEntry } from '#src/features/workspaces/api/changelog-entry.ts';
-import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import { Site } from '#src/shared/api/site.ts';
 import { currentRun } from '#src/shared/lib/current-run.ts';

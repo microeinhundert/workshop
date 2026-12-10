@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
+import { workspaceRoot } from '@microeinhundert/workspaces';
 import { Array, Effect, FileSystem, Function, Option, Path, pipe, Schema, String } from 'effect';
 
 import { SnapshotIdSchema } from '#src/shared/model/snapshot-id.ts';

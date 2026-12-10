@@ -19,3 +19,7 @@ _Avoid_: Exception, whitelist entry, allowed mention
 **Docs contribution**:
 The documentation a project adds to the one docs site, from its own `projects/<project>/apps/docs/` workspace: its title and description, pages, page generators, components, landing content and examples. The docs shell finds it by that folder and serves it at `/<project>/`; a project without one has no docs.
 _Avoid_: Docs plugin, docs package, microsite
+
+**Workspace**:
+A folder holding a `package.json` with a name that a glob of the root manifest's `workspaces` names (`apps/*`, `packages/*`, `projects/*/apps/*`, `projects/*/packages/*`), negations (`!`) taken out: a **Shared package**, a project's package or app. The list of workspaces is written once, in the root manifest, and read once, by `@microeinhundert/workspaces`, which every tool that needs it imports.
+_Avoid_: Package folder, module, project (a **Project** holds workspaces, it is not one)

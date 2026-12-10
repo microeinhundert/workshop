@@ -3,6 +3,10 @@ import { Array, Effect, FileSystem, Option, Path, pipe, Schema, Tuple } from 'ef
 import { RootManifestSchema } from './root-manifest.ts';
 import { ManifestFolderMissing } from './workspace-root-failures.ts';
 
+// The repository root finder, for this package's own rules and scripts. This package lints the one that shares workspace
+// discovery with every other package (`@microeinhundert/workspaces`), so it cannot depend on it (a dependency cycle
+// between a package and its linter) and keeps this internal copy, which is not exported.
+
 /**
  * Decodes the text of a `package.json` into the workspaces it declares, when it declares any.
  */

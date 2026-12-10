@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
+import type { PackageManifest, Workspace } from '@microeinhundert/workspaces';
 import { Array, Option } from 'effect';
 
-import type { PackageManifest, Workspace } from '#src/features/workspaces/model/package-manifest.ts';
 import { feedingWorkspaces, owningWorkspace } from '#src/features/workspaces/model/workspace-graph.ts';
 
 /**
@@ -9,6 +9,7 @@ import { feedingWorkspaces, owningWorkspace } from '#src/features/workspaces/mod
  */
 const workspaceOf = (name: string, folder: string, fields: Partial<PackageManifest> = {}): Workspace => {
   return {
+    directory: folder,
     folder,
     manifest: {
       ...fields,

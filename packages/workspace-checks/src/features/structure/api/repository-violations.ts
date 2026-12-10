@@ -1,4 +1,4 @@
-import { packageRoot } from '@microeinhundert/oxlint-config/workspace-root';
+import { packageRoot, repositoryAt } from '@microeinhundert/workspaces';
 import { Array, Effect, FileSystem, Option, Path, pipe, Record, Schema, String } from 'effect';
 
 import { entryModuleViolations } from '#src/features/structure/lib/entry-modules.ts';
@@ -12,7 +12,7 @@ import { locationViolations } from '#src/features/structure/lib/workspace-locati
 import { NameListsSchema } from '#src/features/structure/model/name-lists.ts';
 import { PROJECTS_FOLDER } from '#src/features/structure/model/project-folder.ts';
 import { trackedFilePaths, trackedFiles, untrackedFilePaths } from '#src/shared/api/tracked-files.ts';
-import { workspaces } from '#src/shared/api/workspaces.ts';
+import { checkedWorkspace } from '#src/shared/lib/checked-workspace.ts';
 import type { TrackedFile } from '#src/shared/model/tracked-file.ts';
 
 /**
@@ -208,7 +208,8 @@ const linksScope = Effect.fn('linksScope')(function* (root: string, files: reado
 export const repositoryViolations = Effect.fn('repositoryViolations')(function* (root: string) {
   const lists = yield* nameLists();
   const projectNames = yield* projects(root);
-  const packages = yield* workspaces(root);
+  const repository = yield* repositoryAt(root);
+  const packages = Array.map(repository.workspaces, checkedWorkspace);
   const paths = yield* trackedFilePaths(root);
   const files = yield* checkedFiles(root, paths);
   const map = yield* glossaryMap(root);

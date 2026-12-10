@@ -1,0 +1,40 @@
+{
+  "name": "@microeinhundert/workspaces",
+  "private": true,
+  "description": "The repository's workspaces, discovered once: the repository root found from any folder in it, the workspace globs of its root manifest (npm's array or Yarn's `{ packages }`, with `!` negations) and every workspace's `package.json` decoded once, keeping the fields its consumers read.",
+  "type": "module",
+  "imports": {
+    "#src/*": "./src/*",
+    "#tests/*": "./tests/*"
+  },
+  "exports": {
+    ".": "./src/app/workspaces.ts"
+  },
+  "scripts": {
+    "fmt": "vp fmt",
+    "fmt:check": "vp fmt --check",
+    "lint": "house-lint",
+    "test": "vp test",
+    "test:coverage": "HOUSE_COVERAGE=true vp test",
+    "typecheck": "effect-tsgo tsc -p tsconfig.app.json && effect-tsgo tsc -p tsconfig.node.json"
+  },
+  "dependencies": {
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "4.2.0",
+    "@effect/tsgo": "0.74.3",
+    "@effect/vitest": "4.2.0",
+    "@microeinhundert/oxlint-config": "*",
+    "@microeinhundert/typescript-config": "*",
+    "@types/node": "26.6.11",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint-plugin-perfectionist": "5.14.0",
+    "typescript": "7.0.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
+    "vite-plus": "1.9.0"
+  },
+  "engines": {
+    "node": ">=26.0.0"
+  }
+}

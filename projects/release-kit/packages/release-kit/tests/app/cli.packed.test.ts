@@ -1,9 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { runProcess, unindent } from '@microeinhundert/effect-kit';
-import { workspaceFolderList } from '@microeinhundert/oxlint-config/workspace-folders';
-import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { workspaceRoot, workspacesAt } from '@microeinhundert/workspaces';
 import { Array, Duration, Effect, FileSystem, Path, Record, Schema } from 'effect';
 import { Url } from 'effect/http';
 import { ChildProcess } from 'effect/process';
@@ -145,22 +144,12 @@ const decodeInstalledManifest = Schema.decodeEffect(Schema.fromJsonString(Instal
  * The names of the repository's workspace packages, which are not published but for the kits.
  */
 const workspaceNames = Effect.gen(function* () {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
   const root = yield* workspaceRoot(import.meta.dirname);
-  const folders = yield* workspaceFolderList(root);
+  const workspaces = yield* workspacesAt(root);
 
-  return yield* Effect.forEach(
-    folders,
-    (folder) => {
-      return Effect.map(Effect.flatMap(fileSystem.readFileString(path.join(root, folder, 'package.json')), decodeInstalledManifest), ({ name }) => {
-        return name;
-      });
-    },
-    {
-      concurrency: 1,
-    },
-  );
+  return Array.map(workspaces, ({ name }) => {
+    return name;
+  });
 });
 
 /**

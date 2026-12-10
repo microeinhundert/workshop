@@ -1,5 +1,5 @@
 import type { GeneratedPage } from '@microeinhundert/docs/shared/model/markdown.ts';
-import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
+import { workspaceRoot } from '@microeinhundert/workspaces';
 import { Array, Effect, FileSystem, Path } from 'effect';
 import { Url } from 'effect/http';
 

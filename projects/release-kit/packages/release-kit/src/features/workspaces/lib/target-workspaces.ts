@@ -1,8 +1,8 @@
+import type { Workspace } from '@microeinhundert/workspaces';
 import { Array, Effect, Option, Path, String } from 'effect';
 
 import type { ReleaseConfig, Target } from '#src/features/config/model/release-config.ts';
 import { repositoryWorkspaces } from '#src/features/workspaces/api/workspace-manifests.ts';
-import type { Workspace } from '#src/features/workspaces/model/package-manifest.ts';
 import { repositorySlug, repositoryUrl } from '#src/features/workspaces/model/repository-slug.ts';
 import { RepositoryMismatch, RepositoryUnnamed, WorkspaceNotFound } from '#src/features/workspaces/model/workspace-failures.ts';
 
