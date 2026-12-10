@@ -11,6 +11,8 @@ A Project is everything one `release.config.ts` declares and one release workflo
 
 Each Project has its own release pull request (`changeset-release/<name>`), which consumes only the changesets of its own packages. While a pending changeset bumps a target, a new version in its manifest is not released: the release pull request versions the changesets, and merging it releases that version, so no release ships changes its changesets still describe. A changeset that names packages of two Projects is refused: split it into one changeset per Project. The Project's `name` is kebab-case and names its branch and its GitHub environments.
 
+Every push to the default branch rewrites the release pull request's branch from that push, so an edit made on the branch is lost: change the changesets instead. When no pending changeset names a package of the Project, the run closes the release pull request still open, saying why.
+
 ## Targets
 
 A target is one workspace shipped one way. Its `kind` says how:

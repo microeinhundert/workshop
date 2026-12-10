@@ -12,7 +12,7 @@ A lane with `approval: true` holds every release deployed into it until a person
 | npm, a `release` lane without `after`                                 | npm's two-factor approval of the staged publish, with `release-kit approve`.                       |
 | npm, a lane with `after`, or a `dispatch` lane                        | A manual run of the release workflow naming the target, version and lane, or `release-kit deploy`. |
 | Pages, on a repository whose environments can have required reviewers | The environment's required reviewers, in GitHub's review of the deployment.                        |
-| Pages, anywhere else                                                  | A manual run, as for npm.                                                                          |
+| Pages, anywhere else                                                  | A manual run of the release workflow naming the target, version and lane.                          |
 
 `release-kit status --config release.config.ts` shows which applies to each of your lanes.
 
@@ -30,10 +30,10 @@ A rejected release is never deployed to that lane, and its version number is nev
 
 ## Sign off a promotion
 
-A lane with `after` and `approval: true` waits for a sign-off before a release moves into it from the previous lane. The run records a `pending` Deployment naming the manual run that gives the sign-off, and lists it in every run's summary until then. Give it with a manual run (`target`, `version` and `lane`) or from your machine:
+A lane with `after` and `approval: true` waits for a sign-off before a release moves into it from the previous lane. The run records a `pending` Deployment naming the manual run that gives the sign-off, and lists it in every run's summary until then. Give it with a manual run (`target`, `version` and `lane`) or, for an npm target, from your machine:
 
 ```bash
 npx release-kit deploy --config release.config.ts --lane prod @acme/widgets@1.4.0
 ```
 
-A version that was never current on the lane it follows is refused, so a sign-off cannot skip a lane.
+A version that was never current on the lane it follows is refused, so a sign-off cannot skip a lane. `release-kit deploy` refuses a Pages site, which only the release workflow's pages job deploys: sign a Pages lane off with a manual run.
