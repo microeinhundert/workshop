@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
+import { documentOf } from '@microeinhundert/docs/shared/model/schema-reference.ts';
 import type { Schema } from 'effect';
 
 import { exampleValue } from '#src/shared/model/reference/example-value.ts';
-import { documentOf } from '#src/shared/model/reference/schema-example.ts';
 import { OPTIONS, TAGGED, TREE } from '#tests/helpers/json-schema-fixtures.ts';
 
 /**

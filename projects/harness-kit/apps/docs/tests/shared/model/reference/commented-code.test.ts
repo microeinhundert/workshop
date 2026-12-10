@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
+import { documentOf } from '@microeinhundert/docs/shared/model/schema-reference.ts';
 
 import { commentedCode, commentLines } from '#src/shared/model/reference/commented-code.ts';
-import { documentOf } from '#src/shared/model/reference/schema-example.ts';
 import { OPTIONS, TAGGED } from '#tests/helpers/json-schema-fixtures.ts';
 
 /**

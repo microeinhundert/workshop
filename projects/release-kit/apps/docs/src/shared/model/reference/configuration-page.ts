@@ -1,7 +1,7 @@
 import { frontMatter, type GeneratedPage, inlineCode, mdxText, pageText, table, tableCell } from '@microeinhundert/docs/shared/model/markdown.ts';
+import { itemsOf, type Keywords, keywordsOf, propertiesOf, recordValueOf, typeText } from '@microeinhundert/docs/shared/model/schema-reference.ts';
 import { Array, Effect, Function, Option, pipe, Record, String } from 'effect';
 
-import { itemsOf, propertiesOf, recordValueOf, type SchemaNode, schemaNode, typeText } from '#src/shared/model/reference/schema-node.ts';
 import type { ReleaseKitReference } from '#src/shared/model/release-kit-reference.ts';
 
 /**
@@ -9,7 +9,7 @@ import type { ReleaseKitReference } from '#src/shared/model/release-kit-referenc
  */
 interface KeySection {
   readonly heading: string;
-  readonly node: SchemaNode;
+  readonly node: Keywords;
 }
 
 /**
@@ -22,7 +22,7 @@ const recordKeyName = (name: string) => {
 /**
  * The kind an alternative of a target names, as its `kind` literal; none for an alternative without one.
  */
-const kindOf = (node: SchemaNode) => {
+const kindOf = (node: Keywords) => {
   return pipe(
     Record.get(propertiesOf(node), 'kind'),
     Option.flatMap((kind) => {
@@ -34,20 +34,20 @@ const kindOf = (node: SchemaNode) => {
 /**
  * Whether a JSON Schema is an object with keys of its own.
  */
-const hasKeys = (node: SchemaNode) => {
+const hasKeys = (node: Keywords) => {
   return !Record.isEmptyRecord(node.properties ?? {});
 };
 
 /**
  * The sections a key's value adds below its path, given the key's path, its name and its JSON Schema.
  */
-type SectionsOf = (path: string, name: string, node: SchemaNode) => readonly KeySection[];
+type SectionsOf = (path: string, name: string, node: Keywords) => readonly KeySection[];
 
 /**
  * The sections of an object's keys at the given path: its own, then the ones each of its keys adds (`sectionsOf`).
  */
 const objectSections = (sectionsOf: SectionsOf) => {
-  return (path: string, heading: string, node: SchemaNode): readonly KeySection[] => {
+  return (path: string, heading: string, node: Keywords): readonly KeySection[] => {
     const nested = Array.flatMap(Record.toEntries(propertiesOf(node)), ([name, child]) => {
       return sectionsOf(String.isEmpty(path) ? name : `${path}.${name}`, name, child);
     });
@@ -65,8 +65,8 @@ const objectSections = (sectionsOf: SectionsOf) => {
 /**
  * The sections of an array's elements: one per alternative that is an object, headed with its `kind` where it has one.
  */
-const elementSections = (path: string, node: SchemaNode, sectionsOf: SectionsOf): readonly KeySection[] => {
-  const objects = Array.filter([node, ...Array.map(node.anyOf ?? [], schemaNode)], hasKeys);
+const elementSections = (path: string, node: Keywords, sectionsOf: SectionsOf): readonly KeySection[] => {
+  const objects = Array.filter([node, ...Array.map(node.anyOf ?? [], keywordsOf)], hasKeys);
 
   return Array.flatMap(objects, (element) => {
     const heading = Option.match(kindOf(element), {
@@ -105,7 +105,7 @@ const keySections: SectionsOf = (path, name, node) => {
   }
 
   return Array.flatMap(node.anyOf ?? [], (alternative) => {
-    return keySections(path, name, schemaNode(alternative));
+    return keySections(path, name, keywordsOf(alternative));
   });
 };
 
@@ -127,7 +127,7 @@ const sectionText = (section: KeySection) => {
  * The sections of the whole configuration, the top-level keys first, each key that holds keys of its own after.
  */
 export const configurationSections = (configuration: ReleaseKitReference['configuration']) => {
-  return objectSections(keySections)('', '## Top-level keys', schemaNode(configuration));
+  return objectSections(keySections)('', '## Top-level keys', keywordsOf(configuration));
 };
 
 /**
