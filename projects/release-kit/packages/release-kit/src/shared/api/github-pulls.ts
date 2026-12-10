@@ -40,6 +40,14 @@ const UpdatePullRequestBodySchema = Schema.Struct({
 });
 
 /**
+ * The body of `PATCH /pulls/<number>` that closes a pull request.
+ */
+const ClosePullRequestBodySchema = Schema.Struct({
+  body: Schema.String,
+  state: Schema.Literal('closed'),
+});
+
+/**
  * Reads a pull request.
  */
 const decodePullRequest = HttpClientResponse.schemaBodyJson(PullRequestBodySchema);
@@ -53,6 +61,11 @@ const decodePullRequests = HttpClientResponse.schemaBodyJson(Schema.Array(PullRe
  * Sets the body of `POST /pulls`.
  */
 const encodeCreatePullRequest = HttpClientRequest.schemaBodyJson(CreatePullRequestBodySchema);
+
+/**
+ * Sets the body of `PATCH /pulls/<number>` that closes a pull request.
+ */
+const encodeClosePullRequest = HttpClientRequest.schemaBodyJson(ClosePullRequestBodySchema);
 
 /**
  * Sets the body of `PATCH /pulls/<number>`.
@@ -135,6 +148,30 @@ export const updatePullRequest = (connection: GitHubConnection) => {
 
     return yield* pullRequestWrite(connection, {
       doing: `updating pull request ${number}`,
+      permission: 'pull-requests: write',
+      request,
+    });
+  });
+};
+
+/**
+ * Closes a pull request, its body set to the given text. Its caller closes only a pull request it found open, so a rerun
+ * never closes one twice.
+ */
+export const closePullRequest = (connection: GitHubConnection) => {
+  return Effect.fn('GitHub.closePullRequest')(function* (number: number, body: string) {
+    const repository = yield* repositoryUrl(connection);
+
+    const request = yield* HttpClientRequest.patch(`${repository}/pulls/${number}`).pipe(
+      encodeClosePullRequest({
+        body,
+        state: 'closed',
+      }),
+      Effect.orDie,
+    );
+
+    return yield* pullRequestWrite(connection, {
+      doing: `closing pull request ${number}`,
       permission: 'pull-requests: write',
       request,
     });

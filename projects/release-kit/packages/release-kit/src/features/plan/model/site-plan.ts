@@ -10,6 +10,7 @@ import type { SiteDeploy } from '#src/features/plan/model/lane-moves.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { pagesTargetOf, releasesVersions, siteReleaseLanes } from '#src/features/plan/model/release-lanes.ts';
+import { heldNotice } from '#src/features/plan/model/version-decision.ts';
 import { VersionOrder } from '#src/features/plan/model/version-order.ts';
 
 /**
@@ -211,11 +212,20 @@ const planSite = (config: ReleaseConfig, state: ObservedState) => {
 };
 
 /**
- * What the plan does about one Pages target where the event releases versions: a stable version of a Project in a
- * prerelease train waits for its end (a notice), a version with no lane is left, any other is {@link planSite}.
+ * What the plan does about one Pages target where the event releases versions: an untagged version whose workspace
+ * the pending changesets bump waits for the release pull request that versions them, and a stable version of a Project
+ * in a prerelease train for the train's end (a notice each); a version with no lane is left, any other is
+ * {@link planSite}.
  */
 const planReleasedSite = (config: ReleaseConfig, state: ObservedState) => {
   return (site: ObservedSite): SitePlan => {
+    if (Option.isNone(site.tag.commit) && Array.contains(state.bumped, site.workspace)) {
+      return {
+        ...NO_SITES,
+        notices: [heldNotice(`${site.workspace} ${site.version}`, site.workspace)],
+      };
+    }
+
     if (Predicate.isNotUndefined(config.prerelease) && Option.isNone(preTagOf(site.version))) {
       return {
         ...NO_SITES,

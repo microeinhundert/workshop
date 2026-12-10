@@ -20,6 +20,10 @@ export interface GitHubPort {
    */
   readonly addRefPolicy: (environment: string, policy: RefPolicy) => Effect.Effect<void, GitHubRequestFailed>;
   /**
+   * Closes an open pull request, its body set to the given text, which says why (`PATCH /pulls/<number>`).
+   */
+  readonly closePullRequest: (number: number, body: string) => Effect.Effect<PullRequest, GitHubRequestFailed>;
+  /**
    * Creates a Deployment with no status yet (`POST /deployments`, `auto_merge: false`, `required_contexts: []`).
    */
   readonly createDeployment: (request: DeploymentRequest) => Effect.Effect<Deployment, GitHubRequestFailed>;

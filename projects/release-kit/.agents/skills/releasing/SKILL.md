@@ -34,7 +34,7 @@ For each target it names, write one changeset, `.changeset/<kebab-case-summary>.
 
 ## 2. Releasing: the release pull request
 
-A push to `main` with pending changesets opens or updates the Project's release pull request on `changeset-release/<name>` (`<name>` is the configuration's `name`), titled `Release <name>: <package> <version>, …` and described by each release's changelog entry. Merging it is the release.
+A push to `main` with pending changesets opens or updates the Project's release pull request on `changeset-release/<name>` (`<name>` is the configuration's `name`), titled `Release <name>: <package> <version>, …` and described by each release's changelog entry. Merging it is the release. A version set by hand in a manifest is not released while a pending changeset bumps its workspace (the plan says so in a notice): merge the release pull request instead. Once no pending changeset names a package of the Project, the next run closes a release pull request still open, saying why in its body.
 
 When the user asks for a release:
 

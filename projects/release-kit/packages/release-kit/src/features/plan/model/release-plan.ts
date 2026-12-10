@@ -227,6 +227,7 @@ const applyDecisions = (version: TargetVersion, inLane: VersionInLane, plan: Rel
   });
 
   const decisions = decideVersion({
+    bumped: Array.contains(inLane.state.bumped, version.target.workspace),
     config: version.config,
     current: version.current,
     intended: intendedVersion(version.target.deployments, lane),

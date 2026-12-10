@@ -68,10 +68,11 @@ export type ObservedSite = typeof ObservedSiteSchema.Type;
 
 /**
  * One Project's durable state as `observe` reads it in one snapshot: the commit the run is on, the repository's
- * default branch, each npm target's release facts and each Pages target's (`sites`). Lanes' current releases, pending changesets, the open release
- * pull request and the workspace graph join it with the tickets that read them.
+ * default branch, each npm target's release facts and each Pages target's (`sites`), and the Project's workspaces its
+ * pending changesets bump (`bumped`), whose new versions wait for the release pull request that versions them.
  */
 export const ObservedStateSchema = Schema.Struct({
+  bumped: Schema.Array(Schema.NonEmptyString),
   commit: Schema.NonEmptyString,
   defaultBranch: Schema.NonEmptyString,
   sites: Schema.Array(ObservedSiteSchema),

@@ -42,6 +42,11 @@ export const VersionDecision = Data.taggedEnum<VersionDecision>();
  * The version decided about: an observed version of a target's workspace.
  */
 export interface DecidedVersion {
+  /**
+   * Whether the Project's pending changesets bump the version's workspace, so that its release pull request versions it
+   * anew.
+   */
+  readonly bumped: boolean;
   readonly config: ReleaseConfig;
   /**
    * Whether it is the manifest's version (the one a run can build), rather than an earlier one with an open or
@@ -55,6 +60,13 @@ export interface DecidedVersion {
   readonly observed: ObservedVersion;
   readonly workspace: string;
 }
+
+/**
+ * The notice of a new version held back while the Project's pending changesets bump its workspace.
+ */
+export const heldNotice = (label: string, workspace: string) => {
+  return `${label} is not released while pending changesets bump ${workspace}: the release pull request versions them, and merging it releases the new version.`;
+};
 
 /**
  * How the summary names a version.
@@ -172,11 +184,19 @@ const decideRejected = (version: DecidedVersion): readonly VersionDecision[] => 
 };
 
 /**
- * The decision for a manifest's version the registry lacks and no tag names: released, unless it is a stable version
- * of a Project in a prerelease train, which makes no stable release until the train ends.
+ * The decision for a manifest's version the registry lacks and no tag names: released, unless the Project's pending
+ * changesets bump its workspace (the release pull request versions them, and merging it releases the new version, so
+ * that no release ships changes its changesets leave pending), or it is a stable version of a Project in a prerelease
+ * train, which makes no stable release until the train ends.
  */
 const decideNew = (version: DecidedVersion) => {
   const { name, prerelease } = version.config;
+
+  if (version.bumped) {
+    return VersionDecision.Notice({
+      notice: heldNotice(labelOf(version), version.workspace),
+    });
+  }
 
   if (Predicate.isUndefined(prerelease) || Option.isSome(preTagOf(version.observed.version))) {
     return VersionDecision.Release();

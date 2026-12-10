@@ -1,10 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
-import { Effect, type Schema } from 'effect';
+import { Effect } from 'effect';
 
 import { jsonResponse } from '#tests/helpers/json-response.ts';
 import { overScriptedHttp, refusal, releaseBody, releaseOn, REPOSITORY_URL, sentRequest, withGitHub } from '#tests/helpers/scripted-github.ts';
+import { sentJson } from '#tests/helpers/scripted-settings.ts';
 
 /**
  * The tag of the release these cases approve.
@@ -19,15 +20,6 @@ const PAYLOAD = {
   run: '4242',
   target: '@acme/widgets',
   version: '1.3.0',
-};
-
-/**
- * The body a request was sent with, read as JSON.
- */
-const sentJson = (request: Request) => {
-  return Effect.promise((): Promise<Schema.Json> => {
-    return request.json();
-  });
 };
 
 /**

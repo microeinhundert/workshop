@@ -4,7 +4,7 @@ import { createDeployment, createDeploymentStatus, deleteRelease, dispatchWorkfl
 import type { GitHubConnection } from '#src/shared/api/github-connection.ts';
 import { addRefPolicy, deleteEnvironment, environmentsOf, putEnvironment, refPoliciesOf, removeRefPolicy } from '#src/shared/api/github-environments.ts';
 import { downloadAsset, pagesSourceOf, pagesUrlOf } from '#src/shared/api/github-pages.ts';
-import { createPullRequest, openPullRequests, updatePullRequest } from '#src/shared/api/github-pulls.ts';
+import { closePullRequest, createPullRequest, openPullRequests, updatePullRequest } from '#src/shared/api/github-pulls.ts';
 import { defaultBranch, deploymentsOf, releasesOn, tagNamed } from '#src/shared/api/github-reads.ts';
 import { repositorySlugOf } from '#src/shared/api/github-rest.ts';
 import { enableImmutableReleases, immutableReleasesOf, secretNamesOf, viewerOf, visibilityOf } from '#src/shared/api/github-settings.ts';
@@ -39,6 +39,7 @@ const settingsOverRest = (connection: GitHubConnection) => {
 export const gitHubOverRest = (connection: GitHubConnection, fileSystem: FileSystem.FileSystem): GitHubPort => {
   return {
     ...settingsOverRest(connection),
+    closePullRequest: closePullRequest(connection),
     createDeployment: createDeployment(connection),
     createDeploymentStatus: createDeploymentStatus(connection),
     createPullRequest: createPullRequest(connection),

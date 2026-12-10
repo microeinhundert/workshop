@@ -95,6 +95,10 @@ export interface World {
    * does not say, and then every root reads as the checkout.
    */
   readonly checkoutRoot: Option.Option<string>;
+  /**
+   * The repository's closed pull requests, as they were closed.
+   */
+  readonly closedPullRequests: readonly PullRequest[];
   readonly commit: string;
   readonly counters: WorldCounters;
   /**
@@ -201,6 +205,7 @@ const EMPTY_WORLD: World = {
   branches: {},
   changesets: [],
   checkoutRoot: Option.none(),
+  closedPullRequests: [],
   commit: RELEASED_COMMIT,
   counters: {
     ids: 0,
@@ -268,7 +273,7 @@ export const forkWorld = Effect.fnUntraced(function* (world: FakeWorld) {
 
 /**
  * The durable facts of a world, what a run leaves for the next: the pending changesets, the workspaces' versions, the
- * branches pushed and the open pull requests, tags, Releases (and which is the latest), Deployments, manual runs
+ * branches pushed, the open and closed pull requests, tags, Releases (and which is the latest), Deployments, manual runs
  * started, the registry's versions and dist-tags (by status, dist-tag and commit, not by the integrity a rebuild changes or the stage
  * id), the site GitHub Pages serves, and the repository's settings. Counters, cut-offs, runs and runner reports are not facts.
  */
@@ -276,6 +281,7 @@ export const worldFacts = (world: World) => {
   return {
     branches: world.branches,
     changesets: world.changesets,
+    closedPullRequests: world.closedPullRequests,
     deployments: world.deployments,
     dispatches: world.dispatches,
     distTags: world.distTags,

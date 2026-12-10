@@ -3,7 +3,7 @@ import { Array, Effect, Option } from 'effect';
 import { type LoadedConfig, loadReleaseConfig } from '#src/features/config/lib/config-loading.ts';
 import { followOnChangesets } from '#src/features/plan/lib/follow-on-changesets.ts';
 import { partitionedChangesets, refuseBumps } from '#src/features/plan/lib/partitioned-changesets.ts';
-import { releasePullRequest } from '#src/features/release-pull-request/model/release-pull-request.ts';
+import { releaseBranch, releasePullRequest } from '#src/features/release-pull-request/model/release-pull-request.ts';
 import { targetWorkspaces } from '#src/features/workspaces/lib/target-workspaces.ts';
 import { Changesets, type VersionRequest } from '#src/shared/api/changesets.ts';
 import { currentRepository } from '#src/shared/api/current-repository.ts';
@@ -49,14 +49,19 @@ const requestWithFollowOns = Effect.fn('requestWithFollowOns')(function* (loaded
  * through Changesets as a library (never its repository-wide `version`), with every empty changeset, which is deleted,
  * and after them the follow-on changesets of its followed releases, kept in memory; each versioned workspace's
  * `version` script runs after. A pull request of follow-on releases alone says so. A Project whose changesets, follow-ons
- * included, name no package has no release pull request, and nothing is written. The plan's refusals come first.
+ * included, name no package has no release pull request, and nothing is written. The plan's refusals come first. With
+ * the pull request, the Project's release branch, where one may still be open.
  */
 export const versionReleasePullRequest = Effect.fn('versionReleasePullRequest')(function* (configFlag: string) {
   const loaded = yield* loadReleaseConfig(configFlag);
   const { handWritten, request, root } = yield* requestWithFollowOns(loaded);
+  const branch = releaseBranch(loaded.config.name);
 
   if (!Array.some(request.changesets, namesPackage)) {
-    return Option.none();
+    return {
+      branch,
+      pullRequest: Option.none(),
+    };
   }
 
   const changesets = yield* Changesets;
@@ -67,5 +72,8 @@ export const versionReleasePullRequest = Effect.fn('versionReleasePullRequest')(
     prerelease: request.prerelease,
   };
 
-  return Option.some(releasePullRequest(loaded.config.name, contents, releases));
+  return {
+    branch,
+    pullRequest: Option.some(releasePullRequest(loaded.config.name, contents, releases)),
+  };
 });

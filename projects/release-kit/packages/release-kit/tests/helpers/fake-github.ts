@@ -207,6 +207,30 @@ const updatePullRequest = (number: number, text: PullRequestText) => {
 };
 
 /**
+ * Closes the world's open pull request of a number, its body set to the text that says why: it leaves the open ones
+ * for the closed ones.
+ */
+const closePullRequest = (number: number, body: string) => {
+  return (state: World) => {
+    return Result.map(requireOpenPullRequest(state, number), (current): Written<PullRequest> => {
+      const closed = Struct.assign(current, {
+        body,
+      });
+
+      return {
+        answer: closed,
+        state: Struct.assign(state, {
+          closedPullRequests: Array.append(state.closedPullRequests, closed),
+          pullRequests: Array.filter(state.pullRequests, (candidate) => {
+            return candidate.number !== number;
+          }),
+        }),
+      };
+    });
+  };
+};
+
+/**
  * The world's open pull requests from a branch.
  */
 const pullRequestsFrom = (head: string) => {
@@ -220,8 +244,11 @@ const pullRequestsFrom = (head: string) => {
 /**
  * GitHub's pull requests over the world.
  */
-const fakePullRequests = (world: FakeWorld): Pick<GitHubPort, 'createPullRequest' | 'openPullRequests' | 'updatePullRequest'> => {
+const fakePullRequests = (world: FakeWorld): Pick<GitHubPort, 'closePullRequest' | 'createPullRequest' | 'openPullRequests' | 'updatePullRequest'> => {
   return {
+    closePullRequest: (number, body) => {
+      return writeWorld(world, closePullRequest(number, body));
+    },
     createPullRequest: (draft) => {
       return writeWorld(world, createPullRequest(draft));
     },

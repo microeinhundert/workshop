@@ -1,7 +1,7 @@
-import { Array, Effect, Function, Option, Predicate, String } from 'effect';
+import { Array, Effect, Function, Option, Path, Predicate, String, Struct } from 'effect';
 
 import type { LoadedConfig } from '#src/features/config/lib/config-loading.ts';
-import { repositoryProjects } from '#src/features/plan/lib/repository-projects.ts';
+import { projectWorkspaces, repositoryProjects } from '#src/features/plan/lib/repository-projects.ts';
 import { bumpProblems, outsideNotices, planPartitionProblems, projectChangesets, type ProjectVersioning, type ProjectWorkspaces } from '#src/features/plan/model/changeset-partition.ts';
 import { followsProblems } from '#src/features/plan/model/follow-on.ts';
 import { PlanRefused } from '#src/features/plan/model/plan-failures.ts';
@@ -200,4 +200,20 @@ export const partitionedChangesets = Effect.fn('partitionedChangesets')(function
     versioning,
     workspaces,
   };
+});
+
+/**
+ * The workspaces of a Project its pending changesets bump, as its release pull request versions them: its own
+ * changesets ({@link versionRequest}), read without loading the other Projects, so that a sibling's broken
+ * configuration never stops a release (a changeset or `.changeset/config.json` Changesets cannot read still does, as it
+ * stops the plan job). The plan holds a new version of each back until that pull request is merged.
+ */
+export const pendingBumps = Effect.fn('pendingBumps')(function* (loaded: LoadedConfig, root: string) {
+  const changesets = yield* Changesets;
+  const path = yield* Path.Path;
+  const pending = yield* changesets.pending(root);
+  const request = versionRequest(projectVersioning(projectWorkspaces(path, root)(loaded), loaded), pending);
+  const bumps = yield* bumpsOf(changesets, root, request);
+
+  return Array.map(bumps, Struct.get('name'));
 });
