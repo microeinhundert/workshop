@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { ownProcessId } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Array, Clock, Duration, Effect, Fiber, FileSystem, Order, Path, Schedule, String } from 'effect';
+import { Array, Clock, Duration, Effect, Fiber, FileSystem, Order, Path, Predicate, Schedule, String } from 'effect';
 import { TestClock, TestConsole } from 'effect/testing';
 
 import { buildIfMissing } from '#tooling/pack/build-if-missing.ts';
@@ -186,6 +186,42 @@ layer(NodeServices.layer, {
 
       assert.isBelow(ended - started, 1000);
       assert.deepStrictEqual(lines, ["waiting for another run's build of dist/ (dist.lock)"]);
+    }).pipe(onLiveClock);
+  });
+
+  it.effect('logs a takeover that keeps failing once, however many polls it fails', () => {
+    return Effect.gen(function* () {
+      const root = yield* packageWithBuild(false);
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      // A folder where the lock should be a file: reading it fails on every poll.
+      yield* fileSystem.makeDirectory(path.join(root, 'dist.lock'));
+
+      const waiting = yield* Effect.forkChild(buildIfMissing(root, 'dist/built.txt'));
+
+      yield* TestConsole.errorLines.pipe(
+        Effect.repeat({
+          schedule: Schedule.spaced(Duration.millis(20)),
+          until: (lines) => {
+            return lines.length > 0;
+          },
+        }),
+        Effect.timeout(POLL_LIMIT),
+      );
+
+      // Live clock: a few polls of 100 ms must fail before the count means anything.
+      yield* Effect.sleep(Duration.millis(600));
+      yield* Fiber.interrupt(waiting);
+
+      const logged = yield* TestConsole.logLines;
+
+      assert.lengthOf(
+        Array.filter(logged, (line) => {
+          return Predicate.isString(line) && String.includes(line, 'build_lock_take_over_failed');
+        }),
+        1,
+      );
     }).pipe(onLiveClock);
   });
 
