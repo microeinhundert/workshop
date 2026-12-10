@@ -21,33 +21,17 @@ The text checks read every regular file git tracks, staged additions included, a
 
 The record lists, by check, the subject of every violation the repository is known to have (a folder, a file, a file and the name it holds). The test fails on a violation the record lacks, with the check and message of each on a line of its own in the assertion's message (`comparisonReport`), which names the file, its lines and where the text belongs, and on a recorded violation that no longer occurs. After a change removes violations, run `npm run record` here and commit the shorter record; a change that adds one fixes it instead, or lists a consumption point with its reason. Each step of #1007 shrinks the record until it is empty.
 
-## The agent resources
+## The MCP configuration
 
-- `tests/features/agents/lib/primitive-map.test.ts` checks the Effect playbook's [primitive map](../../.agents/skills/effect/references/primitive-map.md): every module it names exists in the installed packages and is exported, and every command it shows is a single read-only `grep`, `find` or `sed -n`, so the map fails when an Effect upgrade renames or removes a module.
-- `tests/features/agents/lib/mcp-servers.test.ts` checks that `.mcp.json` (Claude Code) and `.codex/config.toml` (Codex) declare the same MCP servers with the same addresses, commands and arguments.
-
-## The workflows
-
-`tests/features/workflows/lib/repository-workflows.workspace.test.ts` reads every workflow of `.github/workflows/` with `effect/encoding`'s `Yaml.parse` and a Schema (`src/features/workflows/model/workflow.ts`), and the root `package.json`'s `check` script, and runs the checks of `src/features/workflows/lib/workflow-checks.ts` over them, each naming the file and the job of what it finds:
-
-- **CI covers the root check** (`checksMissingFromCi`): every task the root `check` script runs with `turbo run` is run by a step of `ci.yml`, its `test` as `test:coverage` (the shards run the suites with coverage, which the merge job checks), and its `turbo boundaries` too, so a check added to `npm run check` is not left out of CI.
-- **Pinned actions** (`unpinnedActions`): every action and reusable workflow of another repository is used at a full commit, and every Docker image by its digest; a reference into this repository (`./…`) is pinned by the commit itself.
-- **Saved cache keys** (`unsavedCacheKeys`): every `key:` an `actions/cache/restore` step asks for is one some `actions/cache/save` step writes, and every `restore-keys:` line a prefix of one, since a restore nothing saves always misses without a message.
-- **Permissions of CI's callers** (`ungrantedPermissions`): a job that calls `ci.yml` grants every scope CI's jobs ask for, since a called workflow gets no more than its caller grants (a job without a `permissions:` block grants its workflow's).
-
-These test CI's behaviour as the runner would meet it, not a workflow's fields one by one (`docs/conventions.md`, "Tests"); a release workflow's own steps have no test.
+`tests/features/agents/lib/mcp-servers.test.ts` checks that `.mcp.json` (Claude Code) and `.codex/config.toml` (Codex) declare the same MCP servers with the same addresses, commands and arguments.
 
 ## The vite-plus pins
 
 `tests/features/workspace/lib/vite-plus-pins.workspace.test.ts` runs `repositoryVitePlusMismatches` (`src/features/workspace/lib/vite-plus-pins.ts`) over the repository `repositoryAt` read: it reads the `vite` and `vitest` that the installed `vite-plus` (`node_modules/vite-plus/package.json`) pins and fails on every manifest, the root's `overrides` and each workspace's dependency fields, whose `vite` alias, `vitest` override or `@vitest/coverage-v8` differs, naming the file, the field, the spec it holds and the spec to set. The root `overrides` must declare `vite` and `vitest`. Dependabot raises `vite-plus` and its companions together as the `vite-plus-toolchain` group (`.github/dependabot.yml`) but sets none of the pins in `overrides`, so that pull request fails `npm ci` until the pins are set to the versions npm names; this check names them again, in one list, once the lockfile installs.
 
-## Every package's coverage script passes its arguments on
+## This repository's own checks
 
-Every workspace package's `test:coverage` script is `HOUSE_COVERAGE=true vp test`, and its `vite.config.ts` turns the coverage on (`coverage.enabled`) with `COVERAGE` of `@microeinhundert/oxlint-config/coverage-run`, which reads `HOUSE_COVERAGE`, so the arguments after `npm run test:coverage --` (`run <files>`, `<files>`, `--run`, `--coverage.include=<file>`) read as they would after `vp test`; a script ending in a flag (`vp test --coverage`) takes a trailing `run` as that flag's value or a file filter. `tests/features/workspace/lib/coverage-scripts.workspace.test.ts` reads every package manifest the root `package.json`'s `workspaces` name and fails on a script of any other form (`isOpenCoverageScript`, `src/features/workspace/lib/coverage-scripts.ts`).
-
-## The copies of the workspace globs
-
-`tests/features/workspace/lib/glob-copies.workspace.test.ts` runs `repositoryGlobCopyMismatches` (`src/features/workspace/lib/glob-copies.ts`): two places repeat the root manifest's `workspaces` globs, and it fails when either differs, naming the missing and the extra entry. The install action's cache steps (`.github/actions/install/action.yml`, restore and save) list `<glob>/node_modules` for each glob besides the root's own `node_modules`; the root `fmt:root` and `fmt:root:check` scripts negate each glob's folder (`apps/*` is `'!apps/**'`). Negated globs of `workspaces` are not copied anywhere and are left out.
+The checks of the Effect playbook's primitive map, of the coverage scripts, of the workflows (CI covering the root check, pinned actions, saved cache keys, the permissions of CI's callers) and of the copies of the workspace globs encode this repository's own conventions, so they are Checks of [`@microeinhundert/repository-checks`](../repository-checks/README.md), built with this package's `checkConstructor` and placed by the root `workspace-checks.config.ts`.
 
 ## The configurable core
 
@@ -57,3 +41,4 @@ The package is becoming a configurable kit built on `@microeinhundert/kit-founda
 - **Checks** (`src/features/check/`): a Check is `{ id, run }`, where `run` takes the check context (the root, the workspaces, the projects, the tracked and untracked paths, and the tracked text files without binaries, symbolic links, the configuration files and the baseline) and returns an Effect of findings (`subject`, `message`, `fix`). `checkConstructor({ name, options, make, defaultId?, loosenings? })` builds a constructor an entry names by `use`; a TypeScript configuration may also place a Check written in code in `checks`. A run makes each finding a Violation of its entry's id, with the entry's `hint` in place of the fix and its `ruleDoc` named after it. `runChecks` runs them and compares the Violations with the baseline: the new Violations and the stale baseline entries, limited to the given ids when asked.
 - **Baseline** (`src/features/baseline/`): the subjects of the known Violations by entry id, in the record's format (`workspace-checks.baseline.json` at the root unless `baseline` names another file); a missing file reads as empty. `syncBaseline` writes it sorted and reports how many entries it added and removed.
 - **Testing** (`src/features/testing/`): `temporaryRepository` builds a staged git repository from a file map, and `runCheck` and `runConfig` run one Check or a repository's configuration on it.
+- **Entries**: `.` (`src/app/workspace-checks.ts`) names what a configuration and a repository's own Checks import (`checkConstructor`, `defineConfig`, the Check types and `CheckIdSchema`), and `./testing` (`src/app/testing.ts`) the testing helpers. Both point at the sources until the package builds.
