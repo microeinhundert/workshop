@@ -147,4 +147,15 @@ layer(NodeServices.layer)('Hermetic git', (it) => {
       assert.include(hermetic.stdout, 'init.defaultbranch=main');
     });
   });
+
+  it.effect('leaves a resource the code under test acquires open in the caller’s scope', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+
+      const file = yield* hermeticGit(fileSystem.makeTempFileScoped());
+      const exists = yield* fileSystem.exists(file);
+
+      assert.isTrue(exists);
+    });
+  });
 });

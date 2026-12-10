@@ -86,10 +86,14 @@ export const git = Effect.fnUntraced(function* (cwd: string, args: readonly stri
 /**
  * Runs the code under test, whichever git it starts, in the environment `git` gives a test's own calls: the spawner it
  * uses starts every standard command with no configuration of the machine's (an empty global configuration of its own,
- * removed once the effect ends), the fixed identity and none of the variables that point git elsewhere, over the
+ * removed when the caller's scope closes), the fixed identity and none of the variables that point git elsewhere, over the
  * command's own environment. Use it where a test reads what git reports through the code under test (a remote's URL, a
  * configured value), since a developer's `url.<base>.insteadOf` or signing setting would otherwise change the result
  * on one machine and not on another.
+ *
+ * Only a standard command is changed: a piped command (`PipedCommand`) passes through unchanged. Only the effect given
+ * sees the replacement: a service that captured the spawner when its layer was built keeps the real one. The effect
+ * shares the caller's scope (the file included), so a resource it leaves in scope stays open for the caller.
  */
 export const hermeticGit = Effect.fnUntraced(function* <Success, Failure, Requirements>(
   effect: Effect.Effect<Success, Failure, Requirements>,
@@ -117,4 +121,4 @@ export const hermeticGit = Effect.fnUntraced(function* <Success, Failure, Requir
   });
 
   return yield* Effect.provideService(effect, ChildProcessSpawner.ChildProcessSpawner, hermetic);
-}, Effect.scoped);
+});

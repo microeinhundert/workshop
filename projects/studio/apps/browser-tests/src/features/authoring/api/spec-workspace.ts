@@ -92,8 +92,8 @@ const removeFolder = (fileSystem: FileSystem.FileSystem, folder: string) => {
 /**
  * Removes the `run-*` folders of runs that are over: those whose process no longer exists (a run killed by `SIGKILL`
  * or an out-of-memory kill never ran its finalizer) and those that name no process (`isOver`). A process that exists
- * keeps its folder, so a run in progress, in this process or another, is never touched. A process id the system reuses for another process keeps a folder it should not,
- * until that process ends.
+ * keeps its folder, so a run in progress, in this process or another, is never touched. A process id the system
+ * reuses for another process keeps a folder it should not, until that process ends.
  */
 const sweepStale = Effect.fnUntraced(function* (generated: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -124,7 +124,17 @@ const runFolder = Effect.fnUntraced(function* (generated: string) {
     recursive: true,
   });
 
-  yield* sweepStale(generated).pipe(Effect.ignore);
+  yield* sweepStale(generated).pipe(
+    Effect.tapError((error) => {
+      return Effect.logWarning('spec_workspace_sweep_failed').pipe(
+        Effect.annotateLogs({
+          folder: generated,
+          reason: error.reason._tag,
+        }),
+      );
+    }),
+    Effect.ignore,
+  );
 
   return yield* Effect.acquireRelease(
     fileSystem.makeTempDirectory({
