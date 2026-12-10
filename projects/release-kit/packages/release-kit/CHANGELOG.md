@@ -1,5 +1,19 @@
 # @microeinhundert/release-kit
 
+## 0.2.0
+
+### Minor Changes
+
+- 18a9ba2: `targets[].secrets.npmToken` is now read: the publish, release and deploy jobs take their npm token from the secret it names (`secrets: inherit` in the thin workflow passes it, and a job whose named secret is empty fails saying so); `NPM_TOKEN` where none is named. The release job lists the staged versions of every target with one token, so the configuration is refused when npm targets of a Project name different secrets (split them into Projects); the name must be a GitHub secret name. The `plan` job's matrices carry the name, and it sets a `release-secret` output. Run `release-kit workflow` to update the repository's copy of the workflow.
+- b805de3: `release-kit workflow` writes the workflow the installed release-kit ships to `.github/workflows/release-kit.yml` where it is missing or differs. It reads and writes only files, so it needs no token and no configuration: after a dependency bot updates release-kit, run it on the bot's branch and push the copy. The fix that the jobs and `release-kit check` print for a stale copy now names it.
+- a9af9ba: The reusable workflow ships in the package (`workflow/release-kit.yml`), and a repository calls its own copy, `uses: ./.github/workflows/release-kit.yml`, instead of release-kit's repository by commit, which a caller could not reach while that repository is private. `release-kit setup` writes the copy where it is missing or differs. Each job refuses to run under a workflow file other than the one the installed release-kit ships, and `release-kit check` fails a pull request whose copy is missing or differs. After updating release-kit, run `release-kit setup` and commit the new copy with the update.
+
+### Patch Changes
+
+- cf9b585: `release-pr` closes the release pull request still open from `changeset-release/<name>` once no pending changeset names a package of the Project, saying why in its body and naming it in the job summary, instead of leaving it open with versions no run will release.
+- cf9b585: A version set in a manifest is no longer released while a pending changeset bumps its workspace. The plan holds it back with a notice, so that the release pull request versions the changesets and merging it releases the new version, instead of a release that ships changes its changesets leave pending for the next one. A version already staged or tagged is finished as before.
+- 052b2ab: The approval section of `plan`, `status` and the run summaries no longer offers `release-kit deploy` to sign off a Pages site's lane, which that command refuses: it names a manual run of the release workflow. An npm lane's sign-off names both.
+
 ## 0.1.0
 
 ### Minor Changes
