@@ -1,7 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Effect, FileSystem, Path } from 'effect';
+import { Array, Duration, Effect, Fiber, FileSystem, Order, Path, String } from 'effect';
+import { TestClock } from 'effect/testing';
 
 import { buildIfMissing } from '#tooling/pack/build-if-missing.ts';
 
@@ -21,6 +22,40 @@ const packageWithBuild = (fail: boolean) => {
       },
     },
   });
+};
+
+/**
+ * A package whose `build` script takes a moment, notes each run on a line of `runs.txt` and then writes
+ * `dist/built.txt` in two steps, so that a second build started meanwhile would be seen twice in the notes.
+ */
+const slowPackage = () => {
+  const script = [
+    "const fs = require('node:fs');",
+    "fs.appendFileSync('runs.txt', 'run\\n');",
+    "fs.mkdirSync('dist', { recursive: true });",
+    "fs.writeFileSync('dist/built.txt', 'half');",
+    'setTimeout(() => {',
+    "  fs.writeFileSync('dist/built.txt', 'built');",
+    '}, 400);',
+  ];
+
+  return temporaryDirectory({
+    'build.cjs': Array.join(script, '\n'),
+    'package.json': {
+      name: 'stand-in',
+      scripts: {
+        build: 'node build.cjs',
+      },
+    },
+  });
+};
+
+/**
+ * Runs the case on the live clock.
+ */
+const onLiveClock = <Value, Failure, Services>(program: Effect.Effect<Value, Failure, Services>) => {
+  // Live clock: the build is a real child process, and a run waits for the lock on a poll of the clock.
+  return TestClock.withLive(program);
 };
 
 layer(NodeServices.layer)('Building a package whose output is missing', (it) => {
@@ -62,6 +97,76 @@ layer(NodeServices.layer)('Building a package whose output is missing', (it) => 
 
       assert.strictEqual(failure._tag, 'BuildFailed');
       assert.include(failure.message, 'vp pack found a cycle');
+    });
+  });
+
+  it.effect('builds once when two runs start together, and the one that waited finds the build done', () => {
+    return Effect.gen(function* () {
+      const root = yield* slowPackage();
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const builds = yield* Effect.all([buildIfMissing(root, 'dist/built.txt'), buildIfMissing(root, 'dist/built.txt')], {
+        concurrency: 'unbounded',
+      });
+
+      const runs = yield* fileSystem.readFileString(path.join(root, 'runs.txt'));
+      const output = yield* fileSystem.readFileString(path.join(root, 'dist', 'built.txt'));
+
+      assert.deepStrictEqual(Array.sort(builds, Order.Boolean), [false, true]);
+      assert.strictEqual(String.trim(runs), 'run');
+      assert.strictEqual(output, 'built');
+    }).pipe(onLiveClock);
+  });
+
+  it.effect('waits for a build that is running when the output is already half there', () => {
+    return Effect.gen(function* () {
+      const root = yield* slowPackage();
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const first = yield* Effect.forkChild(buildIfMissing(root, 'dist/built.txt'));
+
+      yield* Effect.sleep(Duration.millis(200));
+
+      const second = yield* buildIfMissing(root, 'dist/built.txt');
+
+      yield* Fiber.join(first);
+
+      const output = yield* fileSystem.readFileString(path.join(root, 'dist', 'built.txt'));
+
+      assert.isFalse(second);
+      assert.strictEqual(output, 'built');
+    }).pipe(onLiveClock);
+  });
+
+  it.effect('takes over the lock of a run that is gone and builds', () => {
+    return Effect.gen(function* () {
+      const root = yield* packageWithBuild(false);
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      yield* fileSystem.writeFileString(path.join(root, 'dist.lock'), '999999999');
+
+      const built = yield* buildIfMissing(root, 'dist/built.txt');
+      const left = yield* fileSystem.exists(path.join(root, 'dist.lock'));
+
+      assert.isTrue(built);
+      assert.isFalse(left);
+    }).pipe(onLiveClock);
+  });
+
+  it.effect('leaves no lock behind when the build fails', () => {
+    return Effect.gen(function* () {
+      const root = yield* packageWithBuild(true);
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      yield* Effect.exit(buildIfMissing(root, 'dist/built.txt'));
+
+      const left = yield* fileSystem.exists(path.join(root, 'dist.lock'));
+
+      assert.isFalse(left);
     });
   });
 });

@@ -1,2 +1,5 @@
 # The bundled bin and library `vp pack` builds; the committed `bin/release-kit.mjs` loads the bin from here
 dist/
+
+# The lock of a running pre-build (`tooling/pack/build-lock.ts`)
+dist.lock

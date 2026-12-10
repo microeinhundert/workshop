@@ -3,6 +3,7 @@ import { Array, Effect, FileSystem, Path, Result, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { BuildFailed } from '#tooling/pack/build-failures.ts';
+import { isLocked, underBuildLock } from '#tooling/pack/build-lock.ts';
 
 /**
  * What a build wrote to standard output and standard error, each trimmed, on lines of their own.
@@ -22,18 +23,9 @@ const written = ({ stderr, stdout }: { readonly stderr: string; readonly stdout:
 };
 
 /**
- * Runs the package's `build` script (`npm run -s build`) in the package at `packageRoot` unless the file `output`
- * (relative to the root) exists, and tells whether it built. The build's output is collected, not written, so that it
- * does not bury the result of the lint or type check that asked for it; a failure carries that output.
+ * Runs the package's `build` script (`npm run -s build`) in the package at `packageRoot`.
  */
-export const buildIfMissing = Effect.fn('buildIfMissing')(function* (packageRoot: string, output: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-
-  if (yield* fileSystem.exists(path.join(packageRoot, output))) {
-    return false;
-  }
-
+const build = Effect.fn('build')(function* (packageRoot: string) {
   const ended = yield* runProcess(
     ChildProcess.make('npm', ['run', '-s', 'build'], {
       cwd: packageRoot,
@@ -53,6 +45,36 @@ export const buildIfMissing = Effect.fn('buildIfMissing')(function* (packageRoot
       message: `the build of ${packageRoot} exited ${ended.exitCode} and wrote: ${written(ended)}`,
     });
   }
+});
 
-  return true;
+/**
+ * Runs the package's `build` script (`npm run -s build`) in the package at `packageRoot` unless the file `output`
+ * (relative to the root) exists, and tells whether it built. The build's output is collected, not written, so that it
+ * does not bury the result of the lint or type check that asked for it; a failure carries that output.
+ *
+ * Runs that start together build once: a run that finds the output missing, or a build running (the output of a build
+ * may be there half written), takes the lock (`build-lock.ts`), checks again, and builds nothing where the run before
+ * it built.
+ */
+export const buildIfMissing = Effect.fn('buildIfMissing')(function* (packageRoot: string, output: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const outputPath = path.join(packageRoot, output);
+
+  if ((yield* fileSystem.exists(outputPath)) && !(yield* isLocked(packageRoot))) {
+    return false;
+  }
+
+  return yield* underBuildLock(
+    packageRoot,
+    Effect.gen(function* () {
+      if (yield* fileSystem.exists(outputPath)) {
+        return false;
+      }
+
+      yield* build(packageRoot);
+
+      return true;
+    }),
+  );
 });
