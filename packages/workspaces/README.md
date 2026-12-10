@@ -17,17 +17,20 @@ const { root, manifest, workspaces } = yield * repositoryAt(import.meta.dirname)
 
 ## Files found by a marker
 
-A module can say what it is in its own text, with a marker on a line of its own: `// @node-only: <why>` on the first line of a module that runs only in Node.js, `// @public-surface: <why>` on a module of a kit's public surface. `markedFiles` maps a marker back to the files that carry it, so no list of paths is kept beside them:
+A module can say what it is in its own text, with a marker on a line of its own, such as `// @node-only: <why>` on the first line of a module that runs only in Node.js. `markedFiles` maps a marker back to the files that carry it, so no list of paths is kept beside them:
 
 ```ts
 import { markedFiles } from '@microeinhundert/workspaces';
 
-const surface = yield * markedFiles({ folder: path.join(import.meta.dirname, 'src'), marker: 'public-surface' });
-// ['app/cli.ts', …]: relative to the folder, with `/` between the parts, in alphabetical order
+const nodeOnly = Effect.gen(function* () {
+  const path = yield* Path.Path;
+
+  // ['shared/lib/process.ts', …]: relative to the folder, with `/` between the parts, in alphabetical order
+  return yield* markedFiles({ folder: path.join(import.meta.dirname, 'src'), marker: 'node-only' });
+});
 ```
 
 - A file carries the marker when a line starts `// @<marker>` and the name ends there (`// @node-only-ish` and a marker quoted inside a line do not count). The marker is a name of lower-case words joined by hyphens; any other text fails with `MarkerNameInvalid`.
 - It is an Effect that needs a `FileSystem` and a `Path`, like the rest of the package, and reads every file below the folder, but those of `node_modules` and of hidden folders, and follows no symbolic link: give it a package's source folder rather than a whole repository. A folder or file that cannot be read fails with the platform's error.
-- Every reader of a marker uses it: the harness configuration (the modules of a kit's public surface, which its docs reminder watches), which runs it at its top level with `await Effect.runPromise(…)`, and effect-kit's browser-entry test (the Node.js-only modules).
 
 `@microeinhundert/oxlint-config` lints this package, so it cannot depend on it: it keeps a copy of the root finder and the folder list for its own rules and scripts, which is the only copy. The package is tagged `config`, like `@microeinhundert/effect-kit`, so any workspace can depend on it. The tools that publish bundle it like `effect-kit`.

@@ -64,6 +64,7 @@ Data is immutable: a value is never changed after construction; a change produce
 - Module-scope constants holding data (strings, numbers, lookup tables, lists) use `SCREAMING_SNAKE_CASE`. Functions, effects, schemas and classes use their conventional casing.
 - Inline comments only explain a non-obvious reason.
 - A member of an interface or object type is documented in a JSDoc on the member itself, never in the comment of the type: the type's comment says what the type is as a whole, and each property or method says what it holds or does, so an editor shows it where the member is used and a renamed or removed member takes its description with it. `house/member-doc-on-member` reports a type whose comment names one of its own members in backticks (a ``- `name`: …`` list or a sentence such as "its name as `props`").
+- A package's `README.md` describes the package itself: what it exports, how to use it and what it guarantees. It names no project, kit or other consumer and does not list who calls an export; where a consumer needs words about its use, they go into the consumer's own documents.
 
 ## Tests
 
