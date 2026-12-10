@@ -1,6 +1,7 @@
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, ConfigProvider, Effect, Option, Predicate, Ref, Struct } from 'effect';
 
+import { npmTokenSecrets } from '#src/features/config/model/release-config.ts';
 import { observedProjectPlan } from '#src/features/plan/lib/project-plan.ts';
 import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { readArtifacts, writeArtifact } from '#src/features/steps/api/artifact-files.ts';
@@ -120,9 +121,9 @@ const laterJobs = Effect.fn('laterJobs')(function* (world: FakeWorld, run: Stage
  * The plan job of a run: the matrices it hands the later jobs.
  */
 const planMatrices = Effect.fn('planMatrices')(function* ({ configFlag, event }: StageRun) {
-  const { plan } = yield* observedProjectPlan(configFlag, event);
+  const { config, plan } = yield* observedProjectPlan(configFlag, event);
 
-  return jobMatrices(plan);
+  return jobMatrices(plan, npmTokenSecrets(config));
 });
 
 /**

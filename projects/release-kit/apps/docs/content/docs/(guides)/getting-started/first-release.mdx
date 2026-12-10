@@ -58,7 +58,7 @@ The `permissions` block is the most any job gets; each job of the reusable workf
 Choose one:
 
 - **Trusted publishing.** On npmjs.com, in the package's settings, add a trusted publisher for GitHub Actions naming your repository and the workflow file `release.yml`. npm names the workflow that calls the reusable one, so keep that file name.
-- **A token.** Store an npm token in the repository secret `NPM_TOKEN`. To use another secret name, set `targets[].secrets.npmToken`.
+- **A token.** Store an npm token in the repository secret `NPM_TOKEN`. To use another secret name, set `targets[].secrets.npmToken` and keep `secrets: inherit` in the workflow.
 
 </Step>
 <Step>

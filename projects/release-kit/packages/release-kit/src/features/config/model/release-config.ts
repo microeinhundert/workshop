@@ -1,4 +1,4 @@
-import { Array, Option, pipe, Record, Schema } from 'effect';
+import { Array, Option, pipe, Predicate, Record, Result, Schema, Tuple } from 'effect';
 
 import { declinedBy } from '#src/features/kinds/model/target-kind.ts';
 
@@ -144,7 +144,7 @@ export const NpmTargetSchema = Schema.Struct({
   }).pipe(Schema.optionalKey),
   secrets: Schema.Struct({
     npmToken: Schema.NonEmptyString.annotate({
-      description: 'The name of the repository secret that holds the npm token; `NPM_TOKEN` when absent.',
+      description: "The name of the repository secret that holds the npm token, which the target's publish and deploy jobs read (the thin workflow passes it with `secrets: inherit`); `NPM_TOKEN` when absent.",
       examples: ['NPM_TOKEN'],
     }).pipe(Schema.optionalKey),
   })
@@ -279,3 +279,25 @@ export type ReleaseConfig = typeof ReleaseConfigSchema.Type;
  * A release configuration as it is written.
  */
 export type ReleaseConfigInput = typeof ReleaseConfigSchema.Encoded;
+
+/**
+ * The secret each npm target of a configuration names for its token (`secrets.npmToken`), by workspace: a target that
+ * names none is absent, and its jobs read `NPM_TOKEN`.
+ */
+export const npmTokenSecrets = (
+  config: ReleaseConfig,
+): {
+  readonly [workspace: string]: string;
+} => {
+  return pipe(
+    config.targets,
+    Array.filterMap((target) => {
+      if (target.kind !== 'npm' || Predicate.isUndefined(target.secrets?.npmToken)) {
+        return Result.failVoid;
+      }
+
+      return Result.succeed(Tuple.make(target.workspace, target.secrets.npmToken));
+    }),
+    Record.fromEntries,
+  );
+};

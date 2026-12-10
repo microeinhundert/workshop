@@ -5,6 +5,7 @@ import { Digest } from 'effect/crypto';
 import { configFlag } from '#src/app/cli/config-flag.ts';
 import { reportSettings } from '#src/app/cli/settings-report.ts';
 import { withWorkflowFile } from '#src/app/cli/workflow-file.ts';
+import { npmTokenSecrets, type ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { planSummary } from '#src/features/plan/model/plan-summary.ts';
 import { isDryRun, type ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { type ReleasePlan, ReleasePlanSchema } from '#src/features/plan/model/release-plan.ts';
@@ -41,19 +42,21 @@ const scopeFlags = {
 };
 
 /**
- * Sets the outputs that start or skip the later jobs: the `publish`, `deploy` and `pages` matrices, `releases` and
- * `dry-run`.
+ * Sets the outputs that start or skip the later jobs: the `publish`, `deploy` and `pages` matrices, `release-secret`, `releases`
+ * and `dry-run`.
  */
-const matrixOutputs = Effect.fn('matrixOutputs')(function* (planned: ReleasePlan, event: ReleaseEvent) {
+const matrixOutputs = Effect.fn('matrixOutputs')(function* (planned: ReleasePlan, event: ReleaseEvent, config: ReleaseConfig) {
   const runner = yield* Runner;
-  const matrices = jobMatrices(planned);
-  const publish = yield* encodeMatrix(matrices.publish).pipe(Effect.orDie);
-  const deploy = yield* encodeMatrix(matrices.deploy).pipe(Effect.orDie);
-  const pages = yield* encodeMatrix(matrices.pages).pipe(Effect.orDie);
+  const matrices = jobMatrices(planned, npmTokenSecrets(config));
+
+  const [publish, deploy, pages] = yield* Effect.all([encodeMatrix(matrices.publish), encodeMatrix(matrices.deploy), encodeMatrix(matrices.pages)], {
+    concurrency: 1,
+  }).pipe(Effect.orDie);
 
   yield* runner.output('publish', publish);
   yield* runner.output('deploy', deploy);
   yield* runner.output('pages', pages);
+  yield* runner.output('release-secret', matrices.releaseSecret);
   yield* runner.output('releases', String(matrices.releases));
   yield* runner.output('dry-run', String(isDryRun(event)));
 });
@@ -71,7 +74,7 @@ const plan = Effect.fn('plan')(function* (flags: { readonly config: string }) {
 
   yield* Console.log(json);
   yield* runner.output('plan', json);
-  yield* matrixOutputs(planned.plan, planned.run.event);
+  yield* matrixOutputs(planned.plan, planned.run.event, planned.config);
   yield* runner.output('verify', planned.verify);
   yield* runner.summary(planSummary(flags.config, planned.plan));
   yield* reportSettings(planned.config);
