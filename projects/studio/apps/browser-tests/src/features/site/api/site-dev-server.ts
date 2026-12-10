@@ -215,10 +215,13 @@ export const migrateDatabase = Effect.fnUntraced(function* (origin: string, outp
 
     return yield* HttpClientResponse.filterStatusOk(response);
   }).pipe(
-    Effect.retry(Schedule.spaced(PROBE_INTERVAL)),
+    Effect.retry({
+      schedule: Schedule.spaced(PROBE_INTERVAL),
+      while: HttpClient.isTransientError,
+    }),
     Effect.timeout(MIGRATION_LIMIT),
-    Effect.catch(() => {
-      return startFailed(output, 'its database could not be migrated');
+    Effect.catch((error) => {
+      return startFailed(output, `its database could not be migrated: ${error.message}`);
     }),
   );
 });

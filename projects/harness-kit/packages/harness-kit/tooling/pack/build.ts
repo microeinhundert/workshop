@@ -1,7 +1,7 @@
 import { NodeRuntime } from '@effect/platform-node';
-import { runProcess } from '@microeinhundert/effect-kit';
+import { runProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
 import { withLayerFailureReport } from '@microeinhundert/kit-foundation';
-import { Duration, Effect, Path } from 'effect';
+import { Effect, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { applyCompileHints } from '../compile-hints/apply-compile-hints.ts';
@@ -16,11 +16,6 @@ import { buildInStaging } from './staged-build.ts';
 import { writeSourceHashes } from './write-source-hashes.ts';
 
 /**
- * How long `vp pack` may take to stop once interrupted before it is killed.
- */
-const SHUTDOWN_GRACE = Duration.seconds(5);
-
-/**
  * Bundles the entries into the given folder with `vp pack`, its output written to the build's own, as it comes, and
  * fails unless it exits 0.
  */
@@ -32,7 +27,7 @@ const pack = Effect.fn('pack')(function* (packageRoot: string, folder: string) {
       cwd: packageRoot,
       env: environment,
       extendEnv: true,
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: WRITE_GRACE,
       stderr: 'inherit',
       stdin: 'ignore',
       stdout: 'inherit',

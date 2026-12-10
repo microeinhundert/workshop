@@ -1,13 +1,8 @@
-import { runProcess } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, FileSystem, Path, Result, String } from 'effect';
+import { runProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
+import { Array, Effect, FileSystem, Path, Result, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { BuildFailed } from '#tooling/pack/build-failures.ts';
-
-/**
- * How long the build may take to stop once interrupted before it is killed.
- */
-const SHUTDOWN_GRACE = Duration.seconds(5);
 
 /**
  * What a build wrote to standard output and standard error, each trimmed, on lines of their own.
@@ -42,7 +37,7 @@ export const buildIfMissing = Effect.fn('buildIfMissing')(function* (packageRoot
   const ended = yield* runProcess(
     ChildProcess.make('npm', ['run', '-s', 'build'], {
       cwd: packageRoot,
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: WRITE_GRACE,
       stdin: 'ignore',
     }),
   ).pipe(
