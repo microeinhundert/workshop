@@ -1,5 +1,4 @@
 import { defineConfig, GIT_CONVENTIONS } from '@microeinhundert/harness-kit';
-import { Array } from '@microeinhundert/harness-kit/effect';
 
 /**
  * The branches no agent commits or pushes to directly.
@@ -17,8 +16,8 @@ const OWN_ENTRIES = ['branch-name', 'push-target'];
  */
 export default defineConfig({
   policies: [
-    ...Array.filter(GIT_CONVENTIONS, (entry) => {
-      return !Array.contains(OWN_ENTRIES, entry.id);
+    ...GIT_CONVENTIONS.filter((entry) => {
+      return !OWN_ENTRIES.includes(entry.id);
     }),
     {
       id: 'branch-name',
