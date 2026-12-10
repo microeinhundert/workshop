@@ -188,6 +188,12 @@ describe('the JSON Schema reading of a reference page', () => {
     );
     assert.strictEqual(
       typeText({
+        $ref: '#/$defs/Caf%C3%A9~1Bar',
+      }),
+      'Café/Bar',
+    );
+    assert.strictEqual(
+      typeText({
         type: ['string', 'null'],
       }),
       'string | null',

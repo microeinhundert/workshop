@@ -87,7 +87,7 @@ Project rules that shape every snippet below: arrow functions with block bodies 
   - Use: `Result.gen`, `Result.succeed`/`fail`
   - Not: `Either`, exceptions
 - **Untrusted input**
-  - Use: `Schema.decodeUnknownEffect(S)` (or `…Result` in pure code); `Schema.decodeEffect(S)` when the input is already typed as `S.Encoded` (a `string` for `Schema.fromJsonString`)
+  - Use: `Schema.decodeUnknownEffect(S)` (or `…Result` in pure code, `…Option` where only success matters); `Schema.decodeEffect(S)` when the input is already typed as `S.Encoded` (a `string` for `Schema.fromJsonString`)
   - Not: `JSON.parse`, `typeof`, casts
 - **JSON text**
   - Use: `Schema.fromJsonString(S)`

@@ -258,7 +258,9 @@ const typeTextOf = (node: Keywords): string => {
   }
 
   if (Predicate.isNotUndefined(node.$ref)) {
-    return Array.lastNonEmpty(String.split(node.$ref, '/'));
+    const reference = node.$ref;
+
+    return pipe(Option.fromUndefinedOr(JsonPointer.parseUriFragment(reference)), Option.flatMap(Array.last), Option.getOrElse(Function.constant(reference)));
   }
 
   return Match.value(node.type).pipe(
@@ -270,6 +272,7 @@ const typeTextOf = (node: Keywords): string => {
       return type;
     }),
     Match.when(Predicate.isUndefined, Function.constant('any')),
+    // `Array.isArray` narrows to a mutable array, so the remaining `readonly string[]` case is matched by `orElse`.
     Match.orElse((types) => {
       return Array.join(types, ' | ');
     }),
