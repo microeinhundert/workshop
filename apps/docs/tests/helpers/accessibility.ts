@@ -1,4 +1,4 @@
-import { analyzedPage } from '@microeinhundert/test-kit/features/accessibility/lib/analyzed-page.ts';
+import { checkedPage } from '@microeinhundert/test-kit/features/accessibility/lib/analyzed-page.ts';
 import { axeProblems } from '@microeinhundert/test-kit/features/accessibility/lib/axe-problems.ts';
 import { scopedContext, scopedPage } from '@microeinhundert/test-kit/features/browsers/lib/scoped-browser.ts';
 import { withinTime } from '@microeinhundert/test-kit/features/browsers/lib/settled-in-time.ts';
@@ -29,12 +29,10 @@ export const COLOR_SCHEMES: readonly ColorScheme[] = ['light', 'dark'];
  * The violations axe finds on a page as it is, failing naming the page when axe takes longer than `AXE_CHECK_TIMEOUT`
  * on the live clock.
  */
-const pageViolations = (page: Page, url: string) => {
-  return Effect.promise(() => {
-    return analyzedPage(page, {
-      bestPractices: true,
-      skippedRules: SKIPPED_RULES,
-    });
+const pageViolations = (page: Page, url: string, scheme: ColorScheme) => {
+  return checkedPage(page, `${url} (${scheme})`, {
+    bestPractices: true,
+    skippedRules: SKIPPED_RULES,
   }).pipe(
     withinTime({
       awaited: "axe's check",
@@ -57,7 +55,7 @@ export const accessibilityProblems = Effect.fn('accessibilityProblems')(function
     urls,
     Effect.fnUntraced(function* (url: string) {
       const page = yield* scopedPage(context, url);
-      const results = yield* pageViolations(page, url);
+      const results = yield* pageViolations(page, url, scheme);
 
       return axeProblems(results.violations, `${url} (${scheme})`);
     }, Effect.scoped),

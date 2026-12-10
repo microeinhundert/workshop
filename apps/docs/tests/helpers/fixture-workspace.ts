@@ -24,6 +24,7 @@ export interface FixtureApp {
  */
 export const writeApp = Effect.fn('writeApp')(function* (root: string, app: FixtureApp) {
   const folder = `projects/${app.project}/apps/docs`;
+
   const manifest: FileTree = {
     [`${folder}/package.json`]: '{}',
   };

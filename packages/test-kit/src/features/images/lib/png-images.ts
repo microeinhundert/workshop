@@ -128,11 +128,7 @@ export const png = ({ alpha, color = 96, compression = 6, height = 384, icc, noi
  * its height at byte 20, each four bytes big-endian), or none for bytes that are no PNG file.
  */
 export const pngSize = (bytes: Uint8Array) => {
-  const signed = Array.every(Array.fromIterable(PNG_SIGNATURE), (byte, index) => {
-    return bytes[index] === byte;
-  });
-
-  if (!signed || bytes.length < 24) {
+  if (bytes.length < 24 || !Bytes.Equivalence(bytes.subarray(0, PNG_SIGNATURE.length), PNG_SIGNATURE)) {
     return Option.none();
   }
 

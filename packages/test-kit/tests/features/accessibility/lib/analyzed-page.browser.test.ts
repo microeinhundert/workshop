@@ -2,7 +2,8 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect } from 'effect';
 
-import { analyzedPage } from '#src/features/accessibility/lib/analyzed-page.ts';
+import { analyzedPage, checkedPage } from '#src/features/accessibility/lib/analyzed-page.ts';
+import { AxeCheckFailed } from '#src/features/accessibility/lib/axe-failures.ts';
 import { BROWSER_CASE_TIMEOUT, scopedBrowser, scopedContext, scopedPage } from '#src/features/browsers/lib/scoped-browser.ts';
 
 /**
@@ -55,6 +56,29 @@ layer(NodeServices.layer, {
 
         assert.include(rules, 'page-has-heading-one');
         assert.notInclude(rules, 'button-name');
+      });
+    },
+    BROWSER_CASE_TIMEOUT,
+  );
+
+  it.effect(
+    'fails typed, naming the page, where axe cannot check it',
+    () => {
+      return Effect.gen(function* () {
+        const browser = yield* scopedBrowser;
+
+        const page = yield* Effect.promise(() => {
+          return browser.newPage();
+        });
+
+        yield* Effect.promise(() => {
+          return page.close();
+        });
+
+        const failure = yield* Effect.flip(checkedPage(page, 'https://example.test/closed/'));
+
+        assert.instanceOf(failure, AxeCheckFailed);
+        assert.include(failure.message, 'https://example.test/closed/');
       });
     },
     BROWSER_CASE_TIMEOUT,

@@ -1,6 +1,7 @@
 import { Duration, Effect } from 'effect';
 import { type Browser, type BrowserContext, type BrowserContextOptions, chromium } from 'playwright';
 
+import { BrowserLaunchFailed } from '#src/features/browsers/lib/browser-failures.ts';
 import { executableOptions, installedChromium } from '#src/features/browsers/lib/installed-chromium.ts';
 import { waitedInTime } from '#src/features/browsers/lib/settled-in-time.ts';
 
@@ -46,11 +47,19 @@ const PAGE_WAIT_TIMEOUT = Duration.seconds(5);
  */
 export const scopedBrowser = Effect.acquireRelease(
   Effect.flatMap(installedChromium(chromium.executablePath()), (executable) => {
-    return Effect.promise(() => {
-      return chromium.launch({
-        ...executableOptions(executable),
-        timeout: Duration.toMillis(LAUNCH_TIMEOUT),
-      });
+    return Effect.tryPromise({
+      catch: (cause) => {
+        return BrowserLaunchFailed.make({
+          cause,
+          message: `Chromium did not start within ${Duration.format(LAUNCH_TIMEOUT)}: ${globalThis.String(cause)}`,
+        });
+      },
+      try: () => {
+        return chromium.launch({
+          ...executableOptions(executable),
+          timeout: Duration.toMillis(LAUNCH_TIMEOUT),
+        });
+      },
     });
   }),
   (browser) => {
