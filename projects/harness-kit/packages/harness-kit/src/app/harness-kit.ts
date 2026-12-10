@@ -1,3 +1,5 @@
+// @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
+
 /**
  * `@microeinhundert/harness-kit`: the kit's library, each module named once.
  */

@@ -1,3 +1,5 @@
+// @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
+
 import { Duration, Struct } from 'effect';
 
 import { type CommandPolicyOptions, CommandPolicyOptionsSchema } from '#src/features/command/model/command-table.ts';

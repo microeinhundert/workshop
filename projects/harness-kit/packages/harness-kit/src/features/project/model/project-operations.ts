@@ -1,3 +1,5 @@
+// @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
+
 import { Schema } from 'effect';
 
 import { ProjectSchema } from '#src/features/project/model/project-catalog.ts';

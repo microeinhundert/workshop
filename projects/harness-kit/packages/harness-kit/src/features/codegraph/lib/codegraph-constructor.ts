@@ -1,3 +1,5 @@
+// @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
+
 import { Array } from 'effect';
 
 import { CODEGRAPH_EXPLORE_TOOL, CodeGraphOptionsSchema, codeGraphSettings } from '#src/features/codegraph/model/codegraph-context.ts';

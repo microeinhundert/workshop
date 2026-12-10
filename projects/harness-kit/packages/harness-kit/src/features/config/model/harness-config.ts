@@ -1,3 +1,5 @@
+// @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
+
 import { Duration, Predicate, Schema } from 'effect';
 
 import { GatesConfigSchema } from '#src/features/gate/model/gate.ts';

@@ -1,3 +1,5 @@
+// @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
+
 import { Array, JsonSchema, Record, Schema } from 'effect';
 
 import { type OperationName, PROTOCOL_VERSION, RefusalResponseSchema } from '#src/shared/model/protocol-message.ts';

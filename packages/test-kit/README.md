@@ -1,8 +1,8 @@
 # @microeinhundert/test-kit
 
-Test support that knows nothing of any project, for every package's tests. Its one runtime `@microeinhundert/*` dependency is the `config` package `@microeinhundert/effect-kit` (its process runner), so any `app`, `library` or `tooling` package can use it in its tests; Turborepo's boundaries keep `config` packages from depending on it.
+Test support that knows nothing of any project, for a package's tests. Its one runtime `@microeinhundert/*` dependency is the `config` package `@microeinhundert/effect-kit` (its process runner); Turborepo's boundaries keep `config` packages from depending on it.
 
-A helper that knows one project stays in that project's own test helpers.
+A helper that knows one project does not belong here.
 
 A test's `console` output shows in an agent session only with `npx vp test run --silent=false`: see "Seeing a test's output" in [`docs/conventions.md`](../../docs/conventions.md).
 
@@ -14,7 +14,7 @@ A test's `console` output shows in an agent session only with `npx vp test run -
 
 `shared/lib/scripted-processes.ts` holds the `ChildProcessSpawner` doubles: constant spawners (`printingSpawner`, `hangingSpawner`, `signalledSpawner`, `pausingSpawner`, `unspawnableSpawner`, `standInSpawner` with an exit from `process-exits.ts`, such as `unobservedExit` for a lost process), `recordingSpawner` and `recordingStandIn`, `withoutShell`, and `scriptedSpawner`, which answers each command line with a `ProcessAnswer` (`printing`, `failing`, `signalled`, `HANGING`) and records what it started. They cover each outcome of `runBoundedProcess` of `effect-kit` (exit, timeout, signal, not started, lost).
 
-`fixtureRepository({ workspaces, files, git })` writes a temporary folder of workspace manifests (and the root manifest that lists them) and files, as a git repository on `main` with `git: 'init'` or with one commit with `git: 'commit'`; `fixtureTree` gives the same files without a folder. It only writes files and knows no workspace discovery (`@microeinhundert/workspaces` would make a cycle), so installing or linking the workspaces stays in a project's own helper.
+`fixtureRepository({ workspaces, files, git })` writes a temporary folder of workspace manifests (and the root manifest that lists them) and files, as a git repository on `main` with `git: 'init'` or with one commit with `git: 'commit'`; `fixtureTree` gives the same files without a folder. It only writes files and knows no workspace discovery (`@microeinhundert/workspaces` would make a cycle), so installing or linking the workspaces is left to the caller.
 
 ## Hermetic git
 

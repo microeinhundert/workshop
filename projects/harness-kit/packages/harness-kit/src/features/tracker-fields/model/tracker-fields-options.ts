@@ -1,3 +1,5 @@
+// @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
+
 import { Array, Schema } from 'effect';
 
 import { unknownPlaceholders } from '#src/features/config/model/hint-placeholders.ts';

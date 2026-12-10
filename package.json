@@ -31,7 +31,10 @@
   "devDependencies": {
     "@changesets/cli": "3.1.0",
     "@colbymchenry/codegraph": "1.6.7",
+    "@effect/platform-node": "4.2.0",
     "@microeinhundert/oxlint-config": "*",
+    "@microeinhundert/workspaces": "*",
+    "effect": "4.2.0",
     "everystate": "0.4.6",
     "turbo": "2.11.13",
     "vite-plus": "1.9.0"

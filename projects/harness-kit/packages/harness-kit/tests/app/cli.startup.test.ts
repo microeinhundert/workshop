@@ -7,11 +7,12 @@ import { hookPayload, hookPayloadOf, preToolUse } from '#src/features/testing/li
 import { runBundledBinCpuIn, runReferenceCpuIn } from '#tests/helpers/bundled-bin.ts';
 import { configProject } from '#tests/helpers/config-files.ts';
 import { NO_PUSH_CONFIG } from '#tests/helpers/config-modules.ts';
-import { repositoryText } from '#tests/helpers/repository-files.ts';
+import { repositoryConfigProject } from '#tests/helpers/repository-files.ts';
 
 /**
  * The most CPU time a warm `PreToolUse` hook may use, from starting Node to its exit, user and system together, on an
- * idle machine; Claude Code waits for it before every tool call (docs/bin.md). No case's budget exceeds it.
+ * idle machine; Claude Code waits for it before every tool call (docs/bin.md). It is the limit of the kit's own work:
+ * the stand-in's budget stays under it, while the repository's configuration adds work of its own as it loads.
  */
 const STARTUP_BUDGET = Duration.millis(200);
 
@@ -29,8 +30,13 @@ const STAND_IN_BUDGET = Duration.millis(170);
  * same runs but one at load factor 1.29 (212.6 ms, held to 246 ms), a spread of 13 ms, so 195 ms leaves 27 ms above the
  * worst of them and 18 ms above a ninth run (176.6 ms, with other workers busy and the reference at idle speed). Its
  * median reached 206.5 ms while its fastest stayed at 165.7 ms, which is why the median is printed and held to nothing.
+ *
+ * Since the configuration reads the kit's public surface from the markers in its modules, it loads Effect unbundled
+ * from `node_modules` and runs the search as it loads, which the kit's limit does not cover: the fastest run was 307.4
+ * to 357.4 ms in nine runs on the same kind of container (about 255 ms of wall time, against 150 ms before), so 390 ms
+ * leaves 33 ms above the worst of them.
  */
-const VERIFIER_BUDGET = Duration.millis(195);
+const VERIFIER_BUDGET = Duration.millis(390);
 
 /**
  * The CPU time of the reference run (`tests/fixtures/spawned/reference-work.mjs`, fixed work that uses no code of the
@@ -195,11 +201,7 @@ layer(NodeServices.layer, {
     `answers a warm PreToolUse hook of the verifier under the repository's own configuration within ${Duration.format(VERIFIER_BUDGET)} of CPU time`,
     () => {
       return Effect.gen(function* () {
-        const config = yield* repositoryText('harness.config.ts');
-
-        const project = yield* configProject({
-          'harness.config.ts': config,
-        });
+        const project = yield* repositoryConfigProject();
 
         const payload = hookPayloadOf(
           HookInputSchema.cases.PreToolUse.make({

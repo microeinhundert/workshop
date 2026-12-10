@@ -1,12 +1,13 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { markedFiles } from '@microeinhundert/workspaces';
 import { Array, Effect, FileSystem, Order, Path, Predicate, String, Struct } from 'effect';
 
 /**
- * The line a module starts with when what it exports runs only on Node (a child process): the browser entry leaves out
- * every export of such a module.
+ * The marker a module carries (a line that starts `// @node-only`) when what it exports runs only on Node (a child
+ * process): the browser entry leaves out every export of such a module.
  */
-const NODE_ONLY_MARKER = '// @node-only';
+const NODE_ONLY_MARKER = 'node-only';
 
 /**
  * A line of the package's entry that exports runtime names from a module: the names and the module's path in `src/`.
@@ -23,33 +24,26 @@ const nodeOnlyNames = Effect.gen(function* () {
   const path = yield* Path.Path;
   const source = yield* fileSystem.readFileString(path.join(import.meta.dirname, '..', '..', 'src', 'app', 'effect-kit.ts'));
 
+  const nodeOnlyModules = yield* markedFiles({
+    folder: path.join(import.meta.dirname, '..', '..', 'src'),
+    marker: NODE_ONLY_MARKER,
+  });
+
   const exported = Array.fromIterable(String.matchAll(source, ENTRY_EXPORT));
 
-  const marked = yield* Effect.forEach(
-    exported,
-    ({ groups }) => {
-      return Effect.gen(function* () {
-        if (Predicate.isUndefined(groups?.module) || Predicate.isUndefined(groups.names)) {
-          return assert.fail('a line of src/app/effect-kit.ts matched the export pattern without its names and module');
-        }
+  return Array.flatMap(exported, ({ groups }) => {
+    if (Predicate.isUndefined(groups?.module) || Predicate.isUndefined(groups.names)) {
+      return assert.fail('a line of src/app/effect-kit.ts matched the export pattern without its names and module');
+    }
 
-        const text = yield* fileSystem.readFileString(path.join(import.meta.dirname, '..', '..', 'src', groups.module));
+    if (!Array.contains(nodeOnlyModules, groups.module)) {
+      return [];
+    }
 
-        if (!String.includes(text, NODE_ONLY_MARKER)) {
-          return [];
-        }
-
-        return Array.filter(String.split(groups.names, ', '), (name) => {
-          return !String.startsWith(name, 'type ');
-        });
-      });
-    },
-    {
-      concurrency: 1,
-    },
-  );
-
-  return Array.flatten(marked);
+    return Array.filter(String.split(groups.names, ', '), (name) => {
+      return !String.startsWith(name, 'type ');
+    });
+  });
 });
 
 /**

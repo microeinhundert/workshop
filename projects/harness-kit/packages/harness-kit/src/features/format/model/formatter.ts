@@ -1,3 +1,5 @@
+// @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
+
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Duration, Function, Option, pipe, Predicate, Schema, String, Tuple } from 'effect';
 

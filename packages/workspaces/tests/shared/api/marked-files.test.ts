@@ -1,0 +1,114 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { Effect, FileSystem, Path } from 'effect';
+
+import { markedFiles } from '#src/shared/api/marked-files.ts';
+import { type FileTree, fileTree } from '#tests/helpers/file-tree.ts';
+
+/**
+ * The files every case searches: three that carry the marker on a line of its own, and files that only look like it
+ * (the marker quoted inside a line, a longer marker that starts with the same name, no marker at all) or sit where the
+ * search does not look (an installed package, a hidden folder).
+ */
+const FILES: FileTree = {
+  '.cache/hidden.ts': '// @node-only: a file of a hidden folder.\n',
+  'docs/guide.md': '// @node-only: a guide outside src/ that carries the marker.\n',
+  'node_modules/dependency/index.ts': '// @node-only: a file of an installed package.\n',
+  'src/longer.ts': '// @node-only-ish: another marker, which starts with the same name.\nexport {};\n',
+  'src/marked.ts': '// @node-only: runs a child process.\nexport {};\n',
+  'src/nested/bare.ts': 'export {};\n// @node-only\n',
+  'src/plain.ts': 'export {};\n',
+  'src/quoted.ts': "export const MARKER = '// @node-only';\n",
+};
+
+layer(NodeServices.layer)('markedFiles', (it) => {
+  it.effect('finds the files with a line that starts with the marker, by their path from the folder, in alphabetical order', () => {
+    return Effect.gen(function* () {
+      const root = yield* fileTree(FILES);
+
+      const found = yield* markedFiles({
+        folder: root,
+        marker: 'node-only',
+      });
+
+      assert.deepStrictEqual(found, ['docs/guide.md', 'src/marked.ts', 'src/nested/bare.ts']);
+    });
+  });
+
+  it.effect('searches only the folder it is given', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const root = yield* fileTree(FILES);
+
+      const found = yield* markedFiles({
+        folder: path.join(root, 'src'),
+        marker: 'node-only',
+      });
+
+      assert.deepStrictEqual(found, ['marked.ts', 'nested/bare.ts']);
+    });
+  });
+
+  it.effect('finds no file for a marker none carries', () => {
+    return Effect.gen(function* () {
+      const root = yield* fileTree(FILES);
+
+      const found = yield* markedFiles({
+        folder: root,
+        marker: 'public-surface',
+      });
+
+      assert.deepStrictEqual(found, []);
+    });
+  });
+
+  it.effect('fails for a marker that is not a name of lower-case words joined by hyphens', () => {
+    return Effect.gen(function* () {
+      const root = yield* fileTree(FILES);
+
+      const failure = yield* Effect.flip(
+        markedFiles({
+          folder: root,
+          marker: 'Node_Only',
+        }),
+      );
+
+      assert.strictEqual(failure._tag, 'MarkerNameInvalid');
+      assert.strictEqual(failure.message, 'The marker `Node_Only` is not a name: write lower-case words joined by hyphens, such as `node-only`.');
+    });
+  });
+
+  it.effect('fails with the platform error for a folder that does not exist', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const root = yield* fileTree({});
+
+      const failure = yield* markedFiles({
+        folder: path.join(root, 'missing'),
+        marker: 'node-only',
+      }).pipe(Effect.catchTag('MarkerNameInvalid', Effect.die), Effect.flip);
+
+      assert.strictEqual(failure._tag, 'PlatformError');
+      assert.strictEqual(failure.reason._tag, 'NotFound');
+    });
+  });
+
+  it.effect('follows no symbolic link: one to a folder above, and one to nothing, are passed over', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fileTree(FILES);
+
+      yield* fileSystem.symlink(root, path.join(root, 'src', 'above'));
+      yield* fileSystem.symlink(path.join(root, 'gone.ts'), path.join(root, 'src', 'dangling.ts'));
+      yield* fileSystem.symlink(path.join(root, 'src', 'marked.ts'), path.join(root, 'src', 'linked.ts'));
+
+      const found = yield* markedFiles({
+        folder: path.join(root, 'src'),
+        marker: 'node-only',
+      });
+
+      assert.deepStrictEqual(found, ['marked.ts', 'nested/bare.ts']);
+    });
+  });
+});

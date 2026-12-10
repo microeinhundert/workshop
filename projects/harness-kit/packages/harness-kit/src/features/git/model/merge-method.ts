@@ -1,3 +1,5 @@
+// @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
+
 import { Array, Effect, Match, Number, Option, pipe, Schema, String } from 'effect';
 
 import { branchListOf, listed } from '#src/features/git/model/branch-conventions.ts';

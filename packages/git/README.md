@@ -1,6 +1,6 @@
 # @microeinhundert/git
 
-git as the kits that read a repository share it. The package is private and never a runtime dependency: a published tool lists it as a devDependency and bundles it into its `dist/`, code and declarations (`deps.alwaysBundle` and `dts.alwaysBundle` of its build), as it does `@microeinhundert/effect-kit` and `@microeinhundert/kit-foundation`. It depends on `effect` and `@microeinhundert/effect-kit` (`runBoundedProcess`), names no project, and is tagged `library` in Turborepo's boundaries.
+Reads of git, shared by every package that reads a repository. The package is private and never a runtime dependency: a published package lists it as a devDependency and bundles it into its `dist/`, code and declarations (`deps.alwaysBundle` and `dts.alwaysBundle` of its build). It depends on `effect` and `@microeinhundert/effect-kit` (`runBoundedProcess`), names no project, and is tagged `library` in Turborepo's boundaries.
 
 ```ts
 import { changedPaths, gitText, headCommit, parseRepositorySlug } from '@microeinhundert/git';
@@ -12,7 +12,7 @@ Each read takes the folder of the working copy, its arguments and a deadline, wh
 
 | Read                                                                     | Answers                                                                                                                                                                   |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `gitRun(root, args, deadline)`                                           | the `ProcessRun` (exit code and both outputs) whatever the exit code: the escape hatch for a command only one kit runs                                                    |
+| `gitRun(root, args, deadline)`                                           | the `ProcessRun` (exit code and both outputs) whatever the exit code: the escape hatch for a command no other read covers                                                 |
 | `gitStdout`, `gitText(root, args, deadline)`                             | standard output as written, or trimmed; any exit code but 0 fails                                                                                                         |
 | `gitRead(root, args, deadline)`                                          | `Option` of the output without its final line break: none for any exit code but 0 (an unset setting, an unknown ref, no repository)                                       |
 | `gitFind(root, args, deadline)`                                          | `Option` of the trimmed output where exit code 1 means no (`merge-base`, `check-ignore`, `rev-parse --verify --quiet`): none for 1, a failure for any other non-zero code |
@@ -25,7 +25,7 @@ Each read takes the folder of the working copy, its arguments and a deadline, wh
 
 Every read runs with `GIT_OPTIONAL_LOCKS=0` (a `git status` never writes the index another git holds) and `GIT_TERMINAL_PROMPT=0` (a git that wants a password fails instead of waiting), no standard input, and the process stopped at its deadline and killed after `PROCESS_GRACE`.
 
-`GitFailed` carries `args`, `folder`, a `message` (`git <args> in <folder>: <why>`) and a `reason`: effect-kit's `ProcessNotStarted`, `ProcessLost`, `ProcessSignalled` and `ProcessTimedOut`, or `GitRefused` (`exitCode`, `stderr`) for an exit code that was no answer. A tool words its own failure by matching the `reason` in one place (its own failure type, with its own `Fix:` line); retries stay with the tool.
+`GitFailed` carries `args`, `folder`, a `message` (`git <args> in <folder>: <why>`) and a `reason`: effect-kit's `ProcessNotStarted`, `ProcessLost`, `ProcessSignalled` and `ProcessTimedOut`, or `GitRefused` (`exitCode`, `stderr`) for an exit code that was no answer. A caller words its own failure by matching the `reason` in one place (its own failure type, with its own `Fix:` line); retries stay with the caller.
 
 ## Repository slug
 

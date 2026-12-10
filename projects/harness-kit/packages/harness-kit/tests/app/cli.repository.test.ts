@@ -6,8 +6,7 @@ import { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input
 import { checkoutAt, inMemorySessionState } from '#src/features/testing/api/in-memory-session-state.ts';
 import { preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { runHook } from '#src/features/testing/lib/hook-run.ts';
-import { configProject } from '#tests/helpers/config-files.ts';
-import { repositoryText } from '#tests/helpers/repository-files.ts';
+import { repositoryConfigProject } from '#tests/helpers/repository-files.ts';
 
 /*
  * These cases run the kit's hook under the repository's own `harness.config.ts` rather than read the file's fields: the
@@ -32,11 +31,7 @@ const VERIFIER_FIX = 'Fix: The verifier only runs: npm run check|lint|typecheck|
  */
 const repositoryConfig = Effect.fnUntraced(function* () {
   const path = yield* Path.Path;
-  const config = yield* repositoryText('harness.config.ts');
-
-  const root = yield* configProject({
-    'harness.config.ts': config,
-  });
+  const root = yield* repositoryConfigProject();
 
   return path.join(root, 'harness.config.ts');
 });

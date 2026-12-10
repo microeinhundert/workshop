@@ -1,3 +1,5 @@
+// @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
+
 /**
  * `@microeinhundert/harness-kit/jira`: the Jira Cloud tracker. `jiraTrackerLayer(config)` provides the `Tracker` over
  * Jira's REST API on the `HttpClient` the caller provides; the configuration names the site, the environment variables

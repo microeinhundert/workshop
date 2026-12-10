@@ -27,7 +27,7 @@ The bin turns on Node's compile cache (`enableCompileCache` of `@microeinhundert
 
 ## Where it lives
 
-Paths are relative to `projects/harness-kit/packages/harness-kit/`. What every configurable kit of the repository shares (finding the file, loading a module, the `extend` chain, the four failures and their Fix line, entries by id, the constructor contract, `--config` and `--root`) comes from `@microeinhundert/kit-foundation` (`packages/kit-foundation/` at the repository root), which the build bundles; `src/features/config/model/harness-kit-tool.ts` gives it the kit's names and wording.
+Paths are relative to `projects/harness-kit/packages/harness-kit/`. What configurable kits share (finding the file, loading a module, the `extend` chain, the four failures and their Fix line, entries by id, the constructor contract, `--config` and `--root`) comes from `@microeinhundert/kit-foundation` (`packages/kit-foundation/` at the repository root), which the build bundles; `src/features/config/model/harness-kit-tool.ts` gives it the kit's names and wording.
 
 | What                                            | Where                    |
 | ----------------------------------------------- | ------------------------ |

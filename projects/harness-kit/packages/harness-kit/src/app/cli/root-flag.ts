@@ -1,3 +1,5 @@
+// @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
+
 import { rootFlag } from '@microeinhundert/kit-foundation';
 import type { Option } from 'effect';
 
