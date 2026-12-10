@@ -189,30 +189,32 @@ describe('Job matrices', () => {
     assert.deepStrictEqual(jobMatrices(plan, {}), matrices);
   });
 
-  it('hands each leg of a target naming its token secret that name, and the release job the first releasing target’s', () => {
+  it('hands each leg of the targets naming a token secret that name, and the release job the same', () => {
     const plan = planOf(STAGING, {
       ...STAGING,
       workspace: '@acme/gadgets',
     });
 
     const matrices = jobMatrices(plan, {
-      '@acme/gadgets': 'GADGETS_NPM',
+      '@acme/gadgets': 'SHARED_NPM',
+      '@acme/widgets': 'SHARED_NPM',
     });
 
     const secrets = [
       {
         lane: 'prod',
-        secret: 'GADGETS_NPM',
+        secret: 'SHARED_NPM',
         target: '@acme/gadgets',
       },
       {
         lane: 'prod',
+        secret: 'SHARED_NPM',
         target: '@acme/widgets',
       },
     ];
 
     assert.deepStrictEqual(matrices.publish, secrets);
     assert.deepStrictEqual(matrices.deploy, secrets);
-    assert.strictEqual(matrices.releaseSecret, 'GADGETS_NPM');
+    assert.strictEqual(matrices.releaseSecret, 'SHARED_NPM');
   });
 });

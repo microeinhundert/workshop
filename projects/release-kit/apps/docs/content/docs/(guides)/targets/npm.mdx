@@ -19,14 +19,14 @@ This target ships `@acme/widgets` into two lanes, with every optional key set:
 
 <include meta='title="release.config.ts"'>../../../../examples/targets/npm.config.ts</include>
 
-| Key                          | What it does                                                                                                                                           |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `targets[].distTags`         | The dist-tag of a lane where it is not the lane's name. `prod` is carried under `latest` without an entry; here `beta` is carried under `next`.        |
-| `targets[].readme`           | A README written for npm, relative to the workspace. The tarball carries it instead of the workspace's `README.md`, which stays as it is.              |
-| `targets[].secrets.npmToken` | The repository secret holding the npm token, where it is not `NPM_TOKEN`. Its publish and deploy jobs read it (the workflow needs `secrets: inherit`). |
-| `targets[].tag`              | The tag of each release, holding `{version}`. Without it, the tag is `<package name>@<version>`, such as `@acme/widgets@1.4.0`.                        |
-| `targets[].ignore`           | Files of the feeding workspaces that never reach the package, as globs relative to each workspace's folder. A change to only these needs no changeset. |
-| `github.latest`              | Whether the Project's stable GitHub Releases take GitHub's latest badge; `false` when absent.                                                          |
+| Key                          | What it does                                                                                                                                                                                                                                                            |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `targets[].distTags`         | The dist-tag of a lane where it is not the lane's name. `prod` is carried under `latest` without an entry; here `beta` is carried under `next`.                                                                                                                         |
+| `targets[].readme`           | A README written for npm, relative to the workspace. The tarball carries it instead of the workspace's `README.md`, which stays as it is.                                                                                                                               |
+| `targets[].secrets.npmToken` | The repository secret holding the npm token, where it is not `NPM_TOKEN`. Its publish and deploy jobs read it (the workflow needs `secrets: inherit`). Every npm target of a Project names the same secret, or none: split targets with different tokens into Projects. |
+| `targets[].tag`              | The tag of each release, holding `{version}`. Without it, the tag is `<package name>@<version>`, such as `@acme/widgets@1.4.0`.                                                                                                                                         |
+| `targets[].ignore`           | Files of the feeding workspaces that never reach the package, as globs relative to each workspace's folder. A change to only these needs no changeset.                                                                                                                  |
+| `github.latest`              | Whether the Project's stable GitHub Releases take GitHub's latest badge; `false` when absent.                                                                                                                                                                           |
 
 The [configuration reference](/docs/reference/configuration) lists every key.
 

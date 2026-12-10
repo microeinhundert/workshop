@@ -1,5 +1,6 @@
 import { Array, Function, Option, Order, pipe, Predicate, Schema, Struct } from 'effect';
 
+import type { NpmTokenSecrets } from '#src/features/config/model/release-config.ts';
 import type { ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 
 /**
@@ -36,9 +37,9 @@ export interface JobMatrices {
   readonly publish: readonly MatrixEntry[];
   readonly releases: boolean;
   /**
-   * The secret the release job reads its npm token from, to list the versions the publish jobs staged: the one the
-   * first releasing target (by name) that names one holds; empty where none does, which leaves `NPM_TOKEN`. The release
-   * job is one job for every target, so it holds one token.
+   * The secret the release job reads its npm token from, to list the versions the publish jobs staged: the one a
+   * releasing target names (every npm target of a Project names the same, `configProblems`); empty where none does,
+   * which leaves `NPM_TOKEN`. The release job is one job for every target, so it holds one token.
    */
   readonly releaseSecret: string;
 }
@@ -90,13 +91,6 @@ const entriesOf = (lists: readonly (readonly InLane[])[], secrets: NpmTokenSecre
     }),
     Array.sort(ENTRY_ORDER),
   );
-};
-
-/**
- * The secret each npm target names for its token (`secrets.npmToken`), by workspace; a target naming none is absent.
- */
-export type NpmTokenSecrets = {
-  readonly [Key in string]: string;
 };
 
 /**

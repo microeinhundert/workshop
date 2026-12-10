@@ -143,10 +143,16 @@ export const NpmTargetSchema = Schema.Struct({
     examples: ['README.npm.md'],
   }).pipe(Schema.optionalKey),
   secrets: Schema.Struct({
-    npmToken: Schema.NonEmptyString.annotate({
-      description: "The name of the repository secret that holds the npm token, which the target's publish and deploy jobs read (the thin workflow passes it with `secrets: inherit`); `NPM_TOKEN` when absent.",
-      examples: ['NPM_TOKEN'],
-    }).pipe(Schema.optionalKey),
+    npmToken: Schema.NonEmptyString.check(
+      Schema.isPattern(/^[A-Za-z_][A-Za-z0-9_]*$/u, {
+        message: 'A GitHub secret name: letters, digits and underscores, not starting with a digit',
+      }),
+    )
+      .annotate({
+        description: "The name of the repository secret that holds the npm token, which the target's publish and deploy jobs read (the thin workflow passes it with `secrets: inherit`); `NPM_TOKEN` when absent.",
+        examples: ['NPM_TOKEN'],
+      })
+      .pipe(Schema.optionalKey),
   })
     .annotate({
       description: 'The repository secrets the target publishes with.',
@@ -281,14 +287,20 @@ export type ReleaseConfig = typeof ReleaseConfigSchema.Type;
 export type ReleaseConfigInput = typeof ReleaseConfigSchema.Encoded;
 
 /**
- * The secret each npm target of a configuration names for its token (`secrets.npmToken`), by workspace: a target that
- * names none is absent, and its jobs read `NPM_TOKEN`.
+ * The secret an npm target's token is in where its configuration names none.
  */
-export const npmTokenSecrets = (
-  config: ReleaseConfig,
-): {
-  readonly [workspace: string]: string;
-} => {
+export const DEFAULT_NPM_SECRET = 'NPM_TOKEN';
+
+/**
+ * The secret each npm target of a configuration names for its token (`secrets.npmToken`), by workspace.
+ */
+export type NpmTokenSecrets = { readonly [Workspace in string]: string };
+
+/**
+ * The secret each npm target of a configuration names for its token (`secrets.npmToken`), by workspace: a target that
+ * names none is absent, and its jobs read {@link DEFAULT_NPM_SECRET}.
+ */
+export const npmTokenSecrets = (config: ReleaseConfig): NpmTokenSecrets => {
   return pipe(
     config.targets,
     Array.filterMap((target) => {
