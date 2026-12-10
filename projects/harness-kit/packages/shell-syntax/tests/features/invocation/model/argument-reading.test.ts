@@ -33,9 +33,9 @@ describe('readArguments', () => {
   });
 
   it('reads an unknown dashed word as an option without a value, so the word after it is an operand', () => {
-    assert.deepStrictEqual(summary(['-v', '--verbose=1', 'file'], argumentGrammar(['-o'])), {
+    assert.deepStrictEqual(summary(['-v', '--verbose', '--level=1', 'file'], argumentGrammar(['-o'])), {
       operands: ['file'],
-      options: ['-v', '--verbose=1'],
+      options: ['-v', '--verbose', '--level=1'],
     });
   });
 
@@ -83,6 +83,21 @@ describe('readArguments', () => {
       operands: [],
       options: ['-a', '-m=msg', '-i', '-X=PUT', '-i', '-X=PUT', '-A', '-v'],
     });
+  });
+
+  it('leaves the letters after a cluster value letter out of its value unless the grammar attaches', () => {
+    assert.deepStrictEqual(
+      summary(
+        ['-iXPUT', 'next'],
+        argumentGrammar(['-X'], {
+          clusters: true,
+        }),
+      ),
+      {
+        operands: [],
+        options: ['-i', '-X=next'],
+      },
+    );
   });
 
   it('stops at the first operand when the grammar says so, leaving every word from it on unread', () => {
