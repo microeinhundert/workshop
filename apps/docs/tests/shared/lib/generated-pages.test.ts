@@ -43,6 +43,7 @@ layer(NodeServices.layer)('writeChangedPages', (it) => {
         file: 'reference/kept.mdx',
         text: 'kept',
       };
+
       const glossaryPage = {
         file: 'glossary.mdx',
         text: 'glossary',
@@ -88,6 +89,15 @@ layer(NodeServices.layer)('writeChangedPages', (it) => {
       });
       yield* fileSystem.writeFileString(nested, 'stale');
 
+      const guide = path.join(content, '(guides)', 'x.mdx');
+      const notes = path.join(content, 'reference-notes.mdx');
+
+      yield* fileSystem.makeDirectory(path.dirname(guide), {
+        recursive: true,
+      });
+      yield* fileSystem.writeFileString(guide, 'guide');
+      yield* fileSystem.writeFileString(notes, 'notes');
+
       yield* writeChangedPages(content, GENERATED, [
         { file: 'reference/a.mdx', text: 'a' },
         { file: 'glossary.mdx', text: 'glossary' },
@@ -99,6 +109,15 @@ layer(NodeServices.layer)('writeChangedPages', (it) => {
       const glossaryThere = yield* fileSystem.exists(path.join(content, 'glossary.mdx'));
       const bThere = yield* fileSystem.exists(path.join(content, 'reference', 'b.mdx'));
 
+      const nestedFolderThere = yield* fileSystem.exists(path.dirname(nested));
+      const referenceThere = yield* fileSystem.exists(path.join(content, 'reference'));
+      const guideThere = yield* fileSystem.exists(guide);
+      const notesThere = yield* fileSystem.exists(notes);
+
+      assert.isFalse(nestedFolderThere);
+      assert.isTrue(referenceThere);
+      assert.isTrue(guideThere);
+      assert.isTrue(notesThere);
       assert.isFalse(nestedThere);
       assert.isFalse(aThere);
       assert.isFalse(glossaryThere);

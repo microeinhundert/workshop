@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Function, Path, pipe } from 'effect';
+import { Array, Effect, FileSystem, Function, Order, Path, pipe } from 'effect';
 
 import type { GeneratedPage } from '#src/shared/model/markdown.ts';
 
@@ -76,13 +76,79 @@ const writePageIfChanged = Effect.fn('writePageIfChanged')(function* (contentFol
 });
 
 /**
- * Removes the files of the generated folders (and the generated files) below a content folder that none of the given
- * pages is, so a page whose source went away goes with it.
+ * Removes a folder when it is one and holds nothing.
  */
-const removeUngenerated = Effect.fn('removeUngenerated')(function* (contentFolder: string, generated: readonly string[], pages: readonly GeneratedPage[]) {
+const removeIfEmptyFolder = Effect.fn('removeIfEmptyFolder')(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+  const info = yield* fileSystem.stat(folder);
 
+  if (info.type !== 'Directory') {
+    return;
+  }
+
+  const entries = yield* fileSystem.readDirectory(folder);
+
+  if (entries.length > 0) {
+    return;
+  }
+
+  yield* fileSystem.remove(folder);
+});
+
+/**
+ * The entries below a generated folder, as paths below it, none where it is a file or not there.
+ */
+const entriesBelow = Effect.fnUntraced(function* (target: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const there = yield* fileSystem.exists(target);
+
+  if (!there) {
+    return [];
+  }
+
+  const info = yield* fileSystem.stat(target);
+
+  if (info.type !== 'Directory') {
+    return [];
+  }
+
+  return yield* fileSystem.readDirectory(target, {
+    recursive: true,
+  });
+});
+
+/**
+ * Removes the folders below a generated folder that hold nothing, deepest first; not the generated folder itself.
+ */
+const removeEmptyFolders = Effect.fn('removeEmptyFolders')(function* (contentFolder: string, generated: string) {
+  const path = yield* Path.Path;
+  const target = path.join(contentFolder, generated);
+  const entries = yield* entriesBelow(target);
+
+  const deepestFirst = Array.sortWith(
+    entries,
+    (entry) => {
+      return -entry.length;
+    },
+    Order.Number,
+  );
+
+  yield* Effect.forEach(
+    deepestFirst,
+    (entry) => {
+      return removeIfEmptyFolder(path.join(target, entry));
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
+});
+
+/**
+ * The files of the generated folders and generated files below a content folder that none of the given pages is.
+ */
+const ungeneratedFiles = Effect.fn('ungeneratedFiles')(function* (contentFolder: string, generated: readonly string[], pages: readonly GeneratedPage[]) {
   const wanted = Array.map(pages, (page) => {
     return page.file;
   });
@@ -97,7 +163,17 @@ const removeUngenerated = Effect.fn('removeUngenerated')(function* (contentFolde
     },
   );
 
-  const ungenerated = pipe(existing, Array.flatten, Array.difference(wanted));
+  return pipe(existing, Array.flatten, Array.difference(wanted));
+});
+
+/**
+ * Removes the files of the generated folders (and the generated files) below a content folder that none of the given
+ * pages is, then the folders that leaves empty below a generated folder, so a page whose source went away goes with it.
+ */
+const removeUngenerated = Effect.fn('removeUngenerated')(function* (contentFolder: string, generated: readonly string[], pages: readonly GeneratedPage[]) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const ungenerated = yield* ungeneratedFiles(contentFolder, generated, pages);
 
   yield* Effect.forEach(
     ungenerated,
@@ -105,6 +181,17 @@ const removeUngenerated = Effect.fn('removeUngenerated')(function* (contentFolde
       return fileSystem.remove(path.join(contentFolder, file), {
         force: true,
       });
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
+
+  yield* Effect.forEach(
+    generated,
+    (entry) => {
+      return removeEmptyFolders(contentFolder, entry);
     },
     {
       concurrency: 1,

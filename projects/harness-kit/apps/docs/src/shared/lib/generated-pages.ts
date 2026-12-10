@@ -81,7 +81,8 @@ export const generatedPages = Effect.gen(function* () {
 });
 
 /**
- * The folders and files, relative to `content/docs/`, only the build writes, each replaced as a whole.
+ * The folders and files, relative to `content/docs/`, only the build writes: a page is written only when its text
+ * changed, and a file no page is generated for any more is removed, with the folders it leaves empty.
  */
 export const GENERATED_FOLDERS = [REFERENCE_FOLDER, GLOSSARY_FILE];
 
