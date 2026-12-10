@@ -30,6 +30,17 @@ const COVERAGE_RUN_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = 
 };
 
 /**
+ * The package lints with the `effect-tsgo` wrapper through a process it stops with its own grace: effect-kit, where the
+ * grace constants live, lints with this package and so cannot be imported by it.
+ */
+const GRACE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
+  files: ['src/shared/lib/package-lint.ts'],
+  rules: {
+    'house/require-process-grace-constant': 'off',
+  },
+};
+
+/**
  * A rule's `messageId` names one of its messages in the lint plugin API, not an id of the domain.
  */
 const MESSAGE_ID_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
@@ -195,6 +206,7 @@ export default defineConfig({
       ...(HOUSE_PRESET.overrides ?? []),
       TOOLING_EXEMPTIONS,
       COVERAGE_RUN_EXEMPTIONS,
+      GRACE_EXEMPTIONS,
       MESSAGE_ID_EXEMPTIONS,
       FAILURE_CAUSE_EXEMPTIONS,
       PACKAGE_FILE_EXEMPTIONS,

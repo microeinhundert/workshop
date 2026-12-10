@@ -1,10 +1,11 @@
+import { PROCESS_GRACE } from '@microeinhundert/effect-kit';
 import { Array, Boolean, Config, Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { LINK_FOLDER_PREFIX, removeStale } from '#src/features/browser/api/stale-links.ts';
 import { browserLinks, ffmpegExecutableNames, ffmpegInstallLocation, ffmpegMissingMessage, isFfmpegFolder } from '#src/features/browser/model/ffmpeg-install.ts';
 import { BROWSERS_FOLDER_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
-import { checkSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
+import { checkSuccess, QUICK_TOOL, runTool } from '#src/shared/api/tool-run.ts';
 import { packagePath } from '#src/shared/lib/package-paths.ts';
 import { PLAYWRIGHT } from '#src/shared/model/playwright-command.ts';
 import { ToolFailed } from '#src/shared/model/tool-failures.ts';
@@ -37,9 +38,10 @@ const installOf = Effect.gen(function* () {
   const run = yield* runTool(
     'playwright install --dry-run ffmpeg',
     ChildProcess.make(PLAYWRIGHT, ['install', '--dry-run', 'ffmpeg'], {
-      forceKillAfter: TOOL_SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
+    QUICK_TOOL,
   );
 
   const { stdout } = yield* checkSuccess(run);

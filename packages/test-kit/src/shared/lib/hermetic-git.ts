@@ -1,5 +1,5 @@
-import { runProcess } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, FileSystem, type PlatformError, type Scope, String, Struct } from 'effect';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
+import { Array, Effect, FileSystem, type PlatformError, type Scope, String, Struct } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 /**
@@ -69,7 +69,7 @@ export const git = Effect.fnUntraced(function* (cwd: string, args: readonly stri
           cwd,
           env: Struct.assign(hermeticEnvironment(globalConfig), env),
           extendEnv: true,
-          forceKillAfter: Duration.seconds(1),
+          forceKillAfter: PROCESS_GRACE,
           stdin: 'ignore',
         }),
       );

@@ -1,15 +1,10 @@
-import { runProcess } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
+import { Array, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { TrackedFilesUnlisted } from '#src/shared/api/tracked-file-failures.ts';
 import { trackedPaths } from '#src/shared/lib/tracked-paths.ts';
 import type { TrackedFile } from '#src/shared/model/tracked-file.ts';
-
-/**
- * How long git may take to stop once the listing is interrupted.
- */
-const SHUTDOWN_GRACE = Duration.seconds(5);
 
 /**
  * The variables that point git at another repository, index or work tree, which a git hook running the checks sets: each
@@ -36,7 +31,7 @@ const gitListing = Effect.fn('gitListing')(function* (root: string, args: readon
       cwd: root,
       env: REDIRECTING_GIT,
       extendEnv: true,
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );

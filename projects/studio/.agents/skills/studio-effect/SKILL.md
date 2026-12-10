@@ -86,7 +86,7 @@ The root playbook's SQL rules, each with where the Site applies it:
 - **Tests release what they acquire and do not re-provide the test services or a scope**
   - `documentContainer` and `studioTokens` (`projects/studio/packages/ui/tests/helpers/document-container.ts`), `scoped-application.ts`, `page-lifecycle.test.ts`
 - **Stopping a child process has a time limit**
-  - `site-dev-server.ts`, `tool-run.ts` (`projects/studio/apps/browser-tests/`), `tool-run.ts` (`projects/studio/packages/sites-checkout/`)
+  - `site-dev-server.ts`, `spec-run.ts` (`projects/studio/apps/browser-tests/`), `tool-run.ts` (`projects/studio/packages/sites-checkout/`; its callers' deadlines through `runBoundedProcess`)
 - **A spawned process sets `stdin`**
   - the spawns of `projects/studio/apps/browser-tests/`
 - **Child processes are spawned only through the shared process primitive of `@microeinhundert/effect-kit`, or `ChildProcessSpawner`'s helpers (`exitCode`, `string`, `lines`, `streamString`, `streamLines`: they discard `stderr` until `stdout` ends, unless `includeStderr`, and `exitCode` discards both until the process exits), except in the two places of `@microeinhundert/oxlint-config`, which cannot depend on it**

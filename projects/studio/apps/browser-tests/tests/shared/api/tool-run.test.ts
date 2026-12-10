@@ -1,22 +1,31 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect } from 'effect';
+import { PROCESS_GRACE } from '@microeinhundert/effect-kit';
+import { Duration, Effect } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
+import { runTool } from '#src/shared/api/tool-run.ts';
+
+/**
+ * A deadline no case reaches, for a tool that ends by itself.
+ */
+const LONG_ENOUGH = Duration.seconds(30);
 
 /**
  * A Node process that prints an answer on standard output and a warning on standard error.
  */
 const answerWithWarning = ChildProcess.make('node', ['-e', "console.error('warning'); process.stdout.write('answer');"], {
-  forceKillAfter: TOOL_SHUTDOWN_GRACE,
+  forceKillAfter: PROCESS_GRACE,
   stdin: 'ignore',
 });
 
-layer(NodeServices.layer)('Tool runs', (it) => {
+// A live clock, since a timeout never fires on the test clock.
+layer(NodeServices.layer, {
+  excludeTestServices: true,
+})('Tool runs', (it) => {
   it.effect('keeps the standard output apart from what the tool printed on standard error', () => {
     return Effect.gen(function* () {
-      const run = yield* runTool('node', answerWithWarning);
+      const run = yield* runTool('node', answerWithWarning, LONG_ENOUGH);
 
       assert.strictEqual(run.stdout, 'answer');
     });
@@ -24,7 +33,7 @@ layer(NodeServices.layer)('Tool runs', (it) => {
 
   it.effect('keeps everything the tool printed for a failure to show', () => {
     return Effect.gen(function* () {
-      const run = yield* runTool('node', answerWithWarning);
+      const run = yield* runTool('node', answerWithWarning, LONG_ENOUGH);
 
       assert.include(run.output, 'warning');
       assert.include(run.output, 'answer');
@@ -37,9 +46,10 @@ layer(NodeServices.layer)('Tool runs', (it) => {
         runTool(
           'node',
           ChildProcess.make('node', ['-e', "process.stdout.write('out ', () => process.stderr.write('err', () => process.kill(process.pid, 'SIGKILL')));"], {
-            forceKillAfter: TOOL_SHUTDOWN_GRACE,
+            forceKillAfter: PROCESS_GRACE,
             stdin: 'ignore',
           }),
+          LONG_ENOUGH,
         ),
       );
 
@@ -54,13 +64,32 @@ layer(NodeServices.layer)('Tool runs', (it) => {
         runTool(
           'missing-tool',
           ChildProcess.make('browser-tests-missing-tool', [], {
-            forceKillAfter: TOOL_SHUTDOWN_GRACE,
+            forceKillAfter: PROCESS_GRACE,
             stdin: 'ignore',
           }),
+          LONG_ENOUGH,
         ),
       );
 
       assert.include(failure.message, 'Could not run missing-tool');
+      assert.strictEqual(failure.output, '');
+    });
+  });
+
+  it.effect('fails naming the tool and its deadline when the tool has not ended by then', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(
+        runTool(
+          'node',
+          ChildProcess.make('node', ['-e', "process.stdout.write('started'); setInterval(() => {}, 1000);"], {
+            forceKillAfter: PROCESS_GRACE,
+            stdin: 'ignore',
+          }),
+          Duration.millis(300),
+        ),
+      );
+
+      assert.strictEqual(failure.message, 'node had not finished after 300ms and was stopped');
       assert.strictEqual(failure.output, '');
     });
   });

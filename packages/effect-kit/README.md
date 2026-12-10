@@ -6,7 +6,7 @@ Primitives built from Effect's own parts where Effect has no single one. Each is
 import { LookupTable } from '@microeinhundert/effect-kit';
 ```
 
-The package has no runtime dependency but `effect`. `LookupTable` runs in the browser, the Worker and Node.js; `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`), so a browser build, which resolves the `browser` condition of the `exports` map, gets the browser entry (`src/app/effect-kit-browser.ts`), which leaves `ownProcessId`, `runBoundedProcess`, `runProcess`, `signalProcess`, `streamProcessLines`, `PROCESS_GRACE` and the process failures out. A project's build check can fail when either comes back. It is tagged `config` in Turborepo's boundaries so that every package but `@microeinhundert/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as annotated tables.
+The package has no runtime dependency but `effect`. `LookupTable` runs in the browser, the Worker and Node.js; `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`), so a browser build, which resolves the `browser` condition of the `exports` map, gets the browser entry (`src/app/effect-kit-browser.ts`), which leaves `ownProcessId`, `runBoundedProcess`, `runProcess`, `signalProcess`, `streamProcessLines`, `PROCESS_GRACE`, `WRITE_GRACE` and the process failures out. A project's build check can fail when either comes back. It is tagged `config` in Turborepo's boundaries so that every package but `@microeinhundert/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as annotated tables.
 
 ## LookupTable
 
@@ -68,7 +68,7 @@ run.pipe(
 
 - The unfinished outcome is in the error channel, so the success stays a `ProcessRun` and "what does exit code N mean" stays the caller's `if`; the reason classes are `Schema.TaggedError`s joined in a `Schema.Union`, as the repository's other failures with reasons are, and `ProcessUnfinished.message` words it (`had not ended after 10 seconds`).
 - Never bound `runProcess(…)` with `Effect.timeout`, `Effect.timeoutOption` or `Effect.timeoutOrElse` yourself: `house/prefer-run-bounded-process` reports a `runProcess` call piped into or passed to one of them (a process held in a variable first is not followed; write `runBoundedProcess`).
-- At the deadline the process is stopped and, if it ignores `SIGTERM`, killed after the command's `forceKillAfter`; the call ends only then. The grace is the command's own option (`house/require-child-process-force-kill` asks for it on every command, and the spawner reads it there); `PROCESS_GRACE` (one second) is the default to give it, instead of a constant per module.
+- At the deadline the process is stopped and, if it ignores `SIGTERM`, killed after the command's `forceKillAfter`; the call ends only then. The grace is the command's own option (`house/require-child-process-force-kill` asks for it on every command, and the spawner reads it there); `PROCESS_GRACE` (one second) is the default to give it, and `WRITE_GRACE` (five seconds) the one for a command whose stop must not cut off a write it has begun (a push, a publish, a lockfile, a tool that flushes files); no other value is given (`house/require-process-grace-constant` reports it in `src`), instead of a constant per module.
 
 ## streamProcessLines
 

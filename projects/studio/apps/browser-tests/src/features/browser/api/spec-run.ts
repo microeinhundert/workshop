@@ -1,11 +1,12 @@
-import { Effect, FileSystem, Path, Schema } from 'effect';
+import { WRITE_GRACE } from '@microeinhundert/effect-kit';
+import { Duration, Effect, FileSystem, Path, Schema } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { BrowsersFolder } from '#src/features/browser/api/browsers-folder.ts';
 import { PlaywrightReportSchema, reportedRun } from '#src/features/browser/model/playwright-report.ts';
 import { BROWSERS_PATH_VARIABLE, REPORT_FILE, specEnvironment } from '#src/features/browser/model/spec-environment.ts';
 import { specOutcome } from '#src/features/browser/model/spec-outcome.ts';
-import { runTool, TOOL_SHUTDOWN_GRACE, type ToolRun } from '#src/shared/api/tool-run.ts';
+import { runTool, type ToolRun } from '#src/shared/api/tool-run.ts';
 import { packagePath } from '#src/shared/lib/package-paths.ts';
 import { PLAYWRIGHT } from '#src/shared/model/playwright-command.ts';
 import { ToolFailed } from '#src/shared/model/tool-failures.ts';
@@ -68,11 +69,12 @@ export const runSpec = Effect.fn('runSpec')(function* ({ args = [], output, site
       [BROWSERS_PATH_VARIABLE]: browsersFolder.path,
     }),
     extendEnv: true,
-    forceKillAfter: TOOL_SHUTDOWN_GRACE,
+    forceKillAfter: WRITE_GRACE,
     stdin: 'ignore',
   });
 
-  const run = yield* runTool(`Playwright (${spec})`, command);
+  // No deadline of its own: a spec's length is what the spec does. `run` bounds the suite with its `--time-limit`; `capture`, `e2e` and `serve` run what the person asked for, and Ctrl-C stops them.
+  const run = yield* runTool(`Playwright (${spec})`, command, Duration.infinity);
   const report = yield* readReport(run, output);
 
   return specOutcome(reportedRun(report));

@@ -1,4 +1,4 @@
-import { runBoundedProcess } from '@microeinhundert/effect-kit';
+import { runBoundedProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
 import { Array, Duration, Effect, type FileSystem, pipe, Predicate, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
@@ -15,11 +15,6 @@ const BUILD_TIMEOUT = Duration.minutes(30);
  * How long packing or unpacking a site may take.
  */
 const TAR_TIMEOUT = Duration.minutes(5);
-
-/**
- * How long a stopped command has to end before it is killed.
- */
-const GRACE = Duration.seconds(5);
 
 /**
  * The variable the build reads the base path GitHub Pages serves the site under from (`/<repository>`, or empty for a
@@ -51,7 +46,7 @@ const runSiteCommand = Effect.fnUntraced(function* (spawner: Spawner, command: S
   const run = yield* runBoundedProcess(
     ChildProcess.make(Array.headNonEmpty(command.line), Array.tailNonEmpty(command.line), {
       ...command.options,
-      forceKillAfter: GRACE,
+      forceKillAfter: WRITE_GRACE,
       stdin: 'ignore',
     }),
     command.timeout,

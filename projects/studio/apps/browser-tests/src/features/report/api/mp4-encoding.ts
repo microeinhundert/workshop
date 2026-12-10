@@ -1,9 +1,10 @@
-import { ByteSize, Effect, FileSystem, Option } from 'effect';
+import { WRITE_GRACE } from '@microeinhundert/effect-kit';
+import { ByteSize, Duration, Effect, FileSystem, Option } from 'effect';
 import { ChildProcess } from 'effect/process';
 import ffmpegPath from 'ffmpeg-static';
 
 import { VIDEO_FRAME } from '#src/features/report/model/video-frame.ts';
-import { checkSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
+import { checkSuccess, runTool } from '#src/shared/api/tool-run.ts';
 import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
@@ -50,11 +51,12 @@ const encodeAt = Effect.fnUntraced(function* ({ source, target }: Encoding, qual
   const executable = yield* ffmpeg;
 
   const command = ChildProcess.make(executable, ['-y', '-loglevel', 'error', '-i', source, ...settings, target], {
-    forceKillAfter: TOOL_SHUTDOWN_GRACE,
+    forceKillAfter: WRITE_GRACE,
     stdin: 'ignore',
   });
 
-  yield* Effect.flatMap(runTool('ffmpeg', command), checkSuccess);
+  // No deadline of its own: the encoding takes as long as the recording, which the run's time limit bounds.
+  yield* Effect.flatMap(runTool('ffmpeg', command, Duration.infinity), checkSuccess);
 });
 
 /**
