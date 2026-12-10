@@ -58,7 +58,7 @@ const FAILURE_CAUSE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] =
  * hands the rule use; Effect's static `Path.layer` is POSIX-only, and providing `NodePath.layer` for each pure path call
  * would wrap plain string work in an Effect run. `house/command-in-issuer-file` reads the component module beside a
  * commands module the same way, and `house/package-layout` finds the module a misfiled test is named after (`src/shared/lib/misfiled-tests.ts`) by listing the package's source folders. `node:module` lists the Node.js builtins that `declared-dependencies`
- * does not count as packages. The tests build their fixture paths the same way.
+ * does not count as packages. `src/shared/lib/rule-tester.ts` reads the module of the house rule it tests, to check the Effect members the module names. The tests build their fixture paths the same way.
  */
 const PACKAGE_FILE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
   files: [
@@ -69,6 +69,7 @@ const PACKAGE_FILE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = 
     'src/shared/lib/misfiled-tests.ts',
     'src/shared/lib/package-manifest.ts',
     'src/shared/lib/package-root.ts',
+    'src/shared/lib/rule-tester.ts',
     'tests/app/lint/command-in-issuer-file.test.ts',
     'tests/app/lint/declared-dependencies.test.ts',
     'tests/app/lint/no-service-constructor-imports.test.ts',
@@ -83,6 +84,18 @@ const PACKAGE_FILE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = 
         allow: ['node:fs', 'node:module', 'node:path'],
       },
     ],
+  },
+};
+
+/**
+ * The one module that reads Effect's modules by the names a rule quotes (`Effect.timeoutTo`) imports `effect` as a
+ * namespace, since a named import cannot be looked up by a name read at run time.
+ */
+const NAMESPACE_IMPORT_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
+  files: ['src/shared/lib/effect-member-names.ts'],
+  rules: {
+    'import/namespace': 'off',
+    'import/no-namespace': 'off',
   },
 };
 
@@ -183,6 +196,7 @@ export default defineConfig({
       MESSAGE_ID_EXEMPTIONS,
       FAILURE_CAUSE_EXEMPTIONS,
       PACKAGE_FILE_EXEMPTIONS,
+      NAMESPACE_IMPORT_EXEMPTIONS,
       RULE_PLUGIN_EXEMPTION,
       LOOKUP_TABLE_EXEMPTIONS,
       WIDENED_LOOKUP_EXEMPTIONS,

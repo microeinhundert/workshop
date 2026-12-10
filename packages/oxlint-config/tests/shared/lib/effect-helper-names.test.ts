@@ -4,6 +4,7 @@ import { Array, Duration, Effect, FileSystem, HashSet, Option, Path, pipe, Recor
 
 import { renderHelperNames } from '#src/shared/lib/effect-helper-names-render.ts';
 import { installedHelpers, splitName } from '#src/shared/lib/effect-installed-helpers.ts';
+import { NOT_MEMBERS, QUOTED_NAME } from '#src/shared/lib/effect-member-names.ts';
 import type { Classification } from '#src/shared/lib/effect-signatures.ts';
 
 /**
@@ -147,17 +148,6 @@ const staleTables = (committed: string, generated: string) => {
 };
 
 /**
- * A quoted `Module.name` of a source, the form the rules list the Effect API they follow in.
- */
-const QUOTED_NAME = /'([A-Z][A-Za-z]*\.[A-Za-z]\w*)'/gu;
-
-/**
- * The quoted names that are no helper of the installed Effect on purpose: a prefix a rule matches (`Effect.run` for
- * `runPromise`, `runFork`), a type, or a global of the language that shares a module's name.
- */
-const NOT_HELPERS = HashSet.make('Array.NonEmptyReadonlyArray', 'Array.from', 'Effect.fork', 'Effect.run', 'Record.ReadonlyRecord', 'Result.Result', 'Schema.Type', 'String.raw');
-
-/**
  * The helpers of the installed Effect, by `Module.name`.
  */
 type Helpers = { readonly [Key in string]: Classification };
@@ -175,7 +165,7 @@ const isListedHelper = (helpers: Helpers, name: string): boolean => {
     HashSet.fromIterable,
   );
 
-  return HashSet.has(modules, Array.headNonEmpty(splitName(name))) && !HashSet.has(NOT_HELPERS, name);
+  return HashSet.has(modules, Array.headNonEmpty(splitName(name))) && !HashSet.has(NOT_MEMBERS, name);
 };
 
 /**
