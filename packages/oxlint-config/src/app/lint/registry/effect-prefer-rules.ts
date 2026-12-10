@@ -15,6 +15,7 @@ import { preferMutableRefStep } from '../prefer-mutable-ref-step.ts';
 import { preferNumberStep } from '../prefer-number-step.ts';
 import { preferPipe } from '../prefer-pipe.ts';
 import { preferRecordIsEmpty } from '../prefer-record-is-empty.ts';
+import { preferRunBoundedProcess } from '../prefer-run-bounded-process.ts';
 import { preferSchemaJsonObject } from '../prefer-schema-json-object.ts';
 import { preferStreamFromEffectDrain } from '../prefer-stream-from-effect-drain.ts';
 import { preferStringMatch } from '../prefer-string-match.ts';
@@ -88,6 +89,10 @@ export const effectPreferRules: RuleTable = {
   'prefer-record-is-empty': {
     level: 'error',
     rule: preferRecordIsEmpty,
+  },
+  'prefer-run-bounded-process': {
+    level: 'error',
+    rule: preferRunBoundedProcess,
   },
   'prefer-schema-json-object': {
     level: 'error',
