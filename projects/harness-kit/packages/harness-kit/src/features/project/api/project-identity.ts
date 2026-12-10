@@ -1,9 +1,8 @@
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { Array, Duration, Effect, Function, Match, Option, Path, pipe, Predicate, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import type { ProjectIdentity } from '#src/features/project/model/project-settings.ts';
-import { SHUTDOWN_GRACE } from '#src/shared/api/external-call.ts';
 
 /**
  * How long reading the `origin` remote may take; git answers from its config file, far sooner.
@@ -16,7 +15,7 @@ const REMOTE_TIMEOUT = Duration.seconds(5);
 const originUrl = (root: string) => {
   return runProcess(
     ChildProcess.make('git', ['-C', root, 'remote', 'get-url', 'origin'], {
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   ).pipe(

@@ -1,8 +1,6 @@
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
 import { Duration, Effect, Option, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
-
-import { SHUTDOWN_GRACE } from '#src/shared/api/external-call.ts';
 
 /**
  * How long a context command may take; kubectl answers `config current-context` from its config file, far sooner.
@@ -16,14 +14,14 @@ const CONTEXT_TIMEOUT = Duration.seconds(5);
 export const lookUpContext = (argv: readonly [string, ...string[]], cwd: string) => {
   const [program, ...args] = argv;
 
-  return runProcess(
+  return runBoundedProcess(
     ChildProcess.make(program, args, {
       cwd,
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
+    CONTEXT_TIMEOUT,
   ).pipe(
-    Effect.timeout(CONTEXT_TIMEOUT),
     Effect.map((run) => {
       const context = String.trim(run.stdout);
 

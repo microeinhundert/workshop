@@ -1,10 +1,11 @@
+import { PROCESS_GRACE } from '@microeinhundert/effect-kit';
 import { Duration, Effect } from 'effect';
 import type { ChildProcessSpawner } from 'effect/process';
 
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DECIDE_OPERATION } from '#src/features/hook/model/decide-operation.ts';
 import type { Policy } from '#src/features/hook/model/policy.ts';
-import { callExternal, SHUTDOWN_GRACE } from '#src/shared/api/external-call.ts';
+import { callExternal } from '#src/shared/api/external-call.ts';
 import type { ExternalExecutable } from '#src/shared/model/protocol-message.ts';
 
 /**
@@ -18,7 +19,7 @@ const DISPATCH_MARGIN = Duration.seconds(1);
  * stop the executable, so a slow executable always fails the call with `ExternalTimedOut` first.
  */
 export const externalPolicyTimeout = (callTimeout: Duration.Duration) => {
-  return Duration.sum(callTimeout, Duration.sum(SHUTDOWN_GRACE, DISPATCH_MARGIN));
+  return Duration.sum(callTimeout, Duration.sum(PROCESS_GRACE, DISPATCH_MARGIN));
 };
 
 /**

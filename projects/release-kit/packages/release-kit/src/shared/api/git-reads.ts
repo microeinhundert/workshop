@@ -1,9 +1,9 @@
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
 import { Array, Duration, Effect, Option, pipe, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { unfinishedGit } from '#src/shared/api/git-process.ts';
 import type { GitPort } from '#src/shared/api/git.ts';
+import { unfinishedWords } from '#src/shared/api/unfinished-process.ts';
 import { GitCommandFailed } from '#src/shared/model/git-failures.ts';
 
 /**
@@ -15,11 +15,6 @@ type Spawner = ChildProcessSpawner.ChildProcessSpawner['Service'];
  * How long one git read may take.
  */
 const GIT_TIMEOUT = Duration.seconds(30);
-
-/**
- * How long a stopped git has to end before it is killed.
- */
-const GIT_GRACE = Duration.seconds(1);
 
 /**
  * The separator of `-z` output's paths.
@@ -38,16 +33,28 @@ const CHECKOUT_FIX = 'Run release-kit in a git checkout of the repository with i
 
 /**
  * Runs git in the repository's root and gives its exit code and output, whatever the exit code; fails as
- * `unfinishedGit` says when git does not run to its end.
+ * `unfinishedWords` says when git does not run to its end.
  */
 const gitRun = Effect.fnUntraced(function* (spawner: Spawner, root: string, args: readonly string[]) {
-  return yield* runProcess(
+  return yield* runBoundedProcess(
     ChildProcess.make('git', args, {
       cwd: root,
-      forceKillAfter: GIT_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
-  ).pipe(Effect.timeout(GIT_TIMEOUT), Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner), Effect.mapError(unfinishedGit(`git ${Array.join(args, ' ')}`, GIT_TIMEOUT)));
+    GIT_TIMEOUT,
+  ).pipe(
+    Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+    Effect.mapError((error) => {
+      return GitCommandFailed.make(
+        unfinishedWords({
+          line: `git ${Array.join(args, ' ')}`,
+          tool: 'git',
+          within: `${Duration.toSeconds(GIT_TIMEOUT)} seconds`,
+        })(error),
+      );
+    }),
+  );
 });
 
 /**

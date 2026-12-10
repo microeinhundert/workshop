@@ -1,4 +1,4 @@
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
 import { Duration, Effect, Option, pipe, Redacted, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
@@ -19,11 +19,6 @@ type Spawner = ChildProcessSpawner.ChildProcessSpawner['Service'];
 const LOOKUP_TIMEOUT = Duration.seconds(10);
 
 /**
- * How long a stopped lookup has to end before it is killed.
- */
-const LOOKUP_GRACE = Duration.seconds(1);
-
-/**
  * A GitHub remote's address, over HTTPS or SSH, with the owner and the name as its last two segments.
  */
 const REMOTE_ADDRESS = /[:/](?<owner>[^/:\s]+)\/(?<name>[^/\s]+?)(?:\.git)?\/?$/u;
@@ -33,13 +28,13 @@ const REMOTE_ADDRESS = /[:/](?<owner>[^/:\s]+)\/(?<name>[^/\s]+?)(?:\.git)?\/?$/
  * nothing, which leaves the lookup to the variable it stands in for.
  */
 const printedBy = (spawner: Spawner, command: string, args: readonly string[]) => {
-  return runProcess(
+  return runBoundedProcess(
     ChildProcess.make(command, args, {
-      forceKillAfter: LOOKUP_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
+    LOOKUP_TIMEOUT,
   ).pipe(
-    Effect.timeout(LOOKUP_TIMEOUT),
     Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
     Effect.option,
     Effect.map((ended) => {

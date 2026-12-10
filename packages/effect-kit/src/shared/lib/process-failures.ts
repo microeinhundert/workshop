@@ -1,5 +1,7 @@
 import { Schema } from 'effect';
 
+import { ServerOnlyCause } from '#src/shared/lib/server-only-cause.ts';
+
 /**
  * A process that was started and read to the end of its output, but ended with no exit code: a signal killed it. It names
  * the signal (`SIGKILL`) and keeps what the process wrote, for the report of whoever ran it.
@@ -14,4 +16,46 @@ export class ProcessSignalled extends Schema.TaggedError<
   signal: Schema.String,
   stderr: Schema.String,
   stdout: Schema.String,
+}) {}
+
+/**
+ * A command that could not be started: the platform's message says why (no such program, no permission, a lost child).
+ * The platform error itself is kept for diagnostics and never encoded.
+ */
+export class ProcessNotStarted extends Schema.TaggedError<
+  ProcessNotStarted,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ProcessNotStarted', {
+  cause: ServerOnlyCause,
+  message: Schema.String,
+}) {}
+
+/**
+ * A process that had not ended when its deadline passed, and was stopped (and killed after its grace). It names the
+ * deadline.
+ */
+export class ProcessTimedOut extends Schema.TaggedError<
+  ProcessTimedOut,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ProcessTimedOut', {
+  after: Schema.Duration,
+  message: Schema.String,
+}) {}
+
+/**
+ * A bounded process that did not run to an exit code, and why: it was not started, a signal ended it, or it was stopped
+ * at its deadline.
+ */
+export class ProcessUnfinished extends Schema.TaggedError<
+  ProcessUnfinished,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ProcessUnfinished', {
+  message: Schema.String,
+  reason: Schema.Union([ProcessNotStarted, ProcessSignalled, ProcessTimedOut]),
 }) {}

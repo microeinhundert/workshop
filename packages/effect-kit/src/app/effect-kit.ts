@@ -2,9 +2,11 @@ export { LookupTable } from '#src/shared/lib/lookup-table.ts';
 
 export { ownProcessId } from '#src/shared/lib/own-process-id.ts';
 
-export { ProcessSignalled } from '#src/shared/lib/process-failures.ts';
+export { ProcessNotStarted, ProcessSignalled, ProcessTimedOut, ProcessUnfinished } from '#src/shared/lib/process-failures.ts';
 
 export { provideBuilt } from '#src/shared/lib/provide-built.ts';
+
+export { PROCESS_GRACE, runBoundedProcess } from '#src/shared/lib/run-bounded-process.ts';
 
 export { type ProcessRun, runProcess } from '#src/shared/lib/run-process.ts';
 

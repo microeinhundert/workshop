@@ -1,9 +1,8 @@
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { Array, Duration, Effect, FileSystem, Path, pipe, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { GitLookupFailed } from '#src/features/paths/model/path-failures.ts';
-import { SHUTDOWN_GRACE } from '#src/shared/api/external-call.ts';
 import { existsWhenReadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
 /**
@@ -59,7 +58,7 @@ const runGit = (folder: string, args: readonly string[]) => {
 
   return runProcess(
     ChildProcess.make('git', ['-C', folder, ...args], {
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   ).pipe(

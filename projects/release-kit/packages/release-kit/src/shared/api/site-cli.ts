@@ -1,9 +1,9 @@
-import { type ProcessSignalled, runProcess } from '@microeinhundert/effect-kit';
-import { Array, Cause, Duration, Effect, type FileSystem, pipe, Predicate, String } from 'effect';
-import type { PlatformError } from 'effect/PlatformError';
+import { runBoundedProcess } from '@microeinhundert/effect-kit';
+import { Array, Duration, Effect, type FileSystem, pipe, Predicate, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import type { SiteBuild } from '#src/shared/api/site.ts';
+import { unfinishedWords } from '#src/shared/api/unfinished-process.ts';
 import { SiteCommandFailed } from '#src/shared/model/site-failures.ts';
 
 /**
@@ -43,45 +43,30 @@ interface SiteCommand {
 }
 
 /**
- * The failure of a command that did not run to its end: not ended in time or ended by a signal (a rerun), or not
- * started (the tool is missing).
- */
-const unfinished = (shown: string, timeout: Duration.Duration) => {
-  return (error: Cause.TimeoutError | PlatformError | ProcessSignalled) => {
-    if (Cause.isTimeoutError(error)) {
-      return SiteCommandFailed.make({
-        fix: 'Rerun the job; should the command keep hanging, run it by hand to see what it waits for.',
-        message: `${shown} had not ended after ${Duration.toMinutes(timeout)} minutes, so release-kit stopped it.`,
-      });
-    }
-
-    if (Predicate.isTagged(error, 'ProcessSignalled')) {
-      return SiteCommandFailed.make({
-        fix: 'Rerun the job; should the runner keep ending it, give the job more memory.',
-        message: `${shown} was ended by ${error.signal}.`,
-      });
-    }
-
-    return SiteCommandFailed.make({
-      fix: 'Install the command on the runner, then rerun the job.',
-      message: `${shown} could not run: ${error.message}.`,
-    });
-  };
-};
-
-/**
  * Runs a command to its end, failing with its fix where it exits with another code than 0.
  */
 const runSiteCommand = Effect.fnUntraced(function* (spawner: Spawner, command: SiteCommand) {
   const shown = `\`${Array.join(command.line, ' ')}\``;
 
-  const run = yield* runProcess(
+  const run = yield* runBoundedProcess(
     ChildProcess.make(Array.headNonEmpty(command.line), Array.tailNonEmpty(command.line), {
       ...command.options,
       forceKillAfter: GRACE,
       stdin: 'ignore',
     }),
-  ).pipe(Effect.timeout(command.timeout), Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner), Effect.mapError(unfinished(shown, command.timeout)));
+    command.timeout,
+  ).pipe(
+    Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+    Effect.mapError((error) => {
+      return SiteCommandFailed.make(
+        unfinishedWords({
+          line: Array.join(command.line, ' '),
+          tool: 'the command',
+          within: `${Duration.toMinutes(command.timeout)} minutes`,
+        })(error),
+      );
+    }),
+  );
 
   if (run.exitCode !== ChildProcessSpawner.ExitCode(0)) {
     return yield* SiteCommandFailed.make({

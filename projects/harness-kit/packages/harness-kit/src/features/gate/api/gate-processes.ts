@@ -1,4 +1,4 @@
-import { type ProcessRun, type ProcessSignalled, runProcess, unindent } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, type ProcessRun, type ProcessSignalled, runProcess, unindent } from '@microeinhundert/effect-kit';
 import { Duration, Effect, Function, Option, type PlatformError, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
@@ -6,11 +6,6 @@ import type { RunFiles } from '#src/features/gate/api/gate-store.ts';
 import { GateFailed } from '#src/features/gate/model/gate-failures.ts';
 import { GateOutcome, outcomeOfExit, signalNumber } from '#src/features/gate/model/gate-outcome.ts';
 import { pidOf } from '#src/features/gate/model/gate-run-id.ts';
-
-/**
- * How long a helper script may take to stop once interrupted.
- */
-const SHUTDOWN_GRACE = Duration.seconds(1);
 
 /**
  * How long a gate's command group has, after a TERM, before it is killed: the time limit, an interruption or the
@@ -78,7 +73,7 @@ const runScript = (script: string, args: readonly string[]) => {
   return runProcess(
     ChildProcess.make('sh', ['-c', script, SCRIPT_NAME, ...args], {
       detached: false,
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   ).pipe(

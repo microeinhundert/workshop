@@ -1,10 +1,9 @@
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { Array, type Duration, Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { isProgramPath } from '#src/features/format/model/formatter.ts';
 import { modulePaths, type ProjectPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
-import { COMMAND_SHUTDOWN_GRACE } from '#src/features/session/model/session-start-deadline.ts';
 import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 
@@ -95,7 +94,7 @@ export const runFormatter = Effect.fn('runFormatter')(function* (root: string, [
     cwd: root,
     env,
     extendEnv: true,
-    forceKillAfter: COMMAND_SHUTDOWN_GRACE,
+    forceKillAfter: PROCESS_GRACE,
     stderr: 'ignore',
     stdin: 'ignore',
     stdout: 'ignore',

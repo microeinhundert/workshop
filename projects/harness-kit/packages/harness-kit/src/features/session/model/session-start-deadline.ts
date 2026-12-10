@@ -1,3 +1,4 @@
+import { PROCESS_GRACE } from '@microeinhundert/effect-kit';
 import { Duration, Function, Option } from 'effect';
 
 import type { RuleMatchers } from '#src/features/config/lib/built-in-constructor.ts';
@@ -12,18 +13,11 @@ import { EDITING_TOOLS } from '#src/features/protection/model/editing-tools.ts';
 export const SESSION_START_DEADLINE = Duration.seconds(6);
 
 /**
- * How long a command a session-start check runs gets to stop once its call is interrupted, before it is killed. An
- * interruption waits for that kill, so this time (and about a second more for the kill itself) comes on top of the
- * deadline.
- */
-export const COMMAND_SHUTDOWN_GRACE = Duration.seconds(1);
-
-/**
  * What the timeout of a Policy that runs a command under a deadline adds to that deadline: the grace of an interrupted
- * command ({@link COMMAND_SHUTDOWN_GRACE}), a second for its kill and a second of margin for the Policy to say why it
+ * command ({@link PROCESS_GRACE}), a second for its kill and a second of margin for the Policy to say why it
  * stopped, as a session-start check builds its context.
  */
-export const COMMAND_CLEANUP_ALLOWANCE = Duration.sum(COMMAND_SHUTDOWN_GRACE, Duration.seconds(2));
+export const COMMAND_CLEANUP_ALLOWANCE = Duration.sum(PROCESS_GRACE, Duration.seconds(2));
 
 /**
  * The deadline of a session-start check whose options give `deadlineMillis`, else {@link SESSION_START_DEADLINE}.
