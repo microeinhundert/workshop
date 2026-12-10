@@ -1,6 +1,8 @@
 /**
  * `@microeinhundert/harness-kit-shell-syntax`: the parser, its syntax tree and the commands a line would run, each module named once.
  */
+export { type ArgumentGrammar, argumentGrammar, optionsNamed, type ParsedArguments, type ParsedOption, readArguments } from '#src/features/invocation/model/argument-reading.ts';
+
 export { displayCommand, requireCommandLine } from '#src/features/invocation/model/command-rendering.ts';
 
 export { type CommandLineWalk, type DerivedScript, type FileRedirection, type Invocation, type Location, type WalkedWord, Wrapper } from '#src/features/invocation/model/invocation.ts';
