@@ -52,6 +52,11 @@ const slowPackage = () => {
 };
 
 /**
+ * How long a case polls for what it waits for before it fails, under vitest's 5 s limit of a case.
+ */
+const POLL_LIMIT = Duration.seconds(3);
+
+/**
  * Runs the case on the live clock.
  */
 const onLiveClock = <Value, Failure, Services>(program: Effect.Effect<Value, Failure, Services>) => {
@@ -138,6 +143,7 @@ layer(NodeServices.layer, {
             return there;
           },
         }),
+        Effect.timeout(POLL_LIMIT),
       );
 
       const second = yield* buildIfMissing(root, 'dist/built.txt');
@@ -168,6 +174,7 @@ layer(NodeServices.layer, {
             return lines.length > 0;
           },
         }),
+        Effect.timeout(POLL_LIMIT),
       );
 
       const started = yield* Clock.currentTimeMillis;

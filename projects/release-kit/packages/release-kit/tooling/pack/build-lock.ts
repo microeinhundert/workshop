@@ -121,23 +121,28 @@ const WAITING = "waiting for another run's build of dist/ (dist.lock)";
 const TAKE_OVER_FAILED = 'build_lock_take_over_failed';
 
 /**
- * Logs a failure to take a lock over.
+ * Logs a failure to take a lock over, the first one of a wait only: a failure that persists would otherwise fill the
+ * log with a warning on every poll.
  */
-const logTakeOverFailed = (lock: string) => {
-  return (error: PlatformError.PlatformError) => {
-    return Effect.logWarning(TAKE_OVER_FAILED).pipe(
+const logTakeOverFailed = (lock: string, logged: Ref.Ref<boolean>) => {
+  return Effect.fn('logTakeOverFailed')(function* (error: PlatformError.PlatformError) {
+    if (yield* Ref.getAndSet(logged, true)) {
+      return;
+    }
+
+    yield* Effect.logWarning(TAKE_OVER_FAILED).pipe(
       Effect.annotateLogs({
         lock,
         reason: error.message,
       }),
     );
-  };
+  });
 };
 
 /**
- * One try at the lock: creates it with this process's id, which fails while another run holds it. The creation is the
- * acquisition of the scope, which is uninterruptible, so an interrupt never leaves a lock behind; the waiting around it
- * is not.
+ * One try at the lock: creates it with this process's id, which fails while another run holds it. The creation acquires
+ * the lock, which the scope releases, and an acquisition is uninterruptible, so an interrupt never leaves a lock
+ * behind; the waiting around it is not.
  */
 const attempt = Effect.fn('attempt')(function* (lock: string, pid: number) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -147,7 +152,7 @@ const attempt = Effect.fn('attempt')(function* (lock: string, pid: number) {
       flag: 'wx',
     }),
     () => {
-      return release(lock, pid).pipe(Effect.orDie, Effect.provideService(FileSystem.FileSystem, fileSystem));
+      return Effect.orDie(release(lock, pid));
     },
   );
 });
@@ -160,9 +165,10 @@ const attempt = Effect.fn('attempt')(function* (lock: string, pid: number) {
 const holdLock = Effect.fn('holdLock')(function* (lock: string) {
   const pid = yield* ownProcessId;
   const reclaimed = yield* Ref.make(false);
+  const logged = yield* Ref.make(false);
 
   const waitFor = noteTakeOver(lock, reclaimed).pipe(
-    Effect.tapError(logTakeOverFailed(lock)),
+    Effect.tapError(logTakeOverFailed(lock, logged)),
     Effect.ignore,
     Effect.andThen(attempt(lock, pid)),
     Effect.retry({
