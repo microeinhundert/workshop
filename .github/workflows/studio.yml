@@ -49,13 +49,10 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
-          cache: npm
-          cache-dependency-path: package-lock.json
-      # From the repository root, as projects/studio/apps/browser-tests/README.md installs it: `npm ci` in a workspace folder installs
-      # only that workspace's dependencies but still runs the root `prepare`, whose `turbo` is a root dependency.
+      # From the repository root (the action runs there), as projects/studio/apps/browser-tests/README.md installs it: `npm ci` in a
+      # workspace folder installs only that workspace's dependencies but still runs the root `prepare`, whose `turbo` is a root dependency.
       - name: Install dependencies
-        working-directory: .
-        run: npm ci
+        uses: ./.github/actions/install
       - name: Install the browser
         run: npx playwright install --with-deps --only-shell chromium
       # The Site names only system fonts (-apple-system, Segoe UI, Roboto, Helvetica Neue, sans-serif), so the screenshots
@@ -105,7 +102,7 @@ jobs:
           mkdir "$RUNNER_TEMP/site"
           git archive HEAD:projects/studio/apps/site | tar -x -C "$RUNNER_TEMP/site"
       - name: Install the workspace
-        run: npm ci
+        uses: ./.github/actions/install
       - name: Prepare the checkout for publishing
         run: node projects/studio/packages/sites-checkout/src/app/cli.ts "$RUNNER_TEMP/site"
       - name: Install and build as Sites does

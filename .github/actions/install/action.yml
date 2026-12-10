@@ -1,0 +1,43 @@
+name: Install the workspace
+description: >-
+  Installs the workspace's dependencies as `npm ci` would, restoring every workspace's node_modules from the Actions
+  cache when the lockfile, Node.js and the runner are unchanged. Runs after actions/setup-node.
+
+# `npm ci` relinks every package into node_modules on every job even where setup-node's npm cache saves the downloads
+# (about 45 s of a job, #1681). The cache keeps the installed trees instead, keyed exactly: no restore key, so a job
+# never starts from a tree another lockfile installed. A miss runs `npm ci` and saves the tree at once, before any task
+# writes a cache of its own into node_modules. A hit runs only the root `prepare`, which builds what `npm ci` builds
+# outside node_modules (the harness kit's bundled bin).
+runs:
+  using: composite
+  steps:
+    - name: Restore node_modules
+      id: restore
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          node_modules
+          apps/*/node_modules
+          packages/*/node_modules
+          projects/*/apps/*/node_modules
+          projects/*/packages/*/node_modules
+        key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package-lock.json') }}
+    - name: Install dependencies
+      if: steps.restore.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm ci
+    - name: Save node_modules
+      if: steps.restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          node_modules
+          apps/*/node_modules
+          packages/*/node_modules
+          projects/*/apps/*/node_modules
+          projects/*/packages/*/node_modules
+        key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package-lock.json') }}
+    - name: Build what the install builds
+      if: steps.restore.outputs.cache-hit == 'true'
+      shell: bash
+      run: npm run prepare
