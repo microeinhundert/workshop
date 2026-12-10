@@ -6,7 +6,7 @@ Primitives built from Effect's own parts where Effect has no single one. Each is
 import { LookupTable } from '@microeinhundert/effect-kit';
 ```
 
-The package has no runtime dependency but `effect`. `LookupTable` runs in the browser, the Worker and Node.js; `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`), so a browser build, which resolves the `browser` condition of the `exports` map, gets the browser entry (`src/app/effect-kit-browser.ts`), which leaves `ownProcessId`, `runBoundedProcess`, `runProcess`, `signalProcess`, `streamProcessLines`, `PROCESS_GRACE`, `WRITE_GRACE` and the process failures out. A project's build check can fail when either comes back. It is tagged `config` in Turborepo's boundaries so that every package but `@microeinhundert/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as annotated tables.
+The package has no runtime dependency but `effect`. `LookupTable` runs in the browser, the Worker and Node.js; `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`), so a browser build, which resolves the `browser` condition of the `exports` map, gets the browser entry (`src/app/effect-kit-browser.ts`), which leaves `failClosedTeardown`, `ownProcessId`, `runBoundedProcess`, `runProcess`, `signalProcess`, `streamProcessLines`, `PROCESS_GRACE`, `WRITE_GRACE` and the process failures out. A project's build check can fail when either comes back. It is tagged `config` in Turborepo's boundaries so that every package but `@microeinhundert/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as annotated tables.
 
 ## LookupTable
 
@@ -124,3 +124,11 @@ class ClipboardRefused extends Schema.TaggedError<ClipboardRefused>()('Clipboard
 1. Write it in `src/shared/lib/<module>.ts`, exporting what the module is named for: a namespace-like value (`LookupTable`) or the function and the types it takes and returns (`runProcess`, `ProcessRun`); its failure classes go in a `<concern>-failures.ts` module beside it (`ProcessSignalled` in `process-failures.ts`).
 2. Name what it exports once in `src/app/effect-kit.ts`, the package's entry, which the `exports` map points `.` at, and in `src/app/effect-kit-browser.ts` too unless it runs only in Node.js or only in build and test tooling (a module that runs only in Node.js starts with the line `// @node-only: <why>`, and `tests/app/effect-kit-browser.test.ts` leaves what the entry exports from such modules out of the browser entry, so a Node.js-only export needs that one line).
 3. Test it in `tests/shared/lib/<module>.test.ts`; the package keeps 90% of its lines, branches and functions (`npm run test:coverage`).
+
+## failClosedTeardown
+
+The `Runtime.Teardown` of a command line whose exit code is read as an answer (0 passed, 1 refused, 2 could not tell): 0 on success, the code a failure names with Effect's `Runtime.errorExitCode` marker, and 2 for everything else. `Runtime.defaultTeardown` ends a usage error of `effect/cli` with 1 and a bare help request with 0, which such a caller reads as "refused" and "passed"; here a `CliError` is 2 whatever its marker says, as are a defect, an interruption and a failure that names no code, while an interruption annotated with `Runtime.InterruptExitCode` ends with that code. Pass it as the `teardown` of `NodeRuntime.runMain`.
+
+## matchesAnyGlob
+
+`matchesAnyGlob(globs)(path)`: whether a slash-separated path matches at least one of the globs, which are compiled once with Effect's `Glob` and `dot: true`, so `*` and `**` also see names that start with `.` (`.github/**` covers `.github/workflows/ci.yml`; a `**` segment spans any number of segments, none included).
