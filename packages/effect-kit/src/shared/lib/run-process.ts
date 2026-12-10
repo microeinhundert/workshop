@@ -54,8 +54,8 @@ const finish = Effect.fnUntraced(function* (handle: ChildProcessSpawner.ChildPro
 });
 
 /**
- * Runs a command to its end and returns its exit code with both outputs. With `streamProcessLines`, the only place that spawns a process and holds
- * its handle: the handle is scoped to this call, which stops the process when the call is interrupted (it needs no scope
+ * Runs a command to its end and returns its exit code with both outputs. With `streamProcessLines`, this module is the only place that spawns a process and holds
+ * its handle (`runProcessStaged` below spawns too, for `runBoundedProcess`): the handle is scoped to this call, which stops the process when the call is interrupted (it needs no scope
  * from its caller), and standard output and standard error are read to their end at once, so a child that writes more
  * than a pipe holds to either of them is never blocked. A command whose standard output or standard error is not piped
  * (`'ignore'`, `'inherit'`) yields an empty text for it.

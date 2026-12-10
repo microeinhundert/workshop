@@ -19,7 +19,7 @@ export class ProcessSignalled extends Schema.TaggedError<
 }) {}
 
 /**
- * A command that could not be started: the platform's message says why (no such program, no permission, a lost child).
+ * A command that could not be started: the platform's message says why (no such program, no permission).
  * The platform error itself is kept for diagnostics and never encoded.
  */
 export class ProcessNotStarted extends Schema.TaggedError<

@@ -3,6 +3,7 @@ import { Array, Duration, Effect, Function, Match, Option, pipe, Schema, Stream,
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { type GhFailureKind, ghFailureKind } from '#src/features/github/model/gh-failure-kind.ts';
+import { processSetupFailed } from '#src/shared/api/process-setup-failed.ts';
 import { callFailureFields, type ExternalFailure, ExternalNotFound, ExternalProtocolViolated, ExternalRefused, ExternalSetupFailed, ExternalTimedOut, ExternalUnsupported } from '#src/shared/model/protocol-failures.ts';
 
 /**
@@ -97,18 +98,6 @@ const ghCommand = (connection: GhEndpoint, request: GhRequest) => {
 };
 
 /**
- * The setup failure of a process that cannot be run or was lost, for the given problem, keeping the platform error.
- */
-const setupFailed = (executable: string, operation: string) => {
-  return (problem: string, reason: { readonly cause?: unknown; readonly message: string }) => {
-    return ExternalSetupFailed.make({
-      ...callFailureFields(executable, operation, `it ${problem}: ${reason.message}`),
-      cause: reason.cause,
-    });
-  };
-};
-
-/**
  * Runs `gh` with a request made for the given operation, on the connection's host, and returns what it printed. A `gh` that cannot be started fails
  * with `ExternalSetupFailed`, one a signal ends with `ExternalProtocolViolated`, one still running after the
  * connection's timeout with `ExternalTimedOut`, and a failing one with the protocol failure of its kind
@@ -118,11 +107,9 @@ export const runGh = Effect.fn('runGh')(function* (connection: GhEndpoint, opera
   const run = yield* runBoundedProcess(ghCommand(connection, request), connection.timeout).pipe(
     Effect.mapError((error) => {
       return Match.value(error.reason).pipe(
-        Match.tag('ProcessLost', (reason) => {
-          return setupFailed(GH, operation)('was lost after it started', reason);
-        }),
-        Match.tag('ProcessNotStarted', (reason) => {
-          return setupFailed(GH, operation)('could not be run', reason);
+        Match.tags({
+          ProcessLost: processSetupFailed(GH, operation),
+          ProcessNotStarted: processSetupFailed(GH, operation),
         }),
         Match.tag('ProcessSignalled', (reason) => {
           return unreadableAnswer(operation, `it was ended by ${reason.signal}`);

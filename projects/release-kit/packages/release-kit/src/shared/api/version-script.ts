@@ -1,7 +1,8 @@
 import { runBoundedProcess } from '@microeinhundert/effect-kit';
-import { Duration, Effect, FileSystem, Path, String } from 'effect';
+import { Array, Duration, Effect, FileSystem, Path, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
+import { unfinishedWords } from '#src/shared/api/unfinished-process.ts';
 import { ChangesetsFailed } from '#src/shared/model/changesets-failures.ts';
 
 /**
@@ -39,10 +40,13 @@ const runNpm = Effect.fn('runNpm')(function* ({ args, fix, folder, what }: NpmCo
     SCRIPT_TIMEOUT,
   ).pipe(
     Effect.mapError((error) => {
-      return ChangesetsFailed.make({
-        fix,
-        message: `${what} ${error.message}.`,
-      });
+      return ChangesetsFailed.make(
+        unfinishedWords({
+          line: Array.join(['npm', ...args], ' '),
+          tool: 'npm',
+          within: `${Duration.toMinutes(SCRIPT_TIMEOUT)} minutes`,
+        })(error),
+      );
     }),
   );
 

@@ -2,6 +2,7 @@ import { PROCESS_GRACE, type ProcessRun, runBoundedProcess } from '@microeinhund
 import { Duration, Effect, Match, Stream, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
+import { processSetupFailed } from '#src/shared/api/process-setup-failed.ts';
 import { callFailureFields, ExternalNotFound, ExternalProtocolViolated, ExternalRefused, ExternalSetupFailed, ExternalTimedOut, ExternalUnsupported } from '#src/shared/model/protocol-failures.ts';
 import { decodeRefusalResponse, type ExternalExecutable, type Operation, PROTOCOL_VERSION, type RefusalResponse } from '#src/shared/model/protocol-message.ts';
 
@@ -75,18 +76,6 @@ const answer = <Input, InputEncoded, Output, OutputEncoded>(external: ExternalEx
 };
 
 /**
- * The setup failure of a process that cannot be run or was lost, for the given problem, keeping the platform error.
- */
-const setupFailed = (executable: string, operation: string) => {
-  return (problem: string, reason: { readonly cause?: unknown; readonly message: string }) => {
-    return ExternalSetupFailed.make({
-      ...callFailureFields(executable, operation, `it ${problem}: ${reason.message}`),
-      cause: reason.cause,
-    });
-  };
-};
-
-/**
  * Runs the executable on the operation alone, with the request on its standard input, under its timeout: a process that
  * cannot be started is a setup failure, one a signal ends breaks the protocol, and one still running at the timeout is
  * stopped.
@@ -101,11 +90,9 @@ const runOperation = (external: ExternalExecutable, operation: string, request: 
   ).pipe(
     Effect.mapError((error) => {
       return Match.value(error.reason).pipe(
-        Match.tag('ProcessLost', (reason) => {
-          return setupFailed(external.executable, operation)('was lost after it started', reason);
-        }),
-        Match.tag('ProcessNotStarted', (reason) => {
-          return setupFailed(external.executable, operation)('could not be run', reason);
+        Match.tags({
+          ProcessLost: processSetupFailed(external.executable, operation),
+          ProcessNotStarted: processSetupFailed(external.executable, operation),
         }),
         Match.tag('ProcessSignalled', (reason) => {
           return violated(external, operation, `it was ended by ${reason.signal}`);

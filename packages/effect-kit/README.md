@@ -47,7 +47,7 @@ const status = runProcess(ChildProcess.make('git', ['status'], { forceKillAfter,
 
 ## runBoundedProcess
 
-`runProcess` under a deadline, with one closed outcome: the `ProcessRun` when the process exited, or a `ProcessUnfinished` failure whose `reason` is a tagged union, so a caller maps the three ways a command does not finish in one place, with its own error type and wording.
+`runProcess` under a deadline, with one closed outcome: the `ProcessRun` when the process exited, or a `ProcessUnfinished` failure whose `reason` is a tagged union, so a caller maps the four ways a command does not finish in one place, with its own error type and wording.
 
 ```ts
 const run = runBoundedProcess(ChildProcess.make('git', args, { forceKillAfter: PROCESS_GRACE, stdin: 'ignore' }), Duration.seconds(10));
@@ -57,6 +57,7 @@ run.pipe(
   Effect.mapError((error) =>
     Match.value(error.reason).pipe(
       Match.tag('ProcessNotStarted', ({ message }) => …), // the command could not be run
+      Match.tag('ProcessLost', ({ message }) => …), // it started, but its end or output could not be observed
       Match.tag('ProcessSignalled', ({ signal }) => …), // a signal ended it; stdout and stderr are kept
       Match.tag('ProcessTimedOut', ({ after }) => …), // still running at the deadline
       Match.exhaustive,
