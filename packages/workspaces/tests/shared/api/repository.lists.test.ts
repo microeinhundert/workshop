@@ -62,4 +62,33 @@ layer(NodeServices.layer)('workspace lists', (it) => {
       assert.deepStrictEqual(Array.map(workspaces, Struct.get('name')), ['a']);
     });
   });
+
+  it.effect.each([{ glob: '/etc/*' }, { glob: '../*' }, { glob: 'packages/../../*' }, { glob: 'C:/work/*' }])('fails with the invalid glob $glob instead of listing outside the root', ({ glob }) => {
+    return Effect.gen(function* () {
+      const root = yield* fileTree({
+        'package.json': {
+          workspaces: [glob],
+        },
+      });
+
+      const failure = yield* Effect.flip(workspacesAt(root));
+
+      assert.strictEqual(failure._tag, 'WorkspaceGlobInvalid');
+      assert.include(failure.message, glob);
+    });
+  });
+
+  it.effect('fails with the invalid negated glob too', () => {
+    return Effect.gen(function* () {
+      const root = yield* fileTree({
+        'package.json': {
+          workspaces: ['packages/*', '!../sandbox'],
+        },
+      });
+
+      const failure = yield* Effect.flip(workspacesAt(root));
+
+      assert.strictEqual(failure._tag, 'WorkspaceGlobInvalid');
+    });
+  });
 });

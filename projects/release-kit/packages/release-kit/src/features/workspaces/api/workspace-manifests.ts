@@ -29,10 +29,12 @@ const unreadable = (error: { readonly message: string }) => {
  */
 export const rootOf = Effect.fn('rootOf')(function* (folder: string) {
   return yield* repositoryRoot(folder).pipe(
-    Effect.catchTag('ManifestFolderMissing', () => {
-      return notFound(folder);
+    Effect.catchTags({
+      ManifestFolderMissing: () => {
+        return notFound(folder);
+      },
+      PlatformError: unreadable,
     }),
-    Effect.mapError(unreadable),
   );
 });
 
@@ -47,10 +49,14 @@ export const folderRepository = Effect.fn('folderRepository')(function* (folder:
   const repository = yield* repositoryAt(folder, {
     nameless: 'drop',
   }).pipe(
-    Effect.catchTag('ManifestFolderMissing', () => {
-      return notFound(folder);
+    Effect.catchTags({
+      ManifestFolderMissing: () => {
+        return notFound(folder);
+      },
+      PlatformError: unreadable,
+      SchemaError: unreadable,
+      WorkspaceGlobInvalid: unreadable,
     }),
-    Effect.mapError(unreadable),
   );
 
   return {

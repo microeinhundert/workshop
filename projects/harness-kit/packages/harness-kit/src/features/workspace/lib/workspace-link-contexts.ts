@@ -117,8 +117,13 @@ export const workspaceLinkContexts = Effect.fn('workspaceLinkContexts')(function
  */
 export const checkedContexts = (root: string, settings: WorkspaceLinksSettings) => {
   return workspaceLinkContexts(root, settings).pipe(
-    Effect.catchTag('SchemaError', (cause) => {
-      return Effect.succeed([uncheckedContext(settings.installCommand)(root, `a workspace manifest is not JSON with a name, or the root package.json's workspaces are neither an array of globs nor { packages }: ${cause.message}`)]);
+    Effect.catchTags({
+      SchemaError: (cause) => {
+        return Effect.succeed([uncheckedContext(settings.installCommand)(root, `a workspace manifest is not JSON with a name, or the root package.json's workspaces are neither an array of globs nor { packages }: ${cause.message}`)]);
+      },
+      WorkspaceGlobInvalid: (cause) => {
+        return Effect.succeed([uncheckedContext(settings.installCommand)(root, cause.message)]);
+      },
     }),
   );
 };

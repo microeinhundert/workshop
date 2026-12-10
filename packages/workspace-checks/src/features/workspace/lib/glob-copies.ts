@@ -72,11 +72,7 @@ const differences = (expected: readonly Expected[], actual: readonly string[], {
     return !Array.contains(actual, entry);
   });
 
-  const extra = Array.filter(actual, (entry) => {
-    return !Array.some(expected, ([, wanted]) => {
-      return wanted === entry;
-    });
-  });
+  const extra = Array.difference(actual, Array.map(expected, Tuple.get(1)));
 
   return [
     ...Array.map(lacking, ([glob, entry]) => {

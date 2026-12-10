@@ -13,3 +13,17 @@ export class ManifestFolderMissing extends Schema.TaggedError<
   from: Schema.String,
   message: Schema.String,
 }) {}
+
+/**
+ * A workspace glob that would read outside the repository root: an absolute one, or one with a `..` segment, which
+ * `FileSystem.glob` does not accept as a pattern and dies on.
+ */
+export class WorkspaceGlobInvalid extends Schema.TaggedError<
+  WorkspaceGlobInvalid,
+  {
+    readonly brand: unique symbol;
+  }
+>()('WorkspaceGlobInvalid', {
+  glob: Schema.String,
+  message: Schema.String,
+}) {}

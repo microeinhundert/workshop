@@ -8,4 +8,4 @@ export { decodeManifest, type PackageManifest, PackageManifestSchema, type Repos
 
 export type { Repository, Workspace } from '#src/shared/model/workspace.ts';
 
-export { ManifestFolderMissing } from '#src/shared/model/workspaces-failures.ts';
+export { ManifestFolderMissing, WorkspaceGlobInvalid } from '#src/shared/model/workspaces-failures.ts';

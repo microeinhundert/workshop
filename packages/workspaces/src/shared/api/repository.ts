@@ -1,10 +1,10 @@
 import { Array, Effect, FileSystem, Function, Option, Path, pipe, Predicate, String } from 'effect';
 
 import { repositoryRoot } from '#src/shared/api/repository-root.ts';
-import { type ManifestGlobs, manifestGlobs, workspaceGlobs } from '#src/shared/lib/workspace-globs.ts';
+import { type ManifestGlobs, manifestGlobs, outsideGlob, workspaceGlobs } from '#src/shared/lib/workspace-globs.ts';
 import { decodeManifest, decodeWorkspaceManifest, type PackageManifest } from '#src/shared/model/package-manifest.ts';
 import type { Repository, Workspace } from '#src/shared/model/workspace.ts';
-import { ManifestFolderMissing } from '#src/shared/model/workspaces-failures.ts';
+import { ManifestFolderMissing, WorkspaceGlobInvalid } from '#src/shared/model/workspaces-failures.ts';
 
 /**
  * The end of a manifest's path below the root, which leaves the workspace's folder when removed.
@@ -98,12 +98,29 @@ const workspaceIn = Effect.fn('workspaceIn')(function* (root: string, folder: st
 });
 
 /**
+ * Succeeds when no glob reaches outside the root, else fails with the first that does.
+ */
+const insideRoot = (root: string, globs: readonly string[]) => {
+  return Option.match(outsideGlob(globs), {
+    onNone: Function.constant(Effect.void),
+    onSome: (glob) => {
+      return WorkspaceGlobInvalid.make({
+        glob,
+        message: `the workspace glob ${glob} reaches outside the repository root ${root}; a glob is relative to the root and has no \`..\` segment`,
+      });
+    },
+  });
+};
+
+/**
  * The workspaces whose manifests the globs match, below the root: `include` names manifests (`packages/*\/package.json`)
  * and `exclude` holds the `!` rules of `FileSystem.glob`, which read nothing inside a folder they name. Sorted by
  * folder, each once; a folder without a manifest is left out, and a manifest without a name fails.
  */
 export const workspacesMatching = Effect.fn('workspacesMatching')(function* (root: string, { exclude, include }: ManifestGlobs, options: ReadOptions = DEFAULT_OPTIONS) {
   const fileSystem = yield* FileSystem.FileSystem;
+
+  yield* insideRoot(root, [...include, ...exclude]);
 
   const found = yield* Effect.forEach(
     include,

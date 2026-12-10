@@ -1,4 +1,4 @@
-import { Array, Predicate, String } from 'effect';
+import { Array, Boolean, type Option, pipe, Predicate, String } from 'effect';
 
 import type { PackageManifest } from '#src/shared/model/package-manifest.ts';
 
@@ -44,4 +44,16 @@ export const manifestGlobs = (globs: readonly string[]): ManifestGlobs => {
       return `${glob}/package.json`;
     }),
   };
+};
+
+/**
+ * The first glob that reaches outside the repository root, a `!` taken off: an absolute path (`/etc/*`, `C:/work/*`) or
+ * one with a `..` segment.
+ */
+export const outsideGlob = (globs: readonly string[]): Option.Option<string> => {
+  return Array.findFirst(globs, (glob) => {
+    const pattern = pipe(glob, String.replace(/^!/u, ''));
+
+    return Boolean.some([pipe(pattern, String.startsWith('/')), /^[A-Za-z]:/u.test(pattern), Array.contains(String.split(pattern, /[/\\]/u), '..')]);
+  });
 };
