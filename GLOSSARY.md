@@ -21,5 +21,5 @@ The documentation a project adds to the one docs site, from its own `projects/<p
 _Avoid_: Docs plugin, docs package, microsite
 
 **Workspace**:
-A folder holding a `package.json` with a name that a glob of the root manifest's `workspaces` names (`apps/*`, `packages/*`, `projects/*/apps/*`, `projects/*/packages/*`), negations (`!`) taken out: a **Shared package**, a project's package or app. The list of workspaces is written once, in the root manifest, and read once, by `@microeinhundert/workspaces`, which every tool that needs it imports.
+A folder holding a `package.json` with a name that a glob of the root manifest's `workspaces` names (`apps/*`, `packages/*`, `projects/*/apps/*`, `projects/*/packages/*`), negations (`!`) taken out: a **Shared package**, a project's package or app. The list of workspaces is written once, in the root manifest, and read once, by `@microeinhundert/workspaces`, which every tool that needs it imports; the install action's cache paths and the root format scripts repeat the globs and are checked against it.
 _Avoid_: Package folder, module, project (a **Project** holds workspaces, it is not one)

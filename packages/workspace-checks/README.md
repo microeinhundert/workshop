@@ -44,3 +44,7 @@ These test CI's behaviour as the runner would meet it, not a workflow's fields o
 ## Every package's coverage script passes its arguments on
 
 Every workspace package's `test:coverage` script is `HOUSE_COVERAGE=true vp test`, and its `vite.config.ts` turns the coverage on (`coverage.enabled`) with `COVERAGE` of `@microeinhundert/oxlint-config/coverage-run`, which reads `HOUSE_COVERAGE`, so the arguments after `npm run test:coverage --` (`run <files>`, `<files>`, `--run`, `--coverage.include=<file>`) read as they would after `vp test`; a script ending in a flag (`vp test --coverage`) takes a trailing `run` as that flag's value or a file filter. `tests/features/workspace/lib/coverage-scripts.workspace.test.ts` reads every package manifest the root `package.json`'s `workspaces` name and fails on a script of any other form (`isOpenCoverageScript`, `src/features/workspace/lib/coverage-scripts.ts`).
+
+## The copies of the workspace globs
+
+`tests/features/workspace/lib/glob-copies.workspace.test.ts` runs `repositoryGlobCopyMismatches` (`src/features/workspace/lib/glob-copies.ts`): two places repeat the root manifest's `workspaces` globs, and it fails when either differs, naming the missing and the extra entry. The install action's cache steps (`.github/actions/install/action.yml`, restore and save) list `<glob>/node_modules` for each glob besides the root's own `node_modules`; the root `fmt:root` and `fmt:root:check` scripts negate each glob's folder (`apps/*` is `'!apps/**'`). Negated globs of `workspaces` are not copied anywhere and are left out.
