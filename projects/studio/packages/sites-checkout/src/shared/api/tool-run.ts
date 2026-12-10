@@ -1,8 +1,8 @@
-import { type ProcessUnfinished, runBoundedProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
-import { Duration, Effect, Match, String } from 'effect';
+import { type ProcessUnfinished, runBoundedProcess, unfinishedReport, WRITE_GRACE } from '@microeinhundert/effect-kit';
+import { type Duration, Effect, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { PreparationFailed, preparationFailed } from '#src/shared/model/preparation-failures.ts';
+import { PreparationFailed } from '#src/shared/model/preparation-failures.ts';
 
 /**
  * A tool's command line, the directory it runs in and how long it may take.
@@ -18,25 +18,8 @@ interface ToolInvocation {
  * The failure of a tool that did not run to an exit code: with what it printed when a signal stopped it.
  */
 const unfinished = (tool: string) => {
-  return (error: ProcessUnfinished) => {
-    return Match.value(error.reason).pipe(
-      Match.tag('ProcessNotStarted', ({ message }) => {
-        return preparationFailed(`Could not run ${tool}: ${message}`);
-      }),
-      Match.tag('ProcessLost', ({ message }) => {
-        return preparationFailed(`${tool} was lost before it finished: ${message}`);
-      }),
-      Match.tag('ProcessSignalled', ({ signal, stderr, stdout }) => {
-        return PreparationFailed.make({
-          message: `${tool} was stopped by ${signal} before it finished`,
-          output: String.concat(stdout, stderr),
-        });
-      }),
-      Match.tag('ProcessTimedOut', ({ after }) => {
-        return preparationFailed(`${tool} had not finished after ${Duration.format(after)} and was stopped`);
-      }),
-      Match.exhaustive,
-    );
+  return ({ reason }: ProcessUnfinished) => {
+    return PreparationFailed.make(unfinishedReport(tool, reason));
   };
 };
 

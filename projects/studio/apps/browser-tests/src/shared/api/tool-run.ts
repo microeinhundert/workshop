@@ -1,5 +1,5 @@
-import { type ProcessUnfinished, runBoundedProcess } from '@microeinhundert/effect-kit';
-import { Duration, Effect, Match, String } from 'effect';
+import { type ProcessUnfinished, runBoundedProcess, unfinishedReport } from '@microeinhundert/effect-kit';
+import { Duration, Effect, String } from 'effect';
 import { type ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { ToolFailed } from '#src/shared/model/tool-failures.ts';
@@ -26,36 +26,12 @@ export interface ToolRun {
 }
 
 /**
- * The failure of a tool: what happened, and what the tool printed.
- */
-const failed = (message: string, output = '') => {
-  return ToolFailed.make({
-    message,
-    output,
-  });
-};
-
-/**
  * The failure of a tool that did not run to an exit code: what the tool was, why, and what it printed when a signal
  * stopped it.
  */
 const unfinished = (tool: string) => {
-  return (error: ProcessUnfinished) => {
-    return Match.value(error.reason).pipe(
-      Match.tag('ProcessNotStarted', ({ message }) => {
-        return failed(`Could not run ${tool}: ${message}`);
-      }),
-      Match.tag('ProcessLost', ({ message }) => {
-        return failed(`${tool} was lost before it finished: ${message}`);
-      }),
-      Match.tag('ProcessSignalled', ({ signal, stderr, stdout }) => {
-        return failed(`${tool} was stopped by ${signal} before it finished`, String.concat(stdout, stderr));
-      }),
-      Match.tag('ProcessTimedOut', ({ after }) => {
-        return failed(`${tool} had not finished after ${Duration.format(after)} and was stopped`);
-      }),
-      Match.exhaustive,
-    );
+  return ({ reason }: ProcessUnfinished) => {
+    return ToolFailed.make(unfinishedReport(tool, reason));
   };
 };
 

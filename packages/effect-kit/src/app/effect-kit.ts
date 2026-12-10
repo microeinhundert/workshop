@@ -16,4 +16,6 @@ export { type ProcessSignalOutcome, type ProcessSignalTarget, signalProcess } fr
 
 export { streamProcessLines } from '#src/shared/lib/stream-process-lines.ts';
 
+export { type UnfinishedReport, unfinishedReport } from '#src/shared/lib/unfinished-report.ts';
+
 export { unindent, type UnindentValue } from '#src/shared/lib/unindent.ts';
