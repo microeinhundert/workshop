@@ -1,4 +1,4 @@
-import { type ProcessSignalled, runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, type ProcessSignalled, runProcess } from '@microeinhundert/effect-kit';
 import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Array, Effect, FileSystem, Function, Option, Path, type PlatformError, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
@@ -8,7 +8,6 @@ import { type LockLook, LockLookSchema } from '#src/features/codegraph/model/cod
 import { isAlive } from '#src/features/gate/api/gate-processes.ts';
 import type { GateFailed } from '#src/features/gate/model/gate-failures.ts';
 import { pidOf } from '#src/features/gate/model/gate-run-id.ts';
-import { COMMAND_SHUTDOWN_GRACE } from '#src/features/session/model/session-start-deadline.ts';
 
 /**
  * Fails with what a sync printed when it exited with an error.
@@ -36,7 +35,7 @@ export const syncIndex = Effect.fn('syncIndex')(function* (bin: string, root: st
   const { exitCode, stderr, stdout } = yield* runProcess(
     ChildProcess.make(bin, ['sync', root], {
       cwd: root,
-      forceKillAfter: COMMAND_SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );
@@ -139,7 +138,7 @@ const unlock = Effect.fn('unlock')(function* (bin: string, root: string) {
   const exited = yield* runProcess(
     ChildProcess.make(bin, ['unlock', root], {
       cwd: root,
-      forceKillAfter: COMMAND_SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   ).pipe(

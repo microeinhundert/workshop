@@ -1,9 +1,8 @@
-import { runProcess } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, FileSystem, Path, pipe, String } from 'effect';
+import { PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
+import { Array, Duration, Effect, FileSystem, Match, Path, pipe, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { GitLookupFailed } from '#src/features/paths/model/path-failures.ts';
-import { SHUTDOWN_GRACE } from '#src/shared/api/external-call.ts';
 import { existsWhenReadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
 /**
@@ -57,25 +56,22 @@ const lookupFailure = (command: string) => {
 const runGit = (folder: string, args: readonly string[]) => {
   const lookupFailed = lookupFailure(`git -C ${folder} ${Array.join(args, ' ')}`);
 
-  return runProcess(
+  return runBoundedProcess(
     ChildProcess.make('git', ['-C', folder, ...args], {
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
+    LOOKUP_TIMEOUT,
   ).pipe(
-    Effect.timeoutOrElse({
-      duration: LOOKUP_TIMEOUT,
-      orElse: () => {
-        return lookupFailed(`did not answer within ${Duration.format(LOOKUP_TIMEOUT)}`);
-      },
-    }),
-    Effect.catchTags({
-      PlatformError: (error) => {
-        return lookupFailed(`could not be run: ${error.message}`);
-      },
-      ProcessSignalled: (error) => {
-        return lookupFailed(`was ended by ${error.signal}`);
-      },
+    Effect.catchTag('ProcessUnfinished', (error) => {
+      return Match.value(error.reason).pipe(
+        Match.tag('ProcessTimedOut', () => {
+          return lookupFailed(`did not answer within ${Duration.format(LOOKUP_TIMEOUT)}`);
+        }),
+        Match.orElse(() => {
+          return lookupFailed(error.message);
+        }),
+      );
     }),
   );
 };

@@ -1,11 +1,10 @@
-import { runProcess, unindent } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess, unindent } from '@microeinhundert/effect-kit';
 import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Array, Cause, DateTime, Duration, Effect, Exit, FileSystem, Function, Option, Path, pipe, PlatformError, Scope } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { BUILD_ARGUMENTS, BUILD_LOG, endLine, generationName, generationOf, INDEX_FILE, type IndexBuild, indexBuildOf, latestOf } from '#src/features/codegraph/model/codegraph-build.ts';
 import { FOLDER_MODE, STATE_FOLDER } from '#src/features/session/api/state-entry.ts';
-import { COMMAND_SHUTDOWN_GRACE } from '#src/features/session/model/session-start-deadline.ts';
 
 /**
  * The name `sh` gives the scripts below as `$0`.
@@ -294,7 +293,7 @@ const spawnBuild = (bin: string, root: string, log: string) => {
     ChildProcess.make('sh', ['-c', START_SCRIPT, SCRIPT_NAME, BUILD_SCRIPT, log, bin, ...BUILD_ARGUMENTS, root], {
       cwd: root,
       detached: false,
-      forceKillAfter: COMMAND_SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stderr: 'ignore',
       stdin: 'ignore',
       stdout: 'ignore',

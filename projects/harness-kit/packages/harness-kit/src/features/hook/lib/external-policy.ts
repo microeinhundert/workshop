@@ -1,24 +1,26 @@
+import { PROCESS_GRACE } from '@microeinhundert/effect-kit';
 import { Duration, Effect } from 'effect';
 import type { ChildProcessSpawner } from 'effect/process';
 
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DECIDE_OPERATION } from '#src/features/hook/model/decide-operation.ts';
 import type { Policy } from '#src/features/hook/model/policy.ts';
-import { callExternal, SHUTDOWN_GRACE } from '#src/shared/api/external-call.ts';
+import { callExternal } from '#src/shared/api/external-call.ts';
 import type { ExternalExecutable } from '#src/shared/model/protocol-message.ts';
 
 /**
  * How much longer than its call's timeout and the call's kill grace an external Policy may run, so that the call's own
- * `ExternalTimedOut` always answers a slow executable, never the dispatcher's timeout.
+ * `ExternalTimedOut` always answers a slow executable, never the dispatcher's timeout: the spawner waits up to a second
+ * after the kill for the process to be gone, and a second more is left for the answer.
  */
-const DISPATCH_MARGIN = Duration.seconds(1);
+const DISPATCH_MARGIN = Duration.seconds(2);
 
 /**
  * The timeout of a Policy whose executable may take the given time for one call: the call's with room for the call to
  * stop the executable, so a slow executable always fails the call with `ExternalTimedOut` first.
  */
 export const externalPolicyTimeout = (callTimeout: Duration.Duration) => {
-  return Duration.sum(callTimeout, Duration.sum(SHUTDOWN_GRACE, DISPATCH_MARGIN));
+  return Duration.sum(callTimeout, Duration.sum(PROCESS_GRACE, DISPATCH_MARGIN));
 };
 
 /**

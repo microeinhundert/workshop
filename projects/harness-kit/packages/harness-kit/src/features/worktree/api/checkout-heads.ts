@@ -1,8 +1,6 @@
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { Array, Effect, Option, Path, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
-
-import { COMMAND_SHUTDOWN_GRACE } from '#src/features/session/model/session-start-deadline.ts';
 
 /**
  * Where a checkout stands against the main checkout it belongs to: the main checkout's folder and how the HEADs relate.
@@ -24,7 +22,7 @@ export interface CheckoutBase {
 const git = Effect.fnUntraced(function* (root: string, args: readonly string[]) {
   const { exitCode, stdout } = yield* runProcess(
     ChildProcess.make('git', ['-C', root, ...args], {
-      forceKillAfter: COMMAND_SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );

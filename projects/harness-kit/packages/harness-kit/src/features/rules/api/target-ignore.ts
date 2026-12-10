@@ -1,10 +1,9 @@
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Array, Effect, FileSystem, Function, Match, Option, Path, pipe, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import type { IgnoreMode } from '#src/features/rules/model/rules-options.ts';
-import { COMMAND_SHUTDOWN_GRACE } from '#src/features/session/model/session-start-deadline.ts';
 
 /**
  * Runs git in the given folder with the given arguments.
@@ -12,7 +11,7 @@ import { COMMAND_SHUTDOWN_GRACE } from '#src/features/session/model/session-star
 const runGit = (folder: string, args: readonly string[]) => {
   return runProcess(
     ChildProcess.make('git', ['-C', folder, ...args], {
-      forceKillAfter: COMMAND_SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );

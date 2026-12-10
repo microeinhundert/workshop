@@ -1,5 +1,5 @@
-import { runProcess, unindent } from '@microeinhundert/effect-kit';
-import { Array, Context, Duration, Effect, Layer, Option, pipe, Schema, String } from 'effect';
+import { PROCESS_GRACE, runProcess, unindent } from '@microeinhundert/effect-kit';
+import { Array, Context, Effect, Layer, Option, pipe, Schema, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import type { KeepAwakeCommand, ProcessInfo } from '#src/features/power/model/keep-awake.ts';
@@ -14,11 +14,6 @@ export interface StartedProcess {
   readonly pid: number;
   readonly started: string;
 }
-
-/**
- * How long a helper process may take to stop once interrupted.
- */
-const SHUTDOWN_GRACE = Duration.seconds(1);
 
 /**
  * The name `sh` gives the scripts below as `$0`.
@@ -84,7 +79,7 @@ const runScript = (step: string, script: string, args: readonly string[]) => {
   return runProcess(
     ChildProcess.make('sh', ['-c', script, SCRIPT_NAME, ...args], {
       detached: false,
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   ).pipe(

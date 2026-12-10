@@ -1,8 +1,7 @@
-import { runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Function, Option, Path, pipe, Result, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { COMMAND_SHUTDOWN_GRACE } from '#src/features/session/model/session-start-deadline.ts';
 import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 
@@ -73,7 +72,7 @@ export const versionOutput = Effect.fn('versionOutput')(function* (command: read
     ChildProcess.make(Array.headNonEmpty(command), Array.tailNonEmpty(command), {
       env,
       extendEnv: true,
-      forceKillAfter: COMMAND_SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
   );

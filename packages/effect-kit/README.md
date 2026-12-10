@@ -6,7 +6,7 @@ Primitives built from Effect's own parts where Effect has no single one. Each is
 import { LookupTable } from '@microeinhundert/effect-kit';
 ```
 
-The package has no runtime dependency but `effect`. `LookupTable` runs in the browser, the Worker and Node.js; `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`), so a browser build, which resolves the `browser` condition of the `exports` map, gets the browser entry (`src/app/effect-kit-browser.ts`), which leaves `ownProcessId`, `runProcess`, `signalProcess`, `streamProcessLines` and `ProcessSignalled` out. A project's build check can fail when either comes back. It is tagged `config` in Turborepo's boundaries so that every package but `@microeinhundert/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as annotated tables.
+The package has no runtime dependency but `effect`. `LookupTable` runs in the browser, the Worker and Node.js; `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`), so a browser build, which resolves the `browser` condition of the `exports` map, gets the browser entry (`src/app/effect-kit-browser.ts`), which leaves `ownProcessId`, `runBoundedProcess`, `runProcess`, `signalProcess`, `streamProcessLines`, `PROCESS_GRACE` and the process failures out. A project's build check can fail when either comes back. It is tagged `config` in Turborepo's boundaries so that every package but `@microeinhundert/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as annotated tables.
 
 ## LookupTable
 
@@ -43,7 +43,31 @@ const status = runProcess(ChildProcess.make('git', ['status'], { forceKillAfter,
 
 - `ProcessRun` is `{ exitCode, pid, stderr, stdout }`; `pid` is the process's id, which is also its process group's id (the spawner starts a command as the leader of its own group, except on Windows), so `kill -- -<pid>` signals what it started; a stream the command does not pipe (`'ignore'`, `'inherit'`) reads as an empty text. What a non-zero exit code means is the caller's to decide.
 - It fails with the platform's error when the command cannot be run, and with `ProcessSignalled`, which names the signal (`signal`, such as `'SIGKILL'`, read from the handle's `exitStatus`) and carries what the process wrote, when a signal ended it. A failure to observe the exit (a lost child, a failed input stream) stays the platform's error.
-- It returns when both pipes have closed. A tool that exits and leaves a descendant holding a pipe keeps the call waiting; bound the call with `Effect.timeout`.
+- It returns when both pipes have closed. A tool that exits and leaves a descendant holding a pipe keeps the call waiting; bound the call with `runBoundedProcess`.
+
+## runBoundedProcess
+
+`runProcess` under a deadline, with one closed outcome: the `ProcessRun` when the process exited, or a `ProcessUnfinished` failure whose `reason` is a tagged union, so a caller maps the four ways a command does not finish in one place, with its own error type and wording.
+
+```ts
+const run = runBoundedProcess(ChildProcess.make('git', args, { forceKillAfter: PROCESS_GRACE, stdin: 'ignore' }), Duration.seconds(10));
+// Effect<ProcessRun, ProcessUnfinished, ChildProcessSpawner>
+
+run.pipe(
+  Effect.mapError((error) =>
+    Match.value(error.reason).pipe(
+      Match.tag('ProcessNotStarted', ({ message }) => …), // the command could not be run
+      Match.tag('ProcessLost', ({ message }) => …), // it started, but its end or output could not be observed
+      Match.tag('ProcessSignalled', ({ signal }) => …), // a signal ended it; stdout and stderr are kept
+      Match.tag('ProcessTimedOut', ({ after }) => …), // still running at the deadline
+      Match.exhaustive,
+    ),
+  ),
+);
+```
+
+- The unfinished outcome is in the error channel, so the success stays a `ProcessRun` and "what does exit code N mean" stays the caller's `if`; the reason classes are `Schema.TaggedError`s joined in a `Schema.Union`, as the repository's other failures with reasons are, and `ProcessUnfinished.message` words it (`had not ended after 10 seconds`).
+- At the deadline the process is stopped and, if it ignores `SIGTERM`, killed after the command's `forceKillAfter`; the call ends only then. The grace is the command's own option (`house/require-child-process-force-kill` asks for it on every command, and the spawner reads it there); `PROCESS_GRACE` (one second) is the default to give it, instead of a constant per module.
 
 ## streamProcessLines
 

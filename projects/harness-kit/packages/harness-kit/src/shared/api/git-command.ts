@@ -1,5 +1,5 @@
-import { runProcess } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, String } from 'effect';
+import { PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
+import { Array, Duration, Effect, Match, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { GitFailed } from '#src/shared/model/git-failures.ts';
@@ -8,11 +8,6 @@ import { GitFailed } from '#src/shared/model/git-failures.ts';
  * How long one git command that reads a working copy may take.
  */
 const GIT_TIMEOUT = Duration.seconds(10);
-
-/**
- * How long a git command may take to stop once interrupted.
- */
-const SHUTDOWN_GRACE = Duration.seconds(1);
 
 /**
  * The environment git reads with: no optional locks, so `git status` never writes the index another git holds.
@@ -36,26 +31,32 @@ const gitFailed = (root: string, args: readonly string[], why: string) => {
  * none is given).
  */
 export const gitRun = Effect.fn('gitRun')(function* (root: string, args: readonly string[], timeout: Duration.Duration = GIT_TIMEOUT) {
-  return yield* runProcess(
+  return yield* runBoundedProcess(
     ChildProcess.make('git', args, {
       cwd: root,
       env: GIT_ENVIRONMENT,
       extendEnv: true,
-      forceKillAfter: SHUTDOWN_GRACE,
+      forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
+    timeout,
   ).pipe(
-    Effect.timeout(timeout),
-    Effect.catchTags({
-      PlatformError: (error) => {
-        return Effect.fail(gitFailed(root, args, error.message));
-      },
-      ProcessSignalled: (error) => {
-        return Effect.fail(gitFailed(root, args, `stopped by ${error.signal}`));
-      },
-      TimeoutError: () => {
-        return Effect.fail(gitFailed(root, args, `took longer than ${Duration.format(timeout)}`));
-      },
+    Effect.mapError((error) => {
+      return Match.value(error.reason).pipe(
+        Match.tag('ProcessLost', ({ message }) => {
+          return gitFailed(root, args, `lost after it started: ${message}`);
+        }),
+        Match.tag('ProcessNotStarted', ({ message }) => {
+          return gitFailed(root, args, message);
+        }),
+        Match.tag('ProcessSignalled', ({ signal }) => {
+          return gitFailed(root, args, `stopped by ${signal}`);
+        }),
+        Match.tag('ProcessTimedOut', () => {
+          return gitFailed(root, args, `took longer than ${Duration.format(timeout)}`);
+        }),
+        Match.exhaustive,
+      );
     }),
   );
 });

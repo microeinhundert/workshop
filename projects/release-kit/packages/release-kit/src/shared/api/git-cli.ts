@@ -1,11 +1,11 @@
-import { runProcess } from '@microeinhundert/effect-kit';
+import { runBoundedProcess } from '@microeinhundert/effect-kit';
 import { Array, Duration, Effect, Schema, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { unfinishedGit } from '#src/shared/api/git-process.ts';
 import { gitReads } from '#src/shared/api/git-reads.ts';
 import type { GitPort } from '#src/shared/api/git.ts';
 import { retryTransient, TRANSIENT_TRIES } from '#src/shared/api/transient-retry.ts';
+import { unfinishedWords } from '#src/shared/api/unfinished-process.ts';
 import { GitCommandFailed, GitUnavailable } from '#src/shared/model/git-failures.ts';
 
 /**
@@ -30,15 +30,27 @@ const UNREACHABLE = /could not resolve host|connection (?:reset|refused|timed ou
 
 /**
  * Starts git with the given arguments in the job's checkout and collects what it printed; a git that does not run to
- * its end fails as `unfinishedGit` says.
+ * its end fails as `unfinishedWords` says.
  */
 const spawnGit = (spawner: ChildProcessSpawner.ChildProcessSpawner['Service'], args: readonly string[], command: string) => {
-  return runProcess(
+  return runBoundedProcess(
     ChildProcess.make('git', args, {
       forceKillAfter: GIT_GRACE,
       stdin: 'ignore',
     }),
-  ).pipe(Effect.timeout(GIT_TIMEOUT), Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner), Effect.mapError(unfinishedGit(command, GIT_TIMEOUT)));
+    GIT_TIMEOUT,
+  ).pipe(
+    Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+    Effect.mapError((error) => {
+      return GitCommandFailed.make(
+        unfinishedWords({
+          line: command,
+          tool: 'git',
+          within: `${Duration.toSeconds(GIT_TIMEOUT)} seconds`,
+        })(error),
+      );
+    }),
+  );
 };
 
 /**
