@@ -57,7 +57,7 @@ export const effectRules: RuleTable = {
   },
   'require-process-grace-constant': {
     level: 'off',
-    note: "Enabled for source below; a test or a tool of a package's own tooling picks the grace it needs, and `@microeinhundert/oxlint-config`, which effect-kit's lint configuration comes from, cannot import effect-kit.",
+    note: "Enabled for source, tests, tooling and scripts below; `@microeinhundert/oxlint-config`, which effect-kit's lint configuration comes from, cannot import effect-kit and exempts its own scripts and tests.",
     rule: requireProcessGraceConstant,
   },
   'require-service-of': {

@@ -63,9 +63,9 @@ const unlistedGraces = (references: References, options: ESTree.Node): readonly 
  * of `@microeinhundert/effect-kit` (or a fallback to one, `limits.grace ?? PROCESS_GRACE`), so the time a stopped
  * process gets is defined once and a longer grace is a named class, not a number that differs per module. Options the
  * rule cannot see into, a variable or a spread, are accepted, as `house/require-child-process-force-kill` accepts them;
- * a call without the option is that rule's report. The preset enables the rule for `src/**`: a test or a tool of the
- * repository's own tooling may pick its own grace, and `@microeinhundert/oxlint-config` cannot import effect-kit, which
- * it lints.
+ * a call without the option is that rule's report. The preset enables the rule for `src/**`, `tests/**`, `tooling/**`
+ * and `scripts/**`; `@microeinhundert/oxlint-config` cannot import effect-kit, which it lints, and turns it off for its
+ * own scripts and tests.
  */
 export const requireProcessGraceConstant = defineRule({
   create: (context) => {

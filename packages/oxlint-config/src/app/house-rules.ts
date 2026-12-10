@@ -16,6 +16,14 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
+    // Tests and a package's own tooling and scripts: a process they start gets the grace of effect-kit as source does.
+    // `@microeinhundert/oxlint-config` cannot import effect-kit, which it lints, and states its own exemption.
+    files: ['scripts/**', 'tests/**', 'tooling/**'],
+    rules: {
+      'house/require-process-grace-constant': 'error',
+    },
+  },
+  {
     // Tests.
     files: ['tests/**'],
     rules: {

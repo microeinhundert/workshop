@@ -30,11 +30,12 @@ const COVERAGE_RUN_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = 
 };
 
 /**
- * The package lints with the `effect-tsgo` wrapper through a process it stops with its own grace: effect-kit, where the
- * grace constants live, lints with this package and so cannot be imported by it.
+ * The package lints with the `effect-tsgo` wrapper through processes it stops with their own grace, and its tests and
+ * scripts start processes the same way: effect-kit, where the grace constants live, lints with this package and so
+ * cannot be imported by it.
  */
 const GRACE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
-  files: ['src/shared/lib/package-lint.ts'],
+  files: ['scripts/**', 'src/shared/lib/package-lint.ts', 'tests/**'],
   rules: {
     'house/require-process-grace-constant': 'off',
   },
