@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
+import { failing, printing, scriptedSpawner, signalled, type StartedProcess } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
 import { ConfigProvider, Effect, Option, Ref } from 'effect';
 
 import { repositoryOn } from '#src/shared/api/github-identity.ts';
-import { failing, printing, scriptedSpawner, signalled, type StartedProcess } from '#tests/helpers/scripted-processes.ts';
 
 /**
  * A run on a maintainer's machine whose environment names no repository, over a spawner that answers `git remote
