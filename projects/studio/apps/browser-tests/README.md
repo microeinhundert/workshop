@@ -67,6 +67,8 @@ Each case is settled by `settleCase` (`src/features/run/lib/case-settlement.ts`)
 
 The CLI saves each spec Claude writes as `generated-specs/run-<id>/<case>.<attempt>.spec.ts`, in a folder of its own per run (so runs never share one). That folder is also Claude's scratch folder and holds Playwright's output; Git ignores `generated-specs` and the run removes its folder when it ends, whatever the outcome, so no generated spec stays in the working tree.
 
+`npx playwright test --list` works from this folder with no running Site and no variable set, as a cheap check that the specs' imports resolve. The CLI sets `BROWSER_TESTS_SITE_ORIGIN` and `BROWSER_TESTS_SPEC_OUTPUT` for a real run; where they are missing, `playwright.config.ts` takes `http://localhost:5173` (what `serve` listens on) and `./results`, which a listing never writes to or opens (`tests/files/playwright-config.list.test.ts`).
+
 ### Seeding
 
 A scenario (`ScenarioSchema` in `src/features/scenarios/model/scenario.ts`) is a list of catalogue builders with their parameters, run in order on an empty Site, so a case can combine several. An unknown builder or an invalid parameter fails the schema before anything starts.

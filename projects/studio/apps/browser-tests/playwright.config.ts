@@ -3,19 +3,21 @@ import { executableOptions, installedChromium } from '@microeinhundert/test-kit/
 import { chromium, type Cookie, defineConfig, type PlaywrightTestConfig } from '@playwright/test';
 import { Config, Effect, Function, Option } from 'effect';
 
-import { BASELINE_FOLDER_VARIABLE, REFERENCE_FOLDER_VARIABLE, REPORT_FILE, SITE_ORIGIN_VARIABLE, SPEC_OUTPUT_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
+import { BASELINE_FOLDER_VARIABLE, DEFAULT_SITE_ORIGIN, DEFAULT_SPEC_OUTPUT, REFERENCE_FOLDER_VARIABLE, REPORT_FILE, SITE_ORIGIN_VARIABLE, SPEC_OUTPUT_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
 import { VIDEO_FRAME } from '#src/features/report/model/video-frame.ts';
 import { SIGN_IN_COOKIE_NAME, SIGN_IN_COOKIE_VALUE } from '#src/features/site/model/sign-in-cookie.ts';
 
 /**
- * Origin of the dev server the specs open, set by the CLI that starts the run.
+ * Origin of the dev server the specs open, set by the CLI that starts the run. Without it (`playwright test --list`,
+ * which opens nothing) the origin `serve` listens on by default.
  */
-const SITE_ORIGIN = Effect.runSync(Config.String(SITE_ORIGIN_VARIABLE));
+const SITE_ORIGIN = Config.String(SITE_ORIGIN_VARIABLE).pipe(Config.withDefault(DEFAULT_SITE_ORIGIN), Effect.runSync);
 
 /**
- * Folder the run writes its report and artifacts to, set by the CLI that starts the run.
+ * Folder the run writes its report and artifacts to, set by the CLI that starts the run. Without it (a listing writes
+ * nothing) the default results folder.
  */
-const OUTPUT = Effect.runSync(Config.String(SPEC_OUTPUT_VARIABLE));
+const OUTPUT = Config.String(SPEC_OUTPUT_VARIABLE).pipe(Config.withDefault(DEFAULT_SPEC_OUTPUT), Effect.runSync);
 
 /**
  * Folder of the screenshots a capture spec compares its pages with, set by `verify` only.
