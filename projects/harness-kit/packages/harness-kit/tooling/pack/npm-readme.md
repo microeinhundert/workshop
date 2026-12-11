@@ -1,10 +1,13 @@
 # @microeinhundert/harness-kit
 
-Guardrails for coding agents, written as one TypeScript configuration and run as [Claude Code hooks](https://docs.claude.com/en/docs/claude-code/hooks). Each Policy decides about a tool call before or after it runs: it lets it pass, asks you, or refuses it and tells the agent what to do instead.
+Guardrails for coding agents, written as one TypeScript configuration and run as [Claude Code hooks](https://docs.claude.com/en/docs/claude-code/hooks). Each Policy decides about a tool call before or after it runs, or about a stop: it lets it pass, adds context, or refuses it and tells the agent what to do instead. It reads no Bash command: which commands run is left to Claude Code's own permissions.
 
 ```text
-`kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.
-Fix: Do not run it; if it is needed, ask the developer to run it by hand.
+`npm run lint` failed (exit 1). Fix these issues:
+
+src/login.ts:3:7 error 'user' is assigned a value but never used
+
+Fix: Fix these issues, then end the turn again; `npm run lint` in /work/app checks them.
 ```
 
 ## Usage
@@ -18,18 +21,17 @@ npm install --save-dev @microeinhundert/harness-kit
 1. Create `harness.config.ts` at the root of the repository:
 
    ```ts
-   import { defineConfig, GIT_CONVENTIONS } from '@microeinhundert/harness-kit';
+   import { defineConfig } from '@microeinhundert/harness-kit';
 
    export default defineConfig({
      policies: [
-       ...GIT_CONVENTIONS,
        {
-         id: 'kubectl',
+         id: 'lint',
          options: {
-           preset: 'kubectl',
-           production: ['^prod-'],
+           run: 'npm run lint',
+           whenChanged: ['src/**'],
          },
-         use: 'command-policy',
+         use: 'stop-command',
        },
      ],
    });

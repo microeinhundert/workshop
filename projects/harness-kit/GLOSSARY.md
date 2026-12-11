@@ -29,7 +29,7 @@ What the project catalog (or a project source command) says about a repository, 
 _Avoid_: Repo entry, manifest entry, working copy
 
 **Preset**:
-A ready-made config value for a common tool (kubectl, a package manager, a formatter, git conventions) that a user spreads into their config and overrides; data over the built-in Policies, never a code path of its own.
+A ready-made config value for a common tool (a formatter) that a user spreads into their config and overrides; data over the built-in Policies, never a code path of its own.
 _Avoid_: Profile, template, recipe
 
 **Stack**:

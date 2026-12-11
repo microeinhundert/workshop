@@ -1,6 +1,6 @@
 # @microeinhundert/harness-kit
 
-A configurable kit of guardrails for coding agents, written as one TypeScript configuration and run as Claude Code hooks by one command line, `harness-kit`. Each Policy decides about a tool call before or after it runs: it lets it pass, asks, or refuses it and tells the agent what to do instead. The kit is published to the npm registry under the MIT license; the terms it uses are in the project's [`GLOSSARY.md`](../../GLOSSARY.md).
+A configurable kit of guardrails for coding agents, written as one TypeScript configuration and run as Claude Code hooks by one command line, `harness-kit`. Each Policy decides about a tool call before or after it runs, or about a stop: it lets it pass, adds context, or refuses it and tells the agent what to do instead. It reads no Bash command: which commands run is left to Claude Code's own permissions. The kit is published to the npm registry under the MIT license; the terms it uses are in the project's [`GLOSSARY.md`](../../GLOSSARY.md).
 
 ## Usage
 
@@ -13,18 +13,17 @@ npm install --save-dev @microeinhundert/harness-kit
 Write `harness.config.ts` at the root of the repository, check it, and write the hook entries into `.claude/settings.json`:
 
 ```ts
-import { defineConfig, GIT_CONVENTIONS } from '@microeinhundert/harness-kit';
+import { defineConfig } from '@microeinhundert/harness-kit';
 
 export default defineConfig({
   policies: [
-    ...GIT_CONVENTIONS,
     {
-      id: 'kubectl',
+      id: 'lint',
       options: {
-        preset: 'kubectl',
-        production: ['^prod-'],
+        run: 'npm run lint',
+        whenChanged: ['src/**'],
       },
-      use: 'command-policy',
+      use: 'stop-command',
     },
   ],
 });

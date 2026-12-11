@@ -5,7 +5,6 @@ Policies for agent harnesses, run as Claude Code hooks from one TypeScript confi
 ## Workspaces
 
 - [`packages/harness-kit`](packages/harness-kit/README.md): the kit, `@microeinhundert/harness-kit`.
-- [`packages/shell-syntax`](packages/shell-syntax/README.md): its shell parser, `@microeinhundert/harness-kit-shell-syntax`, bundled into the kit and not published.
 - [`apps/docs`](apps/docs/README.md): the documentation, `@microeinhundert/harness-kit-docs`, which the repository's docs site serves at `/<base>/harness-kit/`.
 
 ## Usage

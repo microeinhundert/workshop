@@ -1,6 +1,6 @@
 ---
 name: harness-kit-effect
-description: Where harness-kit applies the repository's Effect 4 playbook (the `effect` skill) - its command line's failure report and exit, the hook teardown, the debug log, the staged build, the test helpers that run a hook or the bundled bin, and its I/O adapters. Use when writing, reviewing or refactoring harness-kit's code (`projects/harness-kit/packages/harness-kit`, its shell parser and its docs contribution), after reading the `effect` skill, to find the existing exemplar to follow.
+description: Where harness-kit applies the repository's Effect 4 playbook (the `effect` skill) - its command line's failure report and exit, the hook teardown, the debug log, the staged build, the test helpers that run a hook or the bundled bin, and its I/O adapters. Use when writing, reviewing or refactoring harness-kit's code (`projects/harness-kit/packages/harness-kit` and its docs contribution), after reading the `effect` skill, to find the existing exemplar to follow.
 ---
 
 # harness-kit's Effect exemplars

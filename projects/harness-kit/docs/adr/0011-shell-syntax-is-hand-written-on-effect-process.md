@@ -1,6 +1,6 @@
 # Shell commands are parsed by a hand-written parser in its own package, on `effect/process`
 
-- Status: accepted
+- Status: superseded by [0032](0032-harness-kit-reads-no-bash-command.md): the kit reads no Bash command, and the parser package is removed
 - Date: 2026-11-30
 - Issue: #644 (part of #643)
 
