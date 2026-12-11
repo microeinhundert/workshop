@@ -1,9 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Option, Path } from 'effect';
+import { forkUntilSleeping } from '@microeinhundert/test-kit/shared/lib/sleeping-fiber.ts';
+import { Array, Effect, Fiber, Option, Path, Predicate } from 'effect';
+import { TestClock } from 'effect/testing';
 
 import { configPath } from '#src/features/config/lib/config-discovery.ts';
-import { loadConfig } from '#src/features/config/lib/config-loading.ts';
+import { CONFIG_LOAD_DEADLINE, loadConfig } from '#src/features/config/lib/config-loading.ts';
 import { type FileTree, temporaryRepository } from '#src/features/testing/lib/temporary-repository.ts';
 import { loadedIn, ROOT_MANIFEST } from '#tests/helpers/loaded-config.ts';
 
@@ -133,6 +135,24 @@ layer(NodeServices.layer)('Config loading', (it) => {
         }),
         ['secrets'],
       );
+    });
+  });
+
+  it.effect('fails as ConfigUnloadable, with a fix, when the configuration does not finish loading within the deadline', () => {
+    return Effect.gen(function* () {
+      const fiber = yield* forkUntilSleeping(
+        loadedIn({
+          'workspace-checks.config.ts': 'await new Promise(() => {});\nexport default { checks: [] };\n',
+        }),
+        CONFIG_LOAD_DEADLINE,
+      );
+
+      yield* TestClock.adjust(CONFIG_LOAD_DEADLINE);
+      const failure = yield* fiber.pipe(Fiber.join, Effect.flip);
+
+      assert.strictEqual(failure._tag, 'ConfigUnloadable');
+      assert.match(failure.message, /^The workspace-checks configuration .+\/workspace-checks\.config\.ts could not be loaded: it did not load within 5s\.$/u);
+      assert.match(Predicate.hasProperty(failure, 'fix') ? globalThis.String(failure.fix) : '', /^Make .+\/workspace-checks\.config\.ts and the modules it imports load without throwing or waiting, then run `workspace-checks config check` until it passes\.$/u);
     });
   });
 

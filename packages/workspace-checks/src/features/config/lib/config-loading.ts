@@ -1,5 +1,5 @@
-import { type ConfigFailure, type ConfigFile, type ExtendingConfigs, loadChain } from '@microeinhundert/kit-foundation';
-import { Array, Effect, type FileSystem, Option, Path, Predicate, Schema, Struct } from 'effect';
+import { type ConfigFailure, type ConfigFile, ConfigUnloadable, type ExtendingConfigs, loadChain } from '@microeinhundert/kit-foundation';
+import { Array, Duration, Effect, type FileSystem, Option, Path, Predicate, Schema, Struct } from 'effect';
 
 import type { Check } from '#src/features/check/model/check.ts';
 import { configModule } from '#src/features/config/api/config-module.ts';
@@ -9,6 +9,11 @@ import type { ConfiguredEntry } from '#src/features/config/model/configured-entr
 import { type RepositoryDescription, RepositoryDescriptionSchema } from '#src/features/config/model/repository-description.ts';
 import type { WorkspaceChecksConfig } from '#src/features/config/model/workspace-checks-config.ts';
 import { WORKSPACE_CHECKS_TOOL } from '#src/features/config/model/workspace-checks-tool.ts';
+
+/**
+ * How long loading the configuration may take, its modules and the configurations it extends included.
+ */
+export const CONFIG_LOAD_DEADLINE = Duration.seconds(5);
 
 /**
  * The top-level fields of a configuration that describe the repository, each set by the nearest file of the chain that
@@ -157,10 +162,9 @@ export interface LoadedConfig {
 
 /**
  * The configuration at the given path with every configuration it extends, its entries built with the given
- * constructors: fails with the configuration's failure when it cannot be found or loaded, is invalid or loosens the
- * configuration it extends.
+ * constructors, however long its loading takes.
  */
-export const loadConfig = Effect.fn('loadConfig')(function* (constructors: readonly CheckConstructor[], configFile: string) {
+const chainConfig = Effect.fn('chainConfig')(function* (constructors: readonly CheckConstructor[], configFile: string) {
   const loaded = yield* loadConfigFile(constructors)(configFile);
 
   const configured = yield* entryChecks(constructors, loaded.files, loaded.entries);
@@ -177,3 +181,30 @@ export const loadConfig = Effect.fn('loadConfig')(function* (constructors: reado
 
   return config;
 });
+
+/**
+ * The failure for a configuration whose loading did not finish within {@link CONFIG_LOAD_DEADLINE}.
+ */
+const unfinished = (configFile: string) => {
+  return ConfigUnloadable.make({
+    files: [configFile],
+    fix: `Make ${configFile} and the modules it imports load without throwing or waiting, then run \`${WORKSPACE_CHECKS_TOOL.checkCommand}\` until it passes.`,
+    message: `The ${WORKSPACE_CHECKS_TOOL.configNoun} ${configFile} could not be loaded: it did not load within ${Duration.format(CONFIG_LOAD_DEADLINE)}.`,
+  });
+};
+
+/**
+ * The configuration at the given path with every configuration it extends, its entries built with the given
+ * constructors: fails with the configuration's failure when it cannot be found or loaded, does not finish loading
+ * within {@link CONFIG_LOAD_DEADLINE}, is invalid or loosens the configuration it extends.
+ */
+export const loadConfig = (constructors: readonly CheckConstructor[], configFile: string) => {
+  return chainConfig(constructors, configFile).pipe(
+    Effect.timeoutOrElse({
+      duration: CONFIG_LOAD_DEADLINE,
+      orElse: () => {
+        return Effect.fail(unfinished(configFile));
+      },
+    }),
+  );
+};
