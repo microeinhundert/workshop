@@ -16,7 +16,7 @@ A change to harness-kit's public surface (its commands and flags, configuration 
 
 ## The repository runs on the kit
 
-The repository's own hooks run the kit (`.claude/settings.json`, generated from the root `harness.config.ts`). The kit's `self-protection` refuses an agent's writes to both files: a person changes the configuration, runs `npx harness-kit settings sync` and commits both, since CI runs the root's `settings:check` task. The root `prepare` script builds the kit on every `npm ci`; when its `dist/` is missing, the hook blocks every tool call until `npm run build -w @microeinhundert/harness-kit` (typed bare) rebuilds it.
+The repository's own hooks run the kit (`.claude/settings.json`, generated from the root `harness.config.ts`). The kit's `self-protection` refuses an agent's writes to both files: a person changes the configuration, runs `npx harness-kit settings sync` and commits both, since CI runs the root's `settings:check` task. The root `prepare` script builds the kit on every `npm ci`; when its `dist/` is missing, the hook blocks every tool call until `npm ci --prefix <repository root>` reinstalls or `npm run build -w @microeinhundert/harness-kit` rebuilds it (each typed bare, from any folder).
 
 ## Domain
 

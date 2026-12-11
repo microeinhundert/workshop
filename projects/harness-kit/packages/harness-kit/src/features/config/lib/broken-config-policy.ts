@@ -154,7 +154,7 @@ const repairs = (repair: Option.Option<RepairCommands>, call: ToolCall) => {
     call.toolName === 'Bash' &&
     Option.exists(call.toolInput.command, (command) => {
       return Option.exists(repair, (commands) => {
-        return commands.repairs(command);
+        return commands.repairs(command, call.cwd);
       });
     })
   );
@@ -170,8 +170,8 @@ const letThrough = (failure: ConfigFailure, repair: Option.Option<RepairCommands
     onNone: () => {
       return `reading, \`harness-kit config check\` and ${edits}`;
     },
-    onSome: ({ build, install }) => {
-      return `reading, \`harness-kit config check\`, ${edits}, and the install and the build that repair the kit, each typed alone: \`${install}\` or \`${build}\``;
+    onSome: ({ build, install, repair: rooted }) => {
+      return `reading, \`harness-kit config check\`, ${edits}, and the install and the build that repair the kit, each typed alone: \`${rooted}\`, which installs the whole project from any folder (a bare \`${install}\` in a workspace folder may install that workspace alone and remove the kit), or \`${build}\``;
     },
   });
 };
