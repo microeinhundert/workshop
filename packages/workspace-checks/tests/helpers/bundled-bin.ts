@@ -67,14 +67,48 @@ export const packageRoot = Effect.gen(function* () {
 });
 
 /**
- * Runs the given bin file with Node, with the given arguments, in the given folder.
+ * How Node starts the bin beside the test's own environment: the variables it gets (one given as `undefined` is left
+ * out) and the Node options that come before the bin.
  */
-export const runBinFile = Effect.fnUntraced(function* (bin: string, cwd: string, args: readonly string[]) {
+export interface BinLaunch {
+  readonly env: { readonly [Name in string]: string | undefined };
+  readonly nodeOptions: readonly string[];
+}
+
+/**
+ * The launch of every run that names none: the test's own environment and no Node options.
+ */
+const PLAIN_LAUNCH: BinLaunch = {
+  env: {},
+  nodeOptions: [],
+};
+
+/**
+ * A bin file and how Node starts it.
+ */
+export interface LaunchedBin extends BinLaunch {
+  readonly file: string;
+}
+
+/**
+ * The given bin file, started with the test's own environment and no Node options.
+ */
+export const plainBin = (file: string): LaunchedBin => {
+  return {
+    ...PLAIN_LAUNCH,
+    file,
+  };
+};
+
+/**
+ * Runs the given bin file with Node as its launch says, with the given arguments, in the given folder.
+ */
+export const runBinFile = Effect.fnUntraced(function* (bin: LaunchedBin, cwd: string, args: readonly string[]) {
   const run = yield* runProcess(
-    ChildProcess.make('node', [bin, ...args], {
+    ChildProcess.make('node', [...bin.nodeOptions, bin.file, ...args], {
       cwd,
       // Coverage of the test run would make the bin write its own report; the bin's code is the bundle's, not src/.
-      env: Record.fromEntries([['NODE_V8_COVERAGE', undefined]]),
+      env: Struct.assign(Record.fromEntries([['NODE_V8_COVERAGE', undefined]]), bin.env),
       extendEnv: true,
       forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
@@ -92,11 +126,19 @@ export const runBinFile = Effect.fnUntraced(function* (bin: string, cwd: string,
 
 /**
  * Runs the bin as the package manager links it (`bin/workspace-checks.mjs`, which loads the bundle in `dist/`) with
- * the given arguments, in the given folder; `dist/` is built before the suites run (`turbo.json`, `npm run build`).
+ * the given arguments, in the given folder, launched as the given launch says; `dist/` is built before the suites run
+ * (`turbo.json`, `npm run build`).
  */
-export const runBin = Effect.fnUntraced(function* (cwd: string, args: readonly string[]) {
+export const runBin = Effect.fnUntraced(function* (cwd: string, args: readonly string[], launch: BinLaunch = PLAIN_LAUNCH) {
   const path = yield* Path.Path;
   const root = yield* packageRoot;
 
-  return yield* runBinFile(path.join(root, 'bin', 'workspace-checks.mjs'), cwd, args);
+  return yield* runBinFile(
+    {
+      ...launch,
+      file: path.join(root, 'bin', 'workspace-checks.mjs'),
+    },
+    cwd,
+    args,
+  );
 });
