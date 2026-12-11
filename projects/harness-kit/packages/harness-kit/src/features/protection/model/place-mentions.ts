@@ -11,9 +11,14 @@ const NAME_CHARACTER = /[\w.-]/u;
 const PATH_CHARACTER = /[\w.~/-]/u;
 
 /**
- * Whether the character at an index of code matches a pattern; false out of bounds.
+ * Whether the character at an index of code matches a pattern; false out of bounds, before the start (`String.charAt`
+ * takes only a non-negative index) or past the end.
  */
 const characterIs = (pattern: RegExp, code: string, index: number) => {
+  if (index < 0) {
+    return false;
+  }
+
   return Option.exists(String.charAt(code, index), (character) => {
     return pattern.test(character);
   });

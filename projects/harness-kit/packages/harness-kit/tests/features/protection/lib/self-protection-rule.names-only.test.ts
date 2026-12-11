@@ -99,6 +99,24 @@ layer(SESSION_STATE_LAYER)('self-protection over commands that only name the har
     });
   });
 
+  it.effect('reads a mention at the very start of the code, with nothing before it: refused where it may be the place, let through where a name goes on after it', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG, {
+        'config-backup.py': 'harness.config.json.bak\n',
+        'config.py': 'harness.config.json\n',
+        'settings-example.mjs': '.claude/settings.json.example\n',
+        'settings.mjs': '.claude/settings.json\n',
+      });
+
+      const list = yield* projectPolicies(project);
+      const commands = ['python3 config.py', 'node settings.mjs', 'python3 config-backup.py', 'node settings-example.mjs'];
+
+      const answers = yield* outcomes(list, project.root, commands);
+
+      assert.deepStrictEqual(answers, ['refuse', 'refuse', 'allow', 'allow']);
+    });
+  });
+
   it.effect('refuses an interpreter run on code that only names it, and says that the name alone is the cause and that Edit or Write passes', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);
