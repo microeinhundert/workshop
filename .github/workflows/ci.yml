@@ -31,7 +31,7 @@ jobs:
   tasks:
     name: Tasks
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted]
     timeout-minutes: 25
     permissions:
       contents: read
@@ -111,7 +111,7 @@ jobs:
   test:
     name: Test (${{ matrix.shard }}/4)
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted]
     timeout-minutes: 25
     permissions:
       contents: read
@@ -170,7 +170,7 @@ jobs:
   coverage:
     name: Coverage
     needs: test
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted]
     timeout-minutes: 10
     permissions:
       contents: read
@@ -207,7 +207,7 @@ jobs:
   workflows:
     name: Workflows
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted]
     timeout-minutes: 5
     permissions:
       contents: read

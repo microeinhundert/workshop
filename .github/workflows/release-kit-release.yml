@@ -1,4 +1,4 @@
-name: release-kit release
+name: 'Release: release-kit'
 
 # Releases release-kit itself through its own reusable workflow (projects/release-kit/AGENTS.md,
 # "Releasing release-kit"): its Project is the package's release.config.ts, and every job builds the workspace before
@@ -53,4 +53,6 @@ jobs:
       lane: ${{ inputs.lane }}
       reject: ${{ inputs.reject }}
       dry-run: ${{ inputs.dry-run || false }}
+      # The repository's self-hosted runner; the reusable workflow keeps its publish and deploy jobs GitHub-hosted.
+      runs-on: '["self-hosted"]'
     secrets: inherit

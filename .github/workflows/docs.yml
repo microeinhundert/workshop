@@ -1,4 +1,4 @@
-name: Docs
+name: 'Release: docs'
 
 # Releases the docs site through the reusable release workflow (apps/docs/AGENTS.md, "Releasing the site"): its
 # Project is the docs shell's release.config.ts, one GitHub Pages site that every project's docs app feeds. A push to
@@ -56,4 +56,6 @@ jobs:
       lane: ${{ inputs.lane }}
       reject: ${{ inputs.reject }}
       dry-run: ${{ inputs.dry-run || false }}
+      # The repository's self-hosted runner; the reusable workflow keeps its publish and deploy jobs GitHub-hosted.
+      runs-on: '["self-hosted"]'
     secrets: inherit

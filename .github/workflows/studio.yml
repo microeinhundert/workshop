@@ -1,4 +1,4 @@
-name: Studio
+name: 'CI: Studio'
 
 # The Studio's own checks beside CI, for main only: on a push to it that changes the Studio, a shared package, the
 # dependencies or the root configuration they are built with, and when the Studio's release workflow calls it for a tag
@@ -35,7 +35,7 @@ jobs:
   # result and still succeeds, so the manifest's verdicts are checked here. See projects/studio/apps/browser-tests/README.md.
   browser:
     name: Browser
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted]
     timeout-minutes: 60
     permissions:
       contents: read
@@ -86,7 +86,7 @@ jobs:
   # ChatGPT Sites builds the projects/studio/apps/site/ subtree on its own; this builds it the same way, prepared by @microeinhundert/studio-sites-checkout.
   sites-checkout:
     name: Sites checkout
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted]
     timeout-minutes: 15
     permissions:
       contents: read
