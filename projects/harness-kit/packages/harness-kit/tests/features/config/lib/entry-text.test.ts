@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { answerTo, bashIn, editIn, projectPolicies, protectedProject } from '#tests/helpers/protected-project.ts';
+import { answerTo, editIn, projectPolicies, protectedProject, startNotice } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
@@ -20,19 +20,19 @@ const selfProtection = (fields: { readonly [Field in string]: string }) => {
 };
 
 layer(SESSION_STATE_LAYER)('the text an entry gives its refusals', (it) => {
-  it.effect("an entry's hint replaces the fix and keeps the kit's reason, with the Bash call's command filled in", () => {
+  it.effect("an entry's hint replaces the fix and keeps the kit's reason", () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(
         selfProtection({
-          hint: 'Ask in #platform before running `{command}`.',
+          hint: 'Ask in #platform first.',
         }),
       );
 
       const list = yield* projectPolicies(project);
-      const answer = yield* answerTo(list, bashIn(project.root, 'echo {} > .claude/settings.json'));
+      const answer = yield* answerTo(list, editIn(project.root, 'Write', '.claude/settings.json'));
 
       assert.include(answer, 'would write');
-      assert.include(answer, 'Fix: Ask in #platform before running `echo {} > .claude/settings.json`.');
+      assert.include(answer, 'Fix: Ask in #platform first.');
       assert.notInclude(answer, 'hand the change to the person');
     });
   });
@@ -61,7 +61,7 @@ layer(SESSION_STATE_LAYER)('the text an entry gives its refusals', (it) => {
       );
 
       const list = yield* projectPolicies(project);
-      const answer = yield* answerTo(list, bashIn(project.root, 'echo {} > .claude/settings.json'));
+      const answer = yield* answerTo(list, editIn(project.root, 'Write', '.claude/settings.json'));
 
       assert.include(answer, 'hand the change to the person running the session');
       assert.include(answer, 'See docs/harness.md.');
@@ -74,28 +74,30 @@ layer(SESSION_STATE_LAYER)('the text an entry gives its refusals', (it) => {
         policies: [
           {
             hint: 'Entry-level fix.',
-            id: 'protected-paths',
+            id: 'timestamped-migration',
             options: {
+              exemptTrackedByGit: false,
+              glob: 'db/migrate/*.rb',
               hint: 'Policy-level fix.',
-              paths: ['secrets/**'],
+              nameRegex: String.raw`^\d{14}_`,
             },
-            use: 'protected-paths',
+            use: 'new-file',
           },
           {
-            hint: 'Entry-level fix for hook bypasses.',
-            id: 'hook-bypass',
-            use: 'hook-bypass',
+            hint: 'Entry-level fix for the harness files.',
+            id: 'self-protection',
+            use: 'self-protection',
           },
         ],
       });
 
       const list = yield* projectPolicies(project);
-      const own = yield* answerTo(list, bashIn(project.root, 'echo x > secrets/key.txt'));
-      const other = yield* answerTo(list, bashIn(project.root, 'git commit --no-verify -m x'));
+      const own = yield* answerTo(list, editIn(project.root, 'Write', 'db/migrate/20200101000000_a.rb'));
+      const other = yield* answerTo(list, editIn(project.root, 'Write', '.claude/settings.json'));
 
       assert.include(own, 'Fix: Policy-level fix.');
       assert.notInclude(own, 'Entry-level fix.');
-      assert.include(other, 'Fix: Entry-level fix for hook bypasses.');
+      assert.include(other, 'Fix: Entry-level fix for the harness files.');
     });
   });
 
@@ -108,7 +110,7 @@ layer(SESSION_STATE_LAYER)('the text an entry gives its refusals', (it) => {
       );
 
       const list = yield* projectPolicies(project);
-      const answer = yield* answerTo(list, editIn(project.root, 'Write', `${project.root}/notes.txt`));
+      const answer = yield* startNotice(list, project.root);
 
       assert.include(answer, 'the hint of self-protection names {nothing}');
     });

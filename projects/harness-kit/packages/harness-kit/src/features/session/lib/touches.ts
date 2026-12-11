@@ -8,7 +8,6 @@ import { SessionState } from '#src/features/session/api/session-state.ts';
 import type { SessionCall } from '#src/features/session/api/state-entry.ts';
 import { recordCallWrites } from '#src/features/session/lib/written-files.ts';
 import { decodeTouch, encodeTouch, type Touch } from '#src/features/session/model/touch.ts';
-import { loadChunk } from '#src/shared/lib/bundle-chunk.ts';
 
 /**
  * The folder of the session state that holds its Touches, one entry each.
@@ -75,48 +74,12 @@ export const sessionTouches = Effect.fn('sessionTouches')(function* (call: Sessi
 });
 
 /**
- * The reader of `git commit` places, with the shell parser it reads a command line by, loaded on the first finished
- * Bash call, so no other hook call loads the parser for it.
- */
-const commitReader = loadChunk(() => {
-  return import('#src/features/session/model/commit-places.ts');
-});
-
-/**
- * The folders a Bash command line, run from the given folder, runs `git commit` in, each resolved to an absolute path.
- */
-const commitFolders = Effect.fnUntraced(function* (command: string, cwd: string) {
-  const path = yield* Path.Path;
-  const { commitPlaces } = yield* commitReader;
-
-  return Array.dedupe(
-    Array.map(commitPlaces(command, cwd), (place) => {
-      return path.resolve(place.cwd, ...place.moves);
-    }),
-  );
-});
-
-/**
  * The folders a finished tool call touched: the folder of the file an edit tool changed (by its `file_path` or
- * `notebook_path`, relative to the call's folder), or each folder a Bash command ran `git commit` in.
+ * `notebook_path`, relative to the call's folder).
  */
 const touchedFolders = Effect.fnUntraced(function* (input: HookInput) {
   const path = yield* Path.Path;
   const call = Option.liftPredicate(input, HookInputSchema.isAnyOf(['PostToolUse']));
-
-  const command = pipe(
-    call,
-    Option.filter((finished) => {
-      return finished.toolName === 'Bash';
-    }),
-    Option.flatMap((finished) => {
-      return finished.toolInput.command;
-    }),
-  );
-
-  if (Option.isSome(command)) {
-    return yield* commitFolders(command.value, input.cwd);
-  }
 
   const file = Option.flatMap(call, (finished) => {
     return Option.orElse(finished.toolInput.filePath, () => {
@@ -155,8 +118,7 @@ const recordCallTouches = Effect.fn('recordCallTouches')(function* (input: HookI
 
 /**
  * The Policy that records Touches, for stop checks to judge: after every edit tool (`Edit`, `MultiEdit`,
- * `NotebookEdit`, `Write`) the branch the edited file lies on, and after a Bash command that runs `git commit` (read by
- * the shell parser, `commitPlaces`) the branch of each working copy it commits in. It never objects and fails open, so
+ * `NotebookEdit`, `Write`) the branch the edited file lies on. It never objects and fails open, so
  * a Touch it cannot record only spares the session a stop check.
  */
 export const touchPolicy: Policy<Path.Path | SessionState> = {
@@ -165,5 +127,5 @@ export const touchPolicy: Policy<Path.Path | SessionState> = {
   id: PolicyIdSchema.make('touches'),
   run: recordCallTouches,
   timeout: TOUCH_TIMEOUT,
-  tools: [...EDITING_TOOLS, 'Bash'],
+  tools: EDITING_TOOLS,
 };

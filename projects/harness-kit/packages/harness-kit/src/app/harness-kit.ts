@@ -42,7 +42,6 @@ export { externalForge } from '#src/features/forge/api/external-forge.ts';
 export { type ChangedFile, ChangedFileSchema, ComparisonSchema, type ForgeCommit, ForgeCommitSchema, ForgeRepositorySchema } from '#src/features/forge/model/forge-comparison-records.ts';
 
 export {
-  CLASSIFY_COMMAND_OPERATION,
   COMPARE_OPERATION,
   PR_COMMITS_OPERATION,
   PR_FILES_OPERATION,
@@ -56,8 +55,6 @@ export {
 } from '#src/features/forge/model/forge-operations.ts';
 
 export {
-  type CommandKind,
-  CommandKindSchema,
   CommentIdSchema,
   type ForgeComment,
   ForgeCommentSchema,
@@ -72,8 +69,6 @@ export {
 } from '#src/features/forge/model/forge-records.ts';
 
 export { Forge, type ForgePort } from '#src/features/forge/model/forge.ts';
-
-export { GIT_CONVENTIONS } from '#src/features/git/model/git-conventions.ts';
 
 export { EXTERNAL_POLICY_CONSTRUCTOR, type ExternalPolicyOptions, ExternalPolicyOptionsSchema } from '#src/features/hook/lib/external-policy-constructor.ts';
 

@@ -18,7 +18,6 @@ export const SHARED_BRANCHES = ['develop', 'main', 'staging'];
  * Only the PR-exists section of the pull request checks, sharing {@link SHARED_BRANCHES}.
  */
 export const EXISTS = {
-  body: false,
   currency: false,
   protectedBranches: SHARED_BRANCHES,
 };
@@ -27,7 +26,6 @@ export const EXISTS = {
  * Only the PR-current section of the pull request checks.
  */
 export const CURRENT = {
-  body: false,
   exists: false,
 };
 

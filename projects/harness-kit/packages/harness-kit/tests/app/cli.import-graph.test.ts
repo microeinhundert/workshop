@@ -3,7 +3,6 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, FileSystem, HashSet, Path, pipe, type PlatformError, Predicate, Result, String } from 'effect';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
-import { BOUNDARY_ADVICE } from '#tooling/pack/shell-syntax-chunk.ts';
 
 /**
  * A static import of another module of the bundle (`from"./x.mjs"`, `import"./x.mjs"`), as `vp pack` writes it; a
@@ -18,18 +17,12 @@ const STATIC_IMPORT = /(?:from|import)\s*["']\.\/([^"']+\.mjs)["']/gu;
 const DYNAMIC_IMPORT = /import\(\s*["'`]\.\/([^"'`]+\.mjs)["'`]\s*\)/gu;
 
 /**
- * A text only the shell parser holds: one of its refusals.
- */
-const SHELL_PARSER_TEXT = 'The command is nested too deeply to parse.';
-
-/**
  * What a hook call never loads, each by a text only its modules hold: the command line (the descriptions of the root
  * command and of its `hook` subcommand), `effect/cli`'s command parser (its type id; `CliError` alone is allowed, the
- * failures annotate their user message with it), `effect/http`'s client, the kit's GitHub and Jira adapters, the shell
- * parser, which a Bash call loads with the rule or the kit's Policy that reads its command, the package-manager
- * detection (its span), which the rules and commands that ask for it load, and Node's process spawner and terminal
- * (their imports of `node:child_process` and `node:readline`), which the first spawn and the command line load
- * (`src/app/cli/bin-platform.ts`).
+ * failures annotate their user message with it), `effect/http`'s client, the kit's GitHub and Jira adapters, the
+ * package-manager detection (its span), which the rules and commands that ask for it load, and Node's process spawner
+ * and terminal (their imports of `node:child_process` and `node:readline`), which the first spawn and the command line
+ * load (`src/app/cli/bin-platform.ts`).
  */
 const EXCLUDED_TEXTS = [
   'Agent-harness guardrails for Claude Code',
@@ -39,7 +32,6 @@ const EXCLUDED_TEXTS = [
   'makeGitHubForge',
   'gh issue create',
   '/rest/api/',
-  SHELL_PARSER_TEXT,
   'detectPackageManager',
   'from"node:child_process"',
   'from"node:readline"',
@@ -150,7 +142,7 @@ layer(NodeServices.layer)('Bundled bin import graph', (it) => {
     });
   });
 
-  it.effect("loads a hook call without the command line, effect/cli, effect/http, the adapters, the shell parser, the package-manager detection or Node's process spawner and terminal, which the bundle still holds", () => {
+  it.effect("loads a hook call without the command line, effect/cli, effect/http, the adapters, the package-manager detection or Node's process spawner and terminal, which the bundle still holds", () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const dist = yield* bundleFolder;
@@ -159,11 +151,7 @@ layer(NodeServices.layer)('Bundled bin import graph', (it) => {
       const hookTexts = yield* hookPathTexts;
       const allTexts = yield* bundleTexts(Array.filter(bundle, String.endsWith('.mjs')));
 
-      assert.deepStrictEqual(
-        [excludedTexts(hookTexts), excludedTexts(allTexts)],
-        [[], EXCLUDED_TEXTS],
-        `a hook call loads one of the excluded texts; where it is the shell parser's (${SHELL_PARSER_TEXT}), a module on the hook path imports the parser's chunk: ${BOUNDARY_ADVICE}`,
-      );
+      assert.deepStrictEqual([excludedTexts(hookTexts), excludedTexts(allTexts)], [[], EXCLUDED_TEXTS], 'a hook call loads one of the excluded texts');
     });
   });
 
@@ -194,26 +182,6 @@ layer(NodeServices.layer)('Bundled bin import graph', (it) => {
       });
 
       assert.deepStrictEqual(misplaced, []);
-    });
-  });
-
-  it.effect('keeps the shell parser in one chunk of its own, shell-syntax-<hash>.mjs, which a Bash call loads as one file', () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const dist = yield* bundleFolder;
-      const files = yield* fileSystem.readDirectory(dist);
-      const bundle = Array.filter(files, String.endsWith('.mjs'));
-      const texts = yield* bundleTexts(bundle);
-
-      const parserChunks = Array.filterMap(Array.zip(bundle, texts), ([file, text]) => {
-        if (!pipe(text, String.includes(SHELL_PARSER_TEXT))) {
-          return Result.failVoid;
-        }
-
-        return Result.succeed(file);
-      });
-
-      assert.deepStrictEqual(Array.map(parserChunks, String.replace(/-[\w-]{8}\.mjs$/u, '')), ['shell-syntax']);
     });
   });
 });

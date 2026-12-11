@@ -7,6 +7,7 @@ import { dispatchHook } from '#src/features/hook/lib/hook-dispatch.ts';
 import { type HookInput, HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { HookPolicies, type HookPolicyList } from '#src/features/hook/model/hook-policies.ts';
 import { providePolicy } from '#src/features/hook/model/policy.ts';
+import { sessionStartIn } from '#src/features/testing/lib/hook-payloads.ts';
 
 /**
  * A stand-in project for the built-in Policies: a git working copy holding a harness configuration and other files, and
@@ -170,15 +171,14 @@ export const refuses = Effect.fn('refuses')(function* (list: HookPolicyList, cal
 });
 
 /**
- * Whether the given Policies refuse each of the given Bash commands, run at the given folder: one `boolean` per command
- * in order, `true` for a refusal and `false` for anything else (an ask and an allowance alike; `outcomes` tells those
- * apart, with the words `'refuse' | 'ask' | 'allow'`).
+ * Whether the given Policies refuse a Write of each of the given files, relative to the given folder: one `boolean` per
+ * file in order.
  */
-export const refusals = (list: HookPolicyList, cwd: string, commands: readonly string[]) => {
+export const writeRefusals = (list: HookPolicyList, cwd: string, files: readonly string[]) => {
   return Effect.forEach(
-    commands,
-    (command) => {
-      return refuses(list, bashIn(cwd, command));
+    files,
+    (file) => {
+      return refuses(list, editIn(cwd, 'Write', file));
     },
     {
       concurrency: 1,
@@ -187,43 +187,11 @@ export const refusals = (list: HookPolicyList, cwd: string, commands: readonly s
 };
 
 /**
- * How Policies answer a call: `refuse` for a denial, `ask` for a question to the user, `allow` otherwise.
+ * What the given Policies tell a session that starts in the given folder: the context they add, else `nothing`. A
+ * configuration that does not load says so here, since it never blocks a tool call.
  */
-export type Outcome = 'allow' | 'ask' | 'refuse';
+export const startNotice = Effect.fn('startNotice')(function* (list: HookPolicyList, cwd: string) {
+  const verdict = yield* dispatchHook(list.policies, sessionStartIn(cwd));
 
-/**
- * How the given Policies answer a call.
- */
-export const outcomeOf = Effect.fn('outcomeOf')(function* (list: HookPolicyList, call: ToolCall) {
-  const verdict = yield* dispatchHook(list.policies, call);
-
-  const asked: Outcome = Option.isSome(verdict.question) ? 'ask' : 'allow';
-  const outcome: Outcome = Option.isSome(verdict.denial) ? 'refuse' : asked;
-
-  return outcome;
-});
-
-/**
- * How the given Policies answer each of the given Bash commands, run at the given folder: one {@link Outcome} per
- * command in order, `'refuse'`, `'ask'` or `'allow'` (`refusals` answers `boolean`s instead).
- */
-export const outcomes = (list: HookPolicyList, cwd: string, commands: readonly string[]) => {
-  return Effect.forEach(
-    commands,
-    (command) => {
-      return outcomeOf(list, bashIn(cwd, command));
-    },
-    {
-      concurrency: 1,
-    },
-  );
-};
-
-/**
- * The question the given Policies ask the user about a call, or `none`.
- */
-export const questionTo = Effect.fn('questionTo')(function* (list: HookPolicyList, call: ToolCall) {
-  const verdict = yield* dispatchHook(list.policies, call);
-
-  return Option.getOrElse(verdict.question, Function.constant('none'));
+  return Option.getOrElse(verdict.context, Function.constant('nothing'));
 });

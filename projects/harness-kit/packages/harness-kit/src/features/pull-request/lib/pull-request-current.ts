@@ -2,22 +2,13 @@ import { Array, Effect, Option, pipe } from 'effect';
 
 import { branchPullRequest } from '#src/features/forge/lib/branch-pull-request.ts';
 import type { PullRequest } from '#src/features/forge/model/forge-records.ts';
-import { deployBranchesWith } from '#src/features/git/lib/command-start.ts';
+import { deployBranchesWith } from '#src/features/git/lib/deploy-branches.ts';
 import { listed } from '#src/features/git/model/branch-conventions.ts';
 import { checkedOutBranch, commitOf, countBeyond, sharedBranchesAt } from '#src/features/pull-request/api/branch-refs.ts';
 import { type BranchRequest, currencyReason, currencyState, owedCurrency } from '#src/features/pull-request/model/pull-request-currency.ts';
 import type { PrCurrentOptions } from '#src/features/pull-request/model/pull-request-options.ts';
 import type { Objection } from '#src/features/session/lib/stop-check.ts';
 import type { Touch } from '#src/features/session/model/touch.ts';
-
-/**
- * The commands that claim the branch they run on for the PR-current check: a commit, push, merge, revert or
- * cherry-pick.
- */
-export const CURRENCY_CLAIMS = {
-  git: ['cherry-pick', 'commit', 'merge', 'push', 'revert'],
-  pullRequest: [],
-};
 
 /**
  * A touched branch and the commit it is at.

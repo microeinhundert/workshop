@@ -199,7 +199,7 @@ layer(SESSION_STATE_LAYER, {
 
       const settings = yield* settingsIn(root, 'plugins/guard/hooks/hooks.json');
       assert.deepNestedPropertyVal(settings, 'hooks.Stop[0].hooks[0].command', hookCommand(pluginTarget('harness.config.ts'), 'Stop'));
-      assert.deepNestedPropertyVal(settings, 'hooks.PostToolUse[0].matcher', 'Bash|Edit|MultiEdit|NotebookEdit|Write');
+      assert.deepNestedPropertyVal(settings, 'hooks.PostToolUse[0].matcher', 'Edit|MultiEdit|NotebookEdit|Write');
     });
   });
 

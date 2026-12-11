@@ -3,7 +3,7 @@ import type { ConfigEntryInput } from '@microeinhundert/harness-kit';
 import { SHARED_BRANCHES, TRACKER_PROJECT } from './stand-ins.ts';
 
 /**
- * The checks a turn's end hands off through (P11–P16): each blocks the stop once per state, judges only what the
+ * The checks a turn's end hands off through (P11–P14): each blocks the stop once per state, judges only what the
  * session touched and names the fix.
  */
 export const HAND_OFF_POLICIES: readonly ConfigEntryInput[] = [
@@ -43,7 +43,7 @@ export const HAND_OFF_POLICIES: readonly ConfigEntryInput[] = [
     use: 'work-saved',
   },
   {
-    // P13: a work branch has a current pull request whose body opens with the issue's link.
+    // P13: a work branch has a current pull request.
     id: 'pull-request',
     options: {
       protectedBranches: SHARED_BRANCHES,
@@ -57,39 +57,5 @@ export const HAND_OFF_POLICIES: readonly ConfigEntryInput[] = [
       keyPrefixes: [TRACKER_PROJECT],
     },
     use: 'references',
-  },
-  {
-    // P15: the issue's status follows its pull request.
-    id: 'status-sync',
-    options: {
-      roles: [
-        {
-          role: 'pre_work',
-          status: 'To Do',
-        },
-        {
-          role: 'in_flight',
-          status: 'In Progress',
-        },
-        {
-          role: 'first_review',
-          status: 'In Review',
-        },
-        {
-          role: 'deploy_queue',
-          status: 'Deploying',
-        },
-      ],
-    },
-    use: 'status-sync',
-  },
-  {
-    // P16: every issue the turn wrote has an owner, a description, an estimate and a sprint; a person may switch a
-    // field off for themselves in their override file.
-    id: 'tracker-fields',
-    options: {
-      overrideFile: '~/.config/harness/tracker-fields.json',
-    },
-    use: 'tracker-fields',
   },
 ];

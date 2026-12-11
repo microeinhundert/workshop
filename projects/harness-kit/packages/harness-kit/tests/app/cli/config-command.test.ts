@@ -81,7 +81,7 @@ layer(SESSION_STATE_LAYER, {
 
       const lines = yield* TestConsole.logLines;
       const printed = String(lines);
-      assert.include(printed, 'harness.config.json loads, with 3 Policies.');
+      assert.include(printed, 'harness.config.json loads, with 2 Policies.');
       assert.include(printed, 'The adapter tracker supports count, search.');
       assert.include(printed, 'holds the hook entries the configuration needs.');
     });
@@ -205,7 +205,7 @@ layer(SESSION_STATE_LAYER, {
       yield* harnessKitIn(root, ['config', 'check']).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, gh.spawner));
 
       const lines = yield* TestConsole.logLines;
-      assert.include(String(lines), 'The adapter forge (github) supports capabilities, classify_command, compare, pr_commits, pr_files, pr_get, pr_list, pr_threads, repo_get, whoami, signed in as Dev.');
+      assert.include(String(lines), 'The adapter forge (github) supports capabilities, compare, pr_commits, pr_files, pr_get, pr_list, pr_threads, repo_get, whoami, signed in as Dev.');
     });
   });
 

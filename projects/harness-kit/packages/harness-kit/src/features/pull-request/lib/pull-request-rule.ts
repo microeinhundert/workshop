@@ -1,15 +1,12 @@
-import { Array, Effect, Function, Option, Struct } from 'effect';
+import { Array, Effect, Option, Struct } from 'effect';
 
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import type { ConstructedEntry } from '#src/features/config/model/policy-constructor.ts';
 import { GitReads } from '#src/features/git/api/git-reads.ts';
-import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
-import { DecisionSchema, ownFixWhen } from '#src/features/hook/model/decision.ts';
-import { pullRequestBodyRun } from '#src/features/pull-request/lib/pull-request-body.ts';
-import { CURRENCY_CLAIMS, judgePullRequestCurrent } from '#src/features/pull-request/lib/pull-request-current.ts';
+import { ownFixWhen } from '#src/features/hook/model/decision.ts';
+import { judgePullRequestCurrent } from '#src/features/pull-request/lib/pull-request-current.ts';
 import { judgePullRequestExists } from '#src/features/pull-request/lib/pull-request-exists.ts';
 import { DEFAULT_CREATE_HINT, type PullRequestOptions } from '#src/features/pull-request/model/pull-request-options.ts';
-import { recordCommandClaims } from '#src/features/session/lib/command-claims.ts';
 import { type Objection, stopCheck, type StopInput } from '#src/features/session/lib/stop-check.ts';
 import type { Touch } from '#src/features/session/model/touch.ts';
 
@@ -94,9 +91,7 @@ const judgePullRequests = (options: PullRequestOptions) => {
 };
 
 /**
- * The `run` of the pull request Policy (P13): after a Bash call, records the branch of a commit, push, merge, revert or
- * cherry-pick for the currency section, and checks a created or edited pull request's body; at a stop, judges the
- * touched branches' pull requests once per state.
+ * The `run` of the pull request Policy (P13): at a stop, judges the touched branches' pull requests once per state.
  */
 export const pullRequestRule = (options: PullRequestOptions, { id }: ConstructedEntry): RuleRun => {
   const atStop = stopCheck({
@@ -104,26 +99,7 @@ export const pullRequestRule = (options: PullRequestOptions, { id }: Constructed
     judge: judgePullRequests(options),
   });
 
-  /**
-   * Records a claiming command and checks a created or edited body after a Bash call; judges the branches at a stop.
-   */
-  const run = Effect.fnUntraced(function* (input: HookInput) {
-    if (!HookInputSchema.guards.PostToolUse(input)) {
-      return yield* atStop(input);
-    }
-
-    if (options.currency !== false) {
-      yield* recordCommandClaims(input, CURRENCY_CLAIMS, Function.constTrue);
-    }
-
-    if (options.body === false) {
-      return DecisionSchema.cases.Allow.make({});
-    }
-
-    return yield* pullRequestBodyRun(options.body)(input);
-  });
-
   return (input) => {
-    return run(input).pipe(Effect.provideServiceEffect(GitReads, GitReads.make));
+    return atStop(input).pipe(Effect.provideServiceEffect(GitReads, GitReads.make));
   };
 };

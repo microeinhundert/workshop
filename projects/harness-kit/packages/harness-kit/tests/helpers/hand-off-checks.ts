@@ -11,7 +11,6 @@ import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import type { StopInput } from '#src/features/session/lib/stop-check.ts';
 import { recordTouch } from '#src/features/session/lib/touches.ts';
 import { preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
-import type { IssueDetails } from '#src/features/tracker/model/tracker-records.ts';
 import { callFailureFields, ExternalNotFound } from '#src/shared/model/protocol-failures.ts';
 import { standInForge } from '#tests/helpers/stand-in-forge.ts';
 import { stopIn } from '#tests/helpers/stop-answers.ts';
@@ -22,15 +21,6 @@ import { stopIn } from '#tests/helpers/stop-answers.ts';
 const NOTHING_PRINTED = {
   stdout: '',
 };
-
-/**
- * A finished call of an MCP tool: the tool, its input (such as Atlassian's `{"issueIdOrKey": "T-1"}`) and its answer.
- */
-interface McpCall {
-  readonly input: { readonly [Field in string]: Schema.Json };
-  readonly response: Schema.Json;
-  readonly tool: string;
-}
 
 /**
  * The rule of a hand-off check's constructor with the given options, under the constructor's name as its id.
@@ -94,24 +84,6 @@ export const bashAfter = (command: string, cwd: string, response: Schema.Json = 
     ...Struct.omit(preToolUse(command), ['_tag']),
     cwd,
     toolResponse: Option.some(response),
-  });
-};
-
-/**
- * A finished call of an MCP tool, from the folder.
- */
-export const mcpCall = (call: McpCall, cwd: string): HookInput => {
-  return HookInputSchema.cases.PostToolUse.make({
-    ...Struct.omit(preToolUse(''), ['_tag']),
-    cwd,
-    toolInput: {
-      command: Option.none(),
-      filePath: Option.none(),
-      notebookPath: Option.none(),
-      raw: call.input,
-    },
-    toolName: call.tool,
-    toolResponse: Option.some(call.response),
   });
 };
 
@@ -205,40 +177,3 @@ export const pullRequestForge = Effect.fnUntraced(function* (byBranch: { readonl
     forge,
   };
 });
-
-/**
- * An issue as the tracker reads it, in progress and of level 0 unless the changes say otherwise.
- */
-export const issueOf = (key: string, changes: Partial<IssueDetails> = {}): IssueDetails => {
-  return {
-    assignee: Option.none(),
-    descriptionMd: '',
-    fields: {},
-    key,
-    links: [],
-    parent: Option.none(),
-    status: {
-      category: 'in_progress',
-      name: 'In Progress',
-    },
-    title: `Issue ${key}`,
-    type: Option.some({
-      level: 0,
-      name: 'Story',
-    }),
-    ...changes,
-  };
-};
-
-/**
- * A tracker answer for `get_issue` from the given issues by key; any other key is `not_found`.
- */
-export const issuesByKey = (issues: readonly IssueDetails[]) => {
-  return (input: { readonly key: string }) => {
-    const found = Array.findFirst(issues, (issue) => {
-      return issue.key === input.key;
-    });
-
-    return Effect.fromOption(found, notFound('fake-tracker', 'get_issue'));
-  };
-};

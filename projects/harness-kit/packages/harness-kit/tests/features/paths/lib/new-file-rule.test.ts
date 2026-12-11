@@ -5,7 +5,7 @@ import { Array, Effect } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import type { HookPolicyList } from '#src/features/hook/model/hook-policies.ts';
-import { answerTo, bashIn, editIn, projectPolicies, protectedProject } from '#tests/helpers/protected-project.ts';
+import { answerTo, editIn, projectPolicies, protectedProject, startNotice } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
@@ -182,18 +182,6 @@ layer(SESSION_STATE_LAYER)('new-file', (it) => {
     });
   });
 
-  it.effect('refuses a stale migration a shell command creates, and lets a move of a known one through', () => {
-    return Effect.gen(function* () {
-      const { list, root } = yield* railsProject;
-
-      const created = yield* answerTo(list, bashIn(root, 'echo "class A; end" > db/migrate/20261129120000_a.rb'));
-      const moved = yield* answerTo(list, bashIn(root, 'mv db/migrate/20200303000000_add_orders.rb packs/rewards/db/migrate/'));
-
-      assert.include(created, 'carries the timestamp 20261129120000');
-      assert.strictEqual(moved, 'allowed');
-    });
-  });
-
   it.effect('checks a migration git knows, moved into a pack, when the exemption is off, and gives the configured hint', () => {
     return Effect.gen(function* () {
       yield* TestClock.setTime(NOW_EPOCH);
@@ -243,7 +231,7 @@ layer(SESSION_STATE_LAYER)('new-file', (it) => {
 
       const list = yield* projectPolicies(project);
 
-      const answer = yield* answerTo(list, editIn(project.root, 'Write', 'db/migrate/20200101000000_a.rb'));
+      const answer = yield* startNotice(list, project.root);
 
       assert.include(answer, String.raw`is not a regular expression: ^(\d{14}_`);
     });
@@ -277,10 +265,10 @@ layer(SESSION_STATE_LAYER)('new-file', (it) => {
       const list = yield* projectPolicies(project);
 
       const refused = yield* writeRefusals(list, project.root, ['api/db/migrate/20261129120000_a.rb', 'api/db/migrate/20261130120000_b.rb', 'web/db/migrate/20261129120000_c.rb']);
-      const byShell = yield* answerTo(list, bashIn(project.root, 'echo "class A; end" > api/db/migrate/20261129120000_a.rb'));
+      const answer = yield* answerTo(list, editIn(project.root, 'Write', 'api/db/migrate/20261129120000_a.rb'));
 
       assert.deepStrictEqual(refused, [true, false, false]);
-      assert.include(byShell, `The new file ${project.root}/api/db/migrate/20261129120000_a.rb carries the timestamp 20261129120000`);
+      assert.include(answer, `The new file ${project.root}/api/db/migrate/20261129120000_a.rb carries the timestamp 20261129120000`);
     });
   });
 });

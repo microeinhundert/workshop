@@ -2,7 +2,7 @@ import { Array, Effect, Function, Option, pipe, Record, Ref } from 'effect';
 
 import { GitReads } from '#src/features/git/api/git-reads.ts';
 import { GitReadFailed } from '#src/features/git/model/git-failures.ts';
-import type { GitLocation } from '#src/shared/model/git-commands.ts';
+import type { GitLocation } from '#src/features/git/model/git-location.ts';
 
 /**
  * What a stand-in repository answers: its git reads by their arguments joined with spaces (`branch --show-current`),

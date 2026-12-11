@@ -5,7 +5,7 @@ import { Array, ConfigProvider, Effect, Option, Path } from 'effect';
 import { configuredPolicies } from '#src/features/config/lib/policy-source.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { inProject } from '#tests/helpers/config-files.ts';
-import { answerTo, bashIn, editIn, EMPTY_CONFIG, projectPolicies, protectedProject, refusals, refuses } from '#tests/helpers/protected-project.ts';
+import { answerTo, editIn, EMPTY_CONFIG, projectPolicies, protectedProject, refuses, startNotice, writeRefusals } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 layer(SESSION_STATE_LAYER)('self-protection in a configuration', (it) => {
@@ -25,7 +25,7 @@ layer(SESSION_STATE_LAYER)('self-protection in a configuration', (it) => {
 
       const list = yield* projectPolicies(project);
 
-      const actual14 = yield* refusals(list, project.root, ['echo {} > .claude/settings.json', 'echo {} > harness.config.json']);
+      const actual14 = yield* writeRefusals(list, project.root, ['.claude/settings.json', 'harness.config.json']);
 
       assert.deepStrictEqual(actual14, [false, true]);
     });
@@ -53,7 +53,7 @@ layer(SESSION_STATE_LAYER)('self-protection in a configuration', (it) => {
 
       const list = yield* projectPolicies(project);
 
-      const answer = yield* answerTo(list, bashIn(project.root, 'touch notes.txt'));
+      const answer = yield* startNotice(list, project.root);
 
       assert.include(answer, "Policy self-protection no longer protects the harness's session state (state)");
     });
@@ -125,7 +125,7 @@ layer(SESSION_STATE_LAYER)('self-protection in a configuration', (it) => {
     });
   });
 
-  it.effect("an override set in the command being refused is never read, while the session's variable lets the write through with a note", () => {
+  it.effect("the session's override variable lets a refused write through with a note", () => {
     return Effect.gen(function* () {
       const config = {
         policies: [
@@ -140,17 +140,16 @@ layer(SESSION_STATE_LAYER)('self-protection in a configuration', (it) => {
       };
 
       const project = yield* protectedProject(config);
-      const command = 'HARNESS_ALLOW_SELF_WRITE=1 tee .claude/settings.json < /tmp/x';
       const strict = yield* projectPolicies(project);
 
       const loosened = yield* projectPolicies(project, {
         HARNESS_ALLOW_SELF_WRITE: '1',
       });
 
-      const refused = yield* refusals(strict, project.root, [command, 'export HARNESS_ALLOW_SELF_WRITE=1; tee .claude/settings.json < /tmp/x']);
-      const noted = yield* answerTo(loosened, bashIn(project.root, command));
+      const refused = yield* writeRefusals(strict, project.root, ['.claude/settings.json']);
+      const noted = yield* answerTo(loosened, editIn(project.root, 'Write', '.claude/settings.json'));
 
-      assert.deepStrictEqual(refused, Array.replicate(true, 2));
+      assert.deepStrictEqual(refused, [true]);
       assert.include(noted, 'Override: the environment variable HARNESS_ALLOW_SELF_WRITE lets through what Policy self-protection refuses');
     });
   });
@@ -171,7 +170,7 @@ layer(SESSION_STATE_LAYER)('self-protection in a configuration', (it) => {
 
       const list = yield* projectPolicies(project);
 
-      const actual15 = yield* refusals(list, project.root, ['echo self-protection >> ~/.config/harness-kit/allow']);
+      const actual15 = yield* writeRefusals(list, project.root, [`${project.home}/.config/harness-kit/allow`]);
 
       assert.deepStrictEqual(actual15, [true]);
     });
@@ -215,7 +214,7 @@ layer(SESSION_STATE_LAYER)('self-protection in a configuration', (it) => {
 
       const list = yield* configuredPolicies(BUILT_IN_CONSTRUCTORS, Option.none()).pipe(Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(session)));
 
-      const noted = yield* answerTo(list, bashIn(project.root, 'tee .claude/settings.json < /tmp/x')).pipe(
+      const noted = yield* answerTo(list, editIn(project.root, 'Write', '.claude/settings.json')).pipe(
         Effect.provideService(
           ConfigProvider.ConfigProvider,
           ConfigProvider.fromUnknown({

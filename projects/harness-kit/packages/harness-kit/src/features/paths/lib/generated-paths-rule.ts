@@ -6,7 +6,7 @@ import { type GeneratedMirror, type GeneratedPathsOptions, mirrorFolder } from '
 import { rootRelative, toolCallRule } from '#src/features/paths/lib/tool-call-rule.ts';
 import { frontMatterField } from '#src/features/paths/model/front-matter.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
-import { callWrites, type ToolCall } from '#src/features/protection/lib/tool-call-writes.ts';
+import { editedFile, type ToolCall } from '#src/features/protection/lib/tool-call-writes.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
 import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
@@ -117,9 +117,10 @@ const mirroredWrite = (options: GeneratedPathsOptions) => {
  */
 const generatedPathsDecision = (options: GeneratedPathsOptions) => {
   return Effect.fnUntraced(function* (call: ToolCall) {
-    const found = yield* callWrites(call);
+    const edited = yield* editedFile(call);
+    const found = Option.toArray(edited);
 
-    const hits = yield* Effect.forEach(found.writes, mirroredWrite(options), {
+    const hits = yield* Effect.forEach(found, mirroredWrite(options), {
       concurrency: 1,
     });
 

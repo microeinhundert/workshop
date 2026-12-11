@@ -2,7 +2,7 @@ import { Array, Effect, Function, Number, Option, pipe, String } from 'effect';
 
 import { GitReads, outputLines } from '#src/features/git/api/git-reads.ts';
 import { FALLBACK_DEFAULT_BRANCH } from '#src/features/git/model/branch-conventions.ts';
-import type { GitLocation } from '#src/shared/model/git-commands.ts';
+import type { GitLocation } from '#src/features/git/model/git-location.ts';
 
 /**
  * Runs one git read where the location points it.

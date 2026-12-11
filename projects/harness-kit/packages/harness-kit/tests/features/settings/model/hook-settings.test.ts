@@ -57,27 +57,17 @@ describe('Hook settings', () => {
     );
   });
 
-  it('runs a Node program that lets only the restoring commands through before a tool call when the bin is not built, failing closed when Node cannot start', () => {
-    const command = projectCommand('PreToolUse');
-
-    assert.isTrue(pipe(command, String.startsWith(`[ -f "$CLAUDE_PROJECT_DIR/node_modules/@microeinhundert/harness-kit/dist/cli.mjs" ] || { node -e 'let input="";`)));
-    assert.isTrue(
-      pipe(
-        command,
-        String.endsWith(
-          `' "npm ci" "npm" "@microeinhundert/harness-kit" "node_modules/@microeinhundert/harness-kit" "" "--prefix" "$CLAUDE_PROJECT_DIR" || exit 2; exit 0; }; node --min-semi-space-size=16 "$CLAUDE_PROJECT_DIR/node_modules/@microeinhundert/harness-kit/dist/cli.mjs" hook PreToolUse || exit 2`,
-        ),
-      ),
+  it('only notes a bin that is not built before a tool call too, so no call is blocked for it', () => {
+    assert.strictEqual(
+      projectCommand('PreToolUse'),
+      '[ -f "$CLAUDE_PROJECT_DIR/node_modules/@microeinhundert/harness-kit/dist/cli.mjs" ] || { echo "harness-kit is not built, so its hooks do not run: install the dependencies with npm ci --prefix $CLAUDE_PROJECT_DIR."; exit 0; }; node --min-semi-space-size=16 "$CLAUDE_PROJECT_DIR/node_modules/@microeinhundert/harness-kit/dist/cli.mjs" hook PreToolUse || exit 2',
     );
-    assert.include(command, 'harness-kit is not built, so its guards cannot judge this call');
   });
 
-  it("passes the plugin's folder to a plugin's blocked tool call, as where it is told to install", () => {
+  it("names the install aimed at the plugin's folder when a plugin's bin is not built", () => {
     const command = hookCommand(pluginTarget('harness.config.ts'), 'PreToolUse');
 
-    assert.include(command, `"\${CLAUDE_PLUGIN_ROOT}/node_modules/@microeinhundert/harness-kit/dist/cli.mjs" ] || { node -e 'let input="";`);
-    assert.include(command, `"node_modules/@microeinhundert/harness-kit" "" "\${CLAUDE_PLUGIN_ROOT}" || exit 2`);
-    assert.notInclude(command, 'from the project root');
+    assert.include(command, `install the dependencies with npm ci --prefix \${CLAUDE_PLUGIN_ROOT}."; exit 0; }`);
   });
 
   it('runs the configured runtime of every entry, quoted so the shell expands its variable, after a test that it exists', () => {
@@ -93,12 +83,7 @@ describe('Hook settings', () => {
       stop,
       '[ -x "$HOME/.harness/node/bin/node" ] || { echo "harness-kit cannot run its hooks: its Node runtime $HOME/.harness/node/bin/node is missing, so install it, then run npm ci --prefix $CLAUDE_PROJECT_DIR."; exit 0; }; [ -f "$CLAUDE_PROJECT_DIR/node_modules/@microeinhundert/harness-kit/dist/cli.mjs" ] || { echo "harness-kit is not built, so its hooks do not run: install the dependencies with npm ci --prefix $CLAUDE_PROJECT_DIR."; exit 0; }; "$HOME/.harness/node/bin/node" --min-semi-space-size=16 "$CLAUDE_PROJECT_DIR/node_modules/@microeinhundert/harness-kit/dist/cli.mjs" hook Stop || exit 2',
     );
-    assert.include(
-      guard,
-      '[ -x "$HOME/.harness/node/bin/node" ] || { echo "harness-kit cannot run its guards: its Node runtime $HOME/.harness/node/bin/node is missing, so install it, then run npm ci --prefix $CLAUDE_PROJECT_DIR; this call is blocked." >&2; exit 2; };',
-    );
-    assert.include(guard, `{ "$HOME/.harness/node/bin/node" -e 'let input="";`);
-    assert.isTrue(pipe(guard, String.endsWith('; "$HOME/.harness/node/bin/node" --min-semi-space-size=16 "$CLAUDE_PROJECT_DIR/node_modules/@microeinhundert/harness-kit/dist/cli.mjs" hook PreToolUse || exit 2')));
+    assert.strictEqual(guard, pipe(stop, String.replace('hook Stop', 'hook PreToolUse')));
   });
 
   it('writes the bare node, without a test, when no runtime is configured', () => {
@@ -177,29 +162,6 @@ describe('Hook settings', () => {
     const synced = syncHooks({}, PROJECT_TARGET, [policyFor(['PreToolUse'], Option.some(['mcp__*__createIssue', '*__editIssue', 'mcp__tracker__*']))]);
 
     assert.deepNestedPropertyVal(synced, 'hooks.PreToolUse[0].matcher', '.*__editIssue|mcp__.*__createIssue|mcp__tracker__.*');
-  });
-
-  it('lets a tool only fail-open Policies name through the guard of a bin that is not built', () => {
-    const closed: Policy = {
-      ...policyFor(['PreToolUse'], Option.some(['Bash', 'mcp__tracker__*'])),
-      failMode: 'closed',
-    };
-
-    const synced = syncHooks({}, PROJECT_TARGET, [closed, policyFor(['PreToolUse'], Option.some(['mcp__codegraph__codegraph_explore', 'mcp__tracker__create', 'Bash']))]);
-
-    assert.deepNestedPropertyVal(synced, 'hooks.PreToolUse[0].hooks[0].command', hookCommand(PROJECT_TARGET, 'PreToolUse', ['mcp__codegraph__codegraph_explore']));
-    assert.include(hookCommand(PROJECT_TARGET, 'PreToolUse', ['mcp__codegraph__codegraph_explore']), `"node_modules/@microeinhundert/harness-kit" "mcp__codegraph__codegraph_explore" "--prefix" "$CLAUDE_PROJECT_DIR" || exit 2`);
-  });
-
-  it('lets no tool through the guard of a bin that is not built when a fail-closed Policy runs for every tool', () => {
-    const closed: Policy = {
-      ...policyFor(['PreToolUse'], Option.none()),
-      failMode: 'closed',
-    };
-
-    const synced = syncHooks({}, PROJECT_TARGET, [closed, policyFor(['PreToolUse'], Option.some(['mcp__codegraph__codegraph_explore']))]);
-
-    assert.deepNestedPropertyVal(synced, 'hooks.PreToolUse[0].hooks[0].command', projectCommand('PreToolUse'));
   });
 
   it('matches every tool when one Policy of the event names no tools', () => {

@@ -5,7 +5,6 @@ import { type HookEvent, HookEventSchema } from '#src/features/hook/model/claude
 import type { Policy } from '#src/features/hook/model/policy.ts';
 import { installCheckStep } from '#src/features/settings/model/install-record.ts';
 import { missingBinStep, missingRuntimeStep, NOT_BUILT } from '#src/features/settings/model/missing-bin.ts';
-import { unguardedTools } from '#src/features/settings/model/unguarded-tools.ts';
 import { toolMatcherPattern } from '#src/shared/model/tool-matcher.ts';
 
 /**
@@ -187,29 +186,13 @@ const OWN_MARKERS = ['harness-kit/dist/cli.mjs', NOT_BUILT];
 export const HOOK_NODE_OPTIONS = ['--min-semi-space-size=16'];
 
 /**
- * The kit's folder as the hook entries name its bin (`node_modules/@microeinhundert/harness-kit` for
- * `node_modules/@microeinhundert/harness-kit/dist/cli.mjs`), which a build of the kit may name with `--prefix`; empty
- * for a bin outside a `dist/` of the kit.
- */
-const kitFolder = (bin: HookBin) => {
-  const suffix = `/${KIT_BIN}`;
-
-  if (!pipe(bin.path, String.endsWith(suffix))) {
-    return '';
-  }
-
-  return pipe(bin.path, String.slice(0, -suffix.length));
-};
-
-/**
  * The command a hook entry runs for the given event: at a session start of an npm project, first the check of the
  * install against the lockfile ({@link installCheckStep}); then the bundled bin, at its path below the settings' folder
  * (or its absolute path), with {@link HOOK_NODE_OPTIONS}, which fails closed (`|| exit 2`) when it cannot even start;
- * when the bin is missing, {@link missingBinStep}, which lets the calls of the `unguarded` tools through (see
- * {@link unguardedTools}). `settings check` reads an entry written in any other form, such as one without the options,
- * as one that differs.
+ * when the bin is missing, {@link missingBinStep}, which prints a note and lets the session go on. `settings check`
+ * reads an entry written in any other form, such as one without the options, as one that differs.
  */
-export const hookCommand = (target: HookTarget, event: HookEvent, unguarded: readonly string[] = []) => {
+export const hookCommand = (target: HookTarget, event: HookEvent) => {
   const config = Option.match(target.config, {
     onNone: Function.constant(''),
     onSome: (file) => {
@@ -221,13 +204,11 @@ export const hookCommand = (target: HookTarget, event: HookEvent, unguarded: rea
   const isDefaultRuntime = target.runtime === DEFAULT_RUNTIME;
   const runtime = isDefaultRuntime ? DEFAULT_RUNTIME : `"${target.runtime}"`;
 
-  const runtimeTest = isDefaultRuntime ? '' : `[ -x ${runtime} ] || ${missingRuntimeStep(event, target)}; `;
+  const runtimeTest = isDefaultRuntime ? '' : `[ -x ${runtime} ] || ${missingRuntimeStep(target)}; `;
 
-  return `${runtimeTest}${installCheckStep(event, runtime, target)}[ -f ${bin} ] || ${missingBinStep(event, {
+  return `${runtimeTest}${installCheckStep(event, runtime, target)}[ -f ${bin} ] || ${missingBinStep({
     ...target,
-    folder: kitFolder(target.bin),
     runtime,
-    unguarded,
   })}; ${runtime} ${pipe(HOOK_NODE_OPTIONS, Array.join(' '))} ${bin} hook ${event}${config} || exit 2`;
 };
 
@@ -307,7 +288,7 @@ const wantedGroup = (target: HookTarget, policies: readonly HookedPolicy[]) => {
       return {
         hooks: [
           {
-            command: hookCommand(target, event, Array.contains(TOOL_EVENTS, event) ? unguardedTools(eventPolicies) : []),
+            command: hookCommand(target, event),
             timeout: eventTimeout(event, eventPolicies),
             type: 'command',
           },

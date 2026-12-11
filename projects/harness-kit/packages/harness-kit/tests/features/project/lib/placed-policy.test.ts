@@ -8,6 +8,7 @@ import { preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { inProject } from '#tests/helpers/config-files.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { STAND_IN_CONSTRUCTORS } from '#tests/helpers/stand-in-constructors.ts';
+import { standInStartNotice } from '#tests/helpers/stand-in-notice.ts';
 
 /**
  * A configuration with the given entries.
@@ -166,8 +167,8 @@ layer(SESSION_STATE_LAYER)('Placed Policies', (it) => {
         ]),
       );
 
-      const unknownAnswer = yield* answerIn(unknown, unknown);
-      const bothAnswer = yield* answerIn(both, both);
+      const unknownAnswer = yield* standInStartNotice(unknown);
+      const bothAnswer = yield* standInStartNotice(both);
 
       assert.include(unknownAnswer, 'the entry build cannot run anywhere: its stack cobol is not a configured stack (ruby, node, kustomize)');
       assert.include(bothAnswer, 'the entry lint cannot run anywhere: it gives both `stack` and `whenFile`');

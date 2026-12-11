@@ -95,7 +95,7 @@ const mirrorLoosenings = (central: GeneratedPathsOptions, local: GeneratedPathsO
 /**
  * The constructor `generated-paths` (P7): `{ "use": "generated-paths", "id": "…", "options": { "mirrors": [{ "path":
  * "docs/decisions", "stamp": ".pulled", "hint": "Edit the record at its source: {source}" }] } }` refuses every write
- * into a generated mirror, through the editing tools or Bash, and names the file's source from its front matter in the
+ * into a generated mirror, through the editing tools, and names the file's source from its front matter in the
  * fix. A mirror with a `stamp` is one only where that file exists. An extending configuration may add mirrors but not
  * drop one or add a stamp to one.
  */
@@ -107,7 +107,7 @@ export const GENERATED_PATHS = builtInConstructor({
   loosenings: mirrorLoosenings,
   matchers: Function.constant({
     events: ['PreToolUse'],
-    tools: ['Bash', ...EDITING_TOOLS],
+    tools: EDITING_TOOLS,
   }),
   name: 'generated-paths',
   options: GeneratedPathsOptionsSchema,

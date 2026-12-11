@@ -131,12 +131,11 @@ const placedPolicies = Effect.fnUntraced(function* (constructors: readonly Polic
 /**
  * The Policies a hook runs for the configuration `--config` names, or the one at the repository root: its configured
  * Policies, each placed where its `stack` or `whenFile` runs it with the configuration's project resolver, or, when it
- * cannot be used, the broken configuration's Policies, which deny tool calls with the problem and its fix, each with
+ * cannot be used, the broken configuration's Policy, which shows the problem and its fix, each with
  * the {@link ConstructorServices} its rule may use, the adapters with the given access built into the caller's scope.
  * It never fails.
  */
 export const configuredPolicies = Effect.fn('configuredPolicies')(function* (constructors: readonly PolicyConstructor[], flag: Option.Option<string>, access: AdapterAccess = 'read-write') {
-  const path = yield* Path.Path;
   const services = yield* constructorServices;
 
   const request: PolicyRequest = {
@@ -146,9 +145,7 @@ export const configuredPolicies = Effect.fn('configuredPolicies')(function* (con
 
   const policies = yield* placedPolicies(constructors, request, services).pipe(
     Effect.catch((error) => {
-      const broken = brokenConfigPolicies(error, (cwd, file) => {
-        return path.resolve(cwd, file);
-      });
+      const broken = brokenConfigPolicies(error);
 
       return Effect.succeed(
         Array.map(broken, (policy) => {

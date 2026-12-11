@@ -8,7 +8,7 @@ import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
 import { GitReads, outputLines } from '#src/features/git/api/git-reads.ts';
-import { folderLocation } from '#src/features/git/lib/command-start.ts';
+import { folderLocation } from '#src/features/git/model/git-location.ts';
 
 /**
  * A repository's minimal files, which git reads as a repository with `HEAD` on `develop`.

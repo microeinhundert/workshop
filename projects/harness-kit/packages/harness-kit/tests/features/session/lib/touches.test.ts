@@ -160,7 +160,7 @@ layer(SESSION_STATE_LAYER)('touches', (it) => {
     }).pipe(withEnvironment({}));
   });
 
-  it.effect('a commit through Bash records the branch', () => {
+  it.effect('a Bash command records nothing, a commit included', () => {
     return Effect.gen(function* () {
       const root = yield* repositoryOn('ref: refs/heads/feature/login\n');
       const call = ran(root, 'git add -A && git commit -m "Add the login form"');
@@ -169,65 +169,13 @@ layer(SESSION_STATE_LAYER)('touches', (it) => {
 
       const touches = yield* sessionTouches(call);
 
-      assert.deepStrictEqual(touches, [
-        {
-          branch: 'feature/login',
-          root,
-        },
-      ]);
-    }).pipe(withEnvironment({}));
-  });
-
-  it.effect('a commit records the working copy it runs in, after `cd` or through `git -C` and global options', () => {
-    return Effect.gen(function* () {
-      const session = yield* repositoryOn('ref: refs/heads/main\n');
-      const other = yield* repositoryOn('ref: refs/heads/fix/typo\n');
-      const third = yield* repositoryOn('ref: refs/heads/docs\n');
-      const fourth = yield* repositoryOn('ref: refs/heads/chore/deps\n');
-
-      yield* touchPolicy.run(ran(session, `cd ${other} && git commit -m fix`));
-      yield* touchPolicy.run(ran(session, `git --no-pager -c core.editor=true -C ${third} commit --amend --no-edit`));
-      yield* touchPolicy.run(ran(session, `git -C ${fourth}/src -C .. commit -m deps`));
-
-      const touches = yield* sessionTouches(ran(session, ''));
-
-      assert.sameDeepMembers(
-        [...touches],
-        [
-          {
-            branch: 'fix/typo',
-            root: other,
-          },
-          {
-            branch: 'docs',
-            root: third,
-          },
-          {
-            branch: 'chore/deps',
-            root: fourth,
-          },
-        ],
-      );
-    }).pipe(withEnvironment({}));
-  });
-
-  it.effect('a read-only command records nothing, nor does a commit only quoted in another command', () => {
-    return Effect.gen(function* () {
-      const root = yield* repositoryOn('ref: refs/heads/main\n');
-
-      yield* touchPolicy.run(ran(root, 'git log --oneline -3'));
-      yield* touchPolicy.run(ran(root, 'echo "git commit -m nothing"'));
-      yield* touchPolicy.run(ran(root, 'git -c commit.gpgsign=false status'));
-
-      const touches = yield* sessionTouches(ran(root, ''));
-
       assert.deepStrictEqual(touches, []);
     }).pipe(withEnvironment({}));
   });
 
-  it('runs after the edit tools and Bash only, never before a tool runs', () => {
+  it('runs after the edit tools only, never before a tool runs', () => {
     assert.isTrue(appliesTo(touchPolicy, edited('/work', 'Edit', '/work/a.ts')));
-    assert.isTrue(appliesTo(touchPolicy, ran('/work', 'git commit -m fix')));
+    assert.isFalse(appliesTo(touchPolicy, ran('/work', 'git commit -m fix')));
     assert.isFalse(appliesTo(touchPolicy, edited('/work', 'Read', '/work/a.ts')));
     assert.isFalse(appliesTo(touchPolicy, preToolUse('git commit -m fix')));
   });

@@ -1,53 +1,19 @@
 import { assert, layer } from '@effect/vitest';
-import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
 import { writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, Option } from 'effect';
 
 import { ThreadIdSchema } from '#src/features/forge/model/forge-records.ts';
 import { Forge } from '#src/features/forge/model/forge.ts';
-import { sessionTouches } from '#src/features/session/lib/touches.ts';
 import { callFailureFields, ExternalSetupFailed } from '#src/shared/model/protocol-failures.ts';
 import { clonedRepository, commitAll, GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
-import { bashAfter, handOffRule, stopWith } from '#tests/helpers/hand-off-checks.ts';
+import { handOffRule, stopWith } from '#tests/helpers/hand-off-checks.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
-import { BRANCH, comment, CURRENT, currentAnswer, currentRequest, pushedWork, thread } from '#tests/helpers/pull-request-world.ts';
+import { comment, CURRENT, currentAnswer, currentRequest, pushedWork, thread } from '#tests/helpers/pull-request-world.ts';
 import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
 import { standInForge } from '#tests/helpers/stand-in-forge.ts';
 import { blockText } from '#tests/helpers/stop-answers.ts';
 
 layer(SESSION_STATE_LAYER)('pull request current', (it) => {
-  it.effect(
-    'a push records a claim and a second command on the same branch adds none; recording asks the forge nothing',
-    () => {
-      return Effect.gen(function* () {
-        const { root } = yield* clonedRepository();
-        yield* git(root, ['checkout', '--quiet', '-b', BRANCH]);
-
-        const { recorded, stop } = yield* currentAnswer(root, Option.none(), [bashAfter('git push -u origin HEAD', root), bashAfter('git push', root)]);
-
-        assert.deepStrictEqual([(yield* sessionTouches(stop)).length, recorded], [1, []]);
-      }).pipe(withEnvironment({}));
-    },
-    GIT_SCENARIO_TIMEOUT,
-  );
-
-  it.effect(
-    'git log and a backticked mention record nothing; a merge records',
-    () => {
-      return Effect.gen(function* () {
-        const { root } = yield* clonedRepository();
-        yield* git(root, ['checkout', '--quiet', '-b', BRANCH]);
-
-        const read = yield* currentAnswer(root, Option.none(), [bashAfter('git log --oneline', root), bashAfter('echo "run `git push` later"', root)]);
-        const touchesAfterRead = (yield* sessionTouches(read.stop)).length;
-        const merged = yield* currentAnswer(root, Option.none(), [bashAfter('git merge origin/main', root)]);
-
-        assert.deepStrictEqual([touchesAfterRead, (yield* sessionTouches(merged.stop)).length], [0, 1]);
-      }).pipe(withEnvironment({}));
-    },
-    GIT_SCENARIO_TIMEOUT,
-  );
-
   it.effect(
     'silent: no claim asks nothing; a fresh body, a thread answered open, a resolved thread and a merged request owe nothing',
     () => {

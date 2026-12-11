@@ -3,13 +3,13 @@ import { assert, describe, expectTypeOf, it } from '@effect/vitest';
 import { type ConfigInput, defineConfig, type PolicyEntryInput } from '#src/features/config/model/define-config.ts';
 
 /**
- * The options an entry that uses `hook-bypass` writes, as `defineConfig` types them.
+ * The options an entry that uses `new-file` writes, as `defineConfig` types them.
  */
-type HookBypassOptions = NonNullable<
+type NewFileOptions = NonNullable<
   Extract<
     PolicyEntryInput,
     {
-      readonly use: 'hook-bypass';
+      readonly use: 'new-file';
     }
   >['options']
 >;
@@ -19,18 +19,6 @@ type HookBypassOptions = NonNullable<
  */
 export const mistakes = (): readonly ConfigInput[] => {
   return [
-    defineConfig({
-      policies: [
-        // @ts-expect-error `disableEnvs` holds `{ name, value }` objects, not `NAME=value` text.
-        {
-          id: 'hook-bypass',
-          options: {
-            disableEnvs: ['HUSKY=0'],
-          },
-          use: 'hook-bypass',
-        },
-      ],
-    }),
     defineConfig({
       policies: [
         // @ts-expect-error `timestampWithinMinutes` is a number of minutes.
@@ -62,33 +50,21 @@ describe('defineConfig', () => {
     const config = defineConfig({
       policies: [
         {
-          id: 'hook-bypass',
+          id: 'new-file',
           options: {
-            disableEnvs: [
-              {
-                name: 'HUSKY',
-                onlyIfExists: '.husky',
-                value: '0',
-              },
-            ],
+            glob: 'db/migrate/*.rb',
+            nameRegex: '^(\\d{14})_',
           },
-          use: 'hook-bypass',
+          use: 'new-file',
         },
         {
-          id: 'branch-name',
-          use: 'branch-name',
+          id: 'self-protection',
+          use: 'self-protection',
         },
       ],
     });
 
-    expectTypeOf<HookBypassOptions['disableEnvs']>().toEqualTypeOf<
-      | readonly {
-          readonly name: string;
-          readonly onlyIfExists?: string;
-          readonly value: string;
-        }[]
-      | undefined
-    >();
+    expectTypeOf<NewFileOptions['timestampWithinMinutes']>().toEqualTypeOf<number | undefined>();
 
     assert.lengthOf(config.policies, 2);
   });

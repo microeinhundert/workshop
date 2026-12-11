@@ -3,7 +3,7 @@ import { Array, Context, Duration, Effect, FileSystem, Layer, Option, String } f
 import { ChildProcessSpawner } from 'effect/process';
 
 import { GitReadFailed } from '#src/features/git/model/git-failures.ts';
-import type { GitLocation } from '#src/shared/model/git-commands.ts';
+import type { GitLocation } from '#src/features/git/model/git-location.ts';
 
 /**
  * How long one git read may take; git answers these from the repository's files, far sooner.

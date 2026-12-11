@@ -199,7 +199,7 @@ layer(SESSION_STATE_LAYER, {
                       "timeout": 12
                     }
                   ],
-                  "matcher": "Bash|Edit|MultiEdit|NotebookEdit|Write"
+                  "matcher": "Edit|MultiEdit|NotebookEdit|Write"
                 }
               ]
             },

@@ -1,7 +1,7 @@
 import { Array, Effect, Option, pipe, Struct } from 'effect';
 
-import { folderLocation } from '#src/features/git/lib/command-start.ts';
 import { defaultBranch, sharedBranches } from '#src/features/git/lib/git-facts.ts';
+import { folderLocation } from '#src/features/git/model/git-location.ts';
 import { ProjectResolver } from '#src/features/project/model/project-resolver.ts';
 import type { Touch } from '#src/features/session/model/touch.ts';
 import { branchStatus } from '#src/features/work-saved/api/branch-status.ts';

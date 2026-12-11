@@ -3,8 +3,9 @@ import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, FileSystem, Path, String } from 'effect';
 
-import { hookPayloadOf, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
+import { hookPayloadOf } from '#src/features/testing/lib/hook-payloads.ts';
 import { copiedBundle, runBundleCopyIn } from '#tests/helpers/bundled-bin.ts';
+import { editIn } from '#tests/helpers/protected-project.ts';
 
 /**
  * The start of the name of the chunk that writes a failure with a user message, which the bin loads only to report one.
@@ -64,7 +65,7 @@ layer(NodeServices.layer)('A hook whose failure report cannot load', (it) => {
           project,
         },
         ['hook', 'PreToolUse'],
-        hookPayloadOf(preToolUse(`echo changed > ${path.join(project, 'harness.config.json')}`)),
+        hookPayloadOf(editIn(project, 'Write', path.join(project, 'harness.config.json'))),
       );
 
       assert.lengthOf(removed, 1);

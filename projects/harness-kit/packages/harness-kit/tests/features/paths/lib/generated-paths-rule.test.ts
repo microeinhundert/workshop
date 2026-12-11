@@ -3,8 +3,7 @@ import { unindent } from '@microeinhundert/effect-kit';
 import { Array, Effect, Option } from 'effect';
 
 import { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
-import type { HookPolicyList } from '#src/features/hook/model/hook-policies.ts';
-import { answerTo, bashIn, editIn, projectPolicies, protectedProject, refusals } from '#tests/helpers/protected-project.ts';
+import { answerTo, editIn, projectPolicies, protectedProject, startNotice } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
@@ -53,13 +52,6 @@ const mirroredProject = protectedProject(MIRROR_CONFIG, {
   'docs/decisions/0001-queue.md': MIRRORED_RECORD,
   'docs/decisions/.pulled': '',
 });
-
-/**
- * What the Policies answer a harmless Bash command at the given folder.
- */
-const bashAnswer = (list: HookPolicyList, root: string) => {
-  return answerTo(list, bashIn(root, 'touch notes.txt'));
-};
 
 layer(SESSION_STATE_LAYER)('generated-paths', (it) => {
   it.effect('refuses an edit of a file inside a mirror by its absolute path, naming the mirror', () => {
@@ -132,16 +124,14 @@ layer(SESSION_STATE_LAYER)('generated-paths', (it) => {
     });
   });
 
-  it.effect('refuses a notebook path inside a mirror and a shell write into one', () => {
+  it.effect('refuses a notebook path inside a mirror', () => {
     return Effect.gen(function* () {
       const project = yield* mirroredProject;
       const list = yield* projectPolicies(project);
 
       const notebook = yield* answerTo(list, editIn(project.root, 'NotebookEdit', '.claude/rules/harness/decisions/notes.ipynb'));
-      const shell = yield* refusals(list, project.root, ['echo x >> .claude/rules/harness/decisions/0001-queue.md', "sed -i 's/a/b/' docs/decisions/0001-queue.md"]);
 
       assert.notStrictEqual(notebook, 'allowed');
-      assert.deepStrictEqual(shell, [true, true]);
     });
   });
 
@@ -240,7 +230,7 @@ layer(SESSION_STATE_LAYER)('generated-paths', (it) => {
 
       const list = yield* projectPolicies(project);
 
-      const answer = yield* bashAnswer(list, project.root);
+      const answer = yield* startNotice(list, project.root);
 
       assert.include(answer, 'Policy decision-mirrors no longer guards the generated mirror docs/decisions');
       assert.include(answer, 'guards the generated mirror .claude/rules/harness/decisions only where its stamp .pulled is');

@@ -2,7 +2,6 @@ import { Array, Deferred, Effect, Function, Match, Option, Ref } from 'effect';
 
 import type { PullRequest } from '#src/features/forge/model/forge-records.ts';
 import { Forge, type ForgePort } from '#src/features/forge/model/forge.ts';
-import type { OpenPullRequest } from '#src/features/git/model/pull-request-heads.ts';
 import { ExternalSetupFailed } from '#src/shared/model/protocol-failures.ts';
 
 /**
@@ -25,12 +24,19 @@ const unscripted = (operation: string) => {
 };
 
 /**
+ * An open pull request: its number and the branch it is the head of.
+ */
+export interface OpenPullRequest {
+  readonly head: string;
+  readonly number: number;
+}
+
+/**
  * A stand-in forge that answers only the given methods.
  */
 export const standInForge = (methods: Partial<ForgePort>) => {
   return Forge.of({
     capabilities: unscripted('capabilities'),
-    classifyCommand: unscripted('classify_command'),
     compare: unscripted('compare'),
     prCommits: unscripted('pr_commits'),
     prFiles: unscripted('pr_files'),

@@ -66,26 +66,6 @@ layer(SESSION_STATE_LAYER)('Placed Policies by the files a call touches', (it) =
     });
   });
 
-  it.effect('a Bash write places a scoped Policy at the stack folder above the file it writes', () => {
-    return Effect.gen(function* () {
-      const root = yield* monorepo;
-
-      const answer = yield* answerTo(root, root, bashIn(root, 'echo "export {}" > web/src/app.ts'));
-
-      assert.strictEqual(answer, `works in ${root}/web`);
-    });
-  });
-
-  it.effect('a call writing into folders of two stacks runs each scoped Policy once in every folder of its stack it writes into', () => {
-    return Effect.gen(function* () {
-      const root = yield* monorepo;
-
-      const answer = yield* answerTo(root, root, bashIn(root, 'echo done | tee web/log admin/log api/log'));
-
-      assert.strictEqual(answer, `works in ${root}/web\n\nworks in ${root}/admin\n\nworks in ${root}/api`);
-    });
-  });
-
   it.effect('a file below no folder of the stack, or outside the repository, is placed from the session folder, as a call that touches no file is', () => {
     return Effect.gen(function* () {
       const root = yield* monorepo;

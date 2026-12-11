@@ -2,7 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, FileSystem, Path } from 'effect';
 
 import { editRefusals, MANIFEST_TREES, manifestEntry, OPS_FILES, opsPolicies } from '#tests/helpers/ops-project.ts';
-import { answerTo, bashIn, editIn, projectPolicies, protectedProject } from '#tests/helpers/protected-project.ts';
+import { answerTo, editIn, projectPolicies, protectedProject, startNotice } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 layer(SESSION_STATE_LAYER)('allowed-paths', (it) => {
@@ -99,26 +99,6 @@ layer(SESSION_STATE_LAYER)('allowed-paths', (it) => {
     });
   });
 
-  it.effect('refuses a shell write outside the trees and lets one inside or outside the repository through', () => {
-    return Effect.gen(function* () {
-      const { list, root } = yield* opsPolicies();
-      const commands = ['echo x > notes.txt', 'echo x > ayedo/notes.yaml', 'echo x > /tmp/notes.txt', 'cat src/app.rb'];
-
-      const answers = yield* Effect.forEach(
-        commands,
-        (command) => {
-          return answerTo(list, bashIn(root, command));
-        },
-        {
-          concurrency: 1,
-        },
-      );
-
-      assert.include(answers[0] ?? '', 'a > redirection would write notes.txt, outside the paths this configuration allows');
-      assert.deepStrictEqual(Array.drop(answers, 1), ['allowed', 'allowed', 'allowed']);
-    });
-  });
-
   it.effect('lets every edit through in a repository of another stack', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(
@@ -141,7 +121,7 @@ layer(SESSION_STATE_LAYER)('allowed-paths', (it) => {
     });
   });
 
-  it.effect('a node-stack entry judges a shell write into two packages of a monorepo in each package, and refuses it when either refuses', () => {
+  it.effect('a node-stack entry judges an edit in each package of a monorepo by that package’s folder', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(
         {
@@ -164,11 +144,11 @@ layer(SESSION_STATE_LAYER)('allowed-paths', (it) => {
 
       const list = yield* projectPolicies(project);
 
-      const sources = yield* answerTo(list, bashIn(project.root, 'echo x | tee web/src/a.ts admin/src/b.ts'));
-      const notes = yield* answerTo(list, bashIn(project.root, 'echo x | tee web/src/a.ts admin/notes.md'));
+      const sources = yield* answerTo(list, editIn(project.root, 'Edit', 'admin/src/b.ts'));
+      const notes = yield* answerTo(list, editIn(project.root, 'Edit', 'admin/notes.md'));
 
       assert.strictEqual(sources, 'allowed');
-      assert.include(notes, `tee would write notes.md, outside the paths this configuration allows in ${project.root}/admin (src/**).`);
+      assert.include(notes, `the Edit tool would write notes.md, outside the paths this configuration allows in ${project.root}/admin (src/**).`);
     });
   });
 
@@ -190,7 +170,7 @@ layer(SESSION_STATE_LAYER)('allowed-paths', (it) => {
 
       const list = yield* projectPolicies(project);
 
-      const answer = yield* answerTo(list, editIn(project.root, 'Edit', 'ayedo/app.yaml'));
+      const answer = yield* startNotice(list, project.root);
 
       assert.include(answer, 'the options of manifest-edits do not decode');
     });
@@ -226,7 +206,7 @@ layer(SESSION_STATE_LAYER)('allowed-paths', (it) => {
 
       const list = yield* projectPolicies(project);
 
-      const answer = yield* answerTo(list, bashIn(project.root, 'touch notes.txt'));
+      const answer = yield* startNotice(list, project.root);
 
       assert.include(answer, 'Policy manifest-edits allows src/**');
       assert.include(answer, 'Policy manifest-edits allows changes outside the folder it works in');

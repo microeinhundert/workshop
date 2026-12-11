@@ -5,8 +5,9 @@ import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/tempora
 import { Array, Cause, Duration, Effect, Fiber, FileSystem, Path, pipe, Schedule, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { hookPayloadOf, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
+import { hookPayloadOf } from '#src/features/testing/lib/hook-payloads.ts';
 import { copiedBundle, runBundleCopyIn } from '#tests/helpers/bundled-bin.ts';
+import { editIn } from '#tests/helpers/protected-project.ts';
 import { buildInStaging } from '#tooling/pack/staged-build.ts';
 
 /**
@@ -123,7 +124,7 @@ layer(NodeServices.layer)('A bundle swapped while a hook runs', (it) => {
             project,
           },
           ['hook', 'PreToolUse'],
-          hookPayloadOf(preToolUse(`echo changed > ${path.join(project, 'harness.config.ts')}`)),
+          hookPayloadOf(editIn(project, 'Write', path.join(project, 'harness.config.ts'))),
         ),
       );
 

@@ -4,8 +4,8 @@ import { Array, Effect, Option, Predicate, Result } from 'effect';
 import { loadConfig } from '#src/features/config/lib/config-loading.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { resolveGates } from '#src/features/gate/lib/gates-resolve.ts';
-import { hookInputOf } from '#src/features/testing/lib/hook-payloads.ts';
-import { bashIn } from '#tests/helpers/command-guards.ts';
+import { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { hookInputOf, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
 import { referenceWorld } from '#tests/helpers/reference-harness.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
@@ -61,7 +61,13 @@ layer(SESSION_STATE_LAYER)('The reference configuration', (it) => {
     () => {
       return Effect.gen(function* () {
         const world = yield* referenceWorld();
-        const run = yield* world.run(bashIn('git status', world.root));
+
+        const run = yield* world.run(
+          HookInputSchema.cases.PreToolUse.make({
+            ...preToolUse('git status'),
+            cwd: world.root,
+          }),
+        );
 
         assert.deepStrictEqual(run, {
           exitCode: 0,

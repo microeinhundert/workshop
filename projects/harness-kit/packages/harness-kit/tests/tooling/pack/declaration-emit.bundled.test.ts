@@ -43,9 +43,6 @@ const REPOSITORY = {
     name: '@microeinhundert/workspaces',
   },
   'projects/atlas/packages/kit/src/entry.ts': "import { foundation } from '@microeinhundert/kit-foundation';\n\nexport const entry = foundation;\n",
-  'projects/atlas/packages/parser/package.json': {
-    name: '@microeinhundert/harness-kit-shell-syntax',
-  },
 };
 
 layer(NodeServices.layer)('The declaration emit of a build that bundles workspace packages', (it) => {

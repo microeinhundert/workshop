@@ -103,7 +103,6 @@
     "@effect/vitest": "4.2.0",
     "@microeinhundert/effect-kit": "*",
     "@microeinhundert/git": "*",
-    "@microeinhundert/harness-kit-shell-syntax": "*",
     "@microeinhundert/kit-foundation": "*",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/release-kit": "*",

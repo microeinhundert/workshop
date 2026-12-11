@@ -5,37 +5,24 @@ import { type Decision, DecisionSchema } from '#src/features/hook/model/decision
 import { paragraphs } from '#src/features/hook/model/verdict.ts';
 import type { ProjectResolverApi } from '#src/features/project/model/project-resolver.ts';
 import type { PolicyScope } from '#src/features/project/model/stacks.ts';
-import { callWrites, type ToolUse, WRITE_MARKER } from '#src/features/protection/lib/tool-call-writes.ts';
+import { editedFile } from '#src/features/protection/lib/tool-call-writes.ts';
 
 /**
- * Whether a tool call may write a file: a call of any tool but Bash, or a Bash command with a word that may write.
- */
-const mayWrite = (call: ToolUse) => {
-  if (call.toolName !== 'Bash') {
-    return true;
-  }
-
-  return Option.exists(call.toolInput.command, (command) => {
-    return WRITE_MARKER.test(command);
-  });
-};
-
-/**
- * The files a call touches, as absolute paths: the file an editing tool changes and the files a Bash command writes
- * (`callWrites`); none for a call of no tool, and none for a Bash command without a word that may write, which is then
- * not parsed.
+ * The files a call touches, as absolute paths: the file an editing tool changes; none for any other call.
  */
 const touchedFiles = (input: HookInput) => {
-  const call = Option.filter(Option.liftPredicate(input, HookInputSchema.isAnyOf(['PostToolUse', 'PreToolUse'])), mayWrite);
+  const call = Option.liftPredicate(input, HookInputSchema.isAnyOf(['PostToolUse', 'PreToolUse']));
 
   if (Option.isNone(call)) {
     return Effect.succeed(Array.empty<string>());
   }
 
-  return Effect.map(callWrites(call.value), (found) => {
-    return Array.map(found.writes, (write) => {
-      return write.path;
-    });
+  return Effect.map(editedFile(call.value), (edited) => {
+    return Option.toArray(
+      Option.map(edited, (write) => {
+        return write.path;
+      }),
+    );
   });
 };
 

@@ -151,9 +151,7 @@ layer(SESSION_STATE_LAYER, {
         'PreToolUse of Bash in session session-1',
         '- no-push denies (n ms): Pushing is not allowed here.\nFix: Open a pull request instead.',
         '- release-notes adds context (n ms): Mind the release freeze.',
-        '- self-protection allows (n ms)',
-        '- hook-bypass allows (n ms)',
-        'Not run: stop-check',
+        'Not run: stop-check, self-protection',
         'The hook exits with 2 and writes to standard error:\nPushing is not allowed here.\nFix: Open a pull request instead.',
       ]);
     });

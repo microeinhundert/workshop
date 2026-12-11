@@ -40,7 +40,6 @@ layer(SESSION_STATE_LAYER)('pull request exists', (it) => {
     () => {
       return Effect.gen(function* () {
         const defaults = {
-          body: false,
           currency: false,
         };
 

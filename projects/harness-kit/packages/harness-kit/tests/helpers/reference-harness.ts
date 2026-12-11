@@ -44,7 +44,7 @@ const ADAPTER_SCRIPT = unindent`
 /**
  * The operations the stand-in forge supports.
  */
-const FORGE_OPERATIONS = ['classify_command', 'compare', 'pr_commits', 'pr_files', 'pr_get', 'pr_list', 'pr_threads', 'repo_get', 'whoami'];
+const FORGE_OPERATIONS = ['compare', 'pr_commits', 'pr_files', 'pr_get', 'pr_list', 'pr_threads', 'repo_get', 'whoami'];
 
 /**
  * What the stand-in tracker says of itself: its operations, its keys (`PROJ-123`), its issue URLs and its MCP write
@@ -158,9 +158,6 @@ const harnessFolder = Effect.fnUntraced(function* (setup: ReferenceSetup) {
     ...adapterFiles('forge', {
       capabilities: answer({
         operations: FORGE_OPERATIONS,
-      }),
-      classify_command: answer({
-        kind: 'none',
       }),
       ...setup.forge,
     }),

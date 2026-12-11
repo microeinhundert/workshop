@@ -26,16 +26,13 @@ const projectTarget = (bin: string, [install, rootOption]: readonly [string, str
 };
 
 /**
- * A JSON configuration with a Policy on Bash before a tool call, which a project needs no installed kit to load.
+ * A JSON configuration with a Policy before a tool call, which a project needs no installed kit to load.
  */
 const JSON_GUARD_CONFIG = {
   policies: [
     {
-      id: 'npm-only',
-      options: {
-        preset: 'npm',
-      },
-      use: 'command-policy',
+      id: 'self-protection',
+      use: 'self-protection',
     },
   ],
 };

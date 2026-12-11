@@ -9,8 +9,7 @@ import type { AllowedPathsOptions } from '#src/features/paths/lib/allowed-paths-
 import { rootRelative, toolCallRule } from '#src/features/paths/lib/tool-call-rule.ts';
 import { AllowedPathsListInvalid } from '#src/features/paths/model/path-failures.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
-import { callWrites, editedTarget, type ToolCall } from '#src/features/protection/lib/tool-call-writes.ts';
-import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
+import { editedTarget, type ToolCall } from '#src/features/protection/lib/tool-call-writes.ts';
 import { GlobSchema, matchesAnyGlob } from '#src/shared/model/glob-match.ts';
 import { listLines } from '#src/shared/model/list-lines.ts';
 
@@ -28,32 +27,19 @@ interface Change {
 }
 
 /**
- * The changes a call would make: an editing tool's file as written, so `..` and links resolve as the file system
- * resolves them, and the files a Bash command writes.
+ * The change an editing tool call would make, its file as written, so `..` and links resolve as the file system
+ * resolves them; none for any other call.
  */
-const callChanges = Effect.fnUntraced(function* (call: ToolCall) {
-  const edited = editedTarget(call);
-
-  if (Option.isSome(edited)) {
-    const edits: readonly Change[] = [
-      {
-        file: edited.value,
+const callChanges = (call: ToolCall): readonly Change[] => {
+  return Option.toArray(
+    Option.map(editedTarget(call), (file) => {
+      return {
+        file,
         form: `the ${call.toolName} tool`,
-      },
-    ];
-
-    return edits;
-  }
-
-  const found = yield* callWrites(call);
-
-  return Array.map(found.writes, (write: FileWrite): Change => {
-    return {
-      file: write.path,
-      form: write.form,
-    };
-  });
-});
+      };
+    }),
+  );
+};
 
 /**
  * A path where the Policy judges it: resolved physically, or as written, from the given folder.
@@ -221,7 +207,7 @@ const changeRefusal = Effect.fnUntraced(function* (options: AllowedPathsOptions,
  */
 const allowedPathsDecision = (options: AllowedPathsOptions, configFolder: Option.Option<string>) => {
   return Effect.fnUntraced(function* (call: ToolCall) {
-    const changes = yield* callChanges(call);
+    const changes = callChanges(call);
 
     const refusals = yield* Effect.forEach(
       changes,

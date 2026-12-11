@@ -2,7 +2,6 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Layer, Record, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import { CommandPresetNameSchema } from '#src/features/command/model/command-table.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { FormatterPresetNameSchema } from '#src/features/format/model/formatter.ts';
 import { runHarnessKit } from '#tests/helpers/harness-kit-run.ts';
@@ -232,16 +231,10 @@ layer(Layer.merge(SESSION_STATE_LAYER, REFERENCE_LAYER), {
     });
   });
 
-  it.effect('lists every preset: the command tables, the formatters and the git conventions', () => {
+  it.effect('lists every preset: the formatters', () => {
     return Effect.gen(function* () {
       const reference = yield* referenceModel;
 
-      assert.sameMembers(
-        Array.map(reference.presets.command, (preset) => {
-          return preset.name;
-        }),
-        [...CommandPresetNameSchema.literals],
-      );
       assert.sameMembers(
         Array.map(reference.presets.formatter, (preset) => {
           return preset.name;
@@ -255,12 +248,6 @@ layer(Layer.merge(SESSION_STATE_LAYER, REFERENCE_LAYER), {
         run: ['gofmt', '-w', '{file}'],
         whenFile: null,
       });
-      assert.deepStrictEqual(
-        Array.map(reference.presets.gitConventions, (entry) => {
-          return entry.id;
-        }),
-        ['branch-name', 'push-target', 'stash-safety', 'commit-subject', 'readonly-agents', 'branch-switch'],
-      );
     });
   });
 });

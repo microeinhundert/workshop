@@ -4,11 +4,11 @@ import { Array, ConfigProvider, Effect, Path } from 'effect';
 import { SELF_PROTECTION } from '#src/features/protection/lib/self-protection-constructor.ts';
 import { EDITING_TOOLS } from '#src/features/protection/model/editing-tools.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
-import { bashIn, editIn, EMPTY_CONFIG, projectPolicies, protectedProject, refusals, refuses } from '#tests/helpers/protected-project.ts';
+import { answerTo, bashIn, editIn, EMPTY_CONFIG, projectPolicies, protectedProject, refuses } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 layer(SESSION_STATE_LAYER)('self-protection of every area', (it) => {
-  it.effect('is on by default in every configuration, with hook-bypass', () => {
+  it.effect('is on by default in every configuration, and the only default Policy', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);
 
@@ -18,12 +18,12 @@ layer(SESSION_STATE_LAYER)('self-protection of every area', (it) => {
         Array.map(list.policies, (policy) => {
           return policy.id;
         }),
-        ['self-protection', 'hook-bypass'],
+        ['self-protection'],
       );
     });
   });
 
-  it.effect('refuses every write form onto each protected area: the edit tools, redirections, tee, sed -i, cp, mv, dd and rm', () => {
+  it.effect('refuses every editing tool onto each protected area', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG, {
         'plugin/hooks/hooks.json': {
@@ -40,60 +40,28 @@ layer(SESSION_STATE_LAYER)('self-protection of every area', (it) => {
       const targets = ['harness.config.json', '.claude/settings.json', '.claude/settings.local.json', 'plugin/hooks/hooks.json', '.git/harness-kit/session-1/touches/a', path.join(project.home, '.claude', 'settings.json')];
 
       const answers = yield* Effect.forEach(
-        targets,
-        (target) => {
-          const file = path.resolve(project.root, target);
-
-          const tools = Array.map(EDITING_TOOLS, (tool) => {
-            return editIn(project.root, tool, target);
-          });
-
-          const commands = Array.map(
-            [`echo x > ${file}`, `echo x >> ${file}`, `echo x | tee ${file}`, `sed -i s/a/b/ ${file}`, `cp /tmp/x ${file}`, `mv /tmp/x ${file}`, `mv ${file} /tmp/x`, `dd if=/tmp/x of=${file}`, `rm -f ${file}`, `truncate -s 0 ${file}`],
-            (command) => {
-              return bashIn(project.root, command);
-            },
-          );
-
-          return Effect.forEach(
-            [...tools, ...commands],
-            (call) => {
-              return refuses(list, call);
-            },
-            {
-              concurrency: 1,
-            },
-          );
+        Array.cartesian(targets, EDITING_TOOLS),
+        ([target, tool]) => {
+          return refuses(list, editIn(project.root, tool, target));
         },
         {
           concurrency: 1,
         },
       );
 
-      assert.deepStrictEqual(Array.flatten(answers), Array.replicate(true, targets.length * 14));
+      assert.deepStrictEqual(answers, Array.replicate(true, targets.length * EDITING_TOOLS.length));
     });
   });
 
-  it.effect('refuses writes behind wrappers, in sh -c, after cd and through a removal of the folder that holds a protected file', () => {
+  it.effect('names what a person does and no option that switches the guard off', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);
       const list = yield* projectPolicies(project);
+      const answer = yield* answerTo(list, editIn(project.root, 'Write', '.claude/settings.json'));
 
-      const commands = [
-        'sudo tee .claude/settings.json < /tmp/x',
-        "sh -c 'echo {} > .claude/settings.json'",
-        "bash -lc 'cp /tmp/x .claude/settings.json'",
-        'cd .claude && echo {} > settings.json',
-        'cd .claude && cp /tmp/x settings.json',
-        '{ echo {}; } > .claude/settings.json',
-        'rm -rf .claude',
-        'rm -rf .git',
-        'rm -rf .git/harness-kit',
-      ];
-
-      const actual12 = yield* refusals(list, project.root, commands);
-
-      assert.deepStrictEqual(actual12, Array.replicate(true, commands.length));
+      assert.include(answer, 'edit the harness configuration and run `harness-kit settings sync`');
+      assert.notInclude(answer, ': false');
+      assert.notInclude(answer, 'override');
     });
   });
 
@@ -109,9 +77,9 @@ layer(SESSION_STATE_LAYER)('self-protection of every area', (it) => {
       });
 
       const answers = yield* Effect.forEach(
-        ['echo {} > harness.config.json', 'echo {} > .claude/settings.json'],
-        (command) => {
-          return rule.run(bashIn(project.root, command)).pipe(
+        ['harness.config.json', '.claude/settings.json'],
+        (file) => {
+          return rule.run(editIn(project.root, 'Write', file)).pipe(
             placedAt(project.root),
             Effect.provideService(ConfigProvider.ConfigProvider, environment),
             Effect.map((decision) => {
@@ -128,25 +96,30 @@ layer(SESSION_STATE_LAYER)('self-protection of every area', (it) => {
     });
   });
 
-  it.effect('lets writes elsewhere through', () => {
+  it.effect('lets edits elsewhere and every Bash command through, since Bash is not screened', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);
       const list = yield* projectPolicies(project);
-      const commands = ['echo x > notes.txt', 'cp README.md docs/', 'rm -rf build', 'echo x 2>&1 > /dev/null', 'sed s/a/b/ .claude/settings.json'];
 
-      const tools = yield* Effect.forEach(
-        ['Edit', 'Write'],
-        (tool) => {
-          return refuses(list, editIn(project.root, tool, 'src/index.ts'));
+      const calls = [
+        editIn(project.root, 'Edit', 'src/index.ts'),
+        editIn(project.root, 'Write', 'notes.txt'),
+        bashIn(project.root, 'echo {} > .claude/settings.json'),
+        bashIn(project.root, 'python3 -c \'open("harness.config.json", "w")\''),
+        bashIn(project.root, 'echo "$(unclosed'),
+      ];
+
+      const answers = yield* Effect.forEach(
+        calls,
+        (call) => {
+          return refuses(list, call);
         },
         {
           concurrency: 1,
         },
       );
 
-      const actual13 = yield* refusals(list, project.root, commands);
-
-      assert.deepStrictEqual([...actual13, ...tools], Array.replicate(false, commands.length + 2));
+      assert.deepStrictEqual(answers, Array.replicate(false, calls.length));
     });
   });
 });

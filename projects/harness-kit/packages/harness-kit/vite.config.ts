@@ -5,7 +5,6 @@ import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
 import { DECLARATIONS_TSCONFIG, PACKAGE_ENTRIES } from './tooling/pack/package-entries.ts';
-import { OPTION_GRAMMAR_CHUNK, SHELL_SYNTAX_CHUNK } from './tooling/pack/shell-syntax-chunk.ts';
 import { TEST_SETTINGS } from './tooling/test/test-settings.ts';
 
 /**
@@ -144,7 +143,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
  * The workspace packages the kit imports, which are not published, so the bundle and its declarations carry them: named
  * one by one, since the repository's private packages share the kit's published scope.
  */
-const BUNDLED_WORKSPACES = [/^@microeinhundert\/effect-kit(?:\/|$)/u, /^@microeinhundert\/git(?:\/|$)/u, /^@microeinhundert\/harness-kit-shell-syntax(?:\/|$)/u, /^@microeinhundert\/kit-foundation(?:\/|$)/u, /^@microeinhundert\/workspaces(?:\/|$)/u];
+const BUNDLED_WORKSPACES = [/^@microeinhundert\/effect-kit(?:\/|$)/u, /^@microeinhundert\/git(?:\/|$)/u, /^@microeinhundert\/kit-foundation(?:\/|$)/u, /^@microeinhundert\/workspaces(?:\/|$)/u];
 
 /**
  * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules,
@@ -159,15 +158,12 @@ const PACKAGE_LINT: OxlintConfig = {
 export default defineConfig({
   lint: PACKAGE_LINT,
   pack: {
-    // The shell parser's chunk boundary (what must stay out of the hook path, and what to do when a check names it) is
-    // described in `tooling/pack/shell-syntax-chunk.ts` (`BOUNDARY_ADVICE`).
-    //
     // Every entry in one run: Effect and the kit go into chunks the entries share, so a configuration that imports
     // `@microeinhundert/harness-kit/effect` loads the copy the bin already loaded. Dependencies are bundled too, since
     // loading Effect unbundled from node_modules alone takes longer than a hook's startup budget, and so are the
-    // workspace packages the kit uses (`@microeinhundert/harness-kit-shell-syntax`, `@microeinhundert/effect-kit`,
-    // `@microeinhundert/git`, `@microeinhundert/kit-foundation`, `@microeinhundert/workspaces`), which are not
-    // published.
+    // workspace packages the kit uses (`@microeinhundert/effect-kit`, `@microeinhundert/git`,
+    // `@microeinhundert/kit-foundation`, `@microeinhundert/workspaces`), which are
+    // not published.
     deps: {
       alwaysBundle: [/.*/u],
       // The declarations carry the types of the workspace packages too, and name Effect's by import: Effect and
@@ -189,37 +185,8 @@ export default defineConfig({
     },
     entry: PACKAGE_ENTRIES,
     format: 'esm',
-    inputOptions: {
-      // An entry chunk may export more than its entry module, which the `shell-syntax` group below needs (Rolldown
-      // allows only this or `false` with `includeDependenciesRecursively: false`); set here, Rolldown stops warning
-      // that it set it implicitly on every build.
-      preserveEntrySignatures: 'allow-extension',
-    },
     // Node parses less: a warm hook runs in about 130 ms minified against about 170 ms without.
     minify: true,
-    outputOptions: {
-      codeSplitting: {
-        groups: [
-          {
-            // The shell parser and the kit's modules that only read a command with it, in one chunk off the hook path,
-            // which a Bash call loads as one file with the rule or Policy that reads its command; left to the automatic
-            // chunking, the modules the rules share split into a chunk each, every one a file more on a Bash call
-            // (docs/bin.md, "A hook call loads only what answering it needs"). Their Effect dependencies stay in the
-            // chunks the hook path already loads.
-            includeDependenciesRecursively: false,
-            name: 'shell-syntax',
-            test: SHELL_SYNTAX_CHUNK,
-          },
-          {
-            // The parser's option grammar, a leaf both the hook path and the shell parser's chunk import: left to the
-            // automatic chunking it lands in a chunk that imports the shell parser's, which imports it back.
-            includeDependenciesRecursively: false,
-            name: 'option-grammar',
-            test: OPTION_GRAMMAR_CHUNK,
-          },
-        ],
-      },
-    },
     platform: 'node',
   },
   test: TEST_SETTINGS,

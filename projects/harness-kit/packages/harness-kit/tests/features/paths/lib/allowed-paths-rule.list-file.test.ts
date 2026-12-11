@@ -2,7 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { Effect } from 'effect';
 
 import { extendingPolicies, extendingProject } from '#tests/helpers/extending-project.ts';
-import { answerTo, editIn } from '#tests/helpers/protected-project.ts';
+import { answerTo, editIn, startNotice } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
@@ -140,7 +140,7 @@ layer(SESSION_STATE_LAYER)('allowed-paths with a file of globs', (it) => {
 
       const list = yield* extendingPolicies(project);
 
-      const answer = yield* answerTo(list, editIn(project.root, 'Edit', 'apps/a.yaml'));
+      const answer = yield* startNotice(list, project.root);
 
       assert.include(answer, 'changes allowOnly to or from a file of globs');
     });

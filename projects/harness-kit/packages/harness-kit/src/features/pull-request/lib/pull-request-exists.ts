@@ -1,7 +1,7 @@
 import { Array, Effect, Function, Option, pipe, String } from 'effect';
 
 import { headPullRequest } from '#src/features/forge/lib/branch-pull-request.ts';
-import { deployBranchesWith } from '#src/features/git/lib/command-start.ts';
+import { deployBranchesWith } from '#src/features/git/lib/deploy-branches.ts';
 import { copyTarget, listed, originalBranch, withoutWorktreeSuffix } from '#src/features/git/model/branch-conventions.ts';
 import { commitBeyond, commitOf, isAncestor, mergeBase, remoteBranches, sharedBranchesAt } from '#src/features/pull-request/api/branch-refs.ts';
 import { ownCommit } from '#src/features/pull-request/lib/pull-request-inherited.ts';

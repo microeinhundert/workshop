@@ -24,7 +24,6 @@ layer(SESSION_STATE_LAYER)('pull request exists, its git reads', (it) => {
           root,
           {},
           {
-            body: false,
             currency: false,
           },
         ).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));

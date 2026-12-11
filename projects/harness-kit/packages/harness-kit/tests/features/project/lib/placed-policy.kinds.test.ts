@@ -9,6 +9,7 @@ import { inProject } from '#tests/helpers/config-files.ts';
 import { VALID_CATALOG } from '#tests/helpers/project-catalogs.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { STAND_IN_CONSTRUCTORS } from '#tests/helpers/stand-in-constructors.ts';
+import { standInStartNotice } from '#tests/helpers/stand-in-notice.ts';
 
 /**
  * A configuration whose catalog lists the repository as the project with the given name, with the given entries.
@@ -187,7 +188,7 @@ layer(SESSION_STATE_LAYER)('Placed Policies by project kind', (it) => {
         ]),
       });
 
-      const answer = yield* answerIn(root, root);
+      const answer = yield* standInStartNotice(root);
 
       assert.include(answer, 'the entry lint cannot run anywhere: its projectKind cobol is not a kind of the project catalog (app, tool)');
     });

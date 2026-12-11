@@ -1,7 +1,7 @@
-import { Array, Effect, Function, Option, Path, pipe, Result, String } from 'effect';
+import { Effect, Option, pipe, String } from 'effect';
 
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
-import { callWrites, type ToolUse, WRITE_MARKER } from '#src/features/protection/lib/tool-call-writes.ts';
+import { editedFile } from '#src/features/protection/lib/tool-call-writes.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import type { SessionCall } from '#src/features/session/api/state-entry.ts';
 
@@ -74,34 +74,7 @@ export const sessionWrites = Effect.fn('sessionWrites')(function* (call: Session
 });
 
 /**
- * The absolute paths a finished tool call wrote: the file an edit tool changed, or each file a Bash command writes, as
- * `shellWrites` reads them (a pattern the shell expands and a target it cannot resolve are left out). A Bash command
- * with no word that may write is not read.
- */
-const writtenPaths = Effect.fnUntraced(function* (call: ToolUse) {
-  const path = yield* Path.Path;
-
-  const mayWrite = Option.exists(call.toolInput.command, (text) => {
-    return WRITE_MARKER.test(text);
-  });
-
-  if (call.toolName === 'Bash' && !mayWrite) {
-    return [];
-  }
-
-  const found = yield* callWrites(call);
-
-  return pipe(
-    [...found.writes, ...found.resolved],
-    Array.filterMap((write) => {
-      return Result.liftPredicate(write.path, path.isAbsolute, Function.constVoid);
-    }),
-    Array.dedupe,
-  );
-});
-
-/**
- * Records the files a finished tool call wrote (`writtenPaths`), and that the record began, whatever the call wrote.
+ * Records the file a finished editing tool call wrote, and that the record began, whatever the call wrote.
  */
 export const recordCallWrites = Effect.fn('recordCallWrites')(function* (input: HookInput) {
   const call = Option.liftPredicate(input, HookInputSchema.isAnyOf(['PostToolUse']));
@@ -110,7 +83,14 @@ export const recordCallWrites = Effect.fn('recordCallWrites')(function* (input: 
     return;
   }
 
-  const files = yield* writtenPaths(call.value);
+  const edited = yield* editedFile(call.value);
 
-  yield* recordWrites(input, files);
+  yield* recordWrites(
+    input,
+    Option.toArray(
+      Option.map(edited, (write) => {
+        return write.path;
+      }),
+    ),
+  );
 });

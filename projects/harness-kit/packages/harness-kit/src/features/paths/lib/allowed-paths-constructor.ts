@@ -99,7 +99,7 @@ const allowLoosenings = (central: AllowedPathsOptions, local: AllowedPathsOption
 
 /**
  * The constructor `allowed-paths` (P7): `{ "use": "allowed-paths", "id": "…", "stack": "kustomize", "options": {
- * "allowOnly": ["apps/**", "clusters/**"] } }` refuses a change, through the editing tools or Bash, inside the folder
+ * "allowOnly": ["apps/**", "clusters/**"] } }` refuses a change, through the editing tools, inside the folder
  * the Policy works in that none of the globs matches, judged where the file system puts it (`..` taking the physical
  * parent, every symbolic link followed, a missing tail as written) unless `resolveSymlinks` is `false`. A change
  * outside that folder is allowed unless `outsideRoot` is `deny`. It fails closed, which with a `stack` means closed in
@@ -115,7 +115,7 @@ export const ALLOWED_PATHS = builtInConstructor({
   loosenings: allowLoosenings,
   matchers: Function.constant({
     events: ['PreToolUse'],
-    tools: ['Bash', ...EDITING_TOOLS],
+    tools: EDITING_TOOLS,
   }),
   name: 'allowed-paths',
   options: AllowedPathsOptionsSchema,

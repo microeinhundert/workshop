@@ -108,7 +108,7 @@ layer(NodeServices.layer)('Config loading', (it) => {
       const failure = yield* policyIds(path.join(root, 'harness.config.json')).pipe(Effect.flip);
 
       assert.strictEqual(failure._tag, 'ConfigInvalid');
-      assert.include(failure.message, 'kubectl, which is not a Policy constructor of harness-kit (it has deny-commands, notice, throwing, working-folder, project-notice, tracker-account, tracker-writer)');
+      assert.include(failure.message, 'kubectl, which is not a Policy constructor of harness-kit (it has deny-commands, notice, throwing, working-folder, package-manager-notice, project-notice, tracker-account, tracker-writer)');
     });
   });
 
@@ -164,7 +164,7 @@ layer(NodeServices.layer)('Config loading', (it) => {
     });
   });
 
-  it.effect('refuses a Policy id listed twice, even after a preset, and says to map over or filter the preset instead', () => {
+  it.effect('refuses a Policy id listed twice and says to change the one entry instead', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
 
@@ -177,7 +177,7 @@ layer(NodeServices.layer)('Config loading', (it) => {
       const failure = yield* policyIds(path.join(root, 'harness.config.json')).pipe(Effect.flip);
 
       assert.include(failure.message, 'the Policy id guard is listed twice');
-      assert.include(failure.message, 'map over the preset or filter the entry out');
+      assert.include(failure.message, 'change that entry instead of adding a second one');
     });
   });
 

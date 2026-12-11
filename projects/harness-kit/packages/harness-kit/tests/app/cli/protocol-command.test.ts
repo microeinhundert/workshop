@@ -67,7 +67,7 @@ layer(SESSION_STATE_LAYER, {
         }),
         {
           adapter: ['capabilities'],
-          forge: ['capabilities', 'pr_get', 'pr_list', 'pr_threads', 'pr_files', 'compare', 'pr_commits', 'repo_get', 'whoami', 'classify_command'],
+          forge: ['capabilities', 'pr_get', 'pr_list', 'pr_threads', 'pr_files', 'compare', 'pr_commits', 'repo_get', 'whoami'],
           policy: ['decide'],
           project: ['resolve_project'],
           tracker: ['capabilities', 'count', 'search', 'get_issue', 'get_comments', 'create_issue', 'update', 'transition', 'link', 'children', 'find_recent', 'rank', 'active_sprint', 'fields', 'whoami'],

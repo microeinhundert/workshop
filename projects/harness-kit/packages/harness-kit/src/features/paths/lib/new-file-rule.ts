@@ -7,13 +7,13 @@ import type { NewFileOptions } from '#src/features/paths/lib/new-file-constructo
 import { rootRelative, toolCallRule } from '#src/features/paths/lib/tool-call-rule.ts';
 import { formatTimestamp, parseTimestamp, timestampText, withinWindow } from '#src/features/paths/model/file-timestamp.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
-import { callWrites, type ToolCall } from '#src/features/protection/lib/tool-call-writes.ts';
+import { editedFile, type ToolCall } from '#src/features/protection/lib/tool-call-writes.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
 import { matchesGlob } from '#src/shared/model/glob-match.ts';
 import { checkedRegExp } from '#src/shared/model/regexp-text.ts';
 
 /**
- * Whether a write creates a file the glob matches: a write, not a removal, of a file inside the folder the Policy works
+ * Whether a write creates a file the glob matches: a file inside the folder the Policy works
  * in that does not exist yet.
  */
 const createsCheckedFile = Effect.fnUntraced(function* (options: NewFileOptions, write: FileWrite) {
@@ -23,7 +23,7 @@ const createsCheckedFile = Effect.fnUntraced(function* (options: NewFileOptions,
 
   const checked = Option.exists(relative, matchesGlob(options.glob));
 
-  if (!checked || write.removal) {
+  if (!checked) {
     return false;
   }
 
@@ -125,10 +125,11 @@ const writeRefusal = (options: NewFileOptions, now: DateTime.Utc) => {
  */
 const newFileDecision = (options: NewFileOptions) => {
   return Effect.fnUntraced(function* (call: ToolCall) {
-    const found = yield* callWrites(call);
+    const edited = yield* editedFile(call);
+    const found = Option.toArray(edited);
     const now = yield* DateTime.now;
 
-    const refusals = yield* Effect.forEach(found.writes, writeRefusal(options, now), {
+    const refusals = yield* Effect.forEach(found, writeRefusal(options, now), {
       concurrency: 1,
     });
 

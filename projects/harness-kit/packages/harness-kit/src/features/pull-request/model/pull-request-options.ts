@@ -1,10 +1,10 @@
 // @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
 
-import { Effect, pipe, Schema, String } from 'effect';
+import { Effect, Schema } from 'effect';
 
 import { branchListOf, BranchListSchema, type Copies, CopiesSchema } from '#src/features/git/model/branch-conventions.ts';
 import { unexpressedCheck } from '#src/shared/model/json-schema-check.ts';
-import { compilesAsRegExp, RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
+import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
  * What the pull request checks share.
@@ -135,43 +135,6 @@ const CurrencySectionSchema = Schema.Struct({
 export type PrCurrentOptions = SharedOptions & typeof CurrencySectionSchema.Type;
 
 /**
- * A command after which a pull request's body is read back: `gh pr create` or `gh pr edit`.
- */
-const BodyCommandSchema = Schema.Literals(['create', 'edit']);
-
-/**
- * A first-line pattern as a configuration writes it: a regular expression once `{issue_url}` stands for the pattern of
- * an issue's URL, refused at decoding unless it then compiles (with the `u` flag).
- */
-const FirstLineSchema = Schema.NonEmptyString.check(
-  compilesAsRegExp((text) => {
-    return pipe(text, String.replaceAll('{issue_url}', '(?:)'));
-  }),
-);
-
-/**
- * The PR-body section: `firstLine`, the pattern the first non-blank line of a pull request's body must match, with
- * `{issue_url}` standing for the URL of any issue of the tracker (default `^{issue_url}$`, a bare link to the issue);
- * `enforceOn`, the commands after which the body is read back (default `create` and `edit`).
- */
-const BodySectionSchema = Schema.Struct({
-  enforceOn: Schema.Array(BodyCommandSchema)
-    .annotate({
-      description: "The commands after which a pull request's body is read back: `create` for `gh pr create`, `edit` for `gh pr edit`.",
-    })
-    .pipe(Schema.withDecodingDefaultKey(Effect.succeed(BodyCommandSchema.literals))),
-  firstLine: FirstLineSchema.annotate({
-    description: "The pattern the first non-blank line of a pull request's body must match, with `{issue_url}` standing for the URL of any issue of the tracker.",
-    examples: ['^{issue_url}$'],
-  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('^{issue_url}$'))),
-});
-
-/**
- * The options of the PR-body check.
- */
-export type PrBodyOptions = typeof BodySectionSchema.Type;
-
-/**
  * A section of the pull request checks: its options (each with defaults, `{}` for all of them), or `false`, which
  * switches it off; described for the reference by what it checks.
  */
@@ -189,7 +152,6 @@ const section = <Section>(schema: Schema.Codec<Section, object>, description: st
  * annotation and decoding default, which the reference (`optionsReference`) and the docs site's option tables render.
  */
 export const PullRequestOptionsSchema = Schema.Struct({
-  body: section(BodySectionSchema, "After a create or an edit, the body opens with the configured first line, such as the issue's URL; `false` switches the check off."),
   copies: CopiesSchema.annotate({
     description: "The suffixes of a branch's copies.",
   }).pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
