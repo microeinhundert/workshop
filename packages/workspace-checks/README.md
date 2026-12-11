@@ -1,59 +1,244 @@
 # @microeinhundert/workspace-checks
 
-The repository-wide checks, run with this package's tests (`npm test` here, or `npm run check` at the root). Each reads files of the whole repository, which no other package owns, so this package's `turbo.json` makes every file of the repository an input of `test` and `test:coverage`. Every check finds the repository root with `workspaceRoot` of `@microeinhundert/workspaces`, the nearest folder whose `package.json` declares `workspaces`, and reads the list of workspaces and every manifest once, with `repositoryAt` of the same package, never from a literal list of folders or a count of `..` segments; the checks are functions over that list (`checkedWorkspace` in `src/shared/lib/checked-workspace.ts` gives the structure checks their view of a workspace).
+A configurable kit of whole-repository checks for an npm-workspaces monorepo: where each workspace sits and what it is called, what its entry modules are called, which workspaces depend on which, where a project's name may appear, the retired names, each project's own files, the Markdown links, the MCP configuration parity and the vite-plus pins. One configuration file, `workspace-checks.config.ts`, places the Checks a repository wants, and one command line, `workspace-checks` (`src/app/cli.ts`, with its `effect/cli` subcommands in `src/app/cli/`), runs them from its bundled build and compares what they find with the repository's baseline of known Violations. A repository's own Checks are built with the same library and placed beside the built-in ones. The design is spec #1371 and [ADR 0030](../../docs/adr/0030-workspace-checks-is-a-configurable-kit.md), which takes the harness kit's conventions as its contract and keeps the package publish-ready: it stays private and unversioned in this repository, its code names nothing of this repository, and its build bundles every workspace it is built from (`@microeinhundert/kit-foundation`, the configuration and command-line machinery shared by configurable kits, `@microeinhundert/effect-kit` and `@microeinhundert/workspaces`), so `effect` and `@effect/platform-node` are its only runtime dependencies.
 
-## The structure checks
+## Documentation
 
-The built-in Check constructors, each named by an entry's `use` in the repository's configuration (`BUILT_IN_CONSTRUCTORS`, `src/features/config/model/built-in-constructors.ts`). They read the layout, the naming rule, the project files, the glossary map and the name lists from the configuration's description of the repository, and name nothing of any repository in their code. Each finding is a message and a fix; a fix that changes the configuration names the configuration file. This repository places them all in its root [`workspace-checks.config.ts`](../../workspace-checks.config.ts), which holds its name lists, and `tests/features/testing/lib/check-runs.workspace.test.ts` runs them from that configuration over the repository with `runConfig` and fails on every Violation the root [`workspace-checks.baseline.json`](../../workspace-checks.baseline.json) does not record and on every recorded one that no longer occurs.
+The package has no docs site while it is unpublished, so this README holds its documentation, in the order of the harness kit's docs: getting started, the built-in Checks, the concepts, extending it, the command line, how it differs from the harness kit, and its glossary.
 
-- **`location`**: every workspace sits in one of the layout's places: a shared glob (`layout.shared`), or a glob inside a project's folder (`layout.projects`); **`nesting`**: no workspace lies inside another, which the task runner does not support; **`name`**: a shared workspace is named `<scope><name>` after its folder and is never a name a project's package takes, a project's workspace is its main package `<scope><project>` or follows `naming.projectPackage` (`{scope}{project}-{name}` by default); with no `naming`, the scope is empty (`src/features/structure/lib/workspace-locations.ts`, `src/features/structure/lib/workspace-constructors.ts`). Without `layout.projects`, nothing sits in a project, and the project checks report nothing.
-- **`entry-module`**: every target of a workspace's `exports` is a module named after its export, so the specifier says which file it loads: the package itself (`.`) after the package's own name within the naming rule (`@microeinhundert/effect-kit` → `effect-kit.ts`, `@microeinhundert/<project>-sites-plugin` → `sites-plugin.ts`, a project's main package `@microeinhundert/<project>` → `<project>.ts`), a subpath after its path with `/` as `-` (`./effect/platform-node` → `effect-platform-node.ts`), with `-browser` added under the `browser` condition (`effect-kit-browser.ts`) and the target's extension kept (`./import-meta-env` → `import-meta-env.d.ts`). The folder is free (`./coverage-run` → `src/app/coverage-run.ts`). A subpath whose last segment has an extension names a file, and its target carries that file's name (`./rule-kit/node-types.ts` → `src/shared/lib/node-types.ts`, `./base.json` → `./base.json`). A pattern (`./*`) maps many modules and is left out, and so is a target in `dist/`, which the build names after its entry: the build's configuration names the source module, and a package that builds holds its sources to the same rule in a test of its own. A `bin` keeps its own name (`src/app/cli.ts`) (`src/features/structure/lib/entry-modules.ts`, the targets read by `src/shared/model/package-exports.ts`).
-- **`dependency`**: no shared workspace depends on a project's package; the finding names the dependency fields that list it (`src/features/structure/lib/workspace-dependencies.ts`). A project reaches another only through a dependency its manifest declares, which the lint preset's `declared-dependencies` enforces for every import.
-- **`mention`**: outside its folder, a project's name appears only in a file listed as one of its consumption points (`names.consumptionPoints`: a dependency entry, an import, a command, the project's own workflow, the glossary map), each with its reason; a point that ends in `/` covers every file below that folder. The name counts as a word of its own in any case, so `demo-lint`, `@microeinhundert/demo-ui` and `DEMO_LINT` all name `demo` (`src/features/structure/lib/project-mentions.ts`).
-- **`retired-name`**: no retired name of `names.retired` is left, except in the folders listed with it; **`repository-name`**: the repository's name (`names.repository`) appears only in the files listed as its places (`src/features/structure/lib/retired-names.ts`, `src/features/structure/lib/name-constructors.ts`).
-- **`project-files`**: every project holds the files `projectFiles.required` lists; where `projectFiles.glossary` is set, a project's glossary is linked from the map, and every glossary the map links to exists (`src/features/structure/lib/project-files.ts`). A required file or a linked glossary that exists on disk but is not tracked yet says so and asks for `git add`, as a broken link does.
-- **`broken-link`**: a relative link of a tracked `.md` file (inline, image or reference-style definition, outside fenced code blocks and inline code) names a path no tracked file or folder has; the message names the file, the lines and the target. A target that exists on disk but is not tracked yet (a new file before `git add`) says so and asks for `git add`. Web, mail, anchor-only and absolute `/` links are skipped, and a `#anchor` or `?query` is dropped before the lookup. Its options: `skip`, the files and folders whose links it does not check, and `skillsLock`, a lock file (`file`) whose skills, installed in `folder`, are left out; this repository names `skills-lock.json` and `.agents/skills` (`src/features/structure/lib/markdown-links.ts`, `src/features/structure/lib/broken-link-constructor.ts`). An extending entry may skip less, never more. Since the tracked files it looks up leave out symbolic links (below), a link to a tracked symbolic link is reported as broken; none exists today.
+### Getting started
 
-The text checks read every regular file git tracks, staged additions included, and leave out binary files, symbolic links, the configuration files of the `extend` chain and the baseline, which name the projects, the retired names and the repository by design.
+**Requirements**: Node.js 26 or newer, on macOS or Linux (the manifest's `engines` and `os`; the bin refuses another platform or an older Node before it loads anything, and says what it needs and what it found); git; a repository whose root `package.json` declares npm-style `workspaces`.
 
-## The MCP configuration
+1. Create `workspace-checks.config.ts` at the root of the repository. This one describes a monorepo with shared workspaces in `apps/` and `packages/` and projects in `projects/<project>/`, whose packages are named `@acme/<name>` and `@acme/<project>-<name>`, and places five of the built-in Checks:
 
-The built-in `mcp-parity` (`src/features/agents/lib/mcp-parity.ts`) reports every MCP server that Claude Code's configuration (`claude`, `.mcp.json` by default) and Codex's (`codex`, `.codex/config.toml` by default) declare differently: one lacks it, or they give it another address, command or arguments. A configuration it cannot read fails the run. The root `workspace-checks.config.ts` places it, and `tests/features/agents/lib/mcp-parity.workspace.test.ts` runs it there through `runConfig`.
+   ```ts
+   import { defineConfig } from '@microeinhundert/workspace-checks';
 
-## The vite-plus pins
+   export default defineConfig({
+     checks: [
+       { id: 'location', use: 'location' },
+       { id: 'name', use: 'name' },
+       { id: 'dependency', use: 'dependency' },
+       { id: 'project-files', use: 'project-files' },
+       {
+         hint: 'Fix the link, or ask in #docs before skipping a file.',
+         id: 'broken-link',
+         options: { skip: ['CHANGELOG.md'] },
+         use: 'broken-link',
+       },
+     ],
+     layout: {
+       projects: { folder: 'projects', globs: ['apps/*', 'packages/*'] },
+       shared: ['apps/*', 'packages/*'],
+     },
+     naming: { scope: '@acme/' },
+     projectFiles: { required: ['README.md'] },
+   });
+   ```
 
-The built-in `vite-plus-pins` (`src/features/workspace/lib/vite-plus-pins.ts`) reads the `vite` and `vitest` that the installed `vite-plus` pins (`vitePlus`, `node_modules/vite-plus/package.json` by default) and reports every manifest, the root's `overrides` and each workspace's dependency fields, whose `vite` alias, `vitest` override or `@vitest/coverage-v8` differs, naming the file, the field, the spec it holds and the spec to set. The root `workspace-checks.config.ts` places it, and `tests/features/workspace/lib/vite-plus-pins.workspace.test.ts` runs it there through `runConfig`. The root `overrides` must declare `vite` and `vitest`. Dependabot raises `vite-plus` and its companions together as the `vite-plus-toolchain` group (`.github/dependabot.yml`) but sets none of the pins in `overrides`, so that pull request fails `npm ci` until the pins are set to the versions npm names; this check names them again, in one list, once the lockfile installs.
+2. Check it. A misspelt key or option is an error, so a typo never turns a Check off:
 
-## This repository's own checks
+   ```sh
+   npx workspace-checks config check
+   ```
 
-The checks of the Effect playbook's primitive map, of the coverage scripts, of the workflows (CI covering the root check, pinned actions, saved cache keys, the permissions of CI's callers) and of the copies of the workspace globs encode this repository's own conventions, so they are Checks of [`@microeinhundert/repository-checks`](../repository-checks/README.md), built with this package's `checkConstructor` and placed by the root `workspace-checks.config.ts`.
+3. Record what the repository already violates, so that the checks pass today and fail on anything new:
 
-## The configurable core
+   ```sh
+   npx workspace-checks baseline sync
+   ```
 
-The package is a configurable kit built on `@microeinhundert/kit-foundation` (ADR 0030 in the repository's `docs/adr/`), which it lists as a devDependency to bundle into its build rather than depend on at run time. Every check above is a built-in constructor of this core, the configuration and library below:
+4. Commit `workspace-checks.config.ts` and `workspace-checks.baseline.json`, and run `npx workspace-checks check` in CI.
 
-- **Configuration** (`src/features/config/`): `workspace-checks.config.ts` (its default export) or `workspace-checks.config.json` at the repository root, found by `configPath` (`CONFIG_FILE_NAMES`, or the file `--config` names) and loaded by `loadConfig` with every configuration its `extend` names. `WorkspaceChecksConfigSchema` describes it: `extend`, `layout`, `naming`, `projectFiles`, `names`, `baseline` and `checks`, each top-level field but `checks` replacing the extended configuration's where set and defaulting to this repository's layout (`RepositoryDescriptionSchema`) where no file sets it. The failures are the foundation's `ConfigNotFound`, `ConfigUnloadable`, `ConfigInvalid` and `ConfigLoosened`. `defineConfig` types an entry's `options` by the constructor its `use` names.
-- **Checks** (`src/features/check/`): a Check is `{ id, run }`, where `run` takes the check context (the root, the workspaces, the projects, the tracked and untracked paths, and the tracked text files without binaries, symbolic links, the configuration files and the baseline) and returns an Effect of findings (`subject`, `message`, `fix`). `checkConstructor({ name, options, make, defaultId?, loosenings? })` builds a constructor an entry names by `use`; a TypeScript configuration may also place a Check written in code in `checks`. A run makes each finding a Violation of its entry's id, with the entry's `hint` in place of the fix and its `ruleDoc` named after it (both are keys of a constructor entry; a Check written in code writes its own fix). `runChecks` runs them and compares the Violations with the baseline: the new Violations and the stale baseline entries, limited to the given ids when asked. An id no entry has fails with `ChecksUnknown`, which names the ids the configuration has, rather than running nothing and passing. `explainChecks` runs each and times it.
-- **Baseline** (`src/features/baseline/`): the subjects of the known Violations by entry id, in the record's format (`workspace-checks.baseline.json` at the root unless `baseline` names another file); a missing file reads as empty. `syncBaseline` writes it sorted and reports how many entries it added and removed; `checkBaseline` says whether the file differs from what `syncBaseline` would write, without writing.
-- **Testing** (`src/features/testing/`): `temporaryRepository` builds a staged git repository from a file map, and `runCheck` and `runConfig` run one Check or a repository's configuration on it.
+### The built-in Checks
 
-## The command line
+The built-in constructors, each named by an entry's `use` (`BUILT_IN_CONSTRUCTORS`, `src/features/config/model/built-in-constructors.ts`). No built-in has a default id (ADR 0030): a Check runs only where an entry names it. The structure Checks read the layout, the naming rule, the project files and the name lists from the configuration's top-level fields ([every key of a configuration](#every-key-of-a-configuration)) and take no options of their own: their entry's `options` is left out or `{}`.
 
-The bin `workspace-checks` (`bin/workspace-checks.mjs`, a stub that loads the bundle `dist/cli.mjs` and says how to build it when `dist/` is missing) runs on Node 26 on macOS or Linux. Its command tree is `src/app/cli/workspace-checks-command.ts`, wired in `src/app/cli.ts` with kit-foundation's failure report and teardown. Every command takes the global `--config <file>` (else `configPath` finds the configuration at the root) and `--root <folder>` (else the repository of the working directory).
+| `use`             | What it reports                                                                                                                                                                                                                                | Options                                                |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `location`        | A workspace outside every place of `layout`: a shared glob, or a glob inside a project's folder.                                                                                                                                               | none                                                   |
+| `nesting`         | A workspace inside another one, which a task runner does not support.                                                                                                                                                                          | none                                                   |
+| `name`            | A shared workspace not named `<scope><folder>`, or named as a project's package would be; a project's workspace that is neither its main package `<scope><project>` nor follows `naming.projectPackage`. Without `naming`, the scope is empty. | none                                                   |
+| `entry-module`    | An `exports` target not named after its export (below).                                                                                                                                                                                        | none                                                   |
+| `dependency`      | A shared workspace that depends on a project's package, naming the dependency fields that list it.                                                                                                                                             | none                                                   |
+| `mention`         | A project's name outside its folder, in a file that `names.consumptionPoints` does not list for it.                                                                                                                                            | none                                                   |
+| `retired-name`    | A name of `names.retired` outside the folders listed with it.                                                                                                                                                                                  | none                                                   |
+| `repository-name` | The repository's name (`names.repository.name`) outside the files listed as its places.                                                                                                                                                        | none                                                   |
+| `project-files`   | A project lacking a file of `projectFiles.required`; where `projectFiles.glossary` is set, a project's glossary missing from the map, and a map entry whose glossary does not exist.                                                           | none                                                   |
+| `broken-link`     | A relative link of a tracked Markdown file whose target no tracked file or folder has.                                                                                                                                                         | `skip`, `skillsLock`                                   |
+| `mcp-parity`      | An MCP server that Claude Code's and Codex's configurations declare differently: one lacks it, or they give it another address, command or arguments. A configuration it cannot read fails the run.                                            | `claude` (`.mcp.json`), `codex` (`.codex/config.toml`) |
+| `vite-plus-pins`  | A manifest whose `vite` alias, `vitest` override or `@vitest/coverage-v8` differs from what the installed vite-plus pins, and a root `overrides` without `vite` and `vitest`, each naming the spec to set.                                     | `vitePlus` (`node_modules/vite-plus/package.json`)     |
 
-- **`check`** runs the configuration's Checks and compares their Violations with the baseline. It prints a one-line summary when nothing is new or stale, and otherwise each new Violation (`<id>: <message>` and its `Fix:` line) and each stale baseline entry with the fix to run `baseline sync`. `--check <id>` (repeatable) runs only those entries; `--json` prints the report (`CheckReportSchema`) on standard output and only the summary on standard error.
-- **`baseline sync`** writes the baseline the current Violations make and prints how many entries it added and removed; **`baseline check`** fails when the file differs from what `sync` would write, entries or order.
-- **`config check`** loads the configuration with its `extend` chain and names its entries, running none.
-- **`explain`** runs each entry (or those `--check` names) and prints how it is built (written in code, or its constructor and decoded options), its Violations before the baseline and its time; `--json` prints the same as one value.
+What each one reads and says, in detail:
 
-**Exit codes.** `0` when the command passed; `1` when `check` found a new Violation or a stale baseline entry, or `baseline check` found the baseline stale (`ChecksFailed`, `src/app/cli/command-failures.ts`, which carries `Runtime.errorExitCode` 1); `2` for everything else: a usage error, a configuration that cannot be found, loaded or decoded, an unknown `--check` id, a file a Check cannot read, git failing, or a defect (`failClosedTeardown` of effect-kit through kit-foundation's `exitingTeardown`, so the process also ends once it has answered). Every failure prints its message and a `Fix:` line on standard error. This differs from the command lines on kit-foundation that end every failure with one code: a gate that runs `workspace-checks check` can tell findings it should report from a run that could not check at all.
+- **`location`, `nesting`, `name`** (`src/features/structure/lib/workspace-locations.ts`, `src/features/structure/lib/workspace-constructors.ts`): the workspaces come from the root `package.json`'s `workspaces` globs, never from the configuration. Without `layout.projects`, nothing sits in a project, and the project Checks report nothing.
+- **`entry-module`** (`src/features/structure/lib/entry-modules.ts`, the targets read by `src/shared/model/package-exports.ts`): the package itself (`.`) is named after the package's name within the naming rule (`@acme/effect-kit` → `effect-kit.ts`, `@acme/<project>-sites-plugin` → `sites-plugin.ts`, a project's main package `@acme/<project>` → `<project>.ts`), a subpath after its path with `/` as `-` (`./effect/platform-node` → `effect-platform-node.ts`), with `-browser` added under the `browser` condition and the target's extension kept (`./import-meta-env` → `import-meta-env.d.ts`). The folder is free. A subpath whose last segment has an extension names a file, and its target carries that file's name (`./base.json` → `./base.json`). A pattern (`./*`) and a target in `dist/` are left out: the build's configuration names the source module of a built entry, and a package that builds holds its sources to the same rule in a test of its own. A `bin` keeps its own name.
+- **`mention`** (`src/features/structure/lib/project-mentions.ts`): a consumption point is a dependency entry, an import, a command, the project's own workflow or the glossary map, each listed with its reason; a point that ends in `/` covers every file below that folder. The name counts as a word of its own in any case, so `demo-lint`, `@acme/demo-ui` and `DEMO_LINT` all name the project `demo`.
+- **`retired-name`, `repository-name`** (`src/features/structure/lib/retired-names.ts`, `src/features/structure/lib/name-constructors.ts`).
+- **`project-files`** (`src/features/structure/lib/project-files.ts`): a required file or a linked glossary that exists on disk but is not tracked yet says so and asks for `git add`.
+- **`broken-link`** (`src/features/structure/lib/markdown-links.ts`, `src/features/structure/lib/broken-link-constructor.ts`): inline, image and reference-style links outside fenced code and inline code; web, mail, anchor-only and absolute `/` links are skipped, and a `#anchor` or `?query` is dropped before the lookup. The message names the file, the lines and the target, and a target that exists on disk but is not tracked yet asks for `git add`. `skip` lists the files and folders whose links it does not check (none by default); `skillsLock` names a skills lock file (`file`) whose skills, installed in `folder`, are left out, since they are installed content and not the repository's to fix. An extending entry may skip less, never more. A link to a tracked symbolic link is reported as broken, since the tracked files leave symbolic links out.
+- **`mcp-parity`** (`src/features/agents/lib/mcp-parity.ts`): both paths are relative to the repository root.
+- **`vite-plus-pins`** (`src/features/workspace/lib/vite-plus-pins.ts`): it reads the installed vite-plus's `package.json` (`vitePlus`), so it fails the run on a fresh clone before the dependencies are installed; run it after the install. It reads the root's `overrides` and each workspace's dependency fields, naming the file, the field, the spec it holds and the spec to set.
 
-## Entries
+`mcp-parity` and `vite-plus-pins` have no `loosenings`, so an extending entry that changes their options at all loosens them.
 
-The package builds with `vp pack` (`npm run build`; `turbo.json` builds it before its own lint, type check and tests, and before those of `@microeinhundert/repository-checks`, which imports it). The build bundles effect-kit, kit-foundation and workspaces and leaves `effect` and `@effect/platform-node` external, so a configuration that imports Effect from `./effect` shares the one copy the bundle runs on. Every entry points at `dist/`:
+### Concepts
 
-- **`.`** (`src/app/workspace-checks.ts`): what a configuration and a repository's own Checks import: `defineConfig`, `checkConstructor`, `BUILT_IN_CONSTRUCTORS`, the Check, Violation and configuration Schemas and types, `configPath`, `loadConfig`, `runChecks`, `syncBaseline`, and the failures (`ChecksUnknown`, `BaselineInvalid`, `TrackedFilesUnlisted` and the foundation's configuration failures).
+#### The configuration
+
+The configuration is `workspace-checks.config.ts`, a TypeScript module whose default export is typed by `defineConfig`, or the same object as `workspace-checks.config.json`. `workspace-checks` looks for it at the repository root, the nearest folder at or above the working directory whose `package.json` declares `workspaces` (or the folder `--root` names); having both files is an error, and `--config <file>` names another one. It is decoded by `WorkspaceChecksConfigSchema` (`src/features/config/model/workspace-checks-config.ts`), whose fields carry descriptions and examples, and a key it does not know fails it.
+
+An entry names a constructor:
+
+| Field     | Required | What it does                                                                                                       |
+| --------- | -------- | ------------------------------------------------------------------------------------------------------------------ |
+| `use`     | yes      | The constructor, such as `broken-link`.                                                                            |
+| `id`      | yes      | The entry's name, unique in the configuration: it names the Check in messages, in an `extend` and in the baseline. |
+| `options` | depends  | The constructor's options; unknown options fail the configuration.                                                 |
+| `hint`    | no       | Text that replaces the fix of every Violation of the entry's Check; the message stays the Check's own.             |
+| `ruleDoc` | no       | A document every Violation of the entry names after its fix.                                                       |
+
+`defineConfig` types an entry's `options` by the constructor its `use` names. A configuration may use one constructor in several entries, each with its own id and options. A TypeScript configuration may also place a Check written in code in `checks`, beside the entries ([extending it](#extending-it)).
+
+#### Every key of a configuration
+
+| Key            | What it holds                                                                                                                                                                                                                                    | When absent                                                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `checks`       | The entries and the Checks written in code. The only required key.                                                                                                                                                                               | required                                                                                              |
+| `extend`       | A central configuration this one tightens, a path relative to this file.                                                                                                                                                                         | none                                                                                                  |
+| `layout`       | `shared`, the globs of the shared workspaces, and `projects`, the folder that holds one folder per project (`folder`) with the globs of the workspaces inside a project's folder (`globs`); a repository without projects leaves `projects` out. | shared `apps/*` and `packages/*`; projects in `projects/`, with `apps/*` and `packages/*` inside each |
+| `naming`       | `scope`, the scope every package name starts with, its slash included, and `projectPackage`, the shape of a project's package names of the placeholders `{scope}`, `{project}` and `{name}` (the main package may be `{scope}{project}` alone).  | no naming rule, an empty scope; `projectPackage` defaults to `{scope}{project}-{name}`                |
+| `projectFiles` | `required`, the files every project's folder holds, and `glossary`, a project's glossary file (`file`) and the map at the root that links them (`map`); a repository without glossaries leaves `glossary` out.                                   | `README.md` and `AGENTS.md` required; glossary `GLOSSARY.md`, map `GLOSSARY-MAP.md`                   |
+| `names`        | `consumptionPoints` (`file`, `projects`, `reason`), `retired` (`name`, `allowedIn`) and `repository` (`name`, `places` of `file` and `reason`).                                                                                                  | no name lists                                                                                         |
+| `baseline`     | The baseline file, relative to this file.                                                                                                                                                                                                        | `workspace-checks.baseline.json` at the root                                                          |
+
+The defaults of `layout` and `projectFiles` are the layout of the repository the package was written in (ADR 0030), so a repository of another shape sets both.
+
+#### Extending a central configuration
+
+A team keeps one configuration every repository starts from. A repository names it with `extend` and may then only tighten it:
+
+- every Check of the extended configuration stays;
+- an entry with the same `id` must use the same constructor, and may change its options only where the constructor's `loosenings` say that tightens it (`broken-link` may skip less); a constructor without `loosenings` counts every change as a loosening;
+- entries with new ids add Checks;
+- each top-level field but `checks` that the extending file sets replaces the central one.
+
+A loosening fails the whole configuration (`ConfigLoosened`) and names each one; an `extend` chain that comes back to itself fails it too.
+
+#### Violations, fixes and the baseline
+
+A Check returns findings, each a `subject` (what the baseline records: a folder, a file, or a file and the name it holds, never a line number), a `message` (what is wrong) and a `fix` (what to do). A run makes each finding a Violation of its entry's id, with the entry's `hint` in place of the fix and its `ruleDoc` named after it. Every Violation and every failure prints as its message and a `Fix:` line.
+
+The baseline holds the subjects of the known Violations by entry id. `baseline sync` writes it sorted; `check` fails on a Violation it does not record (a new Violation) and on a recorded one that no longer occurs (a stale entry), so the file only ever shrinks by a commit that fixes something. A missing baseline reads as empty. A run limited with `--check` compares only those ids.
+
+#### The check context
+
+A run reads the repository once and gives every Check the same context (`CheckContext`, `src/features/check/model/check.ts`): the root, the workspaces, the projects, the tracked and untracked paths, the configuration files of the `extend` chain, the decoded description of the repository, and the tracked text files with their text. The text files are every regular file git tracks, staged additions included, without binary files, symbolic links, the configuration files of the `extend` chain and the baseline, which name the projects, the retired names and the repository by design.
+
+### Extending it
+
+- **A Check written in code** is `{ id, run }`, where `run` takes the check context and returns an Effect of findings; it may use processes, files and paths (`CheckServices`). Placed in `checks`, it writes its own fix, since `hint` and `ruleDoc` are keys of a constructor's entry.
+- **A constructor** is built with `checkConstructor({ name, options, make, defaultId?, loosenings? })`: `options` is the Schema its entries' options decode with, `make` turns the decoded options and the entry into a Check, and `loosenings` says which changes to a central entry's options loosen it. The command line knows the built-in constructors alone, so a configuration places a custom constructor's Check written in code, built with its `requireCheck(options, id)`; a program of your own may pass more constructors to `loadConfig` beside `BUILT_IN_CONSTRUCTORS`, which an entry's `use` may then name.
+- **A test of a Check** builds a staged git repository from a file map with `temporaryRepository` and runs one Check with `runCheck` or a whole configuration with `runConfig`, all from `./testing`.
+- **Effect** comes from the package's own `./effect` subpaths, so that a Check and the bundle share one copy.
+
+```ts
+import { checkConstructor } from '@microeinhundert/workspace-checks';
+import { Array, Effect, Result, Schema, String } from '@microeinhundert/workspace-checks/effect';
+
+/**
+ * `todo-free`: every tracked text file below `folder` that still holds a TODO.
+ */
+export const TODO_FREE = checkConstructor({
+  make: (options, entry) => {
+    return {
+      id: entry.id,
+      run: (context) => {
+        return Effect.succeed(
+          Array.filterMap(context.files, (file) => {
+            if (!String.startsWith(`${options.folder}/`)(file.path) || !String.includes('TODO')(file.text)) {
+              return Result.failVoid;
+            }
+
+            return Result.succeed({
+              fix: 'Do it, or file an issue and remove the TODO.',
+              message: `${file.path} holds a TODO.`,
+              subject: file.path,
+            });
+          }),
+        );
+      },
+    };
+  },
+  name: 'todo-free',
+  options: Schema.Struct({ folder: Schema.NonEmptyString }),
+});
+```
+
+A TypeScript configuration places its Check written in code: `Result.getOrThrow(TODO_FREE.requireCheck({ folder: 'src' }, CheckIdSchema.make('todo-free')))` in `checks` (a throw while the configuration loads is reported as `ConfigUnloadable`).
+
+### The command line
+
+The bin `workspace-checks` (`bin/workspace-checks.mjs`, a stand-in that loads the bundle `dist/cli.mjs` and says how to build it when `dist/` is missing). Every command takes the global `--config <file>`, and each command that reads the repository takes `--root <folder>` (else the repository of the working directory).
+
+| Command          | What it does                                                                                                                                                                                                                                                                | Flags                         |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `check`          | Runs the configuration's Checks and compares their Violations with the baseline. Prints a one-line summary when nothing is new or stale, and otherwise each new Violation (`<id>: <message>` and its `Fix:` line) and each stale entry with the fix to run `baseline sync`. | `--check`, `--json`, `--root` |
+| `baseline sync`  | Writes the baseline the current Violations make and prints how many entries it added and removed.                                                                                                                                                                           | `--check`, `--root`           |
+| `baseline check` | Fails when the baseline differs from what `baseline sync` would write, entries or order.                                                                                                                                                                                    | `--check`, `--root`           |
+| `config check`   | Loads the configuration with its `extend` chain, decodes every entry and names them, running none.                                                                                                                                                                          | `--root`                      |
+| `explain`        | Runs each entry and prints how it is built (written in code, or its constructor and decoded options), its Violations before the baseline and its time.                                                                                                                      | `--check`, `--json`, `--root` |
+
+`--check <id>` (repeatable) runs only those entries, and an id no entry has fails with `ChecksUnknown`, which names the ids there are, rather than running nothing and passing. `--json` prints the result as one value on standard output (`CheckReportSchema` for `check`), and only the summary on standard error.
+
+**Exit codes.** `0` when the command passed; `1` when `check` found a new Violation or a stale baseline entry, or `baseline check` found the baseline stale (`ChecksFailed`, `src/app/cli/command-failures.ts`); `2` for everything else: a usage error, a configuration that cannot be found, loaded or decoded, an unknown `--check` id, a file a Check cannot read, git failing, or a defect (`failClosedTeardown` through kit-foundation's `exitingTeardown`, so the process also ends once it has answered). Every failure prints its message and a `Fix:` line on standard error.
+
+**The library.** Every entry points at `dist/`:
+
+- **`.`** (`src/app/workspace-checks.ts`): `defineConfig`, `checkConstructor`, `BUILT_IN_CONSTRUCTORS`, `CONFIG_FILE_NAMES`, `configPath`, `loadConfig`, `runChecks`, `syncBaseline`, the Schemas and types of the configuration, its entries, Checks, Violations and reports, and the failures (`ConfigNotFound`, `ConfigUnloadable`, `ConfigInvalid`, `ConfigLoosened`, `ChecksUnknown`, `BaselineInvalid`, `TrackedFilesUnlisted`).
 - **`./testing`** (`src/app/testing.ts`): `temporaryRepository`, `runCheck` and `runConfig`.
 - **`./effect`**, **`./effect/cli`**, **`./effect/platform-node`**, **`./effect/process`** and **`./effect/testing`**: the Effect modules the bundle is built with.
 
-The tests run the command tree in process (`tests/app/cli/workspace-checks-command.test.ts`: what each command prints and the fix of each failure), the bin in a temporary repository whose configuration imports this package's build (`tests/app/cli.test.ts`: the exit codes, standard error and the configuration's Effect), and the exports by the package's name (`tests/app/workspace-checks.test.ts`).
+### How it differs from the harness kit
+
+The package follows the harness kit's conventions (ADR 0030's table): the configuration files and their discovery, `defineConfig`, entries with `id`, `use`, `options`, `hint` and `ruleDoc`, a `…Constructor` builder, `extend` that may only tighten, the four configuration failures with a `Fix:` line, `--config` and `--root`, `config check`, `explain`, `--json`, the exports and the bin's layout, `engines` and `os`. Where it differs, it does so on purpose:
+
+- **No `failMode`, `timeoutMillis`, `override`, `stack`, `whenFile` or `projectKind` on an entry**: a Check runs once over the whole repository, with no hook, no session and no agent to scope to or let a person loosen.
+- **No default entries**: no built-in has a default id, so the configuration shows exactly what runs.
+- **A baseline instead of settings**: `baseline sync` and `baseline check` write and check the record of known Violations as the harness kit's `settings sync` and `settings check` write and check its hook settings.
+- **Two exit codes for failures**: Violations and a stale baseline exit with `1`, every other failure with `2`, so a gate can tell findings from a run that could not check at all.
+- **No adapters, forge, tracker, external Checks or `protocol` command** for now; external Checks can follow on the harness kit's protocol once a consumer needs one.
+- **A layout with a default** rather than presets: one configurable description of the repository, defaulting to the shape this package was written in.
+
+### Glossary
+
+The words this README uses, the same as the harness kit's for the same ideas:
+
+- **Check**: one whole-repository check, `{ id, run }`, built by a constructor from an entry or written in code; what a Policy is to the harness kit.
+- **Violation**: what a Check found wrong, of one entry: a subject, a message and a fix; what a refusing Decision is to the harness kit.
+- **Entry**: an object of `checks` that names a constructor by `use`, with its `id`, `options`, `hint` and `ruleDoc`.
+- **Constructor**: what builds a Check from an entry's decoded options (`checkConstructor`); the built-in ones are named by `use`.
+- **Written in code**: a Check placed in `checks` as a value rather than built from an entry.
+- **Central configuration**: the configuration a repository names with `extend` and may only tighten.
+- **Hint**: an entry's text that replaces the fix of its Violations.
+- **Fix**: what to do about a Violation or a failure, printed on its `Fix:` line.
+- **Baseline**: the subjects of the Violations a repository is known to have, by entry id.
+- **Subject**: what the baseline records of a Violation, stable across unrelated edits.
+
+## The configuration the package is built under
+
+This repository places every built-in Check, with its layout, naming rule, project files, glossary map and name lists, in its root [`workspace-checks.config.ts`](../../workspace-checks.config.ts), and its known Violations in the root [`workspace-checks.baseline.json`](../../workspace-checks.baseline.json). Its own conventions (the Effect playbook's primitive map, the coverage scripts, the workflows, the copies of the workspace globs) are Checks of [`@microeinhundert/repository-checks`](../repository-checks/README.md), built with this package's `checkConstructor` and placed by the same configuration as Checks written in code.
+
+## Testing
+
+- **The build first**: the tests import the package by its name and run its bin, so `turbo.json` builds `dist/` (`npm run build`, `vp pack`) before the package's lint, type check and tests, and before those of `@microeinhundert/repository-checks`, which imports it.
+- **The command line**: `tests/app/cli/workspace-checks-command.test.ts` runs the command tree in process (what each command prints and the fix of each failure); `tests/app/cli.test.ts` and `tests/app/bin.test.ts` run the bin in a temporary repository whose configuration imports this package's build (the exit codes, standard error and the configuration's Effect).
+- **The library**: `tests/app/workspace-checks.test.ts` imports the exports by the package's name; the suites under `tests/features/` test the configuration, the run, the baseline and each built-in Check through `./testing`.
+- **Publish-readiness**: `tests/app/workspace-checks.bundle.test.ts` reads every module and declaration file of `dist/` and fails when one imports a package of the package's own scope, or any package that is not a runtime dependency, and when the runtime dependencies are other than `effect` and `@effect/platform-node`.
+
+## Extending the package
+
+- **A built-in Check** is a constructor in its slice's `lib/`, added to `BUILT_IN_CONSTRUCTORS` and documented in [The built-in Checks](#the-built-in-checks); it names nothing of any repository in its code and reads what a repository decides from the configuration.
+- **A subcommand** is one module, `src/app/cli/<name>-command.ts`, added to `src/app/cli/workspace-checks-command.ts`; it wires a `features/<slice>/lib/` function and holds no logic of its own.
+- **Dependencies** on shared workspace packages are devDependencies the build bundles (`BUNDLED_WORKSPACES` in `vite.config.ts`); `effect` and `@effect/platform-node` are the only runtime dependencies, at the harness kit's versions.
