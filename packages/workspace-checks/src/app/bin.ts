@@ -24,15 +24,20 @@ const refusal = unsupportedEnvironment(
 );
 
 /**
- * Loads the command line without awaiting it. A chunk that cannot be loaded (a build stopped half-way) ends the process
- * with 2 and the build to run, as every failure that is not Violations does, rather than with Node's 1 for an unhandled
- * rejection, which reads as Violations.
+ * Says that the command line could not be loaded, why and the build to run, and ends the process with 2, as every
+ * failure that is not Violations does, rather than with Node's 1 for an unhandled rejection, which reads as Violations.
+ */
+const reportUnloadable = (cause: unknown): void => {
+  globalThis.process.stderr.write(`workspace-checks could not load its command line: ${globalThis.String(cause)}\nFix: Run \`npm run build -w @microeinhundert/workspace-checks\` and run the command again.\n`);
+  globalThis.process.exitCode = 2;
+};
+
+/**
+ * Loads the command line without awaiting it; a chunk that cannot be loaded (a build stopped half-way) is reported by
+ * `reportUnloadable`.
  */
 const loadCommandLine = (): void => {
-  import('#src/app/cli.ts').catch((error: unknown) => {
-    globalThis.process.stderr.write(`workspace-checks could not load its command line: ${globalThis.String(error)}\nFix: Run \`npm run build -w @microeinhundert/workspace-checks\` and run the command again.\n`);
-    globalThis.process.exitCode = 2;
-  });
+  import('#src/app/cli.ts').catch(reportUnloadable);
 };
 
 if (refusal === undefined) {
