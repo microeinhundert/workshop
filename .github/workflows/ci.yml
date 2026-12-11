@@ -73,7 +73,7 @@ jobs:
       - name: Check package boundaries
         run: npx turbo boundaries
       # The stop checks of the harness configuration, which a session's Stop hook runs: a pull request written where no
-      # hook runs (a Claude Code Project's thread loads no settings) is held to them here. They read the builds of the
+      # hook runs (a person's push, a tool that loads no settings) is held to them here. They read the builds of the
       # steps above and compare the pull request with `origin/main`.
       - name: Run the stop checks
         if: github.event_name == 'pull_request'

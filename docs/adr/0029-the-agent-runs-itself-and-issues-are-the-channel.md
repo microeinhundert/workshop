@@ -13,7 +13,7 @@ The owner wants to be the project manager instead: file issues, answer questions
 Three facts of the platform shaped the decision:
 
 - An agent's session acts on GitHub under the owner's login, so the owner gets no notification for what it does, and the author alone does not tell the two apart. GitHub does record that the action was performed through an app (`performed_via_github_app`), which the owner's own clicks in the GitHub UI are not.
-- A Claude Code Project offers a coordinator, a thread per task with its branch and pull request, scheduled tasks and waking on pull request activity, but its threads load no settings and so no hook.
+- A Claude Code Project offers a coordinator, a thread per task with its branch and pull request, scheduled tasks and waking on pull request activity. Its threads load neither the repository's settings (so no hook, permission rule or environment variable) nor its MCP servers, take one model for all threads, and use the plan faster than single sessions do.
 - The repository's plan cannot require a check, so GitHub cannot hold back a merge.
 
 ## Decision
@@ -26,7 +26,7 @@ The agent runs its own sessions, and GitHub issues are the only channel between 
 - **The agent waits for the owner on a closed list only:** a product or design decision with more than one defensible answer; anything that costs money or creates an account, secret or external resource; a production deployment or release of something users see; a destructive or irreversible step; a change to the agent's own permissions, guards or protected configuration; a breaking change to a published package's public API. A waiting issue is parked alone and the queue moves on.
 - **GitHub is the memory of work in flight.** Each task the agent holds has its issue, a label and one state comment that a command keeps current, with a claim that expires. What the agent learns about working here goes into the agent instructions by pull request.
 - **A bot speaks for the agent on issues.** The owner's own GitHub App posts through a workflow, so that an assignment or a mention notifies the owner. Three things notify: the morning digest, a question that blocks an issue the owner filed, and an emergency.
-- **A Claude Code Project is the runtime**, with plain scheduled sessions as the fallback. Its coordinator scopes each task and its threads carry the scoped task out.
+- **Plain scheduled sessions are the runtime.** A scheduled sweep session does the thinking for each task (triage, reading the code through CodeGraph, scoping the change and what it reaches) and starts a work session per scoped task, each on the model its kind of work needs. A session loads the repository's settings and MCP servers, so the hooks and CodeGraph work there as in a session the owner starts. No Claude Code Project is used.
 - **Autonomous work has a budget.** Self-initiated maintenance stops at half of a week's usage and everything but the owner's priority issues at 85%; it never spends usage credits.
 
 `@microeinhundert/agent-kit` is a private shared package that holds what is specific to this way of working. What is generic goes into the published harness kit.
@@ -34,7 +34,8 @@ The agent runs its own sessions, and GitHub issues are the only channel between 
 ## Considered options
 
 - **The owner keeps merging.** Rejected: every piece of maintenance would wait for the owner, which is what the change is to end.
-- **Keep the guards as hooks and run the agent in plain scheduled sessions only.** Rejected as the first choice: the platform's Project replaces most of the queueing and pull request handling the agent would otherwise build, and guards in CI hold wherever a change is written.
+- **A Claude Code Project as the runtime.** First chosen for its coordinator and threads, then rejected by the owner on 2026-12-11: its threads load no hooks, permission rules or repository MCP servers, all threads share one model, which rules out a cheaper model for routine work, and a project uses the plan faster than single sessions. The queueing and dispatch it would have provided are commands of `@microeinhundert/agent-kit` instead.
+- **Keep the guards as hooks only.** Rejected: a guard in CI holds wherever a change is written, by a session, a person or a tool that loads no settings.
 - **Run the agent in GitHub Actions**, so that everything it does carries a bot's name. Rejected: all work would run on Actions runners and the cloud sessions' features would be rebuilt as workflow files.
 - **A machine user for the agent.** Rejected: the usage allowance belongs to the owner's account, so a second account means a second subscription.
 - **A required review by the owner on protected paths.** Not possible: the pull request's author and the owner share one login, and an author cannot approve their own pull request.
