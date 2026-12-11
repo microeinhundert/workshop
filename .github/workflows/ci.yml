@@ -8,8 +8,9 @@ name: CI
 # The pull request runs are what the agent's merge gate reads (packages/agent-kit, docs/adr/0029): this repository's
 # plan cannot require a check, so the gate refuses a pull request whose checks are missing, running or failed. A newer
 # push to a pull request cancels the run of the older one; a run for main is never cancelled. A draft pull request runs
-# nothing, so work in progress can be pushed without spending a run (about 45 runner minutes with a cold cache); marking
-# it ready for review starts the run, and the merge gate refuses a draft.
+# nothing, so work in progress can be pushed without taking the repository's self-hosted runner for a run (about 45
+# minutes of work with a cold cache), which every other pull request and main wait on; marking it ready for review
+# starts the run, and the merge gate refuses a draft.
 on:
   push:
     branches: [main]
@@ -31,7 +32,7 @@ jobs:
   tasks:
     name: Tasks
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted]
     timeout-minutes: 25
     permissions:
       contents: read
@@ -111,7 +112,7 @@ jobs:
   test:
     name: Test (${{ matrix.shard }}/4)
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted]
     timeout-minutes: 25
     permissions:
       contents: read
@@ -170,7 +171,7 @@ jobs:
   coverage:
     name: Coverage
     needs: test
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted]
     timeout-minutes: 10
     permissions:
       contents: read
@@ -207,7 +208,7 @@ jobs:
   workflows:
     name: Workflows
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted]
     timeout-minutes: 5
     permissions:
       contents: read
