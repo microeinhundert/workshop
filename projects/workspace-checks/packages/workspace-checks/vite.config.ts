@@ -9,18 +9,6 @@ import type { OxlintConfig } from 'vite-plus/lint';
  */
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
-    // The sources import `@microeinhundert/kit-foundation`, `@microeinhundert/effect-kit` and
-    // `@microeinhundert/workspaces`, none of them a runtime dependency: each is a devDependency that the package's
-    // build bundles (`BUNDLED_WORKSPACES`), as every kit that builds on them does, and
-    // `tests/app/workspace-checks.bundle.test.ts` fails when the build imports one. The rule tells so from a manifest
-    // that publishes only the build (`files`), which this private package does not declare until publishing is decided
-    // (ADR 0030).
-    files: ['src/**/*.ts'],
-    rules: {
-      'house/declared-dependencies': 'off',
-    },
-  },
-  {
     // The bin checks the platform and Node version before it loads anything else, on whatever Node starts it, so it may
     // not import Effect or a module that does; the committed stand-in that npm links before the build is held to the
     // same rules.

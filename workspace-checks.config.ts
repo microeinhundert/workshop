@@ -87,7 +87,7 @@ export default defineConfig({
       },
       {
         file: '.changeset/',
-        projects: ['harness-kit', 'release-kit'],
+        projects: ['harness-kit', 'release-kit', 'workspace-checks'],
         reason: 'The pending changesets name the published packages they bump, as the release tool reads them.',
       },
       {
@@ -134,6 +134,11 @@ export default defineConfig({
         file: '.github/workflows/studio.yml',
         projects: ['studio'],
         reason: "The Studio's own CI workflow, named after the project.",
+      },
+      {
+        file: '.github/workflows/workspace-checks-release.yml',
+        projects: ['release-kit', 'workspace-checks'],
+        reason: "workspace-checks' release workflow, named after the project; it calls release-kit's reusable workflow with workspace-checks' release configuration and builds release-kit's command line before each job.",
       },
       {
         file: 'AGENTS.md',
@@ -276,6 +281,26 @@ export default defineConfig({
         reason: "harness-kit's lint runs after release-kit's build, whose declarations release.config.ts imports.",
       },
       {
+        file: 'projects/workspace-checks/packages/workspace-checks/README.md',
+        projects: ['release-kit'],
+        reason: 'workspace-checks is released by release-kit (ADR 0031): the doc names the tool, its commands and its skill where it says how the package is released.',
+      },
+      {
+        file: 'projects/workspace-checks/packages/workspace-checks/package.json',
+        projects: ['release-kit'],
+        reason: "A devDependency on @microeinhundert/release-kit, whose defineConfig workspace-checks' release configuration imports, and the scripts that build it before the lint and the type check.",
+      },
+      {
+        file: 'projects/workspace-checks/packages/workspace-checks/release.config.ts',
+        projects: ['release-kit'],
+        reason: "workspace-checks' release configuration imports release-kit's defineConfig; release-kit reads it as workspace-checks' Project.",
+      },
+      {
+        file: 'projects/workspace-checks/packages/workspace-checks/turbo.json',
+        projects: ['release-kit'],
+        reason: "workspace-checks' lint runs after release-kit's build, whose declarations release.config.ts imports.",
+      },
+      {
         file: 'projects/harness-kit/docs/adr/0019-the-kits-share-one-bundled-foundation.md',
         projects: ['workspace-checks'],
         reason: 'The decision that extracted the kit foundation names workspace-checks, one of the kits it was extracted for and that is built on it.',
@@ -363,6 +388,14 @@ export default defineConfig({
         {
           file: 'projects/harness-kit/packages/harness-kit/package.json',
           reason: "The kit's published manifest names the repository it is published from (`repository.url`) and its issues (`bugs`).",
+        },
+        {
+          file: 'projects/workspace-checks/packages/workspace-checks/README.md',
+          reason: "The package's first-release steps name the repository npm's trusted publisher must name.",
+        },
+        {
+          file: 'projects/workspace-checks/packages/workspace-checks/package.json',
+          reason: "The package's published manifest names the repository it is published from (`repository.url`), which npm's trusted publishing and provenance need.",
         },
         {
           file: 'projects/release-kit/packages/release-kit/package.json',
