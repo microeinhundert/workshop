@@ -66,6 +66,10 @@ Choose one:
 - **Trusted publishing.** On npmjs.com, in the package's settings, add a trusted publisher for GitHub Actions naming your repository and the workflow file `release.yml`. npm names the workflow that calls the reusable one, so keep that file name. Leave its environment empty, and turn on **Allow npm dist-tag**: the deploy job moves the lanes' dist-tags with the same OIDC token.
 - **A token.** Store an npm token in the repository secret `NPM_TOKEN`. To use another secret name, set `targets[].secrets.npmToken` and keep `secrets: inherit` in the workflow; every npm target of a Project uses the same secret.
 
+<Callout title="A package that is not on npm yet">
+  npm offers a trusted publisher only on the settings page of a package it already holds. Stage the package's first version with a token in `NPM_TOKEN`, then add the trusted publisher once that version is on npm.
+</Callout>
+
 </Step>
 <Step>
 
@@ -84,7 +88,7 @@ npx release-kit setup --config release.config.ts
 
 ### Release a version
 
-1. Open a pull request that changes `@acme/widgets` and adds a changeset (`npx changeset`), then merge it.
+1. Open a pull request that changes `@acme/widgets` and adds a changeset (`npx changeset`), then merge it. For a package that is not on npm yet, set `version` in its `package.json` to `0.0.0` and make the changeset a `minor` one: the release pull request then releases it as `0.1.0`.
 2. The release workflow opens the release pull request `Release widgets: @acme/widgets 1.4.0`, with the new version and changelog. Merge it when you want to ship.
 3. The workflow verifies the merge commit, builds the tarball, stages it on npm under `latest`, tags it `@acme/widgets@1.4.0` and drafts its GitHub Release. The run's summary lists the version as awaiting approval, with the commands that approve and reject it.
 4. Approve it from your machine:

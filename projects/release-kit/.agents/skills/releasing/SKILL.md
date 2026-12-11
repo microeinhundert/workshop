@@ -28,6 +28,7 @@ For each target it names, write one changeset, `.changeset/<kebab-case-summary>.
 ```
 
 - **The bump**: `patch` for a fix, `minor` for something new a user can do, `major` for a change a user must adapt to. The changelog sentence describes the change as the user meets it, never the code.
+- **A package's first release**: its manifest starts at `0.0.0` with a `minor` changeset, so the release pull request releases it as `0.1.0`; leave the version to that pull request. npm offers a trusted publisher only for a package it already holds, so the first version stages with the repository secret `NPM_TOKEN`: before the release pull request is merged, have the admin store the token where `setup` names it missing, and once the version is approved, hand the maintainer the trusted publisher to add on npmjs.com.
 - **One Project per changeset**: a changeset naming packages of two Projects is refused; write one for each.
 - **A change that ships nothing** to the target's users (an internal refactor of a feeding workspace, a test helper) takes an empty changeset: `npx changeset add --empty`.
 - The work is done when `release-kit check` passes.
