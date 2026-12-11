@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
-import { Duration, Effect, FileSystem, Path } from 'effect';
+import { Duration, Effect, FileSystem, Path, Schema } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { binRepository, packageRoot, plainBin, runBin, runBinFile } from '#tests/helpers/bundled-bin.ts';
@@ -10,6 +10,17 @@ import { binRepository, packageRoot, plainBin, runBin, runBinFile } from '#tests
  * How long a run may take before the test counts it as hanging: far longer than a run of the bin takes.
  */
 const HANG = Duration.seconds(20);
+
+/**
+ * Decodes the package's manifest, as far as the tests read it: the version it publishes.
+ */
+const decodeManifest = Schema.decodeEffect(
+  Schema.fromJsonString(
+    Schema.Struct({
+      version: Schema.String,
+    }),
+  ),
+);
 
 layer(NodeServices.layer)('The bin as a process', (it) => {
   it.effect('ends once it has answered, even when the configuration keeps a timer running', () => {
@@ -26,6 +37,19 @@ layer(NodeServices.layer)('The bin as a process', (it) => {
       const run = yield* runBin(root, ['check']).pipe(Effect.timeout(HANG), TestClock.withLive);
 
       assert.deepStrictEqual([run.exitCode, run.stderr], [0, '']);
+    });
+  });
+
+  it.effect('reports the version of the package, read from its manifest', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* packageRoot;
+      const manifest = yield* Effect.flatMap(fileSystem.readFileString(path.join(root, 'package.json')), decodeManifest);
+
+      const run = yield* runBin(root, ['--version']);
+
+      assert.deepStrictEqual([run.exitCode, run.stdout], [0, `workspace-checks v${manifest.version}\n`]);
     });
   });
 

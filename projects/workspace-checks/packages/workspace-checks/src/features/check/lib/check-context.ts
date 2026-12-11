@@ -72,9 +72,11 @@ export const checkContext = Effect.fn('checkContext')(function* (root: string, s
     return path.relative(root, file);
   });
 
-  const files = yield* trackedFiles(root, Array.difference(trackedPaths, [...configFiles, path.relative(root, sources.baseline)]));
+  const baselineFile = path.relative(root, sources.baseline);
+  const files = yield* trackedFiles(root, Array.difference(trackedPaths, [...configFiles, baselineFile]));
 
   const context: CheckContext = {
+    baselineFile,
     configFiles,
     description: sources.description,
     files,

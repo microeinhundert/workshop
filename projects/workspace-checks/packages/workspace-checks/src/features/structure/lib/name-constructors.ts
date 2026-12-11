@@ -8,7 +8,7 @@ import { configReference } from '#src/features/structure/model/config-reference.
 
 /**
  * `mention`: every project's name outside its folder, as a word of its own in any case, except in the consumption
- * points the configuration lists for it.
+ * points the configuration lists for it and in the names of the configuration files and the baseline the run reads.
  */
 export const MENTION_CONSTRUCTOR = checkConstructor({
   make: (_options, entry) => {
@@ -21,6 +21,7 @@ export const MENTION_CONSTRUCTOR = checkConstructor({
             consumptionPoints: context.description.names.consumptionPoints,
             files: context.files,
             layout: context.description.layout,
+            ownFiles: [...context.configFiles, context.baselineFile],
             projects: context.projects,
           }),
         );

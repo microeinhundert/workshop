@@ -39,7 +39,7 @@ Reports a shared workspace that depends on a project's private package, naming t
 
 ### `mention`
 
-Reports a project's name outside its folder, in a file that `names.consumptionPoints` does not list for it. The name counts as a word of its own in any case, so `demo-lint`, `@acme/demo-ui` and `DEMO_LINT` all name the project `demo`. No options.
+Reports a project's name outside its folder, in a file that `names.consumptionPoints` does not list for it. The name counts as a word of its own in any case, so `demo-lint`, `@acme/demo-ui` and `DEMO_LINT` all name the project `demo`. The names of the files the run reads itself, its configuration files and its baseline, do not count, so a file that cites `workspace-checks.config.ts` or `workspace-checks.baseline.json` names no project `workspace-checks`. No options.
 
 ### `retired-name`
 

@@ -30,6 +30,7 @@ The check context holds what a run reads once and gives every Check:
 
 - the repository root, its workspaces and its projects (the folders of the projects folder that hold a tracked file);
 - the tracked and untracked paths;
+- the paths, relative to the root, of the configuration files of the `extend` chain (the extending file first) and of the baseline, whether or not the baseline exists;
 - the tracked text files with their text: every regular file git tracks, staged additions included, without binary files, symbolic links, the configuration files and the baseline;
 - the decoded description of your repository (`layout`, `naming`, `projectFiles`, `names`).
 

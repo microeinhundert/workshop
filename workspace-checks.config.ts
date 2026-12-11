@@ -136,9 +136,14 @@ export default defineConfig({
         reason: "The Studio's own CI workflow, named after the project.",
       },
       {
+        file: '.github/workflows/workspace-checks-release.yml',
+        projects: ['release-kit', 'workspace-checks'],
+        reason: "workspace-checks' release workflow, named after the project; it calls release-kit's reusable workflow with workspace-checks' release configuration and builds release-kit's command line before each job.",
+      },
+      {
         file: 'AGENTS.md',
         projects: ['workspace-checks'],
-        reason: "The agent instructions name the root's workspace-checks.config.ts, where a consumption point is listed, and link the package that checks the boundary rule and the ADR that publishes it.",
+        reason: 'The agent instructions link the package that checks the boundary rule and the ADR that publishes it.',
       },
       {
         file: 'GLOSSARY-MAP.md',
@@ -173,7 +178,7 @@ export default defineConfig({
       {
         file: 'docs/adr/0015-one-monorepo-of-projects.md',
         projects: ['workspace-checks'],
-        reason: "The boundary rule's decision names the root's workspace-checks.config.ts that lists the consumption points, and links ADR 0031, which amends it, by its file name.",
+        reason: "The boundary rule's decision links ADR 0030 and ADR 0031, which amends it, by their file names.",
       },
       {
         file: 'docs/adr/0030-workspace-checks-is-a-configurable-kit.md',
@@ -276,6 +281,26 @@ export default defineConfig({
         reason: "harness-kit's lint runs after release-kit's build, whose declarations release.config.ts imports.",
       },
       {
+        file: 'projects/workspace-checks/packages/workspace-checks/README.md',
+        projects: ['release-kit'],
+        reason: 'workspace-checks is released by release-kit (ADR 0031): the doc names the tool, its commands and its skill where it says how the package is released.',
+      },
+      {
+        file: 'projects/workspace-checks/packages/workspace-checks/package.json',
+        projects: ['release-kit'],
+        reason: "A devDependency on @microeinhundert/release-kit, whose defineConfig workspace-checks' release configuration imports, and the scripts that build it before the lint and the type check.",
+      },
+      {
+        file: 'projects/workspace-checks/packages/workspace-checks/release.config.ts',
+        projects: ['release-kit'],
+        reason: "workspace-checks' release configuration imports release-kit's defineConfig; release-kit reads it as workspace-checks' Project.",
+      },
+      {
+        file: 'projects/workspace-checks/packages/workspace-checks/turbo.json',
+        projects: ['release-kit'],
+        reason: "workspace-checks' lint runs after release-kit's build, whose declarations release.config.ts imports.",
+      },
+      {
         file: 'projects/harness-kit/docs/adr/0019-the-kits-share-one-bundled-foundation.md',
         projects: ['workspace-checks'],
         reason: 'The decision that extracted the kit foundation names workspace-checks, one of the kits it was extracted for and that is built on it.',
@@ -294,11 +319,6 @@ export default defineConfig({
         file: 'turbo.json',
         projects: ['workspace-checks'],
         reason: "The root's workspace:check task runs the workspace-checks bin after the package's build.",
-      },
-      {
-        file: 'vite.config.ts',
-        projects: ['workspace-checks'],
-        reason: "The root's format configuration leaves out workspace-checks.baseline.json, which the workspace-checks bin writes in its own layout.",
       },
     ],
     repository: {
@@ -363,6 +383,14 @@ export default defineConfig({
         {
           file: 'projects/harness-kit/packages/harness-kit/package.json',
           reason: "The kit's published manifest names the repository it is published from (`repository.url`) and its issues (`bugs`).",
+        },
+        {
+          file: 'projects/workspace-checks/packages/workspace-checks/README.md',
+          reason: "The package's first-release steps name the repository npm's trusted publisher must name.",
+        },
+        {
+          file: 'projects/workspace-checks/packages/workspace-checks/package.json',
+          reason: "The package's published manifest names the repository it is published from (`repository.url`), which npm's trusted publishing and provenance need.",
         },
         {
           file: 'projects/release-kit/packages/release-kit/package.json',

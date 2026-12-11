@@ -1,5 +1,1 @@
-{
-  "dependency": [
-    "packages/repository-checks -> @microeinhundert/workspace-checks"
-  ]
-}
+{}

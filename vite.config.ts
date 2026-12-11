@@ -25,7 +25,7 @@ const VENDORED_AGENT_FILES = ['.agents/rules/cloudflare-workers.md', ...Object.k
 
 /**
  * Build output, generated typings, local state, license notices kept as their authors wrote them, and the files a tool
- * writes in its own layout: the lockfile, and the baseline `workspace-checks baseline sync` writes one list item per
+ * writes in its own layout: the lockfile, and the baseline the checks' `baseline sync` writes one list item per
  * line, where the formatter would collapse a short list and fail the check of a file the tool just wrote.
  */
 const GENERATED_FILES = ['**/.wrangler/**', '**/*.module.css.d.ts', '**/dist/**', '.claude/**', '.codegraph/**', '**/LICENSE', '**/generated-specs/**', 'package-lock.json', 'workspace-checks.baseline.json'];
