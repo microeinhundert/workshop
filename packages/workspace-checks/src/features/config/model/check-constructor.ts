@@ -1,5 +1,5 @@
 import { entryConstructor } from '@microeinhundert/kit-foundation';
-import { type Option, Result, Schema } from 'effect';
+import { Option, Result, Schema } from 'effect';
 
 import { type Check, type CheckId, CheckIdSchema } from '#src/features/check/model/check.ts';
 import { type CheckConstructorName, CheckConstructorNameSchema } from '#src/features/config/model/workspace-checks-config.ts';
@@ -9,9 +9,23 @@ import { type CheckConstructorName, CheckConstructorNameSchema } from '#src/feat
  */
 export interface ConstructedCheckEntry {
   /**
+   * The folder of the configuration file that writes the entry (none for a Check built alone), which its `./` and
+   * `../` paths start from (`resolveDeclaredPath`).
+   */
+  readonly configFolder: Option.Option<string>;
+  /**
    * The entry's id, which the Check carries.
    */
   readonly id: CheckId;
+}
+
+/**
+ * The entry `requireCheck` builds a Check for: the id is the constructor's name when none is given, as in a test of
+ * the Check alone, and the configuration's folder none.
+ */
+export interface CheckBuildEntry {
+  readonly configFolder?: string;
+  readonly id?: CheckId;
 }
 
 /**
@@ -72,10 +86,11 @@ export interface CheckConstructor<Name extends string = string, Encoded = unknow
    */
   readonly options: Schema.Top;
   /**
-   * Decodes an entry's written options and builds its Check under the given id, the constructor's name when none is
-   * given, as in a test of the Check alone.
+   * Decodes an entry's written options and builds its Check for the given entry ({@link CheckBuildEntry}): under its
+   * id, the constructor's name when none is given, as in a test of the Check alone, with its `./` and `../` paths
+   * starting from its configuration's folder, the repository root when none is given.
    */
-  readonly requireCheck: (options: Schema.Json, id?: CheckId) => Result.Result<Check, Schema.SchemaError>;
+  readonly requireCheck: (options: Schema.Json, entry?: CheckBuildEntry) => Result.Result<Check, Schema.SchemaError>;
   /**
    * Decodes the options of an extended configuration's entry and of the entry that overrides it, and names each way the
    * second loosens the first; none when it only tightens it.
@@ -101,10 +116,13 @@ export const checkConstructor = <const Name extends string, Options, Encoded>(de
     defaultId: generic.defaultId,
     name: CheckConstructorNameSchema.make(definition.name),
     options: definition.options,
-    requireCheck: (options, id = CheckIdSchema.make(definition.name)) => {
+    requireCheck: (options, entry = {}) => {
+      const id = entry.id ?? CheckIdSchema.make(definition.name);
+
       return Result.map(generic.decodeOptions(options), (decoded) => {
         const check: Check = {
           ...definition.make(decoded, {
+            configFolder: Option.fromUndefinedOr(entry.configFolder),
             id,
           }),
           id,

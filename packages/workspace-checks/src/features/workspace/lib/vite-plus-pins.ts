@@ -3,6 +3,7 @@ import { Array, Effect, FileSystem, Path, pipe, Predicate, Schema, String } from
 
 import type { CheckContext, Finding } from '#src/features/check/model/check.ts';
 import { checkConstructor } from '#src/features/config/model/check-constructor.ts';
+import { declaredFile } from '#src/shared/lib/declared-file.ts';
 
 /**
  * The fields of a manifest that can hold a companion of `vite-plus`.
@@ -186,11 +187,12 @@ type VitePlusPins = typeof VitePlusSchema.Type.dependencies;
 const decodeVitePlus = Schema.decodeEffect(Schema.fromJsonString(VitePlusSchema));
 
 /**
- * The options of `vite-plus-pins`: where the installed vite-plus's manifest sits, relative to the repository root.
+ * The options of `vite-plus-pins`: where the installed vite-plus's manifest sits, relative to the repository root, or
+ * to the folder of the configuration file that writes the entry when it starts with `./` or `../`.
  */
 const VitePlusPinsOptionsSchema = Schema.Struct({
   vitePlus: Schema.NonEmptyString.annotate({
-    description: "The path of the installed vite-plus's `package.json`, whose `vite` and `vitest` dependencies are the pins, relative to the repository root.",
+    description: "The path of the installed vite-plus's `package.json`, whose `vite` and `vitest` dependencies are the pins, relative to the repository root, or to the folder of the configuration file that writes the entry when it starts with `./` or `../`.",
     examples: ['node_modules/vite-plus/package.json'],
   }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('node_modules/vite-plus/package.json'))),
 });
@@ -232,8 +234,16 @@ export const VITE_PLUS_PINS_CONSTRUCTOR = checkConstructor({
       id: entry.id,
       run: Effect.fnUntraced(function* (context) {
         const fileSystem = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const vitePlusText = yield* fileSystem.readFileString(path.join(context.root, options.vitePlus));
+
+        const vitePlusFile = yield* declaredFile(
+          {
+            configFolder: entry.configFolder,
+            root: context.root,
+          },
+          options.vitePlus,
+        );
+
+        const vitePlusText = yield* fileSystem.readFileString(vitePlusFile.absolute);
         const vitePlus = yield* decodeVitePlus(vitePlusText);
         const manifests = yield* contextManifests(context);
 

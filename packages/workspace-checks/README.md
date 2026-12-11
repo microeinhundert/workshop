@@ -78,10 +78,12 @@ What each one reads and says, in detail:
 - **`retired-name`, `repository-name`** (`src/features/structure/lib/retired-names.ts`, `src/features/structure/lib/name-constructors.ts`).
 - **`project-files`** (`src/features/structure/lib/project-files.ts`): a required file or a linked glossary that exists on disk but is not tracked yet says so and asks for `git add`.
 - **`broken-link`** (`src/features/structure/lib/markdown-links.ts`, `src/features/structure/lib/broken-link-constructor.ts`): inline, image and reference-style links outside fenced code and inline code; web, mail, anchor-only and absolute `/` links are skipped, and a `#anchor` or `?query` is dropped before the lookup. The message names the file, the lines and the target, and a target that exists on disk but is not tracked yet asks for `git add`. `skip` lists the files and folders whose links it does not check (none by default); `skillsLock` names a skills lock file (`file`) whose skills, installed in `folder`, are left out, since they are installed content and not the repository's to fix. An extending entry may skip less, never more. A link to a tracked symbolic link is reported as broken, since the tracked files leave symbolic links out.
-- **`mcp-parity`** (`src/features/agents/lib/mcp-parity.ts`): both paths are relative to the repository root.
+- **`mcp-parity`** (`src/features/agents/lib/mcp-parity.ts`): a message names each file relative to the repository root.
 - **`vite-plus-pins`** (`src/features/workspace/lib/vite-plus-pins.ts`): it reads the installed vite-plus's `package.json` (`vitePlus`), so it fails the run on a fresh clone before the dependencies are installed; run it after the install. It reads the root's `overrides` and each workspace's dependency fields, naming the file, the field, the spec it holds and the spec to set.
 
 `mcp-parity` and `vite-plus-pins` have no `loosenings`, so an extending entry that changes their options at all loosens them.
+
+**Paths in options** (`skip`, `skillsLock`, `claude`, `codex`, `vitePlus`) resolve as the harness kit resolves them (`resolveDeclaredPath` of kit-foundation): a path that starts with `./` or `../` from the folder of the configuration file that writes the entry, so a central configuration reached through `extend` can point at its own files; an absolute path as it is; any other from the repository root. A Check built alone with `requireCheck` takes the folder as its entry's `configFolder`, the repository root without one. A path a Check matches or names in a Violation is relative to the repository root whichever way it was written. An extending entry that repeats a central entry's `./` or `../` path word for word would read a file of its own folder, so it counts as a loosening. Unlike the harness kit, `~/` does not name the home folder, since a Check reads the repository.
 
 ### Concepts
 
@@ -139,7 +141,7 @@ A run reads the repository once and gives every Check the same context (`CheckCo
 ### Extending it
 
 - **A Check written in code** is `{ id, run }`, where `run` takes the check context and returns an Effect of findings; it may use processes, files and paths (`CheckServices`). Placed in `checks`, it writes its own fix, since `hint` and `ruleDoc` are keys of a constructor's entry.
-- **A constructor** is built with `checkConstructor({ name, options, make, defaultId?, loosenings? })`: `options` is the Schema its entries' options decode with, `make` turns the decoded options and the entry into a Check, and `loosenings` says which changes to a central entry's options loosen it. The command line knows the built-in constructors alone, so a configuration places a custom constructor's Check written in code, built with its `requireCheck(options, id)`; a program of your own may pass more constructors to `loadConfig` beside `BUILT_IN_CONSTRUCTORS`, which an entry's `use` may then name.
+- **A constructor** is built with `checkConstructor({ name, options, make, defaultId?, loosenings? })`: `options` is the Schema its entries' options decode with, `make` turns the decoded options and the entry into a Check, and `loosenings` says which changes to a central entry's options loosen it. The command line knows the built-in constructors alone, so a configuration places a custom constructor's Check written in code, built with its `requireCheck(options, { id, configFolder? })`; a program of your own may pass more constructors to `loadConfig` beside `BUILT_IN_CONSTRUCTORS`, which an entry's `use` may then name.
 - **A test of a Check** builds a staged git repository from a file map with `temporaryRepository` and runs one Check with `runCheck` or a whole configuration with `runConfig`, all from `./testing`.
 - **Effect** comes from the package's own `./effect` subpaths, so that a Check and the bundle share one copy.
 
@@ -176,7 +178,7 @@ export const TODO_FREE = checkConstructor({
 });
 ```
 
-A TypeScript configuration places its Check written in code: `Result.getOrThrow(TODO_FREE.requireCheck({ folder: 'src' }, CheckIdSchema.make('todo-free')))` in `checks` (a throw while the configuration loads is reported as `ConfigUnloadable`).
+A TypeScript configuration places its Check written in code: `Result.getOrThrow(TODO_FREE.requireCheck({ folder: 'src' }, { id: CheckIdSchema.make('todo-free') }))` in `checks` (a throw while the configuration loads is reported as `ConfigUnloadable`).
 
 ### The command line
 

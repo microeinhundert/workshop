@@ -16,6 +16,8 @@ export { type ChainSteps, type ExtendingConfigs, loadChain } from '#src/features
 
 export { configPathIn } from '#src/features/config/lib/config-discovery.ts';
 
+export { type DeclaringFolders, isConfigRelative, type OverriddenOptions, type PathBase, relativeFileLoosenings, resolveDeclaredPath } from '#src/features/config/lib/declared-paths.ts';
+
 export { type ConstructedEntry, type IdentifiedEntry, mergeEntries, type NamedConstructor, overriddenEntries, requireConstructor, requireUniqueIds } from '#src/features/config/model/config-entries.ts';
 
 export { type ConfigFailure, ConfigInvalid, ConfigLoosened, ConfigNotFound, ConfigUnloadable } from '#src/features/config/model/config-failures.ts';

@@ -1,6 +1,43 @@
-import { Array, Function, Option, Predicate, Record, type Schema } from 'effect';
+import { Array, Effect, Function, Option, Path, pipe, Predicate, Record, type Schema, String } from 'effect';
 
-import { isConfigRelative } from '#src/features/config/lib/declared-path.ts';
+/**
+ * The prefixes that make a path relative to the configuration file that declares it.
+ */
+const CONFIG_RELATIVE_PREFIXES = ['./', '../'];
+
+/**
+ * Whether a path starts with `./` or `../`, so it is relative to the folder of the configuration file that declares it.
+ */
+export const isConfigRelative = (file: string): boolean => {
+  return Array.some(CONFIG_RELATIVE_PREFIXES, (prefix) => {
+    return pipe(file, String.startsWith(prefix));
+  });
+};
+
+/**
+ * Where a declared path starts from: the folder of the configuration file that declares it (none for an entry built
+ * alone), and the folder a path with no rule of its own starts from, which also stands in for a missing configuration
+ * folder.
+ */
+export interface PathBase {
+  readonly configFolder: Option.Option<string>;
+  readonly fallback: string;
+}
+
+/**
+ * The absolute path a configuration declares: one that starts with `./` or `../` resolves against the folder of the
+ * configuration file that declares it (a central configuration's own folder, not the local one's), an absolute path
+ * stays, and any other resolves against the fallback folder.
+ */
+export const resolveDeclaredPath = Effect.fnUntraced(function* (file: string, base: PathBase) {
+  const path = yield* Path.Path;
+
+  if (isConfigRelative(file)) {
+    return path.resolve(Option.getOrElse(base.configFolder, Function.constant(base.fallback)), file);
+  }
+
+  return path.resolve(base.fallback, file);
+});
 
 /**
  * Whether a JSON value is an array.
