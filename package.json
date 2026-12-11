@@ -34,8 +34,6 @@
     "@colbymchenry/codegraph": "1.6.7",
     "@effect/platform-node": "4.2.0",
     "@microeinhundert/oxlint-config": "*",
-    "@microeinhundert/repository-checks": "*",
-    "@microeinhundert/workspace-checks": "*",
     "@microeinhundert/workspaces": "*",
     "effect": "4.2.0",
     "everystate": "0.4.6",
@@ -43,7 +41,9 @@
     "vite-plus": "1.9.0"
   },
   "peerDependencies": {
-    "@microeinhundert/harness-kit": "*"
+    "@microeinhundert/harness-kit": "*",
+    "@microeinhundert/repository-checks": "*",
+    "@microeinhundert/workspace-checks": "*"
   },
   "overrides": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec",
