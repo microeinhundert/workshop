@@ -54,6 +54,8 @@ npx release-kit workflow
 
 It writes `.github/workflows/release-kit.yml` and needs no token; `release-kit setup`, in a later step, writes it too. Each job compares that copy with the workflow the installed release-kit ships and fails at once when they differ, so after updating release-kit, run `npx release-kit workflow`, which writes the new copy and needs no token, and commit it with the update. `release-kit check` reports a stale copy on the pull request.
 
+The jobs run on GitHub-hosted runners. To run them on a runner of your own, pass its labels as JSON in the call's `runs-on` input, such as `runs-on: '["self-hosted", "linux"]'`. The publish and deploy jobs stay on a GitHub-hosted runner either way, since npm's trusted publishing and provenance work on no other.
+
 The `permissions` block is the most any job gets; each job of the reusable workflow asks only for what it needs. The manual run's inputs are what [deploying](/docs/operate/deploy-and-roll-back) and [recording a rejection](/docs/operate/approve-and-reject) use.
 
 </Step>
