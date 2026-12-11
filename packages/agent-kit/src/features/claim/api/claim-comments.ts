@@ -39,12 +39,13 @@ const claimsOf = (comments: readonly IssueComment[]): readonly Claim[] => {
     comments,
     Array.map((comment) => {
       return Option.map(claimMarkerOf(comment.body), (marker) => {
-        return {
+        const claim: Claim = {
+          ...marker,
           createdAt: comment.created_at,
           id: comment.id,
-          run: marker.run,
-          ttlMinutes: marker.ttlMinutes,
         };
+
+        return claim;
       });
     }),
     Array.getSomes,

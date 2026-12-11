@@ -2,15 +2,10 @@ import { Array, DateTime, Duration, Effect, Option, Result } from 'effect';
 
 import { type ClaimListing, readClaimComments } from '#src/features/claim/api/claim-comments.ts';
 import { deleteComment, editComment, postComment } from '#src/features/claim/api/issue-writes.ts';
-import { type Holding, holdingOf, mayWrite } from '#src/features/claim/lib/claim-decisions.ts';
+import { type Holding, holdingOf, judgedAt, mayWrite, WRITE_MARGIN } from '#src/features/claim/lib/claim-decisions.ts';
 import { type State, stateBody } from '#src/features/claim/model/claim-records.ts';
-import type { IssueRef } from '#src/shared/model/github-issue-records.ts';
-
-/**
- * How long before its claim's end a holder stops writing the state (`Margin` of `tooling/models/Claim.tla`): a write
- * lands within this time of the look at the clock.
- */
-export const WRITE_MARGIN = Duration.minutes(5);
+import { GitHub } from '#src/shared/api/github.ts';
+import { decodeIssue, type IssueRef } from '#src/shared/model/github-issue-records.ts';
 
 /**
  * The state comments of an issue, the lowest id first.
@@ -56,16 +51,21 @@ export const readTask = Effect.fn('readTask')(function* (ref: IssueRef) {
   const listing = yield* readClaimComments(ref.repository, ref.issue);
   const clock = yield* DateTime.now;
 
-  const now = Array.reduce(listing.claims, clock, (latest, claim) => {
-    return DateTime.max(latest, claim.createdAt);
-  });
-
   const reading: TaskReading = {
     listing,
-    now,
+    now: judgedAt(clock, listing.claims),
   };
 
   return reading;
+});
+
+/**
+ * Reads the issue itself: its labels and state.
+ */
+export const readIssue = Effect.fn('readIssue')((ref: IssueRef) => {
+  return GitHub.use((gitHub) => {
+    return gitHub.read(`repos/${ref.repository}/issues/${ref.issue}`, decodeIssue);
+  });
 });
 
 /**

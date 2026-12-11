@@ -26,9 +26,12 @@ export const TtlMinutesSchema = Schema.Int.check(
 );
 
 /**
- * What a claim comment's marker holds: the run that claims and for how long.
+ * What a claim comment's marker holds: the run that claims and for how long, and the attempt that posted it (a random
+ * id of one invocation of `claim`, so that a run can tell its own overlapping attempts apart; markers written without
+ * one still decode).
  */
 export const ClaimMarkerSchema = Schema.Struct({
+  attempt: Schema.optionalKey(Schema.NonEmptyString),
   run: Schema.NonEmptyString,
   ttlMinutes: TtlMinutesSchema,
 });
@@ -39,10 +42,11 @@ export const ClaimMarkerSchema = Schema.Struct({
 export type ClaimMarker = typeof ClaimMarkerSchema.Type;
 
 /**
- * A claim on an issue, as its comment shows it: the comment's id, the run and time its marker names, and when GitHub
- * created the comment, which is when the claim starts.
+ * A claim on an issue, as its comment shows it: the comment's id, the run, time and attempt its marker names, and when
+ * GitHub created the comment, which is when the claim starts.
  */
 export const ClaimSchema = Schema.Struct({
+  attempt: Schema.optionalKey(Schema.NonEmptyString),
   createdAt: Schema.DateTimeUtc,
   id: Schema.Int,
   run: Schema.NonEmptyString,

@@ -5,7 +5,7 @@ import { GitHubWriter } from '#src/shared/api/github-writer.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import type { Fault } from '#tests/helpers/fake-faults.ts';
 import { closed, EMPTY_ISSUE, type FakeIssue, withComment, withLabels } from '#tests/helpers/fake-issue.ts';
-import type { Internals } from '#tests/helpers/fake-paths.ts';
+import type { Hook, Internals } from '#tests/helpers/fake-paths.ts';
 import { readFrom } from '#tests/helpers/fake-reads.ts';
 import { writeTo } from '#tests/helpers/fake-writes.ts';
 
@@ -32,6 +32,7 @@ const commentOn = (issue: Ref.Ref<FakeIssue>) => {
 const makeInternals = Effect.gen(function* () {
   const internals: Internals = {
     faults: yield* Ref.make<readonly Fault[]>([]),
+    hooks: yield* Ref.make<readonly Hook[]>([]),
     issue: yield* Ref.make<FakeIssue>(EMPTY_ISSUE),
     reads: yield* Ref.make<readonly string[]>([]),
     shifts: yield* Ref.make<readonly number[]>([]),
@@ -125,6 +126,18 @@ const issueOf = (fake: Internals) => {
  */
 const behaviourOf = (fake: Internals) => {
   return {
+    /**
+     * Runs the effect right after the next read whose `GET <path>` starts with the key: another run acts meanwhile.
+     */
+    afterNextRead: (key: string, run: Effect.Effect<void>) => {
+      return Ref.update(
+        fake.hooks,
+        Array.append({
+          key,
+          run,
+        }),
+      );
+    },
     /**
      * Refuses the next call whose `<method> <path>` starts with the key, after `skips` such calls went through and the
      * comments of `removes` vanished (a concurrent delete); with `lands` the write takes effect first.

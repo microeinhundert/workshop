@@ -70,6 +70,27 @@ describe('The comments of the claim protocol', () => {
       });
     });
 
+    it.effect('carry the attempt that posted them in the marker, and read older markers without one', () => {
+      return Effect.gen(function* () {
+        const body = yield* claimBody({
+          attempt: 'abc-123',
+          run: 'run-1',
+          ttlMinutes: 30,
+        });
+
+        assert.strictEqual(firstLineOf(body), '<!-- agent-kit:claim {"attempt":"abc-123","run":"run-1","ttlMinutes":30} -->');
+        assertSome(claimMarkerOf(body), {
+          attempt: 'abc-123',
+          run: 'run-1',
+          ttlMinutes: 30,
+        });
+        assertSome(claimMarkerOf('<!-- agent-kit:claim {"run":"run-1","ttlMinutes":30} -->'), {
+          run: 'run-1',
+          ttlMinutes: 30,
+        });
+      });
+    });
+
     it.effect('keep a run id that holds the text that closes an HTML comment inside the comment', () => {
       return Effect.gen(function* () {
         const body = yield* claimBody({

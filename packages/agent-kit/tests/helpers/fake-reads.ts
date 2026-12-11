@@ -106,6 +106,44 @@ const readStatic = (issue: Ref.Ref<FakeIssue>, path: string) => {
 };
 
 /**
+ * The answer to a read: the repository, a page of comments or the issue.
+ */
+const answerTo = (fake: Internals, path: string) => {
+  return Option.match(pageRequestOf(path), {
+    onNone: () => {
+      return readStatic(fake.issue, path);
+    },
+    onSome: (page) => {
+      return pageOf(fake, page);
+    },
+  });
+};
+
+/**
+ * Runs what another run does right after a read, once: the first hook whose key the call starts with.
+ */
+const runHook = Effect.fn('FakeRepository.runHook')(function* (fake: Internals, call: string) {
+  const pending = yield* Ref.get(fake.hooks);
+
+  const hook = Array.findFirst(pending, (candidate) => {
+    return String.startsWith(call, candidate.key);
+  });
+
+  if (Option.isNone(hook)) {
+    return;
+  }
+
+  yield* Ref.set(
+    fake.hooks,
+    Array.filter(pending, (candidate) => {
+      return candidate !== hook.value;
+    }),
+  );
+
+  yield* hook.value.run;
+});
+
+/**
  * The reads of the fake issue: the repository, the pages of its comments and the issue itself, each kept in `reads`.
  */
 export const readFrom = (fake: Internals) => {
@@ -113,13 +151,10 @@ export const readFrom = (fake: Internals) => {
     yield* Ref.update(fake.reads, Array.append(path));
     yield* tripFault(fake, `GET ${path}`, false);
 
-    return yield* Option.match(pageRequestOf(path), {
-      onNone: () => {
-        return readStatic(fake.issue, path);
-      },
-      onSome: (page) => {
-        return pageOf(fake, page);
-      },
-    });
+    const answer = yield* answerTo(fake, path);
+
+    yield* runHook(fake, `GET ${path}`);
+
+    return answer;
   });
 };

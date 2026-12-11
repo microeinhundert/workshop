@@ -1,6 +1,6 @@
-import { Array, DateTime, type Duration, Option, Order, pipe } from 'effect';
+import { Array, DateTime, Duration, Option, Order, pipe } from 'effect';
 
-import type { Claim } from '#src/features/claim/model/claim-records.ts';
+import type { Claim, State } from '#src/features/claim/model/claim-records.ts';
 
 /**
  * The claims on an issue and the clock, which every decision reads.
@@ -80,6 +80,35 @@ const later = (left: DateTime.Utc, right: DateTime.Utc) => {
   }
 
   return left;
+};
+
+/**
+ * How long before its claim's end a holder stops writing the state (`Margin` of `tooling/models/Claim.tla`): a write
+ * lands within this time of the look at the clock.
+ */
+export const WRITE_MARGIN = Duration.minutes(5);
+
+/**
+ * How many failed attempts park a task for the owner.
+ */
+export const PARKING_FAILURES = 2;
+
+/**
+ * Whether the state holds as many failures as park a task: the count is what decisions read, together with the label
+ * `ready-for-human`, never the state's own `parked` flag.
+ */
+export const hasFailedEnough = (state: State) => {
+  return state.failures.length >= PARKING_FAILURES;
+};
+
+/**
+ * The time the claims are judged at: the later of the process's clock and the creation time of the latest claim listed,
+ * so that a clock behind GitHub's never reads a time before a claim that is there.
+ */
+export const judgedAt = (clock: DateTime.Utc, claims: readonly Claim[]) => {
+  return Array.reduce(claims, clock, (latest, claim) => {
+    return later(latest, claim.createdAt);
+  });
 };
 
 /**

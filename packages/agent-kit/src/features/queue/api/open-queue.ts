@@ -1,7 +1,7 @@
 import { Array, DateTime, Effect, Function, Option, Order, pipe, Predicate, Result } from 'effect';
 
 import { readClaimCommentsBy } from '#src/features/claim/api/claim-comments.ts';
-import { holdingOf } from '#src/features/claim/lib/claim-decisions.ts';
+import { holdingOf, judgedAt } from '#src/features/claim/lib/claim-decisions.ts';
 import { classifyIssue, entryOf, entryOrder, type QueueList } from '#src/features/queue/lib/queue-classification.ts';
 import type { InProgressEntry, Queue } from '#src/features/queue/model/queue-records.ts';
 import { GitHub } from '#src/shared/api/github.ts';
@@ -24,7 +24,8 @@ interface Lists {
  */
 const inProgressEntryOf = Effect.fn('inProgressEntryOf')(function* (lists: Lists, issue: Issue) {
   const listing = yield* readClaimCommentsBy(lists.owner, lists.repository, issue.number);
-  const now = yield* DateTime.now;
+  const clock = yield* DateTime.now;
+  const now = judgedAt(clock, listing.claims);
 
   const entry: InProgressEntry = {
     ...entryOf(issue, lists.owner),

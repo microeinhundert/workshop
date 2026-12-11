@@ -139,6 +139,7 @@ layer(FakeRepository.layer, {
 
       const fakeRepository = yield* FakeRepository;
 
+      yield* fakeRepository.labelWith('ready-for-human');
       yield* fakeRepository.stateComment(OWNER, {
         failures: [
           {

@@ -2,17 +2,11 @@ import { Array, Effect, Option, Result } from 'effect';
 
 import { addLabel, assignUser, removeLabel } from '#src/features/claim/api/issue-writes.ts';
 import { deleteClaims } from '#src/features/claim/api/release-claim.ts';
-import { previousStateOf, readTask, requireHolding, saveState, type TaskReading } from '#src/features/claim/api/task-state.ts';
-import { holdingOf } from '#src/features/claim/lib/claim-decisions.ts';
-import { isParked } from '#src/features/claim/lib/claim-refusals.ts';
+import { previousStateOf, readIssue, readTask, requireHolding, saveState, type TaskReading } from '#src/features/claim/api/task-state.ts';
+import { hasFailedEnough, holdingOf, PARKING_FAILURES } from '#src/features/claim/lib/claim-decisions.ts';
 import type { Claim, Failure, State } from '#src/features/claim/model/claim-records.ts';
-import type { IssueRef } from '#src/shared/model/github-issue-records.ts';
+import { hasLabel, type Issue, type IssueRef } from '#src/shared/model/github-issue-records.ts';
 import { IN_PROGRESS_LABEL, READY_FOR_HUMAN_LABEL } from '#src/shared/model/task-labels.ts';
-
-/**
- * How many failed attempts park a task for the owner.
- */
-const PARKING_FAILURES = 2;
 
 /**
  * What parking a task needs: the owner to hand it to and the claims of the run to give up.
@@ -52,7 +46,7 @@ const afterFailure = (previous: Option.Option<State>, failure: Failure) => {
   const state: State = {
     ...base,
     failures,
-    parked: base.parked || failures.length >= PARKING_FAILURES,
+    parked: failures.length >= PARKING_FAILURES,
     updatedAt: failure.at,
     updatedBy: failure.run,
   };
@@ -61,12 +55,12 @@ const afterFailure = (previous: Option.Option<State>, failure: Failure) => {
 };
 
 /**
- * Hands a task to the owner: the label `in-progress` goes off, `ready-for-human` goes on, the owner is assigned and the
- * run's claims are deleted.
+ * Finishes handing a task to the owner, after the label `ready-for-human` is on (it is the one truth of the parking)
+ * and the second failure is in the state: the label `in-progress` goes off, the owner is assigned and the run's claims
+ * are deleted, last, so that a run that crashed before it still holds the task and can call `fail` again.
  */
-const park = Effect.fn('park')(function* (ref: IssueRef, parking: Parking) {
+const finishParking = Effect.fn('finishParking')(function* (ref: IssueRef, parking: Parking) {
   yield* removeLabel(ref, IN_PROGRESS_LABEL);
-  yield* addLabel(ref, READY_FOR_HUMAN_LABEL);
   yield* assignUser(ref, parking.owner);
 
   yield* deleteClaims(
@@ -103,7 +97,8 @@ interface Attempt {
 
 /**
  * Appends a failed attempt of a run that holds the task to the state and, where the state then holds two failures,
- * parks the task: `recorded` or `parked`.
+ * parks the task: the label `ready-for-human` first, then the state, then the rest (`finishParking`). `recorded` or
+ * `parked`.
  */
 const record = Effect.fn('record')(function* (ref: IssueRef, attempt: Attempt) {
   const state = afterFailure(previousStateOf(attempt.reading.listing), {
@@ -112,13 +107,19 @@ const record = Effect.fn('record')(function* (ref: IssueRef, attempt: Attempt) {
     tried: attempt.tried,
   });
 
+  const isParking = hasFailedEnough(state);
+
+  if (isParking) {
+    yield* addLabel(ref, READY_FOR_HUMAN_LABEL);
+  }
+
   yield* saveState(ref, attempt.reading.listing, state);
 
-  if (!state.parked) {
+  if (!isParking) {
     return Result.succeed<Recorded>('recorded');
   }
 
-  yield* park(ref, {
+  yield* finishParking(ref, {
     claims: attempt.reading.listing.claims,
     owner: attempt.reading.listing.owner,
     run: attempt.run,
@@ -128,8 +129,9 @@ const record = Effect.fn('record')(function* (ref: IssueRef, attempt: Attempt) {
 });
 
 /**
- * Does the steps of parking again for a task that is parked already: for the run that holds the task, and for the run
- * of the last failure although its claims are gone; any other run is refused as it would be before.
+ * Does the steps of parking again for a task that is parked (it carries `ready-for-human` and its state holds the
+ * failures): for the run that holds the task, and for the run of the last failure although its claims are gone, where
+ * no other run holds it; any other run is refused as it would be before.
  */
 const parkAgain = Effect.fn('parkAgain')(function* (ref: IssueRef, run: string, reading: TaskReading) {
   const held = requireHolding(ref, run, reading);
@@ -148,7 +150,9 @@ const parkAgain = Effect.fn('parkAgain')(function* (ref: IssueRef, run: string, 
     return Result.fail(held.failure);
   }
 
-  yield* park(ref, {
+  yield* addLabel(ref, READY_FOR_HUMAN_LABEL);
+
+  yield* finishParking(ref, {
     claims: reading.listing.claims,
     owner: reading.listing.owner,
     run,
@@ -158,18 +162,27 @@ const parkAgain = Effect.fn('parkAgain')(function* (ref: IssueRef, run: string, 
 });
 
 /**
+ * Whether a task is parked for the owner: it carries `ready-for-human` and its state holds the failures that parked it.
+ * The label is the one truth; the state's own `parked` flag is never read.
+ */
+const isParkedFor = (issue: Issue, previous: Option.Option<State>) => {
+  return hasLabel(issue, READY_FOR_HUMAN_LABEL) && Option.exists(previous, hasFailedEnough);
+};
+
+/**
  * Records a failed attempt of the run that holds the task: fails with the reason where the run may not write; otherwise
- * appends the failure to the state and, where the state then holds two failures, parks the task (`park`). Succeeds with
- * `recorded` or `parked`. Where the state is parked already, it appends nothing and does the steps of parking again,
- * which an earlier call may have left unfinished (`park` deletes the claims last): it does so for the run that holds
- * the task, and for the run of the last failure where no other run holds the task (its claims are gone). A failure
- * the state holds already (same run, same text) is not appended again.
+ * appends the failure to the state and, where the state then holds two failures, parks the task: the label
+ * `ready-for-human` goes on first, then the state is saved, then the label `in-progress` goes off, the owner is
+ * assigned and the run's claims are deleted (`finishParking`). Succeeds with `recorded` or `parked`. Where the task is
+ * parked already (the label is on and the state holds the failures), it appends nothing and does the steps again, which
+ * an earlier call may have left unfinished; with the label off, the owner handed the task back and a run that no longer
+ * holds it is refused. A failure the state holds already (same run, same text) is not appended again.
  */
 export const failTask = Effect.fn('failTask')(function* (ref: IssueRef, run: string, tried: string) {
   const reading = yield* readTask(ref);
-  const previous = previousStateOf(reading.listing);
+  const issue = yield* readIssue(ref);
 
-  if (Option.exists(previous, isParked)) {
+  if (isParkedFor(issue, previousStateOf(reading.listing))) {
     return yield* parkAgain(ref, run, reading);
   }
 

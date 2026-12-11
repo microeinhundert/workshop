@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { printedBy } from '@microeinhundert/test-kit/features/logs/lib/console-output.ts';
 import { forkUntilSleeping } from '@microeinhundert/test-kit/shared/lib/sleeping-fiber.ts';
 import { Duration, Effect, Fiber, Option, Result } from 'effect';
 import { TestClock } from 'effect/testing';
@@ -11,10 +12,14 @@ import { claimIdsOf } from '#tests/helpers/fake-state.ts';
 import { atNoon, claimAs } from '#tests/helpers/settled-claim.ts';
 
 /**
- * The path of the comments of the fake issue, whose listing after the claim was posted a case breaks (the first listing
- * is the one before it, which looks for what refuses the claim).
+ * The path of the comments of the fake issue, whose listing after the claim was posted a case breaks.
  */
 const LISTING = `GET repos/${REPOSITORY}/issues/${ISSUE}/comments`;
+
+/**
+ * The read of the issue itself, which a claim makes first, before it posts anything.
+ */
+const ISSUE_READ = `GET repos/${REPOSITORY}/issues/${ISSUE}`;
 
 layer(FakeRepository.layer, {
   buildPerTest: true,
@@ -26,9 +31,7 @@ layer(FakeRepository.layer, {
       const fakeRepository = yield* FakeRepository;
 
       yield* claimAs('run-a');
-      yield* fakeRepository.failNext(LISTING, {
-        skips: 1,
-      });
+      yield* fakeRepository.failNext(LISTING);
 
       const exit = yield* Effect.exit(claimAs('run-a'));
       const claimIds = yield* claimIdsOf(fakeRepository);
@@ -220,6 +223,75 @@ layer(FakeRepository.layer, {
       const held = yield* fakeRepository.issue;
 
       assert.deepStrictEqual(held.labels, ['in-progress']);
+    });
+  });
+
+  it.effect('deletes the claim whose id it knows at once, where even the listing is gone', () => {
+    return Effect.gen(function* () {
+      yield* atNoon;
+
+      const fakeRepository = yield* FakeRepository;
+
+      yield* fakeRepository.failNext(LISTING);
+      yield* fakeRepository.failNext(LISTING);
+
+      const printed = yield* printedBy(claimAs('run-a').pipe(Effect.exit));
+      const claimIds = yield* claimIdsOf(fakeRepository);
+
+      assert.deepStrictEqual(failureTagOf(printed.value), Option.some('GitHubFailed'));
+      assert.deepStrictEqual(claimIds, []);
+      assert.deepStrictEqual(printed.errorLines, ['claim: could not clean up; a claim of this attempt may be left: run release.']);
+    });
+  });
+
+  it.effect('leaves the claim and the label of another attempt of the same run alone, where its own post landed and failed', () => {
+    return Effect.gen(function* () {
+      yield* atNoon;
+
+      const fakeRepository = yield* FakeRepository;
+
+      yield* fakeRepository.afterNextRead(
+        ISSUE_READ,
+        Effect.andThen(
+          fakeRepository.claimComment(OWNER, {
+            attempt: 'other-attempt',
+            run: 'run-a',
+            ttlMinutes: 120,
+          }),
+          fakeRepository.labelWith('in-progress'),
+        ),
+      );
+      yield* fakeRepository.failNext(`POST repos/${REPOSITORY}/issues/${ISSUE}/comments`, {
+        lands: true,
+      });
+
+      const exit = yield* Effect.exit(claimAs('run-a'));
+      const claimIds = yield* claimIdsOf(fakeRepository);
+      const held = yield* fakeRepository.issue;
+
+      assert.deepStrictEqual(failureTagOf(exit), Option.some('GitHubFailed'));
+      assert.deepStrictEqual(claimIds, [100]);
+      assert.deepStrictEqual(held.labels, ['in-progress']);
+    });
+  });
+
+  it.effect('counts only the claims of other attempts as holding the issue, where its own claim cannot be deleted at once', () => {
+    return Effect.gen(function* () {
+      yield* atNoon;
+
+      const fakeRepository = yield* FakeRepository;
+
+      yield* fakeRepository.failNext(`POST repos/${REPOSITORY}/issues/${ISSUE}/labels`, {
+        lands: true,
+      });
+      yield* fakeRepository.failNext(`DELETE repos/${REPOSITORY}/issues/comments/100`);
+      yield* Effect.exit(claimAs('run-a'));
+
+      const held = yield* fakeRepository.issue;
+      const claimIds = yield* claimIdsOf(fakeRepository);
+
+      assert.deepStrictEqual(held.labels, []);
+      assert.deepStrictEqual(claimIds, []);
     });
   });
 });

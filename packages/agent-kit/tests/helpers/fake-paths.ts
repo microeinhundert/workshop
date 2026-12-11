@@ -1,4 +1,4 @@
-import type { Ref } from 'effect';
+import type { Effect, Ref } from 'effect';
 
 import type { Fault } from '#tests/helpers/fake-faults.ts';
 import type { FakeIssue } from '#tests/helpers/fake-issue.ts';
@@ -34,11 +34,20 @@ export const LABEL_PREFIX = `${ISSUES}/${ISSUE}/labels/`;
 export const COMMENT_PATH = /^repos\/acme\/widgets\/issues\/comments\/(?<id>\d+)$/u;
 
 /**
+ * What happens right after the next read whose `GET <path>` starts with the key: another run acts meanwhile.
+ */
+export interface Hook {
+  readonly key: string;
+  readonly run: Effect.Effect<void>;
+}
+
+/**
  * What the fake holds besides the issue: the calls it refuses, the reads and writes it was sent, the comments that
  * vanish while a listing is read, and how far GitHub's clock is ahead.
  */
 export interface Internals {
   readonly faults: Ref.Ref<readonly Fault[]>;
+  readonly hooks: Ref.Ref<readonly Hook[]>;
   readonly issue: Ref.Ref<FakeIssue>;
   readonly reads: Ref.Ref<readonly string[]>;
   readonly shifts: Ref.Ref<readonly number[]>;

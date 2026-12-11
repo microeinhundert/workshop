@@ -116,7 +116,7 @@ layer(FakeRepository.layer, {
     });
   });
 
-  it.effect('loses where the task was parked while it waited, deleting its claim and naming the parking', () => {
+  it.effect('loses where the task was parked (ready-for-human) while it waited, deleting its claim and naming the label', () => {
     return Effect.gen(function* () {
       yield* atNoon;
 
@@ -132,16 +132,64 @@ layer(FakeRepository.layer, {
         SETTLE_DELAY,
       );
 
-      yield* fakeRepository.stateComment(OWNER, PARKED);
+      yield* fakeRepository.labelWith('ready-for-human');
       yield* TestClock.adjust(SETTLE_DELAY);
 
       const outcome = yield* Fiber.join(fiber);
       const claimIds = yield* claimIdsOf(fakeRepository);
       const held = yield* fakeRepository.issue;
 
-      assertFailure(outcome, 'Issue #7 is parked for the owner after failed attempts.');
+      assertFailure(outcome, 'Issue #7 carries the label ready-for-human, which keeps the agents off it.');
       assert.deepStrictEqual(claimIds, []);
-      assert.deepStrictEqual(held.labels, []);
+      assert.deepStrictEqual(held.labels, ['ready-for-human']);
+    });
+  });
+
+  it.effect('loses where the issue was closed while it waited', () => {
+    return Effect.gen(function* () {
+      yield* atNoon;
+
+      const fakeRepository = yield* FakeRepository;
+
+      const fiber = yield* forkUntilSleeping(
+        claimTask({
+          issue: ISSUE,
+          repository: REPOSITORY,
+          run: 'run-a',
+          ttlMinutes: 120,
+        }),
+        SETTLE_DELAY,
+      );
+
+      yield* fakeRepository.close;
+      yield* TestClock.adjust(SETTLE_DELAY);
+
+      const outcome = yield* Fiber.join(fiber);
+
+      assertFailure(outcome, 'Issue #7 is closed.');
+    });
+  });
+
+  it.effect('refuses to take a parked task back with a claim too short to write the cleared state', () => {
+    return Effect.gen(function* () {
+      yield* atNoon;
+
+      const fakeRepository = yield* FakeRepository;
+
+      yield* fakeRepository.stateComment(OWNER, PARKED);
+
+      const outcome = yield* claimAs('run-a', 5);
+      const claimIds = yield* claimIdsOf(fakeRepository);
+      const state = yield* onlyStateOf(fakeRepository);
+
+      assertFailure(outcome, 'Issue #7 was handed back, but a claim of 5 minutes leaves no time to write its state: claim for more than 5 minutes.');
+      assert.deepStrictEqual(claimIds, []);
+      assert.deepStrictEqual(
+        Option.map(state, (held) => {
+          return held.failures.length;
+        }),
+        Option.some(2),
+      );
     });
   });
 

@@ -1,11 +1,11 @@
 import { assert, layer } from '@effect/vitest';
 import { assertFailure, assertSuccess } from '@effect/vitest/utils';
 import { forkUntilSleeping } from '@microeinhundert/test-kit/shared/lib/sleeping-fiber.ts';
-import { Array, DateTime, Duration, Effect, Fiber, Result } from 'effect';
+import { Array, DateTime, Duration, Effect, Fiber, Option, Predicate, Result } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { claimTask, SETTLE_DELAY } from '#src/features/claim/api/claim-task.ts';
-import { claimBody } from '#src/features/claim/model/claim-records.ts';
+import { claimMarkerOf } from '#src/features/claim/model/claim-records.ts';
 import { ISSUE, OWNER, REPOSITORY } from '#tests/helpers/fake-paths.ts';
 import { FakeRepository } from '#tests/helpers/fake-repository.ts';
 import { commentIdsOf } from '#tests/helpers/fake-state.ts';
@@ -23,11 +23,6 @@ layer(FakeRepository.layer, {
       const outcome = yield* claimAs('run-a');
       const held = yield* fakeRepository.issue;
 
-      const expected = yield* claimBody({
-        run: 'run-a',
-        ttlMinutes: 120,
-      });
-
       assertSuccess(outcome, {
         run: 'run-a',
         until: DateTime.add(NOON, {
@@ -38,9 +33,11 @@ layer(FakeRepository.layer, {
 
       assert.deepStrictEqual(
         Array.map(held.comments, (comment) => {
-          return comment.body;
+          return Option.map(claimMarkerOf(comment.body), (marker) => {
+            return [marker.run, marker.ttlMinutes, Predicate.isNotUndefined(marker.attempt)];
+          });
         }),
-        [expected],
+        [Option.some(['run-a', 120, true])],
       );
     });
   });
