@@ -6,8 +6,21 @@ import { TestClock } from 'effect/testing';
 
 import { configPath } from '#src/features/config/lib/config-discovery.ts';
 import { CONFIG_LOAD_DEADLINE, loadConfig } from '#src/features/config/lib/config-loading.ts';
+import { checkConstructor } from '#src/features/config/model/check-constructor.ts';
+import { NoOptionsSchema } from '#src/features/config/model/no-options.ts';
 import { type FileTree, temporaryRepository } from '#src/features/testing/lib/temporary-repository.ts';
 import { loadedIn, ROOT_MANIFEST } from '#tests/helpers/loaded-config.ts';
+
+/**
+ * A constructor whose `make` throws, as a broken custom constructor does while the configuration loads.
+ */
+const THROWING = checkConstructor({
+  make: () => {
+    throw new TypeError('the constructor is broken');
+  },
+  name: 'throwing',
+  options: NoOptionsSchema,
+});
 
 /**
  * The tag of the failure loading a configuration of a repository with the given files fails with.
@@ -153,6 +166,30 @@ layer(NodeServices.layer)('Config loading', (it) => {
       assert.strictEqual(failure._tag, 'ConfigUnloadable');
       assert.match(failure.message, /^The workspace-checks configuration .+\/workspace-checks\.config\.ts could not be loaded: it did not load within 5s\.$/u);
       assert.match(Predicate.hasProperty(failure, 'fix') ? globalThis.String(failure.fix) : '', /^Make .+\/workspace-checks\.config\.ts and the modules it imports load without throwing or waiting, then run `workspace-checks config check` until it passes\.$/u);
+    });
+  });
+
+  it.effect('fails as ConfigUnloadable, with a fix, when loading dies, as when a constructor throws while it builds its Check', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryRepository({
+        'package.json': ROOT_MANIFEST,
+        'workspace-checks.config.json': {
+          checks: [
+            {
+              id: 'thrown',
+              use: 'throwing',
+            },
+          ],
+        },
+      });
+
+      const failure = yield* Effect.flip(loadConfig([THROWING], path.join(root, 'workspace-checks.config.json')));
+
+      assert.strictEqual(failure._tag, 'ConfigUnloadable');
+      assert.match(failure.message, /^The workspace-checks configuration .+\/workspace-checks\.config\.json could not be loaded: .*the constructor is broken.*\.$/u);
+      assert.include(Predicate.hasProperty(failure, 'fix') ? globalThis.String(failure.fix) : '', 'load without throwing or waiting');
     });
   });
 

@@ -1,4 +1,4 @@
-import { type ConfigFailure, type ConfigFile, ConfigUnloadable, type ExtendingConfigs, loadChain } from '@microeinhundert/kit-foundation';
+import { causeProblem, type ConfigFailure, type ConfigFile, ConfigUnloadable, type ExtendingConfigs, loadChain } from '@microeinhundert/kit-foundation';
 import { Array, Duration, Effect, type FileSystem, Option, Path, Predicate, Schema, Struct } from 'effect';
 
 import type { Check } from '#src/features/check/model/check.ts';
@@ -161,50 +161,51 @@ export interface LoadedConfig {
 }
 
 /**
- * The configuration at the given path with every configuration it extends, its entries built with the given
- * constructors, however long its loading takes.
+ * The failure for a configuration whose loading died or did not finish, with the given problem.
  */
-const chainConfig = Effect.fn('chainConfig')(function* (constructors: readonly CheckConstructor[], configFile: string) {
-  const loaded = yield* loadConfigFile(constructors)(configFile);
-
-  const configured = yield* entryChecks(constructors, loaded.files, loaded.entries);
-
-  const description = yield* repositoryDescription(loaded.description);
-
-  const config: LoadedConfig = {
-    baseline: loaded.baseline,
-    checks: Array.map(configured, Struct.get('check')),
-    description,
-    entries: Array.map(configured, Struct.get('entry')),
-    files: loaded.files,
-  };
-
-  return config;
-});
-
-/**
- * The failure for a configuration whose loading did not finish within {@link CONFIG_LOAD_DEADLINE}.
- */
-const unfinished = (configFile: string) => {
+const unfinished = (configFile: string, problem: string) => {
   return ConfigUnloadable.make({
     files: [configFile],
     fix: `Make ${configFile} and the modules it imports load without throwing or waiting, then run \`${WORKSPACE_CHECKS_TOOL.checkCommand}\` until it passes.`,
-    message: `The ${WORKSPACE_CHECKS_TOOL.configNoun} ${configFile} could not be loaded: it did not load within ${Duration.format(CONFIG_LOAD_DEADLINE)}.`,
+    message: `The ${WORKSPACE_CHECKS_TOOL.configNoun} ${configFile} could not be loaded: ${problem}.`,
   });
 };
 
 /**
  * The configuration at the given path with every configuration it extends, its entries built with the given
- * constructors: fails with the configuration's failure when it cannot be found or loaded, does not finish loading
- * within {@link CONFIG_LOAD_DEADLINE}, is invalid or loosens the configuration it extends.
+ * constructors: fails with the configuration's failure when it cannot be found or loaded, is invalid or loosens the
+ * configuration it extends; a loading that dies or outlasts {@link CONFIG_LOAD_DEADLINE} fails as an unloadable
+ * configuration.
  */
-export const loadConfig = (constructors: readonly CheckConstructor[], configFile: string) => {
-  return chainConfig(constructors, configFile).pipe(
-    Effect.timeoutOrElse({
-      duration: CONFIG_LOAD_DEADLINE,
-      orElse: () => {
-        return Effect.fail(unfinished(configFile));
-      },
-    }),
-  );
-};
+export const loadConfig = Effect.fn('loadConfig')(
+  function* (constructors: readonly CheckConstructor[], configFile: string) {
+    const loaded = yield* loadConfigFile(constructors)(configFile);
+
+    const configured = yield* entryChecks(constructors, loaded.files, loaded.entries);
+
+    const description = yield* repositoryDescription(loaded.description);
+
+    const config: LoadedConfig = {
+      baseline: loaded.baseline,
+      checks: Array.map(configured, Struct.get('check')),
+      description,
+      entries: Array.map(configured, Struct.get('entry')),
+      files: loaded.files,
+    };
+
+    return config;
+  },
+  (effect, _constructors, configFile) => {
+    return effect.pipe(
+      Effect.timeoutOrElse({
+        duration: CONFIG_LOAD_DEADLINE,
+        orElse: () => {
+          return Effect.fail(unfinished(configFile, `it did not load within ${Duration.format(CONFIG_LOAD_DEADLINE)}`));
+        },
+      }),
+      Effect.catchDefect((defect) => {
+        return Effect.fail(unfinished(configFile, causeProblem(defect)));
+      }),
+    );
+  },
+);
