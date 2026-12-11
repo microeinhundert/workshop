@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect } from 'effect';
 
-import { answerTo, bashIn, EMPTY_CONFIG, type Outcome, outcomeOf, projectPolicies, protectedProject } from '#tests/helpers/protected-project.ts';
+import { answerTo, bashIn, EMPTY_CONFIG, type Outcome, outcomeOf, outcomes, projectPolicies, protectedProject } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
@@ -34,9 +34,9 @@ layer(SESSION_STATE_LAYER)('self-protection over commands that only name the har
         "sed -i 's/a/harness.config.json/' notes.md",
       ];
 
-      const outcomes = yield* outcomesOf(commands);
+      const answers = yield* outcomesOf(commands);
 
-      assert.deepStrictEqual(outcomes, Array.replicate<Outcome>('allow', commands.length));
+      assert.deepStrictEqual(answers, Array.replicate<Outcome>('allow', commands.length));
     });
   });
 
@@ -44,9 +44,58 @@ layer(SESSION_STATE_LAYER)('self-protection over commands that only name the har
     return Effect.gen(function* () {
       const commands = ['echo {} > harness.config.json', 'echo {} | tee harness.config.json', 'cp notes.md harness.config.json', 'mv notes.md harness.config.json', "sed -i 's/a/b/' harness.config.json"];
 
-      const outcomes = yield* outcomesOf(commands);
+      const answers = yield* outcomesOf(commands);
 
-      assert.deepStrictEqual(outcomes, Array.replicate<Outcome>('refuse', commands.length));
+      assert.deepStrictEqual(answers, Array.replicate<Outcome>('refuse', commands.length));
+    });
+  });
+
+  it.effect('lets interpreter code through that names another file whose name or path holds a protected name: a longer name, another folder, another extension', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG, {
+        'tools/edit.py': "text = open('notes.md').read()\nopen('notes.md', 'w').write(text.replace('fixtures/harness.config.json', 'x'))\n",
+      });
+
+      const list = yield* projectPolicies(project);
+
+      const commands = [
+        'python3 tools/edit.py',
+        `python3 -c "print('my-harness.config.json')"`,
+        `python3 -c "print('harness.config.json.bak')"`,
+        `python3 -c "print('fixtures/harness.config.json')"`,
+        `python3 -c "print('/elsewhere/harness.config.json')"`,
+        `node -e "console.log('docs.claude/settings.json')"`,
+        `node -e "console.log('.claude/settings.json.example')"`,
+        `node -e "console.log('webhooks/hooks.json')"`,
+        `node -e "console.log('bare.git/harness-kit-notes')"`,
+      ];
+
+      const answers = yield* outcomes(list, project.root, commands);
+
+      assert.deepStrictEqual(answers, Array.replicate<Outcome>('allow', commands.length));
+    });
+  });
+
+  it.effect('still refuses interpreter code that names a protected file where it may be the file: bare, from the project, absolute, behind a relative step, or appended to a built folder', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+
+      const commands = [
+        `python3 -c "print('harness.config.json')"`,
+        `python3 -c "print('./harness.config.json')"`,
+        `python3 -c "print('tools/../harness.config.json')"`,
+        `python3 -c "print('${project.root}/harness.config.json')"`,
+        `python3 -c "import os; print(os.getcwd() + '/harness.config.json')"`,
+        `python3 -c "print(f'{root}/harness.config.json')"`,
+        `node -e "console.log('docs/.claude/settings.json')"`,
+        `node -e "console.log('plugin/hooks/hooks.json')"`,
+        `node -e "console.log('.git/harness-kit/state')"`,
+      ];
+
+      const answers = yield* outcomes(list, project.root, commands);
+
+      assert.deepStrictEqual(answers, Array.replicate<Outcome>('refuse', commands.length));
     });
   });
 
