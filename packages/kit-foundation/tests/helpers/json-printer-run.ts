@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { Effect, Layer, Stdio } from 'effect';
 
+import { printJson } from '#src/app/cli/json-printer.ts';
 import { LayerUnbuilt, ValueUnread } from '#tests/helpers/json-printer-failures.ts';
-import { printJson } from '#tooling/reference/json-printer.ts';
 
 /**
  * The case the first argument names: `value`, `failure` or `layer-failure`.

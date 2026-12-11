@@ -1,0 +1,80 @@
+---
+title: The built-in Checks
+description: What each built-in Check reports, what it reads, and the options it takes.
+---
+
+workspace-checks ships twelve constructors. An entry names one with `use`, and the Check runs only where an entry names it: none is on by default. [Built-in Checks](/docs/reference/checks) in the API reference lists each one's options with their types and defaults.
+
+The structure Checks read the description of your repository (`layout`, `naming`, `projectFiles` and `names`, see [the configuration](/docs/configuration#describe-your-repository)) and take no options: their entry leaves `options` out or writes `{}`.
+
+## Where workspaces sit and what they are called
+
+### `location`
+
+Reports a workspace outside every place of `layout`: a shared glob, or a glob inside a project's folder. The workspaces come from the root `package.json`'s `workspaces` globs. Without `layout.projects`, nothing sits in a project, and the project Checks report nothing. No options.
+
+### `nesting`
+
+Reports a workspace inside another one, which task runners do not support. No options.
+
+### `name`
+
+Reports a shared workspace not named `<scope><folder>`, or named as a project's package would be, and a project's workspace that is neither its main package `<scope><project>` nor follows `naming.projectPackage`. Without `naming`, the scope is empty. No options.
+
+### `entry-module`
+
+Reports an `exports` target not named after its export:
+
+- the package itself (`.`) is named after the package's name within the naming rule: `@acme/effect-kit` → `effect-kit.ts`, `@acme/<project>-sites-plugin` → `sites-plugin.ts`, a project's main package `@acme/<project>` → `<project>.ts`;
+- a subpath after its path with `/` as `-`: `./effect/platform-node` → `effect-platform-node.ts`, with `-browser` added under the `browser` condition and the target's extension kept (`./import-meta-env` → `import-meta-env.d.ts`);
+- a subpath whose last segment has an extension names a file, and its target carries that file's name (`./base.json` → `./base.json`).
+
+The folder is free. A pattern (`./*`), a target in `dist/` and a `bin` are left out. No options.
+
+### `dependency`
+
+Reports a shared workspace that depends on a project's private package, naming the dependency fields that list it. No options.
+
+## Where names may appear
+
+### `mention`
+
+Reports a project's name outside its folder, in a file that `names.consumptionPoints` does not list for it. The name counts as a word of its own in any case, so `demo-lint`, `@acme/demo-ui` and `DEMO_LINT` all name the project `demo`. The names of the files the run reads itself, its configuration files and its baseline, do not count, so a file that cites `workspace-checks.config.ts` or `workspace-checks.baseline.json` names no project `workspace-checks`. No options.
+
+### `retired-name`
+
+Reports a name of `names.retired` outside the files and folders listed with it. No options.
+
+### `repository-name`
+
+Reports your repository's name, `names.repository.name`, outside the files listed as its places. No options.
+
+## What each project holds
+
+### `project-files`
+
+Reports a project lacking a file of `projectFiles.required`. Where `projectFiles.glossary` is set, it also reports a project's glossary missing from the map, and a map entry whose glossary does not exist. A required file that exists but is not tracked yet says so and asks for `git add`. No options.
+
+## Links and tooling
+
+### `broken-link`
+
+Reports a relative link of a tracked Markdown file whose target no tracked file or folder has. It reads inline, image and reference-style links outside code; it skips web, mail, anchor-only and absolute `/` links, and drops a `#anchor` or `?query` before the lookup. The message names the file, the line and the target:
+
+```text
+broken-link: README.md:3 links to docs/guide.md, which does not exist (docs/guide.md).
+Fix: Fix the link or the file name.
+```
+
+A link to a tracked symbolic link is reported as broken. Options:
+
+- `skip`: the files and folders whose links it does not check. An extending entry may skip less, never more.
+- `skillsLock`: a skills lock file (`file`) whose skills, installed in `folder`, are left out, since they are installed content and not yours to fix.
+
+### `mcp-parity`
+
+Reports an MCP server that Claude Code's and Codex's configurations declare differently: one lacks it, or they give it another address, command or arguments. A configuration it cannot read fails the run. Options: `claude`, the path of Claude Code's configuration (`.mcp.json` by default), and `codex`, the path of Codex's (`.codex/config.toml` by default).
+
+### `vite-plus-pins`
+
+Reports a manifest whose `vite` alias, `vitest` override or `@vitest/coverage-v8` differs from what the installed vite-plus pins, and a root `overrides` without `vite` and `vitest`, each naming the file, the field, the spec it holds and the spec to set. It reads the installed vite-plus, so run it after the dependencies are installed: on a fresh clone it fails the run. Option: `vitePlus`, the path of vite-plus's `package.json` (`node_modules/vite-plus/package.json` by default).

@@ -33,7 +33,8 @@
   "imports": {
     "#package.json": "./package.json",
     "#src/*": "./src/*",
-    "#tests/*": "./tests/*"
+    "#tests/*": "./tests/*",
+    "#tooling/*": "./tooling/*"
   },
   "exports": {
     ".": {

@@ -242,9 +242,9 @@ const containerText = (node: Keywords, textOf: TypeTextOf) => {
 };
 
 /**
- * The type of a value as its keywords state it, in TypeScript's words: its literals, its alternatives, the name of the
- * definition it refers to, an array's elements with `[]`, a record as `Record<string, …>`, or its JSON type; `any`
- * when it states none.
+ * The type of a value as its keywords state it, in TypeScript's words: its literals, its alternatives (each type once),
+ * the name of the definition it refers to, an array's elements with `[]`, a record as `Record<string, …>`, or its JSON
+ * type; `any` when it states none.
  */
 const typeTextOf = (node: Keywords): string => {
   if (Predicate.isNotUndefined(node.enum)) {
@@ -254,7 +254,7 @@ const typeTextOf = (node: Keywords): string => {
   const choices = alternativesOf(node);
 
   if (Array.isReadonlyArrayNonEmpty(choices)) {
-    return Array.join(Array.map(choices, Function.flow(keywordsOf, typeTextOf)), ' | ');
+    return pipe(choices, Array.map(Function.flow(keywordsOf, typeTextOf)), Array.dedupe, Array.join(' | '));
   }
 
   if (Predicate.isNotUndefined(node.$ref)) {

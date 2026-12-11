@@ -5,6 +5,7 @@ workspace-checks is the configurable kit of whole-repository checks for an npm-w
 ## Where the code is
 
 - The package is [`projects/workspace-checks/packages/workspace-checks/`](packages/workspace-checks/README.md): its README documents the configuration, the built-in Checks, the command line and how the package is tested and extended.
+- Its docs contribution is [`apps/docs/`](apps/docs/README.md), served by the repository's docs shell at `/<base>/workspace-checks/`. A change to the public surface (a command or flag, a configuration key, a built-in constructor or its options) updates the hand-written guides that cover it in the same change; the reference pages are generated from the code, and the contribution's tests fail when a guide names a command, flag, key or constructor the code lacks, or a built-in constructor or command has no section.
 - The package follows the repository's conventions ([`docs/conventions.md`](../../docs/conventions.md)) with the differences its README lists; its design is spec #1371.
 - Its code names nothing of this repository: a built-in Check reads what a repository decides from the configuration. This repository's own Checks are a shared package, `@microeinhundert/repository-checks`, built on this package's library (ADR 0031).
 

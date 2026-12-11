@@ -1,6 +1,7 @@
 import { NodeRuntime } from '@effect/platform-node';
-import { withFailureReport, withLayerFailureReport } from '@microeinhundert/kit-foundation';
 import { Console, Effect, Layer, References, Schema } from 'effect';
+
+import { withFailureReport, withLayerFailureReport } from '#src/app/cli/failure-report.ts';
 
 /**
  * Every log written on standard error, both while the layer is built and while the program runs.
@@ -21,7 +22,8 @@ const encodeIndentedJson = Schema.encodeEffect(
  * value as JSON there and nothing else, since its caller decodes it. Every log goes to standard error
  * (`References.LogToStderr`), the layer's build included, and so does the cause of a failure or defect of the program
  * (`withFailureReport`) or of the layer (`withLayerFailureReport`), which `runMain`, with its own report disabled,
- * would otherwise log on standard output; the process ends with 1 after one.
+ * would otherwise log on standard output; the process ends with 1 after one. A kit's reference printer
+ * (`tooling/reference/print-reference.ts`) runs its reference model with it, for the docs' generator to decode.
  */
 export const printJson = <Value, Failure, Services, LayerFailure>(program: Effect.Effect<Value, Failure, Services>, layer: Layer.Layer<Services, LayerFailure>) => {
   Effect.gen(function* () {
