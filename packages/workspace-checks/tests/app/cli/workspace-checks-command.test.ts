@@ -74,10 +74,11 @@ const decodeExplanation = Schema.decodeUnknownEffect(
       checks: Schema.Array(
         Schema.Struct({
           id: Schema.String,
-          use: Schema.String,
+          use: Schema.optionalKey(Schema.String),
           violations: Schema.Array(Schema.Unknown),
         }),
       ),
+      notRun: Schema.Array(Schema.String),
     }),
   ),
 );
@@ -183,6 +184,21 @@ layer(NodeServices.layer)('workspace-checks command tree', (it) => {
         }),
         [['mcp', 'mcp-parity', 1]],
       );
+    });
+  });
+
+  it.effect('explain --check names the configured entries it did not run, as text and as JSON, and none when every entry ran', () => {
+    return Effect.gen(function* () {
+      const root = yield* binRepository(VIOLATING_REPOSITORY);
+
+      const text = yield* printedAt(root, ['explain', '--check', 'mcp']);
+      const selected = yield* Effect.flatMap(printedAt(root, ['explain', '--json', '--check', 'mcp']), decodeExplanation);
+      const all = yield* printedAt(root, ['explain']);
+      const every = yield* Effect.flatMap(printedAt(root, ['explain', '--json']), decodeExplanation);
+
+      assert.match(text, /\n\nNot run: secrets$/u);
+      assert.notInclude(all, 'Not run');
+      assert.deepStrictEqual([selected.notRun, every.notRun], [['secrets'], []]);
     });
   });
 
