@@ -77,7 +77,8 @@
       "description": "Fails when a file the repository root owns is not formatted."
     },
     "//#settings:check": {
-      "description": "Fails when the hook entries of .claude/settings.json no longer match the harness configuration they are generated from.",
+      "description": "Fails when the hook entries of .claude/settings.json no longer match the harness configuration they are generated from, after the kit's build, so it checks against the checked-out generator.",
+      "dependsOn": ["@microeinhundert/harness-kit#build"],
       "cache": false
     },
     "//#workspace:check": {
