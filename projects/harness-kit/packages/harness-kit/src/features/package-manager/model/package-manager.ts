@@ -14,6 +14,8 @@ const PACKAGE_MANAGERS = LookupTable.make<SupportedPackageManager, ProjectPackag
     linksEveryWorkspace: false,
     moduleFolders: ['node_modules'],
     name: 'bun',
+    recordsInstall: false,
+    rootOption: '--cwd',
     storePrune: Option.some('bun pm cache rm'),
   },
   npm: {
@@ -22,6 +24,8 @@ const PACKAGE_MANAGERS = LookupTable.make<SupportedPackageManager, ProjectPackag
     linksEveryWorkspace: true,
     moduleFolders: ['node_modules'],
     name: 'npm',
+    recordsInstall: true,
+    rootOption: '--prefix',
     storePrune: Option.none(),
   },
   pnpm: {
@@ -30,6 +34,8 @@ const PACKAGE_MANAGERS = LookupTable.make<SupportedPackageManager, ProjectPackag
     linksEveryWorkspace: false,
     moduleFolders: ['node_modules', 'node_modules/.pnpm/node_modules'],
     name: 'pnpm',
+    recordsInstall: false,
+    rootOption: '--dir',
     storePrune: Option.some('pnpm store prune'),
   },
 });

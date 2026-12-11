@@ -41,6 +41,17 @@ export interface ProjectPackageManager {
    */
   readonly name: SupportedPackageManager;
   /**
+   * Whether its install records what it installed in `node_modules/.package-lock.json`, in the format of its lockfile
+   * `package-lock.json` (npm), which a session start compares with the lockfile to tell a stale install.
+   */
+  readonly recordsInstall: boolean;
+  /**
+   * The option of its install that names the folder to install (`--prefix`, `--dir`, `--cwd`), so the install names
+   * the project root and does the same from any folder: npm's bare `npm ci` in a workspace folder installs that
+   * workspace alone.
+   */
+  readonly rootOption: string;
+  /**
    * For a manager that hard-links packages from a store of its own (pnpm, bun), the command that frees what no install
    * uses any more, since removing a `node_modules` alone frees little.
    */

@@ -195,13 +195,18 @@ const kitInstall = Effect.fnUntraced(function* (root: string, manager: ProjectPa
 });
 
 /**
- * Where the hook entries of a place find the kit and which Node program they run: the given bin and install command,
- * and the configuration's `hookRuntime`, else `node`.
+ * Where the hook entries of a place find the kit and which Node program they run: the given bin, the package
+ * manager's install command and its option that names the folder to install, a session start's check of the install
+ * against the lockfile where the place's target asks for it and the manager records its install, and the
+ * configuration's `hookRuntime`, else `node`.
  */
-const configuredTarget = (target: HookTarget, hookRuntime: Option.Option<string>, kit: Pick<HookTarget, 'bin' | 'install'>): HookTarget => {
+const configuredTarget = (target: HookTarget, hookRuntime: Option.Option<string>, { bin, manager }: { readonly bin: HookBin; readonly manager: ProjectPackageManager }): HookTarget => {
   return {
     ...target,
-    ...kit,
+    bin,
+    checksInstall: target.checksInstall && manager.recordsInstall,
+    install: manager.install,
+    rootOption: manager.rootOption,
     runtime: Option.getOrElse(hookRuntime, Function.constant(DEFAULT_RUNTIME)),
   };
 };
@@ -228,7 +233,7 @@ export const settingsOf = Effect.fn('settingsOf')(function* (scope: SettingsScop
 
   const target = configuredTarget(place.target, config.hookRuntime, {
     bin: install.bin,
-    install: manager.install,
+    manager,
   });
 
   return {
