@@ -1,9 +1,10 @@
-import { Array, Boolean, Function, Match, Option, pipe } from 'effect';
+import { Array, Boolean, Match, Option, pipe, type Predicate, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
 import { pipeCall, type PipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
+import { staticString } from '../../shared/lib/static-name.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**
@@ -14,25 +15,57 @@ type MethodCall = ESTree.CallExpression & {
 };
 
 /**
- * Whether a separator is the empty string, which splits a text into its characters: joining those puts the
- * replacement between them, while `replaceAll('', replacement)` puts it at both ends too.
+ * An unescaped `(` that opens a capturing group: any group but `(?:`, `(?=`, `(?!`, `(?<=` and `(?<!` (a named group,
+ * `(?<name>`, captures). A `(` inside a character class counts too, which only leaves such a split unreported.
  */
-const isEmptyText = (node: ESTree.Node): boolean => {
+const CAPTURING_GROUP = /(?:^|[^\\])(?:\\\\)*\((?!\?(?:[:=!]|<[=!]))/u;
+
+/**
+ * Whether a separator splits exactly where `replaceAll` replaces: a non-empty string spelled statically, or a regular
+ * expression literal without a capturing group. The empty string splits a text into its characters, which a join puts
+ * the replacement only between, while `replaceAll('', replacement)` puts it at both ends too; a capturing group keeps
+ * what it captures in the split's parts (`'a1b'.split(/(\d)/)` is `['a', '1', 'b']`), which `replaceAll` drops; and a
+ * separator held in a variable may be either.
+ */
+const isPlainSeparator = (node: ESTree.Node): boolean => {
   return Match.value(node).pipe(
     Match.when(
       {
+        regex: {
+          pattern: Match.string,
+        },
         type: 'Literal',
-        value: '',
       },
-      Function.constTrue,
+      ({ regex }) => {
+        return !CAPTURING_GROUP.test(regex.pattern);
+      },
     ),
-    Match.orElse(Function.constFalse),
+    Match.orElse((separator) => {
+      return Option.exists(staticString(separator), String.isNonEmpty);
+    }),
   );
 };
 
 /**
- * Whether a call is `String.split` of `effect` with the given number of arguments, on a separator other than the empty
- * string (its last argument).
+ * Whether a replacement reads the same to a join and to `replaceAll`: a string spelled statically without a `$`, which
+ * `replaceAll` expands (`$&`, `$1`, `$$`) and a join keeps; a replacement held in a variable may hold one.
+ */
+const isPlainReplacement = (node: ESTree.Node): boolean => {
+  return Option.exists(staticString(node), (replacement) => {
+    return !pipe(replacement, String.includes('$'));
+  });
+};
+
+/**
+ * Whether a node's last argument passes a test; false for a node that is no call.
+ */
+const lastArgumentIs = (node: ESTree.Node, test: Predicate.Predicate<ESTree.Node>): boolean => {
+  return node.type === 'CallExpression' && Option.exists(Array.last(node.arguments), test);
+};
+
+/**
+ * Whether a call is `String.split` of `effect` with the given number of arguments, on a plain separator (its last
+ * argument).
  */
 const isEffectSplit = (references: References, node: ESTree.Node, arity: number): boolean => {
   const call = unwrapSyntax(node);
@@ -41,18 +74,19 @@ const isEffectSplit = (references: References, node: ESTree.Node, arity: number)
     return false;
   }
 
-  return isReferenceTo(references, call.callee, ['String.split']) && !Option.exists(Array.last(call.arguments), isEmptyText);
+  return isReferenceTo(references, call.callee, ['String.split']) && lastArgumentIs(call, isPlainSeparator);
 };
 
 /**
- * Whether a call is `Array.join` of `effect` with the given number of arguments.
+ * Whether a call is `Array.join` of `effect` with the given number of arguments, on a plain replacement (its last
+ * argument).
  */
 const isEffectJoin = (references: References, node: ESTree.Node, arity: number): boolean => {
-  if (node.type !== 'CallExpression') {
+  if (node.type !== 'CallExpression' || node.arguments.length !== arity) {
     return false;
   }
 
-  return node.arguments.length === arity && isReferenceTo(references, node.callee, ['Array.join']);
+  return isReferenceTo(references, node.callee, ['Array.join']) && lastArgumentIs(node, isPlainReplacement);
 };
 
 /**
@@ -116,23 +150,24 @@ const isMethodCall = (node: ESTree.Node, name: string): node is MethodCall => {
 };
 
 /**
- * Whether a call is the native `text.split(separator).join(replacement)`, on a separator other than the empty string.
+ * Whether a call is the native `text.split(separator).join(replacement)`, on a plain separator and replacement.
  */
 const isNativeSplitJoin = (call: ESTree.CallExpression): boolean => {
-  if (!isMethodCall(call, 'join')) {
+  if (!isMethodCall(call, 'join') || !lastArgumentIs(call, isPlainReplacement)) {
     return false;
   }
 
   const split = unwrapSyntax(call.callee.object);
 
-  return isMethodCall(split, 'split') && !Option.exists(Array.head(split.arguments), isEmptyText);
+  return isMethodCall(split, 'split') && lastArgumentIs(split, isPlainSeparator);
 };
 
 /**
  * Requires `String.replaceAll` of `effect` for a text whose every separator is replaced: a split piped straight into a
  * join (`pipe(text, String.split(separator), Array.join(replacement))`, `Array.join(String.split(text, separator),
  * replacement)` or the native `text.split(separator).join(replacement)`) builds a list only to glue it back together.
- * A split on the empty string is left alone, since joining characters puts the replacement only between them.
+ * It reports only where the two agree, which the syntax shows: a separator that is a non-empty static string or a
+ * regular expression literal without a capturing group, and a replacement that is a static string without a `$`.
  */
 export const preferStringReplaceAll = defineRule({
   create: (context) => {

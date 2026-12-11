@@ -16,7 +16,7 @@ ruleTester.run('house/prefer-string-replace-all', preferStringReplaceAll, {
       name: 'a split piped straight into a join',
     },
     {
-      code: "const path = relative.pipe(String.split(sep), Array.join('/'));",
+      code: "const path = relative.pipe(String.split('\\\\'), Array.join('/'));",
       errors: [ERROR],
       name: 'the pipe method of the text',
     },
@@ -50,6 +50,16 @@ ruleTester.run('house/prefer-string-replace-all', preferStringReplaceAll, {
       errors: [ERROR],
       name: 'the native split on a regular expression',
     },
+    {
+      code: "const lines = text.split(/(?:\\r?\\n)+/u).join(' ');",
+      errors: [ERROR],
+      name: 'a regular expression with a non-capturing group',
+    },
+    {
+      code: 'const slug = name.split(`/`).join(`-`);',
+      errors: [ERROR],
+      name: 'template literals without expressions',
+    },
   ],
   valid: [
     "const slug = pipe(name, String.replaceAll('/', '-'));",
@@ -61,5 +71,13 @@ ruleTester.run('house/prefer-string-replace-all', preferStringReplaceAll, {
     "const parts = name.split('/');",
     "const joined = parts.join('-');",
     "import { Array, String } from 'other'; const slug = pipe(name, String.split('/'), Array.join('-'));",
+    "const marked = name.split('x').join('$&');",
+    "const marked = pipe(name, String.split('x'), Array.join('$1'));",
+    "const dashed = text.split(/(\\d)/u).join('-');",
+    "const dashed = text.split(/(?<digit>\\d)/u).join('-');",
+    'const joined = name.split(separator).join(replacement);',
+    "const joined = pipe(name, String.split(separator), Array.join('-'));",
+    "const joined = Array.join(String.split(name, '/'), replacement);",
+    'const joined = name.split(`/${kind}`).join(`-`);',
   ],
 });
