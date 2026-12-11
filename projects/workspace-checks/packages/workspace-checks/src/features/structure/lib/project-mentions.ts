@@ -41,7 +41,7 @@ const fileName = (file: string): string => {
  */
 const withoutOwnFileNames = (line: string, names: readonly string[]): string => {
   return Array.reduce(names, line, (rest: string, name) => {
-    return pipe(rest, String.split(name), Array.join('\n'));
+    return pipe(rest, String.replaceAll(name, '\n'));
   });
 };
 
