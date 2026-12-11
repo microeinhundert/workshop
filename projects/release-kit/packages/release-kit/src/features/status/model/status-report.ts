@@ -67,8 +67,8 @@ const targetSection = (config: ReleaseConfig) => {
 };
 
 /**
- * How a Project's lanes are approved, how its GitHub settings drifted and which of them the token could not read, as
- * the settings check reads them.
+ * How a Project's lanes are approved, how its GitHub settings drifted and which of them release-kit could not check,
+ * as the settings check reads them.
  */
 export interface SettingsFindings {
   readonly approvals: readonly LaneApproval[];
@@ -77,17 +77,44 @@ export interface SettingsFindings {
 }
 
 /**
- * The status of a Project as Markdown: per npm target, each lane's intended and current release and what awaits
- * approval there; how each target's lane is approved; and the warnings about its GitHub settings, or that they are what
- * `setup` makes.
+ * A message as a Markdown list item.
  */
-export const statusReport = (config: ReleaseConfig, state: ObservedState, findings: SettingsFindings) => {
-  const settings = Array.match(Array.appendAll(findings.drift, findings.unread), {
-    onEmpty: Function.constant(['The GitHub settings are what `release-kit setup` makes.']),
-    onNonEmpty: Array.map((warning) => {
-      return `- ${warning}`;
-    }),
+const listItem = (message: string) => {
+  return `- ${message}`;
+};
+
+/**
+ * The settings section's lines: a warning per drifted setting, or that what release-kit checked is what `setup` makes;
+ * then, apart from them, the settings it could not check, each with the read that was refused, so that none of them
+ * reads as drifted or as set up.
+ */
+const settingsLines = (findings: SettingsFindings) => {
+  const checked = Array.match(findings.drift, {
+    onEmpty: () => {
+      if (Array.isReadonlyArrayEmpty(findings.unread)) {
+        return ['The GitHub settings are what `release-kit setup` makes.'];
+      }
+
+      return ['What release-kit could check of the GitHub settings is what `release-kit setup` makes.'];
+    },
+    onNonEmpty: Array.map(listItem),
   });
 
-  return Array.join(Array.flatten([[`## Status of ${config.name}`, ''], Array.flatMap(state.targets, targetSection(config)), ['### Approval', '', ...approvalLines(findings.approvals), '', '### Settings', '', ...settings, '']]), '\n');
+  const unchecked = Array.match(findings.unread, {
+    onEmpty: Array.empty<string>,
+    onNonEmpty: (unread) => {
+      return ['', 'release-kit could not check these settings, so it reports nothing about them:', '', ...Array.map(unread, listItem)];
+    },
+  });
+
+  return Array.appendAll(checked, unchecked);
+};
+
+/**
+ * The status of a Project as Markdown: per npm target, each lane's intended and current release and what awaits
+ * approval there; how each target's lane is approved; and the warnings about its GitHub settings, or that they are what
+ * `setup` makes, with the settings it could not check named apart.
+ */
+export const statusReport = (config: ReleaseConfig, state: ObservedState, findings: SettingsFindings) => {
+  return Array.join(Array.flatten([[`## Status of ${config.name}`, ''], Array.flatMap(state.targets, targetSection(config)), ['### Approval', '', ...approvalLines(findings.approvals), '', '### Settings', '', ...settingsLines(findings), '']]), '\n');
 };

@@ -49,7 +49,15 @@ When the user asks for a release:
 - The latest run of a Project: `gh api 'repos/{owner}/{repo}/actions/workflows/<workflow file>/runs?branch=main&per_page=1'`.
 - A failed run: its jobs (`.../actions/runs/<id>/jobs`) and each failed job's annotations (`gh api <check_run_url>/annotations`). Every release-kit failure is one annotation: what is wrong, then a `Fix:` line. Do the fix.
 - A fix that says to rerun (GitHub or npm did not answer, a run was cut off): `gh api -X POST repos/{owner}/{repo}/actions/runs/<id>/rerun-failed-jobs`. Every step probes before it writes, so a rerun ends where an uncut run ends.
-- `release-kit status --config <path>` shows, writing nothing, each lane's intended release, its current release, the versions awaiting approval, how each lane is approved and every setting that drifted from what `setup` makes. A drifted setting is the admin's: name it and the `release-kit setup --config <path>` that clears it.
+- `release-kit status --config <path>` shows, writing nothing, each lane's intended release, its current release, the versions awaiting approval, how each lane is approved and every setting that drifted from what `setup` makes. A drifted setting is the admin's: name it and the `release-kit setup --config <path>` that clears it. A setting listed under "release-kit could not check these settings" is neither drifted nor set up: it is unconfirmed (below).
+
+## From a cloud session
+
+A cloud session's network proxy answers `gh api repos/{owner}/{repo}/actions/secrets`, `/environments` and `/pages` with 403 "… is not permitted through this proxy", and the session's token may be refused the Deployments (403 "Resource not accessible by integration", `deployments=read`). No retry or other token clears either from the session.
+
+- **Confirmable**: changesets and `release-kit check`; the release pull request and its merge; workflow runs, their jobs and annotations; tags and GitHub Releases; whether immutable releases are on; what npm holds (`npm view <package> versions dist-tags`).
+- **Not confirmable**: the `NPM_TOKEN` secret, the lane environments (their refs and reviewers) and the GitHub Pages source. `status` lists them under "release-kit could not check these settings", with the refusal, and reports the rest; where the Deployments are refused it fails naming that read, and the lanes' intended releases and the versions awaiting approval are unconfirmed too.
+- **The hand-off** lists each of those as unconfirmed, never as done or drifted, and gives the maintainer `release-kit status --config <path>` to run on their machine, where their token reads them.
 
 ## 4. Approval is the maintainer's
 

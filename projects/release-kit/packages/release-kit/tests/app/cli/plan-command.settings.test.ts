@@ -38,9 +38,9 @@ layer(NodeServices.layer, {
       assert.deepStrictEqual(run.report.notices, [
         unindent`
           release-kit left out of its settings check what this token may not read; \`release-kit status\` with a maintainer's token checks it:
-          - release-kit could not read the repository's environments: GitHub answered 403: Resource not accessible by integration.
-          - release-kit could not read whether immutable releases are on: GitHub answered 403: Resource not accessible by integration.
-          - release-kit could not read the secrets: GitHub answered 403: Resource not accessible by integration.`,
+          - the environments \`widgets/next\`, \`widgets/prod\`, \`widgets/staging\` and stale pull request lane instances, since release-kit could not read the repository's environments: GitHub answered 403: Resource not accessible by integration.
+          - immutable releases, since release-kit could not read whether they are on: GitHub answered 403: Resource not accessible by integration.
+          - the secret \`NPM_TOKEN\`, since release-kit could not read the repository's secrets: GitHub answered 403: Resource not accessible by integration.`,
       ]);
     });
   });
