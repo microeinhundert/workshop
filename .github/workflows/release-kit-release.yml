@@ -53,6 +53,4 @@ jobs:
       lane: ${{ inputs.lane }}
       reject: ${{ inputs.reject }}
       dry-run: ${{ inputs.dry-run || false }}
-      # The repository's self-hosted runner; the reusable workflow keeps its publish and deploy jobs GitHub-hosted.
-      runs-on: '["self-hosted"]'
     secrets: inherit

@@ -9,6 +9,9 @@ name: Owner approval
 # request cannot weaken the check that judges it. It checks out main and reads the pull request through the API only,
 # so no code of the pull request runs here. A push to an approved pull request removes the label, since the approval
 # was of the commits the owner saw.
+#
+# It runs on a GitHub-hosted runner, a fresh machine for every job: the repository's self-hosted runner also runs the
+# code of pull requests, which could leave something behind there for this job to pick up.
 on:
   pull_request_target:
     types: [opened, reopened, synchronize, labeled, unlabeled]
@@ -22,7 +25,7 @@ concurrency:
 jobs:
   check:
     name: Owner approval
-    runs-on: [self-hosted]
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read

@@ -86,7 +86,7 @@ jobs:
   # ChatGPT Sites builds the projects/studio/apps/site/ subtree on its own; this builds it the same way, prepared by @microeinhundert/studio-sites-checkout.
   sites-checkout:
     name: Sites checkout
-    runs-on: [self-hosted]
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
