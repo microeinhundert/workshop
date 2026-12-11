@@ -1,6 +1,6 @@
+import { isConfigRelative } from '@microeinhundert/kit-foundation';
 import { Array, Effect, Function, Match, Option, Path, pipe, Predicate, Result, Schema, String } from 'effect';
 
-import { isConfigRelative } from '#src/features/config/lib/declared-path.ts';
 import { variableSource } from '#src/features/config/lib/policy-override.ts';
 import type { ConstructedEntry } from '#src/features/config/model/policy-constructor.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';

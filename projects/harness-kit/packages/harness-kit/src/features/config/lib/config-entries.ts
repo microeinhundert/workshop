@@ -1,8 +1,7 @@
-import { type ConfigFile, invalidConfig, loosenedConfig, mergeEntries, overriddenEntries, requireConstructor, requireUniqueIds, undecodableOptions } from '@microeinhundert/kit-foundation';
+import { type ConfigFile, type DeclaringFolders, invalidConfig, loosenedConfig, mergeEntries, overriddenEntries, relativeFileLoosenings, requireConstructor, requireUniqueIds, undecodableOptions } from '@microeinhundert/kit-foundation';
 import { Array, Duration, Effect, Function, Option, pipe, Record, Struct } from 'effect';
 
 import { hintPlaceholders, withEntryText } from '#src/features/config/lib/entry-text.ts';
-import { type DeclaringFolders, relativeFileLoosenings } from '#src/features/config/lib/relative-file-loosenings.ts';
 import { overrideLoosenings, type PolicySettings, repeatedPolicyId, scopeLoosenings, settingLoosenings } from '#src/features/config/model/config-extension.ts';
 import { type ConfigEntry, isPolicyEntry, type PolicyEntry } from '#src/features/config/model/harness-config.ts';
 import { HARNESS_KIT_TOOL } from '#src/features/config/model/harness-kit-tool.ts';
