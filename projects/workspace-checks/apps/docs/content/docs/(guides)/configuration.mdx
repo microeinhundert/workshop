@@ -61,7 +61,7 @@ The name lists give each name with the reason or the place it is allowed:
 
 ## Paths in options
 
-A path in an option (`skip`, `skillsLock`, `claude`, `codex`, `vitePlus`) is read from the repository root, unless it starts with `./` or `../`: then it is read from the folder of the configuration file that writes the entry, so a central configuration can point at its own files. An absolute path is read as it is. A path in a Violation is always relative to the repository root.
+A path in an option (`skip`, `skillsLock`, `claude`, `codex`, `vitePlus`) is read from the repository root, unless it starts with `./` or `../`: then it is read from the folder of the configuration file that writes the entry, so a central configuration can point at its own files. An absolute path is read as it is. A path in a Violation is always relative to the repository root. A path that starts with `~/` does not name your home folder: a Check reads the repository.
 
 ## Extend a central configuration
 
@@ -73,4 +73,4 @@ A team keeps one configuration that every repository starts from. A repository n
 - each top-level key but `checks` and `baseline` that your file sets replaces the central one;
 - `baseline` is always your repository's own: the central configuration's `baseline` is ignored.
 
-A change that loosens a central entry fails the whole configuration and names each loosening. So does an `extend` chain that comes back to itself. `mcp-parity`, `vite-plus-pins` and any constructor that does not say how its options tighten count every change to their options as a loosening. An entry that repeats a central entry's `./` or `../` path word for word counts as one too, since it would read a file of your folder rather than the central one.
+A change that loosens a central entry fails the whole configuration and names each loosening. So does an `extend` chain that comes back to itself. An entry that does not build (an unknown `use`, options that do not decode) fails it too, and the message names the file that writes the entry, the central one or yours. `mcp-parity`, `vite-plus-pins` and any constructor that does not say how its options tighten count every change to their options as a loosening. An entry that repeats a central entry's `./` or `../` path word for word counts as one too, since it would read a file of your folder rather than the central one.

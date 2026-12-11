@@ -35,6 +35,10 @@ GitHub started no run of ci.yml for 3f9c2d1… within five minutes. Fix: check t
 
 release-kit starts the `verify` workflow by hand when no run of it covers the release commit. Add `workflow_dispatch:` to that workflow's `on:` block, then rerun.
 
+### The verify workflow's run is refused a tag
+
+release-kit starts the verify workflow on a temporary tag, `release-kit/verify/<run id>`, at the release commit. A tag ruleset that blocks creating tags stops the run from starting: allow tags of that name to be created by the workflow's token. The release workflow's caller must also grant `actions: write` and `contents: write`.
+
 ### The verify workflow failed or is still running
 
 `did not succeed for` means the CI run on the release commit failed: fix what it reports, then rerun the release workflow. `is still running` means it outlasted the wait: rerun the release workflow once it ends.
@@ -92,6 +96,8 @@ release-kit cannot plan widgets, since the repository's shared `.changeset/` is 
 ```
 
 A changeset names packages of two Projects, a workspace belongs to two Projects, or two Projects share a name. Split the changeset into one per Project, or correct the configurations, as each listed problem says.
+
+A changeset that names a package no Project ships does not stop a release run: the run leaves it pending with a notice, since the workspace may not be released by release-kit yet. The [pull request check](/docs/operate/pull-request-check) still refuses it, so name a package a Project ships or remove the changeset.
 
 ### A .changeset/pre.json is found
 

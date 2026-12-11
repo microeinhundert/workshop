@@ -1,6 +1,6 @@
 # Coverage matrix
 
-Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
+Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
 
 **In short:** the coverage matrix maps every case of the reference harness's inventory to the tests that prove the kit handles it, or to a reason it is left out. A check fails when a case has neither, so no behaviour of the old harness is dropped silently.
 

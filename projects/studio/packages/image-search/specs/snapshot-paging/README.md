@@ -71,7 +71,6 @@ All paths are under `projects/studio/packages/image-search/src/shared/`.
 - A provider's page holds at most the page size it is asked for; a longer one is refused as an invalid response (`requireContinuationFits`),
   so a round never holds more than `MAX_ROUND_CANDIDATES` keys.
 
-## Last confirmed against the code
+## When to run it again
 
-Commit `a052f2e`. Change `lib/snapshot-round.ts`, `lib/snapshot-scan.ts`, `lib/snapshot-search.ts`, `lib/search-position.ts` or
-`model/snapshot-cursor.ts`, and run the configurations again.
+After a change to `lib/snapshot-round.ts`, `lib/snapshot-scan.ts`, `lib/snapshot-search.ts`, `lib/search-position.ts` or `model/snapshot-cursor.ts`, run the configurations again.

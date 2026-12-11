@@ -1,6 +1,6 @@
 # Keeping the machine awake
 
-Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
+Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
 
 **In short:** `keep-awake` holds the machine awake from a prompt to the end of the turn, with `caffeinate` or `systemd-inhibit`, and lets go when the turn ends. Each command ends by itself within an hour, so a process the kit loses track of never holds the machine awake for good.
 

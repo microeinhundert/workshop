@@ -1,0 +1,34 @@
+# @microeinhundert/docs: agent instructions
+
+These add to the root [`AGENTS.md`](../../AGENTS.md). What a project's docs app needs from the shell is the [`README.md`](README.md); this file is for changing the shell.
+
+## The shell names no project
+
+- The app reads a project only through the virtual module `virtual:docs-site` (`docsSitePlugin`), which exports the contribution and where its sub-site is served (`PROJECT`, `SITE_BASE`, `SITE_URL`); `docsSiteConfig` aliases the `docs-contribution-styles` import of `app.css` to the project's stylesheet. A static import of a project's file would put its name into the shell.
+- `projectOf` derives a project's name from the location of its docs app. The fixture project's folder (`tests/fixtures/projects/fixture/apps/docs/`) has that shape for this reason.
+- `DOCS_BASE_PATH` is read in `src/app/vite/site-location.ts` alone, and no source or test writes a repository name: the tests use the fixture base `/fixture-base/`.
+
+## Traps
+
+- **Gates run through the package scripts.** A bare `vp lint` stops with "needs the effecttsgo plugin"; `npm run lint` is `house-lint`.
+- **A remark plugin changes the syntax tree in place.** fumadocs writes a page's Markdown from its source and knows an embedded example or card by its node, so a plugin that returns a copy (`{ ...node, children }`) splices the text at the wrong places with no error from the build. `markdownLosses` is the check a project's tests run for it.
+- **React Router writes route typings** into `.react-router/types/` below a path made of the relative path to its `appDirectory`; with the app in the shell that path can land inside a project's `src/app/`, and React Router has no option to write them elsewhere. `removeLeakedTypings` removes them when a build ends and the root `.gitignore` hides them; a dev server leaves them until its next build, which is why a docs app's `tsconfig.json` excludes `src/app/**/+types`.
+- **The prerendered pages are laid out twice.** React Router writes them below `dist/client/<base>/<project>/`; `layOutForPages` copies them to `dist/pages/` and leaves out the `.data` files React Router writes beside the files of the resource routes.
+- **The fumadocs-mdx macro** reads `dir` and `async` of `defineDocs` from the source text and rejects a spread; the fixture shows the call.
+- **The pages are React**, so the package's lint exemptions are in `vite.config.ts`, each with its reason. `docsContributionConfig` owns a contribution's exemptions for `examples/`, `src/app/contribution.ts` and `react-router.config.ts`, and its test run (coverage, uncached modules, one worker, the `examples/` tests, a global setup that runs the project's `src/app/cli.ts` page generator before any suite).
+
+## Tests
+
+The suites run against the fixture project and the fixture base, so they need no project's build; `tests/app/cli/assemble.test.ts` writes fixture workspaces in a temporary folder to prove that the assembler lists a second project without a change to the shell. `vite.config.ts` points the test run at the fixture with `docsSiteConfig({ framework: false, … })`. The suites of a built sub-site run in each project's own tests and need Chromium.
+
+## The typeface
+
+Every page is set in Schibsted Grotesk (SIL Open Font License 1.1), self-hosted from `src/app/fonts/`, one file per Unicode subset. The assembler copies that folder to the deployment's `fonts/` for the root pages, whose stylesheet is `src/app/cli/root.css`.
+
+## Releasing the site
+
+The site is a release-kit Project rooted here ([`release.config.ts`](release.config.ts)): one Pages target with `includeDependents` (every project's docs app feeds it) and `follows` (the packages the docs document), one `prod` lane without approval, verified by `ci.yml`. Its thin workflow is `.github/workflows/docs.yml`.
+
+- **Versions.** A change to the shell or to a project's docs app adds a changeset naming `@microeinhundert/docs`, or an empty one where nothing on the site changes. A release of a package the site follows starts a release of the site by itself. Merging the release pull request (`changeset-release/docs`) is the release.
+- **The build.** The release runs the `site` script with `PAGES_BASE_PATH` set: it builds the shell's dependents with that path as `DOCS_BASE_PATH`, then assembles them into `dist/site`, which release-kit packs into the tarball on the version's GitHub Release.
+- **Once, by a repository admin.** Settings → Pages → Build and deployment → Source set to GitHub Actions, and `release-kit setup --config apps/docs/release.config.ts` for the lane's environment.

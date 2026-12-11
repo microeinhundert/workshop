@@ -60,6 +60,18 @@ Only the Policies that ask a forge or tracker do, through `gh` or Jira's API, an
 
 Install the new version, run `npx harness-kit config check` and your configuration's tests, then run `npx harness-kit settings sync` in case the hook entries changed. The [reference](/docs/reference/cli) is generated from the repository's `main` branch, so it can name something your installed version lacks.
 
+A version number tells you what to expect. A `patch` version fixes something, a `minor` version adds something new, and a `major` version changes something your configuration must follow, so read its notes before you upgrade across one.
+
+</Accordion>
+<Accordion title="Where do I read what changed in a version?">
+
+The `CHANGELOG.md` in the installed package (`node_modules/@microeinhundert/harness-kit/CHANGELOG.md`) lists every version with its notes, and each version has a release with the same notes on GitHub.
+
+</Accordion>
+<Accordion title="What are the latest and next channels?">
+
+`latest` is the channel of stable versions, and a plain `npm install --save-dev @microeinhundert/harness-kit` installs it. `next` carries a prerelease train, a series of versions published to try a change before it is stable; install it with `@microeinhundert/harness-kit@next`.
+
 </Accordion>
 </Accordions>
 

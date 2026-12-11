@@ -7,12 +7,12 @@ A lane with `approval: true` holds every release deployed into it until a person
 
 ## How each lane is approved
 
-| Target and lane                                                       | How approval is given                                                                              |
-| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| npm, a `release` lane without `after`                                 | npm's two-factor approval of the staged publish, with `release-kit approve`.                       |
-| npm, a lane with `after`, or a `dispatch` lane                        | A manual run of the release workflow naming the target, version and lane, or `release-kit deploy`. |
-| Pages, on a repository whose environments can have required reviewers | The environment's required reviewers, in GitHub's review of the deployment.                        |
-| Pages, anywhere else                                                  | A manual run of the release workflow naming the target, version and lane.                          |
+| Target and lane                                                                                       | How approval is given                                                                              |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| npm, a `release` lane without `after`                                                                 | npm's two-factor approval of the staged publish, with `release-kit approve`.                       |
+| npm, a lane with `after`, or a `dispatch` lane                                                        | A manual run of the release workflow naming the target, version and lane, or `release-kit deploy`. |
+| Pages, on a public repository (off GitHub Enterprise, where environments can have required reviewers) | The environment's required reviewers, in GitHub's review of the deployment.                        |
+| Pages, anywhere else                                                                                  | A manual run of the release workflow naming the target, version and lane.                          |
 
 `release-kit status --config release.config.ts` shows which applies to each of your lanes.
 

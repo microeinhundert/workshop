@@ -1,6 +1,6 @@
 name: harness-kit release
 
-# Releases harness-kit through release-kit's reusable workflow (projects/harness-kit/docs/adr/0028, the kit's README,
+# Releases harness-kit through release-kit's reusable workflow (projects/harness-kit/docs/adr/0028, the kit's AGENTS.md,
 # "Releasing"): its Project is the kit's release.config.ts, and every job builds release-kit's command line and the kit
 # before it runs. A push to main versions the pending changesets in harness-kit's release pull request, or releases the
 # version its merge left: CI verifies the commit, the kit is packed with the README written for npm, staged on npm for a

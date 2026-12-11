@@ -1,26 +1,56 @@
 # @microeinhundert/test-kit
 
-Test support that knows nothing of any project, for a package's tests. Its one runtime `@microeinhundert/*` dependency is the `config` package `@microeinhundert/effect-kit` (its process runner); Turborepo's boundaries keep `config` packages from depending on it.
+Test support that knows nothing of any project, for a package's tests: Playwright browsers and axe checks, scripted child processes, fixture repositories, git isolated from the machine's configuration and recipes for asserting in Effect 4. The package is private.
 
-A helper that knows one project does not belong here.
+## Usage
+
+Every module under `src/` is an export: import it by its path, as `@microeinhundert/test-kit/shared/lib/scripted-operation.ts`.
+
+```ts
+import { scriptedSpawner } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
+```
 
 A test's `console` output shows in an agent session only with `npx vp test run --silent=false`: see "Seeing a test's output" in [`docs/conventions.md`](../../docs/conventions.md).
 
-## Browsers and accessibility
+## Reference
+
+### Modules
+
+Each path is relative to `@microeinhundert/test-kit/`.
+
+| Path under `src/`                                               | Gives                                                                                                                                              |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shared/lib/scripted-operation.ts`                              | Scripted port operations that record their calls: `scriptedOperation` for a Promise or plain port, `scriptedEffect` for an Effect port             |
+| `shared/lib/scripted-processes.ts`, `process-exits.ts`          | `ChildProcessSpawner` doubles for each process outcome, and the exits they stand in with                                                           |
+| `shared/lib/fixture-repository.ts`                              | A temporary repository of workspace manifests and files, or the same files as a tree                                                               |
+| `shared/lib/temporary-files.ts`                                 | Temporary folders that hold a file tree and are removed with the test's scope, and reads of JSON files in them                                     |
+| `shared/lib/hermetic-git.ts`                                    | Git calls and code under test isolated from the machine's git configuration                                                                        |
+| `shared/lib/failing-file-system.ts`                             | File systems whose one method fails, dies or never finishes                                                                                        |
+| `shared/lib/sleeping-fiber.ts`                                  | A fork that waits until the effect under test sleeps, so the test clock moves past an existing timer                                               |
+| `shared/lib/first-of.ts`                                        | The first item of a list as an effect that fails when the list is empty                                                                            |
+| `shared/lib/unused-crypto.ts`                                   | Web Crypto services for a test that never reaches encryption                                                                                       |
+| `shared/lib/wire.ts`                                            | Test values encoded to JSON text, and captured request bodies decoded                                                                              |
+| `features/http/lib/fetch-stub.ts`, `http-client-stub.ts`        | A scripted `fetch` (or one that never answers) with the requests it saw, and an HTTP client that sends through it                                  |
+| `features/images/lib/*.ts`                                      | Real image bytes: PNG with controlled size, colour and profile, GIF, animated GIF, HEIC, ICO, JPEG 2000, JPEG segments and ICC profiles            |
+| `features/logs/lib/*.ts`                                        | The lines a run printed to the test console, a recording Worker console, structured logs, and a fresh metric registry with counter reads           |
+| `features/views/lib/*.ts`                                       | Effect UI view hosts, server rendering and hydration, `settled` and `quiet` waits for a view's outcome, dialog scenes and axe checks of an element |
+| `features/browsers/lib/*.ts`, `features/accessibility/lib/*.ts` | Playwright browsers, contexts and pages scoped to a test, and axe checks of a page (details below)                                                 |
+
+### Browsers and accessibility
 
 `features/browsers` starts Playwright's Chromium for a test's scope (`scopedBrowser`, with the build `installedChromium` finds where the pinned one is missing), a context (`scopedContext`) and a page that has loaded (`scopedPage`), and caps Playwright's waits with a timeout that names the page (`waitedInTime`, `withinTime`, `settledInTime`); `BROWSER_CASE_TIMEOUT` is the case timeout of a test that starts its own browser. `features/accessibility` holds the one definition of the axe check: `axeTags` (WCAG 2.2 AA, plus axe's best practices with `bestPractices: true`), `analyzedPage` (axe on a Playwright page, with the rules to skip) and `axeProblems` (the report of the violations, led by where they were found when given). A suite names its own tags and skipped rules; the helpers know no React and no docs site.
 
-## Scripted processes and fixture repositories
+### Scripted processes and fixture repositories
 
 `shared/lib/scripted-processes.ts` holds the `ChildProcessSpawner` doubles: constant spawners (`printingSpawner`, `hangingSpawner`, `signalledSpawner`, `pausingSpawner`, `unspawnableSpawner`, `standInSpawner` with an exit from `process-exits.ts`, such as `unobservedExit` for a lost process), `recordingSpawner` and `recordingStandIn`, `withoutShell`, and `scriptedSpawner`, which answers each command line with a `ProcessAnswer` (`printing`, `failing`, `signalled`, `HANGING`) and records what it started. They cover each outcome of `runBoundedProcess` of `effect-kit` (exit, timeout, signal, not started, lost).
 
-`fixtureRepository({ workspaces, files, git })` writes a temporary folder of workspace manifests (and the root manifest that lists them) and files, as a git repository on `main` with `git: 'init'` or with one commit with `git: 'commit'`; `fixtureTree` gives the same files without a folder. It only writes files and knows no workspace discovery (`@microeinhundert/workspaces` would make a cycle), so installing or linking the workspaces is left to the caller.
+`fixtureRepository({ workspaces, files, git })` writes a temporary folder of workspace manifests (and the root manifest that lists them) and files, as a git repository on `main` with `git: 'init'` or with one commit with `git: 'commit'`; `fixtureTree` gives the same files without a folder.
 
-## Hermetic git
+### Hermetic git
 
 `git` (`shared/lib/hermetic-git.ts`) runs the git calls a test makes itself with no configuration of the machine's, a fixed identity and `main` as the first branch. `hermeticGit(effect)` gives the code under test the same environment: every git it starts runs with an empty global configuration of its own, no system configuration and none of the variables that point git elsewhere. Wrap the effect with it where a test reads what git reports through the code under test (a remote's URL, a configured value): a developer's global `url.<base>.insteadOf` would otherwise make the test pass on one machine and fail on another. The wrapped effect shares the caller's scope, so the empty config file lives until that scope closes and a resource the effect leaves in scope stays open. A piped command (`PipedCommand`) passes through unchanged, and a service that captured the spawner when its layer was built does not see the replacement: build such a service inside the wrapped effect.
 
-## Asserting that a fiber was interrupted
+### Asserting that a fiber was interrupted
 
 In Effect 4, `Fiber.interrupt(fiber)` returns `Effect<void>`, not the fiber's exit, so a test that asserts an interruption awaits the fiber afterwards and asks the exit:
 
@@ -34,9 +64,7 @@ const interrupted = Effect.fn(function* (fiber: Fiber.Fiber<void>) {
 });
 ```
 
-(`tests/shared/lib/scripted-processes.test.ts` does so for a process that pauses before it hangs.)
-
-## Asserting what a test printed
+### Asserting what a test printed
 
 A `layer(…)` block builds its test console once for all its cases unless it passes `buildPerTest: true` (`house/no-shared-console-reads`), and the lines are `unknown`, so they go through `String` before `Array.join` (`restrict-template-expressions` refuses them in a template, `prefer-pipe` a `.join` call):
 
@@ -57,7 +85,7 @@ layer(Services, {
 });
 ```
 
-## Running an effect under another environment variable
+### Running an effect under another environment variable
 
 The kit has no helper for it: Effect reads configuration through the `ConfigProvider` service, so a test replaces the provider for the effect under test, with no process state to set or restore:
 
@@ -68,3 +96,12 @@ const program = Effect.provide(readSettings, ConfigProvider.layer(ConfigProvider
 (`ConfigProvider.layerAdd` adds keys beside the real environment.) That is the whole helper, so a wrapper would only rename it.
 
 Code that reads `process.env` itself, such as `os.tmpdir()` (which reads `TMPDIR`), is out of its reach. The tests do not set the variable either, since `house/no-vitest-spies` and `no-restricted-properties` refuse the ways to do it. Put the lookup behind a service the code already takes (`FileSystem`, `Path`, a `Config` read) and give the test a fake of it: a fake `FileSystem` that reports a symlinked temporary folder simulates macOS without setting `TMPDIR`.
+
+## Limits
+
+- `fixtureRepository` only writes files. It knows no workspace discovery, so installing or linking the workspaces is left to the caller.
+- A helper that knows one project does not belong here.
+
+## Development
+
+Contributor notes are in [`AGENTS.md`](AGENTS.md).

@@ -29,7 +29,7 @@ If the configuration gives a Pages target several lanes, release-kit refuses it 
 
 1. The build job runs the turbo task for the workspace with `PAGES_BASE_PATH` set to the path GitHub Pages serves the repository under, such as `/widgets` for `https://acme.github.io/widgets/`. The site's build runs without the workflow's GitHub token.
 2. The release job tags the commit and publishes the GitHub Release with the changelog entry and the site attached as `<package>-<version>-site.tar.gz`. Pages has no platform approval, so nothing is staged.
-3. The pages job downloads the attached build, checks it against the digest GitHub recorded at upload, and deploys it to GitHub Pages.
+3. The pages job downloads the attached build, checks it against the digest GitHub recorded at upload, and deploys it to GitHub Pages. The download is limited to ten minutes.
 
 A lane with `approval: true` holds the deployment for a sign-off first: by the environment's required reviewers where the repository's environments can have them, otherwise by a manual run. See [Approval](/docs/concepts/approval).
 

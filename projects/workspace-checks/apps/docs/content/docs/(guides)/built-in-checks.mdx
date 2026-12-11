@@ -53,7 +53,7 @@ Reports your repository's name, `names.repository.name`, outside the files liste
 
 ### `project-files`
 
-Reports a project lacking a file of `projectFiles.required`. Where `projectFiles.glossary` is set, it also reports a project's glossary missing from the map, and a map entry whose glossary does not exist. A required file that exists but is not tracked yet says so and asks for `git add`. No options.
+Reports a project lacking a file of `projectFiles.required`. Where `projectFiles.glossary` is set, it also reports a project's glossary missing from the map, and a map entry whose glossary does not exist. A required file or a linked glossary that exists but is not tracked yet says so and asks for `git add`. No options.
 
 ## Links and tooling
 
@@ -66,7 +66,7 @@ broken-link: README.md:3 links to docs/guide.md, which does not exist (docs/guid
 Fix: Fix the link or the file name.
 ```
 
-A link to a tracked symbolic link is reported as broken. Options:
+A target that exists on disk but is not tracked yet is reported too, and the message asks for `git add`. A link to a tracked symbolic link is reported as broken. Options:
 
 - `skip`: the files and folders whose links it does not check. An extending entry may skip less, never more.
 - `skillsLock`: a skills lock file (`file`) whose skills, installed in `folder`, are left out, since they are installed content and not yours to fix.

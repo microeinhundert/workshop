@@ -1,6 +1,6 @@
 # Reference configuration
 
-Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
+Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
 
 **In short:** the reference configuration rebuilds the old reference harness from the kit's own Policies, with stand-in names. It proves the kit covers what the harness did.
 

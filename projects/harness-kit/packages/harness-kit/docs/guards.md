@@ -1,6 +1,6 @@
 # Git, agent and forge guards
 
-Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
+Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
 
 **In short:** eight guards read the git and forge commands a Bash call would run and refuse the risky ones: commits and pushes to shared branches, dropped stashes, merges only people make. The file guards go further and let a shell command through only when they can prove where it writes.
 

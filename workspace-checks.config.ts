@@ -166,9 +166,9 @@ export default defineConfig({
         reason: "The release tool writes the docs site's changelog, which names each package the site follows with the release it was built after.",
       },
       {
-        file: 'apps/docs/README.md',
+        file: 'apps/docs/AGENTS.md',
         projects: ['release-kit'],
-        reason: 'The docs shell is released by release-kit: its README names the tool, its reusable workflow and its setup command where it says how the site is deployed.',
+        reason: 'The docs shell is released by release-kit: its agent instructions name the tool and its setup command where they say how the site is released.',
       },
       {
         file: 'apps/docs/release.config.ts',
@@ -261,9 +261,9 @@ export default defineConfig({
         reason: 'Not this project: the reference harness quotes another organisation, refine-studio, as written (its README).',
       },
       {
-        file: 'projects/harness-kit/packages/harness-kit/README.md',
+        file: 'projects/harness-kit/packages/harness-kit/AGENTS.md',
         projects: ['release-kit'],
-        reason: 'harness-kit is released by release-kit (its ADR 0028): the doc names the tool, its commands and its reusable workflow where it says how the kit is released.',
+        reason: "harness-kit is released by release-kit (its ADR 0028): the kit's agent instructions name the tool, its commands and its reusable workflow where they say how the kit is released.",
       },
       {
         file: 'projects/harness-kit/packages/harness-kit/package.json',
@@ -281,9 +281,9 @@ export default defineConfig({
         reason: "harness-kit's lint runs after release-kit's build, whose declarations release.config.ts imports.",
       },
       {
-        file: 'projects/workspace-checks/packages/workspace-checks/README.md',
+        file: 'projects/workspace-checks/packages/workspace-checks/AGENTS.md',
         projects: ['release-kit'],
-        reason: 'workspace-checks is released by release-kit (ADR 0031): the doc names the tool, its commands and its skill where it says how the package is released.',
+        reason: "workspace-checks is released by release-kit (ADR 0031): the package's agent instructions name the tool, its commands and its skill where they say how the package is released.",
       },
       {
         file: 'projects/workspace-checks/packages/workspace-checks/package.json',
@@ -377,7 +377,7 @@ export default defineConfig({
           reason: "The docs contribution's tests assert the links its pages make to this repository on GitHub.",
         },
         {
-          file: 'projects/harness-kit/packages/harness-kit/README.md',
+          file: 'projects/harness-kit/packages/harness-kit/AGENTS.md',
           reason: "The kit's release steps name the repository npm's trusted publisher must name.",
         },
         {
@@ -385,7 +385,7 @@ export default defineConfig({
           reason: "The kit's published manifest names the repository it is published from (`repository.url`) and its issues (`bugs`).",
         },
         {
-          file: 'projects/workspace-checks/packages/workspace-checks/README.md',
+          file: 'projects/workspace-checks/packages/workspace-checks/AGENTS.md',
           reason: "The package's first-release steps name the repository npm's trusted publisher must name.",
         },
         {

@@ -28,4 +28,4 @@ During a train the Project makes no stable release and no [follow-on release](/d
 
 ## End the train
 
-Remove the `prerelease` key in a pull request and merge it. The next release pull request versions the changesets the train consumed at the stable version, such as `2.0.0`, and releases it into the Project's stable lane.
+Remove the `prerelease` key in a pull request and merge it. The changesets the train consumed move to `.changeset/pre/` and stay out of the way until the train ends. The next release pull request versions them at the stable version, such as `2.0.0`, and releases it into the Project's stable lane.

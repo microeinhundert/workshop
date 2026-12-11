@@ -1,6 +1,8 @@
 # @microeinhundert/harness-kit-shell-syntax
 
-A hand-written POSIX shell parser on Effect, the one every guard that screens shell commands reads (`projects/harness-kit/docs/adr/0011-shell-syntax-is-hand-written-on-effect-process.md`). It knows shell semantics only: git's options, tool tables and policies stay with their callers. Its entry (`src/app/shell-syntax.ts`) names the public API once, and it is the package's only export. It stays an internal workspace package, bundled into harness-kit's published build rather than published itself (`projects/harness-kit/docs/adr/0013-harness-kit-is-published-from-the-monorepo.md`):
+A hand-written POSIX shell parser on Effect: a syntax tree of Schema classes with source spans, and the commands a shell command line would run. It knows shell semantics only; git's options, tool tables and policies stay with its callers. The package is private and not published ([ADR 0011](../../docs/adr/0011-shell-syntax-is-hand-written-on-effect-process.md), [ADR 0013](../../docs/adr/0013-harness-kit-is-published-from-the-monorepo.md)).
+
+## Usage
 
 ```ts
 import { invocations, parse } from '@microeinhundert/harness-kit-shell-syntax';
@@ -9,34 +11,78 @@ const result = parse('sudo git push');
 const commands = invocations(result.script, { cwd: process.cwd(), environment: {} });
 ```
 
-- `parse(source, { backticks })` gives the syntax tree of `Schema.TaggedClass` nodes (`Script`, `Statement`, `SimpleCommand`, `Word` and the rest, with `ParseResult`: `Parsed` or `Partial` with its `SyntaxFailure`s), each with the `Span` of its text, exact also inside a backtick pair, whose escapes it maps back. The value of an array assignment (`x=(a "b c")`, `x+=(d)`, also an argument such as `declare -a x=(…)`) is an `ArrayValue` part of its word, its elements words of their own; an element assignment (`a[0]=x`, `a[$i]+=y`) is an `Assignment` whose `subscript` is a word of its own (none for a plain one), its blanks and operator characters included where an assignment may stand and `=` or `+=` follows the `]` on the same line (`a[i + 1]=w`, one word as bash reads it, while `echo a[i + 1]=w` passes three arguments), which `commandWords` gives with its value, and which leaves its variable with no known value; a `select` loop is a `For` whose `keyword` is `select`. An arithmetic command, `((…))` (`ArithmeticCommand`), and a C-style `for ((…))` (`ArithmeticFor`) keep their arithmetic as an `Arithmetic` part, as `$((…))` is one: its source text, and the expansions and substitutions in it as parts, so the commands a `$(…)` or backtick pair inside arithmetic runs are invocations like any other; a `((` whose parentheses do not close as a pair reads as nested subshells, as the shell reads it.
-- `invocations(script, { cwd, environment })` gives the commands the text would run, as `effect/process` `ChildProcess` commands.
-- `fileRedirections(script, { cwd, environment })` gives the files the text redirects to or from (`> out`, `2>> log`, `{ …; } > out`, also inside substitutions and the scripts of `sh -c` and `eval`), each with its absolute path when the walk knows its folder and target, followed through `cd` as `invocations` follows it.
-- `commandLineWalk(script, { cwd, environment })` walks the line once and gives what `invocations` and `fileRedirections` give, and the scripts its wrappers run (`sh -c`, `eval`, a heredoc, here-string, pipe or process substitution into a shell), parsed again, each with its wrappers and whether it runs on a remote host, for a caller that reads every script a line runs.
-- `wordValue(word, lookup)` gives the text a word expands to when every part is text as written or a plain `$name` the lookup knows, or none; `SHELLS` lists the shells whose `-c` and input the walk reads. `isParallelSource(word)` tells the words (`:::`, `::::`, `:::+`) after which `parallel` takes the arguments it hands its command, which the walk reads, with the words before them, as a script `parallel` runs through a shell.
-- `allPipelines(script)` gives every pipeline of a script and of the scripts it nests (compound commands, substitutions), in the order they appear, for a caller that reads the tree itself; `nestedScripts(command)` gives the scripts a command nests (those of the substitutions in its words, then those of its body: a group, a branch, a loop, a function); `wordScripts(word)` gives the scripts of the command and process substitutions of one word (inside double quotes, a parameter's braces and arithmetic too); `commandWords(command)` gives the words a command holds itself, outside the scripts it nests: its words, assignment subscripts and values, a `for` list, arithmetic, a `case` subject and patterns, and its redirections' targets, here-strings and the bodies of unquoted heredocs.
-- `liveText(result)` gives the text a line runs as code, for scans that read text rather than commands.
-- `requireCommandLine` writes a command back as a command line that runs it, through `CommandLine.join`: its `NAME=value` environment (after `env -i` when it replaces the inherited one), `(cd dir && …)` for its folder, and a pipe of standard error as a redirection onto the pipe; what no command line can say fails. `displayCommand` writes its words for a message, through `CommandLine.display`, without folder or environment.
-- The tree is a codec: `Schema.fromJsonString(ParseResult)` encodes and decodes a result with no services.
+## Reference
 
-## Unreadable text gives a partial result, never a throw
+Its entry names the whole public API; the types give the signatures. The exports come first, then the guarantees a caller can rely on.
+
+### Parsing
+
+- `parse(source, { backticks })` gives one `ParseResult`: `Parsed`, or `Partial` with its `SyntaxFailure`s. Its `script` is the syntax tree, made of `Schema.TaggedClass` nodes (`Script`, `Statement`, `SimpleCommand`, `Word` and the rest), each with the `Span` of its text, exact also inside a backtick pair. `backticks: 'text'` reads backticks as plain text, which keeps backticked prose in a commit message inert at the cost of a real backtick substitution.
+- The tree is a codec: `Schema.fromJsonString(ParseResult)` encodes and decodes a result with no services.
+- `wordText(word)` gives the text of a word after quote removal; an expansion or substitution keeps its source text (`$HOME`, `$(date)`).
+- `wordExpands(word)` tells whether a word holds an expansion or substitution (`$X`, `$(…)`, a backtick), inside double quotes too: a word with none is passed on as its text (`'$X'`, `\$X`). `holdsExpansion(parts)` tells it for some word parts.
+- `wordValue(word, lookup)` gives the text a word expands to when every part is text as written or a plain `$name` or `${name}` the lookup knows, and a leading unquoted `~` (alone or before `/`) expands to the lookup's `HOME`. It answers none for anything else: a substitution, an arithmetic expansion, an array value, a parameter expansion with an operator (`${d/a/b}`, `${#d}`, `${!d}`) or a variable the lookup does not know.
+- `programName(path)` gives the last segment of a path, the name of the program (`bash` for `/bin/bash`).
+
+### Walking the tree
+
+- `allPipelines(script)` gives every pipeline of a script and of the scripts it nests (compound commands, substitutions), in the order they appear.
+- `nestedScripts(command)` gives the scripts a command nests: those of the substitutions in its words, then those of its body (a group, a branch, a loop, a function).
+- `wordScripts(word)` gives the scripts of the command and process substitutions of one word, inside double quotes, a parameter's braces and arithmetic too.
+- `commandWords(command)` gives the words a command holds itself, outside the scripts it nests: its words, assignment subscripts and values, a `for` list, the arithmetic of `((…))` and of a C-style `for`, a `case` subject and patterns, and the words of its redirections (`redirectionWords`: a target, a here-string, the body of an unquoted heredoc). A caller that scans words relies on this list being complete.
+
+### Commands a line would run
+
+- `invocations(script, { cwd, environment })` gives the commands the text would run, as `effect/process` `ChildProcess` commands, each with the `Wrapper`s it hides behind (outermost first), the `Span` of its segment, and its words with whether each expands (`WalkedWord`). A pipe whose commands all run as commands of their own is one `PipedCommand`; `|&` pipes standard error too.
+- `fileRedirections(script, { cwd, environment })` gives the files the text redirects to or from (`> out`, `2>> log`), each with the target, the folder its command runs in and its absolute path when the walk knows both. It follows `cd` as `invocations` does and counts those of compound commands (`{ …; } > out`), of substitutions, and of the scripts of `sh -c`, `eval` and the like. Heredocs, here-strings, a `>&` onto a descriptor (`2>&1`) and a redirection on a remote host name no file.
+- `commandLineWalk(script, { cwd, environment })` walks the line once and gives `invocations`, `redirections` and `derived`: the scripts its wrappers run, parsed again (`sh -c`, `eval`, a heredoc, here-string, pipe or process substitution into a shell, and the other wrappers below), each with its syntax tree, the wrappers that led to it and whether it runs on a remote host (`ssh host …`, `parallel -S host`), where no file of this one is written.
+- `unwrap(argv)` takes the wrappers off one command's words: the command that runs, the wrappers, the environment and folder they set, and whether it runs as a command, a script given as a string or a shell reading its input.
+- `readArguments(words, grammar)` reads an argument list under a grammar made with `argumentGrammar(valueOptions, forms)`: its options in the order written, with their values, and its operands. A `--` ends the options, and an option the grammar does not know is an option without a value. The forms are off by default and turned on one by one: a value attached to a short option (`-XPATCH`), clusters of short options (`-Av`), and the first operand ending the options (a subcommand). `optionsNamed(options, names)` picks the options with the given names.
+- `liveText(result)` gives the text a line runs as code, for scans that read text rather than commands.
+- `requireCommandLine(command)` writes a command back as a POSIX command line that runs it, quoted with `CommandLine.join`: each command with its `NAME=value` environment (after `env -i` when it replaces the inherited one), `(cd dir && …)` for its folder, and a pipe of standard error or another descriptor as a redirection onto the pipe. It fails for what no command line can say: a word with a NUL character, a variable name no shell can assign, and a pipe into a descriptor other than standard input. Parsing the line it writes for any words gives the words back.
+- `displayCommand(command)` writes a command's words for a message, quoted with `CommandLine.display`, which never fails: redacted words read `<redacted>` and control characters are escaped. It shows what runs, not where: no folder or environment.
+- `SHELLS` lists the shells whose `-c` and input the walk reads, and `isParallelSource(word)` tells the words (`:::`, `::::`, `:::+`, `::::+`) after which `parallel` takes the arguments it hands its command.
+
+### Unreadable text gives a partial result, never a throw
 
 Text the parser cannot read completely (an unterminated quote, a `$(` or `if` never closed, a `)` with no `(`) gives `Partial` with what it recovered, the raw text and the failures, so a guard can fall back to the raw text and say so. Text nested too deeply for the stack gives `Partial` with an empty script, and so does any other error thrown while the parser runs, named with its message.
 
-## A command matches only where a command starts
+### A command matches only where a command starts
 
-Commands are read from the tree, so a mention inside a quoted string (`git commit -m "run git push"`), an escaped pipe or a jq filter never reads as a command, while a command after `;`, `&`, `&&`, `||`, `|`, `(`, `{`, `then`, `do`, inside `$(…)`, `<(…)` or a backtick pair does. A caller that passes `backticks: 'text'` reads backticks as plain text, which keeps backticked prose in a commit message inert at the cost of a real backtick substitution.
+Commands are read from the tree, so a mention inside a quoted string (`git commit -m "run git push"`), an escaped pipe or a jq filter never reads as a command, while a command after `;`, `&`, `&&`, `||`, `|`, `(`, `{`, `then`, `do`, inside `$(…)`, `<(…)` or a backtick pair does.
 
-## Each invocation carries its folder, environment and wrappers
+### The folder and the environment of an invocation
 
-`invocations` follows `cd`, `pushd` and `popd` from the given folder, through `~`, `$HOME`, `$PWD` and variables the line assigns; a `cd` it cannot follow (a substitution, an unknown variable) leaves the folder out of later commands, and so does a remote host. `NAME=value` prefixes and `env` set the command's `env` on top of the inherited environment (`extendEnv`, false after `env -i`). The wrappers `sudo`, `doas`, `time`, `nohup`, `env`, `command`, `exec`, `nice`, `timeout N`, `xargs`, `watch`, `ssh host`, `sh -c` (and `bash`, `zsh`, `dash`, `ksh`), `eval`, and a shell reading a pipe, heredoc, here-string or process substitution are taken off and listed outermost first; the scripts of the last five are parsed again, and so is the script `env -S` (`--split-string`, its value attached or not) makes of its string and the words after it. A pipe whose commands all run as commands of their own is one `PipedCommand`.
+- The folder is the command's `cwd`. `invocations` follows `cd`, `pushd` and `popd` from the given folder, through `~`, `$HOME`, `$PWD` and variables the line assigns; `env -C` and `sudo -D` (also `--chdir`) set it for their command. A `cd` it cannot follow (a substitution, an unknown variable) leaves the folder out of later commands, and so does a remote host. A pipe's commands and a subshell run apart from the shell and leave its folder as it was.
+- The environment is the command's `env`: `NAME=value` prefixes, and the `NAME=value` words after `env` or `sudo`, set it on top of the inherited environment. `extendEnv` is false after `env -i` (also `-` and `--ignore-environment`), where the command starts with nothing else.
+- An assignment to a variable whose value the walk cannot know leaves that variable with no known value: a later `cd $a` then has no known folder. This holds for an appended assignment (`a+=x`), an element assignment (`a[0]=x`, `a[$i]+=y`) and a value from a substitution.
 
-## Heredoc bodies are code only for an interpreter
+### Wrappers
 
-An unquoted heredoc's body (`<<EOF`, `<<-EOF`) is expanded as the shell expands it, like text in double quotes: its `Heredoc` node holds the body's parts, and the commands its substitutions run are invocations like any other (`cat <<EOF` over a body holding `$(rm -rf x)` runs `rm -rf x`). A quoted opener (`<<'EOF'`, `<<"EOF"`, `<<\EOF`) keeps its body as one literal part, which runs nothing.
+A wrapper is taken off and listed outermost first, so `nice git push` is the command `git push` behind the wrapper `nice`. A wrapper's own options and operands are read (`timeout 5`, `ssh host`, `sudo -u root`).
 
-`liveText` drops a heredoc's body unless the heredoc feeds an interpreter (a shell, `ssh`, `python`, `ruby`, `node`, `perl`, `source`, `xargs`, `eval`), directly or through the rest of a pipe; the substitutions and expansions of an unquoted body stay in its place, one per line, since the shell runs them as it expands the body. A here-string opens no body, and a heredoc whose delimiter never arrives keeps its lines, which the parser reads as commands. Unlike the reference harness, every opener of a line has its body.
+- Taken off, the rest being the command: `busybox`, `chrt`, `command` (except `command -v` and `-V`, which look a program up), `coproc`, `doas`, `env`, `exec`, `ionice`, `nice`, `nohup`, `setsid`, `stdbuf`, `strace`, `sudo`, `taskset`, `time`, `timeout` and `xargs`. `env` and `sudo` also read `NAME=value` words before the command.
+- Whose rest is joined into a script that is parsed again: `watch`, and `ssh host`, which runs on a remote host.
+- A shell (`SHELLS`: `sh`, `bash`, `zsh`, `dash`, `ksh`, `ash`, `mksh`) with `-c` (also `-lc`, `-ic`) runs the script of its first operand; a shell with no operand reads its script from its input; `eval` joins its words into a script.
+- A package launcher's `-c` (also `--call` and `--shell-mode`) runs the word after it as a script: `npx`, `npm exec`, `npm x` and `pnpm exec`.
+- `env -S` (`--split-string`, its value attached or not) splits its string into a script made of it and the words after it, which runs in the folder and environment `env` sets.
+- `parallel` hands its command to a shell (so its command is parsed again, not taken off): the words before `:::`, `::::`, `:::+` or `::::+` are parsed again as a script, and with none the arguments themselves, one command each.
+- A shell that reads a pipe, a heredoc, a here-string or a process substitution as its input has that input parsed again as a script; in a pipe, `echo … | sh` reads the previous command's output.
 
-## The tests hold the reference harness's edge cases
+A `Wrapper` holds its own words (`argv`) and how it runs what it wraps: `command` (the rest as a command), `script` (a string as a shell script) or `input` (a script the shell reads as its input).
 
-The tests under `tests/features/invocation/model/` name each parser edge case of `projects/harness-kit/docs/reference-harness/inventory/01-core-hooks.md` (`lib.sh`) and `05-ops.md` (`guard-kubectl`) after the case it covers. A property test checks that parsing the command line `CommandLine.join` writes for any words gives the words back.
+### Compound commands
+
+- An arithmetic command, `((…))` (`ArithmeticCommand`), and a C-style `for ((…))` (`ArithmeticFor`) keep their arithmetic as an `Arithmetic` part, as `$((…))` is one: its source text, and the expansions and substitutions in it as parts, so the commands a `$(…)` or backtick pair inside arithmetic runs are invocations like any other. A `((` whose parentheses do not close as a pair reads as nested subshells, as the shell reads it.
+- The value of an array assignment (`x=(a "b c")`, `x+=(d)`, also an argument such as `declare -a x=(…)`) is an `ArrayValue` part of its word, its elements words of their own. An element assignment (`a[0]=x`, `a[$i]+=y`) is an `Assignment` whose `subscript` is a word of its own (none for a plain one); it is one where an assignment may stand and `=` or `+=` follows the `]` on the same line (`a[i + 1]=w` is one word, as bash reads it, while `echo a[i + 1]=w` passes three arguments). `commandWords` gives it with its value.
+- A `select` loop is a `For` whose `keyword` is `select`.
+
+### Heredoc bodies are code only for an interpreter
+
+- An unquoted heredoc's body (`<<EOF`, also `<<-EOF`, which strips leading tabs) is expanded as the shell expands it, like text in double quotes: its `Heredoc` node holds the body's parts, and the commands its substitutions run are invocations like any other (`cat <<EOF` over a body holding `$(rm -rf x)` runs `rm -rf x`). A quoted opener (`<<'EOF'`, `<<"EOF"`, `<<\EOF`) keeps its body as one literal part, which runs nothing.
+- Every heredoc opener of a line has its body.
+- `liveText` drops a heredoc's body unless the heredoc feeds an interpreter (a shell, `ssh`, `python`, `ruby`, `node`, `perl`, `source`, `xargs`, `eval`), directly or through the rest of a pipe. The substitutions and expansions of an unquoted body stay in its place, one per line, since the shell runs them as it expands the body. A here-string opens no body, and a heredoc whose delimiter never arrives keeps its lines, which the parser reads as commands.
+
+## Development
+
+The gates are the workspace's own (`npm run test --workspace=@microeinhundert/harness-kit-shell-syntax`); see [`AGENTS.md`](AGENTS.md).

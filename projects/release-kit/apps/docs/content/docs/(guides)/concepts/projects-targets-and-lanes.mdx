@@ -7,9 +7,11 @@ A `release.config.ts` declares one **Project**: what it ships (its **targets**) 
 
 ## Projects
 
-A Project is everything one `release.config.ts` declares and one release workflow releases. A repository with one package is one Project. A repository can hold several, each with its own configuration, at the root of what it releases, and its own thin workflow naming that file.
+A Project is everything one `release.config.ts` declares and one release workflow releases. A repository with one package is one Project. A repository can hold several, each with its own configuration, at the root of what it releases, and its own thin workflow naming that file. The file must be named `release.config.ts` and sit at the repository root or in a workspace's folder: [the pull request check](/docs/operate/pull-request-check) and the partition of the shared `.changeset/` find Projects there only, so a configuration elsewhere is outside both.
 
-Each Project has its own release pull request (`changeset-release/<name>`), which consumes only the changesets of its own packages. While a pending changeset bumps a target, a new version in its manifest is not released: the release pull request versions the changesets, and merging it releases that version, so no release ships changes its changesets still describe. A changeset that names packages of two Projects is refused: split it into one changeset per Project. The Project's `name` is kebab-case and names its branch and its GitHub environments.
+Each Project has its own release pull request (`changeset-release/<name>`), which consumes only the changesets of its own packages. While a pending changeset bumps a target, a new version in its manifest is not released: the release pull request versions the changesets, and merging it releases that version, so no release ships changes its changesets still describe. A version in a manifest that npm lacks and no tag names, with no pending changeset bumping it, is staged by the next push: remember this when you adopt release-kit for a package whose manifest is ahead of npm. A changeset that names packages of two Projects is refused: split it into one changeset per Project. The Project's `name` is kebab-case and names its branch and its GitHub environments.
+
+The release pull request runs each versioned workspace's `version` npm script in its folder and refreshes the root `package-lock.json` (`npm install --package-lock-only --ignore-scripts`), since Changesets writes the manifests but not the lockfile and `npm ci` refuses one out of step. Private workspaces are versioned like any other, whatever `privatePackages` says in `.changeset/config.json`.
 
 Every push to the default branch rewrites the release pull request's branch from that push, so an edit made on the branch is lost: change the changesets instead. When no pending changeset names a package of the Project, the run closes the release pull request still open, saying why.
 
@@ -35,7 +37,7 @@ A lane has one **source**, which says what starts releases into it:
 | `release`  | A versioned release: the merge of the release pull request into the default branch. |
 | `dispatch` | A manual run of the release workflow.                                               |
 
-A new stable version goes to the `release` lane that starts a chain (one with no `after`) and that npm carries under `latest`, or to the only such lane. From there it moves on by [promotion](#promote-a-release-through-lanes) or by a [deployment](/docs/operate/deploy-and-roll-back) you start.
+A new stable version goes to the `release` lane that starts a chain (one with no `after`) and that npm carries under `latest`, or to the only such lane. Where there are several and none is under `latest`, the plan says so and stages nothing: carry one of them under `latest`, chain the others after it, or take them out of the target's `lanes`. From there it moves on by [promotion](#promote-a-release-through-lanes) or by a [deployment](/docs/operate/deploy-and-roll-back) you start.
 
 The configuration also accepts the sources `{ push: { branches } }` and `pull_request`, meant for snapshot releases of a branch or a pull request. release-kit makes no snapshot releases, so a lane with one of these sources receives no releases.
 
@@ -53,4 +55,4 @@ Every run checks each chain: when `staging`'s current release is newer than `pro
 
 For each target, a lane has an **intended release**: the version of its newest successful deployment, which release-kit records as a GitHub Deployment to the environment `<name>/<lane>`. Its **current release** is where the platform points, such as the dist-tag's version.
 
-When the two differ, the lane has **drifted**: someone moved the dist-tag by hand, for example. Every run moves the dist-tag back to the intended release and says so in the summary's Drift section. A lane with no intended release is only reported, never guessed at.
+When the two differ, the lane has **drifted**: someone moved the dist-tag by hand, for example. Every run moves the dist-tag back to the intended release and says so in the summary's Drift section. A lane with no intended release, one whose intended version left the registry, and one whose dist-tag points at a version with an `in_progress` Deployment (a deployment cut off after it moved the dist-tag, which the rerun of that run finishes) are only reported, never guessed at.

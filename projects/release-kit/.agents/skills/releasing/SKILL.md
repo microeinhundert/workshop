@@ -11,7 +11,7 @@ release-kit plans every run from what GitHub and npm hold and acts only through 
 
 ## The Projects
 
-A Project is one `release.config.ts` (`git ls-files '*release.config.ts'`); its targets are the packages or sites it releases, each into its lanes. Its thin workflow is the file of `.github/workflows/` whose `config:` input names that path (`grep -l 'config: <path>' .github/workflows/*.yml`). The package README (`projects/release-kit/packages/release-kit/README.md`) is the reference for everything below; read its section before acting on a case this skill does not cover.
+A Project is one `release.config.ts` (`git ls-files '*release.config.ts'`); its targets are the packages or sites it releases, each into its lanes. Its thin workflow is the file of `.github/workflows/` whose `config:` input names that path (`grep -l 'config: <path>' .github/workflows/*.yml`). The docs site (`projects/release-kit/apps/docs/content/docs/`, served at `/release-kit/`) is the reference for everything below; read its page before acting on a case this skill does not cover.
 
 ## 1. A change to a released package carries a changeset
 
