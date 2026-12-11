@@ -1,19 +1,25 @@
-import { defineConfig, GIT_CONVENTIONS } from '@microeinhundert/harness-kit';
+import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
- * A team's first configuration: the git conventions preset, kubectl kept read-only by a command preset, and every
- * edited TypeScript file formatted with Prettier.
+ * A team's first configuration: generated docs kept from the agent's edits, work committed and pushed before it stops,
+ * and every edited TypeScript file formatted with Prettier.
  */
 export default defineConfig({
   policies: [
-    ...GIT_CONVENTIONS,
     {
-      id: 'kubectl',
+      id: 'generated-docs',
       options: {
-        preset: 'kubectl',
-        production: ['^prod-'],
+        mirrors: [
+          {
+            path: 'docs/generated',
+          },
+        ],
       },
-      use: 'command-policy',
+      use: 'generated-paths',
+    },
+    {
+      id: 'work-saved',
+      use: 'work-saved',
     },
     {
       id: 'format',

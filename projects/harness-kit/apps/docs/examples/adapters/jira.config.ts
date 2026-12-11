@@ -1,8 +1,8 @@
 import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
- * Jira Cloud as the tracker, signed in with an API token from the environment, and the checks that read it: issue keys
- * of the `SHOP` project linked in the final reply, and an issue in progress complete with owner, estimate and sprint.
+ * Jira Cloud as the tracker, signed in with an API token from the environment, and the check that reads it: issue keys
+ * of the `SHOP` project linked in the final reply.
  */
 export default defineConfig({
   adapters: {
@@ -36,10 +36,6 @@ export default defineConfig({
         keyPrefixes: ['SHOP'],
       },
       use: 'references',
-    },
-    {
-      id: 'tracker-fields',
-      use: 'tracker-fields',
     },
   ],
   tracker: {

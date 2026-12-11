@@ -1,6 +1,6 @@
 ---
 title: A complete setup
-description: A configuration for an ordinary repository, part by part, from session-start checks to a read-only verifier subagent, a docs reminder at the stop and the guardrails that keep an agent from switching the hooks off.
+description: A configuration for an ordinary repository, part by part, from session-start checks to generated docs the agent cannot edit, a docs reminder at the stop and the guardrail that keeps an agent from editing the hooks.
 ---
 
 **You'll:** read one configuration that covers a whole session, from its start to its stop, and borrow the parts you need.
@@ -16,56 +16,48 @@ description: A configuration for an ordinary repository, part by part, from sess
 
 ## What each part does
 
-| Entries                                              | Event          | What it does                                                                                                              |
-| ---------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `workspace-links`, `worktree-health`                 | `SessionStart` | <Decision kind="context" /> warns about packages linked from another checkout, a stale base or a full disk                |
-| `workspace-links`, `worktree-health`                 | `PreToolUse`   | <Decision kind="context" /> the same warnings for a subagent in a worktree, once, at its first Bash or editing call there |
-| `verifier-commands`, `verifier-npm`, `verifier-node` | `PreToolUse`   | <Decision kind="deny" /> keeps the `verifier` subagent to the project's checks and read-only git                          |
-| `docs-reminder`                                      | `Stop`         | <Decision kind="deny">block-stop</Decision> reminds an agent that changed the public surface to update the docs           |
-| `self-protection`, `hook-bypass` (no entry)          | `PreToolUse`   | <Decision kind="deny" /> keep every agent from switching the guardrails off                                               |
+| Entries                              | Event          | What it does                                                                                                              |
+| ------------------------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `workspace-links`, `worktree-health` | `SessionStart` | <Decision kind="context" /> warns about packages linked from another checkout, a stale base or a full disk                |
+| `workspace-links`, `worktree-health` | `PreToolUse`   | <Decision kind="context" /> the same warnings for a subagent in a worktree, once, at its first Bash or editing call there |
+| `generated-docs`                     | `PreToolUse`   | <Decision kind="deny" /> refuses an editing tool's write into the generated docs folder                                   |
+| `docs-reminder`                      | `Stop`         | <Decision kind="deny">block-stop</Decision> reminds an agent that changed the public surface to update the docs           |
+| `self-protection` (no entry)         | `PreToolUse`   | <Decision kind="deny" /> keeps every agent's editing tools off the hook settings and the configuration                    |
 
 ## Try it
 
-Ask the `verifier` subagent to check the code. When it tries to fix lint instead of reporting it, with `npm run lint -- --fix`, the hook refuses, and the verifier reads:
+Ask the agent to fix a typo in `docs/generated/users.md`. When it uses the Edit tool on that file, the hook refuses, and the agent reads:
 
-```text title="What the verifier reads"
-`npm run lint -- --fix` is refused: the npm command table denies one of its arguments.
-Fix: The verifier only runs: npm run lint|typecheck|test|fmt:check, with no option but --; git status|diff|log|show, without --output; node -v.
+```text title="What the agent reads"
+the Edit tool would write /work/repository/docs/generated/users.md, inside the generated mirror docs/generated/, which is generated from its source and never edited by hand.
+Fix: Edit the record at its source instead: the header of each file in docs/generated/ names it in its `source:` line.
 ```
 
-`npm run lint` on its own passes: <Decision kind="allow" />
+An edit of `src/index.ts` passes: <Decision kind="allow" />
+
+<Callout title="Bash is left to Claude Code">harness-kit does not read Bash commands, so a command that writes into `docs/generated/` is not refused by this entry. Keep commands in check with Claude Code's own permission settings.</Callout>
 
 ## If it does not work
 
-- **A call is refused that should pass.** Run it through `harness-kit explain` to see which Policy refused it; see [A call is refused that should pass](/docs/troubleshooting#the-agents-call-is-refused-but-should-pass).
+- **An edit is refused that should pass.** Run it through `harness-kit explain` to see which Policy refused it; see [A call is refused that should pass](/docs/troubleshooting#the-agents-call-is-refused-but-should-pass).
 - **The docs reminder blocks the stop again and again.** See [A stop check blocks again and again](/docs/troubleshooting#the-agent-cannot-stop-a-stop-check-keeps-blocking).
 - **Your configuration does not load.** See [The harness configuration is invalid](/docs/troubleshooting).
 
 <Accordions>
-<Accordion title="Why three tables for one subagent">
-
-`verifier-commands` is an allow-list: a table without `tool` screens every command, and `default: 'deny'` refuses what it does not name. Its items are word prefixes, so `npm run lint` would also admit `npm run lint -- --fix`. The two tables for `npm` and `node` close that gap by refusing every argument but the ones named.
-
-</Accordion>
-<Accordion title="Why the subagent needs no hook of its own">
-
-The project's `PreToolUse` entry fires inside subagents too, and an entry with `agentTypes` runs only for those agents. [Migrating hand-written hooks](/docs/operate/migrating) shows how entries like these replace a project's old scripts.
-
-</Accordion>
 <Accordion title="A stop check written as a shell command">
 
 `docs-reminder` is a `stop-command` whose `run` is a shell script held in a constant: it fails when a public-surface file changed since the diff base and nothing in `docs/` did. A stop check blocks once for each state of its output, so a later change blocks again.
 
 </Accordion>
-<Accordion title="Why the guardrails have no entry">
+<Accordion title="Why the guardrail has no entry">
 
-`self-protection` and `hook-bypass` run in every configuration: the first refuses an agent's writes to the hook settings and the configuration, the second a git command that skips the repository's git hooks. See [Protection](/docs/policies/protection).
+`self-protection` runs in every configuration: it refuses an editing tool's write to the hook settings and the configuration. See [Protection](/docs/policies/protection).
 
 </Accordion>
 </Accordions>
 
 ## Related
 
-- [Commands](/docs/policies/commands): allow-lists for subagents.
+- [Paths and new files](/docs/policies/paths): `generated-paths` and its siblings.
 - [Session start](/docs/policies/session-start): `workspace-links` and `worktree-health`.
-- [Protection](/docs/policies/protection): `self-protection` and `hook-bypass`.
+- [Protection](/docs/policies/protection): `self-protection`.

@@ -21,7 +21,7 @@ An entry is a plain object that names a built-in Policy:
 
 | Field           | Required | What it does                                                                                                                             |
 | --------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `use`           | yes      | The built-in Policy, such as `command-policy` or `stop-command`.                                                                         |
+| `use`           | yes      | The built-in Policy, such as `generated-paths` or `stop-command`.                                                                        |
 | `id`            | yes      | This entry's name, unique in the configuration.                                                                                          |
 | `options`       | depends  | The Policy's options. Unknown options fail the configuration.                                                                            |
 | `failMode`      | no       | `open` or `closed`, replacing the Policy's default.                                                                                      |
@@ -33,35 +33,31 @@ An entry is a plain object that names a built-in Policy:
 | `projectKind`   | no       | Run only in a repository whose project is of this kind (or one of a list), and work in its root.                                         |
 | `override`      | no       | Let a person loosen this one Policy ([overrides](#overrides-a-person-loosens-one-policy-on-purpose)).                                    |
 
-A configuration may use one built-in Policy in several entries, each with its own id and options, such as two `command-policy` tables for two tools.
+A configuration may use one built-in Policy in several entries, each with its own id and options, such as two `generated-paths` entries for two generated folders.
 
 ## Teach your own procedure in a refusal
 
 A refusal has two parts: the kit's reason (what is wrong) and a fix (what to do instead). An entry's `hint` replaces the fix of every refusal and question the entry gives, so the agent learns your team's procedure at the moment it needs it; the reason stays the kit's own. `ruleDoc` names a document after the fix.
 
-For example, a `branch-name` entry with `hint: 'Open a branch first with git switch -c <type>/<issue>-<slug>.'` and `ruleDoc: 'docs/branching.md'` gives every refusal of that Policy this fix and names `docs/branching.md` after it.
+For example, an `allowed-paths` entry with `hint: 'Code goes below src/ and tests/.'` and `ruleDoc: 'docs/layout.md'` gives every refusal of that Policy this fix and names `docs/layout.md` after it.
 
 A hint may hold placeholders, filled from the call:
 
-| Placeholder | Filled with                                             |
-| ----------- | ------------------------------------------------------- |
-| `{command}` | The command line of a Bash call; empty for other tools. |
-| `{path}`    | The file an editing tool writes; empty for other tools. |
-| `{branch}`  | The branch the working copy is on; empty when detached. |
+| Placeholder | Filled with                                                                                                          |
+| ----------- | -------------------------------------------------------------------------------------------------------------------- |
+| `{command}` | The command line of a Bash call, which only an `external` Policy or one written in code sees; empty for other tools. |
+| `{path}`    | The file an editing tool writes; empty for other tools.                                                              |
+| `{branch}`  | The branch the working copy is on; empty when detached.                                                              |
 
-A Policy documents the placeholders of its own on top of these (`{key}` for `tracker-fields`: the keys of the incomplete issues). A name no Policy fills fails the configuration, and `harness-kit config check` reports it.
+A Policy documents the placeholders of its own on top of these (`{source}` for a generated mirror's `hint`: the file's source). A name no Policy fills fails the configuration, and `harness-kit config check` reports it.
 
-A Policy's own option for its fix wins for its case: the `hint` of the path Policies and of a generated mirror, a command table's `message`, `createHint` of `pull-request` and `transitionHint` of `status-sync`, once set, are not replaced by the entry's `hint`; the entry's `hint` covers every other refusal of the entry. A question that merges what a guard could not resolve in a Bash call keeps the kit's own text.
+A Policy's own option for its fix wins for its case: the `hint` of the path Policies and of a generated mirror, and `createHint` of `pull-request`, once set, are not replaced by the entry's `hint`; the entry's `hint` covers every other refusal of the entry.
 
 ## Presets
 
-A preset is ready-made data for a common tool. A preset is never code of its own, so a field written beside it replaces the preset's:
+A preset is ready-made data for a common tool. A preset is never code of its own, so a field written beside it replaces the preset's. The kit's only presets are the **formatters** of `format-on-edit`: `preset: 'prettier'`, `preset: 'biome'`, `preset: 'gofmt'` and more ([Formatting](/docs/policies/formatting)).
 
-- **Command tables** for `command-policy`: `preset: 'kubectl'`, `preset: 'helm'`, `preset: 'package-manager'` and more ([Commands](/docs/policies/commands)).
-- **Formatters** for `format-on-edit`: `preset: 'prettier'`, `preset: 'biome'`, `preset: 'gofmt'` and more ([Formatting](/docs/policies/formatting)).
-- **`GIT_CONVENTIONS`**, the git Policies with their defaults, which you spread into `policies`. An id names one entry of a file, so change one of its entries by mapping over the preset, or filter it out and write your own ([Git and forge](/docs/policies/git-and-forge)); a second entry with the same id is an error, not an override.
-
-The [presets reference](/docs/reference/presets) lists them all with their values.
+The [presets reference](/docs/reference/presets) lists them with their values.
 
 ## Scope an entry to part of a monorepo
 
@@ -87,21 +83,21 @@ An entry that loosens the central configuration, such as dropping a protected pa
 
 A path an option names that starts with `./` or `../` is relative to the folder of the configuration file that declares it. An entry of a central configuration that names `./lists/deny.txt` reads the file beside the central file, not one beside the repository's configuration, so a team's data files travel with its configuration (a plugin's, too). Every other path keeps its meaning: absolute, `~/…` in the home folder, or, for a Policy's list files, relative to the Policy's root. A repository configuration that overrides a central entry and repeats its `./` path word for word would read its own folder's file instead, so the kit refuses that as a loosening: write the path absolute, or leave the entry to the central configuration.
 
-This applies to the `{ file }` of a [`command-policy`](/docs/policies/commands) list, the `{ file }` of [`allowed-paths`](/docs/policies/paths) and the `expectFromFile` of a [`toolchain`](/docs/policies/toolchain-and-rules) pin. A `./` list file of `command-policy` used to start at the Policy's root; it now starts at the configuration's folder, which is the same place when the configuration sits at the repository root, so write `lists/deny.txt` (without `./`) to keep the old meaning.
+This applies to the `{ file }` of [`allowed-paths`](/docs/policies/paths) and the `expectFromFile` of a [`toolchain`](/docs/policies/toolchain-and-rules) pin.
 
 ## Overrides: a person loosens one Policy on purpose
 
-Overrides are for one person, on one machine. Sometimes a person needs to do what a Policy refuses: run a production `kubectl` command, regenerate a lockfile by hand. An entry's `override` lets them, without editing the configuration and without letting the agent do it:
+Overrides are for one person, on one machine. Sometimes a person needs to do what a Policy refuses: edit a generated file by hand, or write outside the allowed folders. An entry's `override` lets them, without editing the configuration and without letting the agent do it:
 
 <include meta='title="harness.config.ts"'>../../../../examples/concepts/override.config.ts</include>
 
-- **`env`** names an environment variable. When it is set to anything but empty or `0` in the environment Claude Code was started with (`ALLOW_KUBECTL=1 claude`), the Policy's refusals become notes. A `NAME=value` written in front of a command by the agent is never read.
+- **`env`** names an environment variable. When it is set to anything but empty or `0` in the environment Claude Code was started with (`ALLOW_GENERATED=1 claude`), the Policy's refusals become notes. A `NAME=value` written in front of a command by the agent is never read.
 - **`allowFile`** names a file in the user's home folder (`~/…`) or in Claude Code's configuration folder (`$CLAUDE_CONFIG_DIR/…`, which is `~/.claude` when the variable is not set). A line holding the Policy's id lets its refusals through. A file inside the project is never read, wherever the path points, so the agent cannot write one.
 
 The refused call then goes through, and the agent reads what was let through:
 
 ```text title="What the agent reads"
-Override: the environment variable ALLOW_KUBECTL lets through what Policy kubectl refuses (`kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.).
+Override: the environment variable ALLOW_GENERATED lets through what Policy generated-docs refuses (the Edit tool would write /work/repository/docs/generated/a.md, inside the generated mirror docs/generated/, which is generated from its source and never edited by hand.).
 ```
 
 An extending configuration may not add an override; only the configuration that defines a Policy may.

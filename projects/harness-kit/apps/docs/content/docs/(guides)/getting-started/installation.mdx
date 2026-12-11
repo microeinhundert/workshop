@@ -53,13 +53,13 @@ This script does the steps above in a fresh project:
 
 ## Imports the package offers
 
-| Import                                 | What it gives you                                                             |
-| -------------------------------------- | ----------------------------------------------------------------------------- |
-| `@microeinhundert/harness-kit`         | `defineConfig`, `GIT_CONVENTIONS`, `DecisionSchema` and the types of a Policy |
-| `@microeinhundert/harness-kit/effect`  | the Effect the command line runs on, for a Policy written in code             |
-| `@microeinhundert/harness-kit/testing` | payload builders and `runHook`, to test a configuration                       |
-| `@microeinhundert/harness-kit/github`  | the GitHub forge and GitHub Issues tracker, as Effect layers                  |
-| `@microeinhundert/harness-kit/jira`    | the Jira Cloud tracker, as an Effect layer                                    |
+| Import                                 | What it gives you                                                 |
+| -------------------------------------- | ----------------------------------------------------------------- |
+| `@microeinhundert/harness-kit`         | `defineConfig`, `DecisionSchema` and the types of a Policy        |
+| `@microeinhundert/harness-kit/effect`  | the Effect the command line runs on, for a Policy written in code |
+| `@microeinhundert/harness-kit/testing` | payload builders and `runHook`, to test a configuration           |
+| `@microeinhundert/harness-kit/github`  | the GitHub forge and GitHub Issues tracker, as Effect layers      |
+| `@microeinhundert/harness-kit/jira`    | the Jira Cloud tracker, as an Effect layer                        |
 
 <Callout type="warn" title="Import Effect from the kit">
   Import Effect from `@microeinhundert/harness-kit/effect`, not from `effect`: the hook has that copy loaded already, so your configuration runs on it instead of loading a second one.

@@ -1,19 +1,11 @@
 import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
- * The four path Policies: lockfiles changed only by the package manager, a generated docs mirror edited at its source,
- * changes kept to the folders a repository's code lives in, and migrations named with a current timestamp.
+ * The three path Policies, which judge the file an editing tool would write: a generated docs mirror edited at its
+ * source, changes kept to the folders a repository's code lives in, and migrations named with a current timestamp.
  */
 export default defineConfig({
   policies: [
-    {
-      id: 'lockfiles',
-      options: {
-        hint: 'Change package.json and run npm install, which rewrites the lockfile.',
-        paths: ['**/package-lock.json'],
-      },
-      use: 'protected-paths',
-    },
     {
       id: 'generated-docs',
       options: {

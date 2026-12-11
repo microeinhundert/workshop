@@ -16,7 +16,7 @@ import { TrackerSettingsSchema } from '#src/features/tracker/model/tracker-setti
  */
 export const PolicyConstructorNameSchema = Schema.NonEmptyString.annotate({
   description: "The name of the kit's Policy constructor that builds the Policy.",
-  examples: ['push-target'],
+  examples: ['self-protection'],
 }).pipe(Schema.brand('PolicyConstructorName'));
 
 /**
@@ -70,7 +70,7 @@ export const PolicyEntrySchema = Schema.Struct({
   hint: Schema.NonEmptyString.annotate({
     description:
       "Text that replaces the fix of every refusal and question the entry gives, so that the refusal teaches your own procedure; the reason stays the kit's own. It may hold `{command}` (the Bash call's command line), `{path}` (the file an editing tool writes) and `{branch}` (the branch the working copy is on), and the placeholders its Policy documents. A Policy's own option (`hint`, `message`, `createHint`, `transitionHint`) wins for its case.",
-    examples: ['Open a branch first: `git switch -c <type>/<issue>-<slug>`.'],
+    examples: ['Ask in #platform before changing {path}.'],
   }).pipe(Schema.optionalKey),
   id: PolicyIdSchema,
   options: Schema.Json.annotate({
@@ -81,7 +81,7 @@ export const PolicyEntrySchema = Schema.Struct({
   }).pipe(Schema.optionalKey),
   ruleDoc: Schema.NonEmptyString.annotate({
     description: 'A document every refusal and question of the entry names, such as the page that explains the rule.',
-    examples: ['docs/branching.md'],
+    examples: ['docs/harness.md'],
   }).pipe(Schema.optionalKey),
   timeoutMillis: Schema.Int.check(Schema.isGreaterThan(0))
     .annotate({
@@ -94,10 +94,10 @@ export const PolicyEntrySchema = Schema.Struct({
   examples: [
     {
       failMode: 'closed',
-      id: PolicyIdSchema.make('push-target'),
+      id: PolicyIdSchema.make('self-protection'),
       stack: 'node',
       timeoutMillis: 5000,
-      use: PolicyConstructorNameSchema.make('push-target'),
+      use: PolicyConstructorNameSchema.make('self-protection'),
     },
   ],
 });

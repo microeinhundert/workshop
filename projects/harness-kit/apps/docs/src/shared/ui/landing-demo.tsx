@@ -7,14 +7,14 @@ import { LANDING_DEMO } from '#src/shared/model/landing-demo.ts';
 import { Decision } from '#src/shared/ui/decision-badge.tsx';
 
 /**
- * The demo: the agent runs a command the quick start's configuration refuses, and reads harness-kit's answer.
+ * The demo: the agent makes an edit the quick start's configuration refuses, and reads harness-kit's answer.
  */
 export const LandingDemo = (): ReactElement => {
   return (
     <figure className="w-full max-w-3xl overflow-hidden rounded-xl border bg-fd-card text-start shadow-sm">
       <div className="flex flex-col gap-1 border-b px-4 py-3">
-        <span className="text-xs font-medium text-fd-muted-foreground">The agent runs</span>
-        <code className="font-mono text-sm break-all">$ {LANDING_DEMO.command}</code>
+        <span className="text-xs font-medium text-fd-muted-foreground">The agent calls</span>
+        <code className="font-mono text-sm break-all">{LANDING_DEMO.call}</code>
       </div>
       <div className="flex flex-col gap-2 px-4 py-3">
         <span className="flex items-center gap-2 text-xs font-medium text-fd-muted-foreground">

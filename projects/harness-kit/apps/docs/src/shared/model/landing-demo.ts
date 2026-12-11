@@ -1,12 +1,15 @@
 /**
- * What the landing page shows harness-kit do: the command the agent tries, under the quick start's configuration, and
- * the lines the hook answers with, word for word as the introduction quotes them (whose quote the message suite checks
- * against the hook's real answer).
+ * What the landing page shows harness-kit do: the editing-tool call the agent tries, under the quick start's
+ * configuration, and the lines the hook answers with, word for word as the introduction quotes them (whose quote the
+ * message suite checks against the hook's real answer).
  */
 export const LANDING_DEMO = {
-  command: 'kubectl delete pod web-1',
-  reply: ['`kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.', 'Fix: Do not run it; if it is needed, ask the developer to run it by hand.'],
+  call: 'Edit docs/generated/users.md',
+  reply: [
+    'the Edit tool would write /work/repository/docs/generated/users.md, inside the generated mirror docs/generated/, which is generated from its source and never edited by hand.',
+    'Fix: Edit the record at its source instead: the header of each file in docs/generated/ names it in its `source:` line.',
+  ],
 } as const satisfies {
-  readonly command: string;
+  readonly call: string;
   readonly reply: readonly string[];
 };

@@ -5,15 +5,15 @@ description: What the most common messages mean and how to clear them.
 
 Find the message or symptom you see, then read its cause and fix. To look closer at any single call, see [Debugging a configuration](/docs/operate/debugging).
 
-## Every tool call is blocked: "harness-kit is not built, so its guards cannot judge this call, which is blocked"
+## Every hook prints "harness-kit is not built, so its hooks do not run"
 
-**Cause:** the project's dependencies are not installed, or the kit's bundle was removed: a fresh clone or worktree, `rm -rf node_modules`, `git clean -fdx`. Until you install, the hook blocks every tool call except the install command and the tools no Policy judges, so the guardrails are never silently off.
+**Cause:** the project's dependencies are not installed, or the kit's bundle was removed: a fresh clone or worktree, `rm -rf node_modules`, `git clean -fdx`. Until you install, no Policy runs. The hook prints the note and lets every call through, so it never stops the agent from running the install that repairs it. A hook runtime the configuration names (`hookRuntime`) that is missing is answered the same way.
 
 <Callout type="success" title="Fix">
 
-Run the install the message names, `npm ci --prefix` with the project's folder (such as `npm ci --prefix /work/app`), typed alone: it installs the whole project from any folder (for a plugin's hooks, the folder is the plugin's, since the kit is installed there and not in the project's `node_modules`). A bare `npm ci` passes only from the project root, since in a workspace folder npm installs that workspace alone and removes the kit; with `cd … &&`, a pipe or a redirection it is blocked too. The agent may run it as well, and its Read, Grep and Glob tools keep working meanwhile. Hooks for other events only print a note.
+Run the install the note names, `npm ci --prefix` with the project's folder (such as `npm ci --prefix /work/app`): it installs the whole project from any folder (for a plugin's hooks, the folder is the plugin's, since the kit is installed there and not in the project's `node_modules`). A bare `npm ci` belongs only in the project root, since in a workspace folder npm installs that workspace alone and removes the kit.
 
-If an install or a build is running in the checkout (another agent's `npm ci` empties `node_modules` for minutes), that is the cause: the message says so. Wait for it to finish and retry the call, which then passes; do not start a second install.
+If an install or a build is running in the checkout (another agent's `npm ci` empties `node_modules` for minutes), that is the cause. Wait for it to finish; do not start a second install.
 
 </Callout>
 
@@ -29,7 +29,7 @@ Run the install the message names, `npm ci --prefix` with the project's folder, 
 
 ## "The harness configuration … is invalid" (or missing, or cannot be loaded)
 
-**Cause:** the configuration does not load. Until it does, the agent may only read, run `harness-kit config check`, edit the configuration's own files, and run the install and the build that repair the kit: `npm ci --prefix` with the project's folder, from any folder, and the bare `npm ci` only from the project root.
+**Cause:** the configuration does not load. Until it does, no configured Policy runs, `self-protection` included, and no call is blocked: the agent reads the error and its fix as context at a session start and on each prompt.
 
 <Callout type="success" title="Fix">
 
@@ -66,19 +66,19 @@ Run `npx harness-kit settings check`. If it reports a difference, run `npx harne
 
 Run the call through `harness-kit explain` to see which Policy refused it (the [quick start](/docs/getting-started/quick-start#try-it-without-an-agent) shows how). Then find that Policy here:
 
-| Refused by                         | Cause                                                                        | Fix                                                                             |
-| ---------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `self-protection` or `hook-bypass` | it writes the harness's own files, or runs git around its hooks              | a person [turns an area off or declares an override](/docs/policies/protection) |
-| a command table                    | the command is on a deny list, in production, or on no list of an allow-list | add it to `allow`, or let a person run it                                       |
-| `allowed-paths`                    | the file is outside `allowOnly`                                              | widen the list in the configuration that defines it                             |
+| Refused by        | Cause                                          | Fix                                                                             |
+| ----------------- | ---------------------------------------------- | ------------------------------------------------------------------------------- |
+| `self-protection` | an editing tool writes the harness's own files | a person [turns an area off or declares an override](/docs/policies/protection) |
+| `generated-paths` | an editing tool writes into a generated folder | edit the source the message names                                               |
+| `allowed-paths`   | the file is outside `allowOnly`                | widen the list in the configuration that defines it                             |
 
-## Claude Code asks permission for a harmless command
+## Claude Code asks permission for a command
 
-**Cause:** a Policy that reads shell commands could not resolve what the command writes, such as a path built from a variable set by `read` or a loop. It asks instead of guessing: <Decision kind="ask" />. The question names each construct it could not resolve.
+**Cause:** harness-kit does not read Bash commands, so it never asks about one. The question comes from Claude Code's own permission settings.
 
 <Callout type="success" title="Fix">
 
-Approve it when nothing it names touches a guarded file. Writing the path literally, or assigning the variable a plain value once before the write, lets such a command through without asking.
+Allow the command in Claude Code's permission rules (`/permissions`, or `permissions.allow` in its settings).
 
 </Callout>
 

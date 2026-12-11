@@ -1,6 +1,6 @@
 ---
 title: GitHub
-description: Use GitHub as the forge and GitHub Issues as the tracker, through the GitHub CLI, for the hand-off checks and harness-kit tracker.
+description: Use GitHub as the forge and GitHub Issues as the tracker, through the GitHub CLI, for the pull request check and harness-kit tracker.
 ---
 
 **You'll:** let Policies ask GitHub about pull requests and issues, and let the agent (and you) use `harness-kit tracker` on GitHub Issues. harness-kit asks through two **adapters**: a **forge** (pull requests) and a **tracker** (issues). The GitHub adapters answer both through the GitHub CLI, `gh`.
@@ -9,7 +9,7 @@ description: Use GitHub as the forge and GitHub Issues as the tracker, through t
 
 - `gh` is installed on the machine that runs the session.
 - You have run `gh auth login`, or `GH_TOKEN` is set in the environment Claude Code starts with. The adapters act as that account, so it needs access to the repository's pull requests and issues.
-- GitHub Issues has no board: ranking, sprints and custom fields are not supported, and the checks that need them say so. For those, use [Jira](/docs/adapters/jira).
+- GitHub Issues has no board: ranking, sprints and custom fields are not supported, and the commands that need them say so. For those, use [Jira](/docs/adapters/jira).
 
 </Callout>
 
@@ -22,7 +22,7 @@ Name both adapters in the configuration, `forge` and `tracker`, each `{ use: 'gi
 
 <include meta='title="harness.config.ts"'>../../../../examples/adapters/github.config.ts</include>
 
-`status-sync` finds an issue by the key in the branch's name, and by default it looks for a Jira-style key such as `WEB-12`. GitHub issues have numbers, so set `branchKey` to a pattern that reads the number, as above for branches such as `feat/12-checkout`. Without it, `status-sync` finds no issue and lets every stop through.
+`pull-request` asks the forge, at a stop, whether each branch the agent worked on has a current pull request. The two `statuses` are labels an open issue moves between with `harness-kit tracker transition`.
 
 </Step>
 <Step>
@@ -74,7 +74,7 @@ The exit code is 0 when the command is done, 1 when the tracker refused it, and 
 
 Without `repository`, one configuration serves many repositories: each call asks `gh` for the repository of the working copy it runs in (`gh repo view`: `GH_REPO`, `gh repo set-default`, else the GitHub remote), once per working copy, and a command that names a repository with `--repo`, `-R` or `GH_REPO` is judged against that one. A working copy with no GitHub remote answers as if no forge were configured. A configured `repository` is used for every call except one a command names.
 
-The forge reads pull requests, their review threads, files and commits, and the repository's default branch. It classifies `gh` command lines as reading, writing, merging or approving, which [`forge-guard`](/docs/policies/git-and-forge) and `readonly-agents` use. Whatever it cannot read for sure counts as a write.
+The forge reads pull requests, their review threads, files and commits, and the repository's default branch. It never reads the `gh` commands the agent runs: that is left to Claude Code's own permission settings.
 
 </Accordion>
 <Accordion title="Tracker options">
@@ -85,7 +85,7 @@ The forge reads pull requests, their review threads, files and commits, and the 
 | `host`          | as for the forge                                                                                                                                |
 | `timeoutMillis` | as for the forge                                                                                                                                |
 | `statuses`      | the statuses between `Open` and `Closed`, each `{ name, state, labels, category }`: an issue has the first status whose state and labels it has |
-| `mcpWriteTools` | the MCP tools that write issues, for `tracker-fields`                                                                                           |
+| `mcpWriteTools` | the MCP tools that write issues, which the tracker reports as writes                                                                            |
 
 Moving an issue to a status sets its state and labels. Two link types are known: `parent` (a sub-issue) and `blocks` (an issue dependency).
 

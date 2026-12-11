@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { Effect } from 'effect';
 
 import { fakeGh } from '#tests/helpers/fake-gh.ts';
-import { CASE_TIMEOUT, edited, ranBash, type RepositoryMessage, STOP, stoppedWith, unquotedMessages } from '#tests/helpers/repository-messages.ts';
+import { CASE_TIMEOUT, edited, type RepositoryMessage, STOP, stoppedWith, unquotedMessages } from '#tests/helpers/repository-messages.ts';
 
 /**
  * The folder the page of the stop checks and hand-off names as the project.
@@ -11,50 +11,15 @@ import { CASE_TIMEOUT, edited, ranBash, type RepositoryMessage, STOP, stoppedWit
 const HAND_OFF_PROJECT = '/work/repository';
 
 /**
- * The branch of every case: it names issue 12 of `acme/web`.
+ * The branch of every case.
  */
 const BRANCH = 'feat/12-docs';
 
 /**
- * A GitHub with no pull request and no issue, where a branch has none to find.
+ * A GitHub with no pull request, where a branch has none to find.
  */
 const emptyGithub = fakeGh({
   issues: {},
-  pullRequests: {},
-});
-
-/**
- * A GitHub where the branch has a pull request ready for review and issue 12, which is open and still reads `Open`.
- */
-const reviewedGithub = fakeGh({
-  issues: {
-    '12': {
-      assignee: true,
-      body: 'Write the setup guide.',
-      labels: [],
-      title: 'Setup guide',
-    },
-  },
-  pullRequests: {
-    [BRANCH]: {
-      draft: false,
-      number: 7,
-    },
-  },
-});
-
-/**
- * A GitHub where issue 12 is in progress, with no owner and no description.
- */
-const unownedGithub = fakeGh({
-  issues: {
-    '12': {
-      assignee: false,
-      body: '',
-      labels: ['in progress'],
-      title: 'Setup guide',
-    },
-  },
   pullRequests: {},
 });
 
@@ -82,8 +47,6 @@ const handOffMessage = (gh: string, files: { readonly [File in string]: string }
  */
 const handOffMessages = Effect.fn('handOffMessages')(function* () {
   const empty = yield* emptyGithub;
-  const reviewed = yield* reviewedGithub;
-  const unowned = yield* unownedGithub;
 
   return [
     handOffMessage(
@@ -105,22 +68,6 @@ const handOffMessages = Effect.fn('handOffMessages')(function* () {
       {
         steps: [edited('docs/setup.md'), stoppedWith('Fixed #32 and PR 12.')],
         text: "Bare reference: #32, PR 12.\nFix: Restate each with its link, the reference alone as the link's text and not a title, such as [#32](https://github.com/<owner>/<repo>/pull/32), and end the turn again.",
-      },
-    ),
-    handOffMessage(
-      reviewed,
-      {},
-      {
-        steps: [ranBash('git push -u origin HEAD'), STOP],
-        text: 'Pull request #7 is open and ready for review, and 12 still reads `Open`; it belongs in the first_review role, `In Review`.\nFix: harness-kit tracker transition 12 "In Review"\nIf an issue rightly stays where it is, say why in your hand-off and end the turn again.',
-      },
-    ),
-    handOffMessage(
-      unowned,
-      {},
-      {
-        steps: [ranBash('gh issue edit 12 --add-label "in progress"')],
-        text: 'The write landed, but the tracker is not true yet: these issues are in progress and incomplete.\nFix:   12: no owner → assign 12 to the person who works on it\n  12: no description → write what 12 is about into its description\nFill them in, or move the issue back off the board.',
       },
     ),
   ];

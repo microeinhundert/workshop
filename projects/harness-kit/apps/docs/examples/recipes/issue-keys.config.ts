@@ -1,8 +1,8 @@
 import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
- * Every branch names its Jira issue (`feat/shop-142-checkout`), nothing is committed on `main`, and each issue's status
- * follows its pull request on GitHub: In Progress while it is a draft, In Review once it is ready, Done once merged.
+ * Every pushed work branch has a pull request on GitHub, and the final reply links every issue (`#32`) and pull
+ * request (`PR 12`) it names. GitHub Issues is the tracker; a Jira site takes its place with the `jira` adapter.
  */
 export default defineConfig({
   adapters: {
@@ -14,47 +14,19 @@ export default defineConfig({
     },
     tracker: {
       options: {
-        credentials: {
-          emailVariable: 'JIRA_EMAIL',
-          tokenVariable: 'JIRA_API_TOKEN',
-        },
-        site: 'https://acme.atlassian.net',
-        writes: {
-          cliPatterns: ['^jira issue (edit|move|assign)'],
-          createPatterns: ['^jira issue create'],
-          mcpTools: [],
-        },
+        repository: 'acme/shop',
       },
-      use: 'jira',
+      use: 'github',
     },
   },
   policies: [
     {
-      id: 'branch-name',
-      options: {
-        taskTypes: ['feat', 'fix', 'chore'],
-      },
-      use: 'branch-name',
+      id: 'pull-request',
+      use: 'pull-request',
     },
     {
-      id: 'status-sync',
-      options: {
-        roles: [
-          {
-            role: 'in_flight',
-            status: 'In Progress',
-          },
-          {
-            role: 'first_review',
-            status: 'In Review',
-          },
-          {
-            role: 'deploy_queue',
-            status: 'Done',
-          },
-        ],
-      },
-      use: 'status-sync',
+      id: 'references',
+      use: 'references',
     },
   ],
 });

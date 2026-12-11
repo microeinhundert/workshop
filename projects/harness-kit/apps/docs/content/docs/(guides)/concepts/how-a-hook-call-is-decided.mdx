@@ -15,8 +15,8 @@ Claude Code calls a hook at fixed points of a session and reads its answer from 
 | ------------------ | --------------------------------------------- | --------------------------------------------------------------------- |
 | `SessionStart`     | a session starts, resumes or is cleared       | checks the checkout and toolchain, adds context for the agent         |
 | `UserPromptSubmit` | the person sends a prompt                     | refuses prompts while the toolchain is wrong, keeps the machine awake |
-| `PreToolUse`       | before every tool call the hook entry matches | refuses or asks about the call: commands, writes, git, paths          |
-| `PostToolUse`      | after a tool call                             | records what changed, formats an edited file, objects to a result     |
+| `PreToolUse`       | before every tool call the hook entry matches | refuses or asks about the call: edits, paths, an external check       |
+| `PostToolUse`      | after a tool call                             | records what an editing tool changed, formats an edited file          |
 | `Stop`             | the agent wants to end its turn               | keeps it going until lint passes or the work is committed             |
 | `SubagentStop`     | a subagent wants to finish                    | the same, for subagents                                               |
 
@@ -25,7 +25,7 @@ Claude Code calls a hook at fixed points of a session and reads its answer from 
 
 1. **Claude Code runs the hook entry** that `harness-kit settings sync` wrote, which runs `harness-kit hook <event>` with the call's payload on standard input.
 2. **The kit loads the configuration**, `harness.config.ts` (or `harness.config.json`) at the repository root, or the file `--config` names. A configuration that cannot be loaded is answered by a stand-in Policy, below.
-3. **It picks the Policies that apply**: those whose events include this one and whose matchers, if any, match the call's tool (`Bash`, `Write`, `mcp__tracker__*`) and the agent type of the subagent making it.
+3. **It picks the Policies that apply**: those whose events include this one and whose matchers, if any, match the call's tool (`Edit`, `Write`, `mcp__tracker__*`) and the agent type of the subagent making it.
 4. **It runs them all at once**, each under its own timeout.
 5. **It merges their Decisions** into one answer, in the order the configuration lists the Policies, and answers Claude Code.
 
@@ -56,9 +56,14 @@ Claude Code reads each event differently, and the kit writes each Decision where
 A refusal reads as the reason, then a line starting with `Fix:`:
 
 ```text title="What the agent reads"
-Blocked: this commit would land on main, a shared branch.
-Fix: Move the work onto a branch of its own first: git switch -c <task type>/<issue key>-<slug>, then commit.
+the Edit tool would write /work/repository/docs/generated/users.md, inside the generated mirror docs/generated/, which is generated from its source and never edited by hand.
+Fix: Edit the record at its source instead: the header of each file in docs/generated/ names it in its `source:` line.
 ```
+
+<Callout title="Bash commands are left to Claude Code">
+  harness-kit does not read, refuse or ask about Bash commands. Which commands the agent may run is the business of Claude Code's own permission settings; a built-in Policy sees a Bash call only when an [`external` Policy](/docs/extend/protocol) you write
+  decides it.
+</Callout>
 
 ## When a hook fails, the call is refused
 
@@ -80,25 +85,26 @@ Every failure, crash and interruption becomes exit 2, and the hook entry ends in
 Each entry carries Claude Code's `timeout`, 10 seconds more than the longest timeout of its Policies, so the kit always answers before Claude Code gives up. A hook whose standard input is still open after 5 seconds fails too, instead of waiting to be killed.
 
 </Accordion>
-<Accordion title="A missing install does not switch the Policies off">
+<Accordion title="A missing install prints a note and lets the call through">
 
-If the kit's bundle is not installed, the `PreToolUse` entry blocks every tool call except the project's install command, and says to run it. Other events print a note and go on.
+If the kit's bundle or the hook runtime is not installed, every hook entry prints a note naming the install command and exits 0: no Policy runs until the install is repaired.
 
 </Accordion>
 </Accordions>
 
 ## If the configuration is broken
 
-A configuration that is missing, cannot be loaded, is invalid or [loosens one it extends](/docs/concepts/configuration#extending-a-central-configuration) is not ignored. Until it is fixed:
+A configuration that is missing, cannot be loaded, is invalid or [loosens one it extends](/docs/concepts/configuration#extending-a-central-configuration) is not ignored, but it does not block anything either. One stand-in Policy, `harness-config`, answers in place of the configured ones:
 
-- tool calls are refused with the error and its fix, except reading tools, read-only shell commands (a plain pipeline of reading programs), `harness-kit config check`, edits of the configuration's own files, and the dependency install and the kit's build typed alone (`npm ci`, `npm run build -w @microeinhundert/harness-kit`, or your package manager's), so the agent can repair it, or replace a stale build of the kit that cannot load a configuration written for a newer one;
-- a session start and a prompt get the error as context;
-- a stop and a finished tool call are never blocked.
+- a session start and a prompt get the error and its fix as context;
+- every tool call, stop and finished tool call goes through, so the agent can still run `harness-kit config check`, the install or the build that repairs the kit.
+
+While the configuration is broken no configured Policy runs, `self-protection` included.
 
 ```text title="What the agent reads"
-The harness configuration harness.config.ts is invalid: the options of kubectl do not decode (Expected no excess property
+The harness configuration harness.config.ts is invalid: the options of stop-command do not decode (Expected no excess property
   at ["bogus"]).
-Fix: Correct harness.config.ts, then run `harness-kit config check` until it passes. Until it loads, harness-kit lets through only reading, `harness-kit config check`, edits of harness.config.ts, and the install and the build that repair the kit, each typed alone: `npm ci` or `npm run build -w @microeinhundert/harness-kit`.
+Fix: Correct harness.config.ts, then run `harness-kit config check` until it passes.
 ```
 
 ## Related

@@ -9,21 +9,25 @@ harness-kit is that check. You describe your rules once in `harness.config.ts`; 
 
 ## See what a refusal looks like
 
-This configuration keeps `kubectl` read-only, guards git the way most teams work, and formats every edited TypeScript file:
+This configuration keeps the agent's edits out of generated docs, makes it commit and push its work before it stops, and formats every edited TypeScript file:
 
 <include meta='title="harness.config.ts"'>../../../examples/getting-started/quick-start.config.ts</include>
 
-When the agent then runs `kubectl delete pod web-1`, the hook refuses the call, and the agent reads:
+When the agent then edits `docs/generated/users.md` with the Edit tool, the hook refuses the call, and the agent reads:
 
 ```text title="What the agent reads"
-`kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.
-Fix: Do not run it; if it is needed, ask the developer to run it by hand.
+the Edit tool would write /work/repository/docs/generated/users.md, inside the generated mirror docs/generated/, which is generated from its source and never edited by hand.
+Fix: Edit the record at its source instead: the header of each file in docs/generated/ names it in its `source:` line.
 ```
+
+harness-kit leaves Bash commands to Claude Code's own permission settings: it does not read, refuse or ask about them.
 
 ## Why use it
 
 <Cards>
-  <Card title="Guardrails you configure, not write">Around thirty built-in Policies: protect the harness's own files, keep `kubectl` read-only, guard shared branches, lint before the agent stops, format edits.</Card>
+  <Card title="Guardrails you configure, not write">
+    Built-in Policies for the editing tools and the end of a turn: protect the harness's own files, keep generated files and folders off the agent's edits, lint before the agent stops, check the pull request, format edits.
+  </Card>
   <Card title="A hook that fails closed">If a Policy crashes or times out, its fail mode decides what happens. The hook never lets a call through by accident.</Card>
   <Card title="Answers the agent can act on">Every refusal says why and what to do instead, so the agent changes course instead of retrying.</Card>
   <Card title="Your own rules, in any language">Write a Policy in TypeScript beside the built-in ones, or an executable in any language that speaks a small JSON protocol.</Card>
@@ -46,7 +50,7 @@ The **Guides** teach you harness-kit by doing. The **API reference**, the second
 
 ### Copy a recipe
 
-Each [recipe](/docs/recipes) solves one real task, such as stopping force-pushes or running lint before the agent stops, with a tested configuration you paste in.
+Each [recipe](/docs/recipes) solves one real task, such as running lint before the agent stops or linking issue keys in the hand-off, with a tested configuration you paste in.
 
 </Step>
 <Step>

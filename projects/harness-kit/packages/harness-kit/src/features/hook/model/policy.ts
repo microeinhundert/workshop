@@ -6,11 +6,11 @@ import type { Verdict } from '#src/features/hook/model/verdict.ts';
 import { namesTool } from '#src/shared/model/tool-matcher.ts';
 
 /**
- * The name of a Policy, unique in a configuration, such as `push-target`; messages and logs name the Policy by it.
+ * The name of a Policy, unique in a configuration, such as `self-protection`; messages and logs name the Policy by it.
  */
 export const PolicyIdSchema = Schema.NonEmptyString.annotate({
   description: "The Policy's name, unique in the configuration; messages and logs name the Policy by it.",
-  examples: ['push-target'],
+  examples: ['self-protection'],
 }).pipe(Schema.brand('PolicyId'));
 
 /**
@@ -49,7 +49,7 @@ export const PolicyOverrideSchema = Schema.Struct({
   }).pipe(Schema.optionalKey),
   env: Schema.NonEmptyString.annotate({
     description: 'An environment variable that, set to anything but nothing or `0` in the environment the session started with, lets through what the Policy refuses. A `NAME=value` prefix in a screened command is never read.',
-    examples: ['ALLOW_PUSH_TARGET'],
+    examples: ['ALLOW_HARNESS_EDITS'],
   }).pipe(Schema.optionalKey),
 });
 

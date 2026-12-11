@@ -22,12 +22,12 @@ For each hook script, write down the event and tools it is registered for, what 
 
 | A hook script that…                                   | becomes                                                                                                                 |
 | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| refuses commands a subagent may not run               | `command-policy`, with `agentTypes` and an allow-list                                                                   |
-| keeps edits out of generated or protected files       | `protected-paths`, `generated-paths` or `allowed-paths`                                                                 |
+| refuses commands a subagent may not run               | Claude Code's permission rules, or an [external Policy](/docs/extend/external-adapter) with `agentTypes` and `Bash`     |
+| keeps edits out of generated or protected files       | `generated-paths` or `allowed-paths`, for the editing tools                                                             |
 | runs lint or tests before the agent stops             | `stop-command`, scoped to the files that changed                                                                        |
 | checks the checkout or the toolchain at session start | `workspace-links`, `worktree-health`, `toolchain`                                                                       |
 | formats an edited file                                | `format-on-edit`, with a formatter preset                                                                               |
-| guards git: branch names, pushes, stashes, commits    | the entries of `GIT_CONVENTIONS`                                                                                        |
+| guards git: branch names, pushes, stashes, commits    | Claude Code's permission rules, or an [external Policy](/docs/extend/external-adapter) that reads the Bash call         |
 | anything else                                         | a [Policy in code](/docs/extend/custom-policy), or an [external Policy](/docs/extend/external-adapter) in your language |
 
 </Step>
@@ -35,11 +35,11 @@ For each hook script, write down the event and tools it is registered for, what 
 
 **Write the configuration**
 
-A project's hooks go through these steps like so. Its session-start scripts become `workspace-links` and `worktree-health`. The script that screened the commands of a `verifier` subagent becomes three `command-policy` entries for that agent type. A stop check reminds an agent that changed the public surface to update the docs. The result is [a complete setup](/docs/recipes/complete-setup):
+A project's hooks go through these steps like so. Its session-start scripts become `workspace-links` and `worktree-health`. A script that keeps the agent from editing generated files becomes `generated-paths`. A stop check reminds an agent that changed the public surface to update the docs. The result is [a complete setup](/docs/recipes/complete-setup):
 
 <include meta='title="harness.config.ts"'>../../../../examples/recipes/complete-setup.config.ts</include>
 
-The verifier's agent file declares no hook of its own: the project's `PreToolUse` entry fires inside subagents too, and a Policy with `agentTypes` runs only for those agents.
+An agent file declares no hook of its own: the project's hook entries fire inside subagents too, and a Policy with `agentTypes` runs only for those agents.
 
 </Step>
 <Step>

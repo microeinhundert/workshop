@@ -81,7 +81,6 @@ export const REFERENCE_FIXTURE: HarnessKitReference = {
     },
   ],
   presets: {
-    command: [],
     formatter: [
       {
         globs: ['**/*.x'],
@@ -91,7 +90,6 @@ export const REFERENCE_FIXTURE: HarnessKitReference = {
         whenFile: 'x.json',
       },
     ],
-    gitConventions: [],
   },
   protocol: {
     contracts: {

@@ -14,29 +14,20 @@ The messages come from an example project: a shop's repository at `/work/reposit
 ## Pick a recipe by the problem you have
 
 <Cards>
-  <Card title="The agent pushes to main or a release branch" href="/docs/recipes/stop-force-pushes">
-    Stop force-pushes to shared branches. The agent pushes its own branch; `main` and release branches stay with people.
-  </Card>
-  <Card title="The agent changes or reads production" href="/docs/recipes/kubectl-read-only">
-    Keep kubectl read-only. Reads pass, changes are refused, and production is off limits.
-  </Card>
-  <Card title="The agent writes secrets or edits its own hooks" href="/docs/recipes/protect-secrets">
-    Protect secrets and the harness itself. No write to `secrets/`, `.env` files or the hook settings.
-  </Card>
   <Card title="The agent stops with failing lint" href="/docs/recipes/lint-before-stop">
     Run lint before the agent stops. The turn goes on until lint passes.
   </Card>
   <Card title="Diffs are full of formatting noise" href="/docs/recipes/format-edited-files">
     Format every edited file. Prettier runs on each file right after the edit.
   </Card>
-  <Card title="Branches do not name their issue, or Jira lags behind" href="/docs/recipes/issue-keys">
-    Issue keys in branch names, status synced: `feat/shop-142-cart`, and Jira follows the pull request.
+  <Card title="Hand-offs name issues without linking them" href="/docs/recipes/issue-keys">
+    Link issues in the hand-off: the final reply links `#32` and `PR 12`, and every pushed branch has a current pull request.
   </Card>
   <Card title="Every repository of a team needs the same guards" href="/docs/recipes/ship-in-a-plugin">
     Ship the guards in a plugin. One configuration and its hooks, enabled per repository, with nothing to install there.
   </Card>
   <Card title="You want a full example to borrow from" href="/docs/recipes/complete-setup">
-    A complete setup for an ordinary repository, part by part: session-start checks, a read-only subagent, a docs reminder and the guardrails.
+    A complete setup for an ordinary repository, part by part: session-start checks, generated docs the agent cannot edit, a docs reminder and the guardrail.
   </Card>
 </Cards>
 

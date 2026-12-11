@@ -64,7 +64,7 @@ export const READING_PATHS: readonly ReadingPath[] = [
         to: `${DOCS_ROUTE}/getting-started/quick-start`,
       },
       {
-        description: 'Copy a tested configuration for a real task, such as stopping force-pushes.',
+        description: 'Copy a tested configuration for a real task, such as running lint before the agent stops.',
         title: 'Recipes',
         to: `${DOCS_ROUTE}/recipes`,
       },

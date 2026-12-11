@@ -13,7 +13,7 @@ Each entry turns on one **Policy**, a guardrail such as "no writes to Claude Cod
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `id`         | The entry's name, unique in the configuration. Messages, logs, overrides and stop-check markers use it.                                                                                                               |
 | `events`     | The hook events it runs for: `PreToolUse`, `Stop` and so on. A built-in Policy brings its own.                                                                                                                        |
-| `tools`      | Optional: the tools it runs for, by exact name (`Bash`, `Write`) or with `*` for any run of characters, anywhere in the name (`mcp__tracker__*`, `mcp__*__createIssue`). Read on `PreToolUse` and `PostToolUse` only. |
+| `tools`      | Optional: the tools it runs for, by exact name (`Edit`, `Write`) or with `*` for any run of characters, anywhere in the name (`mcp__tracker__*`, `mcp__*__createIssue`). Read on `PreToolUse` and `PostToolUse` only. |
 | `agentTypes` | Optional: the subagent types it runs for (`verifier`, `Explore`); a Policy without them runs for every agent.                                                                                                         |
 | fail mode    | What happens when it fails or runs out of time: `closed` refuses the call, `open` lets it through. An entry sets it with `failMode`.                                                                                  |
 | timeout      | How long it may take. An entry sets it with `timeoutMillis`.                                                                                                                                                          |
@@ -24,7 +24,7 @@ A Policy comes from one of three places:
 - **A Policy written in code**, in TypeScript beside the entries. See [Writing a custom Policy](/docs/extend/custom-policy).
 - **An external Policy**, an executable in any language that answers over the kit's protocol. See [External Policies and adapters](/docs/extend/protocol).
 
-Two built-in Policies run in every configuration without an entry: [`self-protection` and `hook-bypass`](/docs/policies/protection). Every other one runs only when an entry names it.
+One built-in Policy runs in every configuration without an entry: [`self-protection`](/docs/policies/protection). Every other one runs only when an entry names it.
 
 ## Decisions
 
@@ -40,7 +40,7 @@ A Policy answers each call with one of these:
 
 A deny or block-stop cannot be made without its fix. The agent reads the reason, then `Fix:` and what to do, so it can correct course instead of trying the same thing again.
 
-**Ask** is for calls a Policy cannot judge. The path Policies, for instance, ask when a command writes to a path built from a variable they cannot resolve: the person sees what was unclear and decides. Several questions about one call become one prompt.
+**Ask** is for calls a Policy cannot judge: the person sees what was unclear and decides. No built-in Policy asks today, but an [external Policy](/docs/extend/protocol) or one written in code may. Several questions about one call become one prompt.
 
 ## Choose a fail mode and a timeout
 

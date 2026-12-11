@@ -1,30 +1,35 @@
 import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
- * Two ways a person, never the agent, loosens one Policy on purpose: `kubectl` lets through what it refuses while the
- * session was started with `ALLOW_KUBECTL=1`, and `lockfiles` while the user's own allow file names it.
+ * Two ways a person, never the agent, loosens one Policy on purpose: `generated-docs` lets through what it refuses
+ * while the session was started with `ALLOW_GENERATED=1`, and `allowed-paths` while the user's own allow file names
+ * it.
  */
 export default defineConfig({
   policies: [
     {
-      id: 'kubectl',
+      id: 'generated-docs',
       options: {
-        preset: 'kubectl',
+        mirrors: [
+          {
+            path: 'docs/generated',
+          },
+        ],
       },
       override: {
-        env: 'ALLOW_KUBECTL',
+        env: 'ALLOW_GENERATED',
       },
-      use: 'command-policy',
+      use: 'generated-paths',
     },
     {
-      id: 'lockfiles',
+      id: 'allowed-paths',
       options: {
-        paths: ['**/package-lock.json'],
+        allowOnly: ['src/**', 'tests/**', 'docs/**'],
       },
       override: {
         allowFile: '~/.config/harness-kit/allow.txt',
       },
-      use: 'protected-paths',
+      use: 'allowed-paths',
     },
   ],
 });

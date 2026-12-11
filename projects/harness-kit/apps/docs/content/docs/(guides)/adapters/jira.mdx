@@ -1,6 +1,6 @@
 ---
 title: Jira
-description: Use Jira Cloud as the tracker, over Jira's REST API with an API token, for the hand-off checks and harness-kit tracker.
+description: Use Jira Cloud as the tracker, over Jira's REST API with an API token, for the issue-key check and harness-kit tracker.
 ---
 
 **You'll:** give harness-kit a Jira Cloud site as its **tracker**, so Policies and `harness-kit tracker` read and change Jira issues, including sprints, ranking and custom fields. The adapter talks to Jira's REST API directly and needs no CLI.
@@ -14,7 +14,7 @@ description: Use Jira Cloud as the tracker, over Jira's REST API with an API tok
 
 </Callout>
 
-It answers every tracker operation, which [`tracker-fields`](/docs/policies/stop-checks-and-hand-off#hand-off-checks) and [`status-sync`](/docs/policies/stop-checks-and-hand-off#hand-off-checks) use. [Issue keys in branch names, status synced](/docs/recipes/issue-keys) sets Jira up end to end.
+It answers every tracker operation. [Link issues in the hand-off](/docs/recipes/issue-keys) shows the check that reads the tracker, on GitHub; with Jira, list your project prefixes in `keyPrefixes` of `references`.
 
 ## Connect Jira as the tracker
 

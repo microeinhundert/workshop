@@ -34,15 +34,14 @@ npx harness-kit explain < payload.json
 ```
 
 ```text title="What explain prints"
-PreToolUse of Bash in session try
-- kubectl denies (20.9 ms): `kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.
-Fix: Do not run it; if it is needed, ask the developer to run it by hand.
-- package-managers allows (69.9 ms)
-- self-protection allows (45.6 ms)
-- hook-bypass allows (47.7 ms)
+PreToolUse of Edit in session try
+- generated-docs denies (8.2 ms): the Edit tool would write /work/repository/docs/generated/users.md, inside the generated mirror docs/generated/, which is generated from its source and never edited by hand.
+Fix: Edit the record at its source instead: the header of each file in docs/generated/ names it in its `source:` line.
+- self-protection allows (9.8 ms)
+Not run: work-saved, format
 The hook exits with 2 and writes to standard error:
-`kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.
-Fix: Do not run it; if it is needed, ask the developer to run it by hand.
+the Edit tool would write /work/repository/docs/generated/users.md, inside the generated mirror docs/generated/, which is generated from its source and never edited by hand.
+Fix: Edit the record at its source instead: the header of each file in docs/generated/ names it in its `source:` line.
 ```
 
 A payload is the JSON Claude Code sends: at least `session_id`, `transcript_path`, `cwd` and `hook_event_name`, and for a tool call `tool_name` and `tool_input`. The [quick start](/docs/getting-started/quick-start#try-it-without-an-agent) shows a one-line way to write one.
@@ -54,7 +53,7 @@ A payload is the JSON Claude Code sends: at least `session_id`, `transcript_path
 Start Claude Code with `HARNESS_KIT_DEBUG=1` (or `true`, `yes`, `on`) to turn the debug log on. Every hook call then writes its log lines, each Policy's Decision and timing among them, to a file of the session's state, `.git/harness-kit/<session id>/debug/<time>-<event>-<n>.log`:
 
 ```log
-timestamp=2026-12-01T10:17:05.617Z level=DEBUG fiber=#10 message=policy_decided decision=Deny duration_ms=11.44887 policy=kubectl
+timestamp=2026-12-01T10:17:05.617Z level=DEBUG fiber=#10 message=policy_decided decision=Deny duration_ms=11.44887 policy=generated-docs
 timestamp=2026-12-01T10:17:05.624Z level=DEBUG fiber=#13 message=policy_decided decision=Allow duration_ms=17.506628 policy=self-protection
 ```
 
@@ -63,8 +62,8 @@ The log never reaches the agent, and a log that cannot be written is dropped wit
 ## Why did it behave this way?
 
 - **A call went through that should not have, and you see `policy_failed_open` on standard error.** The Policy failed or ran out of time, and its fail mode let the call through. The line names the Policy and the problem. Fix the cause, or raise the entry's `timeoutMillis`.
-- **A Policy you did not configure refused a call.** It is `self-protection` or `hook-bypass`, which every configuration runs. See [Protection](/docs/policies/protection).
-- **Claude Code asks you about a harmless command.** A path Policy could not resolve a write. The question names what it could not resolve; see [how the path Policies read a shell command](/docs/policies/protection#how-the-path-policies-read-a-shell-command).
+- **A Policy you did not configure refused a call.** It is `self-protection`, which every configuration runs. See [Protection](/docs/policies/protection).
+- **Claude Code asks you about a command.** harness-kit never asks about a Bash command; the question is Claude Code's own permission prompt.
 - **A stop check let the agent stop despite an objection.** It blocks once for each state, so a second stop with nothing changed goes through. See [Sessions and stop checks](/docs/concepts/sessions-and-stop-checks).
 
 [Troubleshooting](/docs/troubleshooting) lists more.

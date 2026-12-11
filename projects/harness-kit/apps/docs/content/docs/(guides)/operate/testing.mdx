@@ -41,7 +41,7 @@ The configuration is loaded from its file, just as the hook loads it, so the tes
 | Export                                                        | What it does                                                                                                         |
 | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `runHook(config, input)`                                      | answers one call from a configuration file's path (or a list of Policies) and returns `{ exitCode, stdout, stderr }` |
-| `preToolUse(command)`                                         | a `PreToolUse` call of Bash with the given command                                                                   |
+| `preToolUse(command)`                                         | a `PreToolUse` call of Bash with the given command, which only an `external` Policy or one in code decides           |
 | `postToolUseEdit(file)`                                       | a `PostToolUse` call of `Edit` on the given file                                                                     |
 | `stop(stopHookActive)`                                        | a `Stop` call                                                                                                        |
 | `sessionStartIn(cwd)`                                         | a `SessionStart` call of a session in the given folder                                                               |

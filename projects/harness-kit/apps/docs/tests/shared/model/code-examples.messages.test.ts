@@ -11,114 +11,87 @@ import { GUIDES_FOLDER } from '#tests/helpers/docs-files.ts';
 import { CASE_TIMEOUT } from '#tests/helpers/repository-messages.ts';
 
 /**
- * A message a page quotes as what the agent reads: the page, the example configuration and the Bash call that make the
- * hook write it, the agent type making the call, if a subagent, and the text, as the page quotes it.
+ * A tool call a quoted message answers: a Bash command, or a file an editing tool writes.
+ */
+type QuotedCall =
+  | {
+      readonly command: string;
+    }
+  | {
+      readonly file: string;
+      readonly tool: 'Edit' | 'Write';
+    };
+
+/**
+ * A message a page quotes as what the agent reads: the page, the example configuration and the call that make the hook
+ * write it, the agent type making the call, if a subagent, and the text, as the page quotes it.
  */
 interface QuotedMessage {
   readonly agentType?: string;
-  readonly command: string;
+  readonly call: QuotedCall;
   readonly config: string;
   readonly page: string;
   readonly text: string;
 }
 
 /**
- * The messages the pages quote that a `PreToolUse` call of Bash in the stand-in repository, `/work/repository`, makes
- * the hook write; those of the calls that need a real repository (the git guards, the stop checks) are checked by
+ * The messages the pages quote that a `PreToolUse` call in the stand-in repository, `/work/repository`, makes the hook
+ * write; those of the calls that need a real repository (the stop checks) are checked by
  * `code-examples.recipes.test.ts` and `code-examples.policies.test.ts`.
  */
 const QUOTED_MESSAGES: readonly QuotedMessage[] = [
   {
-    command: 'kubectl delete pod web-1',
+    call: {
+      file: '/work/repository/docs/generated/users.md',
+      tool: 'Edit',
+    },
     config: 'getting-started/quick-start.config.ts',
     page: 'index.mdx',
-    text: '`kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.\nFix: Do not run it; if it is needed, ask the developer to run it by hand.',
+    text: 'the Edit tool would write /work/repository/docs/generated/users.md, inside the generated mirror docs/generated/, which is generated from its source and never edited by hand.\nFix: Edit the record at its source instead: the header of each file in docs/generated/ names it in its `source:` line.',
   },
   {
-    command: 'kubectl --context prod-eu get pods',
-    config: 'policies/commands.config.ts',
-    page: 'policies/commands.mdx',
-    text: '`kubectl --context prod-eu get pods` is refused: context `prod-eu` is a production context, where the kubectl command table allows only local commands.\nFix: Do not run it; if it is needed, ask the developer to run it by hand.',
-  },
-  {
-    command: 'yarn add left-pad',
-    config: 'policies/commands.config.ts',
-    page: 'policies/commands.mdx',
-    text: '`yarn add left-pad` is refused: `add` is on the deny list of the yarn command table.\nFix: This repository uses npm: run the command with npm instead.',
-  },
-  {
-    agentType: 'reviewer',
-    command: 'npm publish',
-    config: 'policies/commands.config.ts',
-    page: 'policies/commands.mdx',
-    text: '`npm publish` is on no list of the command table.\nFix: The reviewer only reads: git status, git diff, git log and npm test.',
-  },
-  {
-    command: 'echo {} > .claude/settings.json',
+    call: {
+      file: '/work/repository/.claude/settings.json',
+      tool: 'Write',
+    },
     config: 'concepts/central.config.ts',
     page: 'policies/protection.mdx',
-    text: "a > redirection would write /work/repository/.claude/settings.json, Claude Code's settings, which register the hooks, which harness-kit protects from the agent.",
+    text: "the Write tool would write /work/repository/.claude/settings.json, Claude Code's settings, which register the hooks, which harness-kit protects from the agent.",
   },
   {
-    command: 'git commit --no-verify -m wip',
-    config: 'policies/protection.config.ts',
-    page: 'policies/protection.mdx',
-    text: 'Blocked: git commit --no-verify skips the hooks, which the repository\'s git hooks exist to run.\nFix: Commit with the hooks on: git commit -m "<message>", and fix what the hooks report.',
+    call: {
+      file: '/work/repository/docs/generated/users.md',
+      tool: 'Edit',
+    },
+    config: 'recipes/complete-setup.config.ts',
+    page: 'recipes/complete-setup.mdx',
+    text: 'the Edit tool would write /work/repository/docs/generated/users.md, inside the generated mirror docs/generated/, which is generated from its source and never edited by hand.\nFix: Edit the record at its source instead: the header of each file in docs/generated/ names it in its `source:` line.',
   },
   {
-    command: 'rm package-lock.json',
+    call: {
+      file: '/work/repository/lib/x.rb',
+      tool: 'Edit',
+    },
     config: 'policies/paths.config.ts',
     page: 'policies/paths.mdx',
-    text: 'rm would write /work/repository/package-lock.json, which this configuration protects from shell writes (**/package-lock.json).\nFix: Change package.json and run npm install, which rewrites the lockfile.',
+    text: 'the Edit tool would write lib/x.rb, outside the paths this configuration allows in /work/repository (src/**, tests/**, docs/**, db/**, *.md, *.txt, package.json, package-lock.json).\nFix: Code goes below src/ and tests/, prose below docs/.',
   },
   {
-    command: 'touch lib/x.rb',
-    config: 'policies/paths.config.ts',
-    page: 'policies/paths.mdx',
-    text: 'touch would write lib/x.rb, outside the paths this configuration allows in /work/repository (src/**, tests/**, docs/**, db/**, *.md, *.txt, package.json, package-lock.json).\nFix: Code goes below src/ and tests/, prose below docs/.',
+    call: {
+      file: '/work/repository/docs/generated/users.md',
+      tool: 'Edit',
+    },
+    config: 'recipes/plugin.config.ts',
+    page: 'recipes/ship-in-a-plugin.mdx',
+    text: 'the Edit tool would write /work/repository/docs/generated/users.md, inside the generated mirror docs/generated/, which is generated from its source and never edited by hand.\nFix: Change the source of the generated file, then regenerate it with npm run docs:sync.\nSee https://wiki.acme.dev/engineering/generated-files.',
   },
   {
-    command: 'git push --force origin main',
+    call: {
+      command: 'git push --force origin main',
+    },
     config: 'guides/external-policy.config.ts',
     page: 'extend/external-adapter.mdx',
     text: 'A forced push rewrites history others build on.\nFix: Push without --force, or ask a person to.',
-  },
-  {
-    command: 'git push --force origin main',
-    config: 'recipes/force-push.config.ts',
-    page: 'recipes/stop-force-pushes.mdx',
-    text: 'Blocked: this push writes to main, a shared branch.\nFix: Move the work onto a branch of its own: git switch -c <task type>/<issue key>-<slug> --no-track origin/<shared branch>, then push that branch. If you genuinely need to move a shared branch, run the push yourself, outside the agent.',
-  },
-  {
-    command: 'kubectl apply -f deploy.yaml',
-    config: 'recipes/kubectl.config.ts',
-    page: 'recipes/kubectl-read-only.mdx',
-    text: '`kubectl apply -f deploy.yaml` is refused: the kubectl command table never allows `apply`.\nFix: Do not run it; if it is needed, ask the developer to run it by hand.',
-  },
-  {
-    command: 'kubectl --context prod-eu get pods',
-    config: 'recipes/kubectl.config.ts',
-    page: 'recipes/kubectl-read-only.mdx',
-    text: '`kubectl --context prod-eu get pods` is refused: context `prod-eu` is a production context, where the kubectl command table allows only local commands.\nFix: Do not run it; if it is needed, ask the developer to run it by hand.',
-  },
-  {
-    command: 'echo token > secrets/api.key',
-    config: 'recipes/secrets.config.ts',
-    page: 'recipes/protect-secrets.mdx',
-    text: 'a > redirection would write /work/repository/secrets/api.key, which this configuration protects from shell writes (secrets/**, **/.env, **/.env.*).\nFix: Secrets are rotated by a person: ask for the change instead.',
-  },
-  {
-    command: 'echo {} > .claude/settings.json',
-    config: 'recipes/secrets.config.ts',
-    page: 'recipes/protect-secrets.mdx',
-    text: "a > redirection would write /work/repository/.claude/settings.json, Claude Code's settings, which register the hooks, which harness-kit protects from the agent.",
-  },
-  {
-    agentType: 'verifier',
-    command: 'npm run lint -- --fix',
-    config: 'recipes/complete-setup.config.ts',
-    page: 'recipes/complete-setup.mdx',
-    text: '`npm run lint -- --fix` is refused: the npm command table denies one of its arguments.\nFix: The verifier only runs: npm run lint|typecheck|test|fmt:check, with no option but --; git status|diff|log|show, without --output; node -v.',
   },
 ];
 
@@ -156,11 +129,37 @@ const BIN_MESSAGES: readonly QuotedMessage[] = Array.dedupeWith(QUOTED_MESSAGES,
 /**
  * The call of a quoted message, from its agent type, if a subagent.
  */
-const quotedCall = (quoted: QuotedMessage): HookInput => {
+const quotedCall = ({ agentType, call }: QuotedMessage): HookInput => {
+  if (Predicate.hasProperty(call, 'command')) {
+    return {
+      ...preToolUse(call.command),
+      agentType: Option.fromUndefinedOr(agentType),
+    };
+  }
+
+  const bash = preToolUse('');
+
   return {
-    ...preToolUse(quoted.command),
-    agentType: Option.fromUndefinedOr(quoted.agentType),
+    ...bash,
+    agentType: Option.fromUndefinedOr(agentType),
+    toolInput: {
+      ...bash.toolInput,
+      command: Option.none(),
+      filePath: Option.some(call.file),
+    },
+    toolName: call.tool,
   };
+};
+
+/**
+ * The call of a quoted message as words, for a failure's message.
+ */
+const describedCall = ({ call }: QuotedMessage) => {
+  if (Predicate.hasProperty(call, 'command')) {
+    return call.command;
+  }
+
+  return `${call.tool} ${call.file}`;
 };
 
 /**
@@ -173,39 +172,6 @@ const isRefusalQuoting = (text: string): Predicate.Predicate<string> => {
     return stderr === `${text}\n`;
   });
 };
-
-/**
- * A call a recipe's table of what it catches answers, with the answer it shows: refused (exit 2) or let through (0).
- */
-interface DecidedCall {
-  readonly agentType?: string;
-  readonly command: string;
-  readonly config: string;
-  readonly exitCode: 0 | 2;
-}
-
-/**
- * The calls of the recipes' tables of what they catch that a `PreToolUse` call of Bash in the stand-in repository
- * answers; the git guards that ask a real repository are covered by `code-examples.recipes.test.ts`.
- */
-const DECIDED_CALLS: readonly DecidedCall[] = [
-  { command: 'git push --force origin main', config: 'recipes/force-push.config.ts', exitCode: 2 },
-  { command: 'git push origin HEAD:main', config: 'recipes/force-push.config.ts', exitCode: 2 },
-  { command: 'git push origin release/2.4', config: 'recipes/force-push.config.ts', exitCode: 2 },
-  { command: 'git push --mirror', config: 'recipes/force-push.config.ts', exitCode: 2 },
-  { command: 'git push --all', config: 'recipes/force-push.config.ts', exitCode: 2 },
-  { command: 'git push origin feat/shop-142-cart', config: 'recipes/force-push.config.ts', exitCode: 0 },
-  { command: 'kubectl --context dev get pods', config: 'recipes/kubectl.config.ts', exitCode: 0 },
-  { command: 'kubectl --context dev delete pod web-1', config: 'recipes/kubectl.config.ts', exitCode: 2 },
-  { command: 'kubectl --context dev apply -f deploy.yaml', config: 'recipes/kubectl.config.ts', exitCode: 2 },
-  { command: 'kubectl --context prod-eu get pods', config: 'recipes/kubectl.config.ts', exitCode: 2 },
-  { command: 'sh -c "kubectl delete pod web-1"', config: 'recipes/kubectl.config.ts', exitCode: 2 },
-  { command: 'echo token > secrets/api.key', config: 'recipes/secrets.config.ts', exitCode: 2 },
-  { command: 'rm .env', config: 'recipes/secrets.config.ts', exitCode: 2 },
-  { command: 'cat secrets/api.key', config: 'recipes/secrets.config.ts', exitCode: 0 },
-  { command: 'echo {} > .claude/settings.json', config: 'recipes/secrets.config.ts', exitCode: 2 },
-  { agentType: 'verifier', command: 'npm run lint', config: 'recipes/complete-setup.config.ts', exitCode: 0 },
-];
 
 layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt('/work/repository', 'feat/abc-1-docs')])), {
   buildPerTest: true,
@@ -227,7 +193,7 @@ layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt('/work/re
             const quotedOnPage = pipe(page, String.includes(quoted.text));
 
             return [
-              ...Array.filter([`${quoted.config} answers \`${quoted.command}\` with: ${run.stderr}`], () => {
+              ...Array.filter([`${quoted.config} answers \`${describedCall(quoted)}\` with: ${run.stderr}`], () => {
                 return !answered;
               }),
               ...Array.filter([`${quoted.page} does not quote: ${quoted.text}`], () => {
@@ -258,7 +224,7 @@ layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt('/work/re
             const bin = yield* runBin(path.resolve('examples', quoted.config), quotedCall(quoted));
             const answeredByBin = bin.exitCode === 2 && isRefusalQuoting(quoted.text)(bin.stderr);
 
-            return Array.filter([`the bin answers \`${quoted.command}\` under ${quoted.config} with exit ${bin.exitCode} and: ${bin.stderr}`], () => {
+            return Array.filter([`the bin answers \`${describedCall(quoted)}\` under ${quoted.config} with exit ${bin.exitCode} and: ${bin.stderr}`], () => {
               return !answeredByBin;
             });
           }),
@@ -268,38 +234,6 @@ layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt('/work/re
         );
 
         assert.deepStrictEqual(Array.flatten(problems), []);
-      });
-    },
-    CASE_TIMEOUT,
-  );
-
-  it.effect(
-    "answers each call of a recipe's table of what it catches as the table shows",
-    () => {
-      return Effect.gen(function* () {
-        const path = yield* Path.Path;
-
-        const answers = yield* Effect.forEach(
-          DECIDED_CALLS,
-          Effect.fnUntraced(function* (decided: DecidedCall) {
-            const run = yield* runHook(path.resolve('examples', decided.config), {
-              ...preToolUse(decided.command),
-              agentType: Option.fromUndefinedOr(decided.agentType),
-            });
-
-            return `${decided.config}: ${decided.command} → ${run.exitCode}`;
-          }),
-          {
-            concurrency: 1,
-          },
-        );
-
-        assert.deepStrictEqual(
-          answers,
-          Array.map(DECIDED_CALLS, (decided) => {
-            return `${decided.config}: ${decided.command} → ${decided.exitCode}`;
-          }),
-        );
       });
     },
     CASE_TIMEOUT,

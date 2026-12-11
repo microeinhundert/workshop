@@ -63,7 +63,7 @@ A Decision only has an effect on some events:
 - **The configuration fails to load with an infinite timeout.** A Policy whose timeout never ends fails the configuration, since Claude Code would let the call through once its hook timed out. Give it a short `timeout`.
 - **A `run` that fails or throws.** Its fail mode answers, with the Policy and the problem named. You do not need to catch everything.
 - **The hook times out before your Policy does.** The hook's own time limit grows with the longest Policy timeout when you run `harness-kit settings sync` again.
-- **A shell command check misses cases.** Prefer a built-in Policy with options when one comes close: it reads shell commands the way the shell does, which a hand-written check rarely gets right.
+- **A shell command check misses cases.** A shell command is hard to judge by its text: a hand-written check rarely gets every quoting, pipe and wrapper right. Prefer Claude Code's own permission rules for what the agent may run.
 
 Keep `run` fast: every `PreToolUse` Policy runs before every matching tool call.
 

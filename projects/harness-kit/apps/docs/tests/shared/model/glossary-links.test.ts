@@ -95,9 +95,9 @@ describe('glossary links', () => {
     };
 
     const card = component('Card', 'mdxJsxFlowElement', [parent('paragraph', [text('A Stack')])]);
-    const tree = parent('root', [parent('paragraph', [code, link, text(' command-policy, stacked, presets')]), card]);
+    const tree = parent('root', [parent('paragraph', [code, link, text(' stop-command, stacked, presets')]), card]);
 
-    assert.deepStrictEqual(linkFirstUses(tree, ['Policy', 'Stack', 'Preset']), parent('root', [parent('paragraph', [code, link, text(' command-policy, stacked, '), termLink('preset', 'presets')]), card]));
+    assert.deepStrictEqual(linkFirstUses(tree, ['Policy', 'Stack', 'Preset']), parent('root', [parent('paragraph', [code, link, text(' stop-command, stacked, '), termLink('preset', 'presets')]), card]));
   });
 
   it('passes over breaks and unnamed components, and links the prose after them', () => {

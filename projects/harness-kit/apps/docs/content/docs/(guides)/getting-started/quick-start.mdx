@@ -3,9 +3,9 @@ title: Quick start
 description: Write a first harness.config.ts, turn the hooks on, and watch a call being refused.
 ---
 
-**You'll:** write a first configuration, turn the hooks on, and watch the agent being refused when it tries to delete a Kubernetes pod.
+**You'll:** write a first configuration, turn the hooks on, and watch the agent being refused when it tries to edit a generated file.
 
-<Callout title="Before you start">[Install harness-kit](/docs/getting-started/installation) in your project, and have Claude Code ready. The example configuration needs no cluster: the agent's command is refused before it runs.</Callout>
+<Callout title="Before you start">[Install harness-kit](/docs/getting-started/installation) in your project, and have Claude Code ready. The example configuration needs no generated folder of your own: the agent's edit is refused before it runs.</Callout>
 
 <Steps>
 <Step>
@@ -16,7 +16,7 @@ Create `harness.config.ts` at the root of the repository:
 
 <include meta='title="harness.config.ts"'>../../../../examples/getting-started/quick-start.config.ts</include>
 
-Each entry turns on one [built-in Policy](/docs/policies): `use` names it, `id` names this entry, `options` configure it. `defineConfig` types the options, so your editor completes them and the type check refuses a wrong shape. `GIT_CONVENTIONS` is a [preset](/docs/concepts/configuration#presets): ready-made git entries you spread in.
+Each entry turns on one [built-in Policy](/docs/policies): `use` names it, `id` names this entry, `options` configure it. `defineConfig` types the options, so your editor completes them and the type check refuses a wrong shape. `preset: 'prettier'` is a [preset](/docs/concepts/configuration#presets): ready-made data for a common formatter.
 
 </Step>
 <Step>
@@ -30,7 +30,7 @@ npx harness-kit config check
 It loads the configuration the way a hook does and names every problem with its fix. A misspelt option is an error, so a typo never loosens a guardrail silently. For example:
 
 ```text title="What config check prints"
-The harness configuration harness.config.ts is invalid: the options of kubectl do not decode (Expected no excess property
+The harness configuration harness.config.ts is invalid: the options of stop-command do not decode (Expected no excess property
   at ["bogus"]).
 Fix: Correct harness.config.ts, then run `harness-kit config check` until it passes.
 ```
@@ -51,12 +51,14 @@ This writes the hook entries into `.claude/settings.json` and leaves every other
 
 ## See it work
 
-Start Claude Code in the repository and ask the agent to delete the pod `web-1`. The hook refuses, and the agent reads why and what to do instead:
+Start Claude Code in the repository and ask the agent to fix a typo in `docs/generated/users.md`. When it uses the Edit tool on that file, the hook refuses, and the agent reads why and what to do instead:
 
 ```text title="What the agent reads"
-`kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.
-Fix: Do not run it; if it is needed, ask the developer to run it by hand.
+the Edit tool would write /work/repository/docs/generated/users.md, inside the generated mirror docs/generated/, which is generated from its source and never edited by hand.
+Fix: Edit the record at its source instead: the header of each file in docs/generated/ names it in its `source:` line.
 ```
+
+The hook judges the editing tools only. harness-kit leaves Bash commands to Claude Code's own permission settings.
 
 </Step>
 <Step>
@@ -77,31 +79,29 @@ npx harness-kit settings check
 To test a call without starting Claude Code, save a hook payload (the JSON Claude Code would send) and let `harness-kit explain` show which Policies run and what each decides:
 
 ```sh
-echo '{"session_id":"try","transcript_path":"","cwd":"'"$PWD"'","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"kubectl delete pod web-1"}}' > payload.json
+echo '{"session_id":"try","transcript_path":"","cwd":"'"$PWD"'","hook_event_name":"PreToolUse","tool_name":"Edit","tool_input":{"file_path":"'"$PWD"'/docs/generated/users.md"}}' > payload.json
 npx harness-kit explain < payload.json
 ```
 
 ```text title="What explain prints"
-PreToolUse of Bash in session try
-- kubectl denies (20.9 ms): `kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.
-Fix: Do not run it; if it is needed, ask the developer to run it by hand.
-- branch-name allows (31.2 ms)
-- self-protection allows (45.6 ms)
-- hook-bypass allows (47.7 ms)
-…
+PreToolUse of Edit in session try
+- generated-docs denies (8.2 ms): the Edit tool would write /work/repository/docs/generated/users.md, inside the generated mirror docs/generated/, which is generated from its source and never edited by hand.
+Fix: Edit the record at its source instead: the header of each file in docs/generated/ names it in its `source:` line.
+- self-protection allows (9.8 ms)
+Not run: work-saved, format
 The hook exits with 2 and writes to standard error:
-`kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.
-Fix: Do not run it; if it is needed, ask the developer to run it by hand.
+the Edit tool would write /work/repository/docs/generated/users.md, inside the generated mirror docs/generated/, which is generated from its source and never edited by hand.
+Fix: Edit the record at its source instead: the header of each file in docs/generated/ names it in its `source:` line.
 ```
 
-`self-protection` and `hook-bypass` appear although the configuration does not name them: they run in every configuration, so the agent cannot switch the guardrails off ([Protection](/docs/policies/protection)).
+`self-protection` appears although the configuration does not name it: it runs in every configuration, so the agent's editing tools cannot switch the guardrails off ([Protection](/docs/policies/protection)).
 
 <Accordions>
 <Accordion title="What the hook entries do">
 
 There is one entry per hook event a Policy of the configuration runs for, matching only the tools those Policies look at. Each runs `harness-kit hook <event>` with a time limit derived from the Policies' own.
 
-If the project's dependencies are not installed, the entry says so instead of failing. Before a tool call it blocks everything but the install command, so a missing install never switches the guardrails off. See [Troubleshooting](/docs/troubleshooting).
+If the project's dependencies are not installed, the entry prints a note naming the install command and lets the call through: no Policy runs until you install. See [Troubleshooting](/docs/troubleshooting).
 
 </Accordion>
 <Accordion title="Write the configuration in JSON">
@@ -117,7 +117,7 @@ You have a working guardrail. Add the ones your team needs by picking a recipe a
 
 <Cards>
   <Card title="Next: Recipes" href="/docs/recipes">
-    Stop force-pushes, protect secrets, lint before the agent stops, and more.
+    Lint before the agent stops, format edits, link issue keys, and more.
   </Card>
 </Cards>
 

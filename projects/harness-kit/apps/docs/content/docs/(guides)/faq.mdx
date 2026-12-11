@@ -8,17 +8,17 @@ description: Short answers to what people ask before and after adopting harness-
 <Accordions>
 <Accordion title="Does harness-kit replace Claude Code's permission rules?">
 
-No, it works beside them. Permission rules decide which tools and commands the agent may use at all. harness-kit decides individual calls with more context: what a shell line actually writes, which branch a commit lands on, whether lint passed. A question a harness-kit Policy asks appears as Claude Code's own permission prompt.
+No, it works beside them. Permission rules decide which tools and commands the agent may use at all. harness-kit leaves Bash commands to those rules: it does not read, refuse or ask about them. It decides the calls of the editing tools by the file they write, and the end of a turn by whether lint passed and the work is saved. A question a harness-kit Policy asks appears as Claude Code's own permission prompt.
 
 </Accordion>
 <Accordion title="Can the agent switch harness-kit off?">
 
-Not by itself. [`self-protection`](/docs/policies/protection) refuses writes to the configuration, the hook settings and the session state, and [`hook-bypass`](/docs/policies/protection#hook-bypass) refuses running git around its hooks. Both run in every configuration. Loosening anything takes a person: an edit of the configuration, an environment variable set when Claude Code starts, or a line in a file in their home folder.
+Not by itself. [`self-protection`](/docs/policies/protection) refuses an editing tool's writes to the configuration, the hook settings and the session state, and runs in every configuration. A shell command that writes those files is for Claude Code's permission settings to refuse. Loosening anything takes a person: an edit of the configuration, an environment variable set when Claude Code starts, or a line in a file in their home folder.
 
 </Accordion>
 <Accordion title="Is it secure against a determined agent?">
 
-The file guards are built for deliberate evasion, not only mistakes: they let a shell command through only when they can prove where it writes, and ask otherwise. What a program writes by itself (an interpreter, a build tool) is outside what they read, and harness-kit runs as the same user as the agent. Treat it as a strong guardrail, not as a sandbox.
+No. The file guards read the path an editing tool is given, and nothing else: a shell command, an interpreter or a build tool can write the same files, and harness-kit runs as the same user as the agent. Treat it as a guardrail against the agent's ordinary edits, not as a sandbox.
 
 </Accordion>
 <Accordion title="Does it slow the agent down?">

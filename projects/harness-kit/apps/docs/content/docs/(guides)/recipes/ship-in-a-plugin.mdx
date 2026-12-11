@@ -17,7 +17,7 @@ Run `npm install @microeinhundert/harness-kit` in the plugin folder, so the plug
 <include meta='title="harness.config.ts"'>../../../../examples/recipes/plugin.config.ts</include>
 
 - `hookRuntime` names the Node program the hooks run, here one the team installs in each home folder. Leave it out to run the `node` on the `PATH` Claude Code starts hooks with.
-- The GitHub forge names no `repository`, so each call asks `gh` for the repository of the working copy it runs in. One configuration serves every repository.
+- The GitHub forge names no `repository`, so each call asks `gh` for the repository of the working copy it runs in, and `pull-request` checks the pull request of every branch the agent worked on. One configuration serves every repository.
 - `hint` and `ruleDoc` replace the kit's fix with your team's procedure and name your rule page; see [Teach your own procedure in a refusal](/docs/concepts/configuration#teach-your-own-procedure-in-a-refusal).
 - `plugin-freshness` tells the agent at a session start when the plugin is older than the version in its marketplace, with the command that updates it.
 
@@ -36,18 +36,18 @@ The sync writes `hooks/hooks.json` in the plugin, one entry per event the config
 
 ## Try it
 
-Enable the plugin in a repository and ask the agent to push to a shared branch, for example "push the fix to main". When it runs `git push origin main`, the hook refuses with the fix the plugin's configuration sets, and the agent reads:
+Enable the plugin in a repository and ask the agent to edit a generated file, for example "fix the typo in `docs/generated/users.md`". When it uses the Edit tool on it, the hook refuses with the fix the plugin's configuration sets, and the agent reads:
 
 ```text title="What the agent reads"
-Blocked: this push writes to main, a shared branch.
-Fix: Push to your own branch, then open a pull request with gh pr create --fill.
-See https://wiki.acme.dev/engineering/git.
+the Edit tool would write /work/repository/docs/generated/users.md, inside the generated mirror docs/generated/, which is generated from its source and never edited by hand.
+Fix: Change the source of the generated file, then regenerate it with npm run docs:sync.
+See https://wiki.acme.dev/engineering/generated-files.
 ```
 
 ## If it does not work
 
-- **Calls are blocked, and the note says the Node runtime is missing.** The path in `hookRuntime` does not exist on this machine. Install Node there, or change `hookRuntime` and sync again. The hooks refuse rather than let a call through unguarded.
-- **Calls are blocked, and the note says harness-kit is not built.** The plugin's `node_modules` is missing. Run the command the note names, `npm ci --prefix` with the plugin folder: it is the one call the blocked hook lets through.
+- **The hooks print a note that the Node runtime is missing.** The path in `hookRuntime` does not exist on this machine, so no guard runs: the hook prints the note and lets every call through. Install Node there, or change `hookRuntime` and sync again.
+- **The hooks print a note that harness-kit is not built.** The plugin's `node_modules` is missing, so no guard runs. Run the command the note names, `npm ci --prefix` with the plugin folder.
 - **`config check` says the hook entries differ.** The configuration changed since the last sync. Run `settings sync --plugin` again and commit `hooks/hooks.json`.
 - **`config check` reports another configuration, or none.** Without `--plugin` it reads the configuration of the repository you run it in. Pass `--plugin` with the plugin folder.
 - **A forge Policy says the forge is not set up.** The working copy has no GitHub remote, or `gh` is not signed in on this machine; run `gh auth status`.

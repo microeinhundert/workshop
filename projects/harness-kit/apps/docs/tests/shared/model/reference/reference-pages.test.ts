@@ -94,7 +94,7 @@ layer(NodeServices.layer)('referencePages', (it) => {
     });
   });
 
-  it.effect('gives every built-in Policy a page of its own, linked from the Policies index, and every preset a section of the presets page', () => {
+  it.effect('gives every built-in Policy a page of its own, linked from the Policies index, and every preset a row of the presets page', () => {
     return Effect.gen(function* () {
       const { pages, reference } = yield* generated;
       const index = yield* pageText(pages, 'reference/policies/index.mdx');
@@ -104,22 +104,25 @@ layer(NodeServices.layer)('referencePages', (it) => {
         return policy.name;
       });
 
-      const commandPresets = Array.map(reference.presets.command, (preset) => {
+      const formatterPresets = Array.map(reference.presets.formatter, (preset) => {
         return preset.name;
       });
 
-      assert.includeMembers(names, ['self-protection', 'command-policy', 'keep-awake', 'stop-command']);
+      assert.includeMembers(names, ['self-protection', 'generated-paths', 'keep-awake', 'stop-command']);
 
       const unpaged = yield* Effect.filter(names, (name) => {
         return Effect.map(Effect.option(pageText(pages, `reference/policies/${name}.mdx`)), Option.isNone);
       });
 
       assert.deepStrictEqual(unpaged, []);
-      assert.include(index, '[`push-target`](/docs/reference/policies/push-target)');
-      assert.includeMembers(commandPresets, ['kubectl', 'package-manager']);
-      assert.deepStrictEqual(withoutHeading(presets, '###', commandPresets), []);
-      assert.include(presets, '| `prettier` |');
-      assert.include(presets, "id: 'branch-name'");
+      assert.include(index, '[`generated-paths`](/docs/reference/policies/generated-paths)');
+      assert.includeMembers(formatterPresets, ['prettier', 'biome']);
+
+      const missingRows = Array.filter(formatterPresets, (name) => {
+        return !String.includes(presets, `| \`${name}\` |`);
+      });
+
+      assert.deepStrictEqual(missingRows, []);
     });
   });
 
@@ -131,7 +134,7 @@ layer(NodeServices.layer)('referencePages', (it) => {
 
       assert.include(meta, '"root": true');
       assert.include(meta, '"pages": [\n    "cli",\n    "configuration",\n    "presets",\n    "protocol",\n    "---Built-in Policies---",\n    "...policies"\n  ]');
-      assert.include(policies, '"---Git and forge---",\n    "branch-name",\n    "push-target"');
+      assert.include(policies, '"---Paths and new files---",\n    "generated-paths",\n    "allowed-paths"');
     });
   });
 });

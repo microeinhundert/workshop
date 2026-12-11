@@ -56,14 +56,6 @@ const FormatterPresetSchema = Schema.Struct({
 export type ReferenceFormatterPreset = typeof FormatterPresetSchema.Type;
 
 /**
- * An entry of the git-conventions preset.
- */
-const ConventionEntrySchema = Schema.Struct({
-  id: PolicyIdSchema,
-  use: Schema.String,
-});
-
-/**
  * The request and response of one operation, as JSON Schemas.
  */
 const OperationMessagesSchema = Schema.Struct({
@@ -74,7 +66,8 @@ const OperationMessagesSchema = Schema.Struct({
 /**
  * The reference harness-kit's build writes into `dist/reference.json` (`tooling/reference/` of the kit): the command
  * line, the configuration's keys, the protocol's JSON Schemas as `harness-kit protocol schema` prints them, the
- * built-in Policies and the presets, all read from the kit's code. The docs site generates its reference pages from it.
+ * built-in Policies and the formatter presets, all read from the kit's code. The docs site generates its reference
+ * pages from it.
  */
 export const HarnessKitReferenceSchema = Schema.Struct({
   adapters: Schema.String.pipe(Schema.Array),
@@ -86,14 +79,7 @@ export const HarnessKitReferenceSchema = Schema.Struct({
   globalFlags: Schema.Array(ReferenceFlagSchema),
   policies: Schema.Array(PolicySchema),
   presets: Schema.Struct({
-    command: Schema.Array(
-      Schema.Struct({
-        name: Schema.String,
-        tables: Schema.Json.pipe(Schema.Array),
-      }),
-    ),
     formatter: Schema.Array(FormatterPresetSchema),
-    gitConventions: Schema.Array(ConventionEntrySchema),
   }),
   protocol: Schema.Struct({
     contracts: Schema.Record(Schema.String, Schema.Record(Schema.String, OperationMessagesSchema)),

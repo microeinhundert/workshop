@@ -23,11 +23,7 @@ The folders are readable by their owner only. The kit refuses to read or write t
 
 ## What counts as a change: Touches
 
-A **Touch** is the kit's record that the session changed a branch in a working copy. The kit records one, without any configuration:
-
-- after `Edit`, `MultiEdit`, `NotebookEdit` and `Write`, for the branch of the working copy the edited file lies in;
-- after a Bash call that runs `git commit`, for the working copy it commits in;
-- after a Bash call that pushes a branch or opens a pull request for it, when a hand-off check is configured.
+A **Touch** is the kit's record that the session changed a branch in a working copy. The kit records one, without any configuration, after `Edit`, `MultiEdit`, `NotebookEdit` and `Write`, for the branch of the working copy the edited file lies in. It reads the editing tool's file path only: harness-kit does not read Bash commands, so a commit, a push or a file a shell command wrote records nothing.
 
 A file outside any repository, or a detached `HEAD`, records nothing.
 
@@ -56,7 +52,7 @@ Fix: Fix these issues, then end the turn again; `npx turbo run lint --filter=...
 
 - [`stop-command`](/docs/policies/stop-checks-and-hand-off#stop-command) runs a command, such as lint or tests, scoped to what changed.
 - [`work-saved`](/docs/policies/stop-checks-and-hand-off#work-saved) wants the work committed and pushed.
-- [`pull-request`, `references` and `status-sync`](/docs/policies/stop-checks-and-hand-off#hand-off-checks) check what a turn hands off.
+- [`pull-request` and `references`](/docs/policies/stop-checks-and-hand-off#hand-off-checks) check what a turn hands off.
 
 ## Related
 

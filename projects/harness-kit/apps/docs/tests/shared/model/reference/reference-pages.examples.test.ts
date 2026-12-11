@@ -220,7 +220,7 @@ layer(NodeServices.layer)('The examples of the reference pages', (it) => {
           },
         );
 
-        assert.isAbove(blocks.length, 30);
+        assert.isAbove(blocks.length, 20);
         assert.deepStrictEqual(refused, []);
       });
     },

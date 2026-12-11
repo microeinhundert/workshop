@@ -2,17 +2,25 @@ import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
  * A repository's configuration that extends the central one: it keeps every Policy of it, tightens two of them (one
- * more protected lockfile, and a `work-saved` that fails closed), and adds a stop check of its own.
+ * more generated folder, and a `work-saved` that fails closed), and adds a stop check of its own.
  */
 export default defineConfig({
   extend: './central.config.ts',
   policies: [
     {
-      id: 'lockfiles',
+      id: 'generated-docs',
       options: {
-        paths: ['**/package-lock.json', '**/pnpm-lock.yaml', '**/bun.lock'],
+        mirrors: [
+          {
+            hint: 'Edit {source} and run npm run docs:sync.',
+            path: 'docs/generated',
+          },
+          {
+            path: 'src/api/generated',
+          },
+        ],
       },
-      use: 'protected-paths',
+      use: 'generated-paths',
     },
     {
       failMode: 'closed',
