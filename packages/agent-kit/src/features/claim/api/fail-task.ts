@@ -1,9 +1,9 @@
-import { Array, Effect, Option, Result } from 'effect';
+import { Array, DateTime, Duration, Effect, Option, Result } from 'effect';
 
 import { addLabel, assignUser, removeLabel } from '#src/features/claim/api/issue-writes.ts';
 import { deleteClaims } from '#src/features/claim/api/release-claim.ts';
 import { previousStateOf, readIssue, readTask, requireHolding, saveState, type TaskReading } from '#src/features/claim/api/task-state.ts';
-import { hasFailedEnough, holdingOf, PARKING_FAILURES } from '#src/features/claim/lib/claim-decisions.ts';
+import { hasFailedEnough, holdingOf } from '#src/features/claim/lib/claim-decisions.ts';
 import type { Claim, Failure, State } from '#src/features/claim/model/claim-records.ts';
 import { hasLabel, type Issue, type IssueRef } from '#src/shared/model/github-issue-records.ts';
 import { IN_PROGRESS_LABEL, READY_FOR_HUMAN_LABEL } from '#src/shared/model/task-labels.ts';
@@ -18,12 +18,21 @@ interface Parking {
 }
 
 /**
- * Whether the state's last failure is the same attempt: the same run, trying the same: an earlier call wrote it, and
- * its answer never came.
+ * How long after a failure was written the same call counts as its retry: the same text later is a new failure.
+ */
+const RETRY_WINDOW = Duration.minutes(10);
+
+/**
+ * Whether the state's last failure is the same attempt: the same run, trying the same, written within the retry window
+ * (an earlier call wrote it, and its answer never came).
  */
 const isRepeat = (state: State, failure: Failure) => {
   return Option.exists(Array.last(state.failures), (last) => {
-    return last.run === failure.run && last.tried === failure.tried;
+    if (last.run !== failure.run || last.tried !== failure.tried) {
+      return false;
+    }
+
+    return DateTime.isLessThanOrEqualTo(failure.at, DateTime.addDuration(last.at, RETRY_WINDOW));
   });
 };
 
@@ -35,7 +44,6 @@ const afterFailure = (previous: Option.Option<State>, failure: Failure) => {
   const base: State = Option.getOrElse(previous, () => {
     return {
       failures: [],
-      parked: false,
       updatedAt: failure.at,
       updatedBy: failure.run,
     };
@@ -46,7 +54,6 @@ const afterFailure = (previous: Option.Option<State>, failure: Failure) => {
   const state: State = {
     ...base,
     failures,
-    parked: failures.length >= PARKING_FAILURES,
     updatedAt: failure.at,
     updatedBy: failure.run,
   };

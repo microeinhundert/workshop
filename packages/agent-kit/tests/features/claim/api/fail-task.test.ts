@@ -87,12 +87,6 @@ layer(FakeRepository.layer, {
       assert.deepStrictEqual(held.labels, ['ready-for-human']);
       assert.deepStrictEqual(held.assignees, [OWNER]);
       assert.deepStrictEqual(claimIds, []);
-      assert.isTrue(
-        Option.exists(state, (parked) => {
-          return parked.parked;
-        }),
-      );
-
       assert.deepStrictEqual(
         Option.map(state, (parked) => {
           return Array.map(parked.failures, (failure) => {

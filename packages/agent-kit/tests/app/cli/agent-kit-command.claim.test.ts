@@ -124,7 +124,6 @@ describe('The commands of the claim protocol', () => {
           failures: [],
           lastStep: 'one',
           nextStep: 'two',
-          parked: false,
           pullRequest: 12,
           updatedBy: 'run-a',
         });

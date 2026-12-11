@@ -4,7 +4,7 @@ import type { WriteRequest } from '#src/shared/api/github-writer.ts';
 import { refusal, tripFault } from '#tests/helpers/fake-faults.ts';
 import { type FakeIssue, withAssignees, withComment, withEditedComment, withLabels, withoutComment, withoutLabel } from '#tests/helpers/fake-issue.ts';
 import { COMMENT_PATH, type Internals, ISSUE, ISSUES, LABEL_PREFIX, OWNER } from '#tests/helpers/fake-paths.ts';
-import { listed } from '#tests/helpers/fake-reads.ts';
+import { listed, runHook } from '#tests/helpers/fake-reads.ts';
 
 /**
  * The body of a write that carries a text, labels or assignees.
@@ -197,6 +197,7 @@ export const writeTo = (fake: Internals) => {
     const answer = yield* dispatch(fake, request);
 
     yield* tripFault(fake, call, true);
+    yield* runHook(fake, call);
 
     return answer;
   });

@@ -240,7 +240,7 @@ layer(FakeRepository.layer, {
 
       assert.deepStrictEqual(failureTagOf(printed.value), Option.some('GitHubFailed'));
       assert.deepStrictEqual(claimIds, []);
-      assert.deepStrictEqual(printed.errorLines, ['claim: could not clean up; a claim of this attempt may be left: run release.']);
+      assert.deepStrictEqual(printed.errorLines, ['claim: could not clean up; run release to be sure no claim of this attempt is left.']);
     });
   });
 
@@ -250,7 +250,7 @@ layer(FakeRepository.layer, {
 
       const fakeRepository = yield* FakeRepository;
 
-      yield* fakeRepository.afterNextRead(
+      yield* fakeRepository.afterNextCall(
         ISSUE_READ,
         Effect.andThen(
           fakeRepository.claimComment(OWNER, {

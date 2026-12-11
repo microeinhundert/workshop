@@ -74,8 +74,9 @@ export type Failure = typeof FailureSchema.Type;
 
 /**
  * What the state comment of an issue holds, which runs hand to one another: the branch and pull request of the work,
- * the last and next step, a brief, the failed attempts, whether the task is parked for the owner, and when and by which
- * run it was last written.
+ * the last and next step, a brief, the failed attempts, an older flag `parked` (no decision reads it, the label
+ * `ready-for-human` is the truth; a hand-back clears it, and the readable line shows a legacy `true`), and when and by
+ * which run it was last written.
  */
 export const StateSchema = Schema.Struct({
   branch: Schema.optionalKey(Schema.String),
@@ -83,7 +84,7 @@ export const StateSchema = Schema.Struct({
   failures: Schema.Array(FailureSchema),
   lastStep: Schema.optionalKey(Schema.String),
   nextStep: Schema.optionalKey(Schema.String),
-  parked: Schema.Boolean,
+  parked: Schema.optionalKey(Schema.Boolean),
   pullRequest: Schema.optionalKey(Schema.Int),
   updatedAt: Schema.DateTimeUtcFromString,
   updatedBy: Schema.String,
@@ -252,7 +253,7 @@ const stateLines = (state: State) => {
     }),
   ]);
 
-  const parked = state.parked ? ' Parked for the owner.' : '';
+  const parked = state.parked === true ? ' Parked for the owner.' : '';
 
   return [`State of the task, written by run \`${oneLine(state.updatedBy)}\` at ${DateTime.formatIso(state.updatedAt)}.${parked}`, '', ...fields, ...failureLines(state.failures)];
 };

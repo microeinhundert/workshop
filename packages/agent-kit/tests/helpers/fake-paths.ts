@@ -34,7 +34,7 @@ export const LABEL_PREFIX = `${ISSUES}/${ISSUE}/labels/`;
 export const COMMENT_PATH = /^repos\/acme\/widgets\/issues\/comments\/(?<id>\d+)$/u;
 
 /**
- * What happens right after the next read whose `GET <path>` starts with the key: another run acts meanwhile.
+ * What happens right after the next call whose `<method> <path>` starts with the key: another run acts meanwhile.
  */
 export interface Hook {
   readonly key: string;

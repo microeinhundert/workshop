@@ -108,7 +108,6 @@ layer(FakeRepository.layer, {
         brief: 'close --> it',
         failures: [],
         lastStep: 'one',
-        parked: false,
         updatedAt: timeOf('2026-01-01T12:00:03Z'),
         updatedBy: 'run-a',
       });
@@ -118,7 +117,6 @@ layer(FakeRepository.layer, {
         failures: [],
         lastStep: 'one',
         nextStep: 'two',
-        parked: false,
         pullRequest: 5,
         updatedAt: timeOf('2026-01-01T12:01:03Z'),
         updatedBy: 'run-a',
@@ -136,7 +134,6 @@ layer(FakeRepository.layer, {
 
       const seeded = {
         failures: [],
-        parked: false,
         updatedAt: timeOf('2026-01-01T11:00:00Z'),
         updatedBy: 'run-old',
       };
@@ -184,7 +181,6 @@ layer(FakeRepository.layer, {
       yield* fakeRepository.stateComment('somebody', {
         failures: [],
         lastStep: 'planted',
-        parked: false,
         updatedAt: timeOf('2026-01-01T11:00:00Z'),
         updatedBy: 'run-x',
       });

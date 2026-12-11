@@ -28,7 +28,7 @@ export interface Posted {
  */
 const warned = (step: string) => {
   return Effect.tapError(() => {
-    return Console.error(`claim: could not ${step}; a claim of this attempt may be left: run release.`);
+    return Console.error(`claim: could not ${step}; run release to be sure no claim of this attempt is left.`);
   });
 };
 
@@ -73,7 +73,7 @@ export const abandonClaim = Effect.fn('abandonClaim')(function* (ref: IssueRef, 
   const others = Array.filter(claims, Predicate.not(isPostedBy(posted)));
 
   if (!snapshot.hadLabel && Option.isNone(holdingOf(others, judgedAt(clock, claims)))) {
-    yield* removeLabel(ref, IN_PROGRESS_LABEL);
+    yield* removeLabel(ref, IN_PROGRESS_LABEL).pipe(warned('take the label in-progress off'), Effect.ignore);
   }
 });
 

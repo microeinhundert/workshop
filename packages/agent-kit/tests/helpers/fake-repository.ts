@@ -127,9 +127,10 @@ const issueOf = (fake: Internals) => {
 const behaviourOf = (fake: Internals) => {
   return {
     /**
-     * Runs the effect right after the next read whose `GET <path>` starts with the key: another run acts meanwhile.
+     * Runs the effect right after the next call whose `<method> <path>` starts with the key (a write has landed by
+     * then): another run acts meanwhile.
      */
-    afterNextRead: (key: string, run: Effect.Effect<void>) => {
+    afterNextCall: (key: string, run: Effect.Effect<void>) => {
       return Ref.update(
         fake.hooks,
         Array.append({

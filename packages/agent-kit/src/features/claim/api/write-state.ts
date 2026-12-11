@@ -27,7 +27,6 @@ export const patchedState = (previous: Option.Option<State>, update: StateUpdate
     ...Option.getOrElse(previous, () => {
       return {
         failures: [],
-        parked: false,
       };
     }),
     ...update.patch,

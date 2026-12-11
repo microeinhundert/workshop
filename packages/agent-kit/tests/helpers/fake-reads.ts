@@ -122,7 +122,7 @@ const answerTo = (fake: Internals, path: string) => {
 /**
  * Runs what another run does right after a read, once: the first hook whose key the call starts with.
  */
-const runHook = Effect.fn('FakeRepository.runHook')(function* (fake: Internals, call: string) {
+export const runHook = Effect.fn('FakeRepository.runHook')(function* (fake: Internals, call: string) {
   const pending = yield* Ref.get(fake.hooks);
 
   const hook = Array.findFirst(pending, (candidate) => {

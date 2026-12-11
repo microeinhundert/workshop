@@ -190,4 +190,22 @@ layer(FakeRepository.layer, {
       assert.deepStrictEqual(triedOf(state), Option.some(['first attempt']));
     });
   });
+
+  it.effect('counts the same text again as a new failure once ten minutes have passed since the last', () => {
+    return Effect.gen(function* () {
+      yield* atNoon;
+
+      const fakeRepository = yield* FakeRepository;
+
+      yield* claimAs('run-a');
+      yield* failTask(REF, 'run-a', 'the tests hang');
+      yield* TestClock.adjust(Duration.minutes(11));
+
+      const outcome = yield* failTask(REF, 'run-a', 'the tests hang');
+      const state = yield* onlyStateOf(fakeRepository);
+
+      assertSuccess(outcome, 'parked');
+      assert.deepStrictEqual(triedOf(state), Option.some(['the tests hang', 'the tests hang']));
+    });
+  });
 });

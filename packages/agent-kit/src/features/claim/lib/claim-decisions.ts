@@ -72,17 +72,6 @@ const isWinning = (standing: Standing, claim: Claim) => {
 };
 
 /**
- * The later of two times.
- */
-const later = (left: DateTime.Utc, right: DateTime.Utc) => {
-  if (DateTime.isGreaterThan(right, left)) {
-    return right;
-  }
-
-  return left;
-};
-
-/**
  * How long before its claim's end a holder stops writing the state (`Margin` of `tooling/models/Claim.tla`): a write
  * lands within this time of the look at the clock.
  */
@@ -107,7 +96,21 @@ export const hasFailedEnough = (state: State) => {
  */
 export const judgedAt = (clock: DateTime.Utc, claims: readonly Claim[]) => {
   return Array.reduce(claims, clock, (latest, claim) => {
-    return later(latest, claim.createdAt);
+    return DateTime.max(latest, claim.createdAt);
+  });
+};
+
+/**
+ * Until when a run that won with a claim holds the task: the end of that claim or of a live claim of the run with a
+ * lower id, whichever is later. A claim of a sibling attempt with a higher id does not count, since it has not won yet.
+ */
+export const holdUntil = (standing: Standing, mine: Claim) => {
+  return Array.reduce(standing.claims, expiryOf(mine), (latest, claim) => {
+    if (claim.run !== mine.run || claim.id >= mine.id || !isLive(claim, standing.now)) {
+      return latest;
+    }
+
+    return DateTime.max(latest, expiryOf(claim));
   });
 };
 
@@ -140,7 +143,7 @@ export const holdingOf = (claims: readonly Claim[], now: DateTime.Utc): Option.O
             return latest;
           }
 
-          return later(latest, expiryOf(claim));
+          return DateTime.max(latest, expiryOf(claim));
         }),
       };
     }),

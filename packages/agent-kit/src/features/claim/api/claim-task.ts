@@ -1,10 +1,10 @@
-import { Array, DateTime, Duration, Effect, Function, Option, Random, Result } from 'effect';
+import { Array, DateTime, Duration, Effect, Exit, Function, Option, Random, Result } from 'effect';
 
 import { cleanUp, type Posted, type Snapshot } from '#src/features/claim/api/claim-cleanup.ts';
 import { type ClaimListing, readClaimComments } from '#src/features/claim/api/claim-comments.ts';
 import { addLabel, deleteComment, postComment } from '#src/features/claim/api/issue-writes.ts';
 import { previousStateOf, readIssue, saveState } from '#src/features/claim/api/task-state.ts';
-import { decideClaim, hasFailedEnough, type Holding, holdingOf, isLive, judgedAt, mayWrite, WRITE_MARGIN } from '#src/features/claim/lib/claim-decisions.ts';
+import { decideClaim, hasFailedEnough, type Holding, holdingOf, holdUntil, isLive, judgedAt, mayWrite, WRITE_MARGIN } from '#src/features/claim/lib/claim-decisions.ts';
 import { blockerOf, handBackTooShortReason, lossReasonOf } from '#src/features/claim/lib/claim-refusals.ts';
 import { type Claim, claimBody } from '#src/features/claim/model/claim-records.ts';
 import { hasLabel, type Issue, type IssueComment, type IssueRef } from '#src/shared/model/github-issue-records.ts';
@@ -133,16 +133,18 @@ const win = Effect.fn('win')(function* (input: ClaimInput, posted: IssueComment,
   yield* handBack(input, listing);
   yield* addLabel(input, IN_PROGRESS_LABEL);
 
-  const own = DateTime.add(posted.created_at, {
-    minutes: input.ttlMinutes,
-  });
-
-  const until = Option.match(listing.holding, {
-    onNone: Function.constant(own),
-    onSome: (held) => {
-      return held.until;
+  const until = holdUntil(
+    {
+      claims: listing.listing.claims,
+      now: listing.now,
     },
-  });
+    {
+      createdAt: posted.created_at,
+      id: posted.id,
+      run: input.run,
+      ttlMinutes: input.ttlMinutes,
+    },
+  );
 
   return Result.succeed({
     run: input.run,
@@ -231,8 +233,38 @@ const onNoAnswer = (input: ClaimInput, snapshot: Snapshot, posted: Posted) => {
 };
 
 /**
- * Posts a claim comment and decides on it. A failed post whose answer never came, and a failed settle whose comment id
- * is known, each clean up what the attempt left (`cleanUp`), only what this attempt posted.
+ * How an attempt that posted a claim ended: its id, how the settle exited and the id of the comment it posted.
+ */
+interface Ended {
+  readonly attempt: string;
+  readonly exit: Exit.Exit<unknown, unknown>;
+  readonly postedId: number;
+}
+
+/**
+ * What an attempt that posted a claim does when it is over: nothing where it ended in an answer, otherwise it cleans
+ * up, deleting the comment it posted by its id.
+ */
+const releaseAttempt = (input: ClaimInput, snapshot: Snapshot, ended: Ended) => {
+  if (Exit.isSuccess(ended.exit)) {
+    return Effect.void;
+  }
+
+  return cleanUp(
+    input,
+    {
+      attempt: ended.attempt,
+      commentId: Option.some(ended.postedId),
+    },
+    snapshot,
+  );
+};
+
+/**
+ * Posts a claim comment and decides on it. A failed post whose answer never came cleans up by the attempt's id; once
+ * the post's answer is there, its comment id is bound by `acquireUseRelease`, which no interruption can slip between,
+ * so that a failed or interrupted settle deletes that comment by its id (`cleanUp`). Only what this attempt posted
+ * goes.
  */
 const postThenSettle = Effect.fn('postThenSettle')(function* (input: ClaimInput, snapshot: Snapshot) {
   const attempt = yield* newAttempt;
@@ -243,18 +275,23 @@ const postThenSettle = Effect.fn('postThenSettle')(function* (input: ClaimInput,
     ttlMinutes: input.ttlMinutes,
   });
 
-  const posted = yield* Effect.uninterruptible(postComment(input, body)).pipe(
-    onNoAnswer(input, snapshot, {
-      attempt,
-      commentId: Option.none(),
-    }),
-  );
-
-  return yield* settle(input, posted).pipe(
-    onNoAnswer(input, snapshot, {
-      attempt,
-      commentId: Option.some(posted.id),
-    }),
+  return yield* Effect.acquireUseRelease(
+    postComment(input, body).pipe(
+      onNoAnswer(input, snapshot, {
+        attempt,
+        commentId: Option.none(),
+      }),
+    ),
+    (posted) => {
+      return settle(input, posted);
+    },
+    (posted, exit) => {
+      return releaseAttempt(input, snapshot, {
+        attempt,
+        exit,
+        postedId: posted.id,
+      });
+    },
   );
 });
 
