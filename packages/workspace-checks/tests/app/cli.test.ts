@@ -234,7 +234,7 @@ layer(NodeServices.layer)('Bundled bin', (it) => {
       case: 'no subcommand',
       exitCode: 2,
     },
-  ])('answers $case and exits with $exitCode, as harness-kit does', ({ args, exitCode }) => {
+  ])('answers $case and exits with $exitCode, as the command lines on kit-foundation do', ({ args, exitCode }) => {
     return Effect.gen(function* () {
       const run = yield* runIn(CLEAN, args);
 
