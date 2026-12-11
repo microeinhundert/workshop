@@ -8,12 +8,10 @@
       "dependsOn": ["$TURBO_EXTENDS$", "@microeinhundert/workspace-checks#build"]
     },
     "test": {
-      "description": "Runs every suite, including the repository suite, which runs the Checks the root configuration places over the whole repository: every file of the repository is an input. The suites import workspace-checks from its build.",
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/**"],
+      "description": "Runs every suite; the suites import workspace-checks from its build.",
       "dependsOn": ["$TURBO_EXTENDS$", "@microeinhundert/workspace-checks#build"]
     },
     "test:coverage": {
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/**"],
       "dependsOn": ["$TURBO_EXTENDS$", "@microeinhundert/workspace-checks#build"]
     },
     "typecheck": {

@@ -99,8 +99,8 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'],
     isolate: false,
     restoreMocks: true,
-    // The repository checks list and read every tracked file, which takes seconds while a workspace-wide run loads the
-    // machine.
+    // The bin's suites start the bundled bin and each Check's suite makes git repositories, which takes seconds while a
+    // workspace-wide run loads the machine.
     testTimeout: 30_000,
     unstubGlobals: true,
   },

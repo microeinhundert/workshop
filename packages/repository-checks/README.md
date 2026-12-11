@@ -18,4 +18,4 @@ The workflow checks read every workflow of `.github/workflows/` with `effect/enc
 
 Each Check is tested through `@microeinhundert/workspace-checks/testing`: its constructor builds it, and `runCheck` runs it over a `temporaryRepository` holding just the files it reads. The pure functions it is built on keep their own suites.
 
-`tests/app/repository-checks.repository.test.ts` runs the Checks over this repository from the root configuration (`runConfig`) and fails on a Violation the baseline does not record or a stale baseline entry, so `npm run check` covers them until the root runs `workspace-checks check` itself. It reads the whole repository, so this package's `turbo.json` makes every file of the repository an input of `test` and `test:coverage`.
+No suite runs the Checks over this repository: the root's `workspace:check` task runs them with the rest of the root configuration (`workspace-checks check`, then `workspace-checks baseline check`), and `npm run check` and CI run that task.

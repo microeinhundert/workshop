@@ -47,8 +47,7 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'],
     isolate: false,
     restoreMocks: true,
-    // The repository suite lists and reads every tracked file, and each Check's suite makes git repositories, which
-    // takes seconds while a workspace-wide run loads the machine.
+    // Each Check's suite makes git repositories, which takes seconds while a workspace-wide run loads the machine.
     testTimeout: 30_000,
     unstubGlobals: true,
   },

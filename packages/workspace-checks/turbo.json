@@ -11,13 +11,11 @@
       "dependsOn": ["$TURBO_EXTENDS$", "build"]
     },
     "test": {
-      "description": "Runs every suite, including the checks of the whole repository and the bundled bin's: they read every tracked file, so every file of the repository is an input, and the bin's suites run the build.",
-      "dependsOn": ["$TURBO_EXTENDS$", "build"],
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/**"]
+      "description": "Runs every suite, after the build: the bin's suites run the bundled bin, and the suites of the exports import the package by its name.",
+      "dependsOn": ["$TURBO_EXTENDS$", "build"]
     },
     "test:coverage": {
-      "dependsOn": ["$TURBO_EXTENDS$", "build"],
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/**"]
+      "dependsOn": ["$TURBO_EXTENDS$", "build"]
     },
     "typecheck": {
       "description": "Type-checks the package, whose tests import it by its name and so read its types from the declarations the build writes into dist/.",

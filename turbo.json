@@ -80,6 +80,11 @@
       "description": "Fails when the hook entries of .claude/settings.json no longer match the harness configuration they are generated from.",
       "cache": false
     },
+    "//#workspace:check": {
+      "description": "Runs the checks of workspace-checks.config.ts over the repository with the workspace-checks bin (`workspace-checks check`, then `workspace-checks baseline check`), after the bin's build: they read every tracked file, so every file of the repository is an input.",
+      "dependsOn": ["@microeinhundert/workspace-checks#build"],
+      "inputs": ["$TURBO_ROOT$/**"]
+    },
     "lint": {
       "description": "Runs the house lint rules, the Effect language service and the type check.",
       "dependsOn": ["^transit"],
