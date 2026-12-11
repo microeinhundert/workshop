@@ -154,7 +154,7 @@ and the server builds them on the origin of the request, so the two must be equa
 
 The Snapshot Finder's provider settings are optional. The Worker starts and
 serves every other page without them, and the gallery names each missing one
-(`projects/studio/apps/site/README.md`, "Snapshot Finder providers"). Set them as hosted secrets
+(`projects/studio/apps/site/README.md`, "Settings"). Set them as hosted secrets
 when the provider is wanted:
 
 - `WIKIMEDIA_USER_AGENT`: required for Wikimedia Commons, the finder's main

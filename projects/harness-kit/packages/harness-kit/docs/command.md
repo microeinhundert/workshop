@@ -1,6 +1,6 @@
 # Command tables
 
-Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
+Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
 
 **In short:** `command-policy` checks every Bash command line against a **command table**: lists of allowed, denied and local commands, production contexts, and refused arguments. It reads the line the way the shell would, so a command hidden behind `sudo`, `sh -c` or a pipe is still checked, and it refuses when it cannot decide.
 

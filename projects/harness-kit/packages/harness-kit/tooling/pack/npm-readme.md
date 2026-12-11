@@ -7,21 +7,13 @@ Guardrails for coding agents, written as one TypeScript configuration and run as
 Fix: Do not run it; if it is needed, ask the developer to run it by hand.
 ```
 
-**[Read the documentation](https://microeinhundert.com/harness-kit/)**
+## Usage
 
-## Requirements
-
-- Node.js 26 or newer, on macOS or Linux
-- Claude Code
-- npm, pnpm or bun
-
-## Install
+You need Node.js 26 or newer on macOS or Linux, Claude Code, and a project that uses npm, pnpm or bun.
 
 ```sh
 npm install --save-dev @microeinhundert/harness-kit
 ```
-
-## Quick start
 
 1. Create `harness.config.ts` at the root of the repository:
 
@@ -57,7 +49,9 @@ npm install --save-dev @microeinhundert/harness-kit
 
 4. Commit `harness.config.ts` and `.claude/settings.json` together, and add `npx harness-kit settings check` to CI so the two never drift apart.
 
-The [quick start](https://microeinhundert.com/harness-kit/docs/getting-started/quick-start) walks through it, and the [built-in Policies](https://microeinhundert.com/harness-kit/docs/policies) list everything a configuration can turn on.
+## Documentation
+
+Read the [documentation](https://microeinhundert.com/harness-kit/). The [quick start](https://microeinhundert.com/harness-kit/docs/getting-started/quick-start) walks through the steps above, and the [built-in Policies](https://microeinhundert.com/harness-kit/docs/policies) list everything a configuration can turn on.
 
 ## License
 

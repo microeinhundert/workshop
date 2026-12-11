@@ -23,6 +23,8 @@ npm asks for your two-factor code and publishes the version. release-kit then st
 
 If a newer version became the lane's intended release in the meantime, the approved version is superseded: `approve` moves the dist-tag back to the newer version, and the next run publishes the older version's GitHub Release without the latest badge.
 
+If you approve on npmjs.com instead, nothing starts a run afterwards: the version's GitHub Release stays a draft until the next push to the default branch or a manual run of the release workflow.
+
 ## Reject a version
 
 <Callout type="warn" title="A rejection cannot be undone">

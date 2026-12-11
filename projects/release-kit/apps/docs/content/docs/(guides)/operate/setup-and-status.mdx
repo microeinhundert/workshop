@@ -17,8 +17,9 @@ It is safe to repeat: a second run changes nothing. Run it after every change to
 
 - writes the reusable workflow the installed release-kit ships to `.github/workflows/release-kit.yml`, where it is missing or differs; commit it, since your release workflow calls it (after updating release-kit, `npx release-kit workflow` does this alone, with no token);
 - creates or updates the environment `<name>/<lane>` of each lane: a `release` lane accepts only the default branch and the tags of the targets carrying it, a `dispatch` lane any ref;
-- gives a lane with approval the environment's required reviewers where they decide its approval (a Pages target's lane on a repository whose environments can have reviewers), adding you where it has none;
+- gives a lane with approval the environment's required reviewers where they decide its approval (a Pages target's lane on a public repository, which off GitHub Enterprise is where environments can have reviewers), adding you where it has none;
 - turns on immutable releases;
+- deletes each lane-instance environment (`<name>/pr-<number>`) that has no active Deployment. This is the one thing `setup` removes;
 - names each secret the Project needs that the repository lacks, such as `NPM_TOKEN`. With trusted publishing and no token, the note about `NPM_TOKEN` stays: publishing works without it, but the release job reads the versions npm holds staged only with a token, and without one a version's tag marks it as handled;
 - for a Pages target, names the step that turns GitHub Pages on with GitHub Actions as its source, where it is off or builds from a branch.
 
@@ -33,7 +34,7 @@ What `setup` never changes:
 Install the new version, then write its workflow and commit both in one pull request:
 
 ```bash
-npm install --save-dev @microeinhundert/release-kit@latest
+npm install --save-dev --save-exact @microeinhundert/release-kit@latest
 npx release-kit workflow
 ```
 

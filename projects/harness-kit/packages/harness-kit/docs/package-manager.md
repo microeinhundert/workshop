@@ -1,6 +1,6 @@
 # Package manager
 
-Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
+Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
 
 **In short:** the kit names the project's package manager (npm, pnpm or bun) from the configuration, the `packageManager` field or the lockfiles. From it follow the install command, the program runner and the folders packages are installed into.
 

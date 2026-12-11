@@ -11,7 +11,7 @@ Create `.github/workflows/release-kit-check.yml`:
 
 <include meta='title=".github/workflows/release-kit-check.yml"'>../../../../examples/operate/release-kit-check.yml</include>
 
-The check needs the full history (`fetch-depth: 0`) to find where the pull request's branch meets its base. It takes no `--config`: it finds every `release.config.ts` of the repository and checks them all. A repository without one passes.
+The check needs the full history (`fetch-depth: 0`) to find where the pull request's branch meets its base. It takes no `--config`: it finds every file named `release.config.ts` at the repository root or in a workspace's folder and checks them all. A configuration anywhere else, or under another name, is outside the check and the changeset partition. A repository without one passes.
 
 To run it on your machine before you push:
 
@@ -25,20 +25,24 @@ For each target, the files the pull request changes in its [feeding workspaces](
 
 - a changeset naming the target's package;
 - a changeset naming a target it [follows](/docs/concepts/follow-on-releases);
-- an empty changeset (`npx changeset add --empty`), for a change that ships nothing. It covers only the targets fed by the changes it came with: the files changed up to the commit that adds it, or every change of the pull request while it is not committed yet. A later commit that changes another target needs its own changeset, and an empty changeset already pending before the pull request covers none of its changes.
+- an empty changeset (`npx changeset add --empty`), for a change that ships nothing. It belongs to no Project, and the next release pull request of any Project deletes it. It covers only the targets fed by the changes it came with: the files changed up to the commit that adds it, or every change of the pull request while it is not committed yet. A later commit that changes another target needs its own changeset, and an empty changeset already pending before the pull request covers none of its changes.
 
 These changes never need one:
 
 - files matching the target's `targets[].ignore` globs, such as `tests/**`;
 - what versioning writes: a manifest whose only change is its version and its ranges of the repository's own workspaces, a changelog that only gained version sections, and anything under `.changeset/`. A release pull request passes, while a hand edit on its branch is still checked.
 
-It also fails, naming each problem, on what the release would refuse:
+It also fails, naming each problem, on what release-kit refuses or cannot place:
 
 - a copy of the reusable workflow, `.github/workflows/release-kit.yml`, that is missing or differs from the one the installed release-kit ships, as after updating release-kit without running `npx release-kit workflow`;
 - a `.changeset/pre.json` from Changesets' pre mode: use the [`prerelease` key](/docs/concepts/prerelease-trains) instead;
-- a changeset naming packages of two Projects, or a package no Project ships;
+- a changeset naming packages of two Projects, or a package no Project ships (a release run only leaves such a changeset pending with a notice, since the workspace may not be released by release-kit yet);
 - a workspace that belongs to two Projects, or two Projects with the same name;
 - a changeset whose dependent bump crosses into another Project.
+
+## The notice on a release run
+
+A release run also checks the changes on the default branch, so that a direct push that ships nothing is noticed. For each target whose feeding workspaces changed since its last release tag (the newest one reachable that its tag template matches) with no pending changeset covering it, the run writes a notice, never a failure. An empty changeset covers it as above, and so does a change in the feeding workspaces of a target it follows that was tagged since, since the follow-on release covers it.
 
 ## Fix a failing check
 

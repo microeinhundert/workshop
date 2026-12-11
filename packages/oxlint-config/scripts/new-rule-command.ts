@@ -126,7 +126,7 @@ export const newRuleCommand = Command.make(
   },
 ).pipe(
   Command.withDescription(
-    'Scaffolds a house rule: its module, its suite (which fails until the rule reports its rejected case) and its entry in the registry of its area. Fill in the rule, fix what it reports across the workspace and document it (README, "Adding a rule").',
+    'Scaffolds a house rule: its module, its suite (which fails until the rule reports its rejected case) and its entry in the registry of its area. Fill in the rule, fix what it reports across the workspace and document it (`AGENTS.md`, "Adding a rule").',
   ),
   Command.withExamples([
     {

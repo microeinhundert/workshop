@@ -1,6 +1,6 @@
 # Configuration
 
-Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
+Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
 
 **In short:** a hook loads `harness.config.ts` (or `.json`), checks it against the configuration's Schema, and runs the [Policies](../../../GLOSSARY.md#language) it names. A repository may extend a central configuration but only tighten it. This page also covers the tools around the file: `settings sync`, `config check` and `explain`.
 

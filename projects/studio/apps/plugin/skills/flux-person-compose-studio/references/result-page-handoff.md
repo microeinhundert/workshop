@@ -2,7 +2,7 @@
 
 ## Single result
 
-A single image's result card shows the finished image and its links by itself; this section governs delivery on the user's request for the result, and a group's. Use [response states](presentation-contract.md#response-states) for headings/actions. Delivery order: supported composition stepper → status/title → actual authorized inline image → actual format/dimensions/size, omitting unknown fields → state actions. Make no quality, fit or identity claim. Bind all media/actions to the exact saved generation.
+The result card of compose_result is the delivery of a single image ([chat cards](rich-chat-ui.md#chat-cards)); the rest of this section is the text delivery without a card. Use [response states](presentation-contract.md#response-states) for actions. Delivery order: supported composition stepper → **Composition ready** → actual authorized inline image, or **Inline preview is unavailable here** → actual format/dimensions/size, omitting unknown fields → **View full image** → state actions. Make no quality, fit or identity claim. Bind all media/actions to the exact saved generation.
 
 Use a host-supported attachment/media reference actually returned by the tool. If GenUI cannot interleave it inside a box, place native media immediately adjacent to its text/action card in the same response. Never invent an image component, media ID or placeholder URL. Never force display with public/private asset exposure, base64, provider fetch URLs, re-upload, bulk chunking or a new generation.
 
@@ -10,7 +10,7 @@ Use exact `result.viewUrl`, obtained through `compose_result`, for **View full i
 
 ## Groups
 
-Show actual Ready-member images in original member order, at most four user-facing preview cards per page. **Show more previews** binds remaining saved-member cursor. Resolve every Ready member independently of this display limit. Failed/uncertain members have status/recovery only, never another member's image. Selecting a preview grants no repeat/paid intent. Group IDs are not valid single-image result/poll IDs; resolve members via [group management](group-generation.md#manage).
+A group's result card and the cards of its members' compose_result reads show the images; beside them write the group's heading, counts and link ([chat cards](rich-chat-ui.md#chat-cards)). Without a card, show actual Ready-member images in original member order, at most four text previews per page; **Show more previews** binds remaining saved-member cursor. Resolve every Ready member independently of this display limit. Failed/uncertain members have status/recovery only, never another member's image. Selecting a preview grants no repeat/paid intent. Group IDs are not valid single-image result/poll IDs; resolve members via [group management](group-generation.md#manage).
 
 Keep group heading/counts and returned **View generation group** link; ordinary unchanged groups do not list every member page. Its ordinary page shows joined-order previews/progress, shared prompt and individual original downloads.
 

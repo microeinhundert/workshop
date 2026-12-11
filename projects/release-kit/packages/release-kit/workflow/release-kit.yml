@@ -12,6 +12,10 @@ name: release-kit
 # A job with nothing to do is skipped: the plan job's outputs say whether the run releases anything (build, verify,
 # release), and its `publish`, `deploy` and `pages` matrices hold one entry per target x lane, empty where nothing moves.
 #
+# Every job runs on the runner the `runs-on` input names, a GitHub-hosted one unless the thin workflow says otherwise,
+# but publish and deploy, which always run GitHub-hosted: npm's trusted publishing and provenance accept no self-hosted
+# runner. A self-hosted runner needs Node.js's requirements, git, bash, the GitHub CLI (`gh`) and `tar`.
+#
 # Permissions are `{}` here and each job asks for what it needs; only publish and deploy get an OIDC token and the
 # npm secret, and build reads only. One concurrency group per Project x target x lane serialises the jobs that write a
 # lane (publish and deploy); plan and release-pr share one group per Project, and build and release one per Project,
@@ -76,6 +80,13 @@ on:
         required: false
         type: boolean
         default: false
+      runs-on:
+        description: >-
+          The runner of every job but publish and deploy, as JSON: one label ("ubuntu-latest") or a list of labels
+          (["self-hosted", "linux"]).
+        required: false
+        type: string
+        default: '"ubuntu-latest"'
     secrets:
       NPM_TOKEN:
         description: An npm token for publishing and moving dist-tags, where no trusted publisher is set up. A target whose `secrets.npmToken` names another secret reads that one, which the thin workflow passes by inheriting its secrets.
@@ -95,7 +106,7 @@ env:
 jobs:
   plan:
     name: Plan
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
     timeout-minutes: 15
     concurrency:
       group: release-kit-${{ github.repository }}-${{ inputs.config }}
@@ -151,7 +162,7 @@ jobs:
     name: Release pull request
     needs: plan
     if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
     timeout-minutes: 15
     concurrency:
       group: release-kit-${{ github.repository }}-${{ inputs.config }}
@@ -182,7 +193,7 @@ jobs:
     name: Verify
     needs: plan
     if: needs.plan.outputs.releases == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
     timeout-minutes: 90
     permissions:
       # Lists the verify workflow's runs and starts one.
@@ -246,7 +257,7 @@ jobs:
     name: Build
     needs: [plan, verify]
     if: needs.plan.outputs.releases == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
     timeout-minutes: 20
     concurrency:
       group: release-kit-${{ github.repository }}-${{ inputs.config }}-release
@@ -284,6 +295,7 @@ jobs:
     name: Publish ${{ matrix.target }} to ${{ matrix.lane }}
     needs: [plan, build]
     if: needs.plan.outputs.publish != '[]'
+    # Always GitHub-hosted: npm's trusted publishing and provenance accept no self-hosted runner.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -355,7 +367,7 @@ jobs:
     name: Release
     needs: [plan, publish]
     if: ${{ !failure() && !cancelled() && needs.plan.outputs.releases == 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
     timeout-minutes: 20
     concurrency:
       group: release-kit-${{ github.repository }}-${{ inputs.config }}-release
@@ -398,6 +410,7 @@ jobs:
     name: Deploy ${{ matrix.target }} to ${{ matrix.lane }}
     needs: [plan, release]
     if: ${{ !failure() && !cancelled() && needs.plan.outputs.deploy != '[]' }}
+    # Always GitHub-hosted: npm's trusted publishing and provenance accept no self-hosted runner.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -448,7 +461,7 @@ jobs:
     name: Deploy ${{ matrix.target }} to ${{ matrix.lane }} on GitHub Pages
     needs: [plan, release]
     if: ${{ !failure() && !cancelled() && needs.plan.outputs.pages != '[]' }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
     timeout-minutes: 20
     strategy:
       fail-fast: false

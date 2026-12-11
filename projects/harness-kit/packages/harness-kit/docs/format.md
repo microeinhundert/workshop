@@ -1,6 +1,6 @@
 # Formatting
 
-Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
+Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
 
 **In short:** `format-on-edit` runs the project's formatter on the one file an edit changed, right after the edit. It never blocks: a missing or slow formatter only leaves a note.
 

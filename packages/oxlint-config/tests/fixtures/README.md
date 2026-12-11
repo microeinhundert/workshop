@@ -12,13 +12,3 @@ A rule that reads the package a file belongs to (its `package.json`, or the modu
 ## Using one in a suite
 
 A suite builds the root once (`join(import.meta.dirname, '..', '..', 'fixtures', '<fixture>')`) and gives each case a `filename` under it, since the rule finds the package from the file's own path, the nearest ancestor holding a `package.json`. The code of the case is the module's content; it need not match the file on disk.
-
-## The fixtures and the rules that read them
-
-| Fixture             | Rule                                                                          |
-| ------------------- | ----------------------------------------------------------------------------- |
-| `bundled-package/`  | `house/declared-dependencies`: a package that publishes only its `dist/`      |
-| `entry-package/`    | `house/no-re-export`: the `exports` map names the entry modules it exempts    |
-| `issuer-directory/` | `house/command-in-issuer-file`: a component folder beside its commands module |
-| `layout-package/`   | `house/package-layout`: a package whose own modules sit in the places allowed |
-| `service-package/`  | `house/no-service-constructor-imports`: modules that export a service         |

@@ -1,13 +1,28 @@
 # @microeinhundert/studio-vite-plugins
 
-The Studio's own Vite plugins: CSS module scoping with generated class-name typings, the browser bundle embedded into the Worker as the virtual `studio:assets` module, the start of the Worker's clock and the Effect UI DevTools under `vp dev`.
+The Studio's own Vite plugins: CSS module scoping with generated class-name typings, the browser bundle embedded into the Worker as the virtual `studio:assets` module, the start of the Worker's clock and the Effect UI DevTools under `vp dev`. Private: it is not published.
 
-`studioBuildPreset` (`./studio-build-preset`) is what a Studio build lists instead of those pieces: the `css` options (class names scoped as `[local]_[hash:6]`) and the `plugins` every build shares (CSS modules with their typings), plus the clock and the DevTools plugins when it is given their options. A build that takes it may pass the clock and DevTools options; the others give none. `studioAssetsPlugin` stays its own export, since it builds with the preset. The plugins that set defines share `configDefines`, which encodes them as JSON literals.
+## Usage
 
-The `studio:assets` module also exports `widgetScript` and `widgetStylesheet`, the text of a second browser build of the `widget` entry the plugin is given. That build is one script with its dynamic imports inlined and a stylesheet of its own, apart from the pages' files and their version, since the Worker inlines both into the HTML of its MCP Apps resource instead of serving them.
+A build lists `studioBuildPreset` instead of the pieces it stands for:
 
-The browser build uses `base: './'`, so the chunks a dynamic `import()` preloads resolve against the importing chunk under `/assets/`, and ignores the project config, so the Worker's plugins never apply to browser code. Tests that run with the preset's `css` render the class names of the deployed build.
+```ts
+import { studioBuildPreset } from '@microeinhundert/studio-vite-plugins/studio-build-preset';
 
-`bundleUnminifiedEntries` (`./browser-bundle`) builds the page entries with the same config, tree-shaking and pure constructors, but unminified, for tooling that reads what the bundle keeps rather than serves it; `lineModules` (`./bundle-modules`) names the module each line of such a chunk starts in, by its source map.
+const preset = studioBuildPreset();
 
-The package does not use `@microeinhundert/test-kit`, since Turborepo's boundaries keep `config` packages from depending on a `library`; its own helpers live in `tests/helpers/`.
+export default defineConfig({
+  css: preset.css,
+  plugins: [...preset.plugins],
+});
+```
+
+## Reference
+
+- `studioBuildPreset` (`./studio-build-preset`) returns the `css` options (class names scoped as `[local]_[hash:6]`) and the `plugins` every build shares (CSS modules with their typings). Given the options of the clock or of the DevTools, it adds those plugins too; a build that needs neither gives none. Tests that run with the preset's `css` render the class names of the deployed build.
+- `studioAssetsPlugin` (`./studio-assets-plugin`) builds the page entries it is given in the browser and embeds the result in the Worker as the virtual `studio:assets` module, so the deployment is one Worker file. The module also exports `widgetScript` and `widgetStylesheet`, the text of a second browser build of the `widget` entry: one script with its dynamic imports inlined and a stylesheet of its own, apart from the pages' files and their version, since the Worker inlines both into the HTML of its MCP Apps resource instead of serving them. The browser build ignores the project's Vite config, so the Worker's plugins never apply to browser code.
+- `bundleUnminifiedEntries` (`./browser-bundle`) builds the page entries with the same config, tree-shaking and pure constructors, but unminified, for tooling that reads what the bundle keeps rather than serves it. `lineModules` (`./bundle-modules`) names the module each line of such a chunk starts in, by its source map.
+
+## Development
+
+Notes on the browser build and the tests are in [`AGENTS.md`](AGENTS.md).

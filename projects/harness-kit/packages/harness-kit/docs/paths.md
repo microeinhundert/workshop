@@ -1,6 +1,6 @@
 # Path policies
 
-Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
+Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
 
 **In short:** four Policies judge the files a tool call would write: protected paths, generated folders, an allow-list of folders, and timestamped new files. They read shell commands the same way self-protection does.
 

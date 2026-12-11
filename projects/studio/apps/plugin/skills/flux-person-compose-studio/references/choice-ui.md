@@ -8,9 +8,7 @@ One actual missing question, one `<box gap={3}>`, heading, optional context, one
 
 - Use 2–7 mutually exclusive descriptive options; [pose](pose-recommendations.md) permits 8 and [hair drape](hair-fall-recommendations.md) 9. IDs: lowercase snake_case, starting with a letter, letters/digits/underscores, ≤64 characters. Labels ≤120 characters, **Title** — description. Catalog default wins; otherwise first recommended option is preselected unless an explicit prior answer applies. A visible default is never confirmation.
 - Creative choices may include Choose for me and `other_optional`. Show the latter's conditional optional `textarea` with `value`/`onChange`, placeholder **Optional details**; never require it or disable Continue when blank. Label the blank behavior: disclosed preset or Choose for me for catalog choices. [Revision Custom](next-actions-and-results.md#revision-choice) is a non-paying navigation exception.
-- The mode is chosen with the draft card's buttons ([photo cards](rich-chat-ui.md#photo-cards)). Only where the host renders no draft card do mode controls follow the [mode guard](generation-rules.md#mode-guard) and render exactly these radios, in this order, with the catalog default preselected (substitute only the catalog's own wording if it differs):
-  - `surprise_me`: **Surprise me** — I choose the creative answers for you from your photos and preferences, then generate one image.
-  - `walk_through`: **Walk through** — Choose the creative details step by step, then generate one image.
+- The mode is chosen with the draft card's buttons ([chat cards](rich-chat-ui.md#chat-cards)). Only without a card do mode controls follow the [mode guard](generation-rules.md#mode-guard) and render the catalog's two options as radios, in catalog order and wording, with the catalog default preselected.
 - Group quantity follows [count](group-generation.md#count), with no delegated billable number.
 
 Canonical body (substitute actual catalog stage/options/default, scene content and real IDs):

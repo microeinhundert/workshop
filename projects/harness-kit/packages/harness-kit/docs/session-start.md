@@ -1,6 +1,6 @@
 # Session start
 
-Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
+Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
 
 **In short:** six checks run when a session starts: the CodeGraph index, packages linked from another checkout, a worktree's base and disk, the team's rules, the toolchain's versions, and the installed plugins' freshness. They add what they find to the agent's context and never block the session. The two worktree checks also reach an agent in a linked worktree, at its first tool call there.
 

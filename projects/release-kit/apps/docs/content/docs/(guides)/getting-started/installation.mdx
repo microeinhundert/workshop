@@ -7,6 +7,7 @@ release-kit runs in your repository's GitHub Actions jobs and on your own machin
 
 <Callout title="Before you start">
 
+- The package installs on macOS and Linux only.
 - The repository uses npm, with a committed `package-lock.json` and its packages listed in the root manifest's `workspaces`.
 - A `.node-version` file at the repository root names Node.js 26 or later. The release workflow sets up Node.js from it.
 - Every npm package you will release names your repository in its manifest's `repository.url`. npm checks it against the repository that publishes.
