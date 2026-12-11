@@ -152,7 +152,7 @@ export default defineConfig({
       },
       {
         file: 'apps/docs/CHANGELOG.md',
-        projects: ['harness-kit', 'release-kit'],
+        projects: ['harness-kit', 'release-kit', 'workspace-checks'],
         reason: "The release tool writes the docs site's changelog, which names each package the site follows with the release it was built after.",
       },
       {
