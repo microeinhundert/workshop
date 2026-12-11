@@ -1,10 +1,19 @@
 import { assert, describe, it } from '@effect/vitest';
 
 import { entryModuleViolations } from '#src/features/structure/lib/entry-modules.ts';
+import { PROJECTS_LAYOUT, PROJECTS_NAMING } from '#tests/helpers/projects-layout.ts';
+
+/**
+ * The layout and naming rule the entry modules' own names come from.
+ */
+const SCOPE = {
+  layout: PROJECTS_LAYOUT,
+  naming: PROJECTS_NAMING,
+};
 
 describe('entry modules', () => {
   it('passes a package whose every entry module is named after its export, and leaves out patterns and build output', () => {
-    const violations = entryModuleViolations([
+    const violations = entryModuleViolations(SCOPE, [
       {
         dependencies: [],
         exports: [
@@ -104,7 +113,7 @@ describe('entry modules', () => {
   });
 
   it('reports every entry module of a package that is not named after its export, with the name it should have', () => {
-    const violations = entryModuleViolations([
+    const violations = entryModuleViolations(SCOPE, [
       {
         dependencies: [],
         exports: [
@@ -136,27 +145,23 @@ describe('entry modules', () => {
 
     assert.deepStrictEqual(violations, [
       {
-        check: 'entry-module',
-        message:
-          'projects/atlas/packages/lint-rules (@microeinhundert/atlas-lint-rules) exports . from ./src/app/rules.ts: an entry module is named after its export, so this one is lint-rules.ts (the package itself takes the package\'s name without its scope and project, a subpath its own path with "/" as "-", the "browser" condition adds "-browser", and a subpath that names a file takes that file\'s name)',
+        fix: 'Name the module lint-rules.ts: the package itself takes the package\'s name without its scope and project, a subpath its own path with "/" as "-", the "browser" condition adds "-browser", and a subpath that names a file takes that file\'s name.',
+        message: 'projects/atlas/packages/lint-rules (@microeinhundert/atlas-lint-rules) exports . from ./src/app/rules.ts, a module not named after its export.',
         subject: 'projects/atlas/packages/lint-rules: . -> ./src/app/rules.ts',
       },
       {
-        check: 'entry-module',
-        message:
-          'projects/atlas/packages/lint-rules (@microeinhundert/atlas-lint-rules) exports ./plugin under the browser condition from ./src/app/lint/atlas-plugin.ts: an entry module is named after its export, so this one is plugin-browser.ts (the package itself takes the package\'s name without its scope and project, a subpath its own path with "/" as "-", the "browser" condition adds "-browser", and a subpath that names a file takes that file\'s name)',
+        fix: 'Name the module plugin-browser.ts: the package itself takes the package\'s name without its scope and project, a subpath its own path with "/" as "-", the "browser" condition adds "-browser", and a subpath that names a file takes that file\'s name.',
+        message: 'projects/atlas/packages/lint-rules (@microeinhundert/atlas-lint-rules) exports ./plugin under the browser condition from ./src/app/lint/atlas-plugin.ts, a module not named after its export.',
         subject: 'projects/atlas/packages/lint-rules: ./plugin -> ./src/app/lint/atlas-plugin.ts',
       },
       {
-        check: 'entry-module',
-        message:
-          'projects/atlas/packages/lint-rules (@microeinhundert/atlas-lint-rules) exports ./rule-kit/scope.ts from ./src/shared/lib/scopes.ts: an entry module is named after its export, so this one is scope.ts (the package itself takes the package\'s name without its scope and project, a subpath its own path with "/" as "-", the "browser" condition adds "-browser", and a subpath that names a file takes that file\'s name)',
+        fix: 'Name the module scope.ts: the package itself takes the package\'s name without its scope and project, a subpath its own path with "/" as "-", the "browser" condition adds "-browser", and a subpath that names a file takes that file\'s name.',
+        message: 'projects/atlas/packages/lint-rules (@microeinhundert/atlas-lint-rules) exports ./rule-kit/scope.ts from ./src/shared/lib/scopes.ts, a module not named after its export.',
         subject: 'projects/atlas/packages/lint-rules: ./rule-kit/scope.ts -> ./src/shared/lib/scopes.ts',
       },
       {
-        check: 'entry-module',
-        message:
-          'projects/atlas/packages/lint-rules (@microeinhundert/atlas-lint-rules) exports ./assets from ./src/app/atlas-assets.d.ts: an entry module is named after its export, so this one is assets.d.ts (the package itself takes the package\'s name without its scope and project, a subpath its own path with "/" as "-", the "browser" condition adds "-browser", and a subpath that names a file takes that file\'s name)',
+        fix: 'Name the module assets.d.ts: the package itself takes the package\'s name without its scope and project, a subpath its own path with "/" as "-", the "browser" condition adds "-browser", and a subpath that names a file takes that file\'s name.',
+        message: 'projects/atlas/packages/lint-rules (@microeinhundert/atlas-lint-rules) exports ./assets from ./src/app/atlas-assets.d.ts, a module not named after its export.',
         subject: 'projects/atlas/packages/lint-rules: ./assets -> ./src/app/atlas-assets.d.ts',
       },
     ]);

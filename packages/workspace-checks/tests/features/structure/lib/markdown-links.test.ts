@@ -17,7 +17,7 @@ const UNTRACKED = ['docs/new.md', 'docs/drafts/a.md'];
 /**
  * The subjects of the violations found in one Markdown file.
  */
-const subjectsIn = (text: string, path = 'docs/guide.md', vendored: readonly string[] = []): readonly string[] => {
+const subjectsIn = (text: string, path = 'docs/guide.md', skipped: readonly string[] = []): readonly string[] => {
   const violations = brokenLinkViolations({
     files: [
       {
@@ -26,8 +26,8 @@ const subjectsIn = (text: string, path = 'docs/guide.md', vendored: readonly str
       },
     ],
     paths: PATHS,
+    skipped,
     untracked: UNTRACKED,
-    vendored,
   });
 
   return Array.map(violations, ({ subject }) => {
@@ -40,14 +40,14 @@ describe('broken Markdown links', () => {
     const violations = brokenLinkViolations({
       files: [{ path: 'docs/guide.md', text: 'Fine: [a](../README.md)\n\nBroken: [b](missing.md)' }],
       paths: PATHS,
+      skipped: [],
       untracked: [],
-      vendored: [],
     });
 
     assert.deepStrictEqual(violations, [
       {
-        check: 'broken-link',
-        message: 'docs/guide.md:3 links to missing.md, which does not exist (docs/missing.md): fix the link or the file name',
+        fix: 'Fix the link or the file name.',
+        message: 'docs/guide.md:3 links to missing.md, which does not exist (docs/missing.md).',
         subject: 'docs/guide.md links missing.md',
       },
     ]);
@@ -91,21 +91,21 @@ describe('broken Markdown links', () => {
     const violations = brokenLinkViolations({
       files: [{ path: 'docs/guide.md', text: '[a](x.md)\n[b](x.md)\n[c](y.md)' }],
       paths: PATHS,
+      skipped: [],
       untracked: [],
-      vendored: [],
     });
 
     assert.deepStrictEqual(
       Array.map(violations, ({ message }) => {
         return message;
       }),
-      ['docs/guide.md:1,2 links to x.md, which does not exist (docs/x.md): fix the link or the file name', 'docs/guide.md:3 links to y.md, which does not exist (docs/y.md): fix the link or the file name'],
+      ['docs/guide.md:1,2 links to x.md, which does not exist (docs/x.md).', 'docs/guide.md:3 links to y.md, which does not exist (docs/y.md).'],
     );
   });
 
-  it('leaves out files that are not Markdown and the folders of vendored skills', () => {
+  it('leaves out files that are not Markdown and the skipped files and folders', () => {
     assert.deepStrictEqual(subjectsIn('[a](missing.md)', 'docs/notes.txt'), []);
-    assert.deepStrictEqual(subjectsIn('[a](missing.md)', '.agents/skills/grill-me/SKILL.md', ['.agents/skills/grill-me/']), []);
+    assert.deepStrictEqual(subjectsIn('[a](missing.md)', '.agents/skills/grill-me/SKILL.md', ['.agents/skills/grill-me']), []);
     assert.deepStrictEqual(subjectsIn('[a](missing.md)', '.agents/skills/effect/SKILL.md', ['.agents/skills/grill-me/']), ['.agents/skills/effect/SKILL.md links missing.md']);
   });
 
@@ -113,19 +113,19 @@ describe('broken Markdown links', () => {
     const violations = brokenLinkViolations({
       files: [{ path: 'docs/guide.md', text: '[a](new.md)\n[b](drafts/)' }],
       paths: PATHS,
+      skipped: [],
       untracked: UNTRACKED,
-      vendored: [],
     });
 
     assert.deepStrictEqual(violations, [
       {
-        check: 'broken-link',
-        message: 'docs/guide.md:1 links to new.md, which exists (docs/new.md) but is not tracked by git: add it with `git add`',
+        fix: 'Add it with `git add`, since the checks read tracked files only.',
+        message: 'docs/guide.md:1 links to new.md, which exists (docs/new.md) but is not tracked by git.',
         subject: 'docs/guide.md links new.md',
       },
       {
-        check: 'broken-link',
-        message: 'docs/guide.md:2 links to drafts/, which exists (docs/drafts) but is not tracked by git: add it with `git add`',
+        fix: 'Add it with `git add`, since the checks read tracked files only.',
+        message: 'docs/guide.md:2 links to drafts/, which exists (docs/drafts) but is not tracked by git.',
         subject: 'docs/guide.md links drafts/',
       },
     ]);

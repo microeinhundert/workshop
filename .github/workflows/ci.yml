@@ -59,11 +59,13 @@ jobs:
       - name: Install dependencies
         uses: ./.github/actions/install
       # Every task runs; the restored cache answers for unchanged inputs. `settings:check` is the root's: it fails when
-      # the hook entries of .claude/settings.json no longer match harness.config.ts. One task runs per logical processor:
+      # the hook entries of .claude/settings.json no longer match harness.config.ts. `workspace:check` is the root's too:
+      # it runs the checks of workspace-checks.config.ts over the repository and fails on a Violation its baseline does
+      # not record or on a stale baseline. One task runs per logical processor:
       # turbo's default of 10 crowds a 4-core runner so that a docs build's prerender outlasts React Router's fixed 10 s
       # limit per request (#1138).
-      - name: Format check, lint, type check, build and check the settings
-        run: npx turbo run fmt:check fmt:root:check lint typecheck build settings:check --concurrency=100% --continue=dependencies-successful --output-logs=new-only --ui=stream --summarize
+      - name: Format check, lint, type check, build, and check the settings and the workspace
+        run: npx turbo run fmt:check fmt:root:check lint typecheck build settings:check workspace:check --concurrency=100% --continue=dependencies-successful --output-logs=new-only --ui=stream --summarize
       # `test:models` model-checks a package's TLA+ models (everystate, a few seconds per configuration); its `test`
       # suites leave them out, and the task reruns only when a model, its test or the code it models changed.
       - name: Model-check the TLA+ models

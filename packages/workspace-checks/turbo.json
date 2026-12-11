@@ -3,12 +3,23 @@
   "extends": ["//"],
   "tags": ["tooling"],
   "tasks": {
+    "build": {
+      "description": "Bundles the bin (`dist/cli.mjs`) and the library's entries (`dist/workspace-checks.mjs`, `dist/testing.mjs`, `dist/effect*.mjs`, with their declarations) in one `vp pack` run; Effect and `@effect/platform-node` stay dependencies, the workspace packages are bundled."
+    },
+    "lint": {
+      "description": "Lints the package with its type-aware rules, which read the package's own types, imported by its name in the tests of its exports, from the declarations the build writes into dist/.",
+      "dependsOn": ["$TURBO_EXTENDS$", "build"]
+    },
     "test": {
-      "description": "Runs every suite, including the checks of the whole repository: they read every tracked file, so every file of the repository is an input.",
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/**"]
+      "description": "Runs every suite, after the build: the bin's suites run the bundled bin, and the suites of the exports import the package by its name.",
+      "dependsOn": ["$TURBO_EXTENDS$", "build"]
     },
     "test:coverage": {
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/**"]
+      "dependsOn": ["$TURBO_EXTENDS$", "build"]
+    },
+    "typecheck": {
+      "description": "Type-checks the package, whose tests import it by its name and so read its types from the declarations the build writes into dist/.",
+      "dependsOn": ["$TURBO_EXTENDS$", "build"]
     }
   }
 }

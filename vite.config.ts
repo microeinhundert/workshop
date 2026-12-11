@@ -24,9 +24,11 @@ const LOCKED_SKILLS: { readonly [key: string]: unknown } = JSON.parse(readFileSy
 const VENDORED_AGENT_FILES = ['.agents/rules/cloudflare-workers.md', ...Object.keys(LOCKED_SKILLS).map((skill) => `.agents/skills/${skill}/**`)];
 
 /**
- * Build output, generated typings, local state and license notices kept as their authors wrote them.
+ * Build output, generated typings, local state, license notices kept as their authors wrote them, and the files a tool
+ * writes in its own layout: the lockfile, and the baseline `workspace-checks baseline sync` writes one list item per
+ * line, where the formatter would collapse a short list and fail the check of a file the tool just wrote.
  */
-const GENERATED_FILES = ['**/.wrangler/**', '**/*.module.css.d.ts', '**/dist/**', '.claude/**', '.codegraph/**', '**/LICENSE', '**/generated-specs/**', 'package-lock.json'];
+const GENERATED_FILES = ['**/.wrangler/**', '**/*.module.css.d.ts', '**/dist/**', '.claude/**', '.codegraph/**', '**/LICENSE', '**/generated-specs/**', 'package-lock.json', 'workspace-checks.baseline.json'];
 
 /**
  * The one format configuration of the workspace. `vp fmt` discovers it from any directory, so a package's `fmt` and

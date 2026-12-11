@@ -1,12 +1,12 @@
 import { Array, Function, Match, Option, pipe, Record, String } from 'effect';
 
+import type { Finding } from '#src/features/check/model/check.ts';
 import { fileLines } from '#src/features/structure/lib/name-lines.ts';
-import { type Violation, violation } from '#src/features/structure/model/violation.ts';
 import type { TrackedFile } from '#src/shared/model/tracked-file.ts';
 
 /**
- * What the broken-link check reads: the tracked text files, every tracked path, and the folders of the vendored skills,
- * which the skills CLI installs and the check leaves alone.
+ * What the broken-link check reads: the tracked text files, every tracked path, and the paths it skips (the folders its
+ * options name and those of the skills its skills lock lists), each a file or a folder relative to the root.
  */
 export interface MarkdownLinksScope {
   readonly files: readonly TrackedFile[];
@@ -15,8 +15,8 @@ export interface MarkdownLinksScope {
    * The paths of the files that exist on disk without being tracked yet (git neither lists nor ignores them), which a
    * link may name only after `git add`.
    */
+  readonly skipped: readonly string[];
   readonly untracked: readonly string[];
-  readonly vendored: readonly string[];
 }
 
 /**
@@ -152,7 +152,7 @@ const linksOf = (text: string): readonly Link[] => {
  * The segments of a path below the root that a relative path names from a folder, or none when it climbs out of the
  * root.
  */
-const segmentsFrom = (folder: readonly string[], relative: string): Option.Option<readonly string[]> => {
+export const segmentsFrom = (folder: readonly string[], relative: string): Option.Option<readonly string[]> => {
   return pipe(
     relative,
     String.split('/'),
@@ -226,24 +226,34 @@ interface Broken {
 }
 
 /**
- * The violation of one missing target in one file, with every line that links to it.
+ * The finding of one missing target in one file, with every line that links to it.
  */
-const targetViolation = (file: string, target: string, found: readonly [Broken, ...Broken[]]): Violation => {
+const targetViolation = (file: string, target: string, found: readonly [Broken, ...Broken[]]): Finding => {
   const lines = Array.map(found, ({ line }) => {
     return line;
   });
 
   const { place, untracked } = Array.headNonEmpty(found);
 
-  const reason = untracked ? `which exists (${place}) but is not tracked by git: add it with \`git add\`` : `which does not exist (${place}): fix the link or the file name`;
+  if (untracked) {
+    return {
+      fix: 'Add it with `git add`, since the checks read tracked files only.',
+      message: `${fileLines(file, lines)} links to ${target}, which exists (${place}) but is not tracked by git.`,
+      subject: `${file} links ${target}`,
+    };
+  }
 
-  return violation('broken-link', `${file} links ${target}`, `${fileLines(file, lines)} links to ${target}, ${reason}`);
+  return {
+    fix: 'Fix the link or the file name.',
+    message: `${fileLines(file, lines)} links to ${target}, which does not exist (${place}).`,
+    subject: `${file} links ${target}`,
+  };
 };
 
 /**
- * The broken links of one Markdown file: one violation per target that names a missing path, with the lines it is on.
+ * The broken links of one Markdown file: one finding per target that names a missing path, with the lines it is on.
  */
-const brokenIn = (file: TrackedFile, paths: readonly string[], untracked: readonly string[]): readonly Violation[] => {
+const brokenIn = (file: TrackedFile, paths: readonly string[], untracked: readonly string[]): readonly Finding[] => {
   const broken = Array.flatMap(linksOf(file.text), ({ line, target }) => {
     return pipe(
       resolved(file.path, target),
@@ -279,21 +289,28 @@ const brokenIn = (file: TrackedFile, paths: readonly string[], untracked: readon
 };
 
 /**
- * Whether a path lies in the folder of a vendored skill.
+ * A path relative to the root without the slashes it may end in.
  */
-const isVendored = (path: string, vendored: readonly string[]): boolean => {
-  return Array.some(vendored, (folder) => {
-    return pipe(path, String.startsWith(folder));
+const TRAILING_SLASHES = /\/+$/u;
+
+/**
+ * Whether a path is a skipped one or lies below one.
+ */
+export const isSkipped = (path: string, skipped: readonly string[]): boolean => {
+  return Array.some(skipped, (written) => {
+    const skip = pipe(written, String.replace(TRAILING_SLASHES, ''));
+
+    return path === skip || pipe(path, String.startsWith(`${skip}/`));
   });
 };
 
 /**
- * The relative links of the tracked Markdown files that name a path no tracked file has, leaving out the vendored
- * skills.
+ * The relative links of the tracked Markdown files that name a path no tracked file has, leaving out the skipped
+ * paths.
  */
-export const brokenLinkViolations = (scope: MarkdownLinksScope): readonly Violation[] => {
+export const brokenLinkViolations = (scope: MarkdownLinksScope): readonly Finding[] => {
   const checked = Array.filter(scope.files, ({ path }) => {
-    return pipe(path, String.endsWith('.md')) && !isVendored(path, scope.vendored);
+    return pipe(path, String.endsWith('.md')) && !isSkipped(path, scope.skipped);
   });
 
   return Array.flatMap(checked, (file) => {

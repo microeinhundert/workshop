@@ -1,34 +1,71 @@
 {
   "name": "@microeinhundert/workspace-checks",
   "private": true,
-  "description": "The repository-wide checks: where each workspace sits and what it is called, what its entry modules are called, which workspaces depend on which, where a project's name may appear, the retired names, each project's own files, the MCP configuration parity, the workflows' checks (CI covering the root check, pinned actions, saved cache keys, CI's callers' permissions), the Effect playbook's primitive map and the coverage-script convention.",
+  "description": "The repository-wide checks: where each workspace sits and what it is called, what its entry modules are called, which workspaces depend on which, where a project's name may appear, the retired names, each project's own files, the MCP configuration parity and the vite-plus pins; and the library a repository's own Checks are built with.",
+  "bin": {
+    "workspace-checks": "bin/workspace-checks.mjs"
+  },
+  "os": [
+    "darwin",
+    "linux"
+  ],
   "type": "module",
   "imports": {
-    "#scripts/*": "./scripts/*",
     "#src/*": "./src/*",
     "#tests/*": "./tests/*"
   },
+  "exports": {
+    ".": {
+      "types": "./dist/workspace-checks.d.mts",
+      "default": "./dist/workspace-checks.mjs"
+    },
+    "./effect": {
+      "types": "./dist/effect.d.mts",
+      "default": "./dist/effect.mjs"
+    },
+    "./effect/cli": {
+      "types": "./dist/effect/cli.d.mts",
+      "default": "./dist/effect/cli.mjs"
+    },
+    "./effect/platform-node": {
+      "types": "./dist/effect/platform-node.d.mts",
+      "default": "./dist/effect/platform-node.mjs"
+    },
+    "./effect/process": {
+      "types": "./dist/effect/process.d.mts",
+      "default": "./dist/effect/process.mjs"
+    },
+    "./effect/testing": {
+      "types": "./dist/effect/testing.d.mts",
+      "default": "./dist/effect/testing.mjs"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.mts",
+      "default": "./dist/testing.mjs"
+    }
+  },
   "scripts": {
+    "build": "vp pack",
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "lint": "house-lint",
-    "record": "node scripts/record-violations.ts && vp fmt data/recorded-violations.json",
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {
     "@effect/platform-node": "4.2.0",
-    "@microeinhundert/effect-kit": "*",
-    "@microeinhundert/workspaces": "*",
     "effect": "4.2.0"
   },
   "devDependencies": {
     "@effect/tsgo": "0.74.3",
     "@effect/vitest": "4.2.0",
+    "@microeinhundert/effect-kit": "*",
+    "@microeinhundert/kit-foundation": "*",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/test-kit": "*",
     "@microeinhundert/typescript-config": "*",
+    "@microeinhundert/workspaces": "*",
     "@types/node": "26.6.11",
     "@vitest/coverage-v8": "5.1.2",
     "eslint-plugin-perfectionist": "5.14.0",

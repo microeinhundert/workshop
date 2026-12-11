@@ -1,0 +1,43 @@
+{
+  "name": "@microeinhundert/repository-checks",
+  "private": true,
+  "description": "This repository's own Checks, built with `checkConstructor` of `@microeinhundert/workspace-checks` and placed by the root `workspace-checks.config.ts` as Checks written in code: the Effect playbook's primitive map, the coverage-script convention, the workflows' checks (CI covering the root check, pinned actions, saved cache keys, CI's callers' permissions) and the copies of the workspace globs. Never published.",
+  "type": "module",
+  "imports": {
+    "#src/*": "./src/*",
+    "#tests/*": "./tests/*"
+  },
+  "exports": {
+    ".": "./src/app/repository-checks.ts"
+  },
+  "scripts": {
+    "fmt": "vp fmt",
+    "fmt:check": "vp fmt --check",
+    "lint": "house-lint",
+    "test": "vp test",
+    "test:coverage": "HOUSE_COVERAGE=true vp test",
+    "typecheck": "effect-tsgo tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@effect/platform-node": "4.2.0",
+    "@microeinhundert/effect-kit": "*",
+    "@microeinhundert/workspace-checks": "*",
+    "@microeinhundert/workspaces": "*",
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "@effect/tsgo": "0.74.3",
+    "@effect/vitest": "4.2.0",
+    "@microeinhundert/oxlint-config": "*",
+    "@microeinhundert/typescript-config": "*",
+    "@types/node": "26.6.11",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint-plugin-perfectionist": "5.14.0",
+    "typescript": "7.0.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
+    "vite-plus": "1.9.0"
+  },
+  "engines": {
+    "node": ">=26.0.0"
+  }
+}

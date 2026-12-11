@@ -1,4 +1,5 @@
 {
   "extends": "@microeinhundert/typescript-config/node.json",
-  "include": ["scripts/**/*.ts", "src/**/*.ts", "tests/**/*.ts", "vite.config.ts"]
+  "compilerOptions": { "allowJs": true, "checkJs": true },
+  "include": ["bin/**/*.mjs", "src/**/*.ts", "tests/**/*.ts", "vite.config.ts"]
 }

@@ -12,7 +12,7 @@
     "boundaries": "turbo boundaries",
     "browser-tests": "npm run browser-tests --workspace=@microeinhundert/studio-browser-tests --",
     "build": "turbo run build",
-    "check": "turbo run fmt:check fmt:root:check lint typecheck test test:models settings:check --continue=dependencies-successful --output-logs=errors-only && turbo boundaries",
+    "check": "turbo run fmt:check fmt:root:check lint typecheck test test:models settings:check workspace:check --continue=dependencies-successful --output-logs=errors-only && turbo boundaries",
     "dev": "turbo run dev --filter=@microeinhundert/studio-site",
     "fmt": "turbo run fmt fmt:root",
     "fmt:check": "turbo run fmt:check fmt:root:check",
@@ -26,7 +26,8 @@
     "test": "turbo run test",
     "test:coverage": "turbo run test:coverage --concurrency=1",
     "typecheck": "turbo run typecheck",
-    "watch": "turbo watch fmt:check fmt:root:check lint typecheck test"
+    "watch": "turbo watch fmt:check fmt:root:check lint typecheck test",
+    "workspace:check": "workspace-checks check"
   },
   "devDependencies": {
     "@changesets/cli": "3.1.0",
@@ -40,7 +41,9 @@
     "vite-plus": "1.9.0"
   },
   "peerDependencies": {
-    "@microeinhundert/harness-kit": "*"
+    "@microeinhundert/harness-kit": "*",
+    "@microeinhundert/repository-checks": "*",
+    "@microeinhundert/workspace-checks": "*"
   },
   "overrides": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec",
