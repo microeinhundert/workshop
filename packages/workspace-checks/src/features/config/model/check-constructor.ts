@@ -1,5 +1,5 @@
 import { entryConstructor } from '@microeinhundert/kit-foundation';
-import { type Option, Result, type Schema } from 'effect';
+import { type Option, Result, Schema } from 'effect';
 
 import { type Check, type CheckId, CheckIdSchema } from '#src/features/check/model/check.ts';
 import { type CheckConstructorName, CheckConstructorNameSchema } from '#src/features/config/model/workspace-checks-config.ts';
@@ -81,6 +81,11 @@ export interface CheckConstructor<Name extends string = string, Encoded = unknow
    * second loosens the first; none when it only tightens it.
    */
   readonly requireLoosenings: (central: Schema.Json, local: Schema.Json) => Result.Result<readonly string[], Schema.SchemaError>;
+  /**
+   * Decodes an entry's written options and encodes them again, as an entry would write them with every default its
+   * options Schema applies: what `workspace-checks explain` prints of an entry.
+   */
+  readonly requireOptions: (options: Schema.Json) => Result.Result<unknown, Schema.SchemaError>;
 }
 
 /**
@@ -90,6 +95,7 @@ export interface CheckConstructor<Name extends string = string, Encoded = unknow
  */
 export const checkConstructor = <const Name extends string, Options, Encoded>(definition: CheckConstructorDefinition<Options, Name, Encoded>): CheckConstructor<Name, Encoded> => {
   const generic = entryConstructor<Options, Name, CheckId>(definition);
+  const encodeOptions = Schema.encodeUnknownResult(definition.options);
 
   return {
     defaultId: generic.defaultId,
@@ -108,5 +114,8 @@ export const checkConstructor = <const Name extends string, Options, Encoded>(de
       });
     },
     requireLoosenings: generic.requireLoosenings,
+    requireOptions: (options) => {
+      return Result.flatMap(generic.decodeOptions(options), encodeOptions);
+    },
   };
 };

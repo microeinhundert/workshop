@@ -1,9 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertTrue } from '@effect/vitest/utils';
-import { Array, Effect, Path, Predicate, Struct } from 'effect';
+import { Array, Effect, Path, Predicate, Schema, Struct } from 'effect';
 
 import { runChecks, type RunOptions } from '#src/features/check/lib/check-run.ts';
+import { ChecksUnknown } from '#src/features/check/model/check-failures.ts';
 import { CheckIdSchema } from '#src/features/check/model/check.ts';
 import { loadConfig } from '#src/features/config/lib/config-loading.ts';
 import { type FileTree, temporaryRepository } from '#src/features/testing/lib/temporary-repository.ts';
@@ -177,8 +178,7 @@ layer(NodeServices.layer)('runChecks', (it) => {
         ),
       );
 
-      assertTrue(Predicate.isTagged(failure, 'ChecksUnknown'));
-      assert.deepStrictEqual([failure.message, failure.fix], ['No entry of the configuration has the id secret.', 'Name the Check by the id of its entry: secrets, keys.']);
+      assert.deepStrictEqual(Schema.is(ChecksUnknown)(failure) ? [failure.message, failure.fix] : failure, ['No entry of the configuration has the id secret.', 'Name the Check by the id of its entry: secrets, keys.']);
     });
   });
 });

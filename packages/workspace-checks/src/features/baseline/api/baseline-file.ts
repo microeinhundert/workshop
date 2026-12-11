@@ -16,9 +16,9 @@ const BaselineTextSchema = Schema.fromJsonString(BaselineSchema, {
 const decodeBaselineText = Schema.decodeEffect(BaselineTextSchema);
 
 /**
- * Encodes a baseline as the text of its file.
+ * Encodes a baseline as the text of its file, without its closing line break.
  */
-const encodeBaselineText = Schema.encodeEffect(BaselineTextSchema);
+export const baselineText = Schema.encodeEffect(BaselineTextSchema);
 
 /**
  * The baseline the file at the path holds; an empty one when there is no such file, so a repository without Violations
@@ -54,7 +54,7 @@ export const readBaseline = Effect.fn('readBaseline')(function* (file: string) {
 export const writeBaseline = Effect.fn('writeBaseline')(function* (file: string, baseline: Baseline) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const text = yield* encodeBaselineText(baseline);
+  const text = yield* baselineText(baseline);
 
   yield* fileSystem.makeDirectory(path.dirname(file), {
     recursive: true,

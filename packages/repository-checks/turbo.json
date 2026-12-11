@@ -3,12 +3,22 @@
   "extends": ["//"],
   "tags": ["tooling"],
   "tasks": {
+    "lint": {
+      "description": "Lints the package with its type-aware rules, which read workspace-checks' types from the declarations its build writes into its dist/.",
+      "dependsOn": ["$TURBO_EXTENDS$", "@microeinhundert/workspace-checks#build"]
+    },
     "test": {
-      "description": "Runs every suite, including the repository suite, which runs the Checks the root configuration places over the whole repository: every file of the repository is an input.",
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/**"]
+      "description": "Runs every suite, including the repository suite, which runs the Checks the root configuration places over the whole repository: every file of the repository is an input. The suites import workspace-checks from its build.",
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/**"],
+      "dependsOn": ["$TURBO_EXTENDS$", "@microeinhundert/workspace-checks#build"]
     },
     "test:coverage": {
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/**"]
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/**"],
+      "dependsOn": ["$TURBO_EXTENDS$", "@microeinhundert/workspace-checks#build"]
+    },
+    "typecheck": {
+      "description": "Type-checks the package, which imports workspace-checks by its name and so reads its types from the declarations its build writes into its dist/.",
+      "dependsOn": ["$TURBO_EXTENDS$", "@microeinhundert/workspace-checks#build"]
     }
   }
 }

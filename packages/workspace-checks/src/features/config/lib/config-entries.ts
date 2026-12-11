@@ -1,9 +1,10 @@
 import { type ConfigFile, type ConfigInvalid, invalidConfig, loosenedConfig, mergeEntries, overriddenEntries, requireConstructor, requireUniqueIds, undecodableOptions } from '@microeinhundert/kit-foundation';
-import { Array, Effect, Function, Option, Result } from 'effect';
+import { Array, Effect, Function, Option, Result, type Schema } from 'effect';
 
 import type { Check, CheckId } from '#src/features/check/model/check.ts';
 import { withEntryText } from '#src/features/check/model/entry-text.ts';
 import type { CheckConstructor } from '#src/features/config/model/check-constructor.ts';
+import type { ConfiguredEntry } from '#src/features/config/model/configured-entry.ts';
 import { type CheckEntry, type ConfigEntry, isCheckEntry } from '#src/features/config/model/workspace-checks-config.ts';
 import { WORKSPACE_CHECKS_TOOL } from '#src/features/config/model/workspace-checks-tool.ts';
 
@@ -130,27 +131,52 @@ export const withDefaultEntries = (constructors: readonly CheckConstructor[], en
  */
 const entryCheck = Effect.fn('entryCheck')(function* (constructors: readonly CheckConstructor[], file: ConfigFile, entry: ConfigEntry) {
   if (!isCheckEntry(entry)) {
-    return entry;
+    const written: ConfiguredCheck = {
+      check: entry,
+      entry: {
+        id: entry.id,
+      },
+    };
+
+    return written;
   }
 
   const constructor = yield* entryConstructor(constructors, file, entry);
 
-  const check = yield* Effect.fromResult(constructor.requireCheck(entry.options ?? {}, entry.id)).pipe(
-    Effect.mapError((error) => {
-      return invalidConfig(WORKSPACE_CHECKS_TOOL, file, undecodableOptions(entry.id, error));
-    }),
-  );
+  const undecodable = Effect.mapError((error: Schema.SchemaError) => {
+    return invalidConfig(WORKSPACE_CHECKS_TOOL, file, undecodableOptions(entry.id, error));
+  });
 
-  return withEntryText(check, entry);
+  const check = yield* Effect.fromResult(constructor.requireCheck(entry.options ?? {}, entry.id)).pipe(undecodable);
+  const options = yield* Effect.fromResult(constructor.requireOptions(entry.options ?? {})).pipe(undecodable);
+
+  const configured: ConfiguredCheck = {
+    check: withEntryText(check, entry),
+    entry: {
+      id: entry.id,
+      options,
+      use: entry.use,
+    },
+  };
+
+  return configured;
 });
 
 /**
- * The Checks a configuration's entries configure, in their order.
+ * A Check a configuration's entry configures, with the entry as the configuration runs it.
+ */
+export interface ConfiguredCheck {
+  readonly check: Check;
+  readonly entry: ConfiguredEntry;
+}
+
+/**
+ * The Checks a configuration's entries configure, each with its entry, in their order.
  */
 export const entryChecks = (constructors: readonly CheckConstructor[], file: ConfigFile, entries: readonly ConfigEntry[]) => {
   return Effect.forEach(
     entries,
-    (entry): Effect.Effect<Check, ConfigInvalid> => {
+    (entry): Effect.Effect<ConfiguredCheck, ConfigInvalid> => {
       return entryCheck(constructors, file, entry);
     },
     {

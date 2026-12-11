@@ -18,6 +18,11 @@ export const runCheck = Effect.fn('runCheck')(function* (check: Check, root: str
     baseline: Option.none(),
     checks: [check],
     description,
+    entries: [
+      {
+        id: check.id,
+      },
+    ],
     files: [],
   };
 

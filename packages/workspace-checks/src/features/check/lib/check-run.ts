@@ -85,7 +85,7 @@ export const selectedChecks = Effect.fn('selectedChecks')(function* (config: Loa
 /**
  * The Violations a Check finds in the context, each naming the Check's id as its entry.
  */
-const checkViolations = (context: CheckContext) => {
+export const checkViolations = (context: CheckContext) => {
   return (check: Check) => {
     return Effect.map(check.run(context), (findings) => {
       return Array.map(findings, (finding): Violation => {
@@ -99,16 +99,23 @@ const checkViolations = (context: CheckContext) => {
 };
 
 /**
- * The Violations the given Checks find in the repository at the root, in the order of the Checks.
+ * The check context of a configuration's run over the repository at the root, read once for every Check it runs.
  */
-export const violationsOf = Effect.fn('violationsOf')(function* (config: LoadedConfig, root: string, checks: readonly Check[]) {
+export const runContext = Effect.fn('runContext')(function* (config: LoadedConfig, root: string) {
   const path = yield* Path.Path;
 
-  const context = yield* checkContext(root, {
+  return yield* checkContext(root, {
     baseline: baselinePath(path, config, root),
     description: config.description,
     files: config.files,
   });
+});
+
+/**
+ * The Violations the given Checks find in the repository at the root, in the order of the Checks.
+ */
+export const violationsOf = Effect.fn('violationsOf')(function* (config: LoadedConfig, root: string, checks: readonly Check[]) {
+  const context = yield* runContext(config, root);
 
   const found = yield* Effect.forEach(checks, checkViolations(context), {
     concurrency: 1,

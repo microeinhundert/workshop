@@ -1,10 +1,11 @@
 import { type ConfigFailure, type ConfigFile, type ExtendingConfigs, loadChain } from '@microeinhundert/kit-foundation';
-import { Effect, type FileSystem, Function, Option, Path, Predicate, Schema, Struct } from 'effect';
+import { Array, Effect, type FileSystem, Function, Option, Path, Predicate, Schema, Struct } from 'effect';
 
 import type { Check } from '#src/features/check/model/check.ts';
 import { configModule } from '#src/features/config/api/config-module.ts';
 import { entryChecks, extendEntries, uniqueEntries, withDefaultEntries } from '#src/features/config/lib/config-entries.ts';
 import type { CheckConstructor } from '#src/features/config/model/check-constructor.ts';
+import type { ConfiguredEntry } from '#src/features/config/model/configured-entry.ts';
 import { type RepositoryDescription, RepositoryDescriptionSchema } from '#src/features/config/model/repository-description.ts';
 import type { ConfigEntry, WorkspaceChecksConfig } from '#src/features/config/model/workspace-checks-config.ts';
 import { WORKSPACE_CHECKS_TOOL } from '#src/features/config/model/workspace-checks-tool.ts';
@@ -144,6 +145,10 @@ export interface LoadedConfig {
    */
   readonly description: RepositoryDescription;
   /**
+   * The entries of the Checks, in the same order: what `workspace-checks explain` prints of each.
+   */
+  readonly entries: readonly ConfiguredEntry[];
+  /**
    * The absolute paths of the configuration files of the `extend` chain, the extending file first.
    */
   readonly files: readonly string[];
@@ -157,7 +162,7 @@ export interface LoadedConfig {
 export const loadConfig = Effect.fn('loadConfig')(function* (constructors: readonly CheckConstructor[], configFile: string) {
   const loaded = yield* loadConfigFile(constructors)(configFile);
 
-  const checks = yield* entryChecks(
+  const configured = yield* entryChecks(
     constructors,
     {
       files: loaded.files,
@@ -170,8 +175,9 @@ export const loadConfig = Effect.fn('loadConfig')(function* (constructors: reado
 
   const config: LoadedConfig = {
     baseline: loaded.baseline,
-    checks,
+    checks: Array.map(configured, Struct.get('check')),
     description,
+    entries: Array.map(configured, Struct.get('entry')),
     files: loaded.files,
   };
 

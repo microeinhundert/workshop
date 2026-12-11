@@ -9,10 +9,11 @@ import type { OxlintConfig } from 'vite-plus/lint';
  */
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
-    // The configuration's modules import `@microeinhundert/kit-foundation`, which is never a runtime dependency: it is
-    // a devDependency that the package's build bundles, as every kit that builds on it does. Until the package has a
-    // build and publishes only it (`files`), the rule cannot tell, and these modules run in the workspace alone.
-    files: ['src/features/config/**/*.ts'],
+    // The configuration's modules and the entries import `@microeinhundert/kit-foundation`, which is never a runtime
+    // dependency: it is a devDependency that the package's build bundles, as every kit that builds on it does. The rule
+    // tells so from a manifest that publishes only the build (`files`), which this private package does not declare
+    // until publishing is decided (ADR 0030).
+    files: ['src/app/**/*.ts', 'src/features/config/**/*.ts'],
     rules: {
       'house/declared-dependencies': 'off',
     },

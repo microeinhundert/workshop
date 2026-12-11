@@ -6,3 +6,5 @@
 export { type ConfigRunOptions, runCheck, runConfig } from '#src/features/testing/lib/check-runs.ts';
 
 export { type FileTree, type LinkTree, type RepositoryExtras, temporaryRepository } from '#src/features/testing/lib/temporary-repository.ts';
+
+export { RepositoryUnprepared } from '#src/features/testing/lib/testing-failures.ts';

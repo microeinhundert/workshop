@@ -4,8 +4,8 @@ import { unsupportedEnvironment } from '@microeinhundert/kit-foundation/supporte
 
 /**
  * The bin `workspace-checks`. It first checks that workspace-checks runs on this platform and Node version (macOS or
- * Linux, Node 26 or newer, as the manifest's `os` and `engines.node` say) and, where it does not, says what it needs and
- * what it found before it loads anything else: neither module it imports imports anything, so an old Node neither
+ * Linux, Node 26 or newer, as the manifest's `os` and `engines.node` say) and, where it does not, says what it needs
+ * and what it found before it loads anything else: neither module it imports imports anything, so an old Node neither
  * fails to link the bin nor parses the bundle. It then turns on Node's compile cache, so a warm run reuses the compiled
  * bundle and the type-stripped `workspace-checks.config.ts`, and only then loads the command line (`src/app/cli.ts`),
  * dynamically and without a top-level `await`, which would turn off the build's chunk optimizations.
