@@ -1,5 +1,13 @@
 # @microeinhundert/harness-kit
 
+## 1.1.4
+
+### Patch Changes
+
+- 269fa5f: A checkout whose kit is not built, or whose configuration does not load, can be repaired from any folder: the hook lets through the install that names the project root (`npm ci --prefix <root>`, pnpm's `--dir`, bun's `--cwd`) from anywhere and the bare install only from the root, since npm runs a bare `npm ci` in a workspace folder for that workspace alone and removes the kit, which locked the session out. Every message names that install. A session start of an npm project now compares `node_modules/.package-lock.json` with `package-lock.json` before the kit runs and, when they differ, names the stale install and the same repair instead of failing later with `Cannot find package`. Run `harness-kit settings sync` to write the new hook entries.
+- 1efcc14: The README on npm has the same sections as every README of the repository: usage (requirements, install, quick start), documentation and license.
+- 5826731: `self-protection` no longer refuses an interpreter run whose code names another file that only holds a guarded name in its text: a longer name (`my-harness.config.ts`, `harness.config.ts.bak`, `docs.claude/settings.json`) or a configuration file's name under a folder it does not lie in (`fixtures/harness.config.ts`). A bare name, a path behind `..` or `~` and a name joined to a folder the code builds are still refused, since the kit cannot tell whether the code writes there.
+
 ## 1.1.3
 
 ### Patch Changes
