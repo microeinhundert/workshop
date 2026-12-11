@@ -22,7 +22,7 @@ concurrency:
 jobs:
   check:
     name: Owner approval
-    runs-on: [self-hosted, homelab]
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read

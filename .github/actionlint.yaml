@@ -1,8 +1,4 @@
 # actionlint's configuration, read by CI's Workflows job and `npm run lint:workflows`.
-# The label of the repository's self-hosted runner beside `self-hosted`, which every job runs on.
-self-hosted-runner:
-  labels:
-    - homelab
 paths:
   .github/workflows/**/*.{yml,yaml}:
     ignore:
