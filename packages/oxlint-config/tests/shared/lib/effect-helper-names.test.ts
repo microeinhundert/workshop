@@ -16,7 +16,7 @@ const PARSE_TIMEOUT = Duration.minutes(2);
  * A source with its white space collapsed, since the committed tables are formatted after they are generated.
  */
 const collapsed = (source: string): string => {
-  return pipe(source, String.split(/\s+/u), Array.join(' '));
+  return pipe(source, String.replaceAll(/\s+/gu, ' '));
 };
 
 /**

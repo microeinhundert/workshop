@@ -35,7 +35,7 @@ const modulesNamed = (root: string, name: string): readonly string[] => {
         return [];
       }
 
-      return [pipe(join(folder, path), String.split(sep), Array.join('/'))];
+      return [pipe(join(folder, path), String.replaceAll(sep, '/'))];
     });
   });
 };
