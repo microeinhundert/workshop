@@ -1,8 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { unindent } from '@microeinhundert/effect-kit';
+import { printedBy } from '@microeinhundert/test-kit/features/logs/lib/console-output.ts';
 import { Array, Effect, FileSystem, Function, Option, Path, pipe, Schema, Struct } from 'effect';
 import { CliError, Command } from 'effect/cli';
-import { TestConsole } from 'effect/testing';
 
 import { workspaceChecksCommand } from '#src/app/cli/workspace-checks-command.ts';
 import { BASELINE, CLEAN, VIOLATING_REPOSITORY } from '#tests/helpers/bin-repositories.ts';
@@ -36,11 +37,22 @@ const failureAt = (root: string, args: readonly string[]) => {
 };
 
 /**
- * The text the run printed on standard output, one line per call.
+ * The lines a run printed on standard output, joined.
  */
-const printed = Effect.map(TestConsole.logLines, (lines) => {
+const joined = (lines: readonly unknown[]) => {
   return Array.join(Array.map(lines, globalThis.String), '\n');
-});
+};
+
+/**
+ * Runs the command tree as `runAt` does and gives what that run alone printed on standard output.
+ */
+const printedAt = (root: string, args: readonly string[]) => {
+  return printedBy(runAt(root, args)).pipe(
+    Effect.map((printed) => {
+      return joined(printed.logLines);
+    }),
+  );
+};
 
 /**
  * Reads the report `check --json` printed, as far as the tests look into it.
@@ -70,16 +82,12 @@ const decodeExplanation = Schema.decodeUnknownEffect(
   ),
 );
 
-// A test console per case, so each reads only what its own run printed.
-layer(NodeServices.layer, {
-  buildPerTest: true,
-})('workspace-checks command tree', (it) => {
+layer(NodeServices.layer)('workspace-checks command tree', (it) => {
   it.effect('check passes a clean repository and prints the counts', () => {
     return Effect.gen(function* () {
       const root = yield* binRepository(CLEAN);
 
-      yield* runAt(root, ['check']);
-      const text = yield* printed;
+      const text = yield* printedAt(root, ['check']);
 
       assert.strictEqual(text, 'workspace-checks check passed: 2 Checks ran, 0 Violations found, every one in the baseline.');
     });
@@ -109,11 +117,10 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const root = yield* binRepository(VIOLATING_REPOSITORY);
 
-      const failure = yield* failureAt(root, ['check', '--json']);
-      const text = yield* printed;
-      const report = yield* decodeReport(text);
+      const printed = yield* printedBy(failureAt(root, ['check', '--json']));
+      const report = yield* decodeReport(joined(printed.logLines));
 
-      assert.deepStrictEqual([failure, report.ran], ['workspace-checks check found 2 new Violations and 0 stale baseline entries.', ['secrets', 'mcp']]);
+      assert.deepStrictEqual([printed.value, report.ran], ['workspace-checks check found 2 new Violations and 0 stale baseline entries.', ['secrets', 'mcp']]);
     });
   });
 
@@ -122,12 +129,11 @@ layer(NodeServices.layer, {
       const root = yield* binRepository(VIOLATING_REPOSITORY);
 
       const before = yield* failureAt(root, ['baseline', 'check']);
-      yield* runAt(root, ['baseline', 'sync']);
-      yield* runAt(root, ['baseline', 'check']);
-      const text = yield* printed;
+      const sync = yield* printedAt(root, ['baseline', 'sync']);
+      const after = yield* printedAt(root, ['baseline', 'check']);
 
       assert.include(before, 'would add 2 entries and remove 0, or write it in its sorted order.\nFix: Run `workspace-checks baseline sync` and commit');
-      assert.strictEqual(text, `Wrote ${root}/workspace-checks.baseline.json: 2 entries added, 0 removed.\n${root}/workspace-checks.baseline.json holds the baseline \`workspace-checks baseline sync\` would write.`);
+      assert.deepStrictEqual([sync, after], [`Wrote ${root}/workspace-checks.baseline.json: 2 entries added, 0 removed.`, `${root}/workspace-checks.baseline.json holds the baseline \`workspace-checks baseline sync\` would write.`]);
     });
   });
 
@@ -135,8 +141,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const root = yield* binRepository(CLEAN);
 
-      yield* runAt(root, ['config', 'check']);
-      const text = yield* printed;
+      const text = yield* printedAt(root, ['config', 'check']);
 
       assert.strictEqual(text, `${root}/workspace-checks.config.ts loads, with 2 Checks: secrets, mcp.`);
     });
@@ -146,11 +151,8 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const root = yield* binRepository(VIOLATING_REPOSITORY);
 
-      yield* runAt(root, ['explain', '--check', 'mcp']);
-      const text = yield* printed;
-      yield* runAt(root, ['explain', '--json', '--check', 'mcp']);
-      const lines = yield* TestConsole.logLines;
-      const json = yield* Effect.fromOption(Array.last(lines));
+      const text = yield* printedAt(root, ['explain', '--check', 'mcp']);
+      const json = yield* printedAt(root, ['explain', '--json', '--check', 'mcp']);
       const explanation = yield* decodeExplanation(json);
 
       assert.match(text, /^workspace-checks explain: 1 Check of .+\n\nmcp \(mcp-parity \{"claude":"agents\/claude\.json","codex":"\.codex\/config\.toml"\}\): 1 Violation in [\d.]+ ms\n {2}mcp: The MCP server `docs`/u);
@@ -208,6 +210,34 @@ layer(NodeServices.layer, {
       const failure = yield* failureAt(root, ['check']);
 
       assert.include(failure, '\nFix: Run workspace-checks inside a repository whose root package.json declares its `workspaces` as globs below the root');
+    });
+  });
+
+  it.effect('reports a Check that fails without a message or with an empty fix, naming the failure and the general fix', () => {
+    return Effect.gen(function* () {
+      const root = yield* binRepository({
+        'workspace-checks.config.ts': unindent`
+          import { Effect } from '@microeinhundert/workspace-checks/effect';
+
+          export default {
+            checks: [
+              { id: 'silent', run: () => Effect.fail(new TypeError()) },
+              { id: 'fixless', run: () => Effect.fail(Object.assign(new Error('The lock is held.'), { fix: '' })) },
+            ],
+          };
+        `,
+      });
+
+      const silent = yield* failureAt(root, ['check', '--check', 'silent']);
+      const fixless = yield* failureAt(root, ['check', '--check', 'fixless']);
+
+      assert.deepStrictEqual(
+        [silent, fixless],
+        [
+          'A Check failed with a TypeError that has no message.\nFix: Make the file the message names readable, or correct the Check that failed, then run the command again.',
+          'The lock is held.\nFix: Make the file the message names readable, or correct the Check that failed, then run the command again.',
+        ],
+      );
     });
   });
 });

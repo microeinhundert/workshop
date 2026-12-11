@@ -58,13 +58,18 @@ export interface BinRun {
 }
 
 /**
- * Runs the bin as the package manager links it (`bin/workspace-checks.mjs`, which loads the bundle in `dist/`) with
- * the given arguments, in the given folder; `dist/` is built before the suites run (`turbo.json`, `npm run build`).
+ * This package's folder.
  */
-export const runBin = Effect.fnUntraced(function* (cwd: string, args: readonly string[]) {
+export const packageRoot = Effect.gen(function* () {
   const path = yield* Path.Path;
-  const bin = path.join(import.meta.dirname, ...PACKAGE_ROOT, 'bin', 'workspace-checks.mjs');
 
+  return path.join(import.meta.dirname, ...PACKAGE_ROOT);
+});
+
+/**
+ * Runs the given bin file with Node, with the given arguments, in the given folder.
+ */
+export const runBinFile = Effect.fnUntraced(function* (bin: string, cwd: string, args: readonly string[]) {
   const run = yield* runProcess(
     ChildProcess.make('node', [bin, ...args], {
       cwd,
@@ -83,4 +88,15 @@ export const runBin = Effect.fnUntraced(function* (cwd: string, args: readonly s
   };
 
   return answered;
+});
+
+/**
+ * Runs the bin as the package manager links it (`bin/workspace-checks.mjs`, which loads the bundle in `dist/`) with
+ * the given arguments, in the given folder; `dist/` is built before the suites run (`turbo.json`, `npm run build`).
+ */
+export const runBin = Effect.fnUntraced(function* (cwd: string, args: readonly string[]) {
+  const path = yield* Path.Path;
+  const root = yield* packageRoot;
+
+  return yield* runBinFile(path.join(root, 'bin', 'workspace-checks.mjs'), cwd, args);
 });

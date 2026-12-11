@@ -12,17 +12,19 @@ import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-const
  * carries them.
  */
 interface RunFailure {
+  readonly _tag?: unknown;
   readonly fix?: unknown;
   readonly message: string;
+  readonly name?: unknown;
   readonly stderr?: unknown;
 }
 
 /**
- * The fix of a failure that names none: git not finding a repository, no root `package.json` with `workspaces`, a file
- * that cannot be read or a Check that failed.
+ * The fix of a failure that names none, or an empty one: git not finding a repository, no root `package.json` with
+ * `workspaces`, a file that cannot be read or a Check that failed.
  */
 const fixOf = (failure: RunFailure) => {
-  if (Predicate.isString(failure.fix)) {
+  if (Predicate.isString(failure.fix) && String.isNonEmpty(String.trim(failure.fix))) {
     return failure.fix;
   }
 
@@ -38,16 +40,35 @@ const fixOf = (failure: RunFailure) => {
 };
 
 /**
- * The message of a failure, followed by what git wrote to its standard error where the failure carries it.
+ * The message of a failure, or, where a Check failed with an empty one, the kind of failure it is (its tag, else its
+ * name), so that the command line never has nothing to print.
  */
-const messageOf = (failure: RunFailure) => {
-  const stderr = Predicate.isString(failure.stderr) ? String.trim(failure.stderr) : '';
-
-  if (String.isEmpty(stderr)) {
+const ownMessageOf = (failure: RunFailure) => {
+  if (String.isNonEmpty(String.trim(failure.message))) {
     return failure.message;
   }
 
-  return pipe(failure.message, String.concat(': '), String.concat(stderr));
+  const kind = Predicate.isString(failure._tag) ? failure._tag : failure.name;
+
+  if (!Predicate.isString(kind) || String.isEmpty(kind)) {
+    return 'A Check failed with a failure that has no message.';
+  }
+
+  return `A Check failed with a ${kind} that has no message.`;
+};
+
+/**
+ * The message of a failure, followed by what git wrote to its standard error where the failure carries it.
+ */
+const messageOf = (failure: RunFailure) => {
+  const message = ownMessageOf(failure);
+  const stderr = Predicate.isString(failure.stderr) ? String.trim(failure.stderr) : '';
+
+  if (String.isEmpty(stderr)) {
+    return message;
+  }
+
+  return pipe(message, String.concat(': '), String.concat(stderr));
 };
 
 /**
