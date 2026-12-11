@@ -47,6 +47,6 @@ Two tabs, as in every contribution: **Guides** (`content/docs/(guides)/`, hand-w
 | Concepts       | `configuration.mdx`, `baseline.mdx`    | entries, hints, the description of the repository, `extend`; Violations and the baseline |
 | Checks         | `built-in-checks.mdx`, `extending.mdx` | what each built-in Check reports; `checkConstructor`, placing and testing a Check        |
 | Run it         | `command-line.mdx`                     | the commands, the shared flags and the exit codes                                        |
-| More           | `harness-kit.mdx`                      | what carries over from the harness kit and what differs                                  |
+| More           | `differences.mdx`                      | what carries over from the harness kit and what differs                                  |
 
 Hand-written pages name no source path, and the examples use neutral names (`@acme/…`); terms follow the project's [`GLOSSARY.md`](../../GLOSSARY.md).

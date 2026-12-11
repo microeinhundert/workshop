@@ -12,7 +12,7 @@ layer(builtSiteLayer)('The workspace-checks site built for GitHub Pages, for sea
       const markdown = yield* servedText('markdown/docs/baseline.md');
       const page = yield* servedText('docs/baseline/');
 
-      assert.include(sitemap, `<loc>${SITE_URL}docs/harness-kit</loc>`);
+      assert.include(sitemap, `<loc>${SITE_URL}docs/differences</loc>`);
       assert.include(sitemap, `<loc>${SITE_URL}docs/reference/checks</loc>`);
       assert.include(index, `(${SITE_URL}markdown/docs/baseline.md)`);
       assert.include(full, '# The baseline');

@@ -102,7 +102,7 @@ export const MORE_LINKS: readonly DocsLink[] = [
   {
     description: 'What carries over from the harness kit, and what differs on purpose.',
     title: 'Coming from the harness kit',
-    to: `${DOCS_ROUTE}/harness-kit`,
+    to: `${DOCS_ROUTE}/differences`,
   },
   {
     description: 'Every command, configuration key and built-in Check with its options.',
