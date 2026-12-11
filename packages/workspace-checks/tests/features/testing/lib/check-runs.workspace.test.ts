@@ -3,8 +3,8 @@ import { assert, layer } from '@effect/vitest';
 import { workspaceRoot } from '@microeinhundert/workspaces';
 import { Array, Effect } from 'effect';
 
-import { CheckIdSchema } from '#src/features/check/model/check.ts';
 import type { CheckReport } from '#src/features/check/model/check-report.ts';
+import { CheckIdSchema } from '#src/features/check/model/check.ts';
 import { runConfig } from '#src/features/testing/lib/check-runs.ts';
 
 /**
@@ -28,12 +28,9 @@ const runReport = (report: CheckReport): string => {
  * The ids of the structure and text checks, which the root configuration places; `mcp-parity`, `vite-plus-pins` and the
  * repository's own Checks run in suites of their own.
  */
-const STRUCTURE_IDS = Array.map(
-  ['location', 'nesting', 'name', 'entry-module', 'dependency', 'mention', 'retired-name', 'repository-name', 'project-files', 'broken-link'],
-  (id) => {
-    return CheckIdSchema.make(id);
-  },
-);
+const STRUCTURE_IDS = Array.map(['location', 'nesting', 'name', 'entry-module', 'dependency', 'mention', 'retired-name', 'repository-name', 'project-files', 'broken-link'], (id) => {
+  return CheckIdSchema.make(id);
+});
 
 layer(NodeServices.layer)('the repository', (it) => {
   it.effect('has exactly the Violations its baseline records, by the structure checks of its root configuration', () => {
