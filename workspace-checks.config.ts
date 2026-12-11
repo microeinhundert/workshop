@@ -1,10 +1,14 @@
+import { REPOSITORY_CHECKS } from '@microeinhundert/repository-checks';
+import { defineConfig } from '@microeinhundert/workspace-checks';
+
 /**
  * The repository's workspace-checks configuration: the layout of its monorepo of projects (ADR 0015), the naming rule,
  * the files every project holds, the glossary map, the name lists (the consumption points, each with its reason, the
- * retired names and the repository's name with its places) and the Checks that run. The text checks leave this file
- * and the baseline out, since they name the projects and the retired names by design.
+ * retired names and the repository's name with its places) and the Checks that run: the built-in ones by their
+ * entries and this repository's own Checks of `@microeinhundert/repository-checks`, placed as Checks written in code.
+ * The text checks leave this file and the baseline out, since they name the projects and the retired names by design.
  */
-export default {
+export default defineConfig({
   checks: [
     {
       id: 'location',
@@ -52,6 +56,15 @@ export default {
       },
       use: 'broken-link',
     },
+    {
+      id: 'mcp-parity',
+      use: 'mcp-parity',
+    },
+    {
+      id: 'vite-plus-pins',
+      use: 'vite-plus-pins',
+    },
+    ...REPOSITORY_CHECKS,
   ],
   layout: {
     projects: {
@@ -346,4 +359,4 @@ export default {
     },
     required: ['README.md', 'AGENTS.md'],
   },
-};
+});

@@ -1,11 +1,15 @@
 {
   "name": "@microeinhundert/workspace-checks",
   "private": true,
-  "description": "The repository-wide checks: where each workspace sits and what it is called, what its entry modules are called, which workspaces depend on which, where a project's name may appear, the retired names, each project's own files, the MCP configuration parity, the workflows' checks (CI covering the root check, pinned actions, saved cache keys, CI's callers' permissions), the Effect playbook's primitive map and the coverage-script convention.",
+  "description": "The repository-wide checks: where each workspace sits and what it is called, what its entry modules are called, which workspaces depend on which, where a project's name may appear, the retired names, each project's own files, the MCP configuration parity and the vite-plus pins; and the library a repository's own Checks are built with.",
   "type": "module",
   "imports": {
     "#src/*": "./src/*",
     "#tests/*": "./tests/*"
+  },
+  "exports": {
+    ".": "./src/app/workspace-checks.ts",
+    "./testing": "./src/app/testing.ts"
   },
   "scripts": {
     "fmt": "vp fmt",

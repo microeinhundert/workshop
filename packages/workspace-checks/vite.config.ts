@@ -16,6 +16,15 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'house/declared-dependencies': 'off',
     },
   },
+  {
+    // The package's entries name each module once, so that a configuration and a repository's own Checks import the
+    // library from `@microeinhundert/workspace-checks` and its `./testing` subpath instead of from deep paths, so they
+    // are barrels by design.
+    files: ['src/app/workspace-checks.ts', 'src/app/testing.ts'],
+    rules: {
+      'oxc/no-barrel-file': 'off',
+    },
+  },
 ];
 
 /**

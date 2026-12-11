@@ -1,0 +1,35 @@
+import type { Check, CheckConstructor } from '@microeinhundert/workspace-checks';
+import { Array, Result } from 'effect';
+
+import { PRIMITIVE_MAP_CONSTRUCTOR } from '#src/features/agents/lib/primitive-map-constructor.ts';
+import { CI_CALLER_PERMISSIONS_CONSTRUCTOR, CI_COVERS_CHECK_CONSTRUCTOR, PINNED_ACTIONS_CONSTRUCTOR, SAVED_CACHE_KEYS_CONSTRUCTOR } from '#src/features/workflows/lib/workflow-check-constructors.ts';
+import { COVERAGE_SCRIPTS_CONSTRUCTOR } from '#src/features/workspace/lib/coverage-scripts-constructor.ts';
+import { GLOB_COPIES_CONSTRUCTOR } from '#src/features/workspace/lib/glob-copies-constructor.ts';
+
+/**
+ * `@microeinhundert/repository-checks`: this repository's own Checks, each built with `checkConstructor` of
+ * `@microeinhundert/workspace-checks`, and the constructors that build them.
+ */
+
+export { PRIMITIVE_MAP_CONSTRUCTOR } from '#src/features/agents/lib/primitive-map-constructor.ts';
+
+export { CI_CALLER_PERMISSIONS_CONSTRUCTOR, CI_COVERS_CHECK_CONSTRUCTOR, PINNED_ACTIONS_CONSTRUCTOR, SAVED_CACHE_KEYS_CONSTRUCTOR } from '#src/features/workflows/lib/workflow-check-constructors.ts';
+
+export { COVERAGE_SCRIPTS_CONSTRUCTOR } from '#src/features/workspace/lib/coverage-scripts-constructor.ts';
+
+export { GLOB_COPIES_CONSTRUCTOR } from '#src/features/workspace/lib/glob-copies-constructor.ts';
+
+/**
+ * The constructors of this repository's own Checks, in the order the root configuration places their Checks.
+ */
+const CONSTRUCTORS: readonly CheckConstructor[] = [PRIMITIVE_MAP_CONSTRUCTOR, COVERAGE_SCRIPTS_CONSTRUCTOR, CI_COVERS_CHECK_CONSTRUCTOR, PINNED_ACTIONS_CONSTRUCTOR, SAVED_CACHE_KEYS_CONSTRUCTOR, CI_CALLER_PERMISSIONS_CONSTRUCTOR, GLOB_COPIES_CONSTRUCTOR];
+
+/**
+ * This repository's own Checks, which the root `workspace-checks.config.ts` places in its `checks` as Checks written in
+ * code: each constructor's Check with its options, which have none to set, under the constructor's name. Building one
+ * fails only on options that do not decode, which an empty set cannot be, so a failure is a defect of this package
+ * and is thrown as the configuration loads, which reports it.
+ */
+export const REPOSITORY_CHECKS: readonly Check[] = Array.map(CONSTRUCTORS, (constructor) => {
+  return Result.getOrThrow(constructor.requireCheck({}));
+});
