@@ -1,0 +1,42 @@
+/**
+ * Tailwind scans the docs app's sources for the class names its components use, beside the shell's.
+ */
+@source '../';
+
+/**
+ * The site's look: a cool grey-green ground with a teal accent, for links, the active page, steps and buttons. Each
+ * text colour keeps at least 4.5:1 against the background it sits on (WCAG AA), in light and in dark.
+ */
+@theme {
+  --color-fd-background: hsl(165, 20%, 98%);
+  --color-fd-card: hsl(165, 22%, 95%);
+  --color-fd-muted: hsl(165, 18%, 93%);
+  --color-fd-muted-foreground: hsl(170, 14%, 30%);
+  --color-fd-border: hsla(170, 20%, 55%, 40%);
+  --color-fd-primary: hsl(172, 82%, 23%);
+  --color-fd-primary-foreground: hsl(0, 0%, 100%);
+  --color-fd-secondary: hsl(165, 22%, 91%);
+  --color-fd-accent: hsla(172, 70%, 35%, 12%);
+  --color-fd-accent-foreground: hsl(174, 85%, 18%);
+  --color-fd-ring: hsl(172, 82%, 30%);
+}
+
+.dark {
+  --color-fd-background: hsl(170, 30%, 6%);
+  --color-fd-card: hsl(170, 26%, 9%);
+  --color-fd-muted: hsl(170, 22%, 12%);
+  --color-fd-muted-foreground: hsl(168, 16%, 72%);
+  --color-fd-border: hsla(170, 40%, 50%, 22%);
+  --color-fd-popover: hsl(170, 26%, 10%);
+  --color-fd-primary: hsl(170, 58%, 60%);
+  --color-fd-primary-foreground: hsl(170, 40%, 7%);
+  --color-fd-secondary: hsl(170, 22%, 14%);
+  --color-fd-accent: hsla(170, 60%, 50%, 14%);
+  --color-fd-accent-foreground: hsl(168, 70%, 82%);
+  --color-fd-ring: hsl(170, 58%, 60%);
+}
+
+.dark #nd-sidebar {
+  --color-fd-muted: hsl(170, 22%, 12%);
+  --color-fd-secondary: hsl(170, 22%, 14%);
+}
