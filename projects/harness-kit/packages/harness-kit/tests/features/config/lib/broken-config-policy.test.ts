@@ -119,7 +119,7 @@ layer(NodeServices.layer)('Broken configuration Policies', (it) => {
       assert.deepStrictEqual(
         verdict.denial,
         Option.some(
-          `${FAILURE.message}\nFix: ${FAILURE.fix} Until it loads, harness-kit lets through only reading, \`harness-kit config check\`, edits of /work/repository/harness.config.ts, and the install and the build that repair the kit, each typed alone: \`npm ci\` or \`npm run build -w @microeinhundert/harness-kit\`.`,
+          `${FAILURE.message}\nFix: ${FAILURE.fix} Until it loads, harness-kit lets through only reading, \`harness-kit config check\`, edits of /work/repository/harness.config.ts, and the install and the build that repair the kit, each typed alone: \`npm ci --prefix ${checkout}\`, which installs the whole project from any folder (a bare \`npm ci\` in a workspace folder may install that workspace alone and remove the kit), or \`npm run build -w @microeinhundert/harness-kit\`.`,
         ),
       );
     });

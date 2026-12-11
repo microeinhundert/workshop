@@ -1,9 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Array, Effect, FileSystem, Function, Option, Path } from 'effect';
-import { ChildProcess } from 'effect/process';
+import { Array, Effect, FileSystem, Function, Option } from 'effect';
 
 import { type HookEvent, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { hookCommand, pluginTarget, PROJECT_TARGET } from '#src/features/settings/model/hook-settings.ts';
@@ -12,42 +10,8 @@ import { freshBundledBin } from '#tests/helpers/bundled-bin.ts';
 import { bashIn } from '#tests/helpers/command-guards.ts';
 import { configProject } from '#tests/helpers/config-files.ts';
 import { NO_PUSH_CONFIG } from '#tests/helpers/config-modules.ts';
+import { runCommand, runHookCommand } from '#tests/helpers/hook-shell.ts';
 import { NOT_RESTORING_COMMANDS, RESTORING_COMMANDS } from '#tests/helpers/restore-commands.ts';
-
-/**
- * Runs the given hook command through `sh` in the given project with the given payload on its standard input. The
- * payload is a file the shell reads (`exec < file`), not a pipe the test writes: a hook command that blocks a call
- * without reading its input exits at once, so with a pipe the write races the exit. The installed spawner swallows the
- * broken pipe, so the race is not proven to be the flake of #1095; the file only takes the scheduling out of the run.
- */
-const runCommand = Effect.fn('runCommand')(function* (project: string, payload: Effect.Effect<string>, command: string) {
-  const path = yield* Path.Path;
-  const input = yield* payload;
-
-  const folder = yield* temporaryDirectory({
-    'payload.json': input,
-  });
-
-  return yield* runProcess(
-    ChildProcess.make('sh', ['-c', `exec < "${path.join(folder, 'payload.json')}"; ${command}`], {
-      cwd: project,
-      env: {
-        CLAUDE_PROJECT_DIR: project,
-      },
-      extendEnv: true,
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
-    }),
-  );
-});
-
-/**
- * Runs the command a project's settings run for the event (`PreToolUse` unless named) through `sh`, as Claude Code runs
- * a hook command, in the given project with the given payload on its standard input.
- */
-const runHookCommand = Effect.fn('runHookCommand')(function* (project: string, payload: Effect.Effect<string>, event: HookEvent = 'PreToolUse') {
-  return yield* runCommand(project, payload, hookCommand(PROJECT_TARGET, event));
-});
 
 /**
  * A `PreToolUse` call of the given MCP tool.
@@ -106,7 +70,7 @@ layer(NodeServices.layer)('Hook settings in a shell', (it) => {
         Array.map(runs, (run) => {
           return [run.exitCode, run.stdout, run.stderr];
         }),
-        Array.map(events, Function.constant([0, 'harness-kit is not built, so its hooks do not run: install the dependencies with npm ci.\n', ''])),
+        Array.map(events, Function.constant([0, `harness-kit is not built, so its hooks do not run: install the dependencies with npm ci --prefix ${project}.\n`, ''])),
       );
     });
   });
@@ -123,7 +87,7 @@ layer(NodeServices.layer)('Hook settings in a shell', (it) => {
       const allowed = yield* Effect.forEach(
         restoring,
         (command) => {
-          return runHookCommand(project, hookPayloadOf(preToolUse(command)));
+          return runHookCommand(project, hookPayloadOf(bashIn(command, project)));
         },
         {
           concurrency: 1,
@@ -133,7 +97,7 @@ layer(NodeServices.layer)('Hook settings in a shell', (it) => {
       const blocked = yield* Effect.forEach(
         others,
         (command) => {
-          return runHookCommand(project, hookPayloadOf(preToolUse(command)));
+          return runHookCommand(project, hookPayloadOf(bashIn(command, project)));
         },
         {
           concurrency: 1,
@@ -155,7 +119,7 @@ layer(NodeServices.layer)('Hook settings in a shell', (it) => {
         Array.replicate(
           [
             2,
-            'harness-kit is not built, so its guards cannot judge this call, which is blocked: run npm ci (or npm run build -w @microeinhundert/harness-kit) alone, from the project root, with no cd, &&, pipe or redirection; the Read, Grep and Glob tools still work. If an install or a build is running (in this checkout, by another agent too), it is the cause: wait for it to finish and retry, and this call will pass once the bin is back.\n',
+            `harness-kit is not built, so its guards cannot judge this call, which is blocked: run npm ci --prefix ${project} (or npm run build -w @microeinhundert/harness-kit) alone, with no cd, &&, pipe or redirection: it installs the whole project from any folder, while a bare npm ci in a workspace folder may install that workspace alone and remove the kit. The Read, Grep and Glob tools still work. If an install or a build is running (in this checkout, by another agent too), it is the cause: wait for it to finish and retry, and this call will pass once the bin is back.\n`,
           ],
           others.length + 1,
         ),
@@ -288,7 +252,10 @@ layer(NodeServices.layer)('Hook settings in a shell', (it) => {
       const write = yield* runHookCommand(project, hookPayloadOf(bashIn('touch marker', project)));
 
       assert.deepStrictEqual([install.exitCode, write.exitCode], [0, 2]);
-      assert.include(write.stderr, '`npm ci` or `npm run build -w @microeinhundert/harness-kit`');
+      assert.include(
+        write.stderr,
+        `\`npm ci --prefix ${project}\`, which installs the whole project from any folder (a bare \`npm ci\` in a workspace folder may install that workspace alone and remove the kit), or \`npm run build -w @microeinhundert/harness-kit\``,
+      );
     });
   });
 });

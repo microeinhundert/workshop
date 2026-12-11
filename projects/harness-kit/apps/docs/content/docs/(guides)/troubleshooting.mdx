@@ -11,15 +11,25 @@ Find the message or symptom you see, then read its cause and fix. To look closer
 
 <Callout type="success" title="Fix">
 
-Run the install command the message names, such as `npm ci`, typed alone from the project root (for a plugin's hooks, the message names `npm ci --prefix` with the plugin's folder instead, since the kit is installed there and not in the project's `node_modules`): with `cd … &&`, a pipe or a redirection it is blocked too. The agent may run it as well, and its Read, Grep and Glob tools keep working meanwhile. Hooks for other events only print a note.
+Run the install the message names, `npm ci --prefix` with the project's folder (such as `npm ci --prefix /work/app`), typed alone: it installs the whole project from any folder (for a plugin's hooks, the folder is the plugin's, since the kit is installed there and not in the project's `node_modules`). A bare `npm ci` passes only from the project root, since in a workspace folder npm installs that workspace alone and removes the kit; with `cd … &&`, a pipe or a redirection it is blocked too. The agent may run it as well, and its Read, Grep and Glob tools keep working meanwhile. Hooks for other events only print a note.
 
 If an install or a build is running in the checkout (another agent's `npm ci` empties `node_modules` for minutes), that is the cause: the message says so. Wait for it to finish and retry the call, which then passes; do not start a second install.
 
 </Callout>
 
+## At a session start: "The installed dependencies do not match package-lock.json"
+
+**Cause:** `node_modules` was installed from another `package-lock.json` than the one checked out, such as a cached container that predates a new workspace. Commands and the harness configuration then fail with `Cannot find package`, so the kit skips its session-start checks.
+
+<Callout type="success" title="Fix">
+
+Run the install the message names, `npm ci --prefix` with the project's folder, typed alone, once no other install or check runs in the checkout. It works from any folder.
+
+</Callout>
+
 ## "The harness configuration … is invalid" (or missing, or cannot be loaded)
 
-**Cause:** the configuration does not load. Until it does, the agent may only read, run `harness-kit config check` and edit the configuration's own files.
+**Cause:** the configuration does not load. Until it does, the agent may only read, run `harness-kit config check`, edit the configuration's own files, and run the install and the build that repair the kit: `npm ci --prefix` with the project's folder, from any folder, and the bare `npm ci` only from the project root.
 
 <Callout type="success" title="Fix">
 

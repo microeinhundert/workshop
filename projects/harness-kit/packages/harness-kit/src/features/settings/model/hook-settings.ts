@@ -3,6 +3,7 @@ import { Array, Duration, Function, Number, Option, Order, pipe, Predicate, Reco
 
 import { type HookEvent, HookEventSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Policy } from '#src/features/hook/model/policy.ts';
+import { installCheckStep } from '#src/features/settings/model/install-record.ts';
 import { missingBinStep, missingRuntimeStep, NOT_BUILT } from '#src/features/settings/model/missing-bin.ts';
 import { unguardedTools } from '#src/features/settings/model/unguarded-tools.ts';
 import { toolMatcherPattern } from '#src/shared/model/tool-matcher.ts';
@@ -75,6 +76,11 @@ export interface HookTarget {
    */
   readonly bin: HookBin;
   /**
+   * Whether a session start compares the install's record with the lockfile before the kit runs, and stops there with
+   * the repair when they differ (npm's `node_modules/.package-lock.json`; a project's settings only).
+   */
+  readonly checksInstall: boolean;
+  /**
    * The configuration to pass with `--config`, relative to the folder the settings belong to, when the hook cannot find
    * it on its own.
    */
@@ -92,6 +98,11 @@ export interface HookTarget {
    * The variable that names the folder the settings belong to.
    */
   readonly root: string;
+  /**
+   * The option of the install command that names the folder to install (`--prefix`), so the install a hook names
+   * works from any folder.
+   */
+  readonly rootOption: string;
   readonly runtime: string;
 }
 
@@ -105,6 +116,12 @@ export const DEFAULT_RUNTIME = 'node';
  * The install command a hook names when nothing tells the project's own: npm's.
  */
 export const DEFAULT_INSTALL = 'npm ci';
+
+/**
+ * The option of npm's install that names the folder to install, which a hook names when nothing tells the project's
+ * own.
+ */
+export const DEFAULT_ROOT_OPTION = '--prefix';
 
 /**
  * Where the kit's package is installed below a folder when nothing tells otherwise: in its `node_modules`.
@@ -129,10 +146,12 @@ export const DEFAULT_BIN: HookBin = {
  */
 export const PROJECT_TARGET: HookTarget = {
   bin: DEFAULT_BIN,
+  checksInstall: true,
   config: Option.none(),
   install: DEFAULT_INSTALL,
   installFolder: Option.none(),
   root: '$CLAUDE_PROJECT_DIR',
+  rootOption: DEFAULT_ROOT_OPTION,
   runtime: DEFAULT_RUNTIME,
 };
 
@@ -143,10 +162,12 @@ export const PROJECT_TARGET: HookTarget = {
 export const pluginTarget = (config: string): HookTarget => {
   return {
     bin: DEFAULT_BIN,
+    checksInstall: false,
     config: Option.some(config),
     install: DEFAULT_INSTALL,
     installFolder: Option.some(`\${CLAUDE_PLUGIN_ROOT}`),
     root: `\${CLAUDE_PLUGIN_ROOT}`,
+    rootOption: DEFAULT_ROOT_OPTION,
     runtime: DEFAULT_RUNTIME,
   };
 };
@@ -181,9 +202,10 @@ const kitFolder = (bin: HookBin) => {
 };
 
 /**
- * The command a hook entry runs for the given event: the bundled bin, at its path below the settings' folder (or its
- * absolute path), with {@link HOOK_NODE_OPTIONS}, which fails closed (`|| exit 2`) when it cannot even start; when the
- * bin is missing, {@link missingBinStep}, which lets the calls of the `unguarded` tools through (see
+ * The command a hook entry runs for the given event: at a session start of an npm project, first the check of the
+ * install against the lockfile ({@link installCheckStep}); then the bundled bin, at its path below the settings' folder
+ * (or its absolute path), with {@link HOOK_NODE_OPTIONS}, which fails closed (`|| exit 2`) when it cannot even start;
+ * when the bin is missing, {@link missingBinStep}, which lets the calls of the `unguarded` tools through (see
  * {@link unguardedTools}). `settings check` reads an entry written in any other form, such as one without the options,
  * as one that differs.
  */
@@ -199,17 +221,11 @@ export const hookCommand = (target: HookTarget, event: HookEvent, unguarded: rea
   const isDefaultRuntime = target.runtime === DEFAULT_RUNTIME;
   const runtime = isDefaultRuntime ? DEFAULT_RUNTIME : `"${target.runtime}"`;
 
-  const runtimeTest = isDefaultRuntime
-    ? ''
-    : `[ -x ${runtime} ] || ${missingRuntimeStep(event, {
-        install: target.install,
-        runtime: target.runtime,
-      })}; `;
+  const runtimeTest = isDefaultRuntime ? '' : `[ -x ${runtime} ] || ${missingRuntimeStep(event, target)}; `;
 
-  return `${runtimeTest}[ -f ${bin} ] || ${missingBinStep(event, {
+  return `${runtimeTest}${installCheckStep(event, runtime, target)}[ -f ${bin} ] || ${missingBinStep(event, {
+    ...target,
     folder: kitFolder(target.bin),
-    install: target.install,
-    installFolder: target.installFolder,
     runtime,
     unguarded,
   })}; ${runtime} ${pipe(HOOK_NODE_OPTIONS, Array.join(' '))} ${bin} hook ${event}${config} || exit 2`;
