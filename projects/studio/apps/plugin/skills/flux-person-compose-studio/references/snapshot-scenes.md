@@ -30,7 +30,7 @@ An attach is three tool calls at most, and none of them reads pixels:
 1. Recover or create the draft ([run loop](../SKILL.md#run-loop) step 1): a chat without a draft gets compose_create first.
 2. compose_attach_snapshot({draftId, snapshotId}) with the ID as the user wrote it, or as snapshot_saved or snapshot_search listed it. The tool checks rights and fetches the file; a typed refusal is reported with its reason ([failures](context-and-recovery.md#failures)) and the scene stays needed.
 3. Verify from the draft the attach returned: its `scene` names this snapshot ID in `provenance`. That draft is the verification; do not call compose_read or snapshot_inspect for it. The scene's pixels come with the one read after the person photo is saved ([attachments](draft-rules.md#attachments)).
-4. Ask for the person photo as usual ([photo cards](rich-chat-ui.md#photo-cards)).
+4. The attach's draft card takes the person photo: point to it ([chat cards](rich-chat-ui.md#chat-cards)).
 
 The step ends when the draft's scene is saved and the person photo is asked for.
 
@@ -52,12 +52,12 @@ When the user has no scene photo, offer a snapshot search instead of an upload. 
 
 ## Candidates
 
-Before asking the user to pick, call snapshot_preview with the candidates' snapshot IDs (up to 12, in the order you list them): it shows the user a card of their thumbnails with each title and snapshot ID. Never ask the user to choose from titles alone. A candidate it answers with shown false has no thumbnail; say so with its note. The thumbnails reach the user only.
+Before asking the user to pick, call snapshot_preview with the candidates' snapshot IDs (up to 12, in the order you list them): its card shows the user each thumbnail with its title and snapshot ID ([chat cards](rich-chat-ui.md#chat-cards)). Never ask the user to choose from titles alone. A candidate it answers with shown false has no thumbnail; say so with its note. The thumbnails reach the user only.
 
-Beside the card, list each candidate in one line with its title, place, licence class and snapshot ID; the user picks one by typing or speaking it ([choices](choice-ui.md)).
+Beside the card, add what it lacks, each candidate's place and licence class against its title; the user picks one by typing or speaking its title or ID ([choices](choice-ui.md)).
 
 snapshot_inspect is optional and only for a judgement the user asks you for ("which of these has room for a person?", "pick the best one for me"): call it once, on at most 4 of the candidates, and its previews arrive as [images of the tool result](image-inspection.md). Never call it for a snapshot the user already chose, and never before an attach.
 
 ## Licence and claims
 
-After a snapshot is attached, say in chat its licence and attribution as the draft returns them (creator, licence, source page). A snapshot is a provider photograph, never a verified camera original, and a composite made from it never documents a real event: say neither, and correct the user's own wording if it does.
+The draft card of an attached snapshot shows its credit, source page and share-alike note; without a card, say its licence and attribution in chat as the draft returns them (creator, licence, source page). A snapshot is a provider photograph, never a verified camera original, and a composite made from it never documents a real event: say neither, and correct the user's own wording if it does.

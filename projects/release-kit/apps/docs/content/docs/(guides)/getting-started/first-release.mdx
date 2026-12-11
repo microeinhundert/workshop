@@ -23,6 +23,8 @@ Create `release.config.ts` at the repository root:
 - `targets` ships the workspace `@acme/widgets` to npm.
 - `verify` names the workflow that must succeed on the release commit before anything ships.
 
+Node imports the file with its types stripped, so write only TypeScript that Node can strip (no enums, namespaces or parameter properties) and import only what Node resolves. A configuration that does not finish loading within 5 seconds, such as a module that awaits forever, fails as unloadable instead of holding the job.
+
 </Step>
 <Step>
 
@@ -36,6 +38,8 @@ on:
   pull_request:
   workflow_dispatch:
 ```
+
+The branch may have moved on since the release commit, so release-kit starts the run on a temporary tag at that exact commit (`release-kit/verify/<run id>`) and deletes the tag when the job ends. The run therefore has a tag ref, and a tag ruleset that blocks creating tags breaks it. This is why the release workflow's caller grants `actions: write` and `contents: write`.
 
 </Step>
 <Step>
@@ -54,7 +58,33 @@ npx release-kit workflow
 
 It writes `.github/workflows/release-kit.yml` and needs no token; `release-kit setup`, in a later step, writes it too. Each job compares that copy with the workflow the installed release-kit ships and fails at once when they differ, so after updating release-kit, run `npx release-kit workflow`, which writes the new copy and needs no token, and commit it with the update. `release-kit check` reports a stale copy on the pull request.
 
-The `permissions` block is the most any job gets; each job of the reusable workflow asks only for what it needs. The manual run's inputs are what [deploying](/docs/operate/deploy-and-roll-back) and [recording a rejection](/docs/operate/approve-and-reject) use.
+The jobs run on GitHub-hosted runners. To run them on a runner of your own, pass its labels as JSON in the call's `runs-on` input, such as `runs-on: '["self-hosted", "linux"]'`. The publish and deploy jobs stay on a GitHub-hosted runner either way, since npm's trusted publishing and provenance work on no other. A runner of your own needs git, bash, `tar` and the GitHub CLI (`gh`) besides what Node.js needs.
+
+The `permissions` block is the most any job gets; each job of the reusable workflow asks only for what it needs:
+
+| Job        | Permissions it asks for                                                         | What for                                                                                                                        |
+| ---------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| plan       | `contents: write`, `deployments: read`, `pages: read`                           | Reads the repository, its tags, Deployments and GitHub Pages settings. `contents: write` is needed only to list draft releases. |
+| release-pr | `contents: write`, `pull-requests: write`                                       | Pushes the release pull request's branch and opens or updates the pull request.                                                 |
+| verify     | `actions: write`, `contents: write`                                             | Starts and reads the verify workflow's run, on a temporary tag it makes and deletes.                                            |
+| build      | `contents: read`, `deployments: read`, `pages: read`                            | Builds the tarball or site; writes nothing.                                                                                     |
+| publish    | `contents: read`, `deployments: read`, `id-token: write`, `attestations: write` | Trusted publishing to npm, and attestations of the artifacts it staged.                                                         |
+| release    | `contents: write`, `deployments: read`                                          | Tags each release and drafts its GitHub Release.                                                                                |
+| deploy     | `contents: write`, `deployments: write`, `id-token: write`                      | Records the lanes' Deployments, publishes approved drafts and moves dist-tags.                                                  |
+| pages      | `contents: read`, `deployments: write`, `id-token: write`, `pages: write`       | Deploys a Pages target's site to GitHub Pages.                                                                                  |
+
+Only the publish, release and deploy jobs read the npm secret.
+
+The call takes these inputs, and the secret `NPM_TOKEN` (or the secret a target's `secrets.npmToken` names, passed by `secrets: inherit`):
+
+| Input                       | Meaning                                                                                            |
+| --------------------------- | -------------------------------------------------------------------------------------------------- |
+| `config`                    | The Project's `release.config.ts`, relative to the repository root. Required.                      |
+| `setup`                     | A command run after `npm ci` and before release-kit, such as the build of a release-kit workspace. |
+| `runs-on`                   | The runner of every job but publish and deploy, as JSON; `"ubuntu-latest"` where left out.         |
+| `target`, `version`, `lane` | A manual run's [deployment](/docs/operate/deploy-and-roll-back); they go together.                 |
+| `reject`                    | A manual run's [rejection made on npmjs.com](/docs/operate/approve-and-reject); it stands alone.   |
+| `dry-run`                   | Plan, verify, build and rehearse the publish, writing nothing.                                     |
 
 </Step>
 <Step>
@@ -64,7 +94,7 @@ The `permissions` block is the most any job gets; each job of the reusable workf
 Choose one:
 
 - **Trusted publishing.** On npmjs.com, in the package's settings, add a trusted publisher for GitHub Actions naming your repository and the workflow file `release.yml`. npm names the workflow that calls the reusable one, so keep that file name. Leave its environment empty, and turn on **Allow npm dist-tag**: the deploy job moves the lanes' dist-tags with the same OIDC token.
-- **A token.** Store an npm token in the repository secret `NPM_TOKEN`. To use another secret name, set `targets[].secrets.npmToken` and keep `secrets: inherit` in the workflow; every npm target of a Project uses the same secret.
+- **A token.** Store an npm token in the repository secret `NPM_TOKEN`. The token stages versions of the package (`npm stage publish`), lists them and moves dist-tags (`npm dist-tag add`), so it must be allowed to do all three; approving a staged version stays with a maintainer's two-factor login. To use another secret name, set `targets[].secrets.npmToken` and keep `secrets: inherit` in the workflow; every npm target of a Project uses the same secret.
 
 <Callout title="A package that is not on npm yet">
   npm offers a trusted publisher only on the settings page of a package it already holds. Stage the package's first version with a token in `NPM_TOKEN`, then add the trusted publisher once that version is on npm.

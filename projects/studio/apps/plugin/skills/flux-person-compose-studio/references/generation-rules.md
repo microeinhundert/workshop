@@ -4,7 +4,7 @@ The [invariants and run loop](../SKILL.md#run-loop) apply throughout. Presentati
 
 ## Mode guard
 
-The draft card asks the mode with its two buttons once both photos are saved: **Surprise me** (`surprise_me`) and **Walk through** (`walk_through`), the catalog's two options, without Custom or Choose for me; it saves the choice and posts `mode_chosen`. A saved mode stays saved across reads, resumes and reference changes, and changes only on an explicit request. A mode typed or spoken in chat is saved at once in its own compose_update with only that answer, before any pixel read or plan, never batched with the plan; where the card is unavailable, its radios are fixed in [choice body](choice-ui.md#choice-body).
+The mode is one of the catalog's two options, `surprise_me` and `walk_through`, without Custom or Choose for me. The draft card asks it, saves the choice and posts `mode_chosen`. A saved mode stays saved across reads, resumes and reference changes, and changes only on an explicit request. A mode typed or spoken in chat is saved at once in its own compose_update with only that answer, before any pixel read or plan, never batched with the plan; without a card, its radios are fixed in [choice body](choice-ui.md#choice-body).
 
 ## Mode execution
 

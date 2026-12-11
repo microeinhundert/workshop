@@ -1,6 +1,6 @@
 # The bin and its bundle
 
-Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
+Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
 
 **In short:** the kit ships as one bundled command line, `dist/cli.mjs`, so a hook starts fast: a warm hook call costs under 200 ms of CPU time. A call loads only the code answering it needs, a rebuild leaves a running hook the chunks it has yet to load, and an unsupported platform or Node version is refused before anything else loads.
 

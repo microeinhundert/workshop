@@ -1,6 +1,6 @@
 # The model of release-kit's step protocol
 
-`ReleaseSteps.tla` is a TLA+ model of how release-kit's runs release an npm target through check-then-act steps (spec #1280, ticket #1282). It was written and checked before the code that runs the steps, so it describes the design in the spec, not code. Run it with [everystate](../../../../.agents/skills/formal-verification/SKILL.md) from the repository root:
+`ReleaseSteps.tla` is a TLA+ model of how release-kit's runs release an npm target through check-then-act steps (spec #1280, ticket #1282). It was written and checked before the code that runs the steps, so it describes the design in the spec and has not been compared with the code since. Run it with [everystate](../../../../.agents/skills/formal-verification/SKILL.md) from the repository root:
 
 ```sh
 npx everystate projects/release-kit/tooling/models/ReleaseSteps.tla
@@ -66,4 +66,4 @@ Two mutations of the spec itself, tried once and reverted: publishing the draft 
 - The late-approval restore that `release-kit approve` does right after approving: the model leaves the dist-tag to the next run's drift correction.
 - Transient failures retried inside a step, permissions, and the registry's eventual consistency (a stale dist-tag read).
 
-Bounds: two runs, two versions, two crashes. Last confirmed against the spec as of #1280; there is no code yet to confirm it against.
+Bounds: two runs, two versions, two crashes.

@@ -4,8 +4,8 @@ import { defineConfig } from '@microeinhundert/release-kit';
  * workspace-checks is released by release-kit (ADR 0031): one npm target, staged on npm and approved
  * with two-factor authentication, tagged `workspace-checks@<version>`, and packed with the README written for npm. A
  * stable version goes to `prod`, under `latest`; a prerelease train (`prerelease: 'next'`) goes to `next`, under
- * `next`. A change to the tests or the contributors' README never reaches the tarball, so it needs no changeset
- * (`ignore`).
+ * `next`. A change to the tests, the agent instructions or the repository's README never reaches the tarball, so it
+ * needs no changeset (`ignore`).
  */
 export default defineConfig({
   lanes: {
@@ -21,7 +21,7 @@ export default defineConfig({
   name: 'workspace-checks',
   targets: [
     {
-      ignore: ['tests/**', 'README.md'],
+      ignore: ['tests/**', 'AGENTS.md', 'CLAUDE.md', 'README.md'],
       kind: 'npm',
       readme: 'tooling/pack/npm-readme.md',
       tag: 'workspace-checks@{version}',

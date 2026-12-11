@@ -2,21 +2,15 @@
 
 Whole-repository checks for an npm-workspaces monorepo, written as one TypeScript configuration and run by one command: where each workspace sits and what it is called, which workspaces depend on which, where a project's name may appear, the retired names, each project's own files and the Markdown links. Each Check reports its Violations with a fix, and a baseline of the Violations the repository already has lets the checks pass today and fail on anything new.
 
-**[Read the documentation](https://microeinhundert.com/workspace-checks/)**
+The package is public on npm. Its only runtime dependencies are `effect` and `@effect/platform-node`.
 
-## Requirements
+## Usage
 
-- Node.js 26 or newer, on macOS or Linux
-- git
-- A repository whose root `package.json` declares npm-style `workspaces`
-
-## Install
+Requirements: Node.js 26 or newer, on macOS or Linux; git; a repository whose root `package.json` declares npm-style `workspaces`.
 
 ```sh
 npm install --save-dev @microeinhundert/workspace-checks
 ```
-
-## Quick start
 
 1. Create `workspace-checks.config.ts` at the root of the repository:
 
@@ -52,7 +46,9 @@ npm install --save-dev @microeinhundert/workspace-checks
 
 4. Commit `workspace-checks.config.ts` and `workspace-checks.baseline.json`, and run `npx workspace-checks check` in CI.
 
-The [documentation](https://microeinhundert.com/workspace-checks/) lists the built-in Checks and shows how to write a repository's own.
+## Documentation
+
+**[microeinhundert.com/workspace-checks](https://microeinhundert.com/workspace-checks/)** lists the built-in Checks, the configuration, the command line and its exit codes, and shows how to write a repository's own Checks.
 
 ## License
 

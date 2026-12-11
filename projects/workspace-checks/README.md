@@ -1,13 +1,22 @@
 # workspace-checks
 
-`@microeinhundert/workspace-checks`: a configurable kit of whole-repository checks for an npm-workspaces monorepo (where each workspace sits and what it is called, which workspaces depend on which, where a project's name may appear, the retired names, each project's own files, the Markdown links), run by one command line, `workspace-checks`, from one `workspace-checks.config.ts` at the repository root and compared with the repository's baseline of known Violations. It names no project of this repository: the code is general and the configuration describes the repository it checks. The design is spec #1371 and the repository's ADR 0030; ADR 0031 decides that it is published to the npm registry from this folder. The package's own README is [`packages/workspace-checks/README.md`](packages/workspace-checks/README.md).
+A configurable kit of whole-repository checks for an npm-workspaces monorepo: where each workspace sits and what it is called, which workspaces depend on which, where a project's name may appear, the retired names, each project's own files and the Markdown links. One command line, `workspace-checks`, runs them from one `workspace-checks.config.ts` at the repository root and compares what they find with the repository's baseline of known Violations. The code names no repository: the configuration describes the one it checks. The package is public and is released to npm from its first release on.
 
 ## Workspaces
 
-- The package, `@microeinhundert/workspace-checks` (command line plus a library for writing Checks, with a `./testing` export to test them), sits in [`packages/workspace-checks/`](packages/workspace-checks/).
+- [`packages/workspace-checks/`](packages/workspace-checks/README.md): `@microeinhundert/workspace-checks`, the command line and a library for writing Checks, with a `./testing` export to test them.
+- [`apps/docs/`](apps/docs/README.md): `@microeinhundert/workspace-checks-docs`, its docs site.
+
+## Usage
+
+Install it with `npm install --save-dev @microeinhundert/workspace-checks`; the package README has the quick start and [microeinhundert.com/workspace-checks](https://microeinhundert.com/workspace-checks/) the guide.
+
+## Development
+
+The gates run through each workspace's scripts, as the [package's](packages/workspace-checks/README.md#development) and the [docs app's](apps/docs/README.md) READMEs say.
 
 ## Knowledge
 
 - [`AGENTS.md`](AGENTS.md): the agent instructions for workspace-checks.
 - [`GLOSSARY.md`](GLOSSARY.md): its terms.
-- Its decisions are the repository's ADR 0030 and ADR 0031 (`docs/adr/` at the repository root), taken while the package was shared.
+- Its decisions are the repository's ADR 0030 (a configurable kit) and ADR 0031 (published from this folder), in `docs/adr/` at the repository root.

@@ -1,6 +1,6 @@
 # Forge and tracker
 
-Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
+Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
 
 **In short:** a **forge** (pull requests) and a **tracker** (issues) are ports a Policy reads through. The kit brings GitHub adapters, which run `gh`, and a Jira adapter, which calls Jira's REST API; any other adapter is an executable of the protocol. `harness-kit tracker` gives the agent the same tracker on the command line.
 

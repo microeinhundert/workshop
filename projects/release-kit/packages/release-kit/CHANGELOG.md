@@ -1,5 +1,16 @@
 # @microeinhundert/release-kit
 
+## 0.3.0
+
+### Minor Changes
+
+- 1efcc14: The reusable workflow takes a `runs-on` input: the runner of every job but publish and deploy, as JSON (`runs-on: '["self-hosted", "linux"]'`), GitHub-hosted where it is left out. Publish and deploy stay on a GitHub-hosted runner, since npm's trusted publishing and provenance accept no self-hosted one. Run `npx release-kit workflow` after the update to write the new copy.
+
+### Patch Changes
+
+- edd5304: A `release.config.ts` that does not finish loading within 5 seconds, or that throws while it is read, now fails the command with a fix instead of holding the job until its timeout or crashing it.
+- 5826731: `release-kit status` now lists the settings it could not check (a token or network refused the read) apart from the drifted ones, naming each environment and secret it left out, and still says how each lane is approved where the environments cannot be read.
+
 ## 0.2.0
 
 ### Minor Changes

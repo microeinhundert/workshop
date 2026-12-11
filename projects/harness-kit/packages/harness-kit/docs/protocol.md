@@ -1,6 +1,6 @@
 # External Policies and adapters
 
-Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
+Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
 
 **In short:** an external Policy or [adapter](../../../GLOSSARY.md#language) is an executable in any language. The kit runs it with the operation's name as its only argument; it reads one JSON object on standard input and writes one on standard output.
 

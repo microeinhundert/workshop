@@ -108,7 +108,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     rules: PRE_EFFECT_MODULE_RULES,
   },
   {
-    // A script a test spawns as a process of its own (`tests/fixtures/spawned/`, named in the README's "Testing") is
+    // A script a test spawns as a process of its own (`tests/fixtures/spawned/`, in the kit's AGENTS.md, "Testing") is
     // plain Node, not module code of the kit: it imports nothing of the kit or of Effect, so that what it runs, and
     // what a test measures it by, is only the language and Node, and it is held to the same rules as the bin's own
     // check.

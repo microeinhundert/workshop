@@ -33,7 +33,7 @@ The [configuration reference](/docs/reference/configuration) lists every key.
 ## What a release does on npm
 
 1. The build job packs the tarball once and records its digest. Every later job uses that tarball and refuses one whose digest or commit differs.
-2. The publish job stages the tarball with npm under the lane's dist-tag. Where GitHub supports it for the repository, the workflow attests the build.
+2. The publish job stages the tarball with npm under the lane's dist-tag. Where GitHub supports it for the repository, the workflow attests the build; attestations need a public repository or GitHub Enterprise Cloud, and elsewhere the run writes a notice instead.
 3. The release job tags the commit and drafts the GitHub Release with the changelog entry.
 4. After a maintainer approves the staged version (`release-kit approve`), the next run publishes the GitHub Release and marks the lane's Deployment successful.
 

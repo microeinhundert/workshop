@@ -1,6 +1,6 @@
 # Self-protection
 
-Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
+Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
 
 **In short:** `self-protection` and `hook-bypass` are on in every configuration and keep the agent from switching its guardrails off. A person, never the agent, may loosen one Policy for a session with an **override**.
 

@@ -1,6 +1,6 @@
 # Hand-off checks
 
-Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
+Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
 
 **In short:** four checks look at what a turn hands off: a pull request for every pushed branch, issue keys linked in the final reply, each issue's status in step with its pull request, and complete tracker fields. They fail open, and the stop checks among them block a stop once per state.
 

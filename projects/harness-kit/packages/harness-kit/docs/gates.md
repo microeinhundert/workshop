@@ -1,6 +1,6 @@
 # Gates
 
-Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
+Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
 
 **In short:** a [**gate**](../../../GLOSSARY.md#language) is a named check a repository must pass, such as its tests. `harness-kit gate run` runs one under a time limit and, when it must run alone, under a lock per repository; it writes a one-line record that `gate await` waits for. The lock's design is model-checked.
 

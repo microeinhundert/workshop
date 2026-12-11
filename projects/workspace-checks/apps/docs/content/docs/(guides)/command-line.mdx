@@ -41,6 +41,18 @@ Not run: location, name, dependency, project-files
 - `--check <id>` runs only that entry's Check and compares only its part of the baseline; repeat it for more. `check`, `baseline sync`, `baseline check` and `explain` take it. An id no entry has fails the command and names the ids there are, rather than running nothing and passing.
 - `--json` prints the result as one JSON value on standard output, and only the summary on standard error. `check` and `explain` take it.
 
+### The shape of `--json`
+
+`check --json` prints one object, which `CheckReportSchema` of `@microeinhundert/workspace-checks` decodes:
+
+- `ran`: the ids of the Checks that ran, in the order of their entries;
+- `violations`: every Violation the Checks found, recorded or not;
+- `newViolations`: the Violations the baseline does not record, which fail the run;
+- `staleEntries`: the baseline entries no Violation matches any more, which fail the run until the baseline drops them;
+- `unsorted`: whether the baseline records exactly the Violations found but in another order than `baseline sync` writes, which fails the run until a sync rewrites it.
+
+`explain --json` prints `config`, the configuration file it loaded, `checks`, each run entry with how it is built, its Violations and its time, and `notRun`, the ids of the configured entries that `--check` left out.
+
 ## Exit codes
 
 | Code | When                                                                                                                                                                                                                            |

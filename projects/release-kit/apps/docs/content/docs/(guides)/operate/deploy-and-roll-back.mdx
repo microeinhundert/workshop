@@ -19,6 +19,8 @@ The run checks the request, moves the lane and records a GitHub Deployment to `<
 
 Set `dry-run` to see the plan without moving anything.
 
+A manual run with no inputs does what a push would: it releases into the `dispatch` lanes and, on the default branch, the `release` lanes. An event that no lane accepts is refused before anything is planned.
+
 ## Deploy from your machine
 
 For an npm target, the same deployment runs from a checkout, signed in to npm and to the GitHub command line:

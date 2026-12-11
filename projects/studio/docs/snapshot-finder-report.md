@@ -82,8 +82,8 @@ Flickr was not run live: no key is configured.
 
 ## Setup
 
-- **Install, run, migrate and test commands:** `projects/studio/apps/site/README.md`, "Development" and "Signing in locally".
-- **Provider settings:** `projects/studio/apps/site/README.md`, "Snapshot Finder providers". It covers what each setting does, what happens without it, and the live smoke commands.
+- **Install, run, migrate and test commands:** `projects/studio/apps/site/README.md`, "Usage" and "Signing in locally".
+- **Provider settings:** `projects/studio/apps/site/README.md`, "Settings", which covers what each setting does and what happens without it; the live smoke commands are in `projects/studio/apps/site/AGENTS.md`, "Local setup traps".
 - **Hosted secrets:** `projects/studio/docs/sites-deployment.md`, "Configure hosting".
 - **Local placeholders:** `projects/studio/apps/site/.env.example`.
 - **How each adapter reads its setting:** `projects/studio/packages/image-search/README.md`, "Settings".
@@ -195,11 +195,11 @@ Two slice boxes outside AC-01 to AC-22 are open too, and both wait on the browse
 
 - **Old cursors** (#400): a cursor older than the provider cache, about 10 minutes, may repeat or skip a few results when the providers' answers changed.
 - **Dead providers** (#400): a provider that stays unavailable for good keeps the cursor alive, with empty pages, once the others have ended.
-- **One-off invalid answers** (`projects/studio/packages/image-search/README.md`): one invalid response ends that provider's results for the rest of the search.
+- **One-off invalid answers** (`projects/studio/packages/image-search/README.md`, "Limits"): one invalid response ends that provider's results for the rest of the search.
 - **Private-address redirects** (#394): the tests cover a private address on the first redirect only. Every hop runs the same vetting, but no test puts the address on hop 2 or 3.
 - **Collections** (#398): adding a snapshot to a collection straight from the grid is not built; the tile's button opens the lightbox.
 - **Licence mode in the lightbox** (#395): the lightbox's licence-mode source has no test of its own.
-- **Flickr is untested live**: its fixtures follow the documented API shapes, not captured answers, and its `bbox` and `tags` mapping is unverified against the live API. Commons's `nearcoord:` term is unverified against the live search as well (`projects/studio/packages/image-search/README.md`).
+- **Flickr is untested live**: its fixtures follow the documented API shapes, not captured answers, and its `bbox` and `tags` mapping is unverified against the live API. Commons's `nearcoord:` term is unverified against the live search as well (`projects/studio/packages/image-search/AGENTS.md`, "Provider facts the code does not confess").
 - **Geography**: the bundled boundaries cover 20 European countries, with no Nordic, Baltic or eastern countries yet. A camera there reads as _unknown_.
 - **Plugin skill**: it has no eval harness for the behaviours it promises (#608), and its snapshot ID grammar is copied by hand (#609).
 - **Provider cache**: it works only on a custom domain or route, and whether the hosted Sites domain keeps it is unverified (#563).

@@ -1,74 +1,50 @@
 # @microeinhundert/harness-kit
 
-A configurable kit for agent-harness guardrails on Effect: Claude Code hooks answered by one command line, `harness-kit` (`src/app/cli.ts`, with its `effect/cli` subcommands in `src/app/cli/`), which runs from its bundled build. A hook configuration runs `node --min-semi-space-size=16 "<package>/dist/cli.mjs" hook <event> || exit 2` (behind a check that the build is there) with the event's payload on standard input, and the hook answers Claude Code through its standard output, standard error and exit code. The design is spec #643 and the project's decisions 0008 to 0014, 0016 to 0019 and 0028 ([`projects/harness-kit/docs/adr/`](../../docs/adr/)); the terms are in its [`GLOSSARY.md`](../../GLOSSARY.md). The kit is published from this repository to the npm registry as `@microeinhundert/harness-kit`, versioned with Changesets and released by release-kit (ADRs 0017, 0018 and 0028): its Project is [`release.config.ts`](release.config.ts), run by `.github/workflows/harness-kit-release.yml`, which stages each version on npm for a maintainer to approve with two-factor authentication and tags it `harness-kit@x.y.z`; `@microeinhundert/harness-kit-shell-syntax` and `@microeinhundert/kit-foundation`, the configuration and command-line machinery shared by configurable kits (ADR 0019), are bundled into it and not published. The tarball's README is [`tooling/pack/npm-readme.md`](tooling/pack/npm-readme.md), the page npm shows; this one is for contributors ([Releasing](#releasing)).
+A configurable kit of guardrails for coding agents, written as one TypeScript configuration and run as Claude Code hooks by one command line, `harness-kit`. Each Policy decides about a tool call before or after it runs: it lets it pass, asks, or refuses it and tells the agent what to do instead. The kit is published to the npm registry under the MIT license; the terms it uses are in the project's [`GLOSSARY.md`](../../GLOSSARY.md).
+
+## Usage
+
+Install it as a development dependency (Node.js 26 or newer, macOS or Linux, Claude Code, and npm, pnpm or bun):
+
+```sh
+npm install --save-dev @microeinhundert/harness-kit
+```
+
+Write `harness.config.ts` at the root of the repository, check it, and write the hook entries into `.claude/settings.json`:
+
+```ts
+import { defineConfig, GIT_CONVENTIONS } from '@microeinhundert/harness-kit';
+
+export default defineConfig({
+  policies: [
+    ...GIT_CONVENTIONS,
+    {
+      id: 'kubectl',
+      options: {
+        preset: 'kubectl',
+        production: ['^prod-'],
+      },
+      use: 'command-policy',
+    },
+  ],
+});
+```
+
+```sh
+npx harness-kit config check
+npx harness-kit settings sync
+```
+
+Commit both files, and run `npx harness-kit settings check` in CI so they never drift apart.
 
 ## Documentation
 
-Each slice of the kit is documented in its own file under `docs/`, so changes to different slices never touch the same file; code and docs cite a section by its file and title, such as (docs/bin.md, "A hook call loads only what answering it needs"). Each file opens with an "In short" summary, keeps one idea per paragraph, names a source path in a sentence only where the path is the point of it and lists the others under "Where it lives" at its end, and draws a flow as an SVG of `docs/diagrams/`; the docs site's `readability.docs.test.ts` checks the summary, the paragraphs and the paths.
+The guides, the recipes and the generated reference of every command, configuration key, preset, protocol operation and built-in Policy are on the [documentation site](https://microeinhundert.com/harness-kit/). The [quick start](https://microeinhundert.com/harness-kit/docs/getting-started/quick-start) walks through the steps above.
 
-- **[The bin and its bundle](docs/bin.md)**: [The bin runs from one bundled build](docs/bin.md#the-bin-runs-from-one-bundled-build); [A rebuild leaves a running hook its chunks](docs/bin.md#a-rebuild-leaves-a-running-hook-its-chunks); [A warm hook answers within 200 ms of CPU time](docs/bin.md#a-warm-hook-answers-within-200-ms-of-cpu-time); [A hook call loads only what answering it needs](docs/bin.md#a-hook-call-loads-only-what-answering-it-needs); [The bin refuses an unsupported environment before it loads anything](docs/bin.md#the-bin-refuses-an-unsupported-environment-before-it-loads-anything).
-- **[Hook calls and Policies](docs/hooks.md)**: [A hook call runs every Policy that applies to it](docs/hooks.md#a-hook-call-runs-every-policy-that-applies-to-it); [Only the codec knows Claude Code's wire format](docs/hooks.md#only-the-codec-knows-claude-codes-wire-format); [A hook fails closed](docs/hooks.md#a-hook-fails-closed).
-- **[Configuration](docs/configuration.md)**: [A hook runs the Policies of its configuration](docs/configuration.md#a-hook-runs-the-policies-of-its-configuration); [Tools for whoever writes a configuration](docs/configuration.md#tools-for-whoever-writes-a-configuration).
-- **[Self-protection](docs/protection.md)**: [The harness guards itself, and a person may loosen one Policy on purpose](docs/protection.md#the-harness-guards-itself-and-a-person-may-loosen-one-policy-on-purpose).
-- **[Path policies](docs/paths.md)**: [Path policies keep files where they belong](docs/paths.md#path-policies-keep-files-where-they-belong).
-- **[Command tables](docs/command.md)**: [A command table guards any command line](docs/command.md#a-command-table-guards-any-command-line).
-- **[Formatting](docs/format.md)**: [An edited file is formatted, and a formatter never blocks](docs/format.md#an-edited-file-is-formatted-and-a-formatter-never-blocks).
-- **[Session state and stop checks](docs/session.md)**: [Each session keeps its own state, and a stop check judges only what it touched](docs/session.md#each-session-keeps-its-own-state-and-a-stop-check-judges-only-what-it-touched); [Two stop checks: a command scoped to the change, and saved work](docs/session.md#two-stop-checks-a-command-scoped-to-the-change-and-saved-work).
-- **[Keeping the machine awake](docs/power.md)**: [A turn keeps the machine awake](docs/power.md#a-turn-keeps-the-machine-awake).
-- **[Gates](docs/gates.md)**: [Gates are resolved from the project, run under a lock and awaited](docs/gates.md#gates-are-resolved-from-the-project-run-under-a-lock-and-awaited).
-- **[Session start](docs/session-start.md)**: [A session start checks the session's own checkout](docs/session-start.md#a-session-start-checks-the-sessions-own-checkout); [A session start brings the rules and checks the toolchain](docs/session-start.md#a-session-start-brings-the-rules-and-checks-the-toolchain).
-- **[Git, agent and forge guards](docs/guards.md)**: [Git, agent and forge guards read the commands a Bash call would run](docs/guards.md#git-agent-and-forge-guards-read-the-commands-a-bash-call-would-run); [The file guards let a Bash call through only when they can resolve it](docs/guards.md#the-file-guards-let-a-bash-call-through-only-when-they-can-resolve-it).
-- **[Hand-off checks](docs/hand-off.md)**: [Hand-off checks: pull requests, references, issue status and tracker fields](docs/hand-off.md#hand-off-checks-pull-requests-references-issue-status-and-tracker-fields).
-- **[External Policies and adapters](docs/protocol.md)**: [External Policies and adapters speak one protocol](docs/protocol.md#external-policies-and-adapters-speak-one-protocol).
-- **[Forge and tracker](docs/forge-and-tracker.md)**: [The GitHub adapters run `gh` behind the Forge and Tracker ports](docs/forge-and-tracker.md#the-github-adapters-run-gh-behind-the-forge-and-tracker-ports); [The Jira tracker runs in process over Jira's REST API](docs/forge-and-tracker.md#the-jira-tracker-runs-in-process-over-jiras-rest-api); [The configuration chooses the forge and the tracker](docs/forge-and-tracker.md#the-configuration-chooses-the-forge-and-the-tracker); [`harness-kit tracker` gives an agent the configured tracker](docs/forge-and-tracker.md#harness-kit-tracker-gives-an-agent-the-configured-tracker).
-- **[Coverage matrix](docs/coverage-matrix.md)**: [The coverage matrix tracks every case of the reference harness](docs/coverage-matrix.md#the-coverage-matrix-tracks-every-case-of-the-reference-harness).
-- **[Reference configuration](docs/reference-config.md)**: [A reference configuration reproduces the reference harness](docs/reference-config.md#a-reference-configuration-reproduces-the-reference-harness).
-- **[Package manager](docs/package-manager.md)**: [The kit names the project's package manager](docs/package-manager.md#the-kit-names-the-projects-package-manager).
-- **[Projects and stacks](docs/project.md)**: [A Policy runs where its stack is, and the kit resolves the repository's project](docs/project.md#a-policy-runs-where-its-stack-is-and-the-kit-resolves-the-repositorys-project).
+## Development
 
-## The configuration the kit is built under
-
-While the kit lives in this repository (ADR 0009), the repository's own hooks run the kit, so the package's `typecheck` also type-checks the root configuration file (`tsconfig.json`, with the file among the task's inputs in `turbo.json`, as for the tests). The kit is a peer dependency of the root `package.json` rather than a dependency or devDependency, since `turbo boundaries` would count either as a dependency of every package, and a `tooling` package may not be one of a `config` or `library` package's. The configuration has no tests of its own (`docs/conventions.md`, "Tests"): the kit's built-in Policies are tested over fixture configurations, and the startup test times a hook under it.
-
-## Testing
-
-- **The gates from the package**: `npm run test` and `npm run test:coverage` first run `tooling/pack/build-if-stale.ts` (their `pre` scripts), which builds `dist/` when it is missing or older than its sources and does nothing when it is current, so a fresh worktree or a changed source needs no separate `npm run build`; `npx vp test run <file>` builds it too, in the global setup `tests/helpers/bundle-build.ts`, when it is stale. Both go through `ensureBuilt` (`tooling/pack/ensure-built.ts`), which builds under a lock (`dist.lock`, created atomically with its owner record of host, process id and token: a lock whose process is gone is taken over at once, under a short-lived guard (`dist.lock.takeover`, created atomically with its own owner record and broken only once its holder is gone, never by age alone while its holder lives) so that no run moves a lock another has taken since; a lock whose record cannot be read or is of another host is taken over only once it is ten minutes old, and a live process's lock never; a run waiting for the lock or, to take its parent's lock over, for the guard is interrupted at once) so that runs that start together build once (`npm run build` takes the same lock, unless `ensureBuilt` started it and passes its token in `HARNESS_KIT_BUILD_LOCK_TOKEN`, which the build takes over by writing its own process id into the record, and checks just before it swaps `dist/` that the lock is still its own), and which builds nothing where `HARNESS_KIT_TEST_NO_BUILD` is true (the bundled-bin tests then stop with `dist is not current, run build`; it is also the way to run the suites that need no bundle where the build fails). `npm run typecheck` is one `effect-tsgo tsc -p tsconfig.json` of this package alone (the repository's `npm run typecheck` is the turbo run of every package, which builds the kit first and takes minutes); it reads the kit's own types, imported by its name, from the declarations of `dist/`, so build first after a source change, or a reference-config type error (`TS2322`) is a stale `dist/`.
-- **The model checks** (`tests/**/*.model.test.ts`, which run `everystate` over the TLA+ models of `tooling/models/`, a few seconds per configuration) are left out of `npm run test` and `npm run test:coverage` (`MODEL_SUITES` in `tooling/test/test-settings.ts`); `npm run test:models` runs them with their own configuration, `tooling/test/model-checks.config.ts`, which needs no bundle, and CI runs the turbo task `test:models` (which reruns only when a model, its test or the build lock changed) in its check job; `npm run check` at the root includes it. One model test file runs with `npx vp test run --config tooling/test/model-checks.config.ts <file>`.
-- **The bundled bin**: the tests that run `dist/` stop on a bundle older than its sources; see [The bin runs from one bundled build](docs/bin.md#the-bin-runs-from-one-bundled-build).
-- **A script a test spawns** as a process of its own (the startup test's reference work) is a plain Node file in `tests/fixtures/spawned/*.mjs`, not a string in a helper: that folder has the lint override of the bin's stand-in (`PRE_EFFECT_MODULE_RULES` in `vite.config.ts`, so loops, mutation and `JSON` are allowed) and the type check covers it (`tsconfig.json`). It imports nothing of the kit or Effect; a helper runs it by its path, as `runReferenceCpuIn` does.
-- **A global setup** (`globalSetup` in `tooling/test/test-settings.ts`) is one scoped `Effect.gen` that acquires what the run needs with its release (`makeTempDirectoryScoped`, `Effect.acquireRelease`), run by `runGlobalSetup` (`tests/helpers/global-setup.ts`) with its layer: the teardown Vitest awaits closes the scope, and a failed setup releases at once. Written so, it needs neither `Effect.flatMap` in a pipe (`house/no-pipe-flat-map`) nor an `Effect.runPromise` closure returned from inside an Effect (`runEffectInsideEffect`).
-- **A rewritten configuration**: Node imports a `harness.config.ts` once per process and serves the first version from its ES module cache to every later load by the same URL, so a test that rewrites one in place runs on the old configuration without a word. A test changes a project's configuration with `rewriteConfig` (`tests/helpers/config-files.ts`), which refuses to replace a configuration module the project already holds: write the new configuration as JSON, into a new project (`configProject`), or under a new name passed with `--config`.
-
-## Extending the kit
-
-- **A subcommand** is one module, `src/app/cli/<name>-command.ts`, added to the list in `src/app/cli/harness-kit-command.ts`; it wires a `features/<slice>/lib/` function and holds no logic of its own. Its tests run the command tree in-process through `tests/helpers/harness-kit-run.ts`.
-- **A Policy** is a value of the `Policy` interface added to the list `HookPolicies` provides (a constructor's `run` may read `PolicyRoot` and `ProjectResolver`); a new kind of answer is a case of `DecisionSchema`, merged in `mergeDecisions` and encoded per event in `hook-answer-codec.ts`.
-- **A slice** is `src/features/<slice>/` with `model/` (schemas, pure decisions), `lib/` (effects, use cases) and `api/` (processes, files, HTTP), as `house/package-layout` allows; `src/features/hook/` is the first. What several slices share sits in `src/shared/`.
-- **A public module** is named once in the entry of its subpath. An adapter adds its own entry: a source `src/app/<name>.ts`, a line in `tooling/pack/package-entries.ts` and the export `./<name>` in `package.json`.
-- **The docs** change with the public surface: a change to a command or flag, a configuration key, a built-in Policy or preset, a protocol operation or an export updates the slice's file in `docs/` (which harness-kit's docs contribution, `projects/harness-kit/apps/docs/`, renders) and the contribution's hand-written pages that cover it (`projects/harness-kit/apps/docs/content/docs/`: a built-in Policy's area page, the concepts, the guides) in the same change. The site's reference pages are generated from `dist/reference.json` ([The bin runs from one bundled build](docs/bin.md#the-bin-runs-from-one-bundled-build)), and its tests fail when a page names something the code does not have.
-- **Dependencies** stay on shared workspace packages (`@microeinhundert/effect-kit`, `@microeinhundert/git`, `@microeinhundert/kit-foundation`, `@microeinhundert/test-kit`, `@microeinhundert/workspaces`, the config presets), so the package can move out of the repository; the same test fails on a dependency on an app.
-
-## Releasing
-
-The kit is released by release-kit (ADR 0028), versioned with [Changesets](https://github.com/changesets/changesets) from 1.0.0 on. Its Project is [`release.config.ts`](release.config.ts): one npm target packed with [`tooling/pack/npm-readme.md`](tooling/pack/npm-readme.md) as its README and tagged `harness-kit@<version>`, a `prod` lane (under `latest`) and a `next` lane (under `next`, for a prerelease train), both staged on npm for a maintainer's two-factor approval, and CI's `ci.yml` as its verification. Its thin workflow, `.github/workflows/harness-kit-release.yml`, calls release-kit's reusable workflow on every push to `main` and on a manual run, building release-kit and the kit before each job (release-kit's README, "The release workflow").
-
-1. **A change adds a changeset.** A pull request that changes what the kit does for its users (a Policy, a command or flag, a configuration key, an export, a fix they notice) runs `npx changeset` at the repository root, picks `@microeinhundert/harness-kit` alone and the bump (`patch` for a fix, `minor` for something new, `major` for a change a configuration must follow), and writes the note for the changelog. A change to the kit's `tests/`, `docs/` or this README needs none (the target's `ignore`); any other change that ships nothing to users (tooling, a refactor) adds an empty one (`npx changeset add --empty`), since release-kit's `check` asks for a changeset for every change to the package.
-2. **The workflow keeps a release pull request.** Once changesets reach `main`, the workflow versions them on `changeset-release/harness-kit` (this manifest's `version`, the lockfile and `CHANGELOG.md`) and opens or updates the pull request "Release harness-kit: @microeinhundert/harness-kit <version>".
-3. **Merging it stages the release.** CI verifies the merge, and the version, which no `harness-kit@<version>` tag names yet, is packed, staged on npm, tagged and given a draft GitHub release with its changelog entry.
-4. **A maintainer approves it.** npm keeps a staged version private until a maintainer approves it with two-factor authentication: `release-kit approve --config projects/harness-kit/packages/harness-kit/release.config.ts @microeinhundert/harness-kit@<version>` from a checkout, with their npm login and `gh` signed in, or the approval on npmjs.com followed by the next run, which publishes the draft release. `release-kit reject` instead (or a manual run's `reject` input after a rejection on npmjs.com) records the rejection and deletes the draft; the tag stays, the version is never staged again, and the fix goes into a new version. Every run's summary lists the versions awaiting approval with both commands.
-
-A manual run with `dry-run` rehearses the release, writing nothing. The version is never set by hand; a prerelease train is declared in `release.config.ts` (`prerelease`), never with `npx changeset pre enter`.
-
-Publishing needs this, set up once by a maintainer:
-
-1. **The npm scope.** An npm account or organization named `microeinhundert`, with two-factor authentication on.
-2. **The repository.** Under Settings → Actions → General, "Allow GitHub Actions to create and approve pull requests", so the workflow can open the release pull request; `release-kit setup --config projects/harness-kit/packages/harness-kit/release.config.ts`, run by a repository admin, creates the lanes' environments.
-3. **The token that stages.** Until the trusted publisher is in place, the workflow stages with the repository secret `NPM_TOKEN`, a granular access token of the scope's owner with "Read and write (stage only)" on the `@microeinhundert` scope.
-4. **The trusted publisher.** On the package's settings page on npmjs.com, under "Trusted publishing", GitHub Actions with the owner `microeinhundert`, the repository `workshop`, the workflow `harness-kit-release.yml`, no environment, and "Allow npm dist-tag" on, since the workflow moves the lanes' dist-tags.
-5. **No token.** Delete the `NPM_TOKEN` secret and revoke the token on npmjs.com, then, under the package's "Publishing access", require two-factor authentication and disallow tokens. Every later release stages by trusted publishing alone, and still waits for a maintainer's approval.
-
-Provenance comes with trusted publishing once the repository is public; npm does not attest a version published from a private one (ADR 0017).
+The gates are the workspace's own: `npm run test` and `npm run test:coverage` build `dist/` first when it is missing or stale, and `npm run test:models` runs the TLA+ model checks that `npm run test` leaves out. Contributors read [`AGENTS.md`](AGENTS.md), which also covers the docs of each slice and how the kit is released. The package's npm page shows [`tooling/pack/npm-readme.md`](tooling/pack/npm-readme.md), not this file.
 
 ## License
 
-[MIT](LICENSE). The package on npm carries the same license; the rest of this repository is not covered by it.
+[MIT](LICENSE). The rest of this repository is not covered by it.

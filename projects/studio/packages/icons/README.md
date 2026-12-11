@@ -1,16 +1,26 @@
 # @microeinhundert/studio-icons
 
-The Studio's icons, one Effect UI view function per icon, drawn on the shared outline frame of `src/shared/ui/outline-icon.ts`.
+The Studio's icons, one Effect UI view function per icon, all drawn as outlines in one style. Private: it is not published.
 
-## Style
+## Usage
 
-An icon meets these constraints, which the frame cannot enforce:
+Import an icon by its module and call it with the view builders `h`:
 
-- **Live area.** Every point a shape passes through lies within 3.5–20.5 on both axes, so all icons look the same size. A narrow shape, such as a chevron, sits near the middle and need not fill the area.
-- **Fill.** None: shapes are outlines only. A stylesheet of the control may fill an icon to show a state, such as `StarIcon` with `fill: currentColor`.
-- **Color.** An icon sets no color of its own; it takes the text color of the element it sits in.
-- **Size.** Set by the stylesheet that places the icon, not by the icon, with the `@microeinhundert/studio-ui` icon size tokens.
-- **Shapes.** `<path>`, `<circle>` and `<rect>` only. Corners are rounded in proportion to the shape: `rx="1.5"` on the small tiles of `LibraryIcon`, `rx="3"` on the folder of `GroupsIcon`.
-- **Accessibility.** An icon has no accessible name; the control that holds it carries the label (`aria-label`, or visible text).
+```ts
+import { StarIcon } from '@microeinhundert/studio-icons/shared/ui/star.ts';
 
-Before adding an icon, render it next to the existing ones at 16 px and at a large size, and compare its weight and extent with them.
+const star = StarIcon(h);
+```
+
+## Reference
+
+An icon is a decorative 24-unit SVG, hidden from assistive technology (`aria-hidden`):
+
+- **Color.** It sets no color of its own and takes the text color of the element it sits in.
+- **Fill.** None; the shapes are outlines. A stylesheet may fill an icon to show a state, such as `StarIcon` with `fill: currentColor`.
+- **Size.** The stylesheet that places the icon sets it, with the icon size tokens of `@microeinhundert/studio-ui` (`--size-icon-small`, `--size-icon`, `--size-icon-large`).
+- **Name.** An icon has no accessible name; the control that holds it carries the label (`aria-label`, or visible text).
+
+## Development
+
+Adding an icon follows [`AGENTS.md`](AGENTS.md).

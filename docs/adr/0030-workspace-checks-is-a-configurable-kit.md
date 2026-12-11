@@ -59,7 +59,7 @@ The family conventions, each as the harness kit does it today:
 | Discovery API       | `CONFIG_FILE_NAMES`, `configPath`, `loadConfig`                                                         | the same names                                                                    | each tool, over the foundation                          |
 | Bin                 | a `.mjs` launcher in `bin/`, the bundle in `dist/`, the supported-environment check, `engines` and `os` | the same layout and values                                                        | each tool's launcher, the foundation's check            |
 
-A Check is to workspace-checks what a Policy is to the harness kit, and a Violation what a refusing Decision is. Entries carry no `failMode`, `timeoutMillis`, `override`, `stack`, `whenFile` or `projectKind`, since a Check runs once over the whole repository with no hook, session or agent to scope to; the README names each such divergence.
+A Check is to workspace-checks what a Policy is to the harness kit, and a Violation what a refusing Decision is. Entries carry no `failMode`, `timeoutMillis`, `override`, `stack`, `whenFile` or `projectKind`, since a Check runs once over the whole repository with no hook, session or agent to scope to; its docs name each such divergence.
 
 ## Considered options
 
