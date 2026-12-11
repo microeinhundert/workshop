@@ -165,4 +165,20 @@ layer(NodeServices.layer)('runChecks', (it) => {
       assertTrue(Predicate.isTagged(failure, 'BaselineInvalid'));
     });
   });
+
+  it.effect('fails with ChecksUnknown, naming the configured ids, when it is asked for a Check no entry has', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(
+        runIn(
+          {},
+          {
+            checks: ['secrets', 'secret'],
+          },
+        ),
+      );
+
+      assertTrue(Predicate.isTagged(failure, 'ChecksUnknown'));
+      assert.deepStrictEqual([failure.message, failure.fix], ['No entry of the configuration has the id secret.', 'Name the Check by the id of its entry: secrets, keys.']);
+    });
+  });
 });

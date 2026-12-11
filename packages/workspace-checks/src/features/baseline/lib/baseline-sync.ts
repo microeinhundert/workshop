@@ -14,7 +14,7 @@ import type { LoadedConfig } from '#src/features/config/lib/config-loading.ts';
 export const syncBaseline = Effect.fn('syncBaseline')(function* (config: LoadedConfig, options: RunOptions) {
   const path = yield* Path.Path;
   const file = baselinePath(path, config, options.root);
-  const checks = selectedChecks(config, options);
+  const checks = yield* selectedChecks(config, options);
   const violations = yield* violationsOf(config, options.root, checks);
   const old = yield* readBaseline(file);
   const ids = Predicate.isUndefined(options.checks) ? Record.keys(old) : checkIds(checks);
