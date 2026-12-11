@@ -18,8 +18,8 @@
       "dependsOn": ["$TURBO_EXTENDS$", "build"]
     },
     "typecheck": {
-      "description": "Type-checks the package, whose tests import it by its name and so read its types from the declarations the build writes into dist/.",
-      "dependsOn": ["$TURBO_EXTENDS$", "build"]
+      "description": "Type-checks the package, whose tests import it by its name and so read its types from the declarations the build writes into dist/, and release-kit's, which release.config.ts imports, from release-kit's dist/.",
+      "dependsOn": ["$TURBO_EXTENDS$", "build", "@microeinhundert/release-kit#build"]
     }
   }
 }

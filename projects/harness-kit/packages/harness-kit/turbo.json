@@ -25,8 +25,8 @@
       "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/harness.config.ts"]
     },
     "typecheck": {
-      "description": "Type-checks the package and the repository's own harness.config.ts, which import the kit by its name and so read its types from the declarations the build writes into dist/.",
-      "dependsOn": ["$TURBO_EXTENDS$", "build"],
+      "description": "Type-checks the package and the repository's own harness.config.ts, which import the kit by its name and so read its types from the declarations the build writes into dist/, and release-kit's, which release.config.ts imports, from release-kit's dist/.",
+      "dependsOn": ["$TURBO_EXTENDS$", "build", "@microeinhundert/release-kit#build"],
       "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/harness.config.ts"]
     }
   }
