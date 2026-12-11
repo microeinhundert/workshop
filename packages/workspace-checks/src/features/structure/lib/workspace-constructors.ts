@@ -62,7 +62,8 @@ export const NESTING_CONSTRUCTOR = workspaceConstructor('nesting', (_scope, work
 export const NAME_CONSTRUCTOR = workspaceConstructor('name', misnamedWorkspaces);
 
 /**
- * `dependency`: every shared workspace that depends on a project's package, naming the dependency fields that list it.
+ * `dependency`: every shared workspace that depends on a project's private package, naming the dependency fields that
+ * list it; a project's published package is open to it, as any npm package is.
  */
 export const DEPENDENCY_CONSTRUCTOR = workspaceConstructor('dependency', (scope, workspaces) => {
   return dependencyViolations(scope.layout, workspaces);

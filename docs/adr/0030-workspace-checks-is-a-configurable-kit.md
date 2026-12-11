@@ -1,6 +1,6 @@
 # workspace-checks is a configurable kit of the harness kit's family
 
-- Status: accepted
+- Status: accepted, its deferred publishing superseded by [0031](0031-workspace-checks-is-published-and-shared-code-may-use-a-published-project-package.md) (the package is published from its own project folder)
 - Date: 2026-12-10
 - Issues: #1791, the first step of spec #1371, which holds the user stories and the order of delivery
 

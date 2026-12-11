@@ -35,4 +35,8 @@ export interface Workspace {
    * Its package name.
    */
   readonly name: string;
+  /**
+   * Whether its manifest marks it `private`, kept from publishing; a package without the mark is published.
+   */
+  readonly private: boolean;
 }

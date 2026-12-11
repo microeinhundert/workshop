@@ -1,6 +1,6 @@
 # One monorepo of projects, with every project in its own folder
 
-- Status: accepted
+- Status: accepted, its boundary rule amended by [0031](0031-workspace-checks-is-published-and-shared-code-may-use-a-published-project-package.md) (a shared package may depend on a project's published package)
 - Date: 2026-12-02
 - Issue: #1007. Earlier decisions of the projects that named locations, the docs app or the base path say in their status where this one supersedes or amends them.
 

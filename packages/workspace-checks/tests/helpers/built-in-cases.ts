@@ -166,6 +166,10 @@ export const DESCRIBED_CASES: readonly BuiltInCase[] = [
         },
         name: '@corp/kit',
       },
+      'work/atlas/libs/ui/package.json': {
+        name: '@corp/atlas.ui',
+        private: true,
+      },
     }),
     id: 'dependencies',
   },

@@ -6,7 +6,7 @@ import { expectedNames } from '#src/features/structure/model/package-names.ts';
 import { PROJECTS_LAYOUT, PROJECTS_NAMING } from '#tests/helpers/projects-layout.ts';
 
 /**
- * A workspace in a folder with a name, no dependency and no export.
+ * A private workspace in a folder with a name, no dependency and no export.
  */
 const workspace = (folder: string, name: string) => {
   return {
@@ -14,6 +14,7 @@ const workspace = (folder: string, name: string) => {
     exports: [],
     folder,
     name,
+    private: true,
   };
 };
 

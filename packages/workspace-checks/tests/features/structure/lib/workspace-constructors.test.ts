@@ -173,53 +173,6 @@ layer(NodeServices.layer)('the location, nesting and name Checks', (it) => {
     });
   });
 
-  it.effect('report a shared workspace that depends on a project package, naming the fields that list it', () => {
-    return Effect.gen(function* () {
-      const report = yield* builtInRun(
-        {
-          ...PROJECTS_DESCRIPTION,
-          checks: [
-            {
-              id: 'dependency',
-              use: 'dependency',
-            },
-          ],
-        },
-        {
-          'package.json': {
-            name: 'root',
-            workspaces: ['packages/*', 'projects/*/packages/*'],
-          },
-          'packages/kit/package.json': {
-            dependencies: {
-              '@acme/atlas-ui': '*',
-              effect: '*',
-            },
-            devDependencies: {
-              '@acme/atlas-ui': '*',
-            },
-            name: '@acme/kit',
-          },
-          'projects/atlas/packages/ui/package.json': {
-            dependencies: {
-              '@acme/kit': '*',
-            },
-            name: '@acme/atlas-ui',
-          },
-        },
-      );
-
-      assert.deepStrictEqual(plainViolations(report), [
-        {
-          entry: 'dependency',
-          fix: 'Remove @acme/atlas-ui from its dependencies and devDependencies: a shared package depends on no project, so code both need moves to a shared package.',
-          message: 'packages/kit (@acme/kit) is shared and lists @acme/atlas-ui of the project atlas in its dependencies and devDependencies.',
-          subject: 'packages/kit -> @acme/atlas-ui',
-        },
-      ]);
-    });
-  });
-
   it.effect("report an entry module not named after its export, a project package's own name taken from the configured shape", () => {
     return Effect.gen(function* () {
       const report = yield* builtInRun(

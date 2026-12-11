@@ -11,7 +11,7 @@ const DEPENDENCY_FIELDS: readonly ('dependencies' | 'devDependencies' | 'optiona
 
 /**
  * The workspace as the structure checks read it, from the manifest the repository read once: every package it depends
- * on, of any kind, with the fields that list it, and every target of its `exports`.
+ * on, of any kind, with the fields that list it, every target of its `exports` and whether it is private.
  */
 export const checkedWorkspace = ({ folder, manifest, name }: PackageWorkspace): Workspace => {
   const listed = Array.flatMap(DEPENDENCY_FIELDS, (field) => {
@@ -40,5 +40,6 @@ export const checkedWorkspace = ({ folder, manifest, name }: PackageWorkspace): 
     exports: packageExports(manifest.exports),
     folder,
     name,
+    private: manifest.private === true,
   };
 };

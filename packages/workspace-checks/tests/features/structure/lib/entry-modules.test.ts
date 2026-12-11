@@ -70,6 +70,7 @@ describe('entry modules', () => {
         ],
         folder: 'packages/kit',
         name: '@microeinhundert/kit',
+        private: true,
       },
       {
         dependencies: [],
@@ -82,6 +83,7 @@ describe('entry modules', () => {
         ],
         folder: 'projects/atlas/packages/atlas',
         name: '@microeinhundert/atlas',
+        private: true,
       },
       {
         dependencies: [],
@@ -94,6 +96,7 @@ describe('entry modules', () => {
         ],
         folder: 'projects/atlas/packages/sites-plugin',
         name: '@microeinhundert/atlas-sites-plugin',
+        private: true,
       },
       {
         dependencies: [],
@@ -106,6 +109,7 @@ describe('entry modules', () => {
         ],
         folder: 'packages/unscoped',
         name: 'unscoped',
+        private: true,
       },
     ]);
 
@@ -140,6 +144,7 @@ describe('entry modules', () => {
         ],
         folder: 'projects/atlas/packages/lint-rules',
         name: '@microeinhundert/atlas-lint-rules',
+        private: true,
       },
     ]);
 
