@@ -1,4 +1,4 @@
-name: release-kit
+name: 'Reusable: release-kit'
 
 # The reusable workflow of release-kit: a repository's thin workflow calls it on a push and on a manual run, naming one
 # Project's release.config.ts, and it releases that Project's targets into its lanes. Its stages are jobs, each

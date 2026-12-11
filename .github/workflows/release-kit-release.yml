@@ -1,4 +1,4 @@
-name: release-kit release
+name: 'Release: release-kit'
 
 # Releases release-kit itself through its own reusable workflow (projects/release-kit/AGENTS.md,
 # "Releasing release-kit"): its Project is the package's release.config.ts, and every job builds the workspace before

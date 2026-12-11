@@ -1,4 +1,4 @@
-name: harness-kit release
+name: 'Release: harness-kit'
 
 # Releases harness-kit through release-kit's reusable workflow (projects/harness-kit/docs/adr/0028, the kit's AGENTS.md,
 # "Releasing"): its Project is the kit's release.config.ts, and every job builds release-kit's command line and the kit

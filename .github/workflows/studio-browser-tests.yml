@@ -1,4 +1,4 @@
-name: Studio browser tests
+name: 'CI: Studio browser tests'
 
 # Started by hand only: for the pull request whose number is given, or, without one, for the open pull request of the
 # branch the run is started on. The default branch is refused. Claude plans test cases for the pull request, runs them

@@ -1,4 +1,4 @@
-name: Studio release
+name: 'Release: Studio'
 
 # Pushing a tag studio@x.y.z (such as studio@1.2.0) verifies the commit with CI and the Studio's workflow (their runs for
 # the commit's push to main, or new runs where those did not succeed), then publishes a GitHub release with the Site's

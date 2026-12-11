@@ -1,4 +1,4 @@
-name: release-kit check
+name: 'Check: release-kit'
 
 # release-kit's repository-wide pull request check, on every pull request: over every release.config.ts of the
 # repository, it fails on what makes the shared .changeset/ ambiguous (a changeset spanning two Projects or naming a
