@@ -1,0 +1,98 @@
+---
+title: Get started
+description: Install workspace-checks, write a first configuration, record the baseline and run the check in CI.
+---
+
+By the end of this page, `npx workspace-checks check` passes on your repository today and fails on the first new Violation a pull request brings.
+
+<Callout title="Before you start">
+  You need Node.js 26 or later on macOS or Linux, git, and a repository whose root `package.json` declares npm-style `workspaces`. On another platform or an older Node, the command stops before it loads anything and says what it needs and what it found.
+</Callout>
+
+## Set it up
+
+<Steps>
+<Step>
+
+### Install it
+
+From the repository root:
+
+```bash
+npm install --save-dev @microeinhundert/workspace-checks
+```
+
+</Step>
+<Step>
+
+### Write the configuration
+
+Create `workspace-checks.config.ts` at the repository root. This one describes a monorepo with shared workspaces in `apps/` and `packages/` and one folder per project below `projects/`, whose packages are named `@acme/<name>` and `@acme/<project>-<name>`, and places five of the built-in Checks:
+
+<include meta='title="workspace-checks.config.ts"'>../../../examples/getting-started/workspace-checks.config.ts</include>
+
+- `checks` lists the Checks that run, each an entry that names a constructor with `use` and gives the Check an `id`. Nothing runs that no entry names.
+- `layout` says where workspaces may sit: the globs of the shared ones, and the folder of the projects with the globs inside each project.
+- `naming` gives the scope every package name starts with.
+- `projectFiles` lists the files every project's folder holds.
+
+Replace `@acme/` and the folders with your own. If your repository has no projects, leave `layout.projects` out. [The built-in Checks](/docs/built-in-checks) lists the other seven you can place.
+
+</Step>
+<Step>
+
+### Check the configuration
+
+```bash
+npx workspace-checks config check
+```
+
+It loads the configuration, decodes every entry and names them, running none:
+
+```text
+/work/acme/workspace-checks.config.ts loads, with 5 Checks: location, name, dependency, project-files, broken-link.
+```
+
+A misspelt key or option fails it, so a typo never turns a Check off. Fix what it names and run it again until it passes.
+
+</Step>
+<Step>
+
+### Record what the repository already violates
+
+```bash
+npx workspace-checks baseline sync
+```
+
+It runs every Check and writes the Violations it found, by entry id, to `workspace-checks.baseline.json` at the repository root:
+
+```text
+Wrote /work/acme/workspace-checks.baseline.json: 3 entries added, 0 removed.
+```
+
+Now `npx workspace-checks check` passes, and it fails on anything that is not in the baseline. See [the baseline](/docs/baseline) for how to keep it current.
+
+</Step>
+<Step>
+
+### Run it in CI
+
+Commit `workspace-checks.config.ts` and `workspace-checks.baseline.json`, and add a step to your CI workflow that runs the check after the dependencies are installed:
+
+```yaml title=".github/workflows/ci.yml"
+- run: npm ci
+- run: npx workspace-checks check
+```
+
+The check reads the files git tracks, so it needs a checkout of the repository, not only its packages.
+
+</Step>
+</Steps>
+
+## If the first run fails
+
+- **`The workspace-checks configuration … is invalid`** names the entry and the key or option it could not read. Fix the configuration and run `npx workspace-checks config check` until it passes.
+- **No configuration found**: `workspace-checks` looks for `workspace-checks.config.ts` or `workspace-checks.config.json` in the nearest folder at or above the working directory whose `package.json` declares `workspaces`. Run it from inside the repository, or name the file with `--config`.
+- **Both files exist**: keep one of `workspace-checks.config.ts` and `workspace-checks.config.json`.
+
+Every failure ends with a `Fix:` line naming the step that clears it. [The command line](/docs/command-line) lists what each exit code means.

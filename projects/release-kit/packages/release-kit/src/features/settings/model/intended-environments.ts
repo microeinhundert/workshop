@@ -75,26 +75,41 @@ const laneRefs = (config: ReleaseConfig, [name, lane]: readonly [string, Lane], 
 };
 
 /**
- * The environments `setup` makes, one per lane that is no `pull_request` lane (whose lane instances come and go), by
- * name: each accepting {@link laneRefs}, and reviewed where a target's approval there is the environment's reviewers.
+ * The lanes `setup` makes an environment for: every lane that is no `pull_request` lane (whose lane instances come
+ * and go), as `[name, lane]`, by name.
+ */
+const environmentLanes = (config: ReleaseConfig) => {
+  return Array.filter(lanesByName(config), ([, lane]) => {
+    return lane.source !== 'pull_request';
+  });
+};
+
+/**
+ * The environments `setup` makes, one per lane of {@link environmentLanes}, by name: each accepting {@link laneRefs},
+ * and reviewed where a target's approval there is the environment's reviewers.
  */
 export const intendedEnvironments = (config: ReleaseConfig, defaultBranch: string, reviewersAvailable: boolean): readonly IntendedEnvironment[] => {
   const approvals = laneApprovals(config, reviewersAvailable);
 
-  return Array.filterMap(lanesByName(config), (entry) => {
-    const [name, lane] = entry;
+  return Array.map(environmentLanes(config), (entry) => {
+    const [name] = entry;
 
-    if (lane.source !== 'pull_request') {
-      return Result.succeed({
-        name: laneEnvironment(config.name, name),
-        refs: laneRefs(config, entry, defaultBranch),
-        reviewed: Array.some(approvals, (approval) => {
-          return approval.lane === name && approval.mechanism === 'reviewers';
-        }),
-      });
-    }
+    return {
+      name: laneEnvironment(config.name, name),
+      refs: laneRefs(config, entry, defaultBranch),
+      reviewed: Array.some(approvals, (approval) => {
+        return approval.lane === name && approval.mechanism === 'reviewers';
+      }),
+    };
+  });
+};
 
-    return Result.failVoid;
+/**
+ * The names of the environments `setup` makes, which need no read of the repository.
+ */
+export const intendedEnvironmentNames = (config: ReleaseConfig) => {
+  return Array.map(environmentLanes(config), ([name]) => {
+    return laneEnvironment(config.name, name);
   });
 };
 

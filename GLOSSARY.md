@@ -9,7 +9,7 @@ A product the repository holds, with every workspace, document and agent instruc
 _Avoid_: App, product folder, sub-repository; a release-kit **Project**, which is what one release configuration declares (the docs deploy is one that spans every project here)
 
 **Shared package**:
-A workspace outside every project folder, in the root `packages/` or `apps/`: stack-level (configuration presets, Effect helpers, test helpers, architecture lint, the repository checks, the docs shell) or used by at least two projects. It depends on no project, and its name never starts with a project's.
+A workspace outside every project folder, in the root `packages/` or `apps/`: stack-level (configuration presets, Effect helpers, test helpers, architecture lint, the repository checks, the docs shell) or used by at least two projects. Of a project's packages it may depend only on a published one, as on any npm package, and its name never starts with a project's.
 _Avoid_: Common package, core, util package
 
 **Consumption point**:

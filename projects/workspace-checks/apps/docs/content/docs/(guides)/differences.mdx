@@ -1,0 +1,25 @@
+---
+title: Coming from the harness kit
+description: What workspace-checks shares with the harness kit, and where it differs on purpose.
+---
+
+workspace-checks follows the conventions of the harness kit, so if you configure one, the other reads the same way. What carries over:
+
+- a `<tool>.config.ts` or `.json` at the repository root, typed by `defineConfig`;
+- entries with `id`, `use`, `options`, `hint` and `ruleDoc`, built by a constructor;
+- `extend`, which may only tighten a central configuration;
+- the same configuration failures, each with a `Fix:` line, and a loading that fails after 5 seconds;
+- `--config`, `--root`, `config check`, `explain` and `--json`;
+- an `./effect` export, so your own code runs on the kit's copy of Effect.
+
+The words match too: a Check is what a Policy is to the harness kit, and a Violation what a refusing Decision is.
+
+## Where it differs
+
+- **A Check runs once over the whole repository.** There is no hook, session or agent, so an entry has no `failMode`, `timeoutMillis`, `override`, `stack`, `whenFile` or `projectKind`.
+- **No default entries.** No built-in Check runs unless an entry names it, so the configuration shows exactly what runs.
+- **A baseline instead of settings.** `baseline sync` and `baseline check` write and check the record of known Violations, as the harness kit's `settings sync` and `settings check` write and check its hook settings.
+- **Two exit codes for failures.** Violations and a stale baseline exit with `1`, every other failure with `2`, so a gate can tell findings from a run that could not check at all.
+- **No adapters, forge, tracker, external Checks or protocol command.**
+- **A layout with defaults** rather than presets: one description of your repository's shape, which you set when your repository has another one.
+- **Paths do not expand `~/`.** A Check reads the repository, so an option's path starting with `~/` is not your home folder.

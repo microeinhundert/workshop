@@ -8,8 +8,7 @@ One monorepo of agent-built projects on one stack: Effect 4 on Node.js and Cloud
 projects/<project>/  one project: apps/, packages/, docs/ (adr/ and its documents),
                      AGENTS.md, GLOSSARY.md, README.md, .agents/ (its skills and rules)
 packages/            the shared packages: typescript-config, oxlint-config, architecture-lint,
-                     effect-kit, git, kit-foundation, test-kit, workspace-checks,
-                     repository-checks
+                     effect-kit, git, kit-foundation, test-kit, repository-checks
 apps/docs/           the docs shell: one site that serves each project's docs at /<project>/
 docs/                the repository-wide decisions (adr/), the agents' setup (agents/) and the
                      shared code conventions (conventions.md)
@@ -17,7 +16,7 @@ GLOSSARY.md          the repository-wide terms; GLOSSARY-MAP.md indexes every co
 .agents/ .claude/ .codex/ .github/ scripts/
 ```
 
-A package is shared only when it is stack-level or used by at least two projects; a shared package depends on no project, and a project reaches another only through a package dependency its manifest declares. Outside a project's folder, its name appears only where something consumes it: [`@microeinhundert/workspace-checks`](packages/workspace-checks/README.md) checks this, with every allowed place listed and its reason. The decision is [ADR 0015](docs/adr/0015-one-monorepo-of-projects.md).
+A package is shared only when it is stack-level or used by at least two projects; a shared package depends on no project's private package (a project's published package it may use as any npm package, [ADR 0031](docs/adr/0031-workspace-checks-is-published-and-shared-code-may-use-a-published-project-package.md)), and a project reaches another only through a package dependency its manifest declares. Outside a project's folder, its name appears only where something consumes it: [`@microeinhundert/workspace-checks`](projects/workspace-checks/packages/workspace-checks/README.md) checks this, with every allowed place listed and its reason. The decision is [ADR 0015](docs/adr/0015-one-monorepo-of-projects.md).
 
 ## Adding a project
 

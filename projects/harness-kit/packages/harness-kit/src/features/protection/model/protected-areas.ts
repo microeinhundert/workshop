@@ -1,5 +1,6 @@
 import { Array, Match, Option, pipe, Schema, String } from 'effect';
 
+import { mentionNamesPlace } from '#src/features/protection/model/place-mentions.ts';
 import { nameSegments, PathSegment, patternSegments, segmentsMeet } from '#src/shared/model/glob-match.ts';
 
 /**
@@ -322,13 +323,24 @@ export interface CodeScope {
 }
 
 /**
- * The first place of a guarded area that code an interpreter runs names (`codeMentions`), with the area; none when it
- * names none.
+ * The files of an area whose places are exact files: the configuration's; none for an area whose places lie in any
+ * folder.
+ */
+const exactFiles = (places: ProtectedPlaces, area: ProtectedArea) => {
+  return Option.liftPredicate(places.config, () => {
+    return area === 'config';
+  });
+};
+
+/**
+ * The first place of a guarded area that code an interpreter runs names (`codeMentions`) where it may be that place
+ * (`namesPlace`), with the area; none when it names none. The code is not read for what it does: a name that may be the
+ * place is a mention, in a string or a comment, whether or not the code writes there.
  */
 export const codeMention = ({ guarded, places, project }: CodeScope, code: string) => {
   return Array.findFirst(guarded, (area) => {
     return Array.findFirst(codeMentions(places, project, area), (mention) => {
-      if (!String.isNonEmpty(mention) || !pipe(code, String.includes(mention))) {
+      if (!String.isNonEmpty(mention) || !mentionNamesPlace(code, mention, exactFiles(places, area))) {
         return Option.none();
       }
 

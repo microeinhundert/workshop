@@ -264,7 +264,7 @@ const violation = (relativePath: string): Option.Option<Violation> => {
  * whose mirrored module exists in the package.
  */
 const mirrorViolation = (root: string, relativePath: string): Option.Option<Violation> => {
-  const candidates = pipe(relativePath, String.split(sep), Array.join('/'), mirroredSources, Option.getOrElse(Array.empty<string>));
+  const candidates = pipe(relativePath, String.replaceAll(sep, '/'), mirroredSources, Option.getOrElse(Array.empty<string>));
 
   const mirrored = Array.some(candidates, (candidate) => {
     return existsSync(join(root, candidate));

@@ -1,4 +1,5 @@
-import { printJson } from './json-printer.ts';
+import { printJson } from '@microeinhundert/kit-foundation/json-printer';
+
 import { REFERENCE_LAYER } from './reference-layer.ts';
 import { referenceModel } from './reference-model.ts';
 

@@ -15,8 +15,8 @@ layer(NodeServices.layer)('printedReference', (it) => {
     () => {
       return Effect.gen(function* () {
         const folder = yield* releaseKitFolder;
-        // release-kit's own test of its printer runs this program, which fails with the message asserted here.
-        const failure = yield* Effect.flip(printedReference(folder, ['tests/helpers/json-printer-run.ts', 'failure']));
+        // A printer that fails as `printJson` does: its cause on standard error, then exit code 1.
+        const failure = yield* Effect.flip(printedReference(folder, ['--eval', "process.stderr.write('the value could not be read'); process.exit(1);"]));
 
         assert.strictEqual(failure._tag, 'ReleaseKitReferenceUnreadable');
         assert.include(failure.message, 'exit code 1');

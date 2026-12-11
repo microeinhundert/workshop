@@ -2,7 +2,7 @@ import { Array, Effect, Function, Option, Result } from 'effect';
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { staleInstances } from '#src/features/settings/lib/repository-setup.ts';
-import { intendedEnvironments, isLaneInstance, requiredSecrets } from '#src/features/settings/model/intended-environments.ts';
+import { intendedEnvironmentNames, intendedEnvironments, isLaneInstance, requiredSecrets } from '#src/features/settings/model/intended-environments.ts';
 import { type LaneApproval, laneApprovals } from '#src/features/settings/model/lane-approvals.ts';
 import { hasPagesTarget, pagesProblems, settingsDrift } from '#src/features/settings/model/settings-drift.ts';
 import { GitHub } from '#src/shared/api/github.ts';
@@ -20,13 +20,14 @@ export interface SettingsCheck {
    */
   readonly drift: readonly string[];
   /**
-   * A message for each read the token was refused, whose settings the check left out.
+   * A message for each read that was refused (by the token, or by a network that does not let the request through),
+   * naming the settings the check left out and why.
    */
   readonly unread: readonly string[];
 }
 
 /**
- * A read that may be refused: its value, or the warning saying what release-kit could not read.
+ * A read that may be refused: its value, or the message naming the settings release-kit could not check.
  */
 type Attempted<Value> = Result.Result<Value, string>;
 
@@ -34,11 +35,11 @@ type Attempted<Value> = Result.Result<Value, string>;
  * What release-kit reads of the repository's settings, each read on its own.
  */
 interface SettingsReads {
+  readonly environments: Attempted<readonly Environment[]>;
   readonly immutable: Attempted<boolean>;
   readonly pages: Attempted<Option.Option<PagesSource>>;
   readonly repository: Attempted<{
     readonly defaultBranch: string;
-    readonly environments: readonly Environment[];
     readonly visibility: Visibility;
   }>;
   readonly secrets: Attempted<readonly string[]>;
@@ -46,28 +47,49 @@ interface SettingsReads {
 }
 
 /**
- * A read of the settings that may be refused, with what it reads for the warning that says so.
+ * The settings of a kind and their names, as a person reads them: `the secret \`NPM_TOKEN\``, `the environments
+ * \`a\`, \`b\``, or the kind alone where none is named.
  */
-const attempt = <Value, Requirements>(what: string, read: Effect.Effect<Value, GitHubRequestFailed, Requirements>) => {
+const named = (kind: string, names: readonly string[]) => {
+  return Array.match(names, {
+    onEmpty: Function.constant(`the ${kind}s`),
+    onNonEmpty: (given) => {
+      const plural = given.length === 1 ? '' : 's';
+
+      const quoted = Array.map(given, (name) => {
+        return `\`${name}\``;
+      });
+
+      return `the ${kind}${plural} ${Array.join(quoted, ', ')}`;
+    },
+  });
+};
+
+/**
+ * A read of the settings that may be refused, with the settings it checks and what it reads for the message that
+ * says so.
+ */
+const attempt = <Value, Requirements>(unchecked: string, what: string, read: Effect.Effect<Value, GitHubRequestFailed, Requirements>) => {
   return Effect.map(Effect.result(read), (result) => {
     return Result.mapError(result, (failure) => {
-      return `release-kit could not read ${what}: ${failure.message}`;
+      return `${unchecked}, since release-kit could not read ${what}: ${failure.message}`;
     });
   });
 };
 
 /**
- * Reads the repository's default branch, environments and visibility, which the environments are checked over.
+ * Reads the repository's default branch and visibility, which the environments are checked over and which decide
+ * whether a lane's approval is its environment's reviewers.
  */
-const readRepository = Effect.gen(function* () {
+const readRepository = Effect.fnUntraced(function* (config: ReleaseConfig) {
   const gitHub = yield* GitHub;
 
   return yield* attempt(
-    "the repository's environments",
+    named('environment', intendedEnvironmentNames(config)),
+    "the repository's default branch and visibility",
     Effect.all(
       {
         defaultBranch: gitHub.defaultBranch,
-        environments: gitHub.environments,
         visibility: gitHub.visibility,
       },
       {
@@ -78,14 +100,23 @@ const readRepository = Effect.gen(function* () {
 });
 
 /**
+ * Reads the repository's environments, with their reviewers and the refs they accept.
+ */
+const readEnvironments = Effect.fnUntraced(function* (config: ReleaseConfig) {
+  const gitHub = yield* GitHub;
+
+  return yield* attempt(`${named('environment', intendedEnvironmentNames(config))} and stale pull request lane instances`, "the repository's environments", gitHub.environments);
+});
+
+/**
  * Reads which of the Project's lane-instance environments have no active Deployment, none where the environments could
  * not be read.
  */
-const readStale = (config: ReleaseConfig, repository: SettingsReads['repository']) => {
-  return Result.match(repository, {
+const readStale = (config: ReleaseConfig, environments: SettingsReads['environments']) => {
+  return Result.match(environments, {
     onFailure: Function.constant(Effect.succeed(Result.succeed(Array.empty<string>()))),
     onSuccess: (read) => {
-      return attempt("the lane instances' Deployments", staleInstances(isLaneInstance(config), read.environments));
+      return attempt('stale pull request lane instances', "the lane instances' Deployments", staleInstances(isLaneInstance(config), read));
     },
   });
 };
@@ -102,7 +133,7 @@ const readPages = Effect.fnUntraced(function* (config: ReleaseConfig) {
 
   const gitHub = yield* GitHub;
 
-  return yield* attempt('the GitHub Pages site', gitHub.pagesSource);
+  return yield* attempt('the GitHub Pages site', 'how GitHub Pages builds it', gitHub.pagesSource);
 });
 
 /**
@@ -110,13 +141,15 @@ const readPages = Effect.fnUntraced(function* (config: ReleaseConfig) {
  */
 const readSettings = Effect.fnUntraced(function* (config: ReleaseConfig) {
   const gitHub = yield* GitHub;
-  const repository = yield* readRepository;
-  const stale = yield* readStale(config, repository);
-  const immutable = yield* attempt('whether immutable releases are on', gitHub.immutableReleases);
-  const secrets = yield* attempt('the secrets', gitHub.secretNames);
+  const repository = yield* readRepository(config);
+  const environments = yield* readEnvironments(config);
+  const stale = yield* readStale(config, environments);
+  const immutable = yield* attempt('immutable releases', 'whether they are on', gitHub.immutableReleases);
+  const secrets = yield* attempt(named('secret', requiredSecrets(config)), "the repository's secrets", gitHub.secretNames);
   const pages = yield* readPages(config);
 
   const reads: SettingsReads = {
+    environments,
     immutable,
     pages,
     repository,
@@ -131,9 +164,9 @@ const readSettings = Effect.fnUntraced(function* (config: ReleaseConfig) {
  * How the settings read differ from what `setup` makes, leaving out what could not be read.
  */
 const driftOf = (config: ReleaseConfig, reads: SettingsReads, reviewersAvailable: boolean) => {
-  const intended = Result.match(reads.repository, {
+  const intended = Result.match(Result.all([reads.repository, reads.environments]), {
     onFailure: Array.empty,
-    onSuccess: (read) => {
+    onSuccess: ([read]) => {
       return intendedEnvironments(config, read.defaultBranch, reviewersAvailable);
     },
   });
@@ -147,12 +180,7 @@ const driftOf = (config: ReleaseConfig, reads: SettingsReads, reviewersAvailable
       },
     }),
     {
-      environments: Result.match(reads.repository, {
-        onFailure: Array.empty,
-        onSuccess: (read) => {
-          return read.environments;
-        },
-      }),
+      environments: Result.getOrElse(reads.environments, Array.empty),
       immutableReleases: Result.getOrElse(reads.immutable, Function.constTrue),
       secrets: Result.getOrElse(reads.secrets, Array.empty),
       staleInstances: Result.getOrElse(reads.stale, Array.empty),
@@ -191,7 +219,7 @@ export const settingsCheck = Effect.fn('settingsCheck')(function* (config: Relea
         },
       }),
     ),
-    unread: Array.getSomes([Result.getFailure(reads.repository), Result.getFailure(reads.immutable), Result.getFailure(reads.secrets), Result.getFailure(reads.stale), Result.getFailure(reads.pages)]),
+    unread: Array.getSomes([Result.getFailure(reads.repository), Result.getFailure(reads.environments), Result.getFailure(reads.immutable), Result.getFailure(reads.secrets), Result.getFailure(reads.stale), Result.getFailure(reads.pages)]),
   };
 
   return check;

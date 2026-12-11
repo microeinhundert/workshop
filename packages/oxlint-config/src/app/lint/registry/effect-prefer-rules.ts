@@ -19,6 +19,7 @@ import { preferRunBoundedProcess } from '../prefer-run-bounded-process.ts';
 import { preferSchemaJsonObject } from '../prefer-schema-json-object.ts';
 import { preferStreamFromEffectDrain } from '../prefer-stream-from-effect-drain.ts';
 import { preferStringMatch } from '../prefer-string-match.ts';
+import { preferStringReplaceAll } from '../prefer-string-replace-all.ts';
 import { preferTaggedEnum } from '../prefer-tagged-enum.ts';
 import { preferUnionMatchDataFirst } from '../prefer-union-match-data-first.ts';
 
@@ -105,6 +106,10 @@ export const effectPreferRules: RuleTable = {
   'prefer-string-match': {
     level: 'error',
     rule: preferStringMatch,
+  },
+  'prefer-string-replace-all': {
+    level: 'error',
+    rule: preferStringReplaceAll,
   },
   'prefer-tagged-enum': {
     level: 'error',

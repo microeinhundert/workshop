@@ -1,0 +1,57 @@
+---
+title: Writing your own Checks
+description: Build a constructor with checkConstructor, place its Check in the configuration, and test it over a temporary repository.
+---
+
+A Check of your own checks a convention only your repository has. You build it with the same library as the built-in ones and place it in the same configuration, so its Violations go into the same baseline.
+
+<Callout title="Before you start">
+  Your configuration is `workspace-checks.config.ts`, not JSON: a Check of your own is code. The command line knows only the built-in constructors by name, so an entry's `use` cannot name yours; you place the Check itself in `checks`.
+</Callout>
+
+## Build a constructor
+
+A constructor is built with `checkConstructor`:
+
+- `name`: what the constructor is known by;
+- `options`: the Schema its options decode with; an unknown option fails the configuration;
+- `make`: turns the decoded options and the entry into a Check, `{ id, run }`, where `run` takes the check context and returns an Effect of findings;
+- `loosenings` (optional): names each way an extending configuration's options loosen a central one's. Without it, every change counts as a loosening.
+
+This one reports every tracked text file below a folder that still holds a TODO:
+
+<include meta='title="todo-free.ts"'>../../../examples/extending/todo-free.ts</include>
+
+A finding is a `subject` (what the baseline records, stable across unrelated edits), a `message` (what is wrong) and a `fix` (what to do). Import Effect from `@microeinhundert/workspace-checks/effect`, so your Check runs on the same copy as the command line.
+
+## What a Check reads
+
+The check context holds what a run reads once and gives every Check:
+
+- the repository root, its workspaces and its projects (the folders of the projects folder that hold a tracked file);
+- the tracked and untracked paths;
+- the paths, relative to the root, of the configuration files of the `extend` chain (the extending file first) and of the baseline, whether or not the baseline exists;
+- the tracked text files with their text: every regular file git tracks, staged additions included, without binary files, symbolic links, the configuration files and the baseline;
+- the decoded description of your repository (`layout`, `naming`, `projectFiles`, `names`).
+
+A Check may also use processes, files and paths.
+
+## Place it in the configuration
+
+Build the Check with the constructor's `requireCheck`, giving the options and the id, and put it in `checks`:
+
+<include meta='title="workspace-checks.config.ts"'>../../../examples/extending/workspace-checks.config.ts</include>
+
+A Check placed this way writes its own fix: `hint` and `ruleDoc` belong to entries. Options that do not decode make `requireCheck` fail, and the throw fails the configuration with a message that names it.
+
+## Test it
+
+`@microeinhundert/workspace-checks/testing` builds a staged git repository from a file map with `temporaryRepository`, and runs one Check with `runCheck` or your whole configuration with `runConfig`:
+
+<include meta='title="todo-free.test.ts"'>../../../examples/extending/todo-free.test.ts</include>
+
+The test runs with `@effect/vitest`. The repository is removed when the test ends.
+
+## From your own program
+
+A program of your own can load a configuration with `loadConfig` and pass more constructors beside `BUILT_IN_CONSTRUCTORS`; there, an entry's `use` may name them. Run the Checks with `runChecks` and write the baseline with `syncBaseline`.

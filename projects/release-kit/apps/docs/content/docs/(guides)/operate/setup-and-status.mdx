@@ -56,6 +56,8 @@ For each lane of each target it lists:
 
 It also lists each setting that differs from what `setup` makes, and, for a Pages target, a repository without GitHub Pages or with a branch as its source.
 
+Where your token, or the network you run it from, is refused a settings read, such as the environments or the secrets, `status` still prints everything else. It lists the settings it could not check under their own heading, each with the refusal, and reports no drift for them. Run it again with a token and network that can read them.
+
 ## Drift in the release workflow
 
 Every release run adds the same approval section to its summary and writes a warning for each setting that drifted. It never fails on one. The workflow's own token may not read some settings, such as the repository's secrets; the run names those in one notice instead. Run `status` with your own token to check them.
