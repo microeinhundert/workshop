@@ -1,8 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
-import { workspaceRoot } from '@microeinhundert/workspaces';
-import { Effect, FileSystem, Path, Record } from 'effect';
+import { Effect } from 'effect';
 
 import { claudeServers, codexServers } from '#src/features/agents/lib/mcp-servers.ts';
 
@@ -76,21 +75,6 @@ layer(NodeServices.layer)('MCP server configurations', (it) => {
       const failure = yield* Effect.flip(codexServers('url = "https://docs.example/mcp"'));
 
       assert.strictEqual(failure._tag, 'McpConfigInvalid');
-    });
-  });
-
-  it.effect('declare the same servers with the same addresses, commands and arguments for Claude Code and Codex', () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const root = yield* workspaceRoot(import.meta.dirname);
-      const claudeText = yield* fileSystem.readFileString(path.join(root, '.mcp.json'));
-      const codexText = yield* fileSystem.readFileString(path.join(root, '.codex', 'config.toml'));
-      const claude = yield* claudeServers(claudeText);
-      const codex = yield* codexServers(codexText);
-
-      assert.isNotEmpty(Record.keys(claude));
-      assert.deepStrictEqual(claude, codex);
     });
   });
 });

@@ -1,5 +1,8 @@
-import type { PackageManifest, Repository } from '@microeinhundert/workspaces';
+import { decodeManifest, type PackageManifest } from '@microeinhundert/workspaces';
 import { Array, Effect, FileSystem, Path, pipe, Predicate, Schema, String } from 'effect';
+
+import type { CheckContext, Finding } from '#src/features/check/model/check.ts';
+import { checkConstructor } from '#src/features/config/model/check-constructor.ts';
 
 /**
  * The fields of a manifest that can hold a companion of `vite-plus`.
@@ -148,10 +151,18 @@ const heldSpec = (current: string | undefined): string => {
 };
 
 /**
- * The text of a mismatch: the file, the field, the spec it holds and the spec to set.
+ * The finding of a mismatch: the file, the field, the spec it holds and the spec to set; its subject is the file and
+ * the field, so a change of spec keeps it.
  */
-export const describeMismatch = (mismatch: PinMismatch): string => {
-  return `${manifestFile(mismatch.folder)}: ${mismatch.field}["${mismatch.name}"] is ${heldSpec(mismatch.current)}, set it to "${mismatch.expected}" (what vite-plus pins)`;
+export const mismatchFinding = (mismatch: PinMismatch): Finding => {
+  const file = manifestFile(mismatch.folder);
+  const place = `${mismatch.field}["${mismatch.name}"]`;
+
+  return {
+    fix: `Set ${place} in ${file} to "${mismatch.expected}".`,
+    message: `${file}: ${place} is ${heldSpec(mismatch.current)}, but the installed vite-plus pins "${mismatch.expected}".`,
+    subject: `${file}: ${place}`,
+  };
 };
 
 /**
@@ -175,32 +186,61 @@ type VitePlusPins = typeof VitePlusSchema.Type.dependencies;
 const decodeVitePlus = Schema.decodeEffect(Schema.fromJsonString(VitePlusSchema));
 
 /**
- * The manifests of a repository the check reads, each with its folder relative to the root (`.` for the root).
+ * The options of `vite-plus-pins`: where the installed vite-plus's manifest sits, relative to the repository root.
  */
-export const repositoryManifests = (repository: Repository): readonly FolderManifest[] => {
-  return [
+const VitePlusPinsOptionsSchema = Schema.Struct({
+  vitePlus: Schema.NonEmptyString.annotate({
+    description: "The path of the installed vite-plus's `package.json`, whose `vite` and `vitest` dependencies are the pins, relative to the repository root.",
+    examples: ['node_modules/vite-plus/package.json'],
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('node_modules/vite-plus/package.json'))),
+});
+
+/**
+ * The manifests the check reads: the root's, read from its `package.json`, and every workspace's, each with its folder
+ * relative to the root (`.` for the root).
+ */
+const contextManifests = Effect.fnUntraced(function* (context: CheckContext) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const rootText = yield* fileSystem.readFileString(path.join(context.root, 'package.json'));
+  const rootManifest = yield* decodeManifest(rootText);
+
+  const manifests: readonly FolderManifest[] = [
     {
       folder: '.',
-      manifest: repository.manifest,
+      manifest: rootManifest,
     },
-    ...Array.map(repository.workspaces, ({ folder, manifest }) => {
+    ...Array.map(context.workspaces, ({ folder, manifest }) => {
       return {
         folder,
         manifest,
       };
     }),
   ];
-};
+
+  return manifests;
+});
 
 /**
- * The mismatches between the installed `vite-plus` (`node_modules/vite-plus`, which `npm ci` installs from the
- * lockfile) and the root manifest and every workspace manifest of the repository, read once.
+ * The `vite-plus-pins` constructor: its Check reports every manifest whose `vite` alias, `vitest` override or
+ * `@vitest/coverage-v8` differs from what the installed vite-plus pins, and a root without the `vite` and `vitest`
+ * overrides, each naming the spec to set.
  */
-export const repositoryVitePlusMismatches = Effect.fn('repositoryVitePlusMismatches')(function* (repository: Repository) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const vitePlusText = yield* fileSystem.readFileString(path.join(repository.root, 'node_modules', 'vite-plus', 'package.json'));
-  const vitePlus = yield* decodeVitePlus(vitePlusText);
+export const VITE_PLUS_PINS = checkConstructor({
+  make: (options, entry) => {
+    return {
+      id: entry.id,
+      run: Effect.fnUntraced(function* (context) {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const vitePlusText = yield* fileSystem.readFileString(path.join(context.root, options.vitePlus));
+        const vitePlus = yield* decodeVitePlus(vitePlusText);
+        const manifests = yield* contextManifests(context);
 
-  return vitePlusPinMismatches(vitePlus.dependencies, repositoryManifests(repository));
+        return Array.map(vitePlusPinMismatches(vitePlus.dependencies, manifests), mismatchFinding);
+      }),
+    };
+  },
+  name: 'vite-plus-pins',
+  options: VitePlusPinsOptionsSchema,
 });
