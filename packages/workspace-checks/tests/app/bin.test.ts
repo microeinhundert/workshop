@@ -4,7 +4,7 @@ import { unindent } from '@microeinhundert/effect-kit';
 import { Duration, Effect, FileSystem, Path } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { binRepository, packageRoot, runBin, runBinFile } from '#tests/helpers/bundled-bin.ts';
+import { binRepository, packageRoot, plainBin, runBin, runBinFile } from '#tests/helpers/bundled-bin.ts';
 
 /**
  * How long a run may take before the test counts it as hanging: far longer than a run of the bin takes.
@@ -42,7 +42,7 @@ layer(NodeServices.layer)('The bin as a process', (it) => {
       yield* fileSystem.copyFile(path.join(source, 'bin', 'workspace-checks.mjs'), path.join(copy, 'bin', 'workspace-checks.mjs'));
       yield* fileSystem.copyFile(path.join(source, 'dist', 'cli.mjs'), path.join(copy, 'dist', 'cli.mjs'));
 
-      const run = yield* runBinFile(path.join(copy, 'bin', 'workspace-checks.mjs'), copy, ['check']);
+      const run = yield* runBinFile(plainBin(path.join(copy, 'bin', 'workspace-checks.mjs')), copy, ['check']);
 
       assert.strictEqual(run.exitCode, 2);
       assert.include(run.stderr, 'workspace-checks could not load its command line');
@@ -63,7 +63,7 @@ layer(NodeServices.layer)('The bin as a process', (it) => {
       yield* fileSystem.copyFile(path.join(source, 'bin', 'workspace-checks.mjs'), path.join(copy, 'bin', 'workspace-checks.mjs'));
       yield* fileSystem.writeFileString(path.join(copy, 'dist', 'cli.mjs'), 'export const truncated = (');
 
-      const run = yield* runBinFile(path.join(copy, 'bin', 'workspace-checks.mjs'), copy, ['check']);
+      const run = yield* runBinFile(plainBin(path.join(copy, 'bin', 'workspace-checks.mjs')), copy, ['check']);
 
       assert.strictEqual(run.exitCode, 2);
       assert.include(run.stderr, 'workspace-checks could not load its command line');

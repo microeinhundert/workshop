@@ -57,7 +57,7 @@ const printedAt = (root: string, args: readonly string[]) => {
 /**
  * Reads the report `check --json` printed, as far as the tests look into it.
  */
-const decodeReport = Schema.decodeUnknownEffect(
+const decodeReport = Schema.decodeEffect(
   Schema.fromJsonString(
     Schema.Struct({
       ran: Schema.Array(Schema.String),
@@ -68,7 +68,7 @@ const decodeReport = Schema.decodeUnknownEffect(
 /**
  * Reads the explanation `explain --json` printed, as far as the tests look into it.
  */
-const decodeExplanation = Schema.decodeUnknownEffect(
+const decodeExplanation = Schema.decodeEffect(
   Schema.fromJsonString(
     Schema.Struct({
       checks: Schema.Array(
