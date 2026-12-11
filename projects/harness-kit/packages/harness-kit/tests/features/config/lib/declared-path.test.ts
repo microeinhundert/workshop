@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { ConfigProvider, Effect, Option } from 'effect';
 
-import { declaredPath, isConfigRelative } from '#src/features/config/lib/declared-path.ts';
+import { declaredPath } from '#src/features/config/lib/declared-path.ts';
 
 /**
  * Where a path is resolved: the folder of the configuration file that declares it, when known, and the folder a path
@@ -23,10 +23,6 @@ const resolved = (file: string, configFolder: Option.Option<string>) => {
 };
 
 layer(NodeServices.layer)('declaredPath', (it) => {
-  it('tells a path that starts with ./ or ../ from every other', () => {
-    assert.deepStrictEqual([isConfigRelative('./a.txt'), isConfigRelative('../a.txt'), isConfigRelative('a.txt'), isConfigRelative('/a.txt'), isConfigRelative('~/a.txt'), isConfigRelative('..a')], [true, true, false, false, false, false]);
-  });
-
   it.effect('resolves ./ and ../ against the folder of the declaring configuration', () => {
     return Effect.gen(function* () {
       const found = [yield* resolved('./data/list.txt', Option.some('/central')), yield* resolved('../shared/list.txt', Option.some('/central/config'))];

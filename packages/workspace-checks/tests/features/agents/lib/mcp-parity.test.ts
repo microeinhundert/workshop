@@ -1,10 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
-import { Array, Effect, Schema, String } from 'effect';
+import { ConfigLoosened } from '@microeinhundert/kit-foundation';
+import { Array, Effect, Path, Result, Schema, String } from 'effect';
 
+import { MCP_PARITY_CONSTRUCTOR } from '#src/features/agents/lib/mcp-parity.ts';
 import { CheckIdSchema } from '#src/features/check/model/check.ts';
-import { runConfig } from '#src/features/testing/lib/check-runs.ts';
+import { runCheck, runConfig } from '#src/features/testing/lib/check-runs.ts';
 import { type FileTree, temporaryRepository } from '#src/features/testing/lib/temporary-repository.ts';
 
 /**
@@ -142,6 +144,95 @@ layer(NodeServices.layer)('mcp-parity', (it) => {
           'The MCP server `docs` is declared in agents/claude.json but not in agents/codex.toml, so the two agents see different servers.',
           'The MCP server `local` is declared in agents/claude.json but not in agents/codex.toml, so the two agents see different servers.',
         ],
+      );
+    });
+  });
+
+  it.effect('reads ./ paths of an extended configuration from its own folder and bare ones from the repository root, naming them relative to the root', () => {
+    return Effect.gen(function* () {
+      const violations = yield* parityFindings({
+        '.codex/config.toml': '',
+        'agents/central.json': parityConfig({
+          claude: './claude.json',
+          codex: '.codex/config.toml',
+        }),
+        'agents/claude.json': CLAUDE_CONFIG,
+        'workspace-checks.config.json': {
+          checks: [],
+          extend: './agents/central.json',
+        },
+      });
+
+      assert.deepStrictEqual(
+        Array.map(violations, (violation) => {
+          return violation.message;
+        }),
+        [
+          'The MCP server `docs` is declared in agents/claude.json but not in .codex/config.toml, so the two agents see different servers.',
+          'The MCP server `local` is declared in agents/claude.json but not in .codex/config.toml, so the two agents see different servers.',
+        ],
+      );
+    });
+  });
+
+  it.effect('refuses an extending entry that repeats a ./ path of the entry it extends, which would read a file of its own folder', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryRepository({
+        'agents/central.json': parityConfig({
+          claude: './claude.json',
+        }),
+        'package.json': ROOT_MANIFEST,
+        'workspace-checks.config.json': {
+          ...parityConfig({
+            claude: './claude.json',
+          }),
+          extend: './agents/central.json',
+        },
+      });
+
+      const failure = yield* Effect.flip(runConfig(root));
+
+      assert.instanceOf(failure, ConfigLoosened);
+      assert.include(failure.message, 'Check mcp reads ./claude.json from its own folder, not from the folder of the configuration it extends');
+    });
+  });
+
+  it.effect('reads ./ paths of a Check built alone from the folder it is given, else from the repository root', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryRepository({
+        '.codex/config.toml': CODEX_CONFIG,
+        '.mcp.json': CLAUDE_CONFIG,
+        'agents/.codex/config.toml': '',
+        'agents/.mcp.json': CLAUDE_CONFIG,
+        'package.json': ROOT_MANIFEST,
+      });
+
+      const path = yield* Path.Path;
+
+      const options = {
+        claude: './.mcp.json',
+        codex: './.codex/config.toml',
+      };
+
+      const inAgents = yield* runCheck(
+        Result.getOrThrow(
+          MCP_PARITY_CONSTRUCTOR.requireCheck(options, {
+            configFolder: path.join(root, 'agents'),
+          }),
+        ),
+        root,
+      );
+
+      const alone = yield* runCheck(Result.getOrThrow(MCP_PARITY_CONSTRUCTOR.requireCheck(options)), root);
+
+      assert.deepStrictEqual(
+        [
+          Array.map(inAgents.violations, (violation) => {
+            return violation.subject;
+          }),
+          alone.violations,
+        ],
+        [['docs', 'local'], []],
       );
     });
   });

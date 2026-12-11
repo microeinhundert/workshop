@@ -1,19 +1,21 @@
-import { Array, Effect, FileSystem, Option, Path, pipe, Record, Schema, String } from 'effect';
+import { Array, Effect, FileSystem, Option, pipe, Record, Schema, String } from 'effect';
 
 import { claudeServers, codexServers, type McpServers, McpServerSchema } from '#src/features/agents/lib/mcp-servers.ts';
 import type { Finding } from '#src/features/check/model/check.ts';
 import { checkConstructor } from '#src/features/config/model/check-constructor.ts';
+import { declaredFile, type OptionsBase } from '#src/shared/lib/declared-file.ts';
 
 /**
- * The options of `mcp-parity`: the two configurations it compares, relative to the repository root.
+ * The options of `mcp-parity`: the two configurations it compares, each relative to the repository root, or to the
+ * folder of the configuration file that writes the entry when it starts with `./` or `../`.
  */
 const McpParityOptionsSchema = Schema.Struct({
   claude: Schema.NonEmptyString.annotate({
-    description: "The path of Claude Code's MCP configuration, a JSON file with `mcpServers`, relative to the repository root.",
+    description: "The path of Claude Code's MCP configuration, a JSON file with `mcpServers`, relative to the repository root, or to the folder of the configuration file that writes the entry when it starts with `./` or `../`.",
     examples: ['.mcp.json'],
   }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('.mcp.json'))),
   codex: Schema.NonEmptyString.annotate({
-    description: "The path of Codex's configuration, a TOML file with `[mcp_servers.<name>]` tables, relative to the repository root.",
+    description: "The path of Codex's configuration, a TOML file with `[mcp_servers.<name>]` tables, relative to the repository root, or to the folder of the configuration file that writes the entry when it starts with `./` or `../`.",
     examples: ['.codex/config.toml'],
   }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('.codex/config.toml'))),
 });
@@ -85,13 +87,20 @@ export const mcpDifferences = (claude: Declared, codex: Declared): readonly Find
 };
 
 /**
- * The text of a file of the repository at the root.
+ * The servers a configuration declares, read with the given reader from the file the options name, which a Violation
+ * names relative to the repository root.
  */
-const fileText = Effect.fnUntraced(function* (root: string, file: string) {
+const declaredServers = Effect.fnUntraced(function* <Failure, Services>(base: OptionsBase, file: string, servers: (text: string) => Effect.Effect<McpServers, Failure, Services>) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+  const declared = yield* declaredFile(base, file);
+  const text = yield* fileSystem.readFileString(declared.absolute);
 
-  return yield* fileSystem.readFileString(path.join(root, file));
+  const found: Declared = {
+    path: declared.relative,
+    servers: yield* servers(text),
+  };
+
+  return found;
 });
 
 /**
@@ -104,21 +113,15 @@ export const MCP_PARITY_CONSTRUCTOR = checkConstructor({
     return {
       id: entry.id,
       run: Effect.fnUntraced(function* (context) {
-        const claudeText = yield* fileText(context.root, options.claude);
-        const codexText = yield* fileText(context.root, options.codex);
-        const claude = yield* claudeServers(claudeText);
-        const codex = yield* codexServers(codexText);
+        const base: OptionsBase = {
+          configFolder: entry.configFolder,
+          root: context.root,
+        };
 
-        return mcpDifferences(
-          {
-            path: options.claude,
-            servers: claude,
-          },
-          {
-            path: options.codex,
-            servers: codex,
-          },
-        );
+        const claude = yield* declaredServers(base, options.claude, claudeServers);
+        const codex = yield* declaredServers(base, options.codex, codexServers);
+
+        return mcpDifferences(claude, codex);
       }),
     };
   },

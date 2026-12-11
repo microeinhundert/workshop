@@ -99,6 +99,38 @@ layer(NodeServices.layer)('the broken-link Check', (it) => {
     });
   });
 
+  it.effect('reads ./ and ../ paths of an extended configuration from its own folder', () => {
+    return Effect.gen(function* () {
+      const report = yield* builtInRun(
+        {
+          checks: [],
+          extend: './config/central.json',
+        },
+        {
+          ...LINKED,
+          'config/central.json': {
+            checks: [
+              {
+                id: 'links',
+                options: {
+                  skillsLock: {
+                    file: '../skills.lock',
+                    folder: '../skills',
+                  },
+                  skip: ['../generated', './notes'],
+                },
+                use: 'broken-link',
+              },
+            ],
+          },
+          'config/notes/todo.md': '[gone](missing.md)\n',
+        },
+      );
+
+      assert.deepStrictEqual(foundSubjects(report), ['links: README.md links docs/guide.md', 'links: README.md links docs/page.md']);
+    });
+  });
+
   it.effect('runs twice under two entries with different skips', () => {
     return Effect.gen(function* () {
       const report = yield* builtInRun(

@@ -112,6 +112,38 @@ layer(NodeServices.layer)('vite-plus-pins', (it) => {
     });
   });
 
+  it.effect('reads a ./ path of an extended configuration from its own folder', () => {
+    return Effect.gen(function* () {
+      const violations = yield* pinFindings(
+        VITE_PLUS_MANIFEST.dependencies,
+        {},
+        {
+          'vendor/checks.json': pinsConfig({
+            vitePlus: './vite-plus/package.json',
+          }),
+          'vendor/vite-plus/package.json': {
+            ...VITE_PLUS_MANIFEST,
+            dependencies: {
+              ...VITE_PLUS_MANIFEST.dependencies,
+              vitest: '5.3.0',
+            },
+          },
+          'workspace-checks.config.json': {
+            checks: [],
+            extend: './vendor/checks.json',
+          },
+        },
+      );
+
+      assert.deepStrictEqual(
+        Array.map(violations, (violation) => {
+          return violation.subject;
+        }),
+        ['package.json: overrides["vitest"]'],
+      );
+    });
+  });
+
   it.effect('reads the pins from the vite-plus manifest its options name', () => {
     return Effect.gen(function* () {
       const violations = yield* pinFindings(

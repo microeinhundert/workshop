@@ -1,18 +1,19 @@
-import { Array, Effect, FileSystem, Option, Path, pipe, Predicate, Record, Result, Schema, String } from 'effect';
+import { Array, Effect, FileSystem, Option, pipe, Predicate, Record, Result, Schema, String, Struct } from 'effect';
 
 import { checkConstructor } from '#src/features/config/model/check-constructor.ts';
 import { brokenLinkViolations, isSkipped } from '#src/features/structure/lib/markdown-links.ts';
+import { declaredFile, type OptionsBase } from '#src/shared/lib/declared-file.ts';
 
 /**
  * A lock file a skills installer writes, and the folder it installs the skills it lists into.
  */
 const SkillsLockSchema = Schema.Struct({
   file: Schema.NonEmptyString.annotate({
-    description: 'The path of the lock file, relative to the repository root.',
+    description: 'The path of the lock file, relative to the repository root, or to the folder of the configuration file that writes the entry when it starts with `./` or `../`.',
     examples: ['skills.lock'],
   }),
   folder: Schema.NonEmptyString.annotate({
-    description: 'The folder, relative to the repository root, that holds one folder per skill the lock lists.',
+    description: 'The folder that holds one folder per skill the lock lists, relative to the repository root, or to the folder of the configuration file that writes the entry when it starts with `./` or `../`.',
     examples: ['skills'],
   }),
 });
@@ -39,7 +40,7 @@ export const BrokenLinkOptionsSchema = Schema.Struct({
   }).pipe(Schema.optionalKey),
   skip: Schema.Array(Schema.NonEmptyString)
     .annotate({
-      description: 'The files and folders, relative to the repository root, whose Markdown links are not checked.',
+      description: 'The files and folders whose Markdown links are not checked, each relative to the repository root, or to the folder of the configuration file that writes the entry when it starts with `./` or `../`.',
       examples: [['vendor', 'CHANGELOG.md']],
     })
     .pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
@@ -53,22 +54,42 @@ export type BrokenLinkOptions = typeof BrokenLinkOptionsSchema.Type;
 /**
  * The folders of the skills a lock lists, relative to the root; none when the lock is not there.
  */
-const lockedFolders = Effect.fnUntraced(function* (root: string, lock: typeof SkillsLockSchema.Type) {
+const lockedFolders = Effect.fnUntraced(function* (base: OptionsBase, lock: typeof SkillsLockSchema.Type) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const file = path.join(root, lock.file);
-  const exists = yield* fileSystem.exists(file);
+  const file = yield* declaredFile(base, lock.file);
+  const folder = yield* declaredFile(base, lock.folder);
+  const exists = yield* fileSystem.exists(file.absolute);
 
   if (!exists) {
     return Array.empty<string>();
   }
 
-  const text = yield* fileSystem.readFileString(file);
+  const text = yield* fileSystem.readFileString(file.absolute);
   const locked = yield* decodeLockedSkills(text);
 
   return Array.map(Record.keys(locked.skills), (name) => {
-    return `${pipe(lock.folder, String.replace(/\/+$/u, ''))}/${name}`;
+    return `${folder.relative}/${name}`;
   });
+});
+
+/**
+ * The paths an entry skips, relative to the root: those its options name and the folders of the skills of its skills
+ * lock.
+ */
+const skippedPaths = Effect.fnUntraced(function* (options: BrokenLinkOptions, base: OptionsBase) {
+  const named = yield* Effect.forEach(
+    options.skip,
+    (skip) => {
+      return Effect.map(declaredFile(base, skip), Struct.get('relative'));
+    },
+    {
+      concurrency: 1,
+    },
+  );
+
+  const locked = Predicate.isUndefined(options.skillsLock) ? Array.empty<string>() : yield* lockedFolders(base, options.skillsLock);
+
+  return [...named, ...locked];
 });
 
 /**
@@ -110,12 +131,15 @@ export const BROKEN_LINK_CONSTRUCTOR = checkConstructor({
     return {
       id: entry.id,
       run: Effect.fnUntraced(function* (context) {
-        const locked = Predicate.isUndefined(options.skillsLock) ? Array.empty<string>() : yield* lockedFolders(context.root, options.skillsLock);
+        const skipped = yield* skippedPaths(options, {
+          configFolder: entry.configFolder,
+          root: context.root,
+        });
 
         return brokenLinkViolations({
           files: context.files,
           paths: context.trackedPaths,
-          skipped: [...options.skip, ...locked],
+          skipped,
           untracked: context.untrackedPaths,
         });
       }),
