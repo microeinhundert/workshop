@@ -13,25 +13,29 @@ const BLOCKING_LABELS = [READY_FOR_HUMAN_LABEL, NEEDS_INFO_LABEL, AGENT_PAUSE_LA
 /**
  * Whether the state parks the task for the owner.
  */
-const isParked = (state: State) => {
+export const isParked = (state: State) => {
   return state.parked;
 };
 
 /**
- * Why a run may not claim an issue at all: it carries a label that keeps the agents off it, it is closed, or its task
- * is parked for the owner. None where the issue may be claimed.
+ * Why a run may not take a task that was parked for the owner while it waited.
  */
-export const blockerOf = (ref: IssueRef, issue: Issue, state: Option.Option<State>) => {
+export const parkedReason = (ref: IssueRef) => {
+  return `Issue #${ref.issue} is parked for the owner after failed attempts.`;
+};
+
+/**
+ * Why a run may not claim an issue at all: it carries a label that keeps the agents off it, or it is closed. None where
+ * the issue may be claimed. (A task parked for the owner carries `ready-for-human`; once the owner took that label off,
+ * a claim may win and hands the task back.)
+ */
+export const blockerOf = (ref: IssueRef, issue: Issue) => {
   const label = Array.findFirst(BLOCKING_LABELS, (blocking) => {
     return hasLabel(issue, blocking);
   });
 
   if (Option.isSome(label)) {
     return Option.some(`Issue #${ref.issue} carries the label ${label.value}, which keeps the agents off it.`);
-  }
-
-  if (Option.exists(state, isParked)) {
-    return Option.some(`Issue #${ref.issue} is parked for the owner after failed attempts.`);
   }
 
   return Match.value(issue.state).pipe(

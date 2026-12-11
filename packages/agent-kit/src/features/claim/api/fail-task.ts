@@ -3,6 +3,8 @@ import { Array, Effect, Option, Result } from 'effect';
 import { addLabel, assignUser, removeLabel } from '#src/features/claim/api/issue-writes.ts';
 import { deleteClaims } from '#src/features/claim/api/release-claim.ts';
 import { previousStateOf, readTask, requireHolding, saveState, type TaskReading } from '#src/features/claim/api/task-state.ts';
+import { holdingOf } from '#src/features/claim/lib/claim-decisions.ts';
+import { isParked } from '#src/features/claim/lib/claim-refusals.ts';
 import type { Claim, Failure, State } from '#src/features/claim/model/claim-records.ts';
 import type { IssueRef } from '#src/shared/model/github-issue-records.ts';
 import { IN_PROGRESS_LABEL, READY_FOR_HUMAN_LABEL } from '#src/shared/model/task-labels.ts';
@@ -22,6 +24,16 @@ interface Parking {
 }
 
 /**
+ * Whether the state's last failure is the same attempt: the same run, trying the same: an earlier call wrote it, and
+ * its answer never came.
+ */
+const isRepeat = (state: State, failure: Failure) => {
+  return Option.exists(Array.last(state.failures), (last) => {
+    return last.run === failure.run && last.tried === failure.tried;
+  });
+};
+
+/**
  * The state of a task after a failed attempt of a run: the failure appended, the task parked where it has failed
  * enough.
  */
@@ -35,7 +47,7 @@ const afterFailure = (previous: Option.Option<State>, failure: Failure) => {
     };
   });
 
-  const failures = Array.append(base.failures, failure);
+  const failures = isRepeat(base, failure) ? base.failures : Array.append(base.failures, failure);
 
   const state: State = {
     ...base,
@@ -116,13 +128,6 @@ const record = Effect.fn('record')(function* (ref: IssueRef, attempt: Attempt) {
 });
 
 /**
- * Whether the state parks the task.
- */
-const isParked = (state: State) => {
-  return state.parked;
-};
-
-/**
  * Does the steps of parking again for a task that is parked already: for the run that holds the task, and for the run
  * of the last failure although its claims are gone; any other run is refused as it would be before.
  */
@@ -133,7 +138,13 @@ const parkAgain = Effect.fn('parkAgain')(function* (ref: IssueRef, run: string, 
     return isLastFailureBy(state, run);
   });
 
-  if (Result.isFailure(held) && !wroteLast) {
+  const holder = holdingOf(reading.listing.claims, reading.now);
+
+  const isHeldByOther = Option.exists(holder, (holding) => {
+    return holding.run !== run;
+  });
+
+  if (Result.isFailure(held) && (!wroteLast || isHeldByOther)) {
     return Result.fail(held.failure);
   }
 
@@ -151,7 +162,8 @@ const parkAgain = Effect.fn('parkAgain')(function* (ref: IssueRef, run: string, 
  * appends the failure to the state and, where the state then holds two failures, parks the task (`park`). Succeeds with
  * `recorded` or `parked`. Where the state is parked already, it appends nothing and does the steps of parking again,
  * which an earlier call may have left unfinished (`park` deletes the claims last): it does so for the run that holds
- * the task, and for the run of the last failure although its claims are gone.
+ * the task, and for the run of the last failure where no other run holds the task (its claims are gone). A failure
+ * the state holds already (same run, same text) is not appended again.
  */
 export const failTask = Effect.fn('failTask')(function* (ref: IssueRef, run: string, tried: string) {
   const reading = yield* readTask(ref);

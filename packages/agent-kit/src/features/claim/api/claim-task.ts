@@ -1,13 +1,14 @@
 import { Array, DateTime, Duration, Effect, Function, Option, Result } from 'effect';
 
-import { readClaimComments } from '#src/features/claim/api/claim-comments.ts';
+import { abandonClaim, type Snapshot } from '#src/features/claim/api/claim-cleanup.ts';
+import { type ClaimListing, readClaimComments } from '#src/features/claim/api/claim-comments.ts';
 import { addLabel, deleteComment, postComment } from '#src/features/claim/api/issue-writes.ts';
-import { previousStateOf } from '#src/features/claim/api/task-state.ts';
+import { previousStateOf, saveState } from '#src/features/claim/api/task-state.ts';
 import { decideClaim, type Holding, holdingOf, isLive } from '#src/features/claim/lib/claim-decisions.ts';
-import { blockerOf, lossReasonOf } from '#src/features/claim/lib/claim-refusals.ts';
+import { blockerOf, isParked, lossReasonOf, parkedReason } from '#src/features/claim/lib/claim-refusals.ts';
 import { type Claim, claimBody } from '#src/features/claim/model/claim-records.ts';
 import { GitHub } from '#src/shared/api/github.ts';
-import { decodeIssue, type IssueComment, type IssueRef } from '#src/shared/model/github-issue-records.ts';
+import { decodeIssue, hasLabel, type IssueComment, type IssueRef } from '#src/shared/model/github-issue-records.ts';
 import { IN_PROGRESS_LABEL } from '#src/shared/model/task-labels.ts';
 
 /**
@@ -17,12 +18,13 @@ import { IN_PROGRESS_LABEL } from '#src/shared/model/task-labels.ts';
 export const SETTLE_DELAY = Duration.seconds(3);
 
 /**
- * What a run reads after the settle delay: the claims, the clock and who holds the task.
+ * What a run reads after the settle delay: the claims and states, the clock and who holds the task.
  */
 interface Listing {
-  readonly claims: readonly Claim[];
   readonly holding: Option.Option<Holding>;
+  readonly listing: ClaimListing;
   readonly now: DateTime.Utc;
+  readonly wasParked: boolean;
 }
 
 /**
@@ -55,19 +57,39 @@ const sweepExpired = (repository: string, claims: readonly Claim[], now: DateTim
 /**
  * What a run that lost learns: why it did not win, where the claim it posted goes.
  */
-const lose = Effect.fn('lose')(function* (input: ClaimInput, posted: IssueComment, holding: Option.Option<Holding>) {
+const lose = Effect.fn('lose')(function* (input: ClaimInput, posted: IssueComment, reason: string) {
   yield* deleteComment(input.repository, posted.id);
 
-  return Result.fail(lossReasonOf(input, input.run, holding));
+  return Result.fail(reason);
 });
 
 /**
- * What a run that won learns: that it holds the task until the end of its claims; the label `in-progress` goes on the
- * issue and the claims that expired go.
+ * Hands a task back to the agents where the owner took `ready-for-human` off a parked task and a claim won: the state
+ * is no longer parked and holds no failures, written by the run that won.
+ */
+const handBack = Effect.fn('handBack')(function* (input: ClaimInput, listing: Listing) {
+  yield* Option.match(Option.filter(previousStateOf(listing.listing), isParked), {
+    onNone: Function.constant(Effect.void),
+    onSome: (parked) => {
+      return saveState(input, listing.listing, {
+        ...parked,
+        failures: [],
+        parked: false,
+        updatedAt: listing.now,
+        updatedBy: input.run,
+      });
+    },
+  });
+});
+
+/**
+ * What a run that won learns: that it holds the task until the end of its claims. The claims that expired go, a parked
+ * task is handed back, and the label `in-progress` goes on the issue last, so that a failure before it leaves no label.
  */
 const win = Effect.fn('win')(function* (input: ClaimInput, posted: IssueComment, listing: Listing) {
+  yield* sweepExpired(input.repository, listing.listing.claims, listing.now);
+  yield* handBack(input, listing);
   yield* addLabel(input, IN_PROGRESS_LABEL);
-  yield* sweepExpired(input.repository, listing.claims, listing.now);
 
   const own = DateTime.add(posted.created_at, {
     minutes: input.ttlMinutes,
@@ -87,26 +109,20 @@ const win = Effect.fn('win')(function* (input: ClaimInput, posted: IssueComment,
 });
 
 /**
- * What a run reads after the settle delay and decides on: the claims, judged at the later of its own clock and the time
- * GitHub gave the claim just posted, so that the clocks of a run and GitHub differ at most by what the margin allows.
+ * Decides on a claim from what was listed after the settle delay: a task that was parked meanwhile and a claim with a
+ * live claim of another run below it lose, anything else wins.
  */
-const settle = Effect.fn('settle')(function* (input: ClaimInput, posted: IssueComment) {
-  yield* Effect.sleep(SETTLE_DELAY);
+const decide = Effect.fn('decide')(function* (input: ClaimInput, posted: IssueComment, listing: Listing) {
+  const isParkedMeanwhile = !listing.wasParked && Option.exists(previousStateOf(listing.listing), isParked);
 
-  const { claims } = yield* readClaimComments(input.repository, input.issue);
-  const clock = yield* DateTime.now;
-  const now = DateTime.max(clock, posted.created_at);
-
-  const listing = {
-    claims,
-    holding: holdingOf(claims, now),
-    now,
-  };
+  if (isParkedMeanwhile) {
+    return yield* lose(input, posted, parkedReason(input));
+  }
 
   const mayHold = decideClaim({
-    claims,
+    claims: listing.listing.claims,
     mineId: posted.id,
-    now,
+    now: listing.now,
     run: input.run,
   });
 
@@ -114,25 +130,55 @@ const settle = Effect.fn('settle')(function* (input: ClaimInput, posted: IssueCo
     return yield* win(input, posted, listing);
   }
 
-  return yield* lose(input, posted, listing.holding);
+  return yield* lose(input, posted, lossReasonOf(input, input.run, listing.holding));
 });
 
 /**
- * What stops a run from claiming an issue before it posts anything: the reason, none where the issue may be claimed.
+ * What a run reads after the settle delay and decides on: the claims, judged at the later of its own clock and the time
+ * GitHub gave the claim just posted, so that the clocks of a run and GitHub differ at most by what the margin allows.
  */
-const readBlocker = Effect.fn('readBlocker')(function* (ref: IssueRef) {
+const settle = Effect.fn('settle')(function* (input: ClaimInput, posted: IssueComment, snapshot: Snapshot) {
+  yield* Effect.sleep(SETTLE_DELAY);
+
+  const listing = yield* readClaimComments(input.repository, input.issue);
+  const clock = yield* DateTime.now;
+  const now = DateTime.max(clock, posted.created_at);
+
+  return yield* decide(input, posted, {
+    holding: holdingOf(listing.claims, now),
+    listing,
+    now,
+    wasParked: snapshot.wasParked,
+  });
+});
+
+/**
+ * What an issue is like before a claim posts anything: what stops the run from claiming it (none where it may), and the
+ * snapshot a failed attempt is undone against.
+ */
+const readBefore = Effect.fn('readBefore')(function* (ref: IssueRef) {
   const gitHub = yield* GitHub;
   const issue = yield* gitHub.read(`repos/${ref.repository}/issues/${ref.issue}`, decodeIssue);
   const listing = yield* readClaimComments(ref.repository, ref.issue);
 
-  return blockerOf(ref, issue, previousStateOf(listing));
+  const snapshot: Snapshot = {
+    hadLabel: hasLabel(issue, IN_PROGRESS_LABEL),
+    knownIds: Array.map(listing.claims, (claim) => {
+      return claim.id;
+    }),
+    wasParked: Option.exists(previousStateOf(listing), isParked),
+  };
+
+  return {
+    blocker: blockerOf(ref, issue),
+    snapshot,
+  };
 });
 
 /**
- * Posts a claim comment and decides on it, deleting the comment where the attempt ends in anything but an answer: a
- * failed read or write, or an interruption (`Effect.onError` runs on both). The claims posted before stay.
+ * Posts a claim comment and decides on it.
  */
-const postAndSettle = Effect.fn('postAndSettle')(function* (input: ClaimInput) {
+const postThenSettle = Effect.fn('postThenSettle')(function* (input: ClaimInput, snapshot: Snapshot) {
   const body = yield* claimBody({
     run: input.run,
     ttlMinutes: input.ttlMinutes,
@@ -140,26 +186,28 @@ const postAndSettle = Effect.fn('postAndSettle')(function* (input: ClaimInput) {
 
   const posted = yield* postComment(input, body);
 
-  return yield* settle(input, posted).pipe(
-    Effect.onError(() => {
-      return deleteComment(input.repository, posted.id).pipe(Effect.ignore);
-    }),
-  );
+  return yield* settle(input, posted, snapshot);
 });
 
 /**
  * Claims an issue for a run, or renews the run's claim. It fails with the reason, posting nothing, where the issue may
  * not be claimed (`blockerOf`); otherwise it posts a claim comment, waits {@link SETTLE_DELAY}, lists the claims and
- * decides. A win puts the label `in-progress` on the issue, deletes the claims that expired and succeeds with the run
- * and when it holds the task until; a loss deletes the claim just posted, only that one, and fails with the reason
- * (`lossReasonOf`). Where the attempt breaks off after the post, the claim just posted is deleted too.
+ * decides. A win deletes the claims that expired, hands back a parked task, puts the label `in-progress` on the issue
+ * and succeeds with the run and when it holds the task until; a loss deletes the claim just posted, only that one, and
+ * fails with the reason (`lossReasonOf`, or that the task was parked meanwhile). Where the attempt ends in no answer (a
+ * failed read or write, a post whose answer never came, an interruption: `Effect.onError` runs on all), the claims of
+ * the run that were not there before are deleted and the label goes where it was not there before (`abandonClaim`).
  */
 export const claimTask = Effect.fn('claimTask')(function* (input: ClaimInput) {
-  const blocker = yield* readBlocker(input);
+  const before = yield* readBefore(input);
 
-  if (Option.isSome(blocker)) {
-    return Result.fail(blocker.value);
+  if (Option.isSome(before.blocker)) {
+    return Result.fail(before.blocker.value);
   }
 
-  return yield* postAndSettle(input);
+  return yield* postThenSettle(input, before.snapshot).pipe(
+    Effect.onError(() => {
+      return abandonClaim(input, input.run, before.snapshot).pipe(Effect.ignore);
+    }),
+  );
 });

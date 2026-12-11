@@ -49,11 +49,16 @@ export interface TaskReading {
 }
 
 /**
- * Reads the claims and the state of an issue, and the clock.
+ * Reads the claims and the state of an issue, and the clock: the later of the process's and the creation time of the
+ * latest claim listed, so that a clock behind GitHub's never reads a time before a claim that is there.
  */
 export const readTask = Effect.fn('readTask')(function* (ref: IssueRef) {
   const listing = yield* readClaimComments(ref.repository, ref.issue);
-  const now = yield* DateTime.now;
+  const clock = yield* DateTime.now;
+
+  const now = Array.reduce(listing.claims, clock, (latest, claim) => {
+    return DateTime.max(latest, claim.createdAt);
+  });
 
   const reading: TaskReading = {
     listing,

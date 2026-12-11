@@ -11,6 +11,7 @@ import { ISSUE, OWNER, REPOSITORY } from '#tests/helpers/fake-paths.ts';
 import { FakeRepository } from '#tests/helpers/fake-repository.ts';
 import { claimIdsOf, onlyStateOf } from '#tests/helpers/fake-state.ts';
 import { atNoon, claimAs } from '#tests/helpers/settled-claim.ts';
+import { timeOf } from '#tests/helpers/times.ts';
 
 /**
  * The fake issue by where it is.
@@ -129,6 +130,63 @@ layer(FakeRepository.layer, {
       const exit = yield* Effect.exit(failTask(REF, 'run-a', 'second attempt'));
 
       assert.deepStrictEqual(failureTagOf(exit), Option.some('GitHubFailed'));
+    });
+  });
+
+  it.effect('refuses the run of the last failure where another run holds the task, and touches nothing', () => {
+    return Effect.gen(function* () {
+      yield* atNoon;
+
+      const fakeRepository = yield* FakeRepository;
+
+      yield* fakeRepository.stateComment(OWNER, {
+        failures: [
+          {
+            at: timeOf('2026-01-01T11:00:00Z'),
+            run: 'run-a',
+            tried: 'one',
+          },
+          {
+            at: timeOf('2026-01-01T11:30:00Z'),
+            run: 'run-a',
+            tried: 'two',
+          },
+        ],
+        parked: true,
+        updatedAt: timeOf('2026-01-01T11:30:00Z'),
+        updatedBy: 'run-a',
+      });
+      yield* fakeRepository.claimComment(OWNER, {
+        run: 'run-b',
+        ttlMinutes: 60,
+      });
+
+      const outcome = yield* failTask(REF, 'run-a', 'two');
+      const writes = yield* fakeRepository.writes;
+
+      assertFailure(outcome, 'Run run-b holds issue #7 until 2026-01-01T13:00:00.000Z, not run run-a.');
+      assert.deepStrictEqual(writes, []);
+    });
+  });
+
+  it.effect('appends no failure twice where the state landed but its answer never came', () => {
+    return Effect.gen(function* () {
+      yield* atNoon;
+
+      const fakeRepository = yield* FakeRepository;
+
+      yield* claimAs('run-a');
+      yield* fakeRepository.failNext(`POST repos/${REPOSITORY}/issues/${ISSUE}/comments`, {
+        lands: true,
+      });
+
+      const broken = yield* Effect.exit(failTask(REF, 'run-a', 'first attempt'));
+      const outcome = yield* failTask(REF, 'run-a', 'first attempt');
+      const state = yield* onlyStateOf(fakeRepository);
+
+      assert.deepStrictEqual(failureTagOf(broken), Option.some('GitHubFailed'));
+      assertSuccess(outcome, 'recorded');
+      assert.deepStrictEqual(triedOf(state), Option.some(['first attempt']));
     });
   });
 });

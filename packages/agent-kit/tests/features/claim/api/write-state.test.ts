@@ -205,4 +205,21 @@ layer(FakeRepository.layer, {
       );
     });
   });
+
+  it.effect('judges the margin at the creation time of the latest listed claim where GitHub’s clock is ahead', () => {
+    return Effect.gen(function* () {
+      yield* atNoon;
+
+      const fakeRepository = yield* FakeRepository;
+
+      yield* fakeRepository.skewBy(Duration.minutes(10));
+      yield* claimAs('run-a', 5);
+
+      const outcome = yield* writeAs('run-a', {
+        branch: 'x',
+      });
+
+      assertFailure(outcome, 'Run run-a holds issue #7 only until 2026-01-01T12:15:00.000Z, within 5 minutes of now: claim it again first.');
+    });
+  });
 });

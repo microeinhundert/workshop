@@ -111,7 +111,7 @@ const readStatic = (issue: Ref.Ref<FakeIssue>, path: string) => {
 export const readFrom = (fake: Internals) => {
   return Effect.fn('FakeRepository.read')(function* (path: string) {
     yield* Ref.update(fake.reads, Array.append(path));
-    yield* tripFault(fake.faults, fake.issue, `GET ${path}`);
+    yield* tripFault(fake, `GET ${path}`, false);
 
     return yield* Option.match(pageRequestOf(path), {
       onNone: () => {

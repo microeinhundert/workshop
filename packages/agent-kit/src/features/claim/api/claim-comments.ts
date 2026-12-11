@@ -1,9 +1,9 @@
-import { Array, Effect, Function, Number, Option, Order, pipe } from 'effect';
+import { Array, Effect, Option, Order, pipe } from 'effect';
 
 import { type Claim, claimMarkerOf, type State, stateOf } from '#src/features/claim/model/claim-records.ts';
 import { GitHub } from '#src/shared/api/github.ts';
-import { GitHubFailed } from '#src/shared/model/gate-failures.ts';
-import { decodeIssueComments, type IssueComment, type IssueRef } from '#src/shared/model/github-issue-records.ts';
+import { readStableListing } from '#src/shared/api/stable-listing.ts';
+import { decodeIssueComments, type IssueComment } from '#src/shared/model/github-issue-records.ts';
 import { decodeRepository } from '#src/shared/model/github-records.ts';
 
 /**
@@ -72,96 +72,17 @@ const statesOf = (comments: readonly IssueComment[]): readonly StateComment[] =>
 };
 
 /**
- * How many items a page of a listing holds at most, which the reader asks for (`per_page=100` in `GitHub`): a listing
- * of that many items or more spans more than one page.
+ * The comments of an issue as one consistent listing (`readStableListing`).
  */
-const PAGE_SIZE = 100;
-
-/**
- * How many times a listing that spans pages is read again where its ids changed between two reads.
- */
-const MOST_REREADS = 3;
-
-/**
- * The ids of comments, in ascending order.
- */
-const idsOf = (comments: readonly IssueComment[]) => {
-  return pipe(
-    comments,
-    Array.map((comment) => {
+const readComments = (repository: string, issue: number) => {
+  return readStableListing({
+    decode: decodeIssueComments,
+    idOf: (comment) => {
       return comment.id;
-    }),
-    Array.sort(Order.Number),
-  );
-};
-
-/**
- * Whether two lists of ids are the same.
- */
-const isSameIds = Array.makeEquivalence(Number.Equivalence);
-
-/**
- * Whether two listings hold the same comment ids.
- */
-const isSameListing = (left: readonly IssueComment[], right: readonly IssueComment[]) => {
-  return isSameIds(idsOf(left), idsOf(right));
-};
-
-/**
- * Every comment of an issue, the pages read one after the other.
- */
-const listComments = (repository: string, issue: number) => {
-  return GitHub.use((gitHub) => {
-    return gitHub.pages({
-      decode: decodeIssueComments,
-      itemsOf: Function.identity,
-      path: `repos/${repository}/issues/${issue}/comments`,
-    });
-  });
-};
-
-/**
- * Reads a listing again until two reads in a row hold the same ids, at most `left` more times: a comment deleted while
- * the pages are read shifts the comments after it to the page before, where the reader never looks again.
- */
-const rereadUntilStable = (ref: IssueRef, previous: readonly IssueComment[], left: number): Effect.Effect<readonly IssueComment[], GitHubFailed, GitHub> => {
-  return Effect.flatMap(listComments(ref.repository, ref.issue), (next) => {
-    if (isSameListing(previous, next)) {
-      return Effect.succeed(next);
-    }
-
-    if (left <= 1) {
-      return Effect.fail(
-        GitHubFailed.make({
-          message: `The comments of issue #${ref.issue} of ${ref.repository} kept changing over ${MOST_REREADS + 1} reads: try again.`,
-        }),
-      );
-    }
-
-    return rereadUntilStable(ref, next, left - 1);
-  });
-};
-
-/**
- * The comments of an issue as one consistent listing: read once where the listing is one page, otherwise until two
- * reads in a row hold the same comment ids (`rereadUntilStable`), since a delete during the read can hide a comment.
- */
-const readComments = Effect.fn('readComments')(function* (repository: string, issue: number) {
-  const first = yield* listComments(repository, issue);
-
-  if (first.length < PAGE_SIZE) {
-    return first;
-  }
-
-  return yield* rereadUntilStable(
-    {
-      issue,
-      repository,
     },
-    first,
-    MOST_REREADS,
-  );
-});
+    path: `repos/${repository}/issues/${issue}/comments`,
+  });
+};
 
 /**
  * The claim and state comments of an issue: only the repository owner's comments count, so a marker in anyone else's

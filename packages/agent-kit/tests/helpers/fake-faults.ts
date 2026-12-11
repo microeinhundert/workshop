@@ -1,7 +1,8 @@
 import { Array, Effect, Option, Ref, Result, String } from 'effect';
 
 import { GitHubFailed } from '#src/shared/model/gate-failures.ts';
-import { type FakeIssue, withoutComment } from '#tests/helpers/fake-issue.ts';
+import { withoutComment } from '#tests/helpers/fake-issue.ts';
+import type { Internals } from '#tests/helpers/fake-paths.ts';
 
 /**
  * A call GitHub refuses once: the call whose `<method> <path>` starts with the key.
@@ -11,6 +12,10 @@ export interface Fault {
    * The start of the `<method> <path>` of the call.
    */
   readonly key: string;
+  /**
+   * Whether the call takes effect before it is refused: GitHub did the write but the answer never came.
+   */
+  readonly lands: boolean;
   /**
    * The comments that vanish as the call is refused (a person or another run deleted them meanwhile).
    */
@@ -53,11 +58,12 @@ const afterCall = (pending: readonly Fault[], tripped: Fault) => {
 /**
  * Refuses a call that a pending fault names, once, after the comments of the fault vanished; lets any other call pass.
  */
-export const tripFault = Effect.fn('FakeRepository.tripFault')(function* (faults: Ref.Ref<readonly Fault[]>, issue: Ref.Ref<FakeIssue>, call: string) {
+export const tripFault = Effect.fn('FakeRepository.tripFault')(function* (fake: Pick<Internals, 'faults' | 'issue'>, call: string, lands: boolean) {
+  const { faults, issue } = fake;
   const pending = yield* Ref.get(faults);
 
   const tripped = Array.findFirst(pending, (candidate) => {
-    return String.startsWith(call, candidate.key);
+    return candidate.lands === lands && String.startsWith(call, candidate.key);
   });
 
   if (Option.isNone(tripped)) {

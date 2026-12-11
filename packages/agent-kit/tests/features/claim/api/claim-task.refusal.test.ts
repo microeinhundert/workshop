@@ -1,12 +1,37 @@
 import { assert, layer } from '@effect/vitest';
 import { assertFailure } from '@effect/vitest/utils';
-import { Effect } from 'effect';
+import { forkUntilSleeping } from '@microeinhundert/test-kit/shared/lib/sleeping-fiber.ts';
+import { Effect, Fiber, Option, Result } from 'effect';
+import { TestClock } from 'effect/testing';
 
-import { OWNER } from '#tests/helpers/fake-paths.ts';
+import { claimTask, SETTLE_DELAY } from '#src/features/claim/api/claim-task.ts';
+import type { State } from '#src/features/claim/model/claim-records.ts';
+import { ISSUE, OWNER, REPOSITORY } from '#tests/helpers/fake-paths.ts';
 import { FakeRepository } from '#tests/helpers/fake-repository.ts';
-import { claimIdsOf } from '#tests/helpers/fake-state.ts';
+import { claimIdsOf, onlyStateOf } from '#tests/helpers/fake-state.ts';
 import { atNoon, claimAs } from '#tests/helpers/settled-claim.ts';
 import { timeOf } from '#tests/helpers/times.ts';
+
+/**
+ * The state of a task parked after two failed attempts.
+ */
+const PARKED: State = {
+  failures: [
+    {
+      at: timeOf('2026-01-01T10:00:00Z'),
+      run: 'run-x',
+      tried: 'one',
+    },
+    {
+      at: timeOf('2026-01-01T10:30:00Z'),
+      run: 'run-x',
+      tried: 'two',
+    },
+  ],
+  parked: true,
+  updatedAt: timeOf('2026-01-01T10:30:00Z'),
+  updatedBy: 'run-x',
+};
 
 layer(FakeRepository.layer, {
   buildPerTest: true,
@@ -53,24 +78,70 @@ layer(FakeRepository.layer, {
     });
   });
 
-  it.effect('says that the task is parked for the owner, and writes nothing', () => {
+  it.effect('keeps off a parked task while the issue still carries ready-for-human', () => {
     return Effect.gen(function* () {
       yield* atNoon;
 
       const fakeRepository = yield* FakeRepository;
 
-      yield* fakeRepository.stateComment(OWNER, {
-        failures: [],
-        parked: true,
-        updatedAt: timeOf('2026-01-01T11:00:00Z'),
-        updatedBy: 'run-x',
-      });
+      yield* fakeRepository.labelWith('ready-for-human');
+      yield* fakeRepository.stateComment(OWNER, PARKED);
 
       const outcome = yield* claimAs('run-a');
       const writes = yield* fakeRepository.writes;
 
-      assertFailure(outcome, 'Issue #7 is parked for the owner after failed attempts.');
+      assertFailure(outcome, 'Issue #7 carries the label ready-for-human, which keeps the agents off it.');
       assert.deepStrictEqual(writes, []);
+    });
+  });
+
+  it.effect('takes a parked task back once the owner removed ready-for-human, and clears the parking and the failures', () => {
+    return Effect.gen(function* () {
+      yield* atNoon;
+
+      const fakeRepository = yield* FakeRepository;
+
+      yield* fakeRepository.stateComment(OWNER, PARKED);
+
+      const outcome = yield* claimAs('run-a');
+      const state = yield* onlyStateOf(fakeRepository);
+
+      assert.isTrue(Result.isSuccess(outcome));
+      assert.deepStrictEqual(
+        Option.map(state, (held) => {
+          return [held.parked, held.failures.length, held.updatedBy];
+        }),
+        Option.some([false, 0, 'run-a']),
+      );
+    });
+  });
+
+  it.effect('loses where the task was parked while it waited, deleting its claim and naming the parking', () => {
+    return Effect.gen(function* () {
+      yield* atNoon;
+
+      const fakeRepository = yield* FakeRepository;
+
+      const fiber = yield* forkUntilSleeping(
+        claimTask({
+          issue: ISSUE,
+          repository: REPOSITORY,
+          run: 'run-a',
+          ttlMinutes: 120,
+        }),
+        SETTLE_DELAY,
+      );
+
+      yield* fakeRepository.stateComment(OWNER, PARKED);
+      yield* TestClock.adjust(SETTLE_DELAY);
+
+      const outcome = yield* Fiber.join(fiber);
+      const claimIds = yield* claimIdsOf(fakeRepository);
+      const held = yield* fakeRepository.issue;
+
+      assertFailure(outcome, 'Issue #7 is parked for the owner after failed attempts.');
+      assert.deepStrictEqual(claimIds, []);
+      assert.deepStrictEqual(held.labels, []);
     });
   });
 

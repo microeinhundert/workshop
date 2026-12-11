@@ -160,6 +160,30 @@ const assignOn = (issue: Ref.Ref<FakeIssue>, body: WriteBody) => {
 };
 
 /**
+ * Carries out a write on the fake issue: GitHub's answer to it.
+ */
+const dispatch = Effect.fn('FakeRepository.dispatch')(function* (fake: Internals, request: WriteRequest) {
+  const body = yield* Effect.orDie(decodeWriteBody(request.body));
+  const now = yield* Clock.currentTimeMillis;
+  const skew = yield* Ref.get(fake.skew);
+
+  return yield* Match.value(`${request.method} ${request.path}`).pipe(
+    Match.when(`POST ${ISSUES}/${ISSUE}/comments`, () => {
+      return postTo(fake.issue, body, now + skew);
+    }),
+    Match.when(`POST ${ISSUES}/${ISSUE}/labels`, () => {
+      return labelOn(fake.issue, body);
+    }),
+    Match.when(`POST ${ISSUES}/${ISSUE}/assignees`, () => {
+      return assignOn(fake.issue, body);
+    }),
+    Match.orElse(() => {
+      return sendNamed(fake.issue, request, body);
+    }),
+  );
+});
+
+/**
  * The writes of the fake issue, each kept in `writes` as `<method> <path>`; a post is stamped with GitHub's clock,
  * which may be ahead of the test's.
  */
@@ -168,25 +192,12 @@ export const writeTo = (fake: Internals) => {
     const call = `${request.method} ${request.path}`;
 
     yield* Ref.update(fake.writes, Array.append(call));
-    yield* tripFault(fake.faults, fake.issue, call);
+    yield* tripFault(fake, call, false);
 
-    const body = yield* Effect.orDie(decodeWriteBody(request.body));
-    const now = yield* Clock.currentTimeMillis;
-    const skew = yield* Ref.get(fake.skew);
+    const answer = yield* dispatch(fake, request);
 
-    return yield* Match.value(call).pipe(
-      Match.when(`POST ${ISSUES}/${ISSUE}/comments`, () => {
-        return postTo(fake.issue, body, now + skew);
-      }),
-      Match.when(`POST ${ISSUES}/${ISSUE}/labels`, () => {
-        return labelOn(fake.issue, body);
-      }),
-      Match.when(`POST ${ISSUES}/${ISSUE}/assignees`, () => {
-        return assignOn(fake.issue, body);
-      }),
-      Match.orElse(() => {
-        return sendNamed(fake.issue, request, body);
-      }),
-    );
+    yield* tripFault(fake, call, true);
+
+    return answer;
   });
 };

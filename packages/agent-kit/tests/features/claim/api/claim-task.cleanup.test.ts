@@ -93,10 +93,15 @@ layer(FakeRepository.layer, {
         SETTLE_DELAY,
       );
 
+      const sleeping = yield* fakeRepository.writes;
+
       yield* Fiber.interrupt(fiber);
 
       const claimIds = yield* claimIdsOf(fakeRepository);
+      const writes = yield* fakeRepository.writes;
 
+      assert.notInclude(sleeping, `DELETE repos/${REPOSITORY}/issues/comments/101`);
+      assert.include(writes, `DELETE repos/${REPOSITORY}/issues/comments/101`);
       assert.deepStrictEqual(claimIds, [100]);
     });
   });
@@ -116,8 +121,12 @@ layer(FakeRepository.layer, {
       yield* TestClock.adjust(Duration.minutes(6));
 
       const outcome = yield* claimAs('run-b');
+      const held = yield* fakeRepository.issue;
+      const claimIds = yield* claimIdsOf(fakeRepository);
 
       assert.isTrue(Result.isSuccess(outcome));
+      assert.deepStrictEqual(held.labels, ['in-progress']);
+      assert.deepStrictEqual(claimIds, [100, 101]);
     });
   });
 
@@ -138,6 +147,79 @@ layer(FakeRepository.layer, {
 
       assert.isTrue(Result.isSuccess(outcome));
       assert.deepStrictEqual(claimIds, [101]);
+    });
+  });
+
+  it.effect('deletes the claim whose post landed but whose answer never came, and keeps the older claims', () => {
+    return Effect.gen(function* () {
+      yield* atNoon;
+
+      const fakeRepository = yield* FakeRepository;
+
+      yield* claimAs('run-a');
+      yield* fakeRepository.failNext(`POST repos/${REPOSITORY}/issues/${ISSUE}/comments`, {
+        lands: true,
+      });
+
+      const exit = yield* Effect.exit(claimAs('run-a'));
+      const claimIds = yield* claimIdsOf(fakeRepository);
+
+      assert.deepStrictEqual(failureTagOf(exit), Option.some('GitHubFailed'));
+      assert.deepStrictEqual(claimIds, [100]);
+    });
+  });
+
+  it.effect('leaves no label where the label cannot be put on, which is the last step of a win', () => {
+    return Effect.gen(function* () {
+      yield* atNoon;
+
+      const fakeRepository = yield* FakeRepository;
+
+      yield* fakeRepository.failNext(`POST repos/${REPOSITORY}/issues/${ISSUE}/labels`);
+      yield* Effect.exit(claimAs('run-a'));
+
+      const held = yield* fakeRepository.issue;
+      const writes = yield* fakeRepository.writes;
+
+      assert.deepStrictEqual(held.labels, []);
+      assert.notInclude(writes, `DELETE repos/${REPOSITORY}/issues/${ISSUE}/labels/in-progress`);
+    });
+  });
+
+  it.effect('takes the label off where it landed but its answer never came, and no claim holds the issue', () => {
+    return Effect.gen(function* () {
+      yield* atNoon;
+
+      const fakeRepository = yield* FakeRepository;
+
+      yield* fakeRepository.failNext(`POST repos/${REPOSITORY}/issues/${ISSUE}/labels`, {
+        lands: true,
+      });
+      yield* Effect.exit(claimAs('run-a'));
+
+      const held = yield* fakeRepository.issue;
+      const claimIds = yield* claimIdsOf(fakeRepository);
+
+      assert.deepStrictEqual(held.labels, []);
+      assert.deepStrictEqual(claimIds, []);
+    });
+  });
+
+  it.effect('keeps the label that was on the issue before the attempt, whatever becomes of the attempt', () => {
+    return Effect.gen(function* () {
+      yield* atNoon;
+
+      const fakeRepository = yield* FakeRepository;
+
+      yield* fakeRepository.labelWith('in-progress');
+      yield* fakeRepository.failNext(`POST repos/${REPOSITORY}/issues/${ISSUE}/labels`, {
+        lands: true,
+      });
+      yield* Effect.exit(claimAs('run-a'));
+
+      const held = yield* fakeRepository.issue;
+
+      assert.deepStrictEqual(held.labels, ['in-progress']);
     });
   });
 });

@@ -5,6 +5,7 @@ import { holdingOf } from '#src/features/claim/lib/claim-decisions.ts';
 import { classifyIssue, entryOf, entryOrder, type QueueList } from '#src/features/queue/lib/queue-classification.ts';
 import type { InProgressEntry, Queue } from '#src/features/queue/model/queue-records.ts';
 import { GitHub } from '#src/shared/api/github.ts';
+import { readStableListing } from '#src/shared/api/stable-listing.ts';
 import { decodeIssues, hasLabel, type Issue } from '#src/shared/model/github-issue-records.ts';
 import { decodeRepository } from '#src/shared/model/github-records.ts';
 import { AGENT_PAUSE_LABEL } from '#src/shared/model/task-labels.ts';
@@ -99,11 +100,11 @@ const listedQueue = Effect.fn('listedQueue')(function* (lists: Lists) {
  * The open issues of a repository, pull requests left out: the issues list holds both.
  */
 const openIssuesOf = Effect.fn('openIssuesOf')(function* (repository: string) {
-  const gitHub = yield* GitHub;
-
-  const listed = yield* gitHub.pages({
+  const listed = yield* readStableListing({
     decode: decodeIssues,
-    itemsOf: Function.identity,
+    idOf: (issue) => {
+      return issue.number;
+    },
     path: `repos/${repository}/issues?state=open`,
   });
 

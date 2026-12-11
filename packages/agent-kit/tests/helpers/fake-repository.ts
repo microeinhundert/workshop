@@ -127,13 +127,14 @@ const behaviourOf = (fake: Internals) => {
   return {
     /**
      * Refuses the next call whose `<method> <path>` starts with the key, after `skips` such calls went through and the
-     * comments of `removes` vanished (a concurrent delete).
+     * comments of `removes` vanished (a concurrent delete); with `lands` the write takes effect first.
      */
-    failNext: (key: string, options: Partial<Pick<Fault, 'removes' | 'skips'>> = {}) => {
+    failNext: (key: string, options: Partial<Pick<Fault, 'lands' | 'removes' | 'skips'>> = {}) => {
       return Ref.update(
         fake.faults,
         Array.append({
           key,
+          lands: options.lands ?? false,
           removes: options.removes ?? [],
           skips: options.skips ?? 0,
         }),
