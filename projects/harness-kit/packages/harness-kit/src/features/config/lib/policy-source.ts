@@ -1,5 +1,5 @@
-import { causeProblem, ConfigUnloadable } from '@microeinhundert/kit-foundation';
-import { Array, Context, Duration, Effect, FileSystem, Layer, Option, Path, pipe } from 'effect';
+import { withLoadDeadline } from '@microeinhundert/kit-foundation';
+import { Array, Context, Effect, FileSystem, Layer, Option, Path, pipe } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { type AdapterAccess, adapterLayer } from '#src/features/config/lib/adapter-layers.ts';
@@ -10,6 +10,7 @@ import { allowFilePath, withOverride } from '#src/features/config/lib/policy-ove
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import type { ConfigAdapters } from '#src/features/config/model/config-adapters.ts';
 import { ConfigChain, type ConfigChainFiles } from '#src/features/config/model/config-chain.ts';
+import { HARNESS_KIT_TOOL } from '#src/features/config/model/harness-kit-tool.ts';
 import type { ConstructorServices, PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import type { Forge } from '#src/features/forge/model/forge.ts';
 import type { ExplainedPolicies } from '#src/features/hook/lib/hook-explain.ts';
@@ -24,37 +25,11 @@ import { touchPolicy } from '#src/features/session/lib/touches.ts';
 import type { Tracker } from '#src/features/tracker/model/tracker.ts';
 
 /**
- * How long loading the configuration may take, its modules and the configurations it extends included.
- */
-export const CONFIG_LOAD_DEADLINE = Duration.seconds(5);
-
-/**
- * The failure for a configuration whose loading died or did not finish, with the given problem.
- */
-const unfinished = (configFile: string, problem: string) => {
-  return ConfigUnloadable.make({
-    files: [configFile],
-    fix: `Make ${configFile} and the modules it imports load without throwing or waiting, then run \`harness-kit config check\` until it passes.`,
-    message: `The harness configuration ${configFile} could not be loaded: ${problem}.`,
-  });
-};
-
-/**
  * The adapters, Policies and project settings of the configured file, its Policies built with the given constructors;
- * a loading that dies or outlasts {@link CONFIG_LOAD_DEADLINE} fails as an unloadable configuration.
+ * a loading that dies or outlasts kit-foundation's deadline fails as an unloadable configuration.
  */
 const loadedConfig = (constructors: readonly PolicyConstructor[], configFile: string) => {
-  return loadConfig(constructors, configFile).pipe(
-    Effect.timeoutOrElse({
-      duration: CONFIG_LOAD_DEADLINE,
-      orElse: () => {
-        return Effect.fail(unfinished(configFile, `it did not load within ${Duration.format(CONFIG_LOAD_DEADLINE)}`));
-      },
-    }),
-    Effect.catchDefect((defect) => {
-      return Effect.fail(unfinished(configFile, causeProblem(defect)));
-    }),
-  );
+  return loadConfig(constructors, configFile).pipe(withLoadDeadline(HARNESS_KIT_TOOL, configFile));
 };
 
 /**

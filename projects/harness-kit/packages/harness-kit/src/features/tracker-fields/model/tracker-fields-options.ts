@@ -1,8 +1,7 @@
 // @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
 
+import { unknownPlaceholders } from '@microeinhundert/kit-foundation';
 import { Array, Schema } from 'effect';
-
-import { unknownPlaceholders } from '#src/features/config/model/hint-placeholders.ts';
 
 /**
  * The fields an issue in progress must have, each switched on or off: an owner (`owner`, and for an epic or another

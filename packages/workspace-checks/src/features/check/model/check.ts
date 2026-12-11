@@ -27,7 +27,7 @@ export const ViolationSchema = Schema.Struct({
     description: 'The id of the entry whose Check found the Violation.',
   }),
   fix: Schema.String.annotate({
-    description: "How to fix it: the Check's own fix, or the entry's `hint`, with its `ruleDoc` named after it.",
+    description: "How to fix it: the Check's own fix, or the entry's `hint` with its placeholders filled, with its `ruleDoc` named after it.",
   }),
   message: Schema.String.annotate({
     description: 'What is wrong, naming the file, the lines and where the text belongs.',

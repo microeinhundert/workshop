@@ -1,6 +1,7 @@
+import { filledPlaceholders, mentionsPlaceholder } from '@microeinhundert/kit-foundation';
 import { Effect, Function, Match, Option, Predicate, String, Struct } from 'effect';
 
-import { CALL_PLACEHOLDERS, filledPlaceholders, mentionsPlaceholder } from '#src/features/config/model/hint-placeholders.ts';
+import { CALL_PLACEHOLDERS } from '#src/features/config/model/hint-placeholders.ts';
 import type { ConstructorServices, PolicyRule } from '#src/features/config/model/policy-constructor.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type Decision, DecisionSchema, type Facts } from '#src/features/hook/model/decision.ts';

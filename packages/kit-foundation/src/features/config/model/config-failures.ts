@@ -24,7 +24,7 @@ export class ConfigNotFound extends Schema.TaggedError<
 
 /**
  * A configuration file could not be loaded: it cannot be read, is not JSON, or its module throws or has no default
- * export.
+ * export; or its loading died or did not finish within the deadline (`withLoadDeadline`).
  */
 export class ConfigUnloadable extends Schema.TaggedError<
   ConfigUnloadable,

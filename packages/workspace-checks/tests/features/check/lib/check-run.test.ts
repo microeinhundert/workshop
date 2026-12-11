@@ -83,6 +83,32 @@ layer(NodeServices.layer)('runChecks', (it) => {
     });
   });
 
+  it.effect("fills the placeholders of an entry's hint from each Violation: its subject, its entry, the configuration file and the Check's own fix", () => {
+    return Effect.gen(function* () {
+      const run = yield* runIn({
+        'workspace-checks.config.json': {
+          checks: [
+            {
+              hint: '{fix} Or list {subject} under {entry} in {config}; {subject} stays meanwhile.',
+              id: 'keys',
+              options: {
+                files: ['id_rsa'],
+              },
+              use: 'forbidden-file',
+            },
+          ],
+        },
+      });
+
+      assert.deepStrictEqual(
+        Array.map(run.violations, (violation) => {
+          return violation.fix;
+        }),
+        ['Delete id_rsa. Or list id_rsa under keys in workspace-checks.config.json; id_rsa stays meanwhile.'],
+      );
+    });
+  });
+
   it.effect('compares the Violations with the baseline: those it lacks are new, and recorded ones that no longer occur are stale', () => {
     return Effect.gen(function* () {
       const run = yield* runIn({

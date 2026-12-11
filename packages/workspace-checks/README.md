@@ -78,10 +78,12 @@ What each one reads and says, in detail:
 - **`retired-name`, `repository-name`** (`src/features/structure/lib/retired-names.ts`, `src/features/structure/lib/name-constructors.ts`).
 - **`project-files`** (`src/features/structure/lib/project-files.ts`): a required file or a linked glossary that exists on disk but is not tracked yet says so and asks for `git add`.
 - **`broken-link`** (`src/features/structure/lib/markdown-links.ts`, `src/features/structure/lib/broken-link-constructor.ts`): inline, image and reference-style links outside fenced code and inline code; web, mail, anchor-only and absolute `/` links are skipped, and a `#anchor` or `?query` is dropped before the lookup. The message names the file, the lines and the target, and a target that exists on disk but is not tracked yet asks for `git add`. `skip` lists the files and folders whose links it does not check (none by default); `skillsLock` names a skills lock file (`file`) whose skills, installed in `folder`, are left out, since they are installed content and not the repository's to fix. An extending entry may skip less, never more. A link to a tracked symbolic link is reported as broken, since the tracked files leave symbolic links out.
-- **`mcp-parity`** (`src/features/agents/lib/mcp-parity.ts`): both paths are relative to the repository root.
+- **`mcp-parity`** (`src/features/agents/lib/mcp-parity.ts`): a message names each file relative to the repository root.
 - **`vite-plus-pins`** (`src/features/workspace/lib/vite-plus-pins.ts`): it reads the installed vite-plus's `package.json` (`vitePlus`), so it fails the run on a fresh clone before the dependencies are installed; run it after the install. It reads the root's `overrides` and each workspace's dependency fields, naming the file, the field, the spec it holds and the spec to set.
 
 `mcp-parity` and `vite-plus-pins` have no `loosenings`, so an extending entry that changes their options at all loosens them.
+
+**Paths in options** (`skip`, `skillsLock`, `claude`, `codex`, `vitePlus`) resolve as the harness kit resolves them (`resolveDeclaredPath` of kit-foundation): a path that starts with `./` or `../` from the folder of the configuration file that writes the entry, so a central configuration reached through `extend` can point at its own files; an absolute path as it is; any other from the repository root. A Check built alone with `requireCheck` takes the folder as its entry's `configFolder`, the repository root without one. A path a Check matches or names in a Violation is relative to the repository root whichever way it was written. An extending entry that repeats a central entry's `./` or `../` path word for word would read a file of its own folder, so it counts as a loosening. Unlike the harness kit, `~/` does not name the home folder, since a Check reads the repository.
 
 ### Concepts
 
@@ -91,15 +93,28 @@ The configuration is `workspace-checks.config.ts`, a TypeScript module whose def
 
 An entry names a constructor:
 
-| Field     | Required | What it does                                                                                                       |
-| --------- | -------- | ------------------------------------------------------------------------------------------------------------------ |
-| `use`     | yes      | The constructor, such as `broken-link`.                                                                            |
-| `id`      | yes      | The entry's name, unique in the configuration: it names the Check in messages, in an `extend` and in the baseline. |
-| `options` | depends  | The constructor's options; unknown options fail the configuration.                                                 |
-| `hint`    | no       | Text that replaces the fix of every Violation of the entry's Check; the message stays the Check's own.             |
-| `ruleDoc` | no       | A document every Violation of the entry names after its fix.                                                       |
+| Field     | Required | What it does                                                                                                                                |
+| --------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `use`     | yes      | The constructor, such as `broken-link`.                                                                                                     |
+| `id`      | yes      | The entry's name, unique in the configuration: it names the Check in messages, in an `extend` and in the baseline.                          |
+| `options` | depends  | The constructor's options; unknown options fail the configuration.                                                                          |
+| `hint`    | no       | Text that replaces the fix of every Violation of the entry's Check; the message stays the Check's own ([placeholders](#hint-placeholders)). |
+| `ruleDoc` | no       | A document every Violation of the entry names after its fix.                                                                                |
 
 `defineConfig` types an entry's `options` by the constructor its `use` names. A configuration may use one constructor in several entries, each with its own id and options. A TypeScript configuration may also place a Check written in code in `checks`, beside the entries ([extending it](#extending-it)).
+
+##### Hint placeholders
+
+A `hint` may name placeholders, each filled from the Violation whose fix it replaces (`HINT_PLACEHOLDERS`, `src/features/check/model/hint-placeholders.ts`):
+
+| Placeholder | Filled with                                                               |
+| ----------- | ------------------------------------------------------------------------- |
+| `{subject}` | The Violation's subject, as the baseline records it.                      |
+| `{entry}`   | The entry's id.                                                           |
+| `{config}`  | The configuration file the run loaded, relative to the repository root.   |
+| `{fix}`     | The Check's own fix, so that a hint can add to it rather than replace it. |
+
+A hint that names any other placeholder fails the configuration as `ConfigInvalid` when it loads, naming the entry, the placeholder and the ones there are, so `config check` and every other command refuse it: `the hint of broken-link names {file}, which broken-link does not fill (it fills {config}, {entry}, {fix}, {subject})`.
 
 #### Every key of a configuration
 
@@ -128,7 +143,7 @@ A loosening fails the whole configuration (`ConfigLoosened`) and names each one;
 
 #### Violations, fixes and the baseline
 
-A Check returns findings, each a `subject` (what the baseline records: a folder, a file, or a file and the name it holds, never a line number), a `message` (what is wrong) and a `fix` (what to do). A run makes each finding a Violation of its entry's id, with the entry's `hint` in place of the fix and its `ruleDoc` named after it. Every Violation and every failure prints as its message and a `Fix:` line.
+A Check returns findings, each a `subject` (what the baseline records: a folder, a file, or a file and the name it holds, never a line number), a `message` (what is wrong) and a `fix` (what to do). A run makes each finding a Violation of its entry's id, with the entry's `hint`, its [placeholders](#hint-placeholders) filled, in place of the fix and its `ruleDoc` named after it. Every Violation and every failure prints as its message and a `Fix:` line.
 
 The baseline holds the subjects of the known Violations by entry id. `baseline sync` writes it sorted; `check` fails on a Violation it does not record (a new Violation), on a recorded one that no longer occurs (a stale entry) and on a baseline in another order than a sync writes (`unsorted` in its report), so the file only ever shrinks by a commit that fixes something. A missing baseline reads as empty. A run limited with `--check` compares only those ids.
 
@@ -139,7 +154,7 @@ A run reads the repository once and gives every Check the same context (`CheckCo
 ### Extending it
 
 - **A Check written in code** is `{ id, run }`, where `run` takes the check context and returns an Effect of findings; it may use processes, files and paths (`CheckServices`). Placed in `checks`, it writes its own fix, since `hint` and `ruleDoc` are keys of a constructor's entry.
-- **A constructor** is built with `checkConstructor({ name, options, make, defaultId?, loosenings? })`: `options` is the Schema its entries' options decode with, `make` turns the decoded options and the entry into a Check, and `loosenings` says which changes to a central entry's options loosen it. The command line knows the built-in constructors alone, so a configuration places a custom constructor's Check written in code, built with its `requireCheck(options, id)`; a program of your own may pass more constructors to `loadConfig` beside `BUILT_IN_CONSTRUCTORS`, which an entry's `use` may then name.
+- **A constructor** is built with `checkConstructor({ name, options, make, defaultId?, loosenings? })`: `options` is the Schema its entries' options decode with, `make` turns the decoded options and the entry into a Check, and `loosenings` says which changes to a central entry's options loosen it. The command line knows the built-in constructors alone, so a configuration places a custom constructor's Check written in code, built with its `requireCheck(options, { id, configFolder? })`; a program of your own may pass more constructors to `loadConfig` beside `BUILT_IN_CONSTRUCTORS`, which an entry's `use` may then name.
 - **A test of a Check** builds a staged git repository from a file map with `temporaryRepository` and runs one Check with `runCheck` or a whole configuration with `runConfig`, all from `./testing`.
 - **Effect** comes from the package's own `./effect` subpaths, so that a Check and the bundle share one copy.
 
@@ -176,7 +191,7 @@ export const TODO_FREE = checkConstructor({
 });
 ```
 
-A TypeScript configuration places its Check written in code: `Result.getOrThrow(TODO_FREE.requireCheck({ folder: 'src' }, CheckIdSchema.make('todo-free')))` in `checks` (a throw while the configuration loads is reported as `ConfigUnloadable`).
+A TypeScript configuration places its Check written in code: `Result.getOrThrow(TODO_FREE.requireCheck({ folder: 'src' }, { id: CheckIdSchema.make('todo-free') }))` in `checks` (a throw while the configuration loads is reported as `ConfigUnloadable`).
 
 ### The command line
 
@@ -188,11 +203,11 @@ The bin `workspace-checks` (`bin/workspace-checks.mjs`, a stand-in that loads th
 | `baseline sync`  | Writes the baseline the current Violations make and prints how many entries it added and removed.                                                                                                                                                                                                                                                                                                                                   | `--check`, `--root`           |
 | `baseline check` | Fails when the baseline differs from what `baseline sync` would write, entries or order.                                                                                                                                                                                                                                                                                                                                            | `--check`, `--root`           |
 | `config check`   | Loads the configuration with its `extend` chain, decodes every entry and names them, running none.                                                                                                                                                                                                                                                                                                                                  | `--root`                      |
-| `explain`        | Runs each entry and prints how it is built (written in code, or its constructor and decoded options), its Violations before the baseline and its time.                                                                                                                                                                                                                                                                              | `--check`, `--json`, `--root` |
+| `explain`        | Runs each entry and prints how it is built (written in code, or its constructor and decoded options), its Violations before the baseline and its time, then the configured entries `--check` left out (`Not run: <ids>`; `notRun` with `--json`).                                                                                                                                                                                   | `--check`, `--json`, `--root` |
 
 `--check <id>` (repeatable) runs only those entries, and an id no entry has fails with `ChecksUnknown`, which names the ids there are, rather than running nothing and passing. `--json` prints the result as one value on standard output (`CheckReportSchema` for `check`), and only the summary on standard error.
 
-**Exit codes.** `0` when the command passed; `1` when `check` found a new Violation, a stale baseline entry or a baseline in another order than `baseline sync` writes, or `baseline check` found the baseline stale (`ChecksFailed`, `src/app/cli/command-failures.ts`); `2` for everything else: a usage error, a configuration that cannot be found, loaded or decoded, an unknown `--check` id, a file a Check cannot read, git failing, or a defect (`failClosedTeardown` through kit-foundation's `exitingTeardown`, so the process also ends once it has answered). Every failure prints its message and a `Fix:` line on standard error.
+**Exit codes.** `0` when the command passed; `1` when `check` found a new Violation, a stale baseline entry or a baseline in another order than `baseline sync` writes, or `baseline check` found the baseline stale (`ChecksFailed`, `src/app/cli/command-failures.ts`); `2` for everything else: a usage error, a configuration that cannot be found, loaded or decoded (one whose loading, its modules and the configurations it extends included, does not finish within 5 s, kit-foundation's `withLoadDeadline`, fails as `ConfigUnloadable` once the 5 s have passed, and so does one whose loading dies, as when a constructor throws), an unknown `--check` id, a file a Check cannot read, git failing, or a defect (`failClosedTeardown` through kit-foundation's `exitingTeardown`, so the process also ends once it has answered). Every failure prints its message and a `Fix:` line on standard error.
 
 **The library.** Every entry points at `dist/`:
 
@@ -221,7 +236,7 @@ The words this README uses, the same as the harness kit's for the same ideas:
 - **Constructor**: what builds a Check from an entry's decoded options (`checkConstructor`); the built-in ones are named by `use`.
 - **Written in code**: a Check placed in `checks` as a value rather than built from an entry.
 - **Central configuration**: the configuration a repository names with `extend` and may only tighten.
-- **Hint**: an entry's text that replaces the fix of its Violations.
+- **Hint**: an entry's text that replaces the fix of its Violations, its placeholders filled from each.
 - **Fix**: what to do about a Violation or a failure, printed on its `Fix:` line.
 - **Baseline**: the subjects of the Violations a repository is known to have, by entry id.
 - **Subject**: what the baseline records of a Violation, stable across unrelated edits.

@@ -1,4 +1,4 @@
-import { type ConfigFailure, configPathIn, invalidConfig } from '@microeinhundert/kit-foundation';
+import { type ConfigFailure, configPathIn, invalidConfig, withLoadDeadline } from '@microeinhundert/kit-foundation';
 import { Array, Effect, Option, Path } from 'effect';
 
 import { configModule } from '#src/features/config/api/config-module.ts';
@@ -25,30 +25,44 @@ const configBroken = (reason: ConfigFailure) => {
 };
 
 /**
- * The release configuration at the path `--config` names: the file must exist, load, decode as a release configuration
- * and have references that hold (`configProblems`); each failure (`ReleaseConfigBroken`) names the field and its fix.
- * There is no discovery: the thin workflow passes the path.
+ * The release configuration in the given file, which exists: it must load, decode as a release configuration and have
+ * references that hold (`configProblems`); a loading that dies or outlasts kit-foundation's deadline fails as an
+ * unloadable configuration.
+ */
+const releaseConfigIn = Effect.fn('releaseConfigIn')(
+  function* (file: string) {
+    const configFile = {
+      files: [file],
+      path: file,
+    };
+
+    const config = yield* configModule(configFile);
+    const problems = configProblems(config);
+
+    if (Array.isReadonlyArrayNonEmpty(problems)) {
+      return yield* invalidConfig(RELEASE_KIT_TOOL, configFile, Array.join(problems, '; '));
+    }
+
+    const loaded: LoadedConfig = {
+      config,
+      file,
+    };
+
+    return loaded;
+  },
+  (effect, file) => {
+    return withLoadDeadline(RELEASE_KIT_TOOL, file)(effect);
+  },
+);
+
+/**
+ * The release configuration at the path `--config` names: the file must exist, load within kit-foundation's deadline
+ * without dying, decode as a release configuration and have references that hold (`configProblems`); each failure
+ * (`ReleaseConfigBroken`) names the field and its fix. There is no discovery: the thin workflow passes the path.
  */
 export const loadReleaseConfig = Effect.fn('loadReleaseConfig')(function* (flag: string) {
   const path = yield* Path.Path;
   const file = yield* configPathIn(RELEASE_KIT_TOOL, path.resolve('.'), Option.some(flag));
 
-  const configFile = {
-    files: [file],
-    path: file,
-  };
-
-  const config = yield* configModule(configFile);
-  const problems = configProblems(config);
-
-  if (Array.isReadonlyArrayNonEmpty(problems)) {
-    return yield* invalidConfig(RELEASE_KIT_TOOL, configFile, Array.join(problems, '; '));
-  }
-
-  const loaded: LoadedConfig = {
-    config,
-    file,
-  };
-
-  return loaded;
+  return yield* releaseConfigIn(file);
 }, Effect.mapError(configBroken));

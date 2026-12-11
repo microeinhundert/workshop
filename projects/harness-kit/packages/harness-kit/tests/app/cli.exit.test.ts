@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { CONFIG_LOAD_DEADLINE } from '@microeinhundert/kit-foundation';
 import { Duration, Effect } from 'effect';
 
-import { CONFIG_LOAD_DEADLINE } from '#src/features/config/lib/policy-source.ts';
 import { hookPayload, hookPayloadOf, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { runBundledBinTimedIn } from '#tests/helpers/bundled-bin.ts';
 import { configProject } from '#tests/helpers/config-files.ts';

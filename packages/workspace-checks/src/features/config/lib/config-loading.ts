@@ -1,4 +1,4 @@
-import { type ConfigFailure, type ConfigFile, type ExtendingConfigs, loadChain } from '@microeinhundert/kit-foundation';
+import { type ConfigFailure, type ConfigFile, type ExtendingConfigs, loadChain, withLoadDeadline } from '@microeinhundert/kit-foundation';
 import { Array, Effect, type FileSystem, Option, Path, Predicate, Schema, Struct } from 'effect';
 
 import type { Check } from '#src/features/check/model/check.ts';
@@ -158,22 +158,28 @@ export interface LoadedConfig {
 /**
  * The configuration at the given path with every configuration it extends, its entries built with the given
  * constructors: fails with the configuration's failure when it cannot be found or loaded, is invalid or loosens the
- * configuration it extends.
+ * configuration it extends; a loading that dies or outlasts kit-foundation's deadline fails as an unloadable
+ * configuration.
  */
-export const loadConfig = Effect.fn('loadConfig')(function* (constructors: readonly CheckConstructor[], configFile: string) {
-  const loaded = yield* loadConfigFile(constructors)(configFile);
+export const loadConfig = Effect.fn('loadConfig')(
+  function* (constructors: readonly CheckConstructor[], configFile: string) {
+    const loaded = yield* loadConfigFile(constructors)(configFile);
 
-  const configured = yield* entryChecks(constructors, loaded.files, loaded.entries);
+    const configured = yield* entryChecks(constructors, loaded.files, loaded.entries);
 
-  const description = yield* repositoryDescription(loaded.description);
+    const description = yield* repositoryDescription(loaded.description);
 
-  const config: LoadedConfig = {
-    baseline: loaded.baseline,
-    checks: Array.map(configured, Struct.get('check')),
-    description,
-    entries: Array.map(configured, Struct.get('entry')),
-    files: loaded.files,
-  };
+    const config: LoadedConfig = {
+      baseline: loaded.baseline,
+      checks: Array.map(configured, Struct.get('check')),
+      description,
+      entries: Array.map(configured, Struct.get('entry')),
+      files: loaded.files,
+    };
 
-  return config;
-});
+    return config;
+  },
+  (effect, _constructors, configFile) => {
+    return withLoadDeadline(WORKSPACE_CHECKS_TOOL, configFile)(effect);
+  },
+);

@@ -1,11 +1,19 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
-import { Effect, FileSystem, Path, Schema, String, Struct } from 'effect';
+import { CONFIG_LOAD_DEADLINE } from '@microeinhundert/kit-foundation';
+import { Duration, Effect, FileSystem, Path, Schema, String, Struct } from 'effect';
+import { TestClock } from 'effect/testing';
 
 import type { FileTree } from '#src/features/testing/lib/temporary-repository.ts';
 import { BASELINE, CLEAN, VIOLATING_REPOSITORY } from '#tests/helpers/bin-repositories.ts';
 import { binRepository, runBin } from '#tests/helpers/bundled-bin.ts';
+
+/**
+ * How long a case that waits out the configuration's load deadline may run: the deadline and the time to start Node,
+ * with room to spare.
+ */
+const LOAD_DEADLINE_CASE_TIMEOUT = Duration.toMillis(Duration.seconds(20));
 
 /**
  * Runs the bin with the arguments in a repository of the given files.
@@ -29,7 +37,7 @@ const readIn = Effect.fnUntraced(function* (root: string, file: string) {
 /**
  * Reads the report `check --json` printed, as far as the tests look into it.
  */
-const decodeReport = Schema.decodeUnknownEffect(
+const decodeReport = Schema.decodeEffect(
   Schema.fromJsonString(
     Schema.Struct({
       ran: Schema.Array(Schema.String),
@@ -41,7 +49,7 @@ const decodeReport = Schema.decodeUnknownEffect(
 /**
  * Reads the explanation `explain --json` printed, as far as the tests look into it.
  */
-const decodeExplanation = Schema.decodeUnknownEffect(
+const decodeExplanation = Schema.decodeEffect(
   Schema.fromJsonString(
     Schema.Struct({
       checks: Schema.Array(Schema.Unknown),
@@ -262,6 +270,25 @@ layer(NodeServices.layer)('Bundled bin', (it) => {
       assert.include(run.stderr, expected);
     });
   });
+
+  it.effect(
+    'exits with 2 once the load deadline has passed when the configuration never finishes loading, naming the deadline and the fix',
+    () => {
+      return Effect.gen(function* () {
+        const root = yield* binRepository({
+          'workspace-checks.config.ts': 'await new Promise(() => {});\nexport default { checks: [] };\n',
+        });
+
+        // Live clock: the bin is a real child process whose deadline runs on its own clock.
+        const [ran, run] = yield* Effect.timed(runBin(root, ['config', 'check'])).pipe(TestClock.withLive);
+
+        assert.strictEqual(run.exitCode, 2);
+        assert.include(run.stderr, 'workspace-checks.config.ts could not be loaded: it did not load within 5s.\nFix: Make ');
+        assert.isTrue(Duration.isGreaterThanOrEqualTo(ran, CONFIG_LOAD_DEADLINE), `the bin ran ${Duration.format(ran)}, less than the deadline`);
+      });
+    },
+    LOAD_DEADLINE_CASE_TIMEOUT,
+  );
 
   it.effect('exits with 2 when git cannot list the files, naming the cause and its fix', () => {
     return Effect.gen(function* () {

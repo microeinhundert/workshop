@@ -1,17 +1,17 @@
-import { Array, Console, Effect, Number, pipe, Predicate, Schema, String } from 'effect';
+import { Array, Console, Effect, Function, Number, pipe, Predicate, Schema, String } from 'effect';
 import { Command } from 'effect/cli';
 
 import { ChecksFlag, JsonFlag, RootFlag, type RunFlags } from '#src/app/cli/command-flags.ts';
 import { counted, violationText } from '#src/app/cli/command-output.ts';
 import { commandFailure, configuredRun } from '#src/app/cli/configured-run.ts';
 import { explainChecks } from '#src/features/check/lib/check-explain.ts';
-import { type ExplainedCheck, ExplainedCheckSchema } from '#src/features/check/model/check-explanation.ts';
+import { ChecksExplanationSchema, type ExplainedCheck } from '#src/features/check/model/check-explanation.ts';
 
 /**
- * What `explain --json` prints: the configuration file and every Check that ran.
+ * What `explain --json` prints: the configuration file, every Check that ran and the configured entries that did not.
  */
 const ExplanationSchema = Schema.Struct({
-  checks: Schema.Array(ExplainedCheckSchema),
+  ...ChecksExplanationSchema.fields,
   config: Schema.String,
 });
 
@@ -72,6 +72,19 @@ const explainedText = Effect.fnUntraced(function* (explained: ExplainedCheck) {
 });
 
 /**
+ * The configured entries that did not run, as `explain` prints them after the Checks that did; none when every entry
+ * ran.
+ */
+const notRunText = (ids: readonly string[]) => {
+  return Array.match(ids, {
+    onEmpty: Function.constant<readonly string[]>([]),
+    onNonEmpty: (names) => {
+      return [`Not run: ${Array.join(names, ', ')}`];
+    },
+  });
+};
+
+/**
  * The flags of `explain`.
  */
 type ExplainFlags = RunFlags & {
@@ -80,17 +93,19 @@ type ExplainFlags = RunFlags & {
 
 /**
  * Runs the configured Checks, or the ones `--check` names, and prints each with its entry after `extend` (its
- * constructor and decoded options), its Violations and its timing, comparing nothing with the baseline.
+ * constructor and decoded options), its Violations and its timing, then the configured entries that did not run,
+ * comparing nothing with the baseline.
  */
 const explain = Effect.fn('explain')(function* (flags: ExplainFlags) {
   const { config, file, options } = yield* configuredRun(flags);
-  const checks = yield* explainChecks(config, options).pipe(Effect.mapError(commandFailure));
+  const { checks, notRun } = yield* explainChecks(config, options).pipe(Effect.mapError(commandFailure));
 
   if (flags.json) {
     const json = yield* Effect.orDie(
       encodeExplanation({
         checks,
         config: file,
+        notRun,
       }),
     );
 
@@ -101,7 +116,7 @@ const explain = Effect.fn('explain')(function* (flags: ExplainFlags) {
     concurrency: 1,
   });
 
-  yield* Console.log(Array.join([`workspace-checks explain: ${counted(checks.length, 'Check')} of ${file}`, ...texts], '\n\n'));
+  yield* Console.log(Array.join([`workspace-checks explain: ${counted(checks.length, 'Check')} of ${file}`, ...texts, ...notRunText(notRun)], '\n\n'));
 });
 
 /**
@@ -115,4 +130,4 @@ export const explainCommand = Command.make(
     root: RootFlag,
   },
   explain,
-).pipe(Command.withDescription('Print the entries that run after `extend`, each with its constructor, decoded options, Violations and timing, without comparing them with the baseline'));
+).pipe(Command.withDescription('Print the entries that run after `extend`, each with its constructor, decoded options, Violations and timing, and the entries `--check` left out, without comparing them with the baseline'));

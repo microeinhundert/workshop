@@ -21,8 +21,9 @@ export type CheckConstructorName = typeof CheckConstructorNameSchema.Type;
  */
 export const CheckEntrySchema = Schema.Struct({
   hint: Schema.NonEmptyString.annotate({
-    description: "Text that replaces the fix of every Violation of the entry's Check, so that the Violation teaches your own procedure; the message stays the Check's own.",
-    examples: ['Ask in #platform before adding a consumption point.'],
+    description:
+      "Text that replaces the fix of every Violation of the entry's Check, so that the Violation teaches your own procedure; the message stays the Check's own. It may hold `{subject}` (the Violation's subject), `{entry}` (the entry's id), `{config}` (the configuration file the run loaded, relative to the repository root) and `{fix}` (the Check's own fix); any other placeholder fails the configuration.",
+    examples: ['Ask in #platform before adding a consumption point.', '{fix} Or ask in #platform before listing {subject} in {config}.'],
   }).pipe(Schema.optionalKey),
   id: CheckIdSchema,
   options: Schema.Json.annotate({

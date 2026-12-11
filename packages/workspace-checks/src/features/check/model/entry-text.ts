@@ -1,4 +1,5 @@
-import { Array, Effect, Predicate, String } from 'effect';
+import { filledPlaceholders, type PlaceholderValues } from '@microeinhundert/kit-foundation';
+import { Array, Effect, Function, Option, Predicate, String } from 'effect';
 
 import type { Check, Finding } from '#src/features/check/model/check.ts';
 
@@ -17,11 +18,11 @@ export interface EntryText {
 }
 
 /**
- * The fix an entry's text gives a finding: the entry's `hint` in place of the Check's own fix, then `ruleDoc`, named
- * once.
+ * The fix an entry's text gives a finding: the entry's `hint`, its placeholders filled from the finding
+ * (`HINT_PLACEHOLDERS`), in place of the Check's own fix, then `ruleDoc`, named once.
  */
-const entryFix = (text: EntryText, fix: string) => {
-  const chosen = text.hint ?? fix;
+const entryFix = (text: EntryText, fix: string, values: PlaceholderValues) => {
+  const chosen = Predicate.isUndefined(text.hint) ? fix : filledPlaceholders(text.hint, values);
 
   if (Predicate.isUndefined(text.ruleDoc) || String.includes(chosen, text.ruleDoc)) {
     return chosen;
@@ -41,11 +42,18 @@ export const withEntryText = (check: Check, text: EntryText): Check => {
   return {
     ...check,
     run: (context) => {
+      const config = Option.getOrElse(Array.head(context.configFiles), Function.constant(''));
+
       return Effect.map(check.run(context), (findings) => {
         return Array.map(findings, (finding): Finding => {
           return {
             ...finding,
-            fix: entryFix(text, finding.fix),
+            fix: entryFix(text, finding.fix, {
+              config,
+              entry: check.id,
+              fix: finding.fix,
+              subject: finding.subject,
+            }),
           };
         });
       });

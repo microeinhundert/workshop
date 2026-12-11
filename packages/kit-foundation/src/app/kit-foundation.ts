@@ -16,6 +16,10 @@ export { type ChainSteps, type ExtendingConfigs, loadChain } from '#src/features
 
 export { configPathIn } from '#src/features/config/lib/config-discovery.ts';
 
+export { type DeclaringFolders, isConfigRelative, type OverriddenOptions, type PathBase, relativeFileLoosenings, resolveDeclaredPath } from '#src/features/config/lib/declared-paths.ts';
+
+export { CONFIG_LOAD_DEADLINE, withLoadDeadline } from '#src/features/config/lib/load-deadline.ts';
+
 export { type ConstructedEntry, type IdentifiedEntry, mergeEntries, type NamedConstructor, overriddenEntries, requireConstructor, requireUniqueIds } from '#src/features/config/model/config-entries.ts';
 
 export { type ConfigFailure, ConfigInvalid, ConfigLoosened, ConfigNotFound, ConfigUnloadable } from '#src/features/config/model/config-failures.ts';
@@ -23,6 +27,8 @@ export { type ConfigFailure, ConfigInvalid, ConfigLoosened, ConfigNotFound, Conf
 export { type ConfigFile, invalidConfig, loosenedConfig, unloadableConfig } from '#src/features/config/model/config-file.ts';
 
 export { type EntryConstructor, entryConstructor, type EntryConstructorDefinition, undecodableOptions } from '#src/features/config/model/entry-constructor.ts';
+
+export { bracedPlaceholders, filledPlaceholders, mentionsPlaceholder, placeholdersIn, type PlaceholderValues, unknownPlaceholders } from '#src/features/config/model/hint-placeholders.ts';
 
 export { type ConfigCandidates, configFileNames, type KitTool } from '#src/features/config/model/kit-tool.ts';
 

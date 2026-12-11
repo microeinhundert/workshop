@@ -1,9 +1,23 @@
-import { type ConfigFile, type ConfigInvalid, invalidConfig, loosenedConfig, mergeEntries, overriddenEntries, requireConstructor, requireUniqueIds, undecodableOptions } from '@microeinhundert/kit-foundation';
-import { Array, Effect, Function, Option, Result, type Schema } from 'effect';
+import {
+  bracedPlaceholders,
+  type ConfigFile,
+  type ConfigInvalid,
+  invalidConfig,
+  loosenedConfig,
+  mergeEntries,
+  overriddenEntries,
+  relativeFileLoosenings,
+  requireConstructor,
+  requireUniqueIds,
+  undecodableOptions,
+  unknownPlaceholders,
+} from '@microeinhundert/kit-foundation';
+import { Array, Effect, Function, Option, Path, Result, type Schema } from 'effect';
 
 import type { Check, CheckId } from '#src/features/check/model/check.ts';
 import { withEntryText } from '#src/features/check/model/entry-text.ts';
-import type { CheckConstructor } from '#src/features/config/model/check-constructor.ts';
+import { HINT_PLACEHOLDERS } from '#src/features/check/model/hint-placeholders.ts';
+import type { CheckBuildEntry, CheckConstructor } from '#src/features/config/model/check-constructor.ts';
 import type { ConfiguredEntry } from '#src/features/config/model/configured-entry.ts';
 import { type CheckEntry, type ConfigEntry, isCheckEntry } from '#src/features/config/model/workspace-checks-config.ts';
 import { WORKSPACE_CHECKS_TOOL } from '#src/features/config/model/workspace-checks-tool.ts';
@@ -66,9 +80,12 @@ interface OverridingPair {
 }
 
 /**
- * Each way a local entry loosens the extended configuration's entry with its id, each naming the Check.
+ * Each way a local entry loosens the extended configuration's entry with its id, each naming the Check: the
+ * constructor's `loosenings`, and a `./` or `../` path of the central entry the local one repeats from another folder
+ * (`relativeFileLoosenings`).
  */
 const entryLoosenings = Effect.fn('entryLoosenings')(function* (constructors: readonly CheckConstructor[], file: ConfigFile, pair: OverridingPair) {
+  const path = yield* Path.Path;
   const { entry: central } = pair.central;
   const { entry: local } = pair.local;
 
@@ -84,7 +101,18 @@ const entryLoosenings = Effect.fn('entryLoosenings')(function* (constructors: re
     }),
   );
 
-  return Array.map(loosenings, (loosening) => {
+  const relative = relativeFileLoosenings(
+    {
+      central: central.options,
+      local: local.options,
+    },
+    {
+      central: Option.some(path.dirname(pair.central.file)),
+      local: Option.some(path.dirname(pair.local.file)),
+    },
+  );
+
+  return Array.map([...loosenings, ...relative], (loosening) => {
     return `Check ${central.id} ${loosening}`;
   });
 });
@@ -145,9 +173,48 @@ export const withDefaultEntries = (constructors: readonly CheckConstructor[], en
 };
 
 /**
- * The Check an entry configures: a Check written in code as it is, an entry's built by its constructor, with the
- * entry's `hint` and `ruleDoc` applied; the configuration's failure when the constructor is unknown or the options do
- * not decode.
+ * Nothing when the entry's `hint` names only placeholders a Violation fills (`HINT_PLACEHOLDERS`); the configuration's
+ * failure, naming the entry, the unknown placeholders and the known ones, otherwise.
+ */
+const requireKnownPlaceholders = (file: ConfigFile, entry: CheckEntry) => {
+  const unknown = unknownPlaceholders(entry.hint ?? '', HINT_PLACEHOLDERS);
+
+  if (!Array.isReadonlyArrayNonEmpty(unknown)) {
+    return Effect.void;
+  }
+
+  return Effect.fail(invalidConfig(WORKSPACE_CHECKS_TOOL, file, `the hint of ${entry.id} names ${bracedPlaceholders(unknown)}, which ${entry.use} does not fill (it fills ${bracedPlaceholders(HINT_PLACEHOLDERS)})`));
+};
+
+/**
+ * The configuration's failure for an entry whose options do not decode.
+ */
+const undecodableIn = (file: ConfigFile, entry: CheckEntry) => {
+  return Effect.mapError((error: Schema.SchemaError) => {
+    return invalidConfig(WORKSPACE_CHECKS_TOOL, file, undecodableOptions(entry.id, error));
+  });
+};
+
+/**
+ * The entry a constructor builds its Check for: its id, and the folder of the configuration file that writes it, which
+ * its `./` and `../` paths start from.
+ */
+const checkBuildEntry = Effect.fnUntraced(function* (file: ConfigFile, entry: CheckEntry) {
+  const path = yield* Path.Path;
+
+  const built: CheckBuildEntry = {
+    configFolder: path.dirname(file.path),
+    id: entry.id,
+  };
+
+  return built;
+});
+
+/**
+ * The Check an entry configures: a Check written in code as it is, an entry's built by its constructor, its `./` and
+ * `../` paths starting from the folder of the file that writes it, with the entry's `hint` and `ruleDoc` applied; the
+ * configuration's failure when the constructor is unknown, the hint names a placeholder no Violation fills or the
+ * options do not decode.
  */
 const entryCheck = Effect.fn('entryCheck')(function* (constructors: readonly CheckConstructor[], file: ConfigFile, entry: ConfigEntry) {
   if (!isCheckEntry(entry)) {
@@ -163,12 +230,11 @@ const entryCheck = Effect.fn('entryCheck')(function* (constructors: readonly Che
 
   const constructor = yield* entryConstructor(constructors, file, entry);
 
-  const undecodable = Effect.mapError((error: Schema.SchemaError) => {
-    return invalidConfig(WORKSPACE_CHECKS_TOOL, file, undecodableOptions(entry.id, error));
-  });
+  yield* requireKnownPlaceholders(file, entry);
 
-  const check = yield* Effect.fromResult(constructor.requireCheck(entry.options ?? {}, entry.id)).pipe(undecodable);
-  const options = yield* Effect.fromResult(constructor.requireOptions(entry.options ?? {})).pipe(undecodable);
+  const built = yield* checkBuildEntry(file, entry);
+  const check = yield* Effect.fromResult(constructor.requireCheck(entry.options ?? {}, built)).pipe(undecodableIn(file, entry));
+  const options = yield* Effect.fromResult(constructor.requireOptions(entry.options ?? {})).pipe(undecodableIn(file, entry));
 
   const configured: ConfiguredCheck = {
     check: withEntryText(check, entry),
@@ -197,7 +263,7 @@ export interface ConfiguredCheck {
 export const entryChecks = (constructors: readonly CheckConstructor[], files: readonly string[], entries: readonly SourcedEntry[]) => {
   return Effect.forEach(
     entries,
-    (sourced): Effect.Effect<ConfiguredCheck, ConfigInvalid> => {
+    (sourced): Effect.Effect<ConfiguredCheck, ConfigInvalid, Path.Path> => {
       return entryCheck(
         constructors,
         {
