@@ -29,6 +29,11 @@ describe('workspace places', () => {
     assert.deepStrictEqual(placesAmong(['libs/a*b*c'], ['libs/abc', 'libs/axbyc', 'libs/acb', 'libs/ab']), ['libs/abc', 'libs/axbyc']);
   });
 
+  it('matches a `?` as one character of a folder name and a `{a,b}` as either alternative', () => {
+    assert.deepStrictEqual(placesAmong(['packages/?'], ['packages/a', 'packages/ab', 'packages']), ['packages/a']);
+    assert.deepStrictEqual(placesAmong(['apps/{web,api}'], ['apps/web', 'apps/api', 'apps/cli', 'apps/{web,api}']), ['apps/web', 'apps/api']);
+  });
+
   it('gives a project the globs of a project folder below the projects folder', () => {
     const layout = {
       projects: {
