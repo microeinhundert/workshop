@@ -7,6 +7,7 @@ import { Command } from 'effect/cli';
 
 import { agentKitCommand } from '#src/app/cli/agent-kit-command.ts';
 import { AnswerRecord } from '#src/shared/api/answer-record.ts';
+import { GitHubWriter } from '#src/shared/api/github-writer.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import { GateRefused, GitHubFailed } from '#src/shared/model/gate-failures.ts';
 
@@ -96,6 +97,11 @@ layer(
   Layer.mergeAll(
     NodeServices.layer,
     AnswerRecord.layer,
+    GitHubWriter.layerFrom(() => {
+      return GitHubFailed.make({
+        message: 'these cases write nothing',
+      });
+    }),
     GitHub.layerFrom((path) => {
       return Option.match(ANSWERS.lookup(path), {
         onNone: () => {

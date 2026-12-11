@@ -1,6 +1,9 @@
 import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
 import { HOUSE_PRESET } from '@microeinhundert/oxlint-config/preset';
 import { defineConfig } from 'vite-plus';
+import { configDefaults } from 'vite-plus/test/config';
+
+import { MODEL_SUITES } from './tooling/test/test-settings.ts';
 
 export default defineConfig({
   lint: HOUSE_PRESET,
@@ -19,6 +22,8 @@ export default defineConfig({
         lines: 90,
       },
     },
+    // The model checks run in `npm run test:models` (tooling/test/test-settings.ts), not twice.
+    exclude: [...configDefaults.exclude, ...MODEL_SUITES],
     include: ['tests/**/*.test.ts'],
     isolate: false,
     restoreMocks: true,

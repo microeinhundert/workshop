@@ -1,7 +1,7 @@
 {
   "name": "@microeinhundert/agent-kit",
   "private": true,
-  "description": "The agent's own deterministic commands, run in a GitHub Actions job or by the agent: `owner-approval`, which refuses a pull request that changes a protected path until the owner approved it, and `merge-gate`, which answers from the pull request's check runs whether the agent may merge it. Both read GitHub through `gh api` and are never published.",
+  "description": "The agent's own deterministic commands, run in a GitHub Actions job or by the agent: `owner-approval`, which refuses a pull request that changes a protected path until the owner approved it, `merge-gate`, which answers from the pull request's check runs whether the agent may merge it, and the claim protocol over issue comments (`claim`, `release`, `state`, `fail`, `queue`), which decides which run works which task and what the next run reads. They read and write GitHub through `gh api` and are never published.",
   "bin": {
     "agent-kit": "src/app/cli.ts"
   },
@@ -12,13 +12,19 @@
     "#tests/*": "./tests/*"
   },
   "scripts": {
+    "claim": "node src/app/cli.ts claim",
+    "fail": "node src/app/cli.ts fail",
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "lint": "house-lint",
     "merge-gate": "node src/app/cli.ts merge-gate",
     "owner-approval": "node src/app/cli.ts owner-approval",
+    "queue": "node src/app/cli.ts queue",
+    "release": "node src/app/cli.ts release",
+    "state": "node src/app/cli.ts state",
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
+    "test:models": "vp test run --config tooling/test/model-checks.config.ts",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {

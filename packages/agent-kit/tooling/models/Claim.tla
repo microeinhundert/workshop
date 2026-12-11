@@ -43,7 +43,9 @@
 (* claim with a lower id than the run's own ("kit" waits for them; the      *)
 (* code waits a fixed delay, and a holder looks at the claims again before  *)
 (* every state write); a write lands within `Margin` of the look at the     *)
-(* clock. Left out: liveness (a run that loses tries again at the next      *)
+(* clock; a run's clock agrees with GitHub's within `Margin` (the model    *)
+(* has one clock, the code compares its own with a claim's creation time   *)
+(* and never reads a time before the claim it just posted). Left out: liveness (a run that loses tries again at the next      *)
 (* sweep), and a claim deleted by hand.                                     *)
 (***************************************************************************)
 EXTENDS Naturals, FiniteSets, TLC
