@@ -55,7 +55,7 @@ jobs:
     name: Package
     needs: [ci-run, studio-run, verify, verify-studio]
     if: ${{ !failure() && !cancelled() }}
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted]
     timeout-minutes: 20
     permissions:
       contents: read

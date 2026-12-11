@@ -36,7 +36,7 @@ jobs:
   # Runs the pull request's code, so it gets read-only access and never sees the token that writes the comment.
   test:
     name: Test
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted]
     timeout-minutes: 45
     permissions:
       contents: read
@@ -126,7 +126,7 @@ jobs:
   report:
     name: Report
     needs: test
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted]
     timeout-minutes: 10
     permissions:
       contents: read
