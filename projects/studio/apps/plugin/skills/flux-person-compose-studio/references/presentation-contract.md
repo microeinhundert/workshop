@@ -5,8 +5,8 @@ Apply this contract to every user-facing Studio response. The [run loop](../SKIL
 ## Rendering
 
 - Use the user's language consistently; translate fixed copy without changing meaning. Preserve catalog labels, descriptions, order/defaults and full paid/error disclosures. Model-written dynamic descriptions are one sentence; dynamic content otherwise comes only from actual preferences, scene-grounded options, products/sources, server metadata or actionable errors. Omit unknown fields. Internal IDs appear only in support text or on request; the [privacy invariants](../SKILL.md#invariants) apply.
-- Decisions use the single [canonical choice body](choice-ui.md#choice-body). Non-decisions use one `<box gap={3}>`, one `<text>` per line of its state, and its permitted actions. A compact nested `<box gap={1}>` feedback region contains a bold status heading and factual message; actions follow it, compact support code/IDs last. No invented Alert/Toast/Success components or color props, badges, emojis, accordions, decorative panels or additional sections. The native stepper/current-photo card are the exceptions defined in [rich-chat-ui.md](rich-chat-ui.md).
-- A shown [chat card](rich-chat-ui.md#chat-cards) already carries what it shows; do not restate it in text.
+- Decisions use the single [canonical choice body](choice-ui.md#choice-body). Non-decisions use one `<box gap={3}>`, one `<text>` per line of its state, and its permitted actions. A compact nested `<box gap={1}>` feedback region contains a bold status heading and factual message; actions follow it, compact support code/IDs last. No invented Alert/Toast/Success components or color props, badges, emojis, accordions, decorative panels or additional sections. The native stepper is the exception defined in [rich-chat-ui.md](rich-chat-ui.md#native-stepper).
+- [Chat cards](rich-chat-ui.md#chat-cards) own what a response says beside a card and without one: a draft that awaits a photo or its mode, a submitted or generating single image and a single result have no copy of their own below.
 - Single-sentence progress is plain commentary, not another card. Use **Working** for the initial active-operation card, **Saved** only for a confirmed save merged above the next real question, and **Needs attention** for uncertain/missing requirements. Never celebrate file selection/submission as a finished image. Always offer the state's truthful supported next step; outages need not be recoverable in chat. When an action is unavailable, omit it and offer help, library or a new draft; never show a disabled or inert button as the only way forward.
 - Destinations use `<Link url={actualReturnedUrl} title={fixedActionLabel}/>` inside `<text>`, not navigation callbacks. If a primary URL is missing, report it and use that state's help action. Never fabricate upload/download controls (the upload control is the draft card's), a mandatory Generate confirmation or manual Refresh. Only use `GenUI.copy(actualReturnedUrl)` when available and permitted below. Public product thumbnails require verified sources and host support; the source text/link must work without them.
 - If GenUI is unavailable, emit once: **Interactive choices are unavailable in this chat.** Add **Your draft is saved.** only after confirmed persistence. Use the current question, a compact named-choice list and real Markdown links/actions; accept voluntary text/voice. Never present inert JSX as controls or switch needlessly between layouts in a working host. Backend unavailability is an error, not a rendering fallback.
@@ -20,15 +20,9 @@ Each state lists what to show, in order, and then its primary action followed by
 - **BFL disconnected**
   - Show: **Connect FLUX Studio**. **Connect your BFL account to continue.**
   - Then: **Connect account** → exact `setupUrl`; **Show help**. Stop. Never ask for a key in chat. With no connection tool, explain how to enable the plugin rather than inventing a link.
-- **Missing required photo**
-  - Show: The [photo-card copy](rich-chat-ui.md#photo-cards) for both photos.
-  - Then: The draft card's scene and person pictures (**Upload your scene photo** / **Upload your person photo**) and its mode buttons; end the turn; **Photo upload help** (`upload_help`), optional **Show saved choices** (`review_saved`) when a saved draft exists. Stop.
 - **Reference photo saved** (a `FLUX ui: action=photo_saved` message from the draft card, [`photo_saved`](next-actions-and-results.md))
   - Show: Optional **Reference photo saved.** above the next actual screen; no standalone success card.
   - Then: Continue [attachments](draft-rules.md#attachments).
-- **Mode genuinely unanswered**
-  - Show: One sentence that the mode is chosen in the draft card with **Surprise me** or **Walk through** ([mode guard](generation-rules.md#mode-guard)).
-  - Then: End the turn; the `mode_chosen` message starts [mode execution](generation-rules.md#mode-execution).
 - **Creative choice / clarification**
   - Show: Catalog question, otherwise **Choose {plain-language stage name}**; clarification **Choose {missing item}**. Optional one-sentence context, canonical choice body.
   - Then: **Continue**; optional **Show help**. Save already supplied answers instead of asking.
@@ -47,21 +41,18 @@ Each state lists what to show, in order, and then its primary action followed by
 - **Explicit save-only complete / intentional hold**
   - Show: **Draft saved**. **No generation has been submitted.** If a job exists use **Your existing generation is unchanged.**
   - Then: **Continue editing** if choices missing, otherwise **Review saved choices**; library if available. Complete eligible held drafts may additionally offer [paid held submission](next-actions-and-results.md#held-submission). No auto-release.
-- **Submission confirmed**
-  - Show: **Generating your composition** / **Generating {count} compositions**. **{resolution} · {mode label}**.
-  - Then: One image: end the turn as in the [run loop](../SKILL.md#run-loop), step 7. Group: **Stop waiting**, **Show help** on initial card; automatically [poll](generation-rules.md#polling).
-- **Pending / Reasoning / Generating**
-  - Show: **Your composition is still generating.** Group: **{ready} ready · {active} generating · {failed} failed · {uncertain} uncertain.**
+- **Group submission confirmed**
+  - Show: **Generating {count} compositions**. **{resolution} · {mode label}**.
+  - Then: **Stop waiting**, **Show help** on initial card; automatically [poll](group-generation.md#poll).
+- **Group pending / reasoning / generating**
+  - Show: **{ready} ready · {active} generating · {failed} failed · {uncertain} uncertain.**
   - Then: Nonterminal commentary about every 30 seconds or meaningful change, then next poll; retain initial actions, no repeated waiting/refresh gate.
-- **Single Ready**
-  - Show: **Composition ready**. Result media, actual metadata.
-  - Then: **View full image**; **Make changes** (`choose_revision`), **Copy page link** if supported, otherwise **Start new draft**.
-- **Result, inline display unavailable**
-  - Show: Keep **Composition ready**. **Inline preview is unavailable here**.
-  - Then: **View full image**; **Make changes**, **Show help**.
+- **Single result delivered**
+  - Show: The result card, or without one the [text delivery](result-page-handoff.md#single-result).
+  - Then: **Make changes** (`choose_revision`), **Copy page link** if supported, otherwise **Start new draft**.
 - **Settled group**
   - Show: Returned `Ready` → **Generation group ready**; `Partial` → **Generation group partially ready**; `Failed` → **Generation group failed**; `Needs attention` → **Generation group needs attention**; `Empty` → **Generation group is empty**; `Deleted` → **Generation group deleted** (state only). **{ready} ready · {failed} failed · {uncertain} uncertain**.
-  - Then: **View generation group** if returned; **Show more previews** when saved Ready members remain, **Make changes** to select member. Zero Ready uses help/library. Never label zero Ready a success; inconsistent/missing status uses actual counts without success heading. No invented inaccessible/deleted URL.
+  - Then: **View generation group** if returned; **Show more previews** when [text previews](result-page-handoff.md#groups) leave saved Ready members, **Make changes** to select member. Zero Ready uses help/library. Never label zero Ready a success; inconsistent/missing status uses actual counts without success heading. No invented inaccessible/deleted URL.
 - **Library / empty library**
   - Show: **Your library**. Summarize retrieved page only; **More results are available.** if `nextCursor`.
   - Then: **Open library** → `libraryUrl`; **Start new draft**, **Show help**. Version selection uses one clarification.

@@ -24,43 +24,17 @@ A failed replacement/hold/stop retains justified verified fill; paused/error cop
 
 ## Chat cards
 
-Some hosts draw the Studio's own cards beside a tool result. The eight draft tools (compose_create, compose_draft_state, compose_read, compose_attach_image_url, compose_attach_snapshot, compose_update, compose_remove_reference, compose_request_reference) link the draft card: scene and person thumbnails, prompt and options, the scene and person pictures, each the upload control of its own photo while the draft awaits a photo or its mode (a press on the picture, or on its dashed slot while empty, opens the picker; either photo first, and a saved one can be replaced), an upload button only for a requested reference photo, the mode buttons once both photos are saved and, for a snapshot scene, the credit and the share-alike note. The five result tools (compose_generate, compose_result, compose_poll, compose_group_status, compose_poll_group) link the result card: the images, their size, model and date, and the Download and Details buttons; the card of compose_generate follows its generation and shows the image once it is ready. Apart from the photo upload and the mode buttons, a card only shows what its tool result holds, never the state the draft is in, who it waits for or what comes next (the card carries no status chip, so say these in text); every other change goes through the chat.
+The Studio draws its own card beside the result of a tool that links one. The card is how the user sees that result:
 
-- When the host shows the card, do not repeat in text what it shows: no thumbnail captions, prompt or option lists, status lines, credit or share-alike note, image list, size, model, date or Download/Details links. Say only what the card does not: the next question, an error, the paid-action disclosure, what changed and why.
-- When the host shows no card (no widget support, or the tool result carries none), describe the draft or the result in text as the [presentation contract](presentation-contract.md#rendering) says, with its links.
-- The [native stepper](#native-stepper), the [photo cards](#photo-cards), the [choice body](choice-ui.md#choice-body) and [result delivery](result-page-handoff.md#single-result) are unchanged: a chat card replaces none of them.
+| Card     | Linked by                                                                                                                                                                 | States by itself                                                                                                                                                                                                                                                                                                                                                                           |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Draft    | compose_create, compose_draft_state, compose_read, compose_update, compose_attach_image_url, compose_attach_snapshot, compose_remove_reference, compose_request_reference | The scene and person pictures, each the upload control of its own photo while the draft awaits a photo or its mode; the upload button of a requested reference photo; an upload's progress, and why an upload or a mode save failed; the mode buttons with what each does; the prompt, the chosen options and the resolution; a snapshot scene's credit, source page and share-alike note. |
+| Result   | compose_generate, compose_poll, compose_result, compose_group_status, compose_poll_group                                                                                  | Every image, or where it stands: queued, rendering, or why it failed and what to change. Its size and date, **Download** and **Details**, which opens its result page. The card of compose_generate follows its generation to the image or the failure; a group's card shows its members as that tool result holds them.                                                                   |
+| Snapshot | snapshot_preview                                                                                                                                                          | Every candidate's thumbnail, title and snapshot ID.                                                                                                                                                                                                                                                                                                                                        |
 
-## Photo cards
+No card states a draft or request ID, a saved optional reference, a group's counts or its page, or the next question. compose_edit, compose_generate_group and compose_repeat link no card.
 
-Follow [attachments](draft-rules.md#attachments): the draft card takes the scene, then the person, then the mode, and posts no message after a photo (`photo_saved` is for [reference photos](draft-rules.md#optional-references) only). Use this fixed role substitution:
+- **Beside a card, write only what it lacks**: the next question, an error the card does not show, a paid-action disclosure, what changed and why. A draft that awaits a photo or its mode gets one sentence that points to its card; a confirmed single submission gets one sentence with its request ID.
+- **Without a card** (a host that draws none, a user who says none appears, a tool that links none), the text states what the card would, from the tool result and with its links, under the [presentation contract](presentation-contract.md#rendering): what a draft holds and still needs, a result's status, image and exact `viewUrl` ([result delivery](result-page-handoff.md#single-result)), a candidate's title and snapshot ID. Photos then come by [another path](draft-rules.md#attachments), the mode is asked with the [choice body](choice-ui.md#choice-body), and a submitted image is shown when the user asks for its status.
 
-| Role   | Heading                   | Card label       | Purpose                                       |
-| ------ | ------------------------- | ---------------- | --------------------------------------------- |
-| scene  | **Add your scene photo**  | **Scene photo**  | The setting and framing for your composition. |
-| person | **Add your person photo** | **Person photo** | The person whose appearance you want to use.  |
-
-Snapshot candidates for the scene are shown by the snapshot_preview card, not as photo cards ([candidates](snapshot-scenes.md#candidates)).
-
-Status vocabulary: **Needed**, **Received — not yet saved**, **Saving**, **Saved**, **Upload failed**, **Saved — replacement failed** when a valid earlier photo remains. Saved cards may show actual format/dimensions/host filename; no invented thumbnail/private URL. Optional references use **Reference: {purpose} — Saved** after verification, not empty required slots; product attribution follows its response state.
-
-Canonical missing-photo body (one block per missing role, substituting role-table values and the actual helper menu; prepend the supported stepper). Show the draft card with compose_create or compose_draft_state first:
-
-```jsx
-{@body const menuId = "<actual immutable role-bound upload-help menu ID>"}
-{@body const role = "scene"}
-{@body const heading = "Add your scene photo"}
-{@body const label = "Scene photo"}
-{@body const purpose = "The setting and framing for your composition."}
-<box gap={3}>
-  <text>{heading}</text>
-  <box gap={1}>
-    <text>**{label}**</text>
-    <text>Needed · {purpose}</text>
-  </box>
-  <text>Press the {role} picture on the draft card above (**Upload your {role} photo**) to choose your {role} photo, then choose the mode there.</text>
-  <text>At least 256 × 256 pixels · up to 16 MP · up to 9 MiB per photo.</text>
-  <button block onClick={() => GenUI.issueNewTurn("FLUX ui: action=upload_help; menu="+menuId)}>Photo upload help</button>
-</box>
-```
-
-Format support is in [attachments](draft-rules.md#attachments). A failed upload shows its reason and a way to choose another photo in the card itself. Without an upload control the card says so; follow [attachments](draft-rules.md#attachments). The body has no Continue, dummy dropzone or disabled Browse/Upload button, and `GenUI.issueNewTurn` cannot select files. Unsupported GenUI uses the [text fallback](presentation-contract.md#rendering) without claiming cards exist.
+The [native stepper](#native-stepper) and the [choice body](choice-ui.md#choice-body) of a creative stage stand beside a card as they do without one.
