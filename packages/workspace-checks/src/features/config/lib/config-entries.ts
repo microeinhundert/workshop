@@ -3,6 +3,7 @@ import { Array, Effect, Function, Option, Result, type Schema } from 'effect';
 
 import type { Check, CheckId } from '#src/features/check/model/check.ts';
 import { withEntryText } from '#src/features/check/model/entry-text.ts';
+import { HINT_PLACEHOLDERS, unknownPlaceholders } from '#src/features/check/model/hint-placeholders.ts';
 import type { CheckConstructor } from '#src/features/config/model/check-constructor.ts';
 import type { ConfiguredEntry } from '#src/features/config/model/configured-entry.ts';
 import { type CheckEntry, type ConfigEntry, isCheckEntry } from '#src/features/config/model/workspace-checks-config.ts';
@@ -145,9 +146,35 @@ export const withDefaultEntries = (constructors: readonly CheckConstructor[], en
 };
 
 /**
+ * The names a hint makes of its placeholders, as `{name}`, joined.
+ */
+const bracedNames = (names: readonly string[]) => {
+  return Array.join(
+    Array.map(names, (name) => {
+      return `{${name}}`;
+    }),
+    ', ',
+  );
+};
+
+/**
+ * Nothing when the entry's `hint` names only placeholders a Violation fills (`HINT_PLACEHOLDERS`); the configuration's
+ * failure, naming the entry, the unknown placeholders and the known ones, otherwise.
+ */
+const requireKnownPlaceholders = (file: ConfigFile, entry: CheckEntry) => {
+  const unknown = unknownPlaceholders(entry.hint ?? '');
+
+  if (!Array.isReadonlyArrayNonEmpty(unknown)) {
+    return Effect.void;
+  }
+
+  return Effect.fail(invalidConfig(WORKSPACE_CHECKS_TOOL, file, `the hint of ${entry.id} names ${bracedNames(unknown)}, which ${entry.use} does not fill (it fills ${bracedNames(HINT_PLACEHOLDERS)})`));
+};
+
+/**
  * The Check an entry configures: a Check written in code as it is, an entry's built by its constructor, with the
- * entry's `hint` and `ruleDoc` applied; the configuration's failure when the constructor is unknown or the options do
- * not decode.
+ * entry's `hint` and `ruleDoc` applied; the configuration's failure when the constructor is unknown, the hint names a
+ * placeholder no Violation fills or the options do not decode.
  */
 const entryCheck = Effect.fn('entryCheck')(function* (constructors: readonly CheckConstructor[], file: ConfigFile, entry: ConfigEntry) {
   if (!isCheckEntry(entry)) {
@@ -162,6 +189,8 @@ const entryCheck = Effect.fn('entryCheck')(function* (constructors: readonly Che
   }
 
   const constructor = yield* entryConstructor(constructors, file, entry);
+
+  yield* requireKnownPlaceholders(file, entry);
 
   const undecodable = Effect.mapError((error: Schema.SchemaError) => {
     return invalidConfig(WORKSPACE_CHECKS_TOOL, file, undecodableOptions(entry.id, error));

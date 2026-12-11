@@ -91,15 +91,28 @@ The configuration is `workspace-checks.config.ts`, a TypeScript module whose def
 
 An entry names a constructor:
 
-| Field     | Required | What it does                                                                                                       |
-| --------- | -------- | ------------------------------------------------------------------------------------------------------------------ |
-| `use`     | yes      | The constructor, such as `broken-link`.                                                                            |
-| `id`      | yes      | The entry's name, unique in the configuration: it names the Check in messages, in an `extend` and in the baseline. |
-| `options` | depends  | The constructor's options; unknown options fail the configuration.                                                 |
-| `hint`    | no       | Text that replaces the fix of every Violation of the entry's Check; the message stays the Check's own.             |
-| `ruleDoc` | no       | A document every Violation of the entry names after its fix.                                                       |
+| Field     | Required | What it does                                                                                                                                |
+| --------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `use`     | yes      | The constructor, such as `broken-link`.                                                                                                     |
+| `id`      | yes      | The entry's name, unique in the configuration: it names the Check in messages, in an `extend` and in the baseline.                          |
+| `options` | depends  | The constructor's options; unknown options fail the configuration.                                                                          |
+| `hint`    | no       | Text that replaces the fix of every Violation of the entry's Check; the message stays the Check's own ([placeholders](#hint-placeholders)). |
+| `ruleDoc` | no       | A document every Violation of the entry names after its fix.                                                                                |
 
 `defineConfig` types an entry's `options` by the constructor its `use` names. A configuration may use one constructor in several entries, each with its own id and options. A TypeScript configuration may also place a Check written in code in `checks`, beside the entries ([extending it](#extending-it)).
+
+##### Hint placeholders
+
+A `hint` may name placeholders, each filled from the Violation whose fix it replaces (`HINT_PLACEHOLDERS`, `src/features/check/model/hint-placeholders.ts`):
+
+| Placeholder | Filled with                                                               |
+| ----------- | ------------------------------------------------------------------------- |
+| `{subject}` | The Violation's subject, as the baseline records it.                      |
+| `{entry}`   | The entry's id.                                                           |
+| `{config}`  | The configuration file the run loaded, relative to the repository root.   |
+| `{fix}`     | The Check's own fix, so that a hint can add to it rather than replace it. |
+
+A hint that names any other placeholder fails the configuration as `ConfigInvalid` when it loads, naming the entry, the placeholder and the ones there are, so `config check` and every other command refuse it: `the hint of broken-link names {file}, which broken-link does not fill (it fills {config}, {entry}, {fix}, {subject})`.
 
 #### Every key of a configuration
 
@@ -128,7 +141,7 @@ A loosening fails the whole configuration (`ConfigLoosened`) and names each one;
 
 #### Violations, fixes and the baseline
 
-A Check returns findings, each a `subject` (what the baseline records: a folder, a file, or a file and the name it holds, never a line number), a `message` (what is wrong) and a `fix` (what to do). A run makes each finding a Violation of its entry's id, with the entry's `hint` in place of the fix and its `ruleDoc` named after it. Every Violation and every failure prints as its message and a `Fix:` line.
+A Check returns findings, each a `subject` (what the baseline records: a folder, a file, or a file and the name it holds, never a line number), a `message` (what is wrong) and a `fix` (what to do). A run makes each finding a Violation of its entry's id, with the entry's `hint`, its [placeholders](#hint-placeholders) filled, in place of the fix and its `ruleDoc` named after it. Every Violation and every failure prints as its message and a `Fix:` line.
 
 The baseline holds the subjects of the known Violations by entry id. `baseline sync` writes it sorted; `check` fails on a Violation it does not record (a new Violation), on a recorded one that no longer occurs (a stale entry) and on a baseline in another order than a sync writes (`unsorted` in its report), so the file only ever shrinks by a commit that fixes something. A missing baseline reads as empty. A run limited with `--check` compares only those ids.
 
@@ -221,7 +234,7 @@ The words this README uses, the same as the harness kit's for the same ideas:
 - **Constructor**: what builds a Check from an entry's decoded options (`checkConstructor`); the built-in ones are named by `use`.
 - **Written in code**: a Check placed in `checks` as a value rather than built from an entry.
 - **Central configuration**: the configuration a repository names with `extend` and may only tighten.
-- **Hint**: an entry's text that replaces the fix of its Violations.
+- **Hint**: an entry's text that replaces the fix of its Violations, its placeholders filled from each.
 - **Fix**: what to do about a Violation or a failure, printed on its `Fix:` line.
 - **Baseline**: the subjects of the Violations a repository is known to have, by entry id.
 - **Subject**: what the baseline records of a Violation, stable across unrelated edits.

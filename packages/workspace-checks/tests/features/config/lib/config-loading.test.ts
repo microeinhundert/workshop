@@ -136,6 +136,27 @@ layer(NodeServices.layer)('Config loading', (it) => {
     });
   });
 
+  it.effect('refuses a hint naming a placeholder it does not fill, naming the entry, the placeholder and the ones it fills', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(
+        loadedIn({
+          'workspace-checks.config.json': {
+            checks: [
+              {
+                hint: 'Move {subject} out of {folder} and {path}.',
+                id: 'secrets',
+                use: 'forbidden-file',
+              },
+            ],
+          },
+        }),
+      );
+
+      assert.strictEqual(failure._tag, 'ConfigInvalid');
+      assert.include(failure.message, 'is invalid: the hint of secrets names {folder}, {path}, which forbidden-file does not fill (it fills {config}, {entry}, {fix}, {subject}).');
+    });
+  });
+
   it.effect('refuses an entry of an unknown constructor, options its constructor does not decode and an id listed twice', () => {
     return Effect.gen(function* () {
       const unknownUse = yield* Effect.flip(
