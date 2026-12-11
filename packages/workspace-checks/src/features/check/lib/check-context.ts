@@ -66,13 +66,14 @@ export const checkContext = Effect.fn('checkContext')(function* (root: string, s
   const trackedPaths = yield* trackedFilePaths(root);
   const untrackedPaths = yield* untrackedFilePaths(root);
 
-  const ownFiles = Array.map([...sources.files, sources.baseline], (file) => {
+  const configFiles = Array.map(sources.files, (file) => {
     return path.relative(root, file);
   });
 
-  const files = yield* trackedFiles(root, Array.difference(trackedPaths, ownFiles));
+  const files = yield* trackedFiles(root, Array.difference(trackedPaths, [...configFiles, path.relative(root, sources.baseline)]));
 
   const context: CheckContext = {
+    configFiles,
     description: sources.description,
     files,
     projects,

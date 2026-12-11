@@ -4,7 +4,6 @@
   "description": "The repository-wide checks: where each workspace sits and what it is called, what its entry modules are called, which workspaces depend on which, where a project's name may appear, the retired names, each project's own files, the MCP configuration parity, the workflows' checks (CI covering the root check, pinned actions, saved cache keys, CI's callers' permissions), the Effect playbook's primitive map and the coverage-script convention.",
   "type": "module",
   "imports": {
-    "#scripts/*": "./scripts/*",
     "#src/*": "./src/*",
     "#tests/*": "./tests/*"
   },
@@ -12,7 +11,6 @@
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "lint": "house-lint",
-    "record": "node scripts/record-violations.ts && vp fmt data/recorded-violations.json",
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"

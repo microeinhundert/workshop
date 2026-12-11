@@ -1,8 +1,8 @@
 import { Array, Function, Option, pipe, String } from 'effect';
 
-import { SCOPE } from '#src/features/structure/lib/workspace-locations.ts';
-import { projectOf } from '#src/features/structure/model/project-folder.ts';
-import { type Violation, violation } from '#src/features/structure/model/violation.ts';
+import type { Finding } from '#src/features/check/model/check.ts';
+import type { Layout, Naming } from '#src/features/config/model/repository-description.ts';
+import { ownName } from '#src/features/structure/model/package-names.ts';
 import { PACKAGE_SUBPATH, type PackageExport } from '#src/shared/model/package-exports.ts';
 import type { Workspace } from '#src/shared/model/workspace.ts';
 
@@ -81,25 +81,12 @@ const isBuildOutput = ({ target }: PackageExport): boolean => {
 };
 
 /**
- * The package's short name: its name without the scope and, in a project, without the project's prefix; a project's
- * main package (`@microeinhundert/<project>`) is the project's name.
+ * What the entry-module check reads besides the workspaces: the layout and naming rule a package's own name comes from.
  */
-const shortName = ({ folder, name }: Workspace): string => {
-  const unscoped = pipe(name, String.startsWith(SCOPE)) ? pipe(name, String.slice(SCOPE.length)) : name;
-
-  return pipe(
-    projectOf(folder),
-    Option.filter((project) => {
-      return pipe(unscoped, String.startsWith(`${project}-`));
-    }),
-    Option.match({
-      onNone: Function.constant(unscoped),
-      onSome: (project) => {
-        return pipe(unscoped, String.slice(project.length + 1));
-      },
-    }),
-  );
-};
+export interface EntryModuleScope {
+  readonly layout: Layout;
+  readonly naming: Naming;
+}
 
 /**
  * Whether a subpath names a file rather than a module: its last segment has an extension (`./base.json`,
@@ -114,12 +101,12 @@ const namesFile = (subpath: string): boolean => {
  * package itself and the subpath with `/` as `-` for a subpath, `-browser` added under the `browser` condition, with
  * the extension of the module it points at.
  */
-const expectedFileName = (workspace: Workspace, { conditions, subpath, target }: PackageExport): string => {
+const expectedFileName = (scope: EntryModuleScope, workspace: Workspace, { conditions, subpath, target }: PackageExport): string => {
   if (namesFile(subpath)) {
     return fileName(subpath);
   }
 
-  const exported = subpath === PACKAGE_SUBPATH ? shortName(workspace) : pipe(withoutRelativePrefix(subpath), String.replaceAll('/', '-'));
+  const exported = subpath === PACKAGE_SUBPATH ? ownName(scope.naming, scope.layout, workspace) : pipe(withoutRelativePrefix(subpath), String.replaceAll('/', '-'));
   const suffix = Array.contains(conditions, BROWSER_CONDITION) ? `-${BROWSER_CONDITION}` : '';
 
   return pipe(exported, String.concat(suffix), String.concat(extensionOf(fileName(target))));
@@ -128,9 +115,9 @@ const expectedFileName = (workspace: Workspace, { conditions, subpath, target }:
 /**
  * The exports of one workspace whose module is not named after them.
  */
-const misnamedEntries = (workspace: Workspace): readonly Violation[] => {
+const misnamedEntries = (scope: EntryModuleScope, workspace: Workspace): readonly Finding[] => {
   return Array.flatMap(workspace.exports, (entry) => {
-    const expected = expectedFileName(workspace, entry);
+    const expected = expectedFileName(scope, workspace, entry);
 
     if (isPattern(entry) || isBuildOutput(entry) || fileName(entry.target) === expected) {
       return [];
@@ -139,20 +126,22 @@ const misnamedEntries = (workspace: Workspace): readonly Violation[] => {
     const condition = Array.contains(entry.conditions, BROWSER_CONDITION) ? ` under the ${BROWSER_CONDITION} condition` : '';
 
     return [
-      violation(
-        'entry-module',
-        `${workspace.folder}: ${entry.subpath} -> ${entry.target}`,
-        `${workspace.folder} (${workspace.name}) exports ${entry.subpath}${condition} from ${entry.target}: an entry module is named after its export, so this one is ${expected} (${RULE})`,
-      ),
+      {
+        fix: `Name the module ${expected}: ${RULE}.`,
+        message: `${workspace.folder} (${workspace.name}) exports ${entry.subpath}${condition} from ${entry.target}, a module not named after its export.`,
+        subject: `${workspace.folder}: ${entry.subpath} -> ${entry.target}`,
+      },
     ];
   });
 };
 
 /**
- * The entry modules not named after their export: one violation per target of a workspace's `exports` whose file name
+ * The entry modules not named after their export: one finding per target of a workspace's `exports` whose file name
  * differs from the one its subpath and conditions give. Patterns and build output are left out; a `bin` keeps its own
  * name.
  */
-export const entryModuleViolations = (workspaces: readonly Workspace[]): readonly Violation[] => {
-  return Array.flatMap(workspaces, misnamedEntries);
+export const entryModuleViolations = (scope: EntryModuleScope, workspaces: readonly Workspace[]): readonly Finding[] => {
+  return Array.flatMap(workspaces, (workspace) => {
+    return misnamedEntries(scope, workspace);
+  });
 };

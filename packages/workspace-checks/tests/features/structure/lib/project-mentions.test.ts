@@ -2,20 +2,22 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array } from 'effect';
 
 import { mentionViolations } from '#src/features/structure/lib/project-mentions.ts';
+import { PROJECTS_LAYOUT } from '#tests/helpers/projects-layout.ts';
 
 describe('project mentions', () => {
   it('reports a project named outside its folder, with the file, the lines, the project and where the text belongs', () => {
     const violations = mentionViolations({
+      configFile: 'workspace-checks.config.ts',
       consumptionPoints: [],
       files: [{ path: 'README.md', text: 'The kit.\nAtlas renders the pages.\nUse @microeinhundert/atlas-ui.\n' }],
+      layout: PROJECTS_LAYOUT,
       projects: ['atlas'],
     });
 
     assert.deepStrictEqual(violations, [
       {
-        check: 'mention',
-        message:
-          'README.md:2,3 names the project "atlas" outside projects/atlas/: project-specific text belongs in projects/atlas/, and a file that consumes the project (a dependency entry, an import, a command, the project\'s own workflow) is listed with its reason in the consumption points of @microeinhundert/workspace-checks (data/name-lists.json)',
+        fix: "Move the project-specific text into projects/atlas/, or, where the file consumes the project (a dependency entry, an import, a command, the project's own workflow), list it with its reason in names.consumptionPoints of workspace-checks.config.ts.",
+        message: 'README.md:2,3 names the project "atlas" outside projects/atlas/.',
         subject: 'README.md names atlas',
       },
     ]);
@@ -23,6 +25,7 @@ describe('project mentions', () => {
 
   it("allows the name in the project's own folder and at a consumption point of the project", () => {
     const violations = mentionViolations({
+      configFile: 'workspace-checks.config.ts',
       consumptionPoints: [
         {
           file: 'package.json',
@@ -34,6 +37,7 @@ describe('project mentions', () => {
         { path: 'projects/atlas/README.md', text: 'atlas' },
         { path: 'package.json', text: '"@microeinhundert/atlas": "*"' },
       ],
+      layout: PROJECTS_LAYOUT,
       projects: ['atlas'],
     });
 
@@ -42,6 +46,7 @@ describe('project mentions', () => {
 
   it('allows the name in every file below a consumption point that is a folder, its path ending in a slash, and nowhere beside it', () => {
     const violations = mentionViolations({
+      configFile: 'workspace-checks.config.ts',
       consumptionPoints: [
         {
           file: '.changeset/',
@@ -53,6 +58,7 @@ describe('project mentions', () => {
         { path: '.changeset/brave-owls-sing.md', text: '"@microeinhundert/atlas": minor' },
         { path: '.changesets.md', text: 'atlas' },
       ],
+      layout: PROJECTS_LAYOUT,
       projects: ['atlas'],
     });
 
@@ -66,6 +72,7 @@ describe('project mentions', () => {
 
   it('counts only whole words, so a longer word that contains the name is no mention', () => {
     const violations = mentionViolations({
+      configFile: 'workspace-checks.config.ts',
       consumptionPoints: [
         {
           file: 'package.json',
@@ -77,6 +84,7 @@ describe('project mentions', () => {
         { path: 'notes.md', text: 'an atlases page' },
         { path: 'package.json', text: 'atlas' },
       ],
+      layout: PROJECTS_LAYOUT,
       projects: ['atlas'],
     });
 
@@ -90,6 +98,7 @@ describe('project mentions', () => {
 
   it('lists the first five lines and counts the rest', () => {
     const violations = mentionViolations({
+      configFile: 'workspace-checks.config.ts',
       consumptionPoints: [],
       files: [
         {
@@ -97,6 +106,7 @@ describe('project mentions', () => {
           text: Array.join(Array.replicate('atlas', 7), '\n'),
         },
       ],
+      layout: PROJECTS_LAYOUT,
       projects: ['atlas'],
     });
 

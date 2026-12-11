@@ -1,19 +1,34 @@
 import type { PackageExport } from '#src/shared/model/package-exports.ts';
 
 /**
+ * A package a workspace's manifest depends on, with the dependency fields that list it.
+ */
+export interface WorkspaceDependency {
+  /**
+   * The fields of the manifest that list it (`dependencies`, `devDependencies`, `peerDependencies`,
+   * `optionalDependencies`), in that order.
+   */
+  readonly fields: readonly [string, ...string[]];
+  /**
+   * The package's name.
+   */
+  readonly name: string;
+}
+
+/**
  * A workspace package as the repository checks read it, from its manifest.
  */
 export interface Workspace {
   /**
-   * The names of every package its manifest depends on, of any kind.
+   * Every package its manifest depends on, of any kind, each once with the fields that list it.
    */
-  readonly dependencies: readonly string[];
+  readonly dependencies: readonly WorkspaceDependency[];
   /**
    * Every target of its `exports`.
    */
   readonly exports: readonly PackageExport[];
   /**
-   * Its folder relative to the repository root (`projects/atlas/apps/site`).
+   * Its folder relative to the repository root.
    */
   readonly folder: string;
   /**

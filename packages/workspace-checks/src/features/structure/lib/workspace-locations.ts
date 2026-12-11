@@ -1,58 +1,39 @@
 import { Array, Option, pipe, String } from 'effect';
 
+import type { Finding } from '#src/features/check/model/check.ts';
+import type { Layout, Naming } from '#src/features/config/model/repository-description.ts';
+import { expectedNames, startsWithProject } from '#src/features/structure/model/package-names.ts';
 import { projectOf } from '#src/features/structure/model/project-folder.ts';
-import { type Violation, violation } from '#src/features/structure/model/violation.ts';
+import { isWorkspacePlace, workspacePlaces } from '#src/features/structure/model/workspace-places.ts';
 import type { Workspace } from '#src/shared/model/workspace.ts';
 
 /**
- * The npm scope every workspace is named under.
+ * What the workspace checks read: the layout, the naming rule, the projects and the configuration file a fix names.
  */
-export const SCOPE = '@microeinhundert/';
+export interface WorkspaceScope {
+  readonly configFile: string;
+  readonly layout: Layout;
+  readonly naming: Naming;
+  readonly projects: readonly string[];
+}
 
 /**
- * The folders a workspace may sit in: a shared app or package, or an app or package of one project.
+ * The workspaces that sit outside the places the layout gives workspaces.
  */
-const ALLOWED_LOCATION = /^(?:(?:apps|packages)|projects\/[^/]+\/(?:apps|packages))\/[^/]+$/u;
+export const misplacedWorkspaces = (scope: WorkspaceScope, workspaces: readonly Workspace[]): readonly Finding[] => {
+  const places = Array.join(workspacePlaces(scope.layout), ', ');
 
-/**
- * The names a workspace in a folder may have: `<scope><name>` for a shared one, `<scope><project>` or
- * `<scope><project>-<name>` for one of a project, where `<name>` is the folder's own name.
- */
-export const expectedNames = (folder: string): readonly string[] => {
-  const name = pipe(folder, String.split('/'), Array.lastNonEmpty);
-
-  return Option.match(projectOf(folder), {
-    onNone: () => {
-      return [String.concat(SCOPE, name)];
-    },
-    onSome: (project) => {
-      return [String.concat(SCOPE, project), `${SCOPE}${project}-${name}`];
-    },
-  });
-};
-
-/**
- * Whether a workspace sits in one of the workspace folders.
- */
-const isAllowedLocation = ({ folder }: Workspace): boolean => {
-  return ALLOWED_LOCATION.test(folder);
-};
-
-/**
- * The workspaces that sit outside the allowed folders.
- */
-const misplaced = (workspaces: readonly Workspace[]): readonly Violation[] => {
   return Array.flatMap(workspaces, (workspace) => {
-    if (isAllowedLocation(workspace)) {
+    if (isWorkspacePlace(scope.layout, workspace.folder)) {
       return [];
     }
 
     return [
-      violation(
-        'location',
-        workspace.folder,
-        `${workspace.folder} (${workspace.name}) sits outside the workspace folders: a shared workspace sits in apps/<name> or packages/<name>, a project's in projects/<project>/apps/<name> or projects/<project>/packages/<name>`,
-      ),
+      {
+        fix: `Move it into one of those places, or add its place to the layout of ${scope.configFile}.`,
+        message: `${workspace.folder} (${workspace.name}) sits outside the places a workspace may sit in: ${places}.`,
+        subject: workspace.folder,
+      },
     ];
   });
 };
@@ -60,62 +41,54 @@ const misplaced = (workspaces: readonly Workspace[]): readonly Violation[] => {
 /**
  * The workspaces whose folder lies inside another workspace's folder.
  */
-const nested = (workspaces: readonly Workspace[]): readonly Violation[] => {
+export const nestedWorkspaces = (workspaces: readonly Workspace[]): readonly Finding[] => {
   return Array.flatMap(workspaces, (inner) => {
     return Array.flatMap(workspaces, (outer) => {
       if (!pipe(inner.folder, String.startsWith(`${outer.folder}/`))) {
         return [];
       }
 
-      return [violation('nesting', inner.folder, `${inner.folder} (${inner.name}) lies inside the workspace ${outer.folder} (${outer.name}): the task runner does not support a package inside another`)];
+      return [
+        {
+          fix: `Move it out of ${outer.folder}, since the task runner does not support a package inside another.`,
+          message: `${inner.folder} (${inner.name}) lies inside the workspace ${outer.folder} (${outer.name}).`,
+          subject: inner.folder,
+        },
+      ];
     });
   });
 };
 
 /**
- * Whether a shared package's name starts with a project's name.
+ * Whether a workspace in one of the places has a name that follows it: one of its expected names, and for a shared
+ * package not one that a project's package takes.
  */
-const startsWithProject = (name: string, projects: readonly string[]): boolean => {
-  return Array.some(projects, (project) => {
-    return name === String.concat(SCOPE, project) || pipe(name, String.startsWith(`${SCOPE}${project}-`));
-  });
-};
-
-/**
- * Whether a workspace in an allowed folder has a name that follows it: one of its expected names, and for a shared
- * package not one that starts with a project's name.
- */
-const isWellNamed = (workspace: Workspace, projects: readonly string[]): boolean => {
-  if (!Array.contains(expectedNames(workspace.folder), workspace.name)) {
+const isWellNamed = (scope: WorkspaceScope, workspace: Workspace): boolean => {
+  if (!Array.contains(expectedNames(scope.naming, scope.layout, workspace.folder), workspace.name)) {
     return false;
   }
 
-  if (Option.isSome(projectOf(workspace.folder))) {
-    return true;
-  }
-
-  return !startsWithProject(workspace.name, projects);
+  return Option.isSome(projectOf(scope.layout, workspace.folder)) || !startsWithProject(scope.naming, workspace.name, scope.projects);
 };
 
 /**
- * The workspaces whose name does not match their folder, and the shared ones whose name starts with a project's.
+ * The workspaces in one of the places whose name does not follow the naming rule, and the shared ones whose name a
+ * project's package takes.
  */
-const misnamed = (workspaces: readonly Workspace[], projects: readonly string[]): readonly Violation[] => {
+export const misnamedWorkspaces = (scope: WorkspaceScope, workspaces: readonly Workspace[]): readonly Finding[] => {
   return Array.flatMap(workspaces, (workspace) => {
-    if (!isAllowedLocation(workspace) || isWellNamed(workspace, projects)) {
+    if (!isWorkspacePlace(scope.layout, workspace.folder) || isWellNamed(scope, workspace)) {
       return [];
     }
 
-    const expected = Array.join(expectedNames(workspace.folder), ' or ');
+    const expected = Array.join(expectedNames(scope.naming, scope.layout, workspace.folder), ' or ');
 
-    return [violation('name', workspace.folder, `${workspace.folder} is named ${workspace.name}: a workspace there is named ${expected}, and a shared package's name never starts with a project's name`)];
+    return [
+      {
+        fix: `Name it ${expected}, as the naming of ${scope.configFile} says; a shared package's name never starts with a project's name.`,
+        message: `${workspace.folder} is named ${workspace.name}.`,
+        subject: workspace.folder,
+      },
+    ];
   });
-};
-
-/**
- * Where each workspace sits and what it is called: one violation per workspace outside the workspace folders, per
- * workspace inside another, and per workspace whose name does not follow its folder.
- */
-export const locationViolations = (workspaces: readonly Workspace[], projects: readonly string[]): readonly Violation[] => {
-  return [...misplaced(workspaces), ...nested(workspaces), ...misnamed(workspaces, projects)];
 };
