@@ -1,10 +1,10 @@
 import { Effect } from 'effect';
 
 import { checkConstructor } from '#src/features/config/model/check-constructor.ts';
+import { NoOptionsSchema } from '#src/features/config/model/no-options.ts';
 import { mentionViolations } from '#src/features/structure/lib/project-mentions.ts';
 import { repositoryNameViolations, retiredNameViolations } from '#src/features/structure/lib/retired-names.ts';
 import { configReference } from '#src/features/structure/model/config-reference.ts';
-import { NoOptionsSchema } from '#src/features/structure/model/no-options.ts';
 
 /**
  * `mention`: every project's name outside its folder, as a word of its own in any case, except in the consumption

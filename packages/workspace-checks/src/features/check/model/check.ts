@@ -77,8 +77,8 @@ export interface CheckContext {
    */
   readonly files: readonly TrackedFile[];
   /**
-   * The names of the projects, the folders directly below the layout's projects folder; none for a repository without
-   * projects.
+   * The names of the projects, the folders directly below the layout's projects folder that hold a tracked file; none
+   * for a repository without projects.
    */
   readonly projects: readonly string[];
   /**

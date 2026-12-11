@@ -16,6 +16,9 @@ export const CheckReportSchema = Schema.Struct({
   staleEntries: Schema.Array(BaselineEntrySchema).annotate({
     description: 'The entries of the baseline no Violation matches any more, which fail the run until the baseline drops them.',
   }),
+  unsorted: Schema.Boolean.annotate({
+    description: 'Whether the baseline records exactly the Violations found but in another order than `baseline sync` writes, which fails the run until a sync rewrites it.',
+  }),
   violations: Schema.Array(ViolationSchema).annotate({
     description: 'Every Violation the Checks found, recorded or not, in the order of the Checks.',
   }),

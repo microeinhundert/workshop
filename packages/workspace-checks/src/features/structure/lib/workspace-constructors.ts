@@ -2,11 +2,11 @@ import { Array, Effect } from 'effect';
 
 import type { CheckContext, Finding } from '#src/features/check/model/check.ts';
 import { checkConstructor } from '#src/features/config/model/check-constructor.ts';
+import { NoOptionsSchema } from '#src/features/config/model/no-options.ts';
 import { entryModuleViolations } from '#src/features/structure/lib/entry-modules.ts';
 import { dependencyViolations } from '#src/features/structure/lib/workspace-dependencies.ts';
 import { misnamedWorkspaces, misplacedWorkspaces, nestedWorkspaces, type WorkspaceScope } from '#src/features/structure/lib/workspace-locations.ts';
 import { configReference } from '#src/features/structure/model/config-reference.ts';
-import { NoOptionsSchema } from '#src/features/structure/model/no-options.ts';
 import { namingOf } from '#src/features/structure/model/package-names.ts';
 import { checkedWorkspace } from '#src/shared/lib/checked-workspace.ts';
 import type { Workspace } from '#src/shared/model/workspace.ts';

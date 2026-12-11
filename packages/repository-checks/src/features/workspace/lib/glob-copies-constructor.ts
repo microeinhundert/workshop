@@ -1,6 +1,6 @@
-import { checkConstructor } from '@microeinhundert/workspace-checks';
+import { checkConstructor, NoOptionsSchema } from '@microeinhundert/workspace-checks';
 import { repositoryAt } from '@microeinhundert/workspaces';
-import { Array, Effect, Schema, String } from 'effect';
+import { Array, Effect, String } from 'effect';
 
 import { repositoryGlobCopyMismatches } from '#src/features/workspace/lib/glob-copies.ts';
 
@@ -33,5 +33,5 @@ export const GLOB_COPIES_CONSTRUCTOR = checkConstructor({
     };
   },
   name: 'glob-copies',
-  options: Schema.Struct({}),
+  options: NoOptionsSchema,
 });

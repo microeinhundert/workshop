@@ -31,6 +31,8 @@ export { type ConfiguredEntry, ConfiguredEntrySchema } from '#src/features/confi
 
 export { type ConfigEntryInput, type ConfigInput, defineConfig } from '#src/features/config/model/define-config.ts';
 
+export { NoOptionsSchema } from '#src/features/config/model/no-options.ts';
+
 export { type Layout, LayoutSchema, type Names, NamesSchema, type Naming, NamingSchema, type ProjectFiles, ProjectFilesSchema, type RepositoryDescription, RepositoryDescriptionSchema } from '#src/features/config/model/repository-description.ts';
 
 export { type CheckEntry, CheckEntrySchema, type ConfigEntry, ConfigEntrySchema, type WorkspaceChecksConfig, type WorkspaceChecksConfigInput, WorkspaceChecksConfigSchema } from '#src/features/config/model/workspace-checks-config.ts';

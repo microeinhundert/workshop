@@ -1,8 +1,8 @@
 import { Effect, FileSystem, Option, Path, Predicate } from 'effect';
 
 import { checkConstructor } from '#src/features/config/model/check-constructor.ts';
+import { NoOptionsSchema } from '#src/features/config/model/no-options.ts';
 import { projectFileViolations } from '#src/features/structure/lib/project-files.ts';
-import { NoOptionsSchema } from '#src/features/structure/model/no-options.ts';
 
 /**
  * The text of the file at a path relative to the root, if there is one.

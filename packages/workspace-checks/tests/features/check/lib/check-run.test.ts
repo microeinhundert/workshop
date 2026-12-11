@@ -112,6 +112,35 @@ layer(NodeServices.layer)('runChecks', (it) => {
     });
   });
 
+  it.effect('reports a baseline that records every Violation but not in the order baseline sync writes as unsorted', () => {
+    return Effect.gen(function* () {
+      const unsorted = yield* runIn({
+        'workspace-checks.baseline.json': {
+          secrets: ['.env'],
+          // oxlint-disable-next-line perfectionist/sort-objects -- the order a sync would not write is the point.
+          keys: ['id_rsa'],
+        },
+      });
+
+      const sorted = yield* runIn({
+        'workspace-checks.baseline.json': {
+          keys: ['id_rsa'],
+          secrets: ['.env'],
+        },
+      });
+
+      assert.deepStrictEqual(
+        Array.map([unsorted, sorted], (run) => {
+          return [run.newViolations.length, run.staleEntries.length, run.unsorted];
+        }),
+        [
+          [0, 0, true],
+          [0, 0, false],
+        ],
+      );
+    });
+  });
+
   it.effect('reads a missing baseline as empty', () => {
     return Effect.gen(function* () {
       const run = yield* runIn({});

@@ -99,7 +99,7 @@ const fileText = Effect.fnUntraced(function* (root: string, file: string) {
  * declare differently, so that both agents see the same servers. A configuration it cannot read fails the run instead
  * of passing.
  */
-export const MCP_PARITY = checkConstructor({
+export const MCP_PARITY_CONSTRUCTOR = checkConstructor({
   make: (options, entry) => {
     return {
       id: entry.id,

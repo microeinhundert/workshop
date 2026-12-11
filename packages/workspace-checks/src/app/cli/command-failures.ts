@@ -10,9 +10,9 @@ import { CliError } from 'effect/cli';
 const VIOLATIONS_EXIT_CODE = 1;
 
 /**
- * The repository does not match its baseline: `check` found new Violations or stale entries, or `baseline check` found
- * the baseline stale. Its message names each with its fix; the command line prints it to standard error and ends with
- * 1.
+ * The repository does not match its baseline: `check` found new Violations, stale entries or a baseline in another
+ * order than `baseline sync` writes, or `baseline check` found the baseline stale. Its message names each with its fix;
+ * the command line prints it to standard error and ends with 1.
  */
 export class ChecksFailed extends Schema.TaggedError<
   ChecksFailed,

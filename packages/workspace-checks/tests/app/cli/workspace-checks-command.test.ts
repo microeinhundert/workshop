@@ -113,6 +113,27 @@ layer(NodeServices.layer)('workspace-checks command tree', (it) => {
     });
   });
 
+  it.effect('check fails on a baseline that records every Violation in another order than baseline sync writes, so one run covers baseline check', () => {
+    return Effect.gen(function* () {
+      const root = yield* binRepository(
+        Struct.assign(VIOLATING_REPOSITORY, {
+          'workspace-checks.baseline.json': {
+            secrets: ['.env'],
+            // oxlint-disable-next-line perfectionist/sort-objects -- the order a sync would not write is the point.
+            mcp: ['docs'],
+          },
+        }),
+      );
+
+      const failure = yield* failureAt(root, ['check']);
+
+      assert.strictEqual(
+        failure,
+        `workspace-checks check found the baseline ${root}/workspace-checks.baseline.json in another order than \`workspace-checks baseline sync\` writes.\nFix: Run \`workspace-checks baseline sync\` and commit ${root}/workspace-checks.baseline.json.`,
+      );
+    });
+  });
+
   it.effect('check --json prints the report alone, and its failure carries only the summary', () => {
     return Effect.gen(function* () {
       const root = yield* binRepository(VIOLATING_REPOSITORY);

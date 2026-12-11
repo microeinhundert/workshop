@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { CONFIG_FILE_NAMES, ConfigNotFound, configPath, defineConfig, loadConfig, runChecks, syncBaseline, ViolationSchema } from '@microeinhundert/workspace-checks';
+import { CONFIG_FILE_NAMES, ConfigNotFound, configPath, defineConfig, loadConfig, NoOptionsSchema, runChecks, syncBaseline, ViolationSchema } from '@microeinhundert/workspace-checks';
 import { Array, Effect, Layer, Option, Predicate, Schema } from '@microeinhundert/workspace-checks/effect';
 import { NodeServices as ExportedNodeServices } from '@microeinhundert/workspace-checks/effect/platform-node';
 import { runCheck, temporaryRepository } from '@microeinhundert/workspace-checks/testing';
@@ -10,6 +10,7 @@ layer(NodeServices.layer)('The exports of the build', (it) => {
     assert.deepStrictEqual(CONFIG_FILE_NAMES, ['workspace-checks.config.ts', 'workspace-checks.config.json']);
     assert.isTrue(Array.every([defineConfig, loadConfig, runChecks, syncBaseline, runCheck], Predicate.isFunction));
     assert.isTrue(Layer.isLayer(ExportedNodeServices.layer));
+    assert.isTrue(Schema.isSchema(NoOptionsSchema));
   });
 
   it('give Effect from ./effect as the copy the bundle is built with', () => {

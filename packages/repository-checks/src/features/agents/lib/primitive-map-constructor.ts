@@ -1,4 +1,4 @@
-import { checkConstructor, type CheckContext, type Finding } from '@microeinhundert/workspace-checks';
+import { checkConstructor, type CheckContext, type Finding, NoOptionsSchema } from '@microeinhundert/workspace-checks';
 import { Array, Effect, FileSystem, Option, Path, Record, Result, Schema } from 'effect';
 
 import { exportsAdmit, mapCommands, mapPaths, mapSpecifiers, moduleFiles, type ModuleSpecifier, parseSpecifier, tasksWithoutModules } from '#src/features/agents/lib/primitive-map.ts';
@@ -240,5 +240,5 @@ export const PRIMITIVE_MAP_CONSTRUCTOR = checkConstructor({
     };
   },
   name: 'primitive-map',
-  options: Schema.Struct({}),
+  options: NoOptionsSchema,
 });

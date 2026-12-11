@@ -1,40 +1,42 @@
 import { repositoryAt } from '@microeinhundert/workspaces';
-import { Array, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
+import { Array, Effect, Path, pipe, Predicate, Result, String } from 'effect';
 
 import type { CheckContext } from '#src/features/check/model/check.ts';
 import type { RepositoryDescription } from '#src/features/config/model/repository-description.ts';
 import { trackedFilePaths, trackedFiles, untrackedFilePaths } from '#src/shared/api/tracked-files.ts';
 
 /**
- * The names of the repository's projects: the folders directly below the layout's projects folder, sorted; none for a
- * repository without projects or without that folder.
+ * The names of the repository's projects: the folders directly below the layout's projects folder that hold a file git
+ * tracks, sorted, so a leftover folder of ignored or untracked files is none; none for a repository without projects.
  */
-const projectNames = Effect.fnUntraced(function* (root: string, description: RepositoryDescription) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+const projectNames = (description: RepositoryDescription, trackedPaths: readonly string[]) => {
+  const { projects } = description.layout;
 
-  const folder = Option.map(Option.fromUndefinedOr(description.layout.projects), (projects) => {
-    return path.join(root, projects.folder);
-  });
-
-  if (Option.isNone(folder) || !(yield* fileSystem.exists(folder.value))) {
+  if (Predicate.isUndefined(projects)) {
     return Array.empty<string>();
   }
 
-  const entries = yield* fileSystem.readDirectoryEntries(folder.value);
+  const prefix = `${String.replace(projects.folder, /\/+$/u, '')}/`;
 
   return pipe(
-    entries,
-    Array.flatMap(({ name, type }) => {
-      if (type !== 'Directory') {
-        return [];
+    trackedPaths,
+    Array.filterMap((tracked) => {
+      if (!String.startsWith(tracked, prefix)) {
+        return Result.failVoid;
       }
 
-      return [name];
+      const [name, ...rest] = pipe(tracked, String.slice(prefix.length), String.split('/'));
+
+      if (!Array.isReadonlyArrayNonEmpty(rest)) {
+        return Result.failVoid;
+      }
+
+      return Result.succeed(name);
     }),
+    Array.dedupe,
     Array.sort(String.Order),
   );
-});
+};
 
 /**
  * What a run gives its Checks, read once: the run's configuration and its description of the repository, and the files
@@ -62,8 +64,8 @@ export interface ContextSources {
 export const checkContext = Effect.fn('checkContext')(function* (root: string, sources: ContextSources) {
   const path = yield* Path.Path;
   const repository = yield* repositoryAt(root);
-  const projects = yield* projectNames(root, sources.description);
   const trackedPaths = yield* trackedFilePaths(root);
+  const projects = projectNames(sources.description, trackedPaths);
   const untrackedPaths = yield* untrackedFilePaths(root);
 
   const configFiles = Array.map(sources.files, (file) => {

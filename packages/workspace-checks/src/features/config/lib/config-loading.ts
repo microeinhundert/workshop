@@ -1,13 +1,13 @@
 import { type ConfigFailure, type ConfigFile, type ExtendingConfigs, loadChain } from '@microeinhundert/kit-foundation';
-import { Array, Effect, type FileSystem, Function, Option, Path, Predicate, Schema, Struct } from 'effect';
+import { Array, Effect, type FileSystem, Option, Path, Predicate, Schema, Struct } from 'effect';
 
 import type { Check } from '#src/features/check/model/check.ts';
 import { configModule } from '#src/features/config/api/config-module.ts';
-import { entryChecks, extendEntries, uniqueEntries, withDefaultEntries } from '#src/features/config/lib/config-entries.ts';
+import { entryChecks, extendEntries, type SourcedEntry, uniqueEntries, withDefaultEntries } from '#src/features/config/lib/config-entries.ts';
 import type { CheckConstructor } from '#src/features/config/model/check-constructor.ts';
 import type { ConfiguredEntry } from '#src/features/config/model/configured-entry.ts';
 import { type RepositoryDescription, RepositoryDescriptionSchema } from '#src/features/config/model/repository-description.ts';
-import type { ConfigEntry, WorkspaceChecksConfig } from '#src/features/config/model/workspace-checks-config.ts';
+import type { WorkspaceChecksConfig } from '#src/features/config/model/workspace-checks-config.ts';
 import { WORKSPACE_CHECKS_TOOL } from '#src/features/config/model/workspace-checks-tool.ts';
 
 /**
@@ -17,13 +17,13 @@ import { WORKSPACE_CHECKS_TOOL } from '#src/features/config/model/workspace-chec
 export type DescriptionFields = Pick<WorkspaceChecksConfig, 'layout' | 'names' | 'naming' | 'projectFiles'>;
 
 /**
- * What one configuration file sets itself: its entries, the path of its baseline, made absolute against its folder,
- * where it sets one, and the fields that describe the repository it sets.
+ * What one configuration file sets itself: its entries, each with the file's path, the path of its baseline, made
+ * absolute against its folder, where it sets one, and the fields that describe the repository it sets.
  */
 interface FileConfig {
   readonly baseline: Option.Option<string>;
   readonly description: DescriptionFields;
-  readonly entries: readonly ConfigEntry[];
+  readonly entries: readonly SourcedEntry[];
 }
 
 /**
@@ -68,8 +68,9 @@ const withRootDefaults = (constructors: readonly CheckConstructor[], config: Wor
 };
 
 /**
- * A file's own settings applied to the configuration it extends: its entries merged by id, refusing a loosening, and
- * every other top-level field it sets in place of the extended configuration's.
+ * A file's own settings applied to the configuration it extends: its entries merged by id, refusing a loosening, its
+ * own baseline alone, since the baseline lives in the repository whose configuration a run loads (ADR 0030), and every
+ * other top-level field it sets in place of the extended configuration's.
  */
 const applyExtension = (constructors: readonly CheckConstructor[], file: ConfigFile, { central, local }: ExtendingConfigs<FileConfig, ChainConfig>) => {
   return Effect.map(
@@ -79,7 +80,7 @@ const applyExtension = (constructors: readonly CheckConstructor[], file: ConfigF
     }),
     (entries): ChainConfig => {
       return {
-        baseline: Option.orElse(local.baseline, Function.constant(central.baseline)),
+        baseline: local.baseline,
         description: Struct.assign(central.description, local.description),
         entries,
         files: central.files,
@@ -127,13 +128,13 @@ export const repositoryDescription = (fields: DescriptionFields) => {
 };
 
 /**
- * A configuration as a run uses it: what it says about the repository, its Checks, the path of its baseline where a
- * file of its chain sets one, and the files of its `extend` chain.
+ * A configuration as a run uses it: what it says about the repository, its Checks, the path of its baseline where the
+ * loaded file sets one, and the files of its `extend` chain.
  */
 export interface LoadedConfig {
   /**
-   * The baseline's absolute path where a file of the chain sets one; the run's default (at the repository root)
-   * otherwise.
+   * The baseline's absolute path where the loaded file sets one; the run's default (at the repository root)
+   * otherwise. A file it extends does not set it.
    */
   readonly baseline: Option.Option<string>;
   /**
@@ -162,14 +163,7 @@ export interface LoadedConfig {
 export const loadConfig = Effect.fn('loadConfig')(function* (constructors: readonly CheckConstructor[], configFile: string) {
   const loaded = yield* loadConfigFile(constructors)(configFile);
 
-  const configured = yield* entryChecks(
-    constructors,
-    {
-      files: loaded.files,
-      path: configFile,
-    },
-    loaded.entries,
-  );
+  const configured = yield* entryChecks(constructors, loaded.files, loaded.entries);
 
   const description = yield* repositoryDescription(loaded.description);
 

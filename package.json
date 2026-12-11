@@ -27,7 +27,7 @@
     "test:coverage": "turbo run test:coverage --concurrency=1",
     "typecheck": "turbo run typecheck",
     "watch": "turbo watch fmt:check fmt:root:check lint typecheck test",
-    "workspace:check": "workspace-checks check && workspace-checks baseline check"
+    "workspace:check": "workspace-checks check"
   },
   "devDependencies": {
     "@changesets/cli": "3.1.0",

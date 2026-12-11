@@ -226,7 +226,7 @@ const contextManifests = Effect.fnUntraced(function* (context: CheckContext) {
  * `@vitest/coverage-v8` differs from what the installed vite-plus pins, and a root without the `vite` and `vitest`
  * overrides, each naming the spec to set.
  */
-export const VITE_PLUS_PINS = checkConstructor({
+export const VITE_PLUS_PINS_CONSTRUCTOR = checkConstructor({
   make: (options, entry) => {
     return {
       id: entry.id,

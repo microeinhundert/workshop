@@ -1,7 +1,7 @@
-import { Array, Effect, Option, Path, Predicate } from 'effect';
+import { Array, Effect, Option, Path, Predicate, Record } from 'effect';
 
-import { readBaseline } from '#src/features/baseline/api/baseline-file.ts';
-import { baselineOfIds, compareWithBaseline } from '#src/features/baseline/model/baseline.ts';
+import { baselineText, readBaseline } from '#src/features/baseline/api/baseline-file.ts';
+import { type Baseline, baselineOfIds, compareWithBaseline, rerecordedBaseline } from '#src/features/baseline/model/baseline.ts';
 import { checkContext } from '#src/features/check/lib/check-context.ts';
 import { ChecksUnknown } from '#src/features/check/model/check-failures.ts';
 import type { CheckReport } from '#src/features/check/model/check-report.ts';
@@ -125,9 +125,33 @@ export const violationsOf = Effect.fn('violationsOf')(function* (config: LoadedC
 });
 
 /**
+ * The ids of the baseline `baseline sync` records anew after a run: every id the recorded baseline holds when the
+ * options name no Check, the ids that ran otherwise; it keeps the others as they are.
+ */
+export const syncedIds = (recorded: Baseline, options: RunOptions, ran: readonly string[]) => {
+  if (Predicate.isUndefined(options.checks)) {
+    return Record.keys(recorded);
+  }
+
+  return ran;
+};
+
+/**
+ * Whether the recorded baseline differs from the one a sync writes, entries or order.
+ */
+export const differsFromSynced = Effect.fnUntraced(function* (recorded: Baseline, synced: Baseline) {
+  const recordedText = yield* baselineText(recorded);
+  const syncedText = yield* baselineText(synced);
+
+  return recordedText !== syncedText;
+});
+
+/**
  * Runs the configuration's Checks, or the ones the options name, over the repository at the root, and compares their
  * Violations with the baseline (a missing one is empty), limited to the ids that ran when the options name some: the
- * Violations it finds, those the baseline does not record and the recorded ones that no longer occur.
+ * Violations it finds, those the baseline does not record, the recorded ones that no longer occur, and whether a
+ * baseline that records exactly the Violations is still not in the order `baseline sync` writes, so that one run covers
+ * what `baseline check` checks.
  */
 export const runChecks = Effect.fn('runChecks')(function* (config: LoadedConfig, options: RunOptions) {
   const path = yield* Path.Path;
@@ -136,10 +160,13 @@ export const runChecks = Effect.fn('runChecks')(function* (config: LoadedConfig,
   const violations = yield* violationsOf(config, options.root, checks);
   const recorded = yield* readBaseline(baselinePath(path, config, options.root));
   const compared = Predicate.isUndefined(options.checks) ? recorded : baselineOfIds(recorded, ran);
+  const comparison = compareWithBaseline(violations, compared);
+  const differs = yield* differsFromSynced(recorded, rerecordedBaseline(recorded, syncedIds(recorded, options, ran), violations));
 
   const report: CheckReport = {
-    ...compareWithBaseline(violations, compared),
+    ...comparison,
     ran,
+    unsorted: differs && !Array.isReadonlyArrayNonEmpty(comparison.newViolations) && !Array.isReadonlyArrayNonEmpty(comparison.staleEntries),
     violations,
   };
 

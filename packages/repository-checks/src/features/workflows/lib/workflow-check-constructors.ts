@@ -1,6 +1,6 @@
-import { checkConstructor, type CheckContext, type Finding } from '@microeinhundert/workspace-checks';
+import { checkConstructor, type CheckContext, type Finding, NoOptionsSchema } from '@microeinhundert/workspace-checks';
 import { repositoryAt } from '@microeinhundert/workspaces';
-import { Array, Effect, Option, Schema } from 'effect';
+import { Array, Effect, Option } from 'effect';
 
 import { repositoryWorkflows, rootCheckScript } from '#src/features/workflows/lib/repository-workflows.ts';
 import { callingJobs, checksMissingFromCi, ungrantedPermissions, unpinnedActions, unsavedCacheKeys } from '#src/features/workflows/lib/workflow-checks.ts';
@@ -16,11 +16,6 @@ const CI = 'ci.yml';
  * The CI workflow's path, relative to the repository root.
  */
 const CI_PATH = `.github/workflows/${CI}`;
-
-/**
- * The options of the workflow checks: none, since they read this repository's own workflows.
- */
-const NoOptionsSchema = Schema.Struct({});
 
 /**
  * The workflow of the repository's workflows folder with the given file name, none where the folder lacks it.

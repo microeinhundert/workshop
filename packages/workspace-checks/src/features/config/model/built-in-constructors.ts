@@ -1,10 +1,10 @@
-import { MCP_PARITY } from '#src/features/agents/lib/mcp-parity.ts';
+import { MCP_PARITY_CONSTRUCTOR } from '#src/features/agents/lib/mcp-parity.ts';
 import type { CheckConstructor } from '#src/features/config/model/check-constructor.ts';
 import { BROKEN_LINK_CONSTRUCTOR } from '#src/features/structure/lib/broken-link-constructor.ts';
 import { MENTION_CONSTRUCTOR, REPOSITORY_NAME_CONSTRUCTOR, RETIRED_NAME_CONSTRUCTOR } from '#src/features/structure/lib/name-constructors.ts';
 import { PROJECT_FILES_CONSTRUCTOR } from '#src/features/structure/lib/project-files-constructor.ts';
 import { DEPENDENCY_CONSTRUCTOR, ENTRY_MODULE_CONSTRUCTOR, LOCATION_CONSTRUCTOR, NAME_CONSTRUCTOR, NESTING_CONSTRUCTOR } from '#src/features/structure/lib/workspace-constructors.ts';
-import { VITE_PLUS_PINS } from '#src/features/workspace/lib/vite-plus-pins.ts';
+import { VITE_PLUS_PINS_CONSTRUCTOR } from '#src/features/workspace/lib/vite-plus-pins.ts';
 
 /**
  * The package's own Check constructors, which an entry's `use` names.
@@ -20,6 +20,6 @@ export const BUILT_IN_CONSTRUCTORS = [
   REPOSITORY_NAME_CONSTRUCTOR,
   PROJECT_FILES_CONSTRUCTOR,
   BROKEN_LINK_CONSTRUCTOR,
-  MCP_PARITY,
-  VITE_PLUS_PINS,
+  MCP_PARITY_CONSTRUCTOR,
+  VITE_PLUS_PINS_CONSTRUCTOR,
 ] as const satisfies readonly CheckConstructor[];

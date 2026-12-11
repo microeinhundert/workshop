@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Path, Schema } from 'effect';
+import { Array, Effect, Function, Path, Result, Schema, String } from 'effect';
 
 import { runChecks } from '#src/features/check/lib/check-run.ts';
 import type { CheckContext } from '#src/features/check/model/check.ts';
@@ -109,6 +109,50 @@ layer(NodeServices.layer)('Check context', (it) => {
           return violation.subject;
         }),
         ['file README.md', 'file package.json', 'file packages/kit/package.json', 'file projects/atlas/packages/ui/package.json', 'project atlas', 'untracked notes.md', 'workspace packages/kit @acme/kit', 'workspace projects/atlas/packages/ui @acme/atlas-ui'],
+      );
+    });
+  });
+
+  it.effect('counts as projects only the folders of the projects folder that hold a tracked file, not a leftover folder of ignored files', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryRepository(
+        {
+          '.gitignore': 'node_modules/\n',
+          'package.json': {
+            name: 'root',
+            workspaces: ['projects/*/packages/*'],
+          },
+          'projects/atlas/README.md': '# Atlas\n',
+          'projects/README.md': '# Projects\n',
+          'workspace-checks.config.json': {
+            checks: [
+              {
+                id: 'context',
+                use: 'context-listing',
+              },
+            ],
+          },
+        },
+        {
+          untracked: {
+            'projects/leftover/node_modules/kit/index.js': 'export {};\n',
+          },
+        },
+      );
+
+      const config = yield* loadConfig([CONTEXT_LISTING], path.join(root, 'workspace-checks.config.json'));
+
+      const run = yield* runChecks(config, {
+        root,
+      });
+
+      assert.deepStrictEqual(
+        Array.filterMap(run.violations, ({ subject }) => {
+          return Result.liftPredicate(subject, String.startsWith('project '), Function.constVoid);
+        }),
+        ['project atlas'],
       );
     });
   });

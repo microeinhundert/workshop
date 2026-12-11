@@ -1,5 +1,5 @@
-import { checkConstructor } from '@microeinhundert/workspace-checks';
-import { Array, Effect, pipe, Record, Schema } from 'effect';
+import { checkConstructor, NoOptionsSchema } from '@microeinhundert/workspace-checks';
+import { Array, Effect, pipe, Record } from 'effect';
 
 import { flagEndedCoverageScripts, workspaceCoverageScripts } from '#src/features/workspace/lib/coverage-scripts.ts';
 
@@ -29,5 +29,5 @@ export const COVERAGE_SCRIPTS_CONSTRUCTOR = checkConstructor({
     };
   },
   name: 'coverage-scripts',
-  options: Schema.Struct({}),
+  options: NoOptionsSchema,
 });

@@ -17,12 +17,31 @@ const repeatedCheckId = (id: CheckId) => {
 };
 
 /**
- * The entries of one configuration file, with each id listed once.
+ * A configuration entry with the absolute path of the file of the `extend` chain that writes it, which a failure of the
+ * entry names.
+ */
+export interface SourcedEntry {
+  readonly entry: ConfigEntry;
+  readonly file: string;
+  readonly id: CheckId;
+}
+
+/**
+ * The entries of one configuration file, with each id listed once, each with the file's path.
  */
 export const uniqueEntries = (file: ConfigFile, entries: readonly ConfigEntry[]) => {
   return Effect.fromResult(requireUniqueIds(entries, repeatedCheckId)).pipe(
-    Effect.mapError((problem) => {
-      return invalidConfig(WORKSPACE_CHECKS_TOOL, file, problem);
+    Effect.mapBoth({
+      onFailure: (problem) => {
+        return invalidConfig(WORKSPACE_CHECKS_TOOL, file, problem);
+      },
+      onSuccess: Array.map((entry): SourcedEntry => {
+        return {
+          entry,
+          file: file.path,
+          id: entry.id,
+        };
+      }),
     }),
   );
 };
@@ -42,15 +61,16 @@ const entryConstructor = (constructors: readonly CheckConstructor[], file: Confi
  * A local entry that overrides the extended configuration's entry with its id.
  */
 interface OverridingPair {
-  readonly central: ConfigEntry;
-  readonly local: ConfigEntry;
+  readonly central: SourcedEntry;
+  readonly local: SourcedEntry;
 }
 
 /**
  * Each way a local entry loosens the extended configuration's entry with its id, each naming the Check.
  */
 const entryLoosenings = Effect.fn('entryLoosenings')(function* (constructors: readonly CheckConstructor[], file: ConfigFile, pair: OverridingPair) {
-  const { central, local } = pair;
+  const { entry: central } = pair.central;
+  const { entry: local } = pair.local;
 
   if (!isCheckEntry(central) || !isCheckEntry(local) || central.use !== local.use) {
     return [`Check ${central.id} is replaced instead of tightened: only an entry of the same constructor may override it, changing its options`];
@@ -73,7 +93,7 @@ const entryLoosenings = Effect.fn('entryLoosenings')(function* (constructors: re
  * The entries of a configuration once the configuration it extends, whose entries are given, is applied: fails with
  * `ConfigLoosened`, listing every loosening, when a local entry loosens one of the extended configuration's Checks.
  */
-export const extendEntries = Effect.fn('extendEntries')(function* (constructors: readonly CheckConstructor[], file: ConfigFile, entries: { readonly central: readonly ConfigEntry[]; readonly local: readonly ConfigEntry[] }) {
+export const extendEntries = Effect.fn('extendEntries')(function* (constructors: readonly CheckConstructor[], file: ConfigFile, entries: { readonly central: readonly SourcedEntry[]; readonly local: readonly SourcedEntry[] }) {
   const loosenings = yield* Effect.forEach(
     overriddenEntries(entries.central, entries.local),
     (pair) => {
@@ -171,13 +191,21 @@ export interface ConfiguredCheck {
 }
 
 /**
- * The Checks a configuration's entries configure, each with its entry, in their order.
+ * The Checks a configuration's entries configure, each with its entry, in their order; an entry that cannot be built
+ * fails naming the file that writes it, with the given files of the `extend` chain.
  */
-export const entryChecks = (constructors: readonly CheckConstructor[], file: ConfigFile, entries: readonly ConfigEntry[]) => {
+export const entryChecks = (constructors: readonly CheckConstructor[], files: readonly string[], entries: readonly SourcedEntry[]) => {
   return Effect.forEach(
     entries,
-    (entry): Effect.Effect<ConfiguredCheck, ConfigInvalid> => {
-      return entryCheck(constructors, file, entry);
+    (sourced): Effect.Effect<ConfiguredCheck, ConfigInvalid> => {
+      return entryCheck(
+        constructors,
+        {
+          files,
+          path: sourced.file,
+        },
+        sourced.entry,
+      );
     },
     {
       concurrency: 1,

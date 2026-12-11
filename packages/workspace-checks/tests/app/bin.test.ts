@@ -49,4 +49,25 @@ layer(NodeServices.layer)('The bin as a process', (it) => {
       assert.include(run.stderr, 'npm run build -w @microeinhundert/workspace-checks');
     });
   });
+
+  it.effect('exits with 2, naming the build to run, when the bundle itself cannot be loaded', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const source = yield* packageRoot;
+      const copy = yield* fileSystem.makeTempDirectoryScoped();
+
+      // The bin and a bundle cut off mid-write, which does not parse.
+      yield* fileSystem.makeDirectory(path.join(copy, 'bin'));
+      yield* fileSystem.makeDirectory(path.join(copy, 'dist'));
+      yield* fileSystem.copyFile(path.join(source, 'bin', 'workspace-checks.mjs'), path.join(copy, 'bin', 'workspace-checks.mjs'));
+      yield* fileSystem.writeFileString(path.join(copy, 'dist', 'cli.mjs'), 'export const truncated = (');
+
+      const run = yield* runBinFile(path.join(copy, 'bin', 'workspace-checks.mjs'), copy, ['check']);
+
+      assert.strictEqual(run.exitCode, 2);
+      assert.include(run.stderr, 'workspace-checks could not load its command line');
+      assert.include(run.stderr, 'npm run build -w @microeinhundert/workspace-checks');
+    });
+  });
 });

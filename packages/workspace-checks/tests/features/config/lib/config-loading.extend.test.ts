@@ -69,6 +69,60 @@ layer(NodeServices.layer)('Config loading of an extend chain', (it) => {
     });
   });
 
+  it.effect("leaves the baseline at the repository's default when only the central configuration sets one, since the baseline lives in the extending repository", () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryRepository({
+        'central/workspace-checks.config.json': {
+          baseline: 'central-baseline.json',
+          checks: [],
+        },
+        'package.json': ROOT_MANIFEST,
+        'workspace-checks.config.json': {
+          checks: [],
+          extend: './central/workspace-checks.config.json',
+        },
+      });
+
+      const config = yield* loadConfig([FORBIDDEN_FILE], path.join(root, 'workspace-checks.config.json'));
+
+      assert.deepStrictEqual(config.baseline, Option.none());
+    });
+  });
+
+  it.effect('names the central configuration file when an entry of it does not decode, not the file that extends it', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryRepository({
+        'central.json': {
+          checks: [
+            {
+              id: 'secrets',
+              options: {
+                files: 'not a list',
+              },
+              use: 'forbidden-file',
+            },
+          ],
+        },
+        'package.json': ROOT_MANIFEST,
+        'workspace-checks.config.json': {
+          checks: [],
+          extend: './central.json',
+        },
+      });
+
+      const file = path.join(root, 'workspace-checks.config.json');
+      const failure = yield* Effect.flip(loadConfig([FORBIDDEN_FILE], file));
+
+      assert.strictEqual(failure._tag, 'ConfigInvalid');
+      assert.include(failure.message, `The workspace-checks configuration ${path.join(root, 'central.json')} is invalid`);
+      assert.deepStrictEqual(failure.files, [file, path.join(root, 'central.json')]);
+    });
+  });
+
   it.effect("keeps the central configuration's Checks, tightened by an entry with the same id, and adds the extending file's own", () => {
     return Effect.gen(function* () {
       const config = yield* loadedIn({
