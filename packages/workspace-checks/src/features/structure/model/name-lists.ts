@@ -36,21 +36,3 @@ export const RetiredNameSchema = Schema.Struct({
  * A retired name.
  */
 export type RetiredName = typeof RetiredNameSchema.Type;
-
-/**
- * The names the checks know besides the projects': the repository's name with the places it may appear, and the
- * retired names.
- */
-export const NameListsSchema = Schema.Struct({
-  consumptionPoints: Schema.Array(ConsumptionPointSchema),
-  repository: Schema.Struct({
-    name: Schema.String,
-    places: Schema.Array(ListedPlaceSchema),
-  }),
-  retired: Schema.Array(RetiredNameSchema),
-});
-
-/**
- * The names the checks know besides the projects'.
- */
-export type NameLists = typeof NameListsSchema.Type;

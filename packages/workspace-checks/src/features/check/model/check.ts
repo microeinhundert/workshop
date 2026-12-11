@@ -62,6 +62,11 @@ export type CheckServices = ChildProcessSpawner.ChildProcessSpawner | FileSystem
  */
 export interface CheckContext {
   /**
+   * The paths, relative to the root, of the configuration files of the `extend` chain, the extending file first: the
+   * file a Violation's fix points at when the fix is a change to the configuration.
+   */
+  readonly configFiles: readonly string[];
+  /**
    * What the configuration says about the repository, its defaults applied.
    */
   readonly description: RepositoryDescription;

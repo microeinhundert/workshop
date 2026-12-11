@@ -1,19 +1,20 @@
 import { Array, Option, pipe } from 'effect';
 
+import type { Finding } from '#src/features/check/model/check.ts';
+import type { Layout } from '#src/features/config/model/repository-description.ts';
 import { projectOf } from '#src/features/structure/model/project-folder.ts';
-import { type Violation, violation } from '#src/features/structure/model/violation.ts';
 import type { Workspace } from '#src/shared/model/workspace.ts';
 
 /**
  * The project of the workspace with a package name, if a workspace has that name and sits in a project.
  */
-const projectOfPackage = (workspaces: readonly Workspace[], name: string): Option.Option<string> => {
+const projectOfPackage = (layout: Layout, workspaces: readonly Workspace[], name: string): Option.Option<string> => {
   return pipe(
     Array.findFirst(workspaces, (workspace) => {
       return workspace.name === name;
     }),
     Option.flatMap(({ folder }) => {
-      return projectOf(folder);
+      return projectOf(layout, folder);
     }),
   );
 };
@@ -21,20 +22,20 @@ const projectOfPackage = (workspaces: readonly Workspace[], name: string): Optio
 /**
  * The project packages one workspace depends on, when the workspace is shared.
  */
-const projectDependencies = (workspaces: readonly Workspace[], workspace: Workspace): readonly Violation[] => {
-  if (Option.isSome(projectOf(workspace.folder))) {
+const projectDependencies = (layout: Layout, workspaces: readonly Workspace[], workspace: Workspace): readonly Finding[] => {
+  if (Option.isSome(projectOf(layout, workspace.folder))) {
     return [];
   }
 
   return Array.flatMap(workspace.dependencies, (dependency) => {
     return pipe(
-      projectOfPackage(workspaces, dependency),
-      Option.map((project) => {
-        return violation(
-          'dependency',
-          `${workspace.folder} -> ${dependency}`,
-          `${workspace.folder} (${workspace.name}) is shared and depends on ${dependency} of the project ${project}: a shared package depends on no project, so code both need moves to a shared package`,
-        );
+      projectOfPackage(layout, workspaces, dependency.name),
+      Option.map((project): Finding => {
+        return {
+          fix: `Remove ${dependency.name} from its ${Array.join(dependency.fields, ' and ')}: a shared package depends on no project, so code both need moves to a shared package.`,
+          message: `${workspace.folder} (${workspace.name}) is shared and lists ${dependency.name} of the project ${project} in its ${Array.join(dependency.fields, ' and ')}.`,
+          subject: `${workspace.folder} -> ${dependency.name}`,
+        };
       }),
       Option.toArray,
     );
@@ -42,12 +43,12 @@ const projectDependencies = (workspaces: readonly Workspace[], workspace: Worksp
 };
 
 /**
- * The dependencies that run the wrong way: one violation per shared workspace and project package it depends on. A
- * project reaches another project only through a dependency its manifest declares, which `declared-dependencies` of the
- * lint preset enforces for every import.
+ * The dependencies that run the wrong way: one finding per shared workspace and project package it depends on, naming
+ * the dependency fields that list it. A project reaches another project only through a dependency its manifest
+ * declares, which a lint rule can enforce for every import.
  */
-export const dependencyViolations = (workspaces: readonly Workspace[]): readonly Violation[] => {
+export const dependencyViolations = (layout: Layout, workspaces: readonly Workspace[]): readonly Finding[] => {
   return Array.flatMap(workspaces, (workspace) => {
-    return projectDependencies(workspaces, workspace);
+    return projectDependencies(layout, workspaces, workspace);
   });
 };
