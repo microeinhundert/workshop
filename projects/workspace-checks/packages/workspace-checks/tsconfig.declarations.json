@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@microeinhundert/effect-kit": ["../../../../packages/effect-kit/src/app/effect-kit.ts"],
+      "@microeinhundert/kit-foundation": ["../../../../packages/kit-foundation/src/app/kit-foundation.ts"],
+      "@microeinhundert/kit-foundation/compile-cache": ["../../../../packages/kit-foundation/src/app/compile-cache.ts"],
+      "@microeinhundert/kit-foundation/effect/platform-node": ["../../../../packages/kit-foundation/src/app/effect-platform-node.ts"],
+      "@microeinhundert/kit-foundation/supported-environment": ["../../../../packages/kit-foundation/src/app/supported-environment.ts"],
+      "@microeinhundert/workspaces": ["../../../../packages/workspaces/src/app/workspaces.ts"]
+    }
+  },
+  "include": ["src/**/*.ts"]
+}

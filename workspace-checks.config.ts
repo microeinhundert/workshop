@@ -136,14 +136,24 @@ export default defineConfig({
         reason: "The Studio's own CI workflow, named after the project.",
       },
       {
+        file: 'AGENTS.md',
+        projects: ['workspace-checks'],
+        reason: "The agent instructions name the root's workspace-checks.config.ts, where a consumption point is listed, and link the package that checks the boundary rule and the ADR that publishes it.",
+      },
+      {
         file: 'GLOSSARY-MAP.md',
-        projects: ['harness-kit', 'release-kit', 'studio'],
+        projects: ['harness-kit', 'release-kit', 'studio', 'workspace-checks'],
         reason: 'The glossary map is the one index of the contexts, one per project.',
       },
       {
         file: 'GLOSSARY.md',
         projects: ['release-kit'],
         reason: "The repository's glossary warns that release-kit's Project is not a project of this repository, the one term both contexts define.",
+      },
+      {
+        file: 'README.md',
+        projects: ['workspace-checks'],
+        reason: 'The root README links the package that checks the boundary rule and the ADR whose exception lets shared code depend on it.',
       },
       {
         file: 'apps/docs/CHANGELOG.md',
@@ -161,19 +171,39 @@ export default defineConfig({
         reason: "The docs release's configuration, read by release-kit: its Pages target follows the packages the site documents, by their package names.",
       },
       {
+        file: 'docs/adr/0015-one-monorepo-of-projects.md',
+        projects: ['workspace-checks'],
+        reason: "The boundary rule's decision names the root's workspace-checks.config.ts that lists the consumption points, and links ADR 0031, which amends it, by its file name.",
+      },
+      {
+        file: 'docs/adr/0030-workspace-checks-is-a-configurable-kit.md',
+        projects: ['workspace-checks'],
+        reason: 'The decision that made workspace-checks a configurable kit, taken while it was a shared package; the root consumes the kit it describes.',
+      },
+      {
+        file: 'docs/adr/0031-workspace-checks-is-published-and-shared-code-may-use-a-published-project-package.md',
+        projects: ['workspace-checks'],
+        reason: 'The decision that publishes workspace-checks from its project and lets repository-checks, a shared package, depend on it.',
+      },
+      {
         file: 'harness.config.ts',
         projects: ['harness-kit', 'release-kit'],
         reason: "The root's harness configuration imports the harness kit and names its paths, and runs release-kit's changeset check at a stop; a person edits it (the kit's self-protection).",
       },
       {
         file: 'package-lock.json',
-        projects: ['harness-kit', 'release-kit', 'studio'],
+        projects: ['harness-kit', 'release-kit', 'studio', 'workspace-checks'],
         reason: 'The lockfile names every workspace.',
       },
       {
         file: 'package.json',
-        projects: ['harness-kit', 'studio'],
-        reason: "The root's dependency on the harness kit, and its scripts that run the Studio's dev server and browser-tests command.",
+        projects: ['harness-kit', 'studio', 'workspace-checks'],
+        reason: "The root's dependencies on the harness kit and workspace-checks, its scripts that run the Studio's dev server and browser-tests command, and its workspace:check script that runs the workspace-checks bin.",
+      },
+      {
+        file: 'packages/repository-checks/',
+        projects: ['workspace-checks'],
+        reason: "The repository's own Checks are built on workspace-checks' library (ADR 0031): its dependency entry, imports, turbo tasks after the kit's build, and the README and descriptions that say so.",
       },
       {
         file: 'projects/harness-kit/AGENTS.md',
@@ -246,6 +276,11 @@ export default defineConfig({
         reason: "harness-kit's lint runs after release-kit's build, whose declarations release.config.ts imports.",
       },
       {
+        file: 'projects/harness-kit/docs/adr/0019-the-kits-share-one-bundled-foundation.md',
+        projects: ['workspace-checks'],
+        reason: 'The decision that extracted the kit foundation names workspace-checks, one of the kits it was extracted for and that is built on it.',
+      },
+      {
         file: 'scripts/prepare.sh',
         projects: ['harness-kit'],
         reason: "The root's prepare script builds the harness kit on every install, so its hooks run.",
@@ -254,6 +289,16 @@ export default defineConfig({
         file: 'scripts/stop-check.sh',
         projects: ['harness-kit'],
         reason: "The root's stop:check script hands the harness kit a Stop payload, so CI runs the configuration's stop checks on a pull request.",
+      },
+      {
+        file: 'turbo.json',
+        projects: ['workspace-checks'],
+        reason: "The root's workspace:check task runs the workspace-checks bin after the package's build.",
+      },
+      {
+        file: 'vite.config.ts',
+        projects: ['workspace-checks'],
+        reason: "The root's format configuration leaves out workspace-checks.baseline.json, which the workspace-checks bin writes in its own layout.",
       },
     ],
     repository: {

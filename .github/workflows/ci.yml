@@ -60,7 +60,7 @@ jobs:
         uses: ./.github/actions/install
       # Every task runs; the restored cache answers for unchanged inputs. `settings:check` is the root's: it fails when
       # the hook entries of .claude/settings.json no longer match harness.config.ts. `workspace:check` is the root's too:
-      # it runs the checks of workspace-checks.config.ts over the repository and fails on a Violation its baseline does
+      # it runs the root's repository checks over the repository and fails on a Violation its baseline does
       # not record or on a stale baseline. One task runs per logical processor:
       # turbo's default of 10 crowds a 4-core runner so that a docs build's prerender outlasts React Router's fixed 10 s
       # limit per request (#1138).

@@ -1,0 +1,18 @@
+# workspace-checks: agent instructions
+
+workspace-checks is the configurable kit of whole-repository checks for an npm-workspaces monorepo, built on the shared kit foundation as a tool of the harness kit's family; it is to be published from this repository to the npm registry as `@microeinhundert/workspace-checks` ([`README.md`](README.md)). These instructions add to the root [`AGENTS.md`](../../AGENTS.md), which every project follows.
+
+## Where the code is
+
+- The package is [`projects/workspace-checks/packages/workspace-checks/`](packages/workspace-checks/README.md): its README documents the configuration, the built-in Checks, the command line and how the package is tested and extended.
+- The package follows the repository's conventions ([`docs/conventions.md`](../../docs/conventions.md)) with the differences its README lists; its design is spec #1371.
+- Its code names nothing of this repository: a built-in Check reads what a repository decides from the configuration. This repository's own Checks are a shared package, `@microeinhundert/repository-checks`, built on this package's library (ADR 0031).
+
+## The repository runs on the kit
+
+The repository is the kit's first consumer: its root `workspace-checks.config.ts` places the Checks with the repository's layout and name lists, its root `workspace-checks.baseline.json` records the known Violations, and the root `workspace:check` turbo task runs `workspace-checks check` after the package's build, which `npm run check` and CI run. A change to a built-in Check runs against the real repository there; a Violation it now finds is fixed, or recorded with `workspace-checks baseline sync` when it is to be fixed later.
+
+## Domain
+
+- The kit's terms are in [`GLOSSARY.md`](GLOSSARY.md): a Check, a Violation, an Entry, a Baseline, each in its one sense, the same words as the harness kit's for the same ideas.
+- Its decisions are the repository's ADR 0030 (a configurable kit, with the harness kit's conventions as its contract) and ADR 0031 (published from this folder, and shared code may depend on it as on any npm package), in `docs/adr/` at the repository root.

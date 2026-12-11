@@ -7,7 +7,8 @@ import { Command } from 'effect/cli';
 import { workspaceChecksCommand } from '#src/app/cli/workspace-checks-command.ts';
 
 /**
- * The version `--version` prints: the package is private and unversioned until publishing is decided (ADR 0030).
+ * The version `--version` prints: the package is still private and unversioned, though ADR 0031 decides it is published
+ * from its project through the repository's release tool, which versions it.
  */
 const VERSION = '0.0.0';
 

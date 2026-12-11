@@ -7,7 +7,7 @@ updates:
     schedule:
       interval: weekly
     groups:
-      # The toolchain arrives as its own pull request: vite-plus pins the vite alias, the vitest override and the vitest that @vitest/coverage-v8 must match, and Dependabot raises none of the pins in `overrides`. The pull request needs those set by hand, as `npm run check` (workspace-checks, vite-plus-pins) names them.
+      # The toolchain arrives as its own pull request: vite-plus pins the vite alias, the vitest override and the vitest that @vitest/coverage-v8 must match, and Dependabot raises none of the pins in `overrides`. The pull request needs those set by hand, as `npm run check` (the root's vite-plus-pins check) names them.
       vite-plus-toolchain:
         patterns: ['vite-plus', 'vitest', '@vitest/*', '@voidzero-dev/*']
       npm-dependencies:
