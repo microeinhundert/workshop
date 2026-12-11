@@ -121,6 +121,42 @@ layer(NodeServices.layer)('the mention, retired-name and repository-name Checks'
     });
   });
 
+  it.effect("count no mention of the tool's own project in the names of the configuration and baseline files it reads", () => {
+    return Effect.gen(function* () {
+      const report = yield* builtInRun(
+        {
+          ...PROJECTS_DESCRIPTION,
+          baseline: 'checks/workspace-checks.baseline.json',
+          checks: [
+            {
+              id: 'mention',
+              use: 'mention',
+            },
+          ],
+        },
+        {
+          'checks/workspace-checks.baseline.json': '{}\n',
+          'docs/guide.md': 'Edit workspace-checks.config.json, then sync checks/workspace-checks.baseline.json.\n',
+          'docs/kit.md': 'The places live in workspace-checks.config.json, which workspace-checks reads.\n',
+          'package.json': {
+            name: 'forge',
+            workspaces: ['projects/*/packages/*'],
+          },
+          'projects/workspace-checks/README.md': '# workspace-checks\n',
+        },
+      );
+
+      assert.deepStrictEqual(plainViolations(report), [
+        {
+          entry: 'mention',
+          fix: "Move the project-specific text into projects/workspace-checks/, or, where the file consumes the project (a dependency entry, an import, a command, the project's own workflow), list it with its reason in names.consumptionPoints of workspace-checks.config.json.",
+          message: 'docs/kit.md:1 names the project "workspace-checks" outside projects/workspace-checks/.',
+          subject: 'docs/kit.md names workspace-checks',
+        },
+      ]);
+    });
+  });
+
   it.effect('report nothing in a repository without projects, name lists or a repository name', () => {
     return Effect.gen(function* () {
       const report = yield* builtInRun(

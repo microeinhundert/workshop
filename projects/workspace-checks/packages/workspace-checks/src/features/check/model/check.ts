@@ -62,6 +62,10 @@ export type CheckServices = ChildProcessSpawner.ChildProcessSpawner | FileSystem
  */
 export interface CheckContext {
   /**
+   * The path, relative to the root, of the baseline the run compares its Violations with, whether or not it exists.
+   */
+  readonly baselineFile: string;
+  /**
    * The paths, relative to the root, of the configuration files of the `extend` chain, the extending file first: the
    * file a Violation's fix points at when the fix is a change to the configuration.
    */

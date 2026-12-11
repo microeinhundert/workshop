@@ -143,7 +143,7 @@ export default defineConfig({
       {
         file: 'AGENTS.md',
         projects: ['workspace-checks'],
-        reason: "The agent instructions name the root's workspace-checks.config.ts, where a consumption point is listed, and link the package that checks the boundary rule and the ADR that publishes it.",
+        reason: 'The agent instructions link the package that checks the boundary rule and the ADR that publishes it.',
       },
       {
         file: 'GLOSSARY-MAP.md',
@@ -178,7 +178,7 @@ export default defineConfig({
       {
         file: 'docs/adr/0015-one-monorepo-of-projects.md',
         projects: ['workspace-checks'],
-        reason: "The boundary rule's decision names the root's workspace-checks.config.ts that lists the consumption points, and links ADR 0031, which amends it, by its file name.",
+        reason: "The boundary rule's decision links ADR 0030 and ADR 0031, which amends it, by their file names.",
       },
       {
         file: 'docs/adr/0030-workspace-checks-is-a-configurable-kit.md',
@@ -319,11 +319,6 @@ export default defineConfig({
         file: 'turbo.json',
         projects: ['workspace-checks'],
         reason: "The root's workspace:check task runs the workspace-checks bin after the package's build.",
-      },
-      {
-        file: 'vite.config.ts',
-        projects: ['workspace-checks'],
-        reason: "The root's format configuration leaves out workspace-checks.baseline.json, which the workspace-checks bin writes in its own layout.",
       },
     ],
     repository: {

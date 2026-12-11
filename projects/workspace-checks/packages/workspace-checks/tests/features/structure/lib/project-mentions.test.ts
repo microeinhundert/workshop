@@ -11,6 +11,7 @@ describe('project mentions', () => {
       consumptionPoints: [],
       files: [{ path: 'README.md', text: 'The kit.\nAtlas renders the pages.\nUse @microeinhundert/atlas-ui.\n' }],
       layout: PROJECTS_LAYOUT,
+      ownFiles: [],
       projects: ['atlas'],
     });
 
@@ -38,6 +39,7 @@ describe('project mentions', () => {
         { path: 'package.json', text: '"@microeinhundert/atlas": "*"' },
       ],
       layout: PROJECTS_LAYOUT,
+      ownFiles: [],
       projects: ['atlas'],
     });
 
@@ -59,6 +61,7 @@ describe('project mentions', () => {
         { path: '.changesets.md', text: 'atlas' },
       ],
       layout: PROJECTS_LAYOUT,
+      ownFiles: [],
       projects: ['atlas'],
     });
 
@@ -85,6 +88,7 @@ describe('project mentions', () => {
         { path: 'package.json', text: 'atlas' },
       ],
       layout: PROJECTS_LAYOUT,
+      ownFiles: [],
       projects: ['atlas'],
     });
 
@@ -93,6 +97,24 @@ describe('project mentions', () => {
         return subject;
       }),
       ['package.json names atlas'],
+    );
+  });
+
+  it('counts no name inside the name of a file the run reads itself, wherever the path puts it, but the same name beside it', () => {
+    const violations = mentionViolations({
+      configFile: 'atlas.config.ts',
+      consumptionPoints: [],
+      files: [{ path: 'notes.md', text: 'Edit atlas.config.ts.\nSync config/atlas.baseline.json.\nThe atlas kit reads atlas.config.ts.\n' }],
+      layout: PROJECTS_LAYOUT,
+      ownFiles: ['atlas.config.ts', 'config/atlas.baseline.json'],
+      projects: ['atlas'],
+    });
+
+    assert.deepStrictEqual(
+      Array.map(violations, ({ message }) => {
+        return message;
+      }),
+      ['notes.md:3 names the project "atlas" outside projects/atlas/.'],
     );
   });
 
@@ -107,6 +129,7 @@ describe('project mentions', () => {
         },
       ],
       layout: PROJECTS_LAYOUT,
+      ownFiles: [],
       projects: ['atlas'],
     });
 
