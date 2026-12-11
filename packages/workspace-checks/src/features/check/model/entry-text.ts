@@ -1,7 +1,7 @@
+import { filledPlaceholders, type PlaceholderValues } from '@microeinhundert/kit-foundation';
 import { Array, Effect, Function, Option, Predicate, String } from 'effect';
 
 import type { Check, Finding } from '#src/features/check/model/check.ts';
-import { filledPlaceholders, type PlaceholderValues } from '#src/features/check/model/hint-placeholders.ts';
 
 /**
  * The text an entry gives every Violation of its Check.

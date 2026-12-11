@@ -1,11 +1,23 @@
-import { type ConfigFile, type DeclaringFolders, invalidConfig, loosenedConfig, mergeEntries, overriddenEntries, relativeFileLoosenings, requireConstructor, requireUniqueIds, undecodableOptions } from '@microeinhundert/kit-foundation';
+import {
+  bracedPlaceholders,
+  type ConfigFile,
+  type DeclaringFolders,
+  invalidConfig,
+  loosenedConfig,
+  mergeEntries,
+  overriddenEntries,
+  relativeFileLoosenings,
+  requireConstructor,
+  requireUniqueIds,
+  undecodableOptions,
+  unknownPlaceholders,
+} from '@microeinhundert/kit-foundation';
 import { Array, Duration, Effect, Function, Option, pipe, Record, Struct } from 'effect';
 
 import { hintPlaceholders, withEntryText } from '#src/features/config/lib/entry-text.ts';
 import { overrideLoosenings, type PolicySettings, repeatedPolicyId, scopeLoosenings, settingLoosenings } from '#src/features/config/model/config-extension.ts';
 import { type ConfigEntry, isPolicyEntry, type PolicyEntry } from '#src/features/config/model/harness-config.ts';
 import { HARNESS_KIT_TOOL } from '#src/features/config/model/harness-kit-tool.ts';
-import { unknownPlaceholders } from '#src/features/config/model/hint-placeholders.ts';
 import type { ConstructorServices, PolicyConstructor, RuleEntry } from '#src/features/config/model/policy-constructor.ts';
 import type { ConfiguredPolicy } from '#src/features/project/model/policy-root.ts';
 import { requireKinds } from '#src/features/project/model/project-kinds.ts';
@@ -237,18 +249,6 @@ const ruleEntryOf = (file: EntriesConfigFile, entry: PolicyEntry): RuleEntry => 
 };
 
 /**
- * The names an entry's hint makes of its placeholders, as `{name}`, joined.
- */
-const bracedNames = (names: readonly string[]) => {
-  return Array.join(
-    Array.map(names, (name) => {
-      return `{${name}}`;
-    }),
-    ', ',
-  );
-};
-
-/**
  * The rule an entry's constructor builds, with the entry's `hint` and `ruleDoc` applied; the configuration's failure
  * when the options do not decode or the hint names a placeholder the constructor does not fill.
  */
@@ -257,7 +257,7 @@ const entryRule = Effect.fnUntraced(function* (file: EntriesConfigFile, construc
   const unknown = unknownPlaceholders(entry.hint ?? '', known);
 
   if (Array.isReadonlyArrayNonEmpty(unknown)) {
-    return yield* invalidConfig(HARNESS_KIT_TOOL, file, `the hint of ${entry.id} names ${bracedNames(unknown)}, which ${entry.use} does not fill (it fills ${bracedNames(known)})`);
+    return yield* invalidConfig(HARNESS_KIT_TOOL, file, `the hint of ${entry.id} names ${bracedPlaceholders(unknown)}, which ${entry.use} does not fill (it fills ${bracedPlaceholders(known)})`);
   }
 
   const written = yield* Effect.fromResult(constructor.requireRule(entry.options ?? {}, ruleEntryOf(file, entry))).pipe(

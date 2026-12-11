@@ -26,6 +26,8 @@ export { type ConfigFile, invalidConfig, loosenedConfig, unloadableConfig } from
 
 export { type EntryConstructor, entryConstructor, type EntryConstructorDefinition, undecodableOptions } from '#src/features/config/model/entry-constructor.ts';
 
+export { bracedPlaceholders, filledPlaceholders, mentionsPlaceholder, placeholdersIn, type PlaceholderValues, unknownPlaceholders } from '#src/features/config/model/hint-placeholders.ts';
+
 export { type ConfigCandidates, configFileNames, type KitTool } from '#src/features/config/model/kit-tool.ts';
 
 export { causeProblem } from '#src/shared/model/cause-problem.ts';

@@ -1,9 +1,22 @@
-import { type ConfigFile, type ConfigInvalid, invalidConfig, loosenedConfig, mergeEntries, overriddenEntries, relativeFileLoosenings, requireConstructor, requireUniqueIds, undecodableOptions } from '@microeinhundert/kit-foundation';
+import {
+  bracedPlaceholders,
+  type ConfigFile,
+  type ConfigInvalid,
+  invalidConfig,
+  loosenedConfig,
+  mergeEntries,
+  overriddenEntries,
+  relativeFileLoosenings,
+  requireConstructor,
+  requireUniqueIds,
+  undecodableOptions,
+  unknownPlaceholders,
+} from '@microeinhundert/kit-foundation';
 import { Array, Effect, Function, Option, Path, Result, type Schema } from 'effect';
 
 import type { Check, CheckId } from '#src/features/check/model/check.ts';
 import { withEntryText } from '#src/features/check/model/entry-text.ts';
-import { HINT_PLACEHOLDERS, unknownPlaceholders } from '#src/features/check/model/hint-placeholders.ts';
+import { HINT_PLACEHOLDERS } from '#src/features/check/model/hint-placeholders.ts';
 import type { CheckBuildEntry, CheckConstructor } from '#src/features/config/model/check-constructor.ts';
 import type { ConfiguredEntry } from '#src/features/config/model/configured-entry.ts';
 import { type CheckEntry, type ConfigEntry, isCheckEntry } from '#src/features/config/model/workspace-checks-config.ts';
@@ -160,29 +173,17 @@ export const withDefaultEntries = (constructors: readonly CheckConstructor[], en
 };
 
 /**
- * The names a hint makes of its placeholders, as `{name}`, joined.
- */
-const bracedNames = (names: readonly string[]) => {
-  return Array.join(
-    Array.map(names, (name) => {
-      return `{${name}}`;
-    }),
-    ', ',
-  );
-};
-
-/**
  * Nothing when the entry's `hint` names only placeholders a Violation fills (`HINT_PLACEHOLDERS`); the configuration's
  * failure, naming the entry, the unknown placeholders and the known ones, otherwise.
  */
 const requireKnownPlaceholders = (file: ConfigFile, entry: CheckEntry) => {
-  const unknown = unknownPlaceholders(entry.hint ?? '');
+  const unknown = unknownPlaceholders(entry.hint ?? '', HINT_PLACEHOLDERS);
 
   if (!Array.isReadonlyArrayNonEmpty(unknown)) {
     return Effect.void;
   }
 
-  return Effect.fail(invalidConfig(WORKSPACE_CHECKS_TOOL, file, `the hint of ${entry.id} names ${bracedNames(unknown)}, which ${entry.use} does not fill (it fills ${bracedNames(HINT_PLACEHOLDERS)})`));
+  return Effect.fail(invalidConfig(WORKSPACE_CHECKS_TOOL, file, `the hint of ${entry.id} names ${bracedPlaceholders(unknown)}, which ${entry.use} does not fill (it fills ${bracedPlaceholders(HINT_PLACEHOLDERS)})`));
 };
 
 /**

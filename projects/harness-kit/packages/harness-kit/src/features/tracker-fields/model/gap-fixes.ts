@@ -1,6 +1,6 @@
+import { filledPlaceholders } from '@microeinhundert/kit-foundation';
 import { Array, Function, Match, Option, Predicate } from 'effect';
 
-import { filledPlaceholders } from '#src/features/config/model/hint-placeholders.ts';
 import type { Gap } from '#src/features/tracker-fields/model/required-fields.ts';
 import type { TrackerFieldsOptions } from '#src/features/tracker-fields/model/tracker-fields-options.ts';
 import { issueKeyProject } from '#src/features/tracker/model/issue-key.ts';
