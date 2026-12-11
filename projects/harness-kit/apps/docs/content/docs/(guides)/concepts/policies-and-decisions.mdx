@@ -30,13 +30,13 @@ Two built-in Policies run in every configuration without an entry: [`self-protec
 
 A Policy answers each call with one of these:
 
-| Decision                                    | What the agent sees                                                                          |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| <Decision kind="allow">Allow</Decision>     | Nothing; the call goes ahead.                                                                |
-| <Decision kind="deny">Deny</Decision>       | The call is refused, with the reason and the fix that clears it.                             |
-| <Decision kind="ask">Ask</Decision>         | Claude Code asks the person whether the call may go ahead, with the reason the Policy gives. |
-| <Decision kind="context">Context</Decision> | Text added to what the agent reads.                                                          |
-| <Decision kind="deny">Block-stop</Decision> | The agent may not stop yet, with the reason and the fix that clears it.                      |
+| Decision                                    | What the agent sees                                                                                                           |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| <Decision kind="allow">Allow</Decision>     | Nothing; the call goes ahead.                                                                                                 |
+| <Decision kind="deny">Deny</Decision>       | The call is refused, with the reason and the fix that clears it.                                                              |
+| <Decision kind="ask">Ask</Decision>         | Claude Code asks the person whether the call may go ahead, with the reason the Policy gives; the agent reads the same reason. |
+| <Decision kind="context">Context</Decision> | Text added to what the agent reads.                                                                                           |
+| <Decision kind="deny">Block-stop</Decision> | The agent may not stop yet, with the reason and the fix that clears it.                                                       |
 
 A deny or block-stop cannot be made without its fix. The agent reads the reason, then `Fix:` and what to do, so it can correct course instead of trying the same thing again.
 

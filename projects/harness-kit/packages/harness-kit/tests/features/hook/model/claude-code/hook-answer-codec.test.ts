@@ -128,14 +128,32 @@ describe('Hook answer codec', () => {
     });
   });
 
-  it.effect('lets the user confirm a PreToolUse call, with the context beside the question', () => {
+  it.effect('lets the user confirm a PreToolUse call and tells the agent the question, before the context', () => {
     return Effect.gen(function* () {
       const printed = yield* encodeAnswer('PreToolUse', {
         ...ASKED,
         context: Option.some('The database is local.'),
       });
 
-      assert.deepStrictEqual(printed, Option.some('{"hookSpecificOutput":{"additionalContext":"The database is local.","hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"This deletes a database."}}'));
+      assert.deepStrictEqual(
+        printed,
+        Option.some(
+          String.raw`{"hookSpecificOutput":{"additionalContext":"harness-kit asked the user to confirm this tool call, with this reason:\nThis deletes a database.\nIf the user declined it, rewrite the call so that the reason no longer holds, or ask the user what they want instead.\n\nThe database is local.","hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"This deletes a database."}}`,
+        ),
+      );
+    });
+  });
+
+  it.effect('tells the agent the question of a PreToolUse call without context', () => {
+    return Effect.gen(function* () {
+      const printed = yield* encodeAnswer('PreToolUse', ASKED);
+
+      assert.deepStrictEqual(
+        printed,
+        Option.some(
+          String.raw`{"hookSpecificOutput":{"additionalContext":"harness-kit asked the user to confirm this tool call, with this reason:\nThis deletes a database.\nIf the user declined it, rewrite the call so that the reason no longer holds, or ask the user what they want instead.","hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"This deletes a database."}}`,
+        ),
+      );
     });
   });
 

@@ -130,8 +130,16 @@ const answerPromptSubmit: EventAnswer = (event, verdict) => {
 };
 
 /**
- * `PreToolUse` refuses the tool call on a denial or a block-stop reason, lets the user confirm it on a question (with
- * the context beside it), and otherwise adds the context.
+ * The question of a `PreToolUse` call as the agent reads it. Claude Code shows `permissionDecisionReason` to the user
+ * alone, so without it the agent of a declined call learns only that it was declined, and cannot rewrite the call.
+ */
+const questionForAgent = (question: string) => {
+  return `harness-kit asked the user to confirm this tool call, with this reason:\n${question}\nIf the user declined it, rewrite the call so that the reason no longer holds, or ask the user what they want instead.`;
+};
+
+/**
+ * `PreToolUse` refuses the tool call on a denial or a block-stop reason, lets the user confirm it on a question (and
+ * tells the agent the question, the context after it), and otherwise adds the context.
  */
 const answerPreToolUse: EventAnswer = (event, verdict) => {
   const refusal = Option.firstSomeOf([verdict.denial, verdict.stopBlock]);
@@ -148,7 +156,7 @@ const answerPreToolUse: EventAnswer = (event, verdict) => {
     Option.none(),
     Option.some(
       HookSpecificOutputSchema.make({
-        additionalContext: verdict.context,
+        additionalContext: paragraphs([questionForAgent(verdict.question.value), ...Option.toArray(verdict.context)]),
         hookEventName: event,
         permissionDecision: Option.some(AskSchema.literal),
         permissionDecisionReason: verdict.question,

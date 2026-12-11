@@ -19,13 +19,15 @@ Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths 
 
 `src/features/hook/model/claude-code/` holds the Schema codecs and nothing else does: `hook-input-codec.ts` decodes the payloads of `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop` and `SubagentStop` into `HookInput` (camelCase, tagged with `_tag` (the event, written as `hook_event_name`), optional fields as `Option`s, unknown fields ignored; a field a Policy needs is added there with its Claude Code name), and `hook-answer-codec.ts` encodes a Verdict per event (`encodeAnswer`):
 
-| Event                  | Refusal (exit 2, standard error)   | Standard output, exit 0                                                                                                     |
-| ---------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `PreToolUse`           | a deny or a block-stop             | a question as `hookSpecificOutput.permissionDecision: "ask"`; context as `hookSpecificOutput.additionalContext`             |
-| `UserPromptSubmit`     | a deny, a block-stop or a question | context as `hookSpecificOutput.additionalContext`; nothing at all when every Policy allows, since stdout enters the context |
-| `PostToolUse`          | never                              | an objection as `{"decision":"block","reason":…}`, with context beside it                                                   |
-| `Stop`, `SubagentStop` | never                              | an objection as `{"decision":"block","reason":…}`; context is dropped, Claude Code takes none there                         |
-| `SessionStart`         | never                              | every part of the Verdict as plain text, which Claude Code adds to the context                                              |
+| Event                  | Refusal (exit 2, standard error)   | Standard output, exit 0                                                                                                                                                                               |
+| ---------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PreToolUse`           | a deny or a block-stop             | a question as `hookSpecificOutput.permissionDecision: "ask"`, and again for the agent before any context in `hookSpecificOutput.additionalContext`; context as `hookSpecificOutput.additionalContext` |
+| `UserPromptSubmit`     | a deny, a block-stop or a question | context as `hookSpecificOutput.additionalContext`; nothing at all when every Policy allows, since stdout enters the context                                                                           |
+| `PostToolUse`          | never                              | an objection as `{"decision":"block","reason":…}`, with context beside it                                                                                                                             |
+| `Stop`, `SubagentStop` | never                              | an objection as `{"decision":"block","reason":…}`; context is dropped, Claude Code takes none there                                                                                                   |
+| `SessionStart`         | never                              | every part of the Verdict as plain text, which Claude Code adds to the context                                                                                                                        |
+
+Claude Code shows a question's `permissionDecisionReason` to the user alone, so the agent of a call the user declines would learn only that it was declined. The codec therefore also hands the question to the agent, as the start of the call's `additionalContext`, with what to do if the user declined (`questionForAgent`).
 
 A session start never blocks: `answerHook` turns any failure or defect of a `SessionStart` call, an unreadable payload included, into a notice on standard output and exits 0. A refusal is the failure `HookRefused`, which is printed to standard error (by `withFailureReport` for a hook call the bin answers itself, by `Command.run` through the `hook` subcommand) before the teardown exits with 2.
 

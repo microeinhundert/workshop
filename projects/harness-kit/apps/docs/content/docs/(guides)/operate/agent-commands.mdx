@@ -16,7 +16,7 @@ description: Give your agent rules for its shell commands, so harness-kit can te
 
 [`self-protection`](/docs/policies/protection) runs in every configuration, and [`protected-paths`](/docs/policies/paths#protected-paths) in yours if you set it up. Both let a Bash call through only when they can tell every file it writes and nothing it runs is data turned into code. When they cannot tell, they ask: Claude Code shows you a permission prompt in every permission mode, auto mode included.
 
-The prompt starts with what the kit could not follow, such as `` `find -delete` (it removes the files it finds, which the line does not name) ``. That reason goes to you, not to the agent: if you decline, the agent learns only that you declined. So the agent needs the rules before it writes the command, in its instructions.
+The prompt starts with what the kit could not follow, such as `` `find -delete` (it removes the files it finds, which the line does not name) ``. The kit tells the agent the same reason, beside the tool's result, so after you decline it can rewrite the call. Each prompt still costs you a decision, so the agent is better off with the rules before it writes the command, in its instructions.
 
 ## The rules, with a rewrite each
 
@@ -52,20 +52,20 @@ Paste this section into the file your agent reads, such as `AGENTS.md` or `CLAUD
 ```md title="AGENTS.md"
 ## Shell commands
 
-harness-kit reads every Bash command before it runs. A command it cannot read completely stops on an approval prompt that the user has to answer, and you never learn why. Write each command so it reads completely:
+The hooks read every Bash command before it runs. A command they cannot read completely stops on an approval prompt that the user has to answer. Write each command so it reads completely:
 
 - Close every quote, `$(`, backtick, heredoc and `if`/`for`/`case` block.
 - Spell out every path a command writes, removes, moves or copies to, and every folder it `cd`s into. A variable counts only when the same command gives it a plain value (`out=dist && rm -rf "$out"`), and a relative path only after a `cd` into a spelled-out folder.
 - Name each file you write. List files with a read-only command (`find`, `ls`) first, then write each by its path, instead of using `find -delete`, `find -exec`, `xargs`, `parallel` or a loop variable.
 - Write commands out instead of running text with `eval`, `source` or `bash -c "$script"`. Put a longer script in a file and run it by its path (`bash deploy.sh`, `python3 migrate.py`).
 - Save a downloaded script to a file, read it, then run it by its path, instead of piping `curl`, `sed`, `tr` or `base64 -d` into an interpreter.
-- A refused command comes with what was refused and a fix: rewrite the command as the fix says.
+- A refused command comes with what was refused and a fix: rewrite the command as the fix says. A prompt's reason reaches you as a reminder; when the user declines the call, rewrite the part it names.
 ```
 
 ## When a prompt still comes
 
 1. Read what the prompt names. Allow the call only if nothing it writes or runs is one of the harness's own files; the [Protection](/docs/policies/protection#how-the-path-policies-read-a-shell-command) page lists them.
-2. Decline a call you cannot judge, and tell the agent which part to rewrite, quoting what the prompt named.
+2. Decline a call you cannot judge. The agent reads what the prompt named and rewrites that part; tell it more only when you want a different approach.
 3. To see how a command is judged before the agent runs it, give it to `harness-kit explain` ([debugging](/docs/operate/debugging#what-does-one-call-get)).
 
 When the same safe shape keeps coming up, add a row for it to the rules you pasted.

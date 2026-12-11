@@ -45,13 +45,13 @@ Every Policy answers with one [Decision](/docs/concepts/policies-and-decisions#d
 
 Claude Code reads each event differently, and the kit writes each Decision where that event shows it:
 
-| Event                  | A refusal                                               | Everything else                                                         |
-| ---------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `PreToolUse`           | the call is blocked; the agent reads the reason and fix | a question becomes Claude Code's permission prompt; context is added    |
-| `UserPromptSubmit`     | the prompt is refused, with the reason and fix          | context is added to the prompt; nothing at all when every Policy allows |
-| `PostToolUse`          | — (the call has run)                                    | an objection is shown to the agent as a block, beside any context       |
-| `Stop`, `SubagentStop` | —                                                       | an objection keeps the agent working, with the reason and fix           |
-| `SessionStart`         | — (a session start is never blocked)                    | every message becomes text in the agent's context                       |
+| Event                  | A refusal                                               | Everything else                                                                                  |
+| ---------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `PreToolUse`           | the call is blocked; the agent reads the reason and fix | a question becomes Claude Code's permission prompt, and the agent reads it too; context is added |
+| `UserPromptSubmit`     | the prompt is refused, with the reason and fix          | context is added to the prompt; nothing at all when every Policy allows                          |
+| `PostToolUse`          | — (the call has run)                                    | an objection is shown to the agent as a block, beside any context                                |
+| `Stop`, `SubagentStop` | —                                                       | an objection keeps the agent working, with the reason and fix                                    |
+| `SessionStart`         | — (a session start is never blocked)                    | every message becomes text in the agent's context                                                |
 
 A refusal reads as the reason, then a line starting with `Fix:`:
 
