@@ -10,7 +10,7 @@ import { binRepository, runBin } from '#tests/helpers/bundled-bin.ts';
 /**
  * Reads the Violations `check --json` printed, as far as the tests look into them.
  */
-const decodeViolations = Schema.decodeUnknownEffect(
+const decodeViolations = Schema.decodeEffect(
   Schema.fromJsonString(
     Schema.Struct({
       violations: Schema.Array(
