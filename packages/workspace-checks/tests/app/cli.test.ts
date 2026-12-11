@@ -1,10 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
+import { CONFIG_LOAD_DEADLINE } from '@microeinhundert/kit-foundation';
 import { Duration, Effect, FileSystem, Path, Schema, String, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { CONFIG_LOAD_DEADLINE } from '#src/features/config/lib/config-loading.ts';
 import type { FileTree } from '#src/features/testing/lib/temporary-repository.ts';
 import { BASELINE, CLEAN, VIOLATING_REPOSITORY } from '#tests/helpers/bin-repositories.ts';
 import { binRepository, runBin } from '#tests/helpers/bundled-bin.ts';

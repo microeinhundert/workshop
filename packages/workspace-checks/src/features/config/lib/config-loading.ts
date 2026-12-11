@@ -1,5 +1,5 @@
-import { causeProblem, type ConfigFailure, type ConfigFile, ConfigUnloadable, type ExtendingConfigs, loadChain } from '@microeinhundert/kit-foundation';
-import { Array, Duration, Effect, type FileSystem, Option, Path, Predicate, Schema, Struct } from 'effect';
+import { type ConfigFailure, type ConfigFile, type ExtendingConfigs, loadChain, withLoadDeadline } from '@microeinhundert/kit-foundation';
+import { Array, Effect, type FileSystem, Option, Path, Predicate, Schema, Struct } from 'effect';
 
 import type { Check } from '#src/features/check/model/check.ts';
 import { configModule } from '#src/features/config/api/config-module.ts';
@@ -9,11 +9,6 @@ import type { ConfiguredEntry } from '#src/features/config/model/configured-entr
 import { type RepositoryDescription, RepositoryDescriptionSchema } from '#src/features/config/model/repository-description.ts';
 import type { WorkspaceChecksConfig } from '#src/features/config/model/workspace-checks-config.ts';
 import { WORKSPACE_CHECKS_TOOL } from '#src/features/config/model/workspace-checks-tool.ts';
-
-/**
- * How long loading the configuration may take, its modules and the configurations it extends included.
- */
-export const CONFIG_LOAD_DEADLINE = Duration.seconds(5);
 
 /**
  * The top-level fields of a configuration that describe the repository, each set by the nearest file of the chain that
@@ -161,20 +156,9 @@ export interface LoadedConfig {
 }
 
 /**
- * The failure for a configuration whose loading died or did not finish, with the given problem.
- */
-const unfinished = (configFile: string, problem: string) => {
-  return ConfigUnloadable.make({
-    files: [configFile],
-    fix: `Make ${configFile} and the modules it imports load without throwing or waiting, then run \`${WORKSPACE_CHECKS_TOOL.checkCommand}\` until it passes.`,
-    message: `The ${WORKSPACE_CHECKS_TOOL.configNoun} ${configFile} could not be loaded: ${problem}.`,
-  });
-};
-
-/**
  * The configuration at the given path with every configuration it extends, its entries built with the given
  * constructors: fails with the configuration's failure when it cannot be found or loaded, is invalid or loosens the
- * configuration it extends; a loading that dies or outlasts {@link CONFIG_LOAD_DEADLINE} fails as an unloadable
+ * configuration it extends; a loading that dies or outlasts kit-foundation's deadline fails as an unloadable
  * configuration.
  */
 export const loadConfig = Effect.fn('loadConfig')(
@@ -196,16 +180,6 @@ export const loadConfig = Effect.fn('loadConfig')(
     return config;
   },
   (effect, _constructors, configFile) => {
-    return effect.pipe(
-      Effect.timeoutOrElse({
-        duration: CONFIG_LOAD_DEADLINE,
-        orElse: () => {
-          return Effect.fail(unfinished(configFile, `it did not load within ${Duration.format(CONFIG_LOAD_DEADLINE)}`));
-        },
-      }),
-      Effect.catchDefect((defect) => {
-        return Effect.fail(unfinished(configFile, causeProblem(defect)));
-      }),
-    );
+    return withLoadDeadline(WORKSPACE_CHECKS_TOOL, configFile)(effect);
   },
 );

@@ -1,7 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { CONFIG_LOAD_DEADLINE } from '@microeinhundert/kit-foundation';
+import { forkUntilSleeping } from '@microeinhundert/test-kit/shared/lib/sleeping-fiber.ts';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Effect, Path, type Schema, String } from 'effect';
+import { Effect, Fiber, Path, type Schema, String } from 'effect';
+import { TestClock } from 'effect/testing';
 
 import { loadReleaseConfig } from '#src/features/config/lib/config-loading.ts';
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
@@ -97,6 +100,51 @@ layer(NodeServices.layer)('Config loading', (it) => {
       assert.strictEqual(failure.reason._tag, 'ConfigUnloadable');
       assert.include(failure.reason.message, 'broken');
       assert.include(failure.reason.fix, '`release-kit plan --config <path>`');
+    });
+  });
+
+  it.effect('reports a module that does not finish loading within the deadline as unloadable, naming the check to run', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryDirectory({
+        'release.config.ts': 'await new Promise(() => {});\nexport default {};\n',
+      });
+
+      const file = path.join(root, 'release.config.ts');
+
+      const fiber = yield* forkUntilSleeping(loadReleaseConfig(file), CONFIG_LOAD_DEADLINE);
+
+      yield* TestClock.adjust(CONFIG_LOAD_DEADLINE);
+      const failure = yield* fiber.pipe(Fiber.join, Effect.flip);
+
+      assert.deepStrictEqual(
+        [failure._tag, failure.reason._tag, failure.reason.message, failure.reason.fix],
+        [
+          'ReleaseConfigBroken',
+          'ConfigUnloadable',
+          `The release configuration ${file} could not be loaded: it did not load within 5s.`,
+          `Make ${file} and the modules it imports load without throwing or waiting, then run \`release-kit plan --config <path>\` until it passes.`,
+        ],
+      );
+    });
+  });
+
+  it.effect('reports a configuration that throws while it is read as unloadable, naming the error', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryDirectory({
+        'release.config.ts': "export default new Proxy(\n  {},\n  {\n    ownKeys: () => {\n      throw new RangeError('no name today');\n    },\n  },\n);\n",
+      });
+
+      const file = path.join(root, 'release.config.ts');
+
+      const failure = yield* loadReleaseConfig(file).pipe(Effect.flip);
+
+      assert.deepStrictEqual([failure._tag, failure.reason._tag], ['ReleaseConfigBroken', 'ConfigUnloadable']);
+      assert.include(failure.reason.message, 'could not be loaded: RangeError: no name today');
+      assert.include(failure.reason.fix, 'load without throwing or waiting');
     });
   });
 

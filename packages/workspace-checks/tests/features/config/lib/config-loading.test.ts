@@ -1,11 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { CONFIG_LOAD_DEADLINE } from '@microeinhundert/kit-foundation';
 import { forkUntilSleeping } from '@microeinhundert/test-kit/shared/lib/sleeping-fiber.ts';
 import { Array, Effect, Fiber, Option, Path, Predicate } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { configPath } from '#src/features/config/lib/config-discovery.ts';
-import { CONFIG_LOAD_DEADLINE, loadConfig } from '#src/features/config/lib/config-loading.ts';
+import { loadConfig } from '#src/features/config/lib/config-loading.ts';
 import { checkConstructor } from '#src/features/config/model/check-constructor.ts';
 import { NoOptionsSchema } from '#src/features/config/model/no-options.ts';
 import { type FileTree, temporaryRepository } from '#src/features/testing/lib/temporary-repository.ts';
