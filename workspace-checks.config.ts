@@ -76,7 +76,7 @@ export default defineConfig({
   names: {
     consumptionPoints: [
       {
-        file: '.agents/skills/impeccable/reference/new-work.md',
+        file: '.agents/skills/impeccable/',
         projects: ['studio'],
         reason: 'Not this project: a vendored third-party skill (.agents/VENDORED.md), installed by the skills CLI and not edited here, uses the word in its own text.',
       },
@@ -146,6 +146,26 @@ export default defineConfig({
         reason: 'The agent instructions link the package that checks the boundary rule and the ADR that publishes it.',
       },
       {
+        file: 'apps/docs/AGENTS.md',
+        projects: ['release-kit'],
+        reason: 'The docs shell is released by release-kit: its agent instructions name the tool and its setup command where they say how the site is released.',
+      },
+      {
+        file: 'apps/docs/CHANGELOG.md',
+        projects: ['harness-kit', 'release-kit'],
+        reason: "The release tool writes the docs site's changelog, which names each package the site follows with the release it was built after.",
+      },
+      {
+        file: 'apps/docs/release.config.ts',
+        projects: ['harness-kit', 'release-kit'],
+        reason: "The docs release's configuration, read by release-kit: its Pages target follows the packages the site documents, by their package names.",
+      },
+      {
+        file: 'docs/adr/',
+        projects: ['workspace-checks'],
+        reason: "The decisions about workspace-checks: ADR 0030 made it a configurable kit and ADR 0031 publishes it and lets shared code depend on it, and the boundary rule's decision (ADR 0015) links both by their file names.",
+      },
+      {
         file: 'GLOSSARY-MAP.md',
         projects: ['harness-kit', 'release-kit', 'studio', 'workspace-checks'],
         reason: 'The glossary map is the one index of the contexts, one per project.',
@@ -154,41 +174,6 @@ export default defineConfig({
         file: 'GLOSSARY.md',
         projects: ['release-kit'],
         reason: "The repository's glossary warns that release-kit's Project is not a project of this repository, the one term both contexts define.",
-      },
-      {
-        file: 'README.md',
-        projects: ['workspace-checks'],
-        reason: 'The root README links the package that checks the boundary rule and the ADR whose exception lets shared code depend on it.',
-      },
-      {
-        file: 'apps/docs/CHANGELOG.md',
-        projects: ['harness-kit', 'release-kit', 'workspace-checks'],
-        reason: "The release tool writes the docs site's changelog, which names each package the site follows with the release it was built after.",
-      },
-      {
-        file: 'apps/docs/AGENTS.md',
-        projects: ['release-kit'],
-        reason: 'The docs shell is released by release-kit: its agent instructions name the tool and its setup command where they say how the site is released.',
-      },
-      {
-        file: 'apps/docs/release.config.ts',
-        projects: ['harness-kit', 'release-kit'],
-        reason: "The docs release's configuration, read by release-kit: its Pages target follows the packages the site documents, by their package names.",
-      },
-      {
-        file: 'docs/adr/0015-one-monorepo-of-projects.md',
-        projects: ['workspace-checks'],
-        reason: "The boundary rule's decision links ADR 0030 and ADR 0031, which amends it, by their file names.",
-      },
-      {
-        file: 'docs/adr/0030-workspace-checks-is-a-configurable-kit.md',
-        projects: ['workspace-checks'],
-        reason: 'The decision that made workspace-checks a configurable kit, taken while it was a shared package; the root consumes the kit it describes.',
-      },
-      {
-        file: 'docs/adr/0031-workspace-checks-is-published-and-shared-code-may-use-a-published-project-package.md',
-        projects: ['workspace-checks'],
-        reason: 'The decision that publishes workspace-checks from its project and lets repository-checks, a shared package, depend on it.',
       },
       {
         file: 'harness.config.ts',
@@ -216,104 +201,36 @@ export default defineConfig({
         reason: 'harness-kit is released by release-kit (its ADR 0028): the doc names the tool, its commands and its reusable workflow where it says how the kit is released.',
       },
       {
-        file: 'projects/harness-kit/docs/adr/0017-harness-kit-is-published-to-npm-by-trusted-publishing.md',
-        projects: ['release-kit'],
-        reason: "Its status line points to ADR 0028, which hands harness-kit's releases to release-kit.",
+        file: 'projects/harness-kit/docs/adr/',
+        projects: ['release-kit', 'workspace-checks'],
+        reason: "harness-kit's decisions name release-kit, which releases it (ADR 0028, and the status lines of ADRs 0017 and 0018 that point to it), and workspace-checks, one of the kits the shared foundation was extracted for (ADR 0019).",
       },
       {
-        file: 'projects/harness-kit/docs/adr/0018-harness-kit-releases-are-staged-and-approved.md',
-        projects: ['release-kit'],
-        reason: "Its status line points to ADR 0028, which hands harness-kit's releases to release-kit.",
-      },
-      {
-        file: 'projects/harness-kit/docs/adr/0028-harness-kit-is-released-by-release-kit.md',
-        projects: ['release-kit'],
-        reason: 'The decision that release-kit releases harness-kit, naming the tool it consumes.',
-      },
-      {
-        file: 'projects/harness-kit/docs/reference-harness/inventory/01-core-hooks.md',
+        file: 'projects/harness-kit/docs/reference-harness/',
         projects: ['studio'],
         reason: 'Not this project: the reference harness quotes another organisation, refine-studio, as written (its README).',
       },
       {
-        file: 'projects/harness-kit/docs/reference-harness/inventory/03-tracker-jira.md',
-        projects: ['studio'],
-        reason: 'Not this project: the reference harness quotes another organisation, refine-studio, as written (its README).',
-      },
-      {
-        file: 'projects/harness-kit/docs/reference-harness/inventory/04-stacks-backend-frontend.md',
-        projects: ['studio'],
-        reason: 'Not this project: the reference harness quotes another organisation, refine-studio, as written (its README).',
-      },
-      {
-        file: 'projects/harness-kit/docs/reference-harness/inventory/05-ops.md',
-        projects: ['studio'],
-        reason: 'Not this project: the reference harness quotes another organisation, refine-studio, as written (its README).',
-      },
-      {
-        file: 'projects/harness-kit/docs/reference-harness/inventory/06-bin-tooling.md',
-        projects: ['studio'],
-        reason: 'Not this project: the reference harness quotes another organisation, refine-studio, as written (its README).',
-      },
-      {
-        file: 'projects/harness-kit/docs/reference-harness/spec.md',
-        projects: ['studio'],
-        reason: 'Not this project: the reference harness quotes another organisation, refine-studio, as written (its README).',
-      },
-      {
-        file: 'projects/harness-kit/packages/harness-kit/AGENTS.md',
+        file: 'projects/harness-kit/packages/harness-kit/',
         projects: ['release-kit'],
-        reason: "harness-kit is released by release-kit (its ADR 0028): the kit's agent instructions name the tool, its commands and its reusable workflow where they say how the kit is released.",
+        reason:
+          "harness-kit is released by release-kit (its ADR 0028): its release configuration imports release-kit's defineConfig, its manifest holds the devDependency, its lint runs after release-kit's build, and its agent instructions name the tool where they say how the kit is released.",
       },
       {
-        file: 'projects/harness-kit/packages/harness-kit/package.json',
+        file: 'projects/workspace-checks/packages/workspace-checks/',
         projects: ['release-kit'],
-        reason: "A devDependency on @microeinhundert/release-kit, whose defineConfig harness-kit's release configuration imports.",
+        reason:
+          "workspace-checks is released by release-kit (ADR 0031): its release configuration imports release-kit's defineConfig, its manifest holds the devDependency and the scripts that build it, its lint runs after release-kit's build, and its agent instructions name the tool where they say how the package is released.",
       },
       {
-        file: 'projects/harness-kit/packages/harness-kit/release.config.ts',
-        projects: ['release-kit'],
-        reason: "harness-kit's release configuration imports release-kit's defineConfig; release-kit reads it as harness-kit's Project.",
-      },
-      {
-        file: 'projects/harness-kit/packages/harness-kit/turbo.json',
-        projects: ['release-kit'],
-        reason: "harness-kit's lint runs after release-kit's build, whose declarations release.config.ts imports.",
-      },
-      {
-        file: 'projects/workspace-checks/packages/workspace-checks/AGENTS.md',
-        projects: ['release-kit'],
-        reason: "workspace-checks is released by release-kit (ADR 0031): the package's agent instructions name the tool, its commands and its skill where they say how the package is released.",
-      },
-      {
-        file: 'projects/workspace-checks/packages/workspace-checks/package.json',
-        projects: ['release-kit'],
-        reason: "A devDependency on @microeinhundert/release-kit, whose defineConfig workspace-checks' release configuration imports, and the scripts that build it before the lint and the type check.",
-      },
-      {
-        file: 'projects/workspace-checks/packages/workspace-checks/release.config.ts',
-        projects: ['release-kit'],
-        reason: "workspace-checks' release configuration imports release-kit's defineConfig; release-kit reads it as workspace-checks' Project.",
-      },
-      {
-        file: 'projects/workspace-checks/packages/workspace-checks/turbo.json',
-        projects: ['release-kit'],
-        reason: "workspace-checks' lint runs after release-kit's build, whose declarations release.config.ts imports.",
-      },
-      {
-        file: 'projects/harness-kit/docs/adr/0019-the-kits-share-one-bundled-foundation.md',
+        file: 'README.md',
         projects: ['workspace-checks'],
-        reason: 'The decision that extracted the kit foundation names workspace-checks, one of the kits it was extracted for and that is built on it.',
+        reason: 'The root README links the package that checks the boundary rule and the ADR whose exception lets shared code depend on it.',
       },
       {
-        file: 'scripts/prepare.sh',
+        file: 'scripts/',
         projects: ['harness-kit'],
-        reason: "The root's prepare script builds the harness kit on every install, so its hooks run.",
-      },
-      {
-        file: 'scripts/stop-check.sh',
-        projects: ['harness-kit'],
-        reason: "The root's stop:check script hands the harness kit a Stop payload, so CI runs the configuration's stop checks on a pull request.",
+        reason: "The root's scripts run the harness kit: prepare builds it on every install, so its hooks run, and stop-check hands it a Stop payload, so CI runs the configuration's stop checks on a pull request.",
       },
       {
         file: 'turbo.json',
@@ -345,10 +262,6 @@ export default defineConfig({
           reason: 'The agent instructions name the repository the issues live in, for `gh api`.',
         },
         {
-          file: 'README.md',
-          reason: 'The root README is titled after the repository it describes.',
-        },
-        {
           file: 'apps/docs/CHANGELOG.md',
           reason: "The release tool writes the docs site's changelog, whose links to the followed packages' releases carry the repository's address.",
         },
@@ -369,20 +282,16 @@ export default defineConfig({
           reason: "The root package takes the repository's name.",
         },
         {
-          file: 'projects/harness-kit/apps/docs/src/shared/model/profile.ts',
-          reason: "The docs contribution links its pages' sources and the glossary to this repository on GitHub.",
-        },
-        {
-          file: 'projects/harness-kit/apps/docs/tests/shared/model/kit-docs-pages.test.ts',
-          reason: "The docs contribution's tests assert the links its pages make to this repository on GitHub.",
-        },
-        {
           file: 'projects/harness-kit/packages/harness-kit/AGENTS.md',
           reason: "The kit's release steps name the repository npm's trusted publisher must name.",
         },
         {
           file: 'projects/harness-kit/packages/harness-kit/package.json',
           reason: "The kit's published manifest names the repository it is published from (`repository.url`) and its issues (`bugs`).",
+        },
+        {
+          file: 'projects/release-kit/packages/release-kit/package.json',
+          reason: "release-kit's manifest names the repository it is published from (`repository.url`), which npm's trusted publishing and provenance need.",
         },
         {
           file: 'projects/workspace-checks/packages/workspace-checks/AGENTS.md',
@@ -393,8 +302,8 @@ export default defineConfig({
           reason: "The package's published manifest names the repository it is published from (`repository.url`), which npm's trusted publishing and provenance need.",
         },
         {
-          file: 'projects/release-kit/packages/release-kit/package.json',
-          reason: "release-kit's manifest names the repository it is published from (`repository.url`), which npm's trusted publishing and provenance need.",
+          file: 'README.md',
+          reason: 'The root README is titled after the repository it describes.',
         },
       ],
     },
