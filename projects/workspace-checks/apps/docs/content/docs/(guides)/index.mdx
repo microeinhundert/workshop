@@ -1,0 +1,75 @@
+---
+title: Introduction
+description: What workspace-checks does, what it needs, and where to start.
+---
+
+workspace-checks checks a whole npm-workspaces monorepo at once: where each workspace sits and what it is called, which workspaces depend on which, where a project's name may appear, where its Markdown links lead, and more. You place the Checks you want in one `workspace-checks.config.ts`, record what the repository already violates in a baseline, and from then on `workspace-checks check` fails on anything new.
+
+## See a check
+
+This configuration places five of the built-in Checks for a monorepo with shared workspaces and projects, whose packages are named `@acme/<name>` and `@acme/<project>-<name>`:
+
+<include meta='title="workspace-checks.config.ts"'>../../../examples/getting-started/workspace-checks.config.ts</include>
+
+From there:
+
+1. `npx workspace-checks baseline sync` records the Violations the repository has today in `workspace-checks.baseline.json`.
+2. `npx workspace-checks check` passes as long as nothing new appears. Run it in CI.
+3. A pull request that adds a workspace in the wrong folder fails the check, with the message and a `Fix:` line:
+
+   ```text
+   location: tools/lint (@acme/lint) sits outside the places a workspace may sit in: apps/*, packages/*, projects/*/apps/*, projects/*/packages/*.
+   Fix: Move it into one of those places, or add its place to the layout of workspace-checks.config.ts.
+   ```
+
+4. A pull request that fixes a known Violation fails too, until it removes the entry with `npx workspace-checks baseline sync`, so the baseline only ever shrinks.
+
+## Why use it
+
+<Cards>
+  <Card title="One place for the rules">The layout, the naming rule and the name lists live in one configuration, and every Check reads them from there.</Card>
+  <Card title="Adopt it on a repository with history">The baseline records what is wrong today, so the checks pass at once and fail only on what is new.</Card>
+  <Card title="A typo never turns a Check off">An unknown key or option fails the configuration, and every Check runs only where an entry names it.</Card>
+  <Card title="Your own Checks beside the built-in ones">A Check of your own is built with the same library and placed in the same configuration.</Card>
+</Cards>
+
+## What you need
+
+- Node.js 26 or later, on macOS or Linux.
+- git: the Checks read the files git tracks.
+- A repository whose root `package.json` declares npm-style `workspaces`.
+
+## Find your way through the docs
+
+The **Guides** teach workspace-checks by doing. The **API reference**, the second tab of the sidebar, lists every command, configuration key and built-in Check with its options.
+
+<Steps>
+<Step>
+
+### Set it up
+
+[Get started](/docs/getting-started) installs workspace-checks, writes a first configuration and records the baseline.
+
+</Step>
+<Step>
+
+### Learn the model
+
+[The configuration](/docs/configuration) explains entries, the description of your repository and extending a central configuration. [The baseline](/docs/baseline) explains Violations, fixes and how the baseline stays current.
+
+</Step>
+<Step>
+
+### Choose and write Checks
+
+[The built-in Checks](/docs/built-in-checks) says what each one reports. [Writing your own Checks](/docs/extending) builds a constructor with `checkConstructor` and tests it.
+
+</Step>
+<Step>
+
+### Run it
+
+[The command line](/docs/command-line) covers every command and what its exit code means. Coming from the harness kit? [How it differs](/docs/harness-kit) lists what carries over.
+
+</Step>
+</Steps>

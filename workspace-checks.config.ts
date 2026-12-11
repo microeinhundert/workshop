@@ -87,7 +87,7 @@ export default defineConfig({
       },
       {
         file: '.changeset/',
-        projects: ['harness-kit', 'release-kit'],
+        projects: ['harness-kit', 'release-kit', 'workspace-checks'],
         reason: 'The pending changesets name the published packages they bump, as the release tool reads them.',
       },
       {
@@ -157,7 +157,7 @@ export default defineConfig({
       },
       {
         file: 'apps/docs/CHANGELOG.md',
-        projects: ['harness-kit', 'release-kit'],
+        projects: ['harness-kit', 'release-kit', 'workspace-checks'],
         reason: "The release tool writes the docs site's changelog, which names each package the site follows with the release it was built after.",
       },
       {

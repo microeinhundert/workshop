@@ -4,7 +4,7 @@ A configurable kit of whole-repository checks for an npm-workspaces monorepo: wh
 
 ## Documentation
 
-The package has no docs site while it is unpublished, so this README holds its documentation, in the order of the harness kit's docs: getting started, the built-in Checks, the concepts, extending it, the command line, how it differs from the harness kit, and its glossary.
+The user documentation is the docs site, **[microeinhundert.com/workspace-checks](https://microeinhundert.com/workspace-checks/)**: getting started, the configuration, the baseline, the built-in Checks, writing your own Checks, the command line with its exit codes, how it differs from the harness kit, and a reference of every command, configuration key and built-in Check generated from the code. Its source is the project's docs contribution, [`apps/docs/`](../../apps/docs/README.md). This README keeps the same content for contributors, with the source modules each part lives in, in the order of the harness kit's docs: getting started, the built-in Checks, the concepts, extending it, the command line, how it differs from the harness kit, and its glossary.
 
 ### Getting started
 
@@ -252,6 +252,7 @@ The root consumes the bin from this workspace's build, as it consumes the harnes
 - **The build first**: the tests import the package by its name and run its bin, so `turbo.json` builds `dist/` (`npm run build`, `vp pack`) before the package's lint, type check and tests, and before those of `@microeinhundert/repository-checks`, which imports it.
 - **The command line**: `tests/app/cli/workspace-checks-command.test.ts` runs the command tree in process (what each command prints and the fix of each failure); `tests/app/cli.test.ts` and `tests/app/bin.test.ts` run the bin in a temporary repository whose configuration imports this package's build (the exit codes, standard error and the configuration's Effect).
 - **The library**: `tests/app/workspace-checks.test.ts` imports the exports by the package's name; the suites under `tests/features/` test the configuration, the run, the baseline and each built-in Check through `./testing`.
+- **The docs' reference**: `tooling/reference/` reads the command tree (`commandReferences` of kit-foundation), the exit codes the command line's teardown gives each kind of outcome, the configuration's JSON Schema and each built-in constructor's options from the sources, and `print-reference.ts` prints them as JSON through kit-foundation's `printJson`; the docs contribution generates its reference pages from what it prints, so a new key, option, command or flag needs its Schema `description` or `Flag.withDescription`. `tests/tooling/reference/reference-model.test.ts` covers it; it adds nothing to the bundle.
 - **Publish-readiness**: `tests/app/workspace-checks.bundle.test.ts` reads every module and declaration file of `dist/` and fails when one imports a package of the package's own scope, or any package that is not a runtime dependency, and when the runtime dependencies are other than `effect` and `@effect/platform-node`.
 
 ## Extending the package

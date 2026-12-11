@@ -12,7 +12,8 @@
   "type": "module",
   "imports": {
     "#src/*": "./src/*",
-    "#tests/*": "./tests/*"
+    "#tests/*": "./tests/*",
+    "#tooling/*": "./tooling/*"
   },
   "exports": {
     ".": {
