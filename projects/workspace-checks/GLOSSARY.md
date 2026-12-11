@@ -1,6 +1,6 @@
 # workspace-checks
 
-The terms of workspace-checks, the kit that keeps an npm-workspaces monorepo honest as a whole: the package (`projects/workspace-checks/packages/workspace-checks`, `@microeinhundert/workspace-checks`), the repositories it checks and its decisions (the repository's ADR 0030 and ADR 0031). Its words are the harness kit's wherever the two name the same idea.
+The terms of workspace-checks, the kit that keeps an npm-workspaces monorepo honest as a whole: the package (`projects/workspace-checks/packages/workspace-checks`, `@microeinhundert/workspace-checks`), the repositories it checks and its decisions ([`docs/adr/`](docs/adr/), 0030 and 0031). Its words are the harness kit's wherever the two name the same idea.
 
 ## Language
 

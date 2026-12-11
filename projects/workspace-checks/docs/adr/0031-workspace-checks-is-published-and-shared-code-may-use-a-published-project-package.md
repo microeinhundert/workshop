@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-11
-- Issues: #1845, the first step of #1844. It supersedes the "Publishing is deferred" point of [ADR 0030](0030-workspace-checks-is-a-configurable-kit.md) and amends the boundary rule of [ADR 0015](0015-one-monorepo-of-projects.md).
+- Issues: #1845, the first step of #1844. It supersedes the "Publishing is deferred" point of [ADR 0030](0030-workspace-checks-is-a-configurable-kit.md) and amends the boundary rule of [ADR 0015](../../../../docs/adr/0015-one-monorepo-of-projects.md).
 
 ## Context
 

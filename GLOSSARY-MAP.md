@@ -8,7 +8,7 @@ The repository has one context per project, each with its glossary and decisions
 - [Studio](projects/studio/GLOSSARY.md): FLUX Person Compose Studio, which composes a person into a scene and keeps the user's generations in a private library. Its decisions are in [`projects/studio/docs/adr/`](projects/studio/docs/adr/).
 - [harness-kit](projects/harness-kit/GLOSSARY.md): the guardrails around coding agents, run as Claude Code hooks. Its decisions are in [`projects/harness-kit/docs/adr/`](projects/harness-kit/docs/adr/).
 - [release-kit](projects/release-kit/GLOSSARY.md): releasing a Project's targets into its lanes from GitHub Actions. Its decisions are in [`projects/release-kit/docs/adr/`](projects/release-kit/docs/adr/).
-- [workspace-checks](projects/workspace-checks/GLOSSARY.md): keeping an npm-workspaces monorepo honest as a whole, with Checks a configuration places and a baseline of known Violations. Its decisions are the repository's, in [`docs/adr/`](docs/adr/) (0030 and 0031).
+- [workspace-checks](projects/workspace-checks/GLOSSARY.md): keeping an npm-workspaces monorepo honest as a whole, with Checks a configuration places and a baseline of known Violations. Its decisions are in [`projects/workspace-checks/docs/adr/`](projects/workspace-checks/docs/adr/).
 
 ## Relationships
 

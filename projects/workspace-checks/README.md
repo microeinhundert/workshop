@@ -19,4 +19,4 @@ The gates run through each workspace's scripts, as the [package's](packages/work
 
 - [`AGENTS.md`](AGENTS.md): the agent instructions for workspace-checks.
 - [`GLOSSARY.md`](GLOSSARY.md): its terms.
-- Its decisions are the repository's ADR 0030 (a configurable kit) and ADR 0031 (published from this folder), in `docs/adr/` at the repository root.
+- [`docs/adr/`](docs/adr/): its decisions, 0030 and 0031.

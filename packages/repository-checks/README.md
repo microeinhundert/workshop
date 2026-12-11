@@ -1,6 +1,6 @@
 # @microeinhundert/repository-checks
 
-This repository's own Checks: the ones that encode its own conventions and files, which ADR 0030 (in the repository's `docs/adr/`) keeps out of the built-ins of `@microeinhundert/workspace-checks`. Each is built with `checkConstructor` of [`@microeinhundert/workspace-checks`](../../projects/workspace-checks/packages/workspace-checks/README.md). None takes options. The package is private and never published.
+This repository's own Checks: the ones that encode its own conventions and files, which that kit's ADR 0030 keeps out of the built-ins of `@microeinhundert/workspace-checks`. Each is built with `checkConstructor` of [`@microeinhundert/workspace-checks`](../../projects/workspace-checks/packages/workspace-checks/README.md). None takes options. The package is private and never published.
 
 ## Usage
 

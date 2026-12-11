@@ -16,4 +16,4 @@ The repository is the kit's first consumer: its root `workspace-checks.config.ts
 ## Domain
 
 - The kit's terms are in [`GLOSSARY.md`](GLOSSARY.md): a Check, a Violation, an Entry, a Baseline, each in its one sense, the same words as the harness kit's for the same ideas.
-- Its decisions are the repository's ADR 0030 (a configurable kit, with the harness kit's conventions as its contract) and ADR 0031 (published from this folder, and shared code may depend on it as on any npm package), in `docs/adr/` at the repository root.
+- Its decisions are [`docs/adr/`](docs/adr/): 0030 (a configurable kit, with the harness kit's conventions as its contract) and 0031 (published from this folder, and shared code may depend on it as on any npm package).

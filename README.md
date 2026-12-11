@@ -15,7 +15,7 @@ docs/                the repository-wide decisions (adr/), the agents' setup (ag
 
 The repository is one npm workspace (`apps/*`, `packages/*`, `projects/*/apps/*`, `projects/*/packages/*`).
 
-A package is shared only when it is stack-level or used by at least two projects. A shared package depends on no project's private package (a project's published package it may use as any npm package, [ADR 0031](docs/adr/0031-workspace-checks-is-published-and-shared-code-may-use-a-published-project-package.md)), and a project reaches another only through a package dependency its manifest declares. Outside a project's folder, its name appears only where something consumes it: [`@microeinhundert/workspace-checks`](projects/workspace-checks/packages/workspace-checks/README.md) checks this, with every allowed place listed and its reason. The decision is [ADR 0015](docs/adr/0015-one-monorepo-of-projects.md).
+A package is shared only when it is stack-level or used by at least two projects. A shared package depends on no project's private package (a project's published package it may use as any npm package, [ADR 0031](projects/workspace-checks/docs/adr/0031-workspace-checks-is-published-and-shared-code-may-use-a-published-project-package.md)), and a project reaches another only through a package dependency its manifest declares. Outside a project's folder, its name appears only where something consumes it: [`@microeinhundert/workspace-checks`](projects/workspace-checks/packages/workspace-checks/README.md) checks this, with every allowed place listed and its reason. The decision is [ADR 0015](docs/adr/0015-one-monorepo-of-projects.md).
 
 ### Adding a project
 

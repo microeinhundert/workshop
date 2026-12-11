@@ -163,7 +163,7 @@ export default defineConfig({
       {
         file: 'docs/adr/',
         projects: ['workspace-checks'],
-        reason: "The decisions about workspace-checks: ADR 0030 made it a configurable kit and ADR 0031 publishes it and lets shared code depend on it, and the boundary rule's decision (ADR 0015) links both by their file names.",
+        reason: "The boundary rule's decision (ADR 0015) names the configuration that lists the consumption points, and links the project's decisions that placed it there (its ADR 0030) and amended the rule (its ADR 0031), by their paths.",
       },
       {
         file: 'GLOSSARY-MAP.md',
