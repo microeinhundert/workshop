@@ -317,8 +317,8 @@ export default defineConfig({
       },
       {
         file: 'turbo.json',
-        projects: ['workspace-checks'],
-        reason: "The root's workspace:check task runs the workspace-checks bin after the package's build.",
+        projects: ['harness-kit', 'workspace-checks'],
+        reason: "The root's workspace:check task runs the workspace-checks bin after the package's build, and its settings:check task checks the settings after the harness kit's build.",
       },
     ],
     repository: {
