@@ -19,7 +19,9 @@ const isTypePredicateSubject = (signature: FunctionSignature, parameterName: str
 
 /**
  * Disallows unknown inputs except explicitly named error-cause enrichment and the handler of the `catch` option of
- * `Effect.try` and `Effect.tryPromise`, which turns the `unknown` those calls hand it into a domain failure.
+ * `Effect.try` and `Effect.tryPromise`, which turns the `unknown` those calls hand it into a domain failure, and the
+ * callback of a promise's `.catch(…)`, whose `unknown` parameter `typescript/use-unknown-in-catch-callback-variable`
+ * requires (and `unicorn/catch-error-name` names `error`).
  */
 export const noUnknownParameters = defineRule({
   create: (context) => {
@@ -64,7 +66,7 @@ export const noUnknownParameters = defineRule({
   },
   meta: {
     docs: {
-      description: 'Disallow explicitly unknown function parameters except `cause`, type-predicate subjects and the handler of an Effect.try or Effect.tryPromise catch option; decode unknown input at its I/O boundary instead.',
+      description: 'Disallow explicitly unknown function parameters except `cause`, type-predicate subjects and the handler of an Effect.try or Effect.tryPromise catch option, a promise catch callback; decode unknown input at its I/O boundary instead.',
     },
     messages: {
       unknownParameter:

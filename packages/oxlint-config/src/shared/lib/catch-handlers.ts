@@ -1,6 +1,7 @@
 import { Array, Function, Option } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
+import { isMemberNamed } from './member-name.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { resolveVariable } from './scope.ts';
 import { staticKeyName } from './static-name.ts';
@@ -77,12 +78,27 @@ const isOnlyCatchHandler = (references: References, identifier: ESTree.BindingId
 };
 
 /**
+ * Whether a node is the first argument of a `.catch(…)` call, the callback of a promise's rejection: its parameter is
+ * `unknown`, which `typescript/use-unknown-in-catch-callback-variable` requires it to say.
+ */
+const isPromiseCatchCallback = (node: ESTree.Node): boolean => {
+  const { parent } = node;
+
+  if (parent?.type !== 'CallExpression' || parent.arguments[0] !== node) {
+    return false;
+  }
+
+  return parent.callee.type === 'MemberExpression' && isMemberNamed(parent.callee, 'catch');
+};
+
+/**
  * Whether a function is a handler of the `catch` option of `Effect.try` or `Effect.tryPromise`: written there, or named
- * and used nowhere else. Its one parameter is `unknown` by the signature of those calls, and the handler is where that
- * value becomes a domain failure, so it is not input left unparsed.
+ * and used nowhere else; or the callback of a promise's `.catch(…)`, whatever its parameter is named. Its one parameter
+ * is `unknown` by the signature of those calls, and the handler is where that value becomes a domain failure, so it is
+ * not input left unparsed.
  */
 export const isCatchHandler = (references: References, fn: ESTree.Node): boolean => {
-  if (isCatchOptionValue(references, fn)) {
+  if (isCatchOptionValue(references, fn) || isPromiseCatchCallback(fn)) {
     return true;
   }
 
