@@ -84,6 +84,8 @@ export default defineConfig({
         lines: 90,
       },
     },
+    // Hands the tests what is wrong with the bundle, so a run without the `pretest` build stops on a stale `dist/`.
+    globalSetup: ['tests/helpers/bundle-freshness.ts'],
     include: ['tests/**/*.test.ts'],
     isolate: false,
     restoreMocks: true,

@@ -1,5 +1,6 @@
+import { inject } from '@effect/vitest';
 import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { Effect, FileSystem, Path, Record, Struct } from 'effect';
+import { Effect, FileSystem, Path, Record, String, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { type FileTree, type RepositoryExtras, temporaryRepository } from '#src/features/testing/lib/temporary-repository.ts';
@@ -58,10 +59,17 @@ export interface BinRun {
 }
 
 /**
- * This package's folder.
+ * This package's folder, whose built `dist/` the bin's suites run and read. It stops the test with what the global
+ * setup found wrong with the bundle (`tests/helpers/bundle-freshness.ts`), a bundle that is not built or built from
+ * other sources than the current ones, so a run that skipped the build never tests old code.
  */
 export const packageRoot = Effect.gen(function* () {
   const path = yield* Path.Path;
+  const problem = inject('staleBundle');
+
+  if (String.isNonEmpty(problem)) {
+    return yield* Effect.die(new Error(problem));
+  }
 
   return path.join(import.meta.dirname, ...PACKAGE_ROOT);
 });
