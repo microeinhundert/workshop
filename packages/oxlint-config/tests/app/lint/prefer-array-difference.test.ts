@@ -8,6 +8,13 @@ const ERROR = {
   messageId: 'arrayDifference',
 };
 
+/**
+ * The diagnostic each rejected case of a custom equivalence reports.
+ */
+const CUSTOM_ERROR = {
+  messageId: 'arrayDifferenceWith',
+};
+
 ruleTester.run('house/prefer-array-difference', preferArrayDifference, {
   invalid: [
     {
@@ -30,8 +37,30 @@ ruleTester.run('house/prefer-array-difference', preferArrayDifference, {
       errors: [ERROR],
       name: 'an aliased import and a member expression as the other array',
     },
+    {
+      code: 'const left = Array.filter(entries, (entry) => !Array.some(other, (candidate) => sameEntry(entry, candidate)));',
+      errors: [CUSTOM_ERROR],
+      name: 'a custom equivalence in a negated some, with an expression body',
+    },
+    {
+      code: 'const left = Array.filter(entries, (entry) => { return !Array.some(other, (candidate) => { return sameEntry(entry, candidate); }); });',
+      errors: [CUSTOM_ERROR],
+      name: 'a custom equivalence in a negated some, with block bodies',
+    },
+    {
+      code: 'const left = pipe(entries, Array.filter((entry) => !Array.some(other, (candidate) => sameEntry(entry, candidate))));',
+      errors: [CUSTOM_ERROR],
+      name: 'a custom equivalence, data-last in a pipe',
+    },
   ],
   valid: [
+    'const left = Array.filter(entries, (entry) => Array.some(other, (candidate) => sameEntry(entry, candidate)));',
+    'const left = Array.filter(entries, (entry) => !Array.some(other, (candidate) => sameEntry(candidate, entry)));',
+    'const left = Array.filter(entries, (entry) => !Array.some(entry.children, (candidate) => sameEntry(entry, candidate)));',
+    'const left = Array.filter(entries, (entry) => !Array.some(other, (candidate) => sameEntry(entry, candidate, strict)));',
+    'const left = Array.filter(entries, (entry) => !Array.some(other, (candidate) => sameEntry(entry.id, candidate)));',
+    'const left = Array.filter(entries, (entry) => !Array.some(other, isKnown));',
+    'const left = Array.filter(entries, (entry) => !Array.some(other, (candidate) => sameEntry(entry, candidate)) && entry.active);',
     'const left = Array.difference(names, taken);',
     'const kept = Array.filter(names, (name) => { return Array.contains(taken, name); });',
     'const left = Array.filter(names, (name) => { return !Array.contains(taken, name.id); });',
