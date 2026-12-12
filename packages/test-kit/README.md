@@ -13,21 +13,6 @@ import { renderedView } from '@microeinhundert/test-kit/views';
 
 A test's `console` output shows in an agent session only with `npx vp test run --silent=false`: see "Seeing a test's output" in [`docs/conventions.md`](../../docs/conventions.md).
 
-## Entries
-
-The entries split by the environment a test runs in, so a test loads only what its environment can run: a single barrel would make every test load Playwright, axe, the Effect UI view hosts and `node:zlib`.
-
-| Entry                                        | Barrel                        | Reason                                                                                                                                                                                                                                                                                           |
-| -------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `@microeinhundert/test-kit`                  | `src/app/test-kit.ts`         | The helpers any Node test uses: free of a DOM, Playwright, `@effect/ui` and `node:zlib`, so a browser-mode suite may load it as well                                                                                                                                                             |
-| `@microeinhundert/test-kit/views`            | `src/app/views.ts`            | Bundle size and environment: the Effect UI view hosts need `@effect/ui` and a DOM                                                                                                                                                                                                                |
-| `@microeinhundert/test-kit/browsers`         | `src/app/browsers.ts`         | Bundle size: loads Playwright and axe, which a test that never starts a browser must not load                                                                                                                                                                                                    |
-| `@microeinhundert/test-kit/images`           | `src/app/images.ts`           | Server versus client: the PNG encoder reads `node:zlib`, which a suite that runs in a real browser cannot import                                                                                                                                                                                 |
-| `@microeinhundert/test-kit/other-user`       | `src/app/other-user.ts`       | Environment: declares the `canBecomeNobody` key of Vitest's `ProvidedContext`, which only a run with `./other-user-probe` as its global setup provides; in `.` the declaration reaches every program that loads the kit, and breaks the type of a Vite configuration that does not run the probe |
-| `@microeinhundert/test-kit/other-user-probe` | `src/app/other-user-probe.ts` | A module Vitest loads by its own path: list it as a `globalSetup` file (`globalSetup: ['@microeinhundert/test-kit/other-user-probe']`); it keeps the `setup` export Vitest calls                                                                                                                 |
-
-A program that runs in a real browser may import `.` and no other entry of the kit; `./views` needs a DOM but no browser. `tests/app/test-kit.test.ts` walks every module `.` reaches and fails on an import of `node:zlib`, Playwright, axe or `@effect/ui`, and on a `declare module` or `declare global`.
-
 ## Reference
 
 ### Modules
@@ -115,6 +100,21 @@ const program = Effect.provide(readSettings, ConfigProvider.layer(ConfigProvider
 (`ConfigProvider.layerAdd` adds keys beside the real environment.) That is the whole helper, so a wrapper would only rename it.
 
 Code that reads `process.env` itself, such as `os.tmpdir()` (which reads `TMPDIR`), is out of its reach. The tests do not set the variable either, since `house/no-vitest-spies` and `no-restricted-properties` refuse the ways to do it. Put the lookup behind a service the code already takes (`FileSystem`, `Path`, a `Config` read) and give the test a fake of it: a fake `FileSystem` that reports a symlinked temporary folder simulates macOS without setting `TMPDIR`.
+
+### Entries
+
+The entries split by the environment a test runs in, so a test loads only what its environment can run: a single barrel would make every test load Playwright, axe, the Effect UI view hosts and `node:zlib`.
+
+| Entry                                        | Barrel                        | Reason                                                                                                                                                                                                                                                                                           |
+| -------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@microeinhundert/test-kit`                  | `src/app/test-kit.ts`         | The helpers any Node test uses: free of a DOM, Playwright, `@effect/ui` and `node:zlib`, so a browser-mode suite may load it as well                                                                                                                                                             |
+| `@microeinhundert/test-kit/views`            | `src/app/views.ts`            | Bundle size and environment: the Effect UI view hosts need `@effect/ui` and a DOM                                                                                                                                                                                                                |
+| `@microeinhundert/test-kit/browsers`         | `src/app/browsers.ts`         | Bundle size: loads Playwright and axe, which a test that never starts a browser must not load                                                                                                                                                                                                    |
+| `@microeinhundert/test-kit/images`           | `src/app/images.ts`           | Server versus client: the PNG encoder reads `node:zlib`, which a suite that runs in a real browser cannot import                                                                                                                                                                                 |
+| `@microeinhundert/test-kit/other-user`       | `src/app/other-user.ts`       | Environment: declares the `canBecomeNobody` key of Vitest's `ProvidedContext`, which only a run with `./other-user-probe` as its global setup provides; in `.` the declaration reaches every program that loads the kit, and breaks the type of a Vite configuration that does not run the probe |
+| `@microeinhundert/test-kit/other-user-probe` | `src/app/other-user-probe.ts` | A module Vitest loads by its own path: list it as a `globalSetup` file (`globalSetup: ['@microeinhundert/test-kit/other-user-probe']`); it keeps the `setup` export Vitest calls                                                                                                                 |
+
+A program that runs in a real browser may import `.` and no other entry of the kit; `./views` needs a DOM but no browser. `tests/app/test-kit.test.ts` walks every module `.` reaches and fails on an import of `node:zlib`, Playwright, axe or `@effect/ui`, and on a `declare module` or `declare global`.
 
 ## Limits
 

@@ -79,7 +79,7 @@ The boundaries are coarse country outlines for 20 European countries (`CountryCo
 | `OPENVERSE_CLIENT_ID`, `OPENVERSE_CLIENT_SECRET` | no               | The client credentials of a registered Openverse client, read as `Redacted`. With both set, Openverse searches run as that client (OAuth2 `client_credentials`) with Openverse's higher limits; with either missing, they run anonymously. Openverse refusing the credentials fails its searches with a `ProviderNotConfigured` reason that names both settings.     |
 | `FLICKR_API_KEY`, `FLICKR_KEY_USE_CONFIRMED`     | no               | The Flickr API key, read as `Redacted`, and the operator's explicit confirmation (`true`) that the key's terms permit this use. Flickr is on only with both set; without them its status shows the configuration issue and no Flickr request is made. Flickr refusing the key fails its searches with a `ProviderNotConfigured` reason that names the key's setting. |
 
-## Entries
+### Entries
 
 - `.`: the records and rules (the `model/` modules) from the barrel `src/app/image-search.ts`. The browser bundle takes them.
 - `./server`: the provider adapters, the search and the provider blocks (`src/app/server.ts`). They fetch from the providers, so only the Worker loads them, and the browser bundle does not.

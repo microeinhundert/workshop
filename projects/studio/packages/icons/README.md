@@ -21,7 +21,7 @@ An icon is a decorative 24-unit SVG, hidden from assistive technology (`aria-hid
 - **Size.** The stylesheet that places the icon sets it, with the icon size tokens of `@microeinhundert/studio-ui` (`--size-icon-small`, `--size-icon`, `--size-icon-large`).
 - **Name.** An icon has no accessible name; the control that holds it carries the label (`aria-label`, or visible text).
 
-## Entries
+### Entries
 
 - `.`: every icon, from the barrel `src/app/icons.ts`.
 

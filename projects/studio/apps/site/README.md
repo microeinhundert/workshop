@@ -86,7 +86,7 @@ The Site's MCP tools drive the composition from the chat; each tool's descriptio
 - `compose_delete_generation` deletes a generation's result, prompt and provider metadata and keeps only a marker with the draft and request ID, so a reused request ID cannot pay again; it does not cancel a running BFL job or refund a charge. `compose_delete_draft` deletes a draft that has no generation left, with its uploads when nothing else names them. Both are idempotent and scoped to the owner.
 - The connection page's **Delete my data** removes everything of the user.
 
-## Entries
+### Entries
 
 - `.`: the hydration mark (`src/app/site.ts`), which the browser checks read to know a page has hydrated without loading the Site.
 - `./vite.config.ts`: the Site's Vite configuration, which the browser-tests suites extend; a tool loads a Vite configuration by its own path.
