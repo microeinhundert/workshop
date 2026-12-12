@@ -41,7 +41,7 @@ const isFunctionDeclaration = (node: ESTree.Node): node is ESTree.Function => {
 /**
  * The identifier a function is bound to: its own name for a declaration, the name of the `const` it initialises.
  */
-const boundIdentifier = (fn: ESTree.Node): Option.Option<ESTree.BindingIdentifier> => {
+export const boundIdentifier = (fn: ESTree.Node): Option.Option<ESTree.BindingIdentifier> => {
   const { parent } = fn;
 
   if (parent?.type === 'VariableDeclarator' && parent.id.type === 'Identifier') {
