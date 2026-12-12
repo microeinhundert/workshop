@@ -1,11 +1,11 @@
 import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
 import { PRE_EFFECT_MODULE_RULES } from '@microeinhundert/oxlint-config/pre-effect-module';
 import { HOUSE_PRESET } from '@microeinhundert/oxlint-config/preset';
-import { Array } from 'effect';
+import { Record } from 'effect';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
-import { BUNDLED_PACKAGES } from './tooling/bundled-packages.ts';
+import manifest from './package.json' with { type: 'json' };
 
 /**
  * Where a house rule does not apply in this package, with its reason.
@@ -21,13 +21,10 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
 ];
 
 /**
- * The workspace packages release-kit imports, which are not published, so the bundle and its declarations carry them:
- * named one by one (`tooling/bundled-packages.ts`, which the architecture rule reads too), since the repository's
- * private packages share release-kit's published scope.
+ * The packages the bundle and its declarations may import: the manifest's dependencies. Every other package, the
+ * unpublished workspace packages release-kit imports included, is bundled.
  */
-const BUNDLED_WORKSPACES = Array.map(BUNDLED_PACKAGES, (name) => {
-  return new RegExp(`^${name}(?:/|$)`, 'u');
-});
+const RUNTIME_DEPENDENCIES = Record.keys(manifest.dependencies);
 
 /**
  * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules,
@@ -46,13 +43,12 @@ const PACKAGE_LINT: OxlintConfig = {
 export default defineConfig({
   lint: PACKAGE_LINT,
   pack: {
-    // The workspace packages release-kit uses are bundled, code and declarations, since they are not published; Effect
-    // and `@effect/platform-node` stay the published package's dependencies.
+    // The workspace packages release-kit uses are devDependencies, which `vp pack` bundles, code and declarations,
+    // without being told, since they are not published; Effect, `@effect/platform-node` and the Changesets packages
+    // stay the published package's dependencies. `onlyImport` fails the build where the bundle or a declaration would
+    // import any package but a dependency.
     deps: {
-      alwaysBundle: BUNDLED_WORKSPACES,
-      dts: {
-        alwaysBundle: BUNDLED_WORKSPACES,
-      },
+      onlyImport: RUNTIME_DEPENDENCIES,
     },
     // The library's declarations beside its bundle (`release-kit.d.mts`), emitted from `tsconfig.declarations.json`,
     // whose program is `src/` alone.

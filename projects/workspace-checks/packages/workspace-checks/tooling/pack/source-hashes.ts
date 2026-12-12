@@ -11,7 +11,8 @@ import { BundledWorkspaceMissing } from './pack-failures.ts';
 export const OWN_SOURCES: readonly string[] = ['src', 'vite.config.ts', 'tsconfig.declarations.json', 'package.json'];
 
 /**
- * The workspace packages the build bundles into the kit (`BUNDLED_WORKSPACES` of `vite.config.ts`), by name.
+ * The workspace packages the build bundles into the kit, by name: the devDependencies `src/` imports, which `vp pack`
+ * bundles since they are not dependencies.
  */
 const BUNDLED_WORKSPACES: readonly string[] = ['@microeinhundert/effect-kit', '@microeinhundert/kit-foundation', '@microeinhundert/workspaces'];
 
@@ -43,7 +44,7 @@ export const bundledSources = Effect.fn('bundledSources')(function* (root: strin
 
   if (Array.isReadonlyArrayNonEmpty(missing)) {
     return yield* BundledWorkspaceMissing.make({
-      message: `The build bundles ${Array.join(missing, ', ')}, which is not among the workspaces of ${repository}; add it, or drop it from BUNDLED_WORKSPACES of tooling/pack/source-hashes.ts and of vite.config.ts.`,
+      message: `The build bundles ${Array.join(missing, ', ')}, which is not among the workspaces of ${repository}; add it, or drop it from BUNDLED_WORKSPACES of tooling/pack/source-hashes.ts and the devDependencies of package.json.`,
     });
   }
 

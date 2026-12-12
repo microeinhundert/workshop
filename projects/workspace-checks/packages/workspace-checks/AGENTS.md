@@ -6,7 +6,7 @@ These instructions add to the root [`AGENTS.md`](../../../../AGENTS.md) and the 
 
 - **A built-in Check** is a constructor in its slice's `lib/`, added to `BUILT_IN_CONSTRUCTORS` (`src/features/config/model/built-in-constructors.ts`) and documented in the docs app's built-in Checks guide. It names nothing of any repository in its code and reads what a repository decides from the configuration.
 - **A subcommand** is one module, `src/app/cli/<name>-command.ts`, added to `src/app/cli/workspace-checks-command.ts`. It wires a `features/<slice>/lib/` function and holds no logic of its own.
-- **Dependencies** on shared workspace packages are devDependencies that the build bundles (`BUNDLED_WORKSPACES` in `vite.config.ts`). `effect` and `@effect/platform-node` are the only runtime dependencies, at the harness kit's versions.
+- **Dependencies** on shared workspace packages are devDependencies, which `vp pack` bundles, code and declarations, as it does every package that is not a dependency; `deps.onlyImport` in `vite.config.ts` fails the build where the bundle or a declaration would import any package but a dependency, and `BUNDLED_WORKSPACES` in `tooling/pack/source-hashes.ts` names them for the bundle's freshness. `effect` and `@effect/platform-node` are the only runtime dependencies, at the harness kit's versions.
 - **A new configuration key, option, command or flag** needs its Schema `description` or `Flag.withDescription`: the docs app generates its reference pages from `tooling/reference/` (`print-reference.ts` prints what it reads), and the reference stays out of the bundle.
 
 ## How the repository consumes it

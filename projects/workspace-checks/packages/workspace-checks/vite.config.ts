@@ -1,8 +1,11 @@
 import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
 import { PRE_EFFECT_MODULE_RULES } from '@microeinhundert/oxlint-config/pre-effect-module';
 import { HOUSE_PRESET } from '@microeinhundert/oxlint-config/preset';
+import { Record } from 'effect';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
+
+import manifest from './package.json' with { type: 'json' };
 
 /**
  * Where a house rule does not apply in this package, with its reason.
@@ -25,10 +28,10 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
 ];
 
 /**
- * The workspace packages the build bundles, code and declarations, since they are not published: the bundle imports
- * only Effect and `@effect/platform-node`, its dependencies.
+ * The packages the bundle and its declarations may import: the manifest's dependencies, Effect and
+ * `@effect/platform-node`. Every other package, the unpublished workspace packages included, is bundled.
  */
-const BUNDLED_WORKSPACES = [/^@microeinhundert\/effect-kit(?:\/|$)/u, /^@microeinhundert\/kit-foundation(?:\/|$)/u, /^@microeinhundert\/workspaces(?:\/|$)/u];
+const RUNTIME_DEPENDENCIES = Record.keys(manifest.dependencies);
 
 /**
  * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with this package's
@@ -43,12 +46,11 @@ export default defineConfig({
   lint: PACKAGE_LINT,
   pack: {
     // Every entry in one run, so the entries share the bundle's chunks; Effect and `@effect/platform-node` stay
-    // dependencies, so a Check that imports Effect from `./effect` gets the copy the bin loaded.
+    // dependencies, so a Check that imports Effect from `./effect` gets the copy the bin loaded. The workspace packages
+    // are devDependencies, which `vp pack` bundles, code and declarations, without being told; `onlyImport` fails the
+    // build where the bundle or a declaration would import any package but a dependency.
     deps: {
-      alwaysBundle: BUNDLED_WORKSPACES,
-      dts: {
-        alwaysBundle: BUNDLED_WORKSPACES,
-      },
+      onlyImport: RUNTIME_DEPENDENCIES,
     },
     // Each entry's declarations beside its bundle (`<name>.d.mts`), emitted from `tsconfig.declarations.json`, whose
     // program is `src/` alone.

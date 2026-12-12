@@ -1,9 +1,11 @@
 import { PERFORMANCE_KERNEL_RULES } from '@microeinhundert/oxlint-config/performance-kernel';
 import { PRE_EFFECT_MODULE_RULES } from '@microeinhundert/oxlint-config/pre-effect-module';
 import { HOUSE_PRESET } from '@microeinhundert/oxlint-config/preset';
+import { Record } from 'effect';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
+import manifest from './package.json' with { type: 'json' };
 import { DECLARATIONS_TSCONFIG, PACKAGE_ENTRIES } from './tooling/pack/package-entries.ts';
 import { OPTION_GRAMMAR_CHUNK, SHELL_SYNTAX_CHUNK } from './tooling/pack/shell-syntax-chunk.ts';
 import { TEST_SETTINGS } from './tooling/test/test-settings.ts';
@@ -141,10 +143,10 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
 ];
 
 /**
- * The workspace packages the kit imports, which are not published, so the bundle and its declarations carry them: named
- * one by one, since the repository's private packages share the kit's published scope.
+ * The packages the declarations may import: the manifest's dependencies, Effect and `@effect/platform-node`, whose
+ * types they name. The bundle imports none, since it carries every package.
  */
-const BUNDLED_WORKSPACES = [/^@microeinhundert\/effect-kit(?:\/|$)/u, /^@microeinhundert\/git(?:\/|$)/u, /^@microeinhundert\/harness-kit-shell-syntax(?:\/|$)/u, /^@microeinhundert\/kit-foundation(?:\/|$)/u, /^@microeinhundert\/workspaces(?:\/|$)/u];
+const RUNTIME_DEPENDENCIES = Record.keys(manifest.dependencies);
 
 /**
  * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules,
@@ -170,14 +172,15 @@ export default defineConfig({
     // published.
     deps: {
       alwaysBundle: [/.*/u],
-      // The declarations carry the types of the workspace packages too, and name Effect's by import: Effect and
-      // `@effect/platform-node` are the published package's dependencies for their types alone, at the versions the
-      // bundle is built with.
+      // The declarations carry the types of the workspace packages too, as `vp pack` does for every devDependency
+      // without being told, and name Effect's by import: Effect and `@effect/platform-node` are the published package's
+      // dependencies for their types alone, at the versions the bundle is built with. `onlyImport` fails the build
+      // where the bundle or a declaration would import any package but a dependency.
       dts: {
-        alwaysBundle: BUNDLED_WORKSPACES,
         neverBundle: [/^effect(?:\/|$)/u, /^@effect\//u],
       },
       onlyBundle: false,
+      onlyImport: RUNTIME_DEPENDENCIES,
     },
     // Each entry's declarations beside its bundle (`<name>.d.mts`), which the `types` condition of its export names.
     // They are emitted from `tsconfig.declarations.json`, whose program is `src/` alone: the package's type check also
