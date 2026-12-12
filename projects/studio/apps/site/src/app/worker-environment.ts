@@ -41,6 +41,10 @@ export interface Environment {
    */
   readonly OPENVERSE_CLIENT_SECRET?: string;
   /**
+   * The DSN of the Sentry project that receives each request's spans, logs and defects; without it nothing is sent.
+   */
+  readonly SENTRY_DSN?: string;
+  /**
    * The origin of the MCP Apps widget's frame, a setting `Config` reads.
    */
   readonly STUDIO_ORIGIN?: string;
