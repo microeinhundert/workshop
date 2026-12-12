@@ -1,4 +1,4 @@
-import { Array, ByteSize, Effect, FileSystem, Function, Option, Result } from 'effect';
+import { Array, ByteSize, Effect, FileSystem, Function, Number, Option, pipe, Result, String } from 'effect';
 
 import { projectFolder, type ToolCall } from '#src/features/protection/lib/tool-call-writes.ts';
 import type { InterpreterRun } from '#src/features/protection/model/interpreter-runs.ts';
@@ -12,6 +12,7 @@ import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts'
  */
 interface RunCode {
   readonly code: string;
+  readonly onCommandLine: boolean;
   readonly text: string;
   readonly where: string;
 }
@@ -38,6 +39,7 @@ export interface InterpreterMention {
   readonly area: ProtectedArea;
   readonly mention: string;
   readonly program: string;
+  readonly quote: string;
   readonly text: string;
   readonly where: string;
 }
@@ -101,6 +103,7 @@ const fileCode = Effect.fnUntraced(function* (file: string, where: string) {
   return Option.map(code, (text): RunCode => {
     return {
       code: text,
+      onCommandLine: false,
       text: textIn(file),
       where,
     };
@@ -164,6 +167,7 @@ const writtenScript = (run: InterpreterRun, command: string, found: ShellWrites)
   return Array.map(written, (file): RunCode => {
     return {
       code: command,
+      onCommandLine: true,
       text: 'the command line itself',
       where: `the command that writes the script ${file}`,
     };
@@ -183,6 +187,7 @@ const inputCode = (run: InterpreterRun, command: string, found: ShellWrites): re
   return [
     {
       code: Option.isSome(found.unparsed) ? command : run.input.text,
+      onCommandLine: true,
       text: 'that code',
       where: 'code it reads from its input',
     },
@@ -215,6 +220,7 @@ const interpreterCode = Effect.fnUntraced(function* (run: InterpreterRun, comman
   const inline = Option.map(run.inline, (code): RunCode => {
     return {
       code,
+      onCommandLine: true,
       text: 'that code',
       where: 'inline code',
     };
@@ -251,12 +257,12 @@ export type NamedCode<Found> = Found & {
  * The first of the codes that the given reading finds something in, read one after the other (a reading may take its
  * turns to give other fibers theirs), with the interpreter and where the code is; none when no code holds anything.
  */
-const firstNamed = <Found extends object>(codes: readonly ProgramCode[], reading: (code: string) => Effect.Effect<Option.Option<Found>>): Effect.Effect<Option.Option<NamedCode<Found>>> => {
+const firstNamed = <Found extends object>(codes: readonly ProgramCode[], reading: (code: string, onCommandLine: boolean) => Effect.Effect<Option.Option<Found>>): Effect.Effect<Option.Option<NamedCode<Found>>> => {
   return Array.match(codes, {
     onEmpty: Function.constant(Effect.succeedNone),
-    onNonEmpty: ([{ code, program, text, where }, ...rest]) => {
+    onNonEmpty: ([{ code, onCommandLine, program, text, where }, ...rest]) => {
       return Effect.flatMap(
-        reading(code),
+        reading(code, onCommandLine),
         Option.match({
           onNone: () => {
             return firstNamed(rest, reading);
@@ -278,9 +284,10 @@ const firstNamed = <Found extends object>(codes: readonly ProgramCode[], reading
 /**
  * The first language interpreter a Bash command runs on code the given reading finds something in (`interpreterCode`),
  * the reading given the code and the project's folder; none when no code it runs holds anything, or a script cannot be
- * read.
+ * read. The reading is also told whether the code is on the command line (inline, the command itself or text fed to the
+ * input) and not in a file.
  */
-export const interpreterNaming = Effect.fnUntraced(function* <Found extends object>(call: ToolCall, found: ShellWrites, reading: (code: string, project: string) => Effect.Effect<Option.Option<Found>>) {
+export const interpreterNaming = Effect.fnUntraced(function* <Found extends object>(call: ToolCall, found: ShellWrites, reading: (code: string, project: string, onCommandLine: boolean) => Effect.Effect<Option.Option<Found>>) {
   const project = yield* projectFolder(call);
   const command = Option.getOrElse(call.toolInput.command, Function.constant(''));
 
@@ -294,24 +301,82 @@ export const interpreterNaming = Effect.fnUntraced(function* <Found extends obje
     },
   );
 
-  return yield* firstNamed(Array.flatten(runs), (code) => {
-    return reading(code, project);
+  return yield* firstNamed(Array.flatten(runs), (code, onCommandLine) => {
+    return reading(code, project, onCommandLine);
   });
 });
 
 /**
- * The first language interpreter a Bash command runs on code that names a guarded area (`interpreterNaming`); none when
- * no code it runs names one, or a script cannot be read.
+ * The longest quote of what named a place: a longer one is cut around the name.
+ */
+const MAX_QUOTE = 100;
+
+/**
+ * The text a quote keeps around the name when it cuts.
+ */
+const QUOTE_MARGIN = 40;
+
+/**
+ * A quote of at most about `MAX_QUOTE` characters: the text itself, or, when longer, the stretch around the name with
+ * `…` where it is cut.
+ */
+const shortened = (text: string, mention: string) => {
+  if (String.length(text) <= MAX_QUOTE) {
+    return text;
+  }
+
+  const at = pipe(text, String.indexOf(mention), Option.getOrElse(Function.constant(0)));
+  const start = Number.max(at - QUOTE_MARGIN, 0);
+  const end = Number.min(at + String.length(mention) + QUOTE_MARGIN, String.length(text));
+  const cutBefore = start > 0 ? '…' : '';
+  const cutAfter = end < String.length(text) ? '…' : '';
+
+  return pipe(text, String.slice(start, end), String.concat(cutAfter), (kept) => {
+    return String.concat(cutBefore, kept);
+  });
+};
+
+/**
+ * What named the place in the code, as a refusal quotes it: the argument (a word of the text) for code on the command
+ * line, the trimmed line for code of a file, shortened; nothing when no word or line holds the name.
+ */
+const mentionQuote = (code: string, mention: string, onCommandLine: boolean) => {
+  const units = onCommandLine ? String.split(String.trim(code), /\s+/u) : Array.map(String.split(code, /\r?\n/u), String.trim);
+
+  return Option.match(
+    Array.findFirst(units, (unit) => {
+      return pipe(unit, String.includes(mention));
+    }),
+    {
+      onNone: Function.constant(''),
+      onSome: (unit) => {
+        return `${onCommandLine ? 'the argument' : 'the line'} \`${shortened(unit, mention)}\``;
+      },
+    },
+  );
+};
+
+/**
+ * The first language interpreter a Bash command runs on code that names a guarded area (`interpreterNaming`), with what
+ * named it (`mentionQuote`); none when no code it runs names one, or a script cannot be read.
  */
 export const interpreterMention = (call: ToolCall, scope: GuardedPlaces, found: ShellWrites) => {
-  return interpreterNaming(call, found, (code, project) => {
+  return interpreterNaming(call, found, (code, project, onCommandLine) => {
     return Effect.succeed(
-      codeMention(
-        {
-          ...scope,
-          project,
+      Option.map(
+        codeMention(
+          {
+            ...scope,
+            project,
+          },
+          code,
+        ),
+        (held) => {
+          return {
+            ...held,
+            quote: mentionQuote(code, held.mention, onCommandLine),
+          };
         },
-        code,
       ),
     );
   });

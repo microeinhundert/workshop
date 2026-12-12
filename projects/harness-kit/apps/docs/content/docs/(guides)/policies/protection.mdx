@@ -31,7 +31,7 @@ Fix: Leave /work/repository/.claude/settings.json as it is and hand the change t
 
 <Callout title="API reference">Every option of [`self-protection`](/docs/reference/policies/self-protection), with its type and default.</Callout>
 
-**A script an interpreter runs** is read, not run: the kit cannot tell what a script writes, so it refuses an interpreter run whose inline code or script file names a guarded file, and the refusal says which interpreter, where the code is and what it matched. The cases:
+**A script an interpreter runs** is read, not run: the kit cannot tell what a script writes, so it refuses an interpreter run whose inline code or script file names a guarded file, and the refusal says which interpreter, where the code is, what it matched and what named it (the command-line argument, or the trimmed line of the script file, shortened when long). The cases:
 
 - **Code that only names a guarded file.** The kit cannot tell a read from a write in that code, so one that only reads the file is refused too, and so is code that only names it in a string or a comment while it writes another file; the refusal says that the name alone is the cause, and that such a change goes through the Edit or Write tool, which the kit judges by the file it writes.
 - **A name that is another file.** A name inside a longer name (`my-harness.config.ts`, `harness.config.ts.bak`, `docs.claude/settings.json`) or, for a configuration file, under a folder it does not lie in (`fixtures/harness.config.ts`, `/elsewhere/harness.config.ts`) names another file and passes. A bare name, a path behind `..` or `~`, and a name joined to a folder the code builds (`root + '/harness.config.ts'`) may be the guarded file and are refused.
