@@ -1,4 +1,4 @@
-import { Console, Effect, type Option } from 'effect';
+import { Console, Effect, Function, Option, Ref } from 'effect';
 
 import { bundleCheck, bundleProblem } from '#src/shared/lib/bundle-problem.ts';
 import { ensureBuilt } from '#src/shared/lib/ensure-built.ts';
@@ -21,20 +21,29 @@ export interface PretestBuild<Failure = never, Services = never> {
  * A kit's `pretest` step: builds the bundle when it is missing or built from other sources than the current ones, and
  * does nothing when it is current, so `npm run test` neither fails on a stale `dist/` nor rebuilds a current one (the
  * turbo `test` task builds first, and finds it current). A rebuild's output is collected, not written, so that it does
- * not bury the test results below it: one line, led by the kit's name, says it ran, and a failure carries the output.
+ * not bury the test results below it: one line, led by the kit's name, says it ran and what the check found (the first
+ * source that differs from what the bundle was built from), and a failure carries the output.
  */
 export const buildIfStale = Effect.fn('buildIfStale')(function* <Failure = never, Services = never>(config: BundleConfig, step: PretestBuild<Failure, Services>) {
   const sources = yield* bundledSources(step.packageRoot, config);
+
+  const found = yield* Ref.make(Option.none<string>());
 
   const built = yield* ensureBuilt(step.packageRoot, config, {
     build: runBuild(step.packageRoot, config, {
       ...step.build,
       output: 'capture',
     }),
-    problem: bundleProblem(step.packageRoot, config, bundleCheck(sources, step.further)),
+    problem: Effect.tap(bundleProblem(step.packageRoot, config, bundleCheck(sources, step.further)), (problem) => {
+      return Ref.set(found, problem);
+    }),
   });
 
-  if (built) {
-    yield* Console.log(`${step.name}: the bundle was stale and is rebuilt (\`npm run build\` shows the build output)`);
+  if (!built) {
+    return;
   }
+
+  const problem = yield* Ref.get(found);
+
+  yield* Console.log(`${step.name}: the bundle was stale and is rebuilt (\`npm run build\` shows the build output); the check found: ${Option.getOrElse(problem, Function.constant('nothing'))}`);
 });
