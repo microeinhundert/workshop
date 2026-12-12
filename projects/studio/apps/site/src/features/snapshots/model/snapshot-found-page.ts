@@ -1,6 +1,4 @@
-import { LicenceModeSchema } from '@microeinhundert/studio-image-search/shared/model/licence.ts';
-import { SnapshotCursorSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-cursor.ts';
-import type { SnapshotPage } from '@microeinhundert/studio-image-search/shared/model/snapshot-page.ts';
+import { LicenceModeSchema, SnapshotCursorSchema, type SnapshotPage } from '@microeinhundert/studio-image-search';
 import { Array, Schema, Struct } from 'effect';
 
 import { coverageOf } from '#src/features/snapshots/model/snapshot-scan.ts';

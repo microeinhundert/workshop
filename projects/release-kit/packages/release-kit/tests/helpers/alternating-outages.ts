@@ -1,5 +1,4 @@
-import type { FetchStub } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
-import { answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { answerNext, type FetchStub } from '@microeinhundert/test-kit';
 import { Array } from 'effect';
 
 /**

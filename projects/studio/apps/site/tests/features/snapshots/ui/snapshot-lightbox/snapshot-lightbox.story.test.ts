@@ -1,8 +1,7 @@
 import { Router } from '@effect/ui';
 import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
-import type { SnapshotDetail } from '@microeinhundert/studio-image-search/shared/model/snapshot-detail.ts';
-import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import { type SnapshotDetail, SnapshotIdSchema } from '@microeinhundert/studio-image-search';
 import { Effect, Option } from 'effect';
 
 import { SnapshotLightboxEvents, SnapshotLightboxMessage, type SnapshotLightboxProps } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';

@@ -4,10 +4,11 @@ Test support that knows nothing of any project, for a package's tests: Playwrigh
 
 ## Usage
 
-Every module under `src/` is an export: import it by its path, as `@microeinhundert/test-kit/shared/lib/scripted-operation.ts`.
+Import from one of the package's entries, never from a file path:
 
 ```ts
-import { scriptedSpawner } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
+import { scriptedSpawner } from '@microeinhundert/test-kit';
+import { renderedView } from '@microeinhundert/test-kit/views';
 ```
 
 A test's `console` output shows in an agent session only with `npx vp test run --silent=false`: see "Seeing a test's output" in [`docs/conventions.md`](../../docs/conventions.md).
@@ -16,25 +17,28 @@ A test's `console` output shows in an agent session only with `npx vp test run -
 
 ### Modules
 
-Each path is relative to `@microeinhundert/test-kit/`.
+Each row names the entry that exports the modules.
 
-| Path under `src/`                                               | Gives                                                                                                                                              |
-| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `shared/lib/scripted-operation.ts`                              | Scripted port operations that record their calls: `scriptedOperation` for a Promise or plain port, `scriptedEffect` for an Effect port             |
-| `shared/lib/scripted-processes.ts`, `process-exits.ts`          | `ChildProcessSpawner` doubles for each process outcome, and the exits they stand in with                                                           |
-| `shared/lib/fixture-repository.ts`                              | A temporary repository of workspace manifests and files, or the same files as a tree                                                               |
-| `shared/lib/temporary-files.ts`                                 | Temporary folders that hold a file tree and are removed with the test's scope, and reads of JSON files in them                                     |
-| `shared/lib/hermetic-git.ts`                                    | Git calls and code under test isolated from the machine's git configuration                                                                        |
-| `shared/lib/failing-file-system.ts`                             | File systems whose one method fails, dies or never finishes                                                                                        |
-| `shared/lib/sleeping-fiber.ts`                                  | A fork that waits until the effect under test sleeps, so the test clock moves past an existing timer                                               |
-| `shared/lib/first-of.ts`                                        | The first item of a list as an effect that fails when the list is empty                                                                            |
-| `shared/lib/unused-crypto.ts`                                   | Web Crypto services for a test that never reaches encryption                                                                                       |
-| `shared/lib/wire.ts`                                            | Test values encoded to JSON text, and captured request bodies decoded                                                                              |
-| `features/http/lib/fetch-stub.ts`, `http-client-stub.ts`        | A scripted `fetch` (or one that never answers) with the requests it saw, and an HTTP client that sends through it                                  |
-| `features/images/lib/*.ts`                                      | Real image bytes: PNG with controlled size, colour and profile, GIF, animated GIF, HEIC, ICO, JPEG 2000, JPEG segments and ICC profiles            |
-| `features/logs/lib/*.ts`                                        | The lines a run printed to the test console, a recording Worker console, structured logs, and a fresh metric registry with counter reads           |
-| `features/views/lib/*.ts`                                       | Effect UI view hosts, server rendering and hydration, `settled` and `quiet` waits for a view's outcome, dialog scenes and axe checks of an element |
-| `features/browsers/lib/*.ts`, `features/accessibility/lib/*.ts` | Playwright browsers, contexts and pages scoped to a test, and axe checks of a page (details below)                                                 |
+| Entry                | Path under `src/`                                               | Gives                                                                                                                                                                                                |
+| -------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.`                  | `shared/lib/scripted-operation.ts`                              | Scripted port operations that record their calls: `scriptedOperation` for a Promise or plain port, `scriptedEffect` for an Effect port                                                               |
+| `.`                  | `shared/lib/scripted-processes.ts`, `process-exits.ts`          | `ChildProcessSpawner` doubles for each process outcome, and the exits they stand in with                                                                                                             |
+| `.`                  | `shared/lib/fixture-repository.ts`                              | A temporary repository of workspace manifests and files, or the same files as a tree                                                                                                                 |
+| `.`                  | `shared/lib/temporary-files.ts`                                 | Temporary folders that hold a file tree and are removed with the test's scope, and reads of JSON files in them                                                                                       |
+| `.`                  | `shared/lib/hermetic-git.ts`                                    | Git calls and code under test isolated from the machine's git configuration                                                                                                                          |
+| `.`                  | `shared/lib/failing-file-system.ts`                             | File systems whose one method fails, dies or never finishes                                                                                                                                          |
+| `.`                  | `shared/lib/sleeping-fiber.ts`                                  | A fork that waits until the effect under test sleeps, so the test clock moves past an existing timer                                                                                                 |
+| `.`                  | `shared/lib/first-of.ts`                                        | The first item of a list as an effect that fails when the list is empty                                                                                                                              |
+| `.`                  | `shared/lib/unused-crypto.ts`                                   | Web Crypto services for a test that never reaches encryption                                                                                                                                         |
+| `.`                  | `shared/lib/wire.ts`                                            | Test values encoded to JSON text, and captured request bodies decoded                                                                                                                                |
+| `.`                  | `shared/lib/global-setup.ts`                                    | `runGlobalSetup`: a Vitest global setup written as one scoped effect, with the teardown Vitest awaits closing its scope                                                                              |
+| `./other-user`       | `shared/lib/other-user.ts`                                      | `probeAsNobody` and `canBecomeNobody`: a test that needs another user skips when the run cannot become `nobody`                                                                                      |
+| `./other-user-probe` | `app/other-user-probe.ts`                                       | The `globalSetup` file that hands `canBecomeNobody` the answer of `probeAsNobody`                                                                                                                    |
+| `.`                  | `features/http/lib/fetch-stub.ts`, `http-client-stub.ts`        | A scripted `fetch` (or one that never answers) with the requests it saw, and an HTTP client that sends through it                                                                                    |
+| `.`                  | `features/logs/lib/*.ts`                                        | The lines a run printed to the test console, a recording Worker console, structured logs, and a fresh metric registry with counter reads                                                             |
+| `./images`           | `features/images/lib/*.ts`                                      | Real image bytes: PNG with controlled size, colour and profile, GIF, animated GIF, HEIC, ICO, JPEG 2000, JPEG segments and ICC profiles, and the `src` of an image that loads or errors in happy-dom |
+| `./views`            | `features/views/lib/*.ts`                                       | Effect UI view hosts, server rendering and hydration, `settled` and `quiet` waits for a view's outcome, dialog scenes and axe checks of an element                                                   |
+| `./browsers`         | `features/browsers/lib/*.ts`, `features/accessibility/lib/*.ts` | Playwright browsers, contexts and pages scoped to a test, and axe checks of a page (details below)                                                                                                   |
 
 ### Browsers and accessibility
 
@@ -96,6 +100,21 @@ const program = Effect.provide(readSettings, ConfigProvider.layer(ConfigProvider
 (`ConfigProvider.layerAdd` adds keys beside the real environment.) That is the whole helper, so a wrapper would only rename it.
 
 Code that reads `process.env` itself, such as `os.tmpdir()` (which reads `TMPDIR`), is out of its reach. The tests do not set the variable either, since `house/no-vitest-spies` and `no-restricted-properties` refuse the ways to do it. Put the lookup behind a service the code already takes (`FileSystem`, `Path`, a `Config` read) and give the test a fake of it: a fake `FileSystem` that reports a symlinked temporary folder simulates macOS without setting `TMPDIR`.
+
+### Entries
+
+The entries split by the environment a test runs in, so a test loads only what its environment can run: a single barrel would make every test load Playwright, axe, the Effect UI view hosts and `node:zlib`.
+
+| Entry                                        | Barrel                        | Reason                                                                                                                                                                                                                                                                                           |
+| -------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@microeinhundert/test-kit`                  | `src/app/test-kit.ts`         | The helpers any Node test uses: free of a DOM, Playwright, `@effect/ui` and `node:zlib`, so a browser-mode suite may load it as well                                                                                                                                                             |
+| `@microeinhundert/test-kit/views`            | `src/app/views.ts`            | Bundle size and environment: the Effect UI view hosts need `@effect/ui` and a DOM                                                                                                                                                                                                                |
+| `@microeinhundert/test-kit/browsers`         | `src/app/browsers.ts`         | Bundle size: loads Playwright and axe, which a test that never starts a browser must not load                                                                                                                                                                                                    |
+| `@microeinhundert/test-kit/images`           | `src/app/images.ts`           | Server versus client: the PNG encoder reads `node:zlib`, which a suite that runs in a real browser cannot import                                                                                                                                                                                 |
+| `@microeinhundert/test-kit/other-user`       | `src/app/other-user.ts`       | Environment: declares the `canBecomeNobody` key of Vitest's `ProvidedContext`, which only a run with `./other-user-probe` as its global setup provides; in `.` the declaration reaches every program that loads the kit, and breaks the type of a Vite configuration that does not run the probe |
+| `@microeinhundert/test-kit/other-user-probe` | `src/app/other-user-probe.ts` | A module Vitest loads by its own path: list it as a `globalSetup` file (`globalSetup: ['@microeinhundert/test-kit/other-user-probe']`); it keeps the `setup` export Vitest calls                                                                                                                 |
+
+A program that runs in a real browser may import `.` and no other entry of the kit; `./views` needs a DOM but no browser. `tests/app/test-kit.test.ts` walks every module `.` reaches and fails on an import of `node:zlib`, Playwright, axe or `@effect/ui`, and on a `declare module` or `declare global`.
 
 ## Limits
 

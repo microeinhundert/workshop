@@ -1,4 +1,4 @@
-import type { Enter } from '@microeinhundert/studio-ui/shared/ui/motion/motion.ts';
+import type { Enter } from '@microeinhundert/studio-ui';
 import type { Option } from 'effect';
 
 import type { Opener } from '#src/features/results/model/viewer-place.ts';

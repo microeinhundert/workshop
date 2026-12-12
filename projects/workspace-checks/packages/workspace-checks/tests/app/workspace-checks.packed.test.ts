@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { PROCESS_GRACE, runProcess, unindent } from '@microeinhundert/effect-kit';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, FileSystem, Path, pipe, Record, Schema, String } from 'effect';
 import { Url } from 'effect/http';
 import { ChildProcess } from 'effect/process';
@@ -274,6 +274,7 @@ layer(NodeServices.layer, {
         );
 
         assert.deepStrictEqual(Record.keys(exportCounts), SPECIFIERS);
+        assert.include(Record.keys(exportCounts), `${manifest.name}/effect/encoding`, 'the Effect encoding modules are not published');
         assert.deepStrictEqual(emptyEntries, [], 'a published entry loads no export');
         assert.strictEqual(configCheck.exitCode, 0, configCheck.stderr);
         assert.include(configCheck.stdout, 'workspace-checks.config.ts loads, with 2 Checks: secrets, links.');

@@ -1,7 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { builtSiteOf } from '@microeinhundert/docs/tests/helpers/built-site.ts';
-import { internalMentionsIn } from '@microeinhundert/docs/tests/helpers/internal-names.ts';
+import { builtSiteOf, internalMentionsIn } from '@microeinhundert/docs/testing';
 import { Effect, Path } from 'effect';
 
 layer(NodeServices.layer)('The release-kit site as it is built', (it) => {

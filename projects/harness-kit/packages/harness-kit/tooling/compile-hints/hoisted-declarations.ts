@@ -1,6 +1,6 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Function, HashSet, Match, Option, Predicate, Struct } from 'effect';
-import type { Function as FunctionNode, Node, Program } from 'oxc-parser';
+import type { Node, Program } from 'oxc-parser';
 
 import { descendants, type FunctionRange, nodesInField, rangeKey, stringField } from './chunk-syntax.ts';
 
@@ -54,17 +54,10 @@ const assignedNames = (node: Node): readonly string[] => {
 };
 
 /**
- * Whether a node is a function declaration.
- */
-const isFunctionDeclaration = (node: Node): node is FunctionNode => {
-  return node.type === 'FunctionDeclaration';
-};
-
-/**
  * The declaration a statement of the chunk's top level is, when it is a named function declaration that ran.
  */
 const executedDeclaration = (statement: Node, executed: HashSet.HashSet<string>): readonly HoistedDeclaration[] => {
-  if (!isFunctionDeclaration(statement) || Predicate.isNull(statement.id)) {
+  if (statement.type !== 'FunctionDeclaration' || Predicate.isNull(statement.id)) {
     return [];
   }
 

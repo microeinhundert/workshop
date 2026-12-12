@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import type { WireValue } from '@microeinhundert/test-kit/shared/lib/wire.ts';
+import type { WireValue } from '@microeinhundert/test-kit';
 import { Array, Effect } from 'effect';
 
 import { jiraWithRecordings, type Recording } from '#tests/helpers/jira-http.ts';

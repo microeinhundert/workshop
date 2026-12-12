@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { ByteSize, Effect, Option, pipe, String } from 'effect';
 
 import { SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';

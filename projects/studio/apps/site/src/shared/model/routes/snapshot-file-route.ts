@@ -1,5 +1,5 @@
 import { Route } from '@effect/ui';
-import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import { SnapshotIdSchema } from '@microeinhundert/studio-image-search';
 import { Struct } from 'effect';
 
 import { SnapshotDownloadRequestSchema } from '#src/shared/model/snapshot-download-request.ts';

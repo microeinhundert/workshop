@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
-import { answerNext, recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { SnapshotIdSchema } from '@microeinhundert/studio-image-search';
+import { answerNext, recordedCalls } from '@microeinhundert/test-kit';
 import { Effect } from 'effect';
 
 import { SnapshotsPageMessage } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';

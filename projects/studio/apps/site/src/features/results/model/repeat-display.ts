@@ -1,4 +1,3 @@
-import { isBusy, type MutationProgress, progressFailure } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 import { Function, Option, Predicate } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
@@ -7,6 +6,7 @@ import type { PollOutcomeSchema } from '#src/features/generations/model/generati
 import { additionChoices } from '#src/features/generations/model/group-addition.ts';
 import { countedNoun } from '#src/shared/lib/counted-noun.ts';
 import { causeFailureMessage, type StreamFailure } from '#src/shared/model/call-failure.ts';
+import { isBusy, type MutationProgress, progressFailure } from '#src/shared/model/mutation-progress.ts';
 
 /**
  * The outcome of one poll of a repeat.

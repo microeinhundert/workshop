@@ -1,6 +1,4 @@
-import { type FetchStub, formParameters, scriptedFetch } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
-import { stubClient } from '@microeinhundert/test-kit/features/http/lib/http-client-stub.ts';
-import { recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { type FetchStub, formParameters, recordedCalls, scriptedFetch, stubClient } from '@microeinhundert/test-kit';
 import { Array, ConfigProvider, Effect, FileSystem, Option, Path, Predicate, Schema } from 'effect';
 import { HttpClient } from 'effect/http';
 

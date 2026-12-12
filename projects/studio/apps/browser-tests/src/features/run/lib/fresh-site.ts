@@ -3,7 +3,7 @@ import { Effect, type Option } from 'effect';
 import { BflScript } from '#src/features/bfl/lib/bfl-script.ts';
 import type { PlannedCase } from '#src/features/plan/model/plan.ts';
 import { seedSite } from '#src/features/seeding/api/seed-site.ts';
-import { sitePort } from '#src/features/site/api/free-port.ts';
+import { repickPort, sitePort } from '#src/features/site/api/free-port.ts';
 import { siteDevServer } from '#src/features/site/api/site-dev-server.ts';
 import { freshSiteCache, freshSiteState } from '#src/features/site/api/site-state.ts';
 import { standInOrigin } from '#src/features/stand-in/lib/stand-in-server.ts';
@@ -32,6 +32,7 @@ export const onFreshSite = Effect.fn('onFreshSite')(function* <Success, Failure,
     devTools: false,
     fixedClock: true,
     port: yield* sitePort(port),
+    repick: repickPort(port),
     standInOrigin: standIn,
     stateFolder,
   });

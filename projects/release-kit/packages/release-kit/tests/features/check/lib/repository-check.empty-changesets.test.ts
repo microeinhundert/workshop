@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { writeFiles } from '@microeinhundert/test-kit';
 import { Effect, Exit } from 'effect';
 
 import { checkedFiles, checkedPullRequest, checkIn, EMPTY_CHANGESET, laterCommit, messageOf, pullRequest } from '#tests/helpers/checked-repository.ts';

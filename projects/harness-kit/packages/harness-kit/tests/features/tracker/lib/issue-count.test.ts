@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
-import type { FileTree } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import type { FileTree } from '@microeinhundert/test-kit';
 import { Effect } from 'effect';
 
 import { countIssues } from '#src/features/tracker/lib/issue-count.ts';

@@ -1,12 +1,12 @@
 import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
-import { BUSY, failedFor, IDLE } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 import { Effect, Option, Schema } from 'effect';
 
 import { GroupAdditionEvents, GroupAdditionMessage, GroupAdditionModel } from '#src/features/generations/ui/group-addition/group-addition-messages.ts';
 import { additionDraft, countField } from '#src/features/generations/ui/group-addition/group-addition-state.ts';
 import { AddToGroup, GroupAdditionNoDeps, MintRequestId } from '#src/features/generations/ui/group-addition/group-addition.ts';
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { BUSY, failedFor, IDLE } from '#src/shared/model/mutation-progress.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 
 /**

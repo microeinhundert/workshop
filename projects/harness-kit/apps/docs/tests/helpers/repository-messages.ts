@@ -1,5 +1,5 @@
 import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
+import { git } from '@microeinhundert/test-kit';
 import { Array, Config, Duration, Effect, FileSystem, Function, Option, Path, pipe, Record, Schema, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 

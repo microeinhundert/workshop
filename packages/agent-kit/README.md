@@ -11,7 +11,7 @@ npm run -s owner-approval --workspace=@microeinhundert/agent-kit -- --pr 123 --r
 npm run -s merge-gate --workspace=@microeinhundert/agent-kit -- --pr 123 --repository owner/name
 ```
 
-A usage error never reads as a refusal or a pass: exit 0 is a printed `passed` verdict only. A built-in flag that ends the program as a success (`--help`, `--version`, `--completions`) records no verdict and exits 2. `--pr` must be a positive integer and `--repository` the shorthand `owner/name`. A refusal prints a short report on standard output that names every reason.
+A usage error never reads as a refusal or a pass: exit 0 is a printed `passed` verdict only. A built-in flag that ends the program as a success (`--help`, `--version`, `--completions`, or `--wizard` declined) records no verdict and exits 2. `--pr` must be a positive integer and `--repository` the shorthand `owner/name`. A refusal prints a short report on standard output that names every reason.
 
 | Exit code | Meaning                                                                                                                                                                                                                                                                 |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

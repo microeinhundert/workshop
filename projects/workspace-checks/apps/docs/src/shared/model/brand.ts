@@ -1,4 +1,4 @@
-import { markFavicon } from '@microeinhundert/docs/shared/model/brand.ts';
+import { markFavicon } from '@microeinhundert/docs';
 
 /**
  * The strokes of the workspace-checks mark, in a 24 by 24 box: three workspaces as squares in a grid, and a check mark

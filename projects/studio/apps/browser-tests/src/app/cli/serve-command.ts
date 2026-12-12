@@ -1,4 +1,4 @@
-import { Array, Console, Effect } from 'effect';
+import { Array, Console, Effect, Option } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
 import { servePortFlag } from '#src/app/cli/port-flag.ts';
@@ -51,6 +51,7 @@ const serve = Effect.fn('serve')(
       devTools,
       fixedClock: false,
       port,
+      repick: Option.none(),
       standInOrigin: standIn,
       stateFolder: yield* sharedSiteState,
     });

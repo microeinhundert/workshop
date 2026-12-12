@@ -1,7 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { type FetchStub, respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
-import { answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { answerNext, type FetchStub, respondWith } from '@microeinhundert/test-kit';
 import { Clock, Effect, Ref } from 'effect';
 
 import { answerOutagesAlternating } from '#tests/helpers/alternating-outages.ts';

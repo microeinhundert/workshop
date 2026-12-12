@@ -1,4 +1,4 @@
-import { type JsonRecord, type Keywords, keywordsOf, resolve, type SchemaDocument } from '@microeinhundert/docs/shared/model/schema-reference.ts';
+import { type JsonRecord, type Keywords, keywordsOf, resolve, type SchemaDocument } from '@microeinhundert/docs/generators';
 import { Array, Option, pipe, Predicate, Record, type Schema } from 'effect';
 
 /**

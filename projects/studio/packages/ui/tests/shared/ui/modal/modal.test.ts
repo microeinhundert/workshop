@@ -1,9 +1,7 @@
 import { UiSchema } from '@effect/ui';
 import { BrowserHost, Html } from '@effect/ui/html';
 import { assert, describe, it } from '@effect/vitest';
-import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
-import { heldAtAnyMoment, settled } from '@microeinhundert/test-kit/features/views/lib/component-views.ts';
-import { documentContainer } from '@microeinhundert/test-kit/features/views/lib/document-container.ts';
+import { accessibilityViolations, documentContainer, heldAtAnyMoment, settled } from '@microeinhundert/test-kit/views';
 import { Effect, Function, Option, Predicate, Schema } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 

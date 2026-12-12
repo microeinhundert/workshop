@@ -1,4 +1,4 @@
-import { frontMatter, type GeneratedPage, mdxText, pageText } from '@microeinhundert/docs/shared/model/markdown.ts';
+import { frontMatter, type GeneratedPage, mdxText, pageText } from '@microeinhundert/docs/generators';
 import { Array, Effect, Function, Option, pipe, Predicate, String } from 'effect';
 
 /**

@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { answerNext } from '@microeinhundert/test-kit';
 import { Deferred, Effect, Fiber } from 'effect';
 
 import { type GroupMembershipRepository, GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';

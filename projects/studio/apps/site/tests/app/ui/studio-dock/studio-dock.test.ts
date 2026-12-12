@@ -4,7 +4,7 @@ import { Html } from '@effect/ui/html';
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
+import { accessibilityViolations } from '@microeinhundert/test-kit/views';
 import { Array, Effect, Schema } from 'effect';
 
 import { StudioDock } from '#src/app/ui/studio-dock/studio-dock.ts';

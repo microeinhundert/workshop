@@ -1,6 +1,5 @@
-import type { WireRef } from '@microeinhundert/studio-site/tests/helpers/addresses.ts';
-import type { ToolName } from '@microeinhundert/studio-site/tests/helpers/tool-success.ts';
-import type { WireArguments } from '@microeinhundert/test-kit/shared/lib/wire.ts';
+import type { ToolName, WireRef } from '@microeinhundert/studio-site/testing';
+import type { WireArguments } from '@microeinhundert/test-kit';
 import type { Effect, Schema } from 'effect';
 
 import type { SelectBflBehaviour } from '#src/features/seeding/lib/bfl-behaviour-selection.ts';

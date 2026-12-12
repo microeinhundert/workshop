@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { mirroredSources } from '@microeinhundert/oxlint-config/mirrored-sources';
+import { mirroredSources } from '@microeinhundert/oxlint-config/rule-kit';
 import { Array, Effect, FileSystem, Filter, Option, Path, pipe, String } from 'effect';
 import { Url } from 'effect/http';
 

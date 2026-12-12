@@ -2,9 +2,8 @@
 
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { StarIcon } from '@microeinhundert/studio-icons/shared/ui/star.ts';
-import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
-import { renderedView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
+import { StarIcon } from '@microeinhundert/studio-icons';
+import { accessibilityViolations, renderedView } from '@microeinhundert/test-kit/views';
 import { Array, Effect } from 'effect';
 
 import { LoadingAvatar, LoadingIcon, LoadingImage, LoadingRegion, LoadingText } from '#src/shared/ui/loading/loading.ts';

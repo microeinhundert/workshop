@@ -1,3 +1,4 @@
+import { answering } from '@microeinhundert/effect-kit';
 import { Console, Effect } from 'effect';
 import { Command } from 'effect/cli';
 
@@ -16,7 +17,7 @@ const sync = Effect.fn('sync')(function* (flags: RunFlags) {
   const synced = yield* syncBaseline(config, options).pipe(Effect.mapError(commandFailure));
 
   yield* Console.log(`Wrote ${synced.file}: ${counted(synced.added, 'entry', 'entries')} added, ${synced.removed} removed.`);
-});
+}, answering);
 
 /**
  * Fails with `ChecksFailed` when the baseline differs from what `baseline sync` would write with the same flags, and
@@ -33,7 +34,7 @@ const check = Effect.fn('check')(function* (flags: RunFlags) {
   return yield* ChecksFailed.make({
     message: `The baseline ${checked.file} is stale: \`workspace-checks baseline sync\` would add ${counted(checked.added, 'entry', 'entries')} and remove ${checked.removed}, or write it in its sorted order.\nFix: Run \`workspace-checks baseline sync\` and commit ${checked.file}.`,
   });
-});
+}, answering);
 
 /**
  * `baseline sync`: writes the baseline.

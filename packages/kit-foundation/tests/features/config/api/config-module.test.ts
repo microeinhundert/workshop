@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertTrue } from '@effect/vitest/utils';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, Path, pipe, Schema, String } from 'effect';
 
 import { configModule } from '#src/features/config/api/config-module.ts';

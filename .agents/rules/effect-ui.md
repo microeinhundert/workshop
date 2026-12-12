@@ -44,7 +44,7 @@ The kit has no motion. A project's motion is built as Effect UI mounts on Web An
 
 ## Verification
 
-A component built on the kit or a primitive is checked with axe in its suite (`accessibilityViolations` of `@microeinhundert/test-kit/features/views/lib/accessibility.ts`) and, on its page, in a real browser (WCAG 2.2 AA, which happy-dom cannot check for contrast or target size).
+A component built on the kit or a primitive is checked with axe in its suite (`accessibilityViolations` of `@microeinhundert/test-kit/views`) and, on its page, in a real browser (WCAG 2.2 AA, which happy-dom cannot check for contrast or target size).
 
 ## Upgrades
 

@@ -35,6 +35,11 @@ ruleTester.run('house/prefer-top-level-await', preferTopLevelAwait, {
       name: 'a promise chain, reported once',
     },
     {
+      code: "const loaded = import('./cli.ts'); loaded.catch(() => { return 1; });",
+      errors: [CHAIN],
+      name: 'a chain on a promise bound from a dynamic import, which is no direct import chain',
+    },
+    {
       code: "export const body = fetch('/').then((response) => { return response.text(); });",
       errors: [CHAIN],
       name: 'a promise chain in a top-level initializer',
@@ -81,5 +86,7 @@ ruleTester.run('house/prefer-top-level-await', preferTopLevelAwait, {
     "const response = fetch('/'); export const handler = response.then;",
     'async function main() { await 1; } export const done = main();',
     'const main = () => { return 1; }; main();',
+    "import('./cli.ts').catch((cause) => { process.exitCode = 1; });",
+    "import('./cli.ts').then((cli) => { return cli.run(); }).catch(() => { return 1; });",
   ],
 });

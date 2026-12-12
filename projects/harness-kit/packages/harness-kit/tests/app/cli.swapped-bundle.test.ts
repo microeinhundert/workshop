@@ -1,13 +1,13 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Cause, Duration, Effect, Fiber, FileSystem, Path, pipe, Schedule, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { hookPayloadOf, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { copiedBundle, runBundleCopyIn } from '#tests/helpers/bundled-bin.ts';
-import { buildInStaging } from '#tooling/pack/staged-build.ts';
+import { buildKitInStaging } from '#tooling/pack/staged-build.ts';
 
 /**
  * The file the configuration writes once the bin has loaded it, which is the moment the hook has started on the bundle.
@@ -103,7 +103,7 @@ const loaded = Effect.fn('loaded')(function* (project: string) {
 });
 
 layer(NodeServices.layer)('A bundle swapped while a hook runs', (it) => {
-  it.effect('leaves the hook the chunks of the bundle it started on, which it loads after the swap (#1357)', () => {
+  it.effect('leaves the hook the chunks of the bundle it started on, which it loads after the swap', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -129,7 +129,7 @@ layer(NodeServices.layer)('A bundle swapped while a hook runs', (it) => {
 
       // Live clock: the hook is a real process, which loads its configuration in real time, never on the test clock.
       yield* TestClock.withLive(loaded(project));
-      yield* buildInStaging(dist, (staging) => {
+      yield* buildKitInStaging(dist, (staging) => {
         return rebuild(dist, staging);
       });
 

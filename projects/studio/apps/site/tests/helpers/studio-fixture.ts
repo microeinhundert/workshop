@@ -1,7 +1,5 @@
-import type { FetchStub } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
-import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
-import { freshMetricRegistry } from '@microeinhundert/test-kit/features/logs/lib/metric-registry.ts';
-import { recordedConsole } from '@microeinhundert/test-kit/features/logs/lib/recorded-console.ts';
+import { type FetchStub, freshMetricRegistry, recordedConsole } from '@microeinhundert/test-kit';
+import { png } from '@microeinhundert/test-kit/images';
 import { Console, Context, Effect, Layer, Metric, pipe, Redacted, String } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 

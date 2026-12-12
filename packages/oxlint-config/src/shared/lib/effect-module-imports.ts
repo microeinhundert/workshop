@@ -1,6 +1,7 @@
 import { Array, Function, Option, pipe, Predicate, String } from 'effect';
 import type { ESTree, Fix, Fixer, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
+import { effectSpecifier } from './effect-reexports.ts';
 import { declarationPaths } from './module-imports.ts';
 import { bindingNamedAt } from './scope.ts';
 
@@ -73,8 +74,8 @@ const isNameFree = (sourceCode: SourceCode, node: ESTree.Node, name: string): bo
 };
 
 /**
- * The named imports of a value import of `effect` itself, the first such declaration of the module; none for a module
- * that has none.
+ * The named imports of a value import of `effect` itself (or of a kit's re-export of it, `effectSpecifier`), the first
+ * such declaration of the module; none for a module that has none.
  */
 const effectNamedImports = (sourceCode: SourceCode): Option.Option<readonly ESTree.ImportSpecifier[]> => {
   return Array.findFirst(Array.filter(sourceCode.ast.body, isValueDeclaration), (declaration) => {
@@ -83,7 +84,7 @@ const effectNamedImports = (sourceCode: SourceCode): Option.Option<readonly ESTr
     });
 
     return Option.liftPredicate(named, () => {
-      return declaration.source.value === 'effect' && Array.isReadonlyArrayNonEmpty(named);
+      return effectSpecifier(declaration.source.value) === 'effect' && Array.isReadonlyArrayNonEmpty(named);
     });
   });
 };

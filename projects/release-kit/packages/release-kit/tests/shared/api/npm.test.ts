@@ -1,9 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertExitSuccess, assertSome } from '@effect/vitest/utils';
-import { respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
-import { answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
-import { failing, printing } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
+import { answerNext, failing, printing, respondWith } from '@microeinhundert/test-kit';
 import { Array, Effect, Exit, Option, pipe, String } from 'effect';
 
 import { DIST_TAG_FIX } from '#src/shared/api/npm-staging.ts';

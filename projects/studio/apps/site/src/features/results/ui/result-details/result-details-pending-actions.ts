@@ -1,6 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { LoadingText } from '@microeinhundert/studio-ui/shared/ui/loading/loading.ts';
-import { SheetActions } from '@microeinhundert/studio-ui/shared/ui/sheet-actions/sheet-actions.ts';
+import { LoadingText, SheetActions } from '@microeinhundert/studio-ui';
 
 import styles from '#src/features/results/ui/result-details/result-details.module.css';
 

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
+import { png } from '@microeinhundert/test-kit/images';
 import { Effect, Function, MutableHashMap, Number, Option, Ref } from 'effect';
 
 import { BoundedReferencePreview } from '#src/features/drafts/api/bounded-reference-preview.ts';

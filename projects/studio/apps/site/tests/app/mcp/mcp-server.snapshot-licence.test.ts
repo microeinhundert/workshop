@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import type { LicenceKind } from '@microeinhundert/studio-image-search/shared/model/licence.ts';
+import type { LicenceKind } from '@microeinhundert/studio-image-search';
 import { Array, Effect, Order, pipe, String } from 'effect';
 
 import { detailUnder, lastPage, recentSnapshots, saveLicenceMode, snapshotToolStudio } from '#tests/helpers/snapshot-tools.ts';

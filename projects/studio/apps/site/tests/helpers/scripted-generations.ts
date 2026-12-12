@@ -1,4 +1,4 @@
-import { scriptedEffect, type ScriptedOperation } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { scriptedEffect, type ScriptedOperation } from '@microeinhundert/test-kit';
 
 import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts';
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';

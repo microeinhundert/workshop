@@ -1,11 +1,7 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { DownloadIcon } from '@microeinhundert/studio-icons/shared/ui/download.ts';
-import { InfoIcon } from '@microeinhundert/studio-icons/shared/ui/info.ts';
-import { AmbientBackdropStill } from '@microeinhundert/studio-ui/shared/ui/ambient-backdrop/ambient-backdrop-still.ts';
-import { IconButton } from '@microeinhundert/studio-ui/shared/ui/icon-button/icon-button.ts';
-import { IMAGE_SHEEN } from '@microeinhundert/studio-ui/shared/ui/loading/loading.ts';
-import { Spinner } from '@microeinhundert/studio-ui/shared/ui/spinner/spinner.ts';
+import { DownloadIcon, InfoIcon } from '@microeinhundert/studio-icons';
+import { AmbientBackdropStill, IconButton, IMAGE_SHEEN, Spinner } from '@microeinhundert/studio-ui';
 import { Array, Function, Option, Predicate } from 'effect';
 
 import { actionName, cardTitle, imageName, isGenerating, pictureNote, type ResultCardPlace } from '#src/features/results/model/result-card-summary.ts';

@@ -10,7 +10,7 @@ import type { OxlintConfig } from 'vite-plus/lint';
  * The configuration files of the package root that Vite, Vitest and Playwright load: the Site's dev server overlay, the
  * seeding run's Vitest configuration and Playwright's configuration.
  */
-const CONFIG_FILES = ['playwright.config.ts', 'seed.vitest.config.ts', 'site-overlay.config.ts'];
+const CONFIG_FILES = ['playwright.config.ts', 'seed-run.config.ts', 'site-overlay.config.ts'];
 
 /**
  * Where a house rule or an Effect replacement does not apply in this package, each with its reason.

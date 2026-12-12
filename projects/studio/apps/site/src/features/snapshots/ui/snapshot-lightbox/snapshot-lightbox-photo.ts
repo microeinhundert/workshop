@@ -1,7 +1,6 @@
 import type { Html } from '@effect/ui/html';
-import type { SnapshotDetail } from '@microeinhundert/studio-image-search/shared/model/snapshot-detail.ts';
-import { FactTile, FactTileMarked } from '@microeinhundert/studio-ui/shared/ui/fact-tile/fact-tile.ts';
-import { FactTiles, FactTilesIdSchema } from '@microeinhundert/studio-ui/shared/ui/fact-tiles/fact-tiles.ts';
+import type { SnapshotDetail } from '@microeinhundert/studio-image-search';
+import { FactTile, FactTileMarked, FactTiles, FactTilesIdSchema } from '@microeinhundert/studio-ui';
 import { Array } from 'effect';
 
 import { photoFactsOf } from '#src/features/snapshots/model/snapshot-photo-facts.ts';

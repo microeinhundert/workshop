@@ -4,12 +4,22 @@ import type { Finding } from '#src/features/check/model/check.ts';
 import type { Layout, Naming } from '#src/features/config/model/repository-description.ts';
 import { ownName } from '#src/features/structure/model/package-names.ts';
 import { PACKAGE_SUBPATH, type PackageExport } from '#src/shared/model/package-exports.ts';
-import type { Workspace } from '#src/shared/model/workspace.ts';
+import type { CheckedWorkspace } from '#src/shared/model/workspace.ts';
 
 /**
  * The condition whose entry module carries its own suffix beside the module of the other conditions.
  */
 const BROWSER_CONDITION = 'browser';
+
+/**
+ * The condition whose target declares the types of the module the other conditions point at.
+ */
+const TYPES_CONDITION = 'types';
+
+/**
+ * The extension of a declaration file.
+ */
+const DECLARATION_EXTENSION = '.d.ts';
 
 /**
  * The folder a package's build writes its output to: a module there is named by the build after its entry, and the
@@ -30,7 +40,7 @@ const EXTENSION = /(?:\.d)?\.[^./]+$/u;
 /**
  * The rule every message states after the name the module should have.
  */
-const RULE = `the package itself takes the package's name without its scope and project, a subpath its own path with "/" as "-", the "browser" condition adds "-browser", and a subpath that names a file takes that file's name`;
+const RULE = `the package itself takes the package's name without its scope and project, a subpath its own path with "/" as "-", the "browser" condition adds "-browser", and a subpath that names a file takes that file's name, its declaration under the "types" condition`;
 
 /**
  * A path of a manifest without its leading `./`.
@@ -97,13 +107,27 @@ const namesFile = (subpath: string): boolean => {
 };
 
 /**
- * The file name an export's module should have: the file a subpath names, or else the package's short name for the
- * package itself and the subpath with `/` as `-` for a subpath, `-browser` added under the `browser` condition, with
- * the extension of the module it points at.
+ * The file name a subpath that names a file asks of its target: the file's own name, and under the `types` condition
+ * the declaration of that file (`./tokens.module.css` → `tokens.module.css.d.ts`) when the file is not one itself.
  */
-const expectedFileName = (scope: EntryModuleScope, workspace: Workspace, { conditions, subpath, target }: PackageExport): string => {
+const namedFile = (conditions: readonly string[], subpath: string): string => {
+  const named = fileName(subpath);
+
+  if (!Array.contains(conditions, TYPES_CONDITION) || pipe(named, String.endsWith(DECLARATION_EXTENSION))) {
+    return named;
+  }
+
+  return pipe(named, String.concat(DECLARATION_EXTENSION));
+};
+
+/**
+ * The file name an export's module should have: the file a subpath names (its declaration under `types`), or else the
+ * package's short name for the package itself and the subpath with `/` as `-` for a subpath, `-browser` added under
+ * the `browser` condition, with the extension of the module it points at.
+ */
+const expectedFileName = (scope: EntryModuleScope, workspace: CheckedWorkspace, { conditions, subpath, target }: PackageExport): string => {
   if (namesFile(subpath)) {
-    return fileName(subpath);
+    return namedFile(conditions, subpath);
   }
 
   const exported = subpath === PACKAGE_SUBPATH ? ownName(scope.naming, scope.layout, workspace) : pipe(withoutRelativePrefix(subpath), String.replaceAll('/', '-'));
@@ -115,7 +139,7 @@ const expectedFileName = (scope: EntryModuleScope, workspace: Workspace, { condi
 /**
  * The exports of one workspace whose module is not named after them.
  */
-const misnamedEntries = (scope: EntryModuleScope, workspace: Workspace): readonly Finding[] => {
+const misnamedEntries = (scope: EntryModuleScope, workspace: CheckedWorkspace): readonly Finding[] => {
   return Array.flatMap(workspace.exports, (entry) => {
     const expected = expectedFileName(scope, workspace, entry);
 
@@ -140,7 +164,7 @@ const misnamedEntries = (scope: EntryModuleScope, workspace: Workspace): readonl
  * differs from the one its subpath and conditions give. Patterns and build output are left out; a `bin` keeps its own
  * name.
  */
-export const entryModuleViolations = (scope: EntryModuleScope, workspaces: readonly Workspace[]): readonly Finding[] => {
+export const entryModuleViolations = (scope: EntryModuleScope, workspaces: readonly CheckedWorkspace[]): readonly Finding[] => {
   return Array.flatMap(workspaces, (workspace) => {
     return misnamedEntries(scope, workspace);
   });

@@ -27,7 +27,7 @@ Reports an `exports` target not named after its export:
 
 - the package itself (`.`) is named after the package's name within the naming rule: `@acme/effect-kit` → `effect-kit.ts`, `@acme/<project>-sites-plugin` → `sites-plugin.ts`, a project's main package `@acme/<project>` → `<project>.ts`;
 - a subpath after its path with `/` as `-`: `./effect/platform-node` → `effect-platform-node.ts`, with `-browser` added under the `browser` condition and the target's extension kept (`./import-meta-env` → `import-meta-env.d.ts`);
-- a subpath whose last segment has an extension names a file, and its target carries that file's name (`./base.json` → `./base.json`).
+- a subpath whose last segment has an extension names a file, and its target carries that file's name (`./base.json` → `./base.json`), and under the `types` condition the name of that file's declaration (`./tokens.module.css` → `tokens.module.css.d.ts`).
 
 The folder is free. A pattern (`./*`), a target in `dist/` and a `bin` are left out. No options.
 
@@ -59,7 +59,7 @@ Reports a project lacking a file of `projectFiles.required`. Where `projectFiles
 
 ### `broken-link`
 
-Reports a relative link of a tracked Markdown file whose target no tracked file or folder has. It reads inline, image and reference-style links outside code; it skips web, mail, anchor-only and absolute `/` links, and drops a `#anchor` or `?query` before the lookup. The message names the file, the line and the target:
+Reports a relative link of a Markdown file, tracked or new and not ignored, whose target no tracked file or folder has. It reads inline, image and reference-style links outside code; it skips web, mail, anchor-only and absolute `/` links, and drops a `#anchor` or `?query` before the lookup. The message names the file, the line and the target:
 
 ```text
 broken-link: README.md:3 links to docs/guide.md, which does not exist (docs/guide.md).

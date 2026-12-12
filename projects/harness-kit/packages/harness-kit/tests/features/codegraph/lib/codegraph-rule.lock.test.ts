@@ -1,6 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { structuredLogs } from '@microeinhundert/test-kit/features/logs/lib/structured-logs.ts';
-import { withoutShell } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
+import { structuredLogs, withoutShell } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Layer, Option, Path, Schema, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 

@@ -1,4 +1,4 @@
-import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit';
 import { ConfigProvider, Effect, FileSystem, Function, Option, Path, pipe, Record, Ref, type Schema, String, Struct } from 'effect';
 
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';

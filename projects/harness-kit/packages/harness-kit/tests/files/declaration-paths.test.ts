@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, FileSystem, Path, Predicate, Record, Schema, Tuple } from 'effect';
 
-import { bundledSources, OWN_SOURCES } from '#tooling/pack/source-hashes.ts';
+import { kitBundledSources, OWN_SOURCES } from '#tooling/pack/bundle-config.ts';
 
 /**
  * What the check reads of a manifest: its name and what its root export names, a file or conditions that each name one.
@@ -46,7 +46,7 @@ layer(NodeServices.layer)('The declarations of the bundled workspace packages', 
       const packageRoot = path.join(import.meta.dirname, '..', '..');
       const tsconfigText = yield* fileSystem.readFileString(path.join(packageRoot, 'tsconfig.declarations.json'));
       const tsconfig = yield* decodeTsconfig(tsconfigText);
-      const sources = yield* bundledSources(packageRoot);
+      const sources = yield* kitBundledSources(packageRoot);
 
       const manifests = yield* Effect.forEach(
         Array.drop(sources, OWN_SOURCES.length),

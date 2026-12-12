@@ -24,6 +24,11 @@ const PROBE = {
 };
 
 /**
+ * What picking a free port can fail with.
+ */
+export type FreePortFailure = Effect.Error<typeof freePort>;
+
+/**
  * A port of the Site's host that nothing listens on: the one the operating system gives a listener on port 0,
  * closed again before this returns, so a dev server can take it. Two runs at once rarely get the same port, as they
  * would with a fixed one; another process can still take it between this probe and the dev server, which the port
@@ -38,6 +43,19 @@ export const freePort = Effect.gen(function* () {
 
   return listener.address.port;
 }).pipe(Effect.scoped);
+
+/**
+ * How a start that finds its port taken picks another one: only a port that was picked can be replaced; a port the
+ * caller chose is theirs, and a start that cannot take it fails.
+ */
+export const repickPort = (chosen: Option.Option<number>) => {
+  return Option.match(chosen, {
+    onNone: () => {
+      return Option.some(freePort);
+    },
+    onSome: Function.constant(Option.none()),
+  });
+};
 
 /**
  * The port a Site's dev server takes: the one the caller chose, or a free one.

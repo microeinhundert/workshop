@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { firstOf } from '@microeinhundert/test-kit/shared/lib/first-of.ts';
+import { firstOf } from '@microeinhundert/test-kit';
 import { Effect } from 'effect';
 
 import { viewUrl } from '#tests/helpers/addresses.ts';

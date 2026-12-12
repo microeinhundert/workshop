@@ -1,9 +1,6 @@
 import type { Html } from '@effect/ui/html';
-import { DownloadIcon } from '@microeinhundert/studio-icons/shared/ui/download.ts';
-import { TrashIcon } from '@microeinhundert/studio-icons/shared/ui/trash.ts';
-import { AlertModal } from '@microeinhundert/studio-ui/shared/ui/alert-modal/alert-modal.ts';
-import { Button } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
-import { ModalIdSchema } from '@microeinhundert/studio-ui/shared/ui/modal/modal.ts';
+import { DownloadIcon, TrashIcon } from '@microeinhundert/studio-icons';
+import { AlertModal, ButtonControl, ModalIdSchema } from '@microeinhundert/studio-ui';
 import { Function, Option } from 'effect';
 
 import { selectionSummary } from '#src/features/results/model/image-selection.ts';
@@ -105,7 +102,7 @@ interface LibrarySelectionActionOptions {
  * One action of the bar, a button that may stay focusable while it is off.
  */
 const LibrarySelectionAction = (h: Html.H<typeof LibrarySelectionMessage.Type>, options: LibrarySelectionActionOptions) => {
-  return Button(h, {
+  return ButtonControl(h, {
     onPress: options.onPress,
     props: {
       disabled: options.props.isOff,

@@ -2,9 +2,8 @@
 
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
-import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
-import { renderedSendingView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
+import { SnapshotIdSchema } from '@microeinhundert/studio-image-search';
+import { accessibilityViolations, renderedSendingView } from '@microeinhundert/test-kit/views';
 import { Effect, Option } from 'effect';
 
 import { WidgetAppCard } from '#src/app/ui/widget-app/widget-app-card.ts';

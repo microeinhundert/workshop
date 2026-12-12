@@ -1,11 +1,12 @@
 import { ownProcessId, WRITE_GRACE } from '@microeinhundert/effect-kit';
-import { Array, Deferred, Duration, Effect, Function, type PlatformError, Ref, Schedule, Stream, String } from 'effect';
+import { Array, Deferred, Duration, Effect, Function, type Option, type PlatformError, Ref, Schedule, Stream, String } from 'effect';
 import { HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 import { ChildProcess } from 'effect/process';
 
 import { entryFile, type OwnedEntryLocation, recordedLines } from '#src/features/site/api/dev-server-recording.ts';
 import { forgetDevServerOnClose, OVERLAY_CONFIG, reapLeftoverDevServers } from '#src/features/site/api/dev-server-registry.ts';
-import { siteOrigin } from '#src/features/site/api/free-port.ts';
+import { type FreePortFailure, siteOrigin } from '#src/features/site/api/free-port.ts';
+import { PORT_TAKEN_TEXT, retryingTakenPort } from '#src/features/site/api/taken-port-retry.ts';
 import { siteEnvironment, type SiteEnvironmentOptions, TEST_MIGRATION_TOKEN } from '#src/features/site/model/site-environment.ts';
 import { packagePath, sitePath } from '#src/shared/lib/package-paths.ts';
 import { ToolFailed } from '#src/shared/model/tool-failures.ts';
@@ -55,6 +56,11 @@ const MIGRATION_LIMIT = Duration.seconds(60);
  */
 interface SiteDevServerOptions extends SiteEnvironmentOptions {
   readonly port: number;
+  /**
+   * Set when the port was picked, not chosen: yields another free port for a start whose port another process took in
+   * between.
+   */
+  readonly repick: Option.Option<Effect.Effect<number, FreePortFailure>>;
 }
 
 /**
@@ -62,7 +68,7 @@ interface SiteDevServerOptions extends SiteEnvironmentOptions {
  * spawner runs it as a process group, so stopping it also stops its workerd; `recordedLines` records the group in the
  * registry when it spawns it, so a run killed without a chance to stop it leaves the means for the next run to do so.
  */
-const devCommand = Effect.fnUntraced(function* ({ port, ...environment }: SiteDevServerOptions) {
+const devCommand = Effect.fnUntraced(function* ({ port, repick: _repick, ...environment }: SiteDevServerOptions) {
   const overlay = yield* packagePath(OVERLAY_CONFIG);
   const cwd = yield* sitePath('.');
 
@@ -161,12 +167,28 @@ export const awaitReleased = (origin: string) => {
 };
 
 /**
- * Adds a finalizer to the calling scope that waits for the origin to be released, so it runs after the dev server's
- * process was stopped, which was added later.
+ * Whether the dev server's output says its port was taken.
  */
-const releasedOnClose = (origin: string) => {
+const printedPortTaken = (lines: readonly string[]) => {
+  return Array.some(lines, (line) => {
+    return String.includes(line, PORT_TAKEN_TEXT);
+  });
+};
+
+/**
+ * Adds a finalizer to the calling scope that waits for the origin to be released, so it runs after the dev server's
+ * process was stopped, which was added later. A dev server that could not take its port never held it, and whoever
+ * did hold it keeps it, so nothing is waited for then.
+ */
+const releasedOnClose = (origin: string, output: Ref.Ref<readonly string[]>) => {
   return Effect.addFinalizer(() => {
-    return awaitReleased(origin);
+    return Effect.flatMap(Ref.get(output), (lines) => {
+      if (printedPortTaken(lines)) {
+        return Effect.void;
+      }
+
+      return awaitReleased(origin);
+    });
   });
 };
 
@@ -295,11 +317,9 @@ const claimPort = Effect.fnUntraced(function* (entry: RunEntry, origin: string, 
 });
 
 /**
- * Runs the Site's dev server for as long as the calling scope lives and returns its origin once it answers: the
- * Worker in workerd with the mock sign-in, local R2, a migrated local D1, and every outbound request sent to the
- * stand-in.
+ * One start of the Site's dev server on the port of its options.
  */
-export const siteDevServer = Effect.fn('siteDevServer')(function* (options: SiteDevServerOptions) {
+const startSiteDevServer = Effect.fn('startSiteDevServer')(function* (options: SiteDevServerOptions) {
   const command = yield* devCommand(options);
   const output = yield* Ref.make<readonly string[]>([]);
   const origin = siteOrigin(options.port);
@@ -310,7 +330,7 @@ export const siteDevServer = Effect.fn('siteDevServer')(function* (options: Site
 
   const ended = yield* Deferred.make<void, PlatformError.PlatformError>();
 
-  yield* releasedOnClose(origin);
+  yield* releasedOnClose(origin, output);
   yield* Effect.forkScoped(
     runServer(
       {
@@ -326,4 +346,22 @@ export const siteDevServer = Effect.fn('siteDevServer')(function* (options: Site
   return {
     origin,
   };
+});
+
+/**
+ * Runs the Site's dev server for as long as the calling scope lives and returns its origin once it answers: the
+ * Worker in workerd with the mock sign-in, local R2, a migrated local D1, and every outbound request sent to the
+ * stand-in. A picked port that another process took meanwhile is replaced by another picked one.
+ */
+export const siteDevServer = Effect.fn('siteDevServer')(function* (options: SiteDevServerOptions) {
+  return yield* retryingTakenPort({
+    port: options.port,
+    repick: options.repick,
+    start: (port) => {
+      return startSiteDevServer({
+        ...options,
+        port,
+      });
+    },
+  });
 });

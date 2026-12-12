@@ -1,7 +1,8 @@
 import { Array, Function, Match, Number, Option, pipe, Record, Tuple } from 'effect';
 import type { Expression, TSTypeQueryExprName, VariableDeclarator } from 'oxc-parser';
 
-import { type Definition, definitionsOf, identifierName, type ImportedName, type Resolve, type Scope, scopeOf } from './effect-source-scope.ts';
+import type { Definition } from './effect-definitions.ts';
+import { definitionsOf, identifierName, type ImportedName, type Resolve, type Scope, scopeOf } from './effect-source-scope.ts';
 
 /**
  * A reference to a declaration: a name, or a member of an imported namespace.

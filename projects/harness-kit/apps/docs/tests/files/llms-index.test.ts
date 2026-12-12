@@ -1,6 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { loader } from '@microeinhundert/docs/app/http/llms-index.ts';
-import { RENDER_TIMEOUT, routeResponse } from '@microeinhundert/docs/tests/helpers/route-response.ts';
+import { llmsIndexLoader, RENDER_TIMEOUT, routeResponse } from '@microeinhundert/docs/testing';
 import { Effect } from 'effect';
 import { SITE_URL } from 'virtual:docs-site';
 
@@ -10,7 +9,7 @@ describe('The llms.txt route', () => {
     () => {
       return Effect.gen(function* () {
         const index = yield* routeResponse(() => {
-          return Promise.resolve(loader());
+          return Promise.resolve(llmsIndexLoader());
         });
 
         assert.strictEqual(index.status, 200);

@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { Spinner } from '@microeinhundert/studio-ui/shared/ui/spinner/spinner.ts';
+import { Spinner } from '@microeinhundert/studio-ui';
 import { Function, Option } from 'effect';
 
 import { groupNotice, isGenerating } from '#src/features/generations/model/group-display.ts';

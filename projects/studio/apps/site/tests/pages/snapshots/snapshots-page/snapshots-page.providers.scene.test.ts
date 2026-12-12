@@ -2,10 +2,7 @@
 
 import { HtmlLocator } from '@effect/ui/html/testing';
 import { describe, it } from '@effect/vitest';
-import { ProviderRateLimited } from '@microeinhundert/studio-image-search/shared/model/snapshot-failures.ts';
-import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
-import { ProviderStatusSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-page.ts';
-import type { Snapshot } from '@microeinhundert/studio-image-search/shared/model/snapshot.ts';
+import { ProviderRateLimited, ProviderStatusSchema, type Snapshot, SnapshotIdSchema } from '@microeinhundert/studio-image-search';
 import { Effect } from 'effect';
 
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';

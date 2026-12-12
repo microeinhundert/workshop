@@ -28,7 +28,7 @@ const fixOf = (failure: RunFailure) => {
     return failure.fix;
   }
 
-  if (Predicate.isTagged(failure, 'TrackedFilesUnlisted')) {
+  if (Predicate.isTagged(failure, 'TextFilesUnlisted')) {
     return 'Run workspace-checks inside a git repository, or name the root of one with `--root <folder>`.';
   }
 

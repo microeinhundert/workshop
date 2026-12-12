@@ -1,6 +1,5 @@
 import { Command, Component } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { BUSY, failedFor, IDLE, isBusy } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
 import { DataErasureCard } from '#src/features/connections/ui/data-erasure/data-erasure-card.ts';
@@ -8,6 +7,7 @@ import { DataErasureEvents, DataErasureMessage, DataErasureModel } from '#src/fe
 import { ERASED_TAGS } from '#src/shared/client/rpc/query-tags.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
+import { BUSY, failedFor, IDLE, isBusy } from '#src/shared/model/mutation-progress.ts';
 
 /**
  * Erases all the signed-in user's data, which the confirmed dialog asked for, and refreshes the connection status, as

@@ -1,5 +1,6 @@
 import type { RuleTable } from '../../../shared/lib/rule-plugin.ts';
 import { effectUiTestFileKind } from '../effect-ui-test-file-kind.ts';
+import { noEffectInPlainTest } from '../no-effect-in-plain-test.ts';
 import { noExitFailureAssertion } from '../no-exit-failure-assertion.ts';
 import { noLiveClockInEffectTests } from '../no-live-clock-in-effect-tests.ts';
 import { noModuleMocking } from '../no-module-mocking.ts';
@@ -22,6 +23,10 @@ export const testsRules: RuleTable = {
   'effect-ui-test-file-kind': {
     level: 'error',
     rule: effectUiTestFileKind,
+  },
+  'no-effect-in-plain-test': {
+    level: 'error',
+    rule: noEffectInPlainTest,
   },
   'no-exit-failure-assertion': {
     level: 'off',

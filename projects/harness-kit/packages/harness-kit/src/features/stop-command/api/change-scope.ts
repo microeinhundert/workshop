@@ -1,4 +1,4 @@
-import { changedPaths, gitRun, gitText, headCommit as headCommitOf, mergeBase, verifyCommit } from '@microeinhundert/git';
+import { changedPaths, gitRun, gitText, headCommit, mergeBase, verifyCommit } from '@microeinhundert/git';
 import { Array, Duration, Effect, Function, Match, Option, pipe, Result, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
@@ -90,8 +90,8 @@ export const diffBaseCommit = Effect.fn('diffBaseCommit')(function* (root: strin
 /**
  * The commit `HEAD` points at.
  */
-export const headCommit = (root: string) => {
-  return headCommitOf(root, GIT_READ_DEADLINE);
+export const repositoryHead = (root: string) => {
+  return headCommit(root, GIT_READ_DEADLINE);
 };
 
 /**

@@ -2,7 +2,7 @@
 
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { renderedSendingView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
+import { renderedSendingView } from '@microeinhundert/test-kit/views';
 import { Effect } from 'effect';
 
 import type { DraftCardSchema } from '#src/features/drafts/model/draft-card.ts';

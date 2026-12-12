@@ -1,8 +1,8 @@
-import { SnapshotProviderNameSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import { SnapshotProviderNameSchema } from '@microeinhundert/studio-image-search';
 import { Array, Schema } from 'effect';
 
 import { captureDateNotes, issueLabel } from '#src/features/snapshots/model/snapshot-provider-notes.ts';
-import type { SnapshotCoverage } from '#src/features/snapshots/model/snapshot-scan.ts';
+import type { SnapshotScanCoverage } from '#src/features/snapshots/model/snapshot-scan.ts';
 
 /**
  * One thing the search says about itself: what it stands for (`key`, unique among its siblings: a provider's name, or
@@ -26,7 +26,7 @@ export const SnapshotSearchNoticesSchema = Schema.Struct({
  * The warning that the request budget, not the provider, ended the scan, so more snapshots may match further on; none
  * while it did not.
  */
-const budgetNotices = (coverage: SnapshotCoverage): readonly (typeof SnapshotNoticeSchema.Type)[] => {
+const budgetNotices = (coverage: SnapshotScanCoverage): readonly (typeof SnapshotNoticeSchema.Type)[] => {
   if (!coverage.isBudgetSpent) {
     return [];
   }
@@ -43,7 +43,7 @@ const budgetNotices = (coverage: SnapshotCoverage): readonly (typeof SnapshotNot
  * Everything the search says about itself: a notice for each provider of the last page that could not answer, a note
  * for each that states no capture date, and the warning that the request budget ended the scan.
  */
-export const searchNoticesOf = (coverage: SnapshotCoverage): typeof SnapshotSearchNoticesSchema.Type => {
+export const searchNoticesOf = (coverage: SnapshotScanCoverage): typeof SnapshotSearchNoticesSchema.Type => {
   return {
     about: [
       ...Array.map(captureDateNotes(coverage.providers), ({ note, provider }) => {

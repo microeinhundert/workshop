@@ -3,8 +3,8 @@
 import { ToastProvider } from '@effect/ui-kit';
 import { HtmlLocator } from '@effect/ui/html/testing';
 import { describe, it } from '@effect/vitest';
-import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
-import { ToastIdSchema, Toasts } from '@microeinhundert/studio-ui/shared/ui/studio-toasts/studio-toasts.ts';
+import { SnapshotIdSchema } from '@microeinhundert/studio-image-search';
+import { ToastIdSchema, Toasts } from '@microeinhundert/studio-ui';
 import { Effect, Predicate } from 'effect';
 
 import { SnapshotLightboxEvents } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';

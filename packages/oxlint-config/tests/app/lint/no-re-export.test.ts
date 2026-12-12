@@ -96,6 +96,10 @@ ruleTester.run('house/no-re-export', noReExport, {
       ...entryModule('src/app/entry-testing.ts'),
       name: 'a subpath entry written as a string',
     },
+    {
+      ...entryModule('tests/helpers/entry-helpers.ts'),
+      name: 'a module of tests/helpers/ the exports map points at, in a package whose imports map holds conditions',
+    },
     "import { Button } from './button.ts'; export const Buttons = { Button };",
     'const Button = 1; export { Button };',
     'export const Button = 1;',

@@ -2,8 +2,7 @@
 
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
-import { renderedView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
+import { accessibilityViolations, renderedView } from '@microeinhundert/test-kit/views';
 import { Effect } from 'effect';
 
 import { TileGrid } from '#src/shared/ui/tile-grid/tile-grid.ts';

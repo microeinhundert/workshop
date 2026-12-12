@@ -1,4 +1,4 @@
-import { stubClient } from '@microeinhundert/test-kit/features/http/lib/http-client-stub.ts';
+import { stubClient } from '@microeinhundert/test-kit';
 import { Array, Effect, Option } from 'effect';
 import { Digest } from 'effect/crypto';
 

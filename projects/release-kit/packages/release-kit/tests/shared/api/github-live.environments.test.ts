@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
+import { respondWith } from '@microeinhundert/test-kit';
 import { Effect, pipe, String } from 'effect';
 
 import { jsonResponse } from '#tests/helpers/json-response.ts';

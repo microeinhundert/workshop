@@ -1,4 +1,4 @@
-import { rulePlugin } from '@microeinhundert/oxlint-config/rule-kit/rule-plugin.ts';
+import { rulePlugin } from '@microeinhundert/oxlint-config/rule-kit';
 
 import { noEditingToolsCopy } from './no-editing-tools-copy.ts';
 

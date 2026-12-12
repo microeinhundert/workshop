@@ -1,0 +1,12 @@
+{
+  "$schema": "../../node_modules/turbo/schema.json",
+  "extends": ["//"],
+  "tags": ["tooling"],
+  "tasks": {
+    "test:models": {
+      "description": "Model-checks the build lock's TLA+ models with everystate; reruns only when a model, its test or the lock changed.",
+      "inputs": ["tooling/models/**", "tests/**/*.model.test.ts", "src/shared/lib/build-lock*.ts", "model-checks.config.ts", "package.json"],
+      "dependsOn": []
+    }
+  }
+}

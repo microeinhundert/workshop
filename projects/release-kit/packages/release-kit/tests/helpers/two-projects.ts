@@ -1,5 +1,5 @@
 import { unindent } from '@microeinhundert/effect-kit';
-import type { FileTree } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import type { FileTree } from '@microeinhundert/test-kit';
 import { ConfigProvider, Effect, Path, type Schema } from 'effect';
 
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';

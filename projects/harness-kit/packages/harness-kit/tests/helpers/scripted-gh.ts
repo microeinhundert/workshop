@@ -1,4 +1,4 @@
-import { exitStatusOf } from '@microeinhundert/test-kit/shared/lib/process-exits.ts';
+import { exitStatusOf } from '@microeinhundert/test-kit';
 import { Array, Effect, Function, Layer, MutableRef, Option, PlatformError, Schema, Sink, Stream } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 

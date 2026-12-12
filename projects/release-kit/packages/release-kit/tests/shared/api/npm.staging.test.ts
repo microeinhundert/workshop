@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertExitSuccess, assertSome } from '@effect/vitest/utils';
-import { failing, HANGING, printing, signalled } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
+import { failing, HANGING, printing, signalled } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, Exit, Function, Option, pipe, String, Struct } from 'effect';
 
 import { NpmCommandFailed, VersionAlreadyExists } from '#src/shared/model/npm-failures.ts';

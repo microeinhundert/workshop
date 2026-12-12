@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { HANGING, type ProcessAnswer, signalled } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
+import { HANGING, type ProcessAnswer, signalled } from '@microeinhundert/test-kit';
 import { Effect, Exit, Function, Schema } from 'effect';
 
 import type { Npm } from '#src/shared/api/npm.ts';

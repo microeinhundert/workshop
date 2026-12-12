@@ -1,5 +1,4 @@
-import { frontMatter, type GeneratedPage, inlineCode, mdxText, pageText, table, tableCell } from '@microeinhundert/docs/shared/model/markdown.ts';
-import { itemsOf, type Keywords, keywordsOf, propertiesOf, recordValueOf, typeText } from '@microeinhundert/docs/shared/model/schema-reference.ts';
+import { frontMatter, type GeneratedPage, inlineCode, itemsOf, type Keywords, keywordsOf, mdxText, pageText, propertiesOf, recordValueOf, table, tableCell, typeText } from '@microeinhundert/docs/generators';
 import { Array, Effect, Function, Option, pipe, Record, String } from 'effect';
 
 import type { WorkspaceChecksReference } from '#src/shared/model/workspace-checks-reference.ts';

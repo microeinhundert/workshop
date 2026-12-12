@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { firstOf } from '@microeinhundert/test-kit/shared/lib/first-of.ts';
+import { firstOf } from '@microeinhundert/test-kit';
 import { Array, DateTime, Duration, Effect, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 

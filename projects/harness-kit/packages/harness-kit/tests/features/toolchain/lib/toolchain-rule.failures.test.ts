@@ -1,6 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { forkUntilSleeping } from '@microeinhundert/test-kit/shared/lib/sleeping-fiber.ts';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { forkUntilSleeping, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Duration, Effect, Fiber, FileSystem, Option, Path, type Schema } from 'effect';
 import { TestClock } from 'effect/testing';
 

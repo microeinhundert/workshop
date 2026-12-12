@@ -7,7 +7,7 @@ These instructions add to the root [`AGENTS.md`](../../../../AGENTS.md) and the 
 The package follows [`docs/conventions.md`](../../../../docs/conventions.md), with these differences:
 
 - `src/` is local tooling like the Site's `scripts/`: the CLI entry runs its own effects, and failures cross no wire.
-- Specs (the `specs/` folders below `src/features/*/api/` and `src/shared/api/`) use Playwright's Promise-based API with `async` functions. They are Playwright tests, one test per file except the capture specs, and import `test` from `src/features/authoring/api/specs/recorded-test.ts` (`rest()` holds a state on screen so the recording is readable, `callTool` calls one MCP tool as the signed-in user).
+- Specs (the `specs/` folders below `src/features/*/api/` and `src/shared/api/`) use Playwright's Promise-based API with `async` functions. They are Playwright tests, one test per file except the capture specs, and import `recordedTest` from `src/features/authoring/api/specs/recorded-test.ts` (`rest()` holds a state on screen so the recording is readable, `callTool` calls one MCP tool as the signed-in user).
 - A spec reads a value out of the page through `page.exposeFunction`: the lint bans `window`, `Reflect.get` and type assertions. `recordFocusAtClose` in `src/shared/api/specs/library-grid.ts` is the pattern.
 - A spec asserts that a kit dialog is open or closed on something inside it, its heading, never on the dialog: Playwright's `toBeVisible()` reports a kit `<dialog popover="manual">` hidden, because the element has no box. `filtersTitle` in `src/shared/api/specs/snapshot-filters.ts` is the pattern.
 - `npx playwright test --list` works from this folder with no Site and no variable set, as a cheap check that the specs' imports resolve; `playwright.config.ts` then defaults `BROWSER_TESTS_SITE_ORIGIN` and `BROWSER_TESTS_SPEC_OUTPUT`.
@@ -20,7 +20,7 @@ The package follows [`docs/conventions.md`](../../../../docs/conventions.md), wi
 
 ## Seeding
 
-- A builder (`src/features/scenarios/lib/`, dispatched by `scenario-builders.ts`) writes state through the app itself, by the Site's own test helpers (`seededStudio`), so a builder breaks when the app's tools change. The helpers import the Site's aliases and assets, which only the Site's toolchain resolves: `seedSite` runs the Site's `vp test` with `seed.vitest.config.ts` and `seed-runner.ts` as its only test file.
+- A builder (`src/features/scenarios/lib/`, dispatched by `scenario-builders.ts`) writes state through the app itself, by the Site's own test helpers (`seededStudio`), so a builder breaks when the app's tools change. The helpers import the Site's aliases and assets, which only the Site's toolchain resolves: `seedSite` runs the Site's `vp test` with `seed-run.config.ts` and `seed-runner.ts` as its only test file.
 - A child that loads another package's vite config unsets `HOUSE_COVERAGE` (`seedEnvironment`): this package's `npm run test:coverage` sets it, and an inheriting child would hold the Site's `src/` to the Site's thresholds and fail.
 - A builder that needs a BFL behaviour selects it first (`selectBflBehaviour`, over `PUT /control/bfl-behaviour`); a job keeps the behaviour it was submitted under.
 - A case whose state no builder covers seeds the rest inside its spec and sets `usesOneOffBuilder`.

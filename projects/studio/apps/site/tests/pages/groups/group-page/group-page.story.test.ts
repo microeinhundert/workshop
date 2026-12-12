@@ -1,7 +1,6 @@
 import { Component, Query, Subscription } from '@effect/ui';
 import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
-import { BUSY, failedFor, IDLE } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 import { Effect, Option, Schema } from 'effect';
 
 import { GroupStatus } from '#src/features/generations/client/group-queries.ts';
@@ -10,6 +9,7 @@ import { GENERATING_GROUP } from '#src/pages/groups/group-page/group-page-querie
 import { DeleteGroup, GroupPageNoDeps, RefreshGroup } from '#src/pages/groups/group-page/group-page.ts';
 import { VIEWER_ZONE_SUBSCRIPTION } from '#src/shared/client/viewer-zone.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
+import { BUSY, failedFor, IDLE } from '#src/shared/model/mutation-progress.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';

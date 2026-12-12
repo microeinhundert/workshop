@@ -1,6 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { loader } from '@microeinhundert/docs/app/http/page-markdown.ts';
-import { RENDER_TIMEOUT, routeResponse } from '@microeinhundert/docs/tests/helpers/route-response.ts';
+import { pageMarkdownLoader, RENDER_TIMEOUT, routeResponse } from '@microeinhundert/docs/testing';
 import { Array, Effect } from 'effect';
 
 /**
@@ -8,7 +7,7 @@ import { Array, Effect } from 'effect';
  */
 const markdownAt = (splat: string | undefined) => {
   return routeResponse(() => {
-    return loader({
+    return pageMarkdownLoader({
       params: {
         '*': splat,
       },

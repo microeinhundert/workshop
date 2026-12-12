@@ -7,7 +7,7 @@ import { Locator, TestHost } from '@effect/ui/testing';
 import { layer } from '@effect/vitest';
 import { Effect, Function, Schema } from 'effect';
 
-import { Form } from '#src/shared/ui/form/form.ts';
+import { FormControl } from '#src/shared/ui/form/form.ts';
 
 /**
  * What the sign-up page under test hears: its form submitted with a name.
@@ -34,7 +34,7 @@ const SignUp = Html.component({
   },
   view: (h, name) => {
     return h.main.children(
-      Form(h, {
+      FormControl(h, {
         onSubmit: ({ fields }) => {
           return SignUpMessage.SubmittedSignUp({
             name: fields.name ?? '',
@@ -80,7 +80,7 @@ const Filters = Html.component({
   },
   view: (h, name) => {
     return h.main.children(
-      Form(h, {
+      FormControl(h, {
         view: (form) => {
           return form.root(h.form).children(h.button.attr('type', 'submit').children('Apply'));
         },

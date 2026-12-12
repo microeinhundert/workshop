@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { docsPageData } from '@microeinhundert/docs/pages/docs/docs-page/docs-page-queries.ts';
+import { docsPageData } from '@microeinhundert/docs/testing';
 import { Array, Cause, Effect, Option } from 'effect';
 import type { Folder } from 'fumadocs-core/page-tree';
 import { deserializePageTree } from 'fumadocs-core/source/client';

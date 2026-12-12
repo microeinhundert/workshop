@@ -261,7 +261,7 @@ describe('invocations', () => {
   });
 
   describe('keeps narrated prose inert (lib.sh do and then cost)', () => {
-    it('a narrated "; then <cmd>" inside a quoted commit message no longer matches, unlike the reference', () => {
+    it('a narrated "; then <cmd>" inside a quoted commit message is not matched, unlike the reference', () => {
       assert.deepStrictEqual(commandsOf('git commit -m "fix it; then git push"'), ["git commit -m 'fix it; then git push'"]);
     });
   });

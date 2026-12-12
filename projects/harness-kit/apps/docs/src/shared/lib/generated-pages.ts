@@ -1,4 +1,4 @@
-import { writeChangedPages } from '@microeinhundert/docs/shared/lib/generated-pages.ts';
+import { writeChangedPages } from '@microeinhundert/docs/generators';
 import { workspaceRoot } from '@microeinhundert/workspaces';
 import { Effect, FileSystem, Path } from 'effect';
 import { Url } from 'effect/http';

@@ -51,7 +51,7 @@ const NUMBERED_TABLES: readonly NumberedTable[] = [
       'overload takes fewer arguments, or the `dual` of the helper asks for that many. `Option.getOrElse(maybe, f)` passes 2,',
       '`Option.getOrElse(f)` is its data-last form.',
     ],
-    name: 'DUAL_THRESHOLDS',
+    name: 'DUAL_THRESHOLD_NAMES',
     pick: (helper) => {
       return helper.threshold;
     },
@@ -67,14 +67,14 @@ const FLAT_TABLES: readonly FlatTable[] = [
     keep: (helper) => {
       return helper.configured;
     },
-    name: 'CONFIGURED_DUALS',
+    name: 'CONFIGURED_DUAL_NAMES',
   },
   {
     documentation: ['The helpers whose data-first form takes the data first and whose data-last form never takes a `pipe` there, by module: a', 'call with a `pipe` as its first argument is data-first.'],
     keep: (helper) => {
       return helper.firstArgument;
     },
-    name: 'FIRST_ARGUMENTS',
+    name: 'FIRST_ARGUMENT_NAMES',
   },
   {
     documentation: ['The helpers whose one required argument is their data, by module, so a bare reference is a `pipe` step:', '`pipe(value, String.trimEnd)`.'],

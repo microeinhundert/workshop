@@ -1,13 +1,13 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Option } from 'effect';
 
-import type { SnapshotCoverage } from '#src/features/snapshots/model/snapshot-scan.ts';
+import type { SnapshotScanCoverage } from '#src/features/snapshots/model/snapshot-scan.ts';
 import { NO_SEARCH_NOTICES, noticeCountOf, searchNoticesOf } from '#src/features/snapshots/model/snapshot-search-notices.ts';
 
 /**
  * The coverage of a search whose providers all answered and whose scan the provider's results ended.
  */
-const CLEAN_COVERAGE: SnapshotCoverage = {
+const CLEAN_COVERAGE: SnapshotScanCoverage = {
   candidates: 10,
   drops: [],
   isBudgetSpent: false,

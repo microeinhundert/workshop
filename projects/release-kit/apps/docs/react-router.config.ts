@@ -1,4 +1,4 @@
-import { docsRouterConfig } from '@microeinhundert/docs/app/vite/react-router-site.ts';
+import { docsRouterConfig } from '@microeinhundert/docs/vite';
 
 import { PROFILE } from '#src/shared/model/profile.ts';
 

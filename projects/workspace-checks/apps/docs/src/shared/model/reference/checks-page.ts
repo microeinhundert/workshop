@@ -1,5 +1,4 @@
-import { frontMatter, type GeneratedPage, inlineCode, pageText, table, tableCell } from '@microeinhundert/docs/shared/model/markdown.ts';
-import { keywordsOf, propertiesOf, typeText, valueText } from '@microeinhundert/docs/shared/model/schema-reference.ts';
+import { frontMatter, type GeneratedPage, inlineCode, keywordsOf, pageText, propertiesOf, table, tableCell, typeText, valueText } from '@microeinhundert/docs/generators';
 import { Array, Effect, Function, Option, pipe, Record, Schema } from 'effect';
 
 import type { ReferenceCheck, WorkspaceChecksReference } from '#src/shared/model/workspace-checks-reference.ts';

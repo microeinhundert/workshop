@@ -3,7 +3,7 @@
 import { HtmlLocator } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
-import { dialogScene } from '@microeinhundert/test-kit/features/views/lib/dialog-scene.ts';
+import { dialogScene } from '@microeinhundert/test-kit/views';
 import { Effect } from 'effect';
 
 import { ModalHead } from '#src/shared/ui/modal-head/modal-head.ts';

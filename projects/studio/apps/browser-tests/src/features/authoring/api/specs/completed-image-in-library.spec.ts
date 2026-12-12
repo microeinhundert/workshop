@@ -1,9 +1,9 @@
 import { expect } from '@playwright/test';
 
-import { test } from '#src/features/authoring/api/specs/recorded-test.ts';
+import { recordedTest } from '#src/features/authoring/api/specs/recorded-test.ts';
 import { imageViewer, viewerImages } from '#src/shared/api/specs/image-viewer.ts';
 
-test('shows the completed image in the library and opens it in the viewer', async ({ page, rest }) => {
+recordedTest('shows the completed image in the library and opens it in the viewer', async ({ page, rest }) => {
   await page.goto('/');
 
   await expect(

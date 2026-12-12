@@ -1,4 +1,4 @@
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Context, Duration, Effect, Function, Option } from 'effect';
 
 import { dispatchHook } from '#src/features/hook/lib/hook-dispatch.ts';

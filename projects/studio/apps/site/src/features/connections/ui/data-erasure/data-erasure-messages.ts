@@ -1,6 +1,7 @@
 import { UiSchema } from '@effect/ui';
-import { MutationProgressSchema } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 import { Schema } from 'effect';
+
+import { MutationProgressSchema } from '#src/shared/model/mutation-progress.ts';
 
 /**
  * What the erasure is told: the user opened its dialog, kept their data, or confirmed; the erasure succeeded or failed.

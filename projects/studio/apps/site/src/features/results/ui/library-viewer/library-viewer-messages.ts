@@ -1,10 +1,10 @@
 import { UiSchema } from '@effect/ui';
-import { MutationProgressSchema } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 import { Schema } from 'effect';
 
 import { ViewerImageSchema } from '#src/features/results/model/viewer-image.ts';
 import { GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
+import { MutationProgressSchema } from '#src/shared/model/mutation-progress.ts';
 
 /**
  * What the viewer is told: its images asked to close the viewer, finished closing it or showed another image; they

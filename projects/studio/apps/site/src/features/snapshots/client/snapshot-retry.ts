@@ -1,5 +1,5 @@
 import type { Command, Query } from '@effect/ui';
-import { SnapshotFiltersSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-filters.ts';
+import { SnapshotFiltersSchema } from '@microeinhundert/studio-image-search';
 import { Schema } from 'effect';
 
 import { ListSnapshotFavorites } from '#src/features/snapshots/client/snapshot-choice-queries.ts';

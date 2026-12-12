@@ -11,7 +11,7 @@ import { VP } from '#src/shared/model/vite-plus.ts';
 /**
  * The Vitest configuration of a seeding run, in this package.
  */
-const SEED_CONFIG = 'seed.vitest.config.ts';
+const SEED_CONFIG = 'seed-run.config.ts';
 
 /**
  * Writes a scenario as the JSON the seeding run reads.

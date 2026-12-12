@@ -1,12 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
-import { animatedGif } from '@microeinhundert/test-kit/features/images/lib/gif-animation.ts';
-import { gif } from '@microeinhundert/test-kit/features/images/lib/gif-images.ts';
-import { heic } from '@microeinhundert/test-kit/features/images/lib/heic-images.ts';
-import { ico } from '@microeinhundert/test-kit/features/images/lib/ico-images.ts';
-import { multiPictureIndex, withJpegSegments } from '@microeinhundert/test-kit/features/images/lib/jpeg-segments.ts';
-import { jpeg2000 } from '@microeinhundert/test-kit/features/images/lib/jpeg2000-images.ts';
-import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
+import { respondWith } from '@microeinhundert/test-kit';
+import { animatedGif, gif, heic, ico, jpeg2000, multiPictureIndex, png, withJpegSegments } from '@microeinhundert/test-kit/images';
 import { Bytes, Effect } from 'effect';
 
 import type { ImageSize } from '#src/features/drafts/model/image-header.ts';

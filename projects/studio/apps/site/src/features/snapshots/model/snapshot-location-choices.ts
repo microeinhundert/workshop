@@ -1,6 +1,4 @@
-import { CountryCodeSchema } from '@microeinhundert/studio-image-search/shared/model/geography/country-code.ts';
-import { countryNameOf } from '@microeinhundert/studio-image-search/shared/model/geography/country-names.ts';
-import { PLACES } from '@microeinhundert/studio-image-search/shared/model/geography/places.ts';
+import { CountryCodeSchema, countryNameOf, PLACES } from '@microeinhundert/studio-image-search';
 import { Array, Order } from 'effect';
 
 import type { SnapshotFilterChoice, SnapshotFilterOption } from '#src/features/snapshots/model/snapshot-filter-choice.ts';

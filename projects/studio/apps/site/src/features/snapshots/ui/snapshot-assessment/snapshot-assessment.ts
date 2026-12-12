@@ -1,8 +1,5 @@
 import { Html } from '@effect/ui/html';
-import { Button } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
-import { Chip } from '@microeinhundert/studio-ui/shared/ui/chip/chip.ts';
-import { FORM_FIELD_CONTROL, FormField } from '@microeinhundert/studio-ui/shared/ui/form-field/form-field.ts';
-import { SectionTitle } from '@microeinhundert/studio-ui/shared/ui/section-title/section-title.ts';
+import { ButtonControl, Chip, FORM_FIELD_CONTROL, FormField, SectionTitle } from '@microeinhundert/studio-ui';
 import { Array, Function, Option, Struct } from 'effect';
 
 import { MAX_NOTES_LENGTH } from '#src/features/snapshots/model/snapshot-choices.ts';
@@ -155,7 +152,7 @@ const SnapshotAssessmentStatus = <Msg>(h: Html.H<Msg>, options: SnapshotAssessme
 const SnapshotAssessmentNotes = (h: Html.H<typeof SnapshotAssessmentMessage.Type>, options: SnapshotAssessmentPartOptions) => {
   return h.div.class(styles.notes).children(
     SnapshotAssessmentNotesField(h, options),
-    Button(h, {
+    ButtonControl(h, {
       onPress: SnapshotAssessmentMessage.ClickedSaveNotes(),
       props: {
         type: 'button',

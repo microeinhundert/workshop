@@ -327,7 +327,8 @@ export const maxCommentWidth = defineRule({
     },
     fixable: 'code',
     messages: {
-      tooWide: 'This comment line is past {{width}} columns. Wrap the comment at {{width}} columns; `lint --fix` fills its paragraph again.',
+      tooWide:
+        'This comment line is past {{width}} columns. Wrap the comment at {{width}} columns; `lint --fix` fills its paragraph again, then run `vp fmt` (the formatter cannot rewrap a comment). After a rename that changed the width of comments, run both.',
     },
     type: 'suggestion',
   },

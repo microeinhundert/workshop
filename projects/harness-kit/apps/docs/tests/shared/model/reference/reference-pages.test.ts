@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import type { GeneratedPage } from '@microeinhundert/docs/shared/model/markdown.ts';
+import type { GeneratedPage } from '@microeinhundert/docs/generators';
 import { Array, Effect, Option, pipe, Record, String } from 'effect';
 
 import { harnessKitReference } from '#src/shared/lib/generated-pages.ts';

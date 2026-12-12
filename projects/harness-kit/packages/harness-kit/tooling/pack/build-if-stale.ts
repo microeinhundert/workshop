@@ -1,34 +1,34 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
+import { buildIfStale, withBuildFailureReport } from '@microeinhundert/bundle-freshness';
 import { withLayerFailureReport } from '@microeinhundert/kit-foundation';
-import { Console, Effect, Layer, Path } from 'effect';
+import { Effect, Layer, Path } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { withBuildDebug } from './build-debug.ts';
-import { ensureBuilt } from './ensure-built.ts';
-import { withBuildFailureReport } from './pack-failures.ts';
-import { runBuild } from './run-build.ts';
-import { bundledSources } from './source-hashes.ts';
+import { BUNDLE } from './bundle-config.ts';
+import { buildFilesDepartureProblem } from './bundle-problem.ts';
 
 /**
- * The package's `pretest` step: builds the bundle (`npm run build`) when it is missing or built from other sources than
- * the current ones, and does nothing when it is current, so `npm run test` neither fails on a stale `dist/` nor
- * rebuilds a current one (the turbo `test` task builds first, and finds it current). A rebuild's output is collected,
- * not written, so that it does not bury the test results below it: one line says it ran, and a failure carries the
- * output.
+ * The package's `pretest` step (`buildIfStale` of `@microeinhundert/bundle-freshness`): builds the bundle
+ * (`npm run build`) when it is missing or built from other sources than the current ones, and does nothing when it is
+ * current.
  */
-const buildIfStale = Effect.gen(function* () {
+const pretest = Effect.gen(function* () {
   const path = yield* Path.Path;
   const packageRoot = path.join(import.meta.dirname, '..', '..');
-  const sources = yield* bundledSources(packageRoot);
 
-  const built = yield* ensureBuilt(packageRoot, sources, runBuild(packageRoot, 'capture'));
-
-  if (built) {
-    yield* Console.log('harness-kit: the bundle was stale and is rebuilt (`npm run build` shows the build output)');
-  }
+  yield* buildIfStale(BUNDLE, {
+    build: {
+      args: ['tooling/pack/build.ts'],
+      command: 'node',
+    },
+    further: buildFilesDepartureProblem,
+    name: 'harness-kit',
+    packageRoot,
+  });
 });
 
-buildIfStale.pipe(
+pretest.pipe(
   withBuildDebug,
   withBuildFailureReport,
   Effect.provide(withLayerFailureReport(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))),

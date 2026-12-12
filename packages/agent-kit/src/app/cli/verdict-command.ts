@@ -1,6 +1,6 @@
+import { AnswerRecord } from '@microeinhundert/effect-kit';
 import { Array, Console, Effect } from 'effect';
 
-import { AnswerRecord } from '#src/shared/api/answer-record.ts';
 import { verdictReport } from '#src/shared/lib/verdict-report.ts';
 import { GateRefused } from '#src/shared/model/gate-failures.ts';
 

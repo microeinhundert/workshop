@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { structuredLogs } from '@microeinhundert/test-kit/features/logs/lib/structured-logs.ts';
+import { structuredLogs } from '@microeinhundert/test-kit';
 import { Array, Effect, Exit, FileSystem, Layer, Option, PlatformError, Predicate, Struct } from 'effect';
 import { TestConsole } from 'effect/testing';
 

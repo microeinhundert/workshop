@@ -4,7 +4,7 @@ import { Router } from '@effect/ui';
 import { HtmlServer } from '@effect/ui/html';
 import { ssr } from '@effect/ui/html/testing';
 import { assert, describe, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
+import { accessibilityViolations } from '@microeinhundert/test-kit/views';
 import { Effect, Option, Schema } from 'effect';
 
 import { RenderedStateSchema } from '#src/app/ui/rendered-state.ts';

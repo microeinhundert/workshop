@@ -1,7 +1,6 @@
 import type { Command } from '@effect/ui';
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { type SnapshotId, SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
-import type { Snapshot } from '@microeinhundert/studio-image-search/shared/model/snapshot.ts';
+import { type Snapshot, type SnapshotId, SnapshotIdSchema } from '@microeinhundert/studio-image-search';
 import { Array, DateTime, Effect, Function, Match, Predicate, Schema, Struct, Tuple } from 'effect';
 
 import { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';

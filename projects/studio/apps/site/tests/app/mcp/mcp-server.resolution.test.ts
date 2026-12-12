@@ -1,6 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { firstOf } from '@microeinhundert/test-kit/shared/lib/first-of.ts';
-import { forgetCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { firstOf, forgetCalls } from '@microeinhundert/test-kit';
 import { Effect, MutableRef } from 'effect';
 
 import type { WireRef } from '#tests/helpers/addresses.ts';

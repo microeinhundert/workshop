@@ -1,4 +1,4 @@
-import { infoLanguage, isKnownLanguage } from '@microeinhundert/docs/shared/model/code-languages.ts';
+import { infoLanguage, isKnownLanguage } from '@microeinhundert/docs/generators';
 import { Array, Option, pipe, Result, String } from 'effect';
 
 /**

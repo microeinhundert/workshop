@@ -1,5 +1,4 @@
-import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
-import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { type FileTree, git, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Function, Match, Order, Path, pipe, type Schema, String } from 'effect';
 
 import type { RuleEntry } from '#src/features/config/model/policy-constructor.ts';

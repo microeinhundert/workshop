@@ -4,7 +4,7 @@ import { Html } from '@effect/ui/html';
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
+import { accessibilityViolations } from '@microeinhundert/test-kit/views';
 import { Effect, Function, Option, Schema } from 'effect';
 
 import { GroupCover } from '#src/features/results/ui/group-cover/group-cover.ts';

@@ -1,4 +1,4 @@
-import { configModule as kitConfigModule } from '@microeinhundert/kit-foundation';
+import { configModule } from '@microeinhundert/kit-foundation';
 
 import { HarnessConfigSchema } from '#src/features/config/model/harness-config.ts';
 import { HARNESS_KIT_TOOL } from '#src/features/config/model/harness-kit-tool.ts';
@@ -8,4 +8,4 @@ import { HARNESS_KIT_TOOL } from '#src/features/config/model/harness-kit-tool.ts
  * imports as a module (`harness.config.ts` through type stripping), decoded as a harness configuration, refusing
  * unknown keys.
  */
-export const configModule = kitConfigModule(HARNESS_KIT_TOOL, HarnessConfigSchema);
+export const harnessConfigModule = configModule(HARNESS_KIT_TOOL, HarnessConfigSchema);

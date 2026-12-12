@@ -1,8 +1,6 @@
 import type { Html } from '@effect/ui/html';
-import { GroupsIcon } from '@microeinhundert/studio-icons/shared/ui/groups.ts';
-import { Button } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
-import { FORM_FIELD_CONTROL, FormField } from '@microeinhundert/studio-ui/shared/ui/form-field/form-field.ts';
-import { Form } from '@microeinhundert/studio-ui/shared/ui/form/form.ts';
+import { GroupsIcon } from '@microeinhundert/studio-icons';
+import { ButtonControl, FORM_FIELD_CONTROL, FormControl, FormField } from '@microeinhundert/studio-ui';
 
 import { MAX_COLLECTION_NAME_LENGTH } from '#src/features/snapshots/model/snapshot-collections.ts';
 import { SnapshotCollectionToolsMessage } from '#src/features/snapshots/ui/snapshot-collection-tools/snapshot-collection-tools-messages.ts';
@@ -57,7 +55,7 @@ const SnapshotCollectionToolsName = (h: Html.H<typeof SnapshotCollectionToolsMes
  * name the collection has, so a rename that was saved shows the name it saved.
  */
 export const SnapshotCollectionToolsRename = (h: Html.H<typeof SnapshotCollectionToolsMessage.Type>, options: SnapshotCollectionToolsRenameOptions) => {
-  return Form(h, {
+  return FormControl(h, {
     key: options.props.key,
     onSubmit: () => {
       return SnapshotCollectionToolsMessage.SubmittedName();
@@ -73,7 +71,7 @@ export const SnapshotCollectionToolsRename = (h: Html.H<typeof SnapshotCollectio
         .class(styles.rename)
         .children(
           SnapshotCollectionToolsName(h, options),
-          Button(h, {
+          ButtonControl(h, {
             props: {
               type: 'submit',
               variant: 'secondary',

@@ -1,7 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { describe, layer } from '@effect/vitest';
-import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
-import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { git, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, Option, Predicate, Struct } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 

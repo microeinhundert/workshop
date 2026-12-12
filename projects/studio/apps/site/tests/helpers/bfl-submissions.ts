@@ -1,4 +1,4 @@
-import { bodyText, type RequestsMatching } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
+import { bodyText, type RequestsMatching } from '@microeinhundert/test-kit';
 import { Array, Effect, Match, Schema } from 'effect';
 
 import { BflSubmissionBodySchema } from '#src/features/generations/api/bfl-requests.ts';

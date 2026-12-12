@@ -1,7 +1,7 @@
 import { Effect, Option, Predicate } from 'effect';
 import { useFumadocsLoader } from 'fumadocs-core/source/client';
 import { DocsLayout } from 'fumadocs-ui/layouts/docs';
-import { DocsBody, DocsDescription, DocsTitle, DocsPage as FumadocsDocsPage, MarkdownCopyButton } from 'fumadocs-ui/layouts/docs/page';
+import { DocsBody, DocsDescription, DocsPage, DocsTitle, MarkdownCopyButton } from 'fumadocs-ui/layouts/docs/page';
 import { type ReactElement, use } from 'react';
 import { type LoaderFunctionArgs, type MetaDescriptor, useLoaderData } from 'react-router';
 import { CONTRIBUTION } from 'virtual:docs-site';
@@ -60,7 +60,7 @@ const DocsPageContent = ({ markdownHref, path }: DocsPageContentProps): ReactEle
   const Body = page.body;
 
   return (
-    <FumadocsDocsPage toc={toc}>
+    <DocsPage toc={toc}>
       <DocsTitle>{page.title}</DocsTitle>
       <DocsDescription>{page.description}</DocsDescription>
       <div className="flex flex-row flex-wrap items-center gap-2 border-b pb-6">
@@ -69,14 +69,14 @@ const DocsPageContent = ({ markdownHref, path }: DocsPageContentProps): ReactEle
       <DocsBody>
         <Body components={MDX_COMPONENTS} />
       </DocsBody>
-    </FumadocsDocsPage>
+    </DocsPage>
   );
 };
 
 /**
  * A docs page inside the docs layout, with the sidebar of every page and the search in its navigation.
  */
-const DocsPage = (): ReactElement => {
+const DocsPageRoute = (): ReactElement => {
   const { pageTree, path, summary } = useFumadocsLoader(useLoaderData<typeof loader>());
   // Below the base path: fumadocs' button puts Vite's base in front of it, so the base here would be doubled.
   const markdownHref = markdownUrl(`/${summary.path}`);
@@ -88,4 +88,4 @@ const DocsPage = (): ReactElement => {
   );
 };
 
-export default DocsPage;
+export default DocsPageRoute;

@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { createRequests, respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
+import { createRequests, respondWith } from '@microeinhundert/test-kit';
 import { Effect } from 'effect';
 
 import { DownloadUrlRefused, SnapshotDownloadRefusedError } from '#src/shared/model/snapshot-download-failures.ts';

@@ -1,7 +1,6 @@
 import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { type SnapshotDetail, SnapshotDetailSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-detail.ts';
-import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import { type SnapshotDetail, SnapshotDetailSchema, SnapshotIdSchema } from '@microeinhundert/studio-image-search';
 import { Cause, Function, Number, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 

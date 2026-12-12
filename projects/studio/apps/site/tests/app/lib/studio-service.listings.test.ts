@@ -1,6 +1,6 @@
 import { assert, describe, layer } from '@effect/vitest';
 import { assertNone } from '@effect/vitest/utils';
-import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
+import { png } from '@microeinhundert/test-kit/images';
 import { Array, DateTime, Duration, Effect, Match, Order, Predicate, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 

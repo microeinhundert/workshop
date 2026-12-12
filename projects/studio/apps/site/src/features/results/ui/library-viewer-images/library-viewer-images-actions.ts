@@ -1,10 +1,7 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { RepeatIcon } from '@microeinhundert/studio-icons/shared/ui/repeat.ts';
-import { isBusy, type MutationProgress, progressFailure } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
-import type { AlertModalProps } from '@microeinhundert/studio-ui/shared/ui/alert-modal/alert-modal.ts';
-import { Button } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
-import { ModalIdSchema } from '@microeinhundert/studio-ui/shared/ui/modal/modal.ts';
+import { RepeatIcon } from '@microeinhundert/studio-icons';
+import { type AlertModalProps, ButtonControl, ModalIdSchema } from '@microeinhundert/studio-ui';
 import { Option } from 'effect';
 
 import { deletionChoices, deletionDescription, deletionTitle } from '#src/features/generations/model/deletion-copy.ts';
@@ -18,6 +15,7 @@ import { repeatOf } from '#src/features/results/ui/library-viewer/library-viewer
 import { ResultDetails } from '#src/features/results/ui/result-details/result-details.ts';
 import { ViewerActions } from '#src/features/results/ui/viewer-actions/viewer-actions.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
+import { isBusy, type MutationProgress, progressFailure } from '#src/shared/model/mutation-progress.ts';
 
 /**
  * What the actions of the image on screen read of the viewer's Model: the action state of that image, and the delete
@@ -175,7 +173,7 @@ export const LibraryViewerImagesRetry = (h: Html.H<typeof LibraryViewerImagesMes
   const { submission } = options.props;
 
   return [
-    Button(h, {
+    ButtonControl(h, {
       onPress: LibraryViewerImagesMessage.RequestedRepeatDetails(),
       props: {
         disabled: isBusy(submission),

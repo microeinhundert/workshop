@@ -2,7 +2,7 @@ import { type ConfigFailure, type ConfigFile, type ExtendingConfigs, loadChain, 
 import { Array, Effect, type FileSystem, Option, Path, Predicate, Schema, Struct } from 'effect';
 
 import type { Check } from '#src/features/check/model/check.ts';
-import { configModule } from '#src/features/config/api/config-module.ts';
+import { workspaceChecksConfigModule } from '#src/features/config/api/config-module.ts';
 import { entryChecks, extendEntries, type SourcedEntry, uniqueEntries, withDefaultEntries } from '#src/features/config/lib/config-entries.ts';
 import type { CheckConstructor } from '#src/features/config/model/check-constructor.ts';
 import type { ConfiguredEntry } from '#src/features/config/model/configured-entry.ts';
@@ -104,7 +104,7 @@ const loadConfigFile = (constructors: readonly CheckConstructor[]) => {
     own: (file, config) => {
       return fileConfig(file, withRootDefaults(constructors, config));
     },
-    read: configModule,
+    read: workspaceChecksConfigModule,
     root: (file, local) => {
       return {
         ...local,

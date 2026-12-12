@@ -1,4 +1,4 @@
-import { configFileNames, configPathIn as kitConfigPathIn } from '@microeinhundert/kit-foundation';
+import { configFileNames, configPathIn } from '@microeinhundert/kit-foundation';
 import { Effect, Option } from 'effect';
 
 import { HARNESS_KIT_TOOL } from '#src/features/config/model/harness-kit-tool.ts';
@@ -13,8 +13,8 @@ export const CONFIG_FILE_NAMES = [...configFileNames(HARNESS_KIT_TOOL)];
  * The path of the configuration of the given folder, a repository root or a plugin's: the one `--config` names when it
  * is given, else the one `harness.config.ts` or `harness.config.json` in the folder.
  */
-export const configPathIn = (root: string, flag: Option.Option<string>) => {
-  return kitConfigPathIn(HARNESS_KIT_TOOL, root, flag);
+export const harnessConfigPathIn = (root: string, flag: Option.Option<string>) => {
+  return configPathIn(HARNESS_KIT_TOOL, root, flag);
 };
 
 /**
@@ -24,6 +24,6 @@ export const configPathIn = (root: string, flag: Option.Option<string>) => {
  */
 export const configPath = (flag: Option.Option<string>) => {
   return Effect.flatMap(repositoryRoot(Option.none()), (root) => {
-    return configPathIn(root, flag);
+    return harnessConfigPathIn(root, flag);
   });
 };

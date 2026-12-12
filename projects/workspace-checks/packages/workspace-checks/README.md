@@ -44,7 +44,7 @@ npx workspace-checks baseline sync
 npx workspace-checks check
 ```
 
-Commit `workspace-checks.config.ts` and `workspace-checks.baseline.json`. `check` fails on a Violation the baseline does not record, and on a recorded one that no longer occurs.
+Commit `workspace-checks.config.ts` and `workspace-checks.baseline.json`. `check` fails on a Violation the baseline does not record, and on a recorded one that no longer occurs. A script reads `npx workspace-checks check --json`: the result as one JSON value on standard output, and, when the check fails, its one-line summary on standard error.
 
 ## Documentation
 

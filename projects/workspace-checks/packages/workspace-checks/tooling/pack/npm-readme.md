@@ -44,7 +44,7 @@ npm install --save-dev @microeinhundert/workspace-checks
    npx workspace-checks baseline sync
    ```
 
-4. Commit `workspace-checks.config.ts` and `workspace-checks.baseline.json`, and run `npx workspace-checks check` in CI.
+4. Commit `workspace-checks.config.ts` and `workspace-checks.baseline.json`, and run `npx workspace-checks check` in CI. A script reads `npx workspace-checks check --json`: the result as one JSON value on standard output, and, when the check fails, its one-line summary on standard error.
 
 ## Documentation
 

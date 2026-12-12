@@ -1,7 +1,7 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { ChevronLeftIcon } from '@microeinhundert/studio-icons/shared/ui/chevron-left.ts';
-import { IconButtonLink } from '@microeinhundert/studio-ui/shared/ui/icon-button/icon-button.ts';
+import { ChevronLeftIcon } from '@microeinhundert/studio-icons';
+import { IconButtonLink } from '@microeinhundert/studio-ui';
 import { Predicate } from 'effect';
 
 import styles from '#src/shared/ui/page-header/page-header.module.css';

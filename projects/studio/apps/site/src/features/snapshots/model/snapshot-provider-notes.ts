@@ -1,4 +1,4 @@
-import type { SnapshotProviderName } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import type { SnapshotProviderName } from '@microeinhundert/studio-image-search';
 import { Array, Option } from 'effect';
 
 import type { ProviderIssue } from '#src/features/snapshots/model/snapshot-scan.ts';

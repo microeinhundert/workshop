@@ -65,7 +65,7 @@ layer(NodeServices.layer)('the broken-link Check', (it) => {
         },
         {
           entry: 'links',
-          fix: 'Add it with `git add`, since the checks read tracked files only.',
+          fix: 'Add it with `git add`, since a file git does not track is left out of every commit.',
           message: 'README.md:3 links to docs/page.md, which exists (docs/page.md) but is not tracked by git.',
           subject: 'README.md links docs/page.md',
         },

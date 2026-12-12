@@ -65,7 +65,7 @@ export const DraftCardMetaSchema = Schema.Struct({
 /**
  * What the draft card of the chat shows.
  */
-export type DraftCard = typeof DraftCardSchema.Type;
+export type DraftCardData = typeof DraftCardSchema.Type;
 
 /**
  * The fields of a draft view the card is made of.
@@ -174,7 +174,7 @@ const modesOf = (draft: DraftCardSource, requested: Option.Option<UploadSlot>) =
  * The card of a draft: what it holds, the thumbnails of its scene and person, the roles whose picture takes its own
  * photo, the reference photo its upload button asks for, when one is requested, and the generation modes it offers.
  */
-export const draftCardOf = (draft: DraftCardSource, thumbnails: DraftThumbnails, { requested }: DraftCardOptions): DraftCard => {
+export const draftCardOf = (draft: DraftCardSource, thumbnails: DraftThumbnails, { requested }: DraftCardOptions): DraftCardData => {
   return {
     attachments: {
       person: Predicate.isNotUndefined(draft.person),

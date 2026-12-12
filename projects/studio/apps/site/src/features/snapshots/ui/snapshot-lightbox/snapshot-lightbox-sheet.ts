@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { Sheet, SheetPanel, type SheetParts } from '@microeinhundert/studio-ui/shared/ui/sheet/sheet.ts';
+import { Sheet, SheetPanel, type SheetParts } from '@microeinhundert/studio-ui';
 import { Option } from 'effect';
 
 import { SnapshotLightboxBar } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-bar.ts';

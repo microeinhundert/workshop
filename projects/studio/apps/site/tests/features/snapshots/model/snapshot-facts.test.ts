@@ -1,6 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { CaptureDateEvidence } from '@microeinhundert/studio-image-search/shared/model/capture-date.ts';
-import type { LicenceKind } from '@microeinhundert/studio-image-search/shared/model/licence.ts';
+import { CaptureDateEvidence, type LicenceKind } from '@microeinhundert/studio-image-search';
 import { Option } from 'effect';
 
 import { authenticityLabel, captureLabel, licenceLabel, obligationsLabel, resolutionLabel, settingLabel, sourceLabel } from '#src/features/snapshots/model/snapshot-facts.ts';

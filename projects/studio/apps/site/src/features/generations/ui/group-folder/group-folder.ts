@@ -1,10 +1,6 @@
 import { Component, Mount } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { LoadingText } from '@microeinhundert/studio-ui/shared/ui/loading/loading.ts';
-import { type Enter, Motion } from '@microeinhundert/studio-ui/shared/ui/motion/motion.ts';
-import { PreviewImage } from '@microeinhundert/studio-ui/shared/ui/preview-image/preview-image.ts';
-import { Spinner } from '@microeinhundert/studio-ui/shared/ui/spinner/spinner.ts';
-import { ThinkingAura } from '@microeinhundert/studio-ui/shared/ui/thinking-aura/thinking-aura.ts';
+import { type Enter, LoadingText, Motion, PreviewImage, Spinner, ThinkingAura } from '@microeinhundert/studio-ui';
 import { type DateTime, Option } from 'effect';
 
 import { groupTitle } from '#src/features/generations/model/group-display.ts';

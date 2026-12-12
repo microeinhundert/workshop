@@ -1,7 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
-import { firstOf } from '@microeinhundert/test-kit/shared/lib/first-of.ts';
-import { forgetCalls, recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { firstOf, forgetCalls, recordedCalls } from '@microeinhundert/test-kit';
+import { png } from '@microeinhundert/test-kit/images';
 import { Effect, Struct } from 'effect';
 
 import { generationPath, ORIGIN } from '#tests/helpers/addresses.ts';

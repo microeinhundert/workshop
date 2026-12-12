@@ -1,6 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { dyingFileSystem, failingFileSystem, hangingFileSystem } from '@microeinhundert/test-kit/shared/lib/failing-file-system.ts';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { dyingFileSystem, failingFileSystem, hangingFileSystem, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, Fiber, FileSystem, Option, Path } from 'effect';
 import { TestClock } from 'effect/testing';
 

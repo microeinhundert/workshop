@@ -1,4 +1,4 @@
-import { Placeholder } from '@microeinhundert/studio-ui/shared/ui/placeholder/placeholder.ts';
+import { Placeholder } from '@microeinhundert/studio-ui';
 import { Array, DateTime } from 'effect';
 
 import { ResultReferenceSchema } from '#src/features/results/model/result-references.ts';

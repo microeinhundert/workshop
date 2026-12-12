@@ -2,15 +2,13 @@
 
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
-import { renderedView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
+import { spinnerStyles } from '@microeinhundert/studio-ui/testing';
+import { accessibilityViolations, renderedView } from '@microeinhundert/test-kit/views';
 import { Effect, Predicate } from 'effect';
 
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import { GroupStatus } from '#src/features/generations/ui/group-status/group-status.ts';
 import { counts, group } from '#tests/helpers/group-states.ts';
-
-import spinnerStyles from '@microeinhundert/studio-ui/shared/ui/spinner/spinner.module.css';
 
 /**
  * A group of four images, one of them ready, whose progress is still followed.

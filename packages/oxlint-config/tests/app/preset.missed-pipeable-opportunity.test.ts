@@ -76,19 +76,19 @@ const MIXED_NESTS: readonly {
   },
   {
     expression: 'Effect.map(Effect.exit(Effect.succeed(value)), transform)',
-    name: 'a unary call over a constructor of an identifier (#1513)',
+    name: 'a unary call over a constructor of an identifier',
   },
   {
     expression: 'Option.map(Option.flatten(Option.some(maybe)), transform)',
-    name: 'a unary call over Option.some of an identifier, which effecttsgo counts (#1523)',
+    name: 'a unary call over Option.some of an identifier, which effecttsgo counts',
   },
   {
     expression: 'Effect.map(Effect.exit(Effect.fromOption(maybe)), transform)',
-    name: 'a unary call over Effect.fromOption of an identifier, which effecttsgo counts (#1523)',
+    name: 'a unary call over Effect.fromOption of an identifier, which effecttsgo counts',
   },
   {
     expression: 'Effect.map(Stream.runCollect(Stream.fromIterable(values)), transform)',
-    name: 'a unary call over Stream.fromIterable of an identifier (#1523)',
+    name: 'a unary call over Stream.fromIterable of an identifier',
   },
   {
     expression: 'HashMap.endMutation(HashMap.beginMutation(map))',

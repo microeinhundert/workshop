@@ -36,7 +36,7 @@ layer(NodeServices.layer, {
 
       assert.include(help, 'lint:rule');
       assert.include(help, 'rule-or-package');
-      assert.include(help, 'FLAGS\n  --progress ');
+      assert.include(help, 'FLAGS\n  --quiet ');
       assert.include(help, 'npm run lint:rule -- no-throw no-loops @microeinhundert/effect-kit');
     });
   });
@@ -57,6 +57,38 @@ layer(NodeServices.layer, {
       assert.isNotEmpty(errorLines);
     });
   });
+
+  it.effect(
+    'prints a linting and a linted line per package to standard error without a flag',
+    () => {
+      return Effect.gen(function* () {
+        yield* runLintRule(['no-throw', '@microeinhundert/git']);
+
+        const errorLines = yield* TestConsole.errorLines;
+        const progress = Array.join(Array.filter(errorLines, Predicate.isString), '\n');
+
+        assert.include(progress, 'linting @microeinhundert/git...');
+        assert.include(progress, 'linted @microeinhundert/git: ');
+      });
+    },
+    120_000,
+  );
+
+  it.effect(
+    'prints no progress with --quiet, only the reports',
+    () => {
+      return Effect.gen(function* () {
+        yield* runLintRule(['no-throw', '@microeinhundert/git', '--quiet']);
+
+        const errorLines = yield* TestConsole.errorLines;
+        const logLines = yield* TestConsole.logLines;
+
+        assert.notInclude(Array.join(Array.filter(errorLines, Predicate.isString), '\n'), 'linting @microeinhundert/git...');
+        assert.include(Array.join(Array.filter(logLines, Predicate.isString), '\n'), 'report(s) of house(no-throw)');
+      });
+    },
+    120_000,
+  );
 
   it.effect(
     'fails with a RuleNotNamed message, printed as the command line error, that names a rule neither the plugin nor a package has',

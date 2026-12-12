@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
-import { AlertIcon } from '@microeinhundert/studio-icons/shared/ui/alert.ts';
-import { Button } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
+import { AlertIcon } from '@microeinhundert/studio-icons';
+import { ButtonControl } from '@microeinhundert/studio-ui';
 
 import { PageState } from '#src/shared/ui/page-state/page-state.ts';
 
@@ -33,7 +33,7 @@ export interface PageFailureOptions<Msg> {
 export const PageFailure = <Msg>(h: Html.H<Msg>, options: PageFailureOptions<Msg>) => {
   return PageState(h, {
     action: [
-      Button(h, {
+      ButtonControl(h, {
         onPress: options.onRetry,
         props: {
           type: 'button',

@@ -34,7 +34,7 @@ const modelCheck = Effect.fnUntraced(function* (configuration: string) {
 
 layer(NodeServices.layer)('CodeGraphLock', (it) => {
   it.effect(
-    'two hook runs that both saw a stale lock gone can unlock the live lock of the first (#1498)',
+    'two hook runs that both saw a stale lock gone can unlock the live lock of the first',
     () => {
       return Effect.gen(function* () {
         const run = yield* modelCheck('CodeGraphLockPlain.cfg');

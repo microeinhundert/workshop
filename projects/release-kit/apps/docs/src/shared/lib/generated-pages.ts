@@ -1,4 +1,4 @@
-import { writeChangedPages } from '@microeinhundert/docs/shared/lib/generated-pages.ts';
+import { writeChangedPages } from '@microeinhundert/docs/generators';
 import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { Array, Effect, Path } from 'effect';
 import { Url } from 'effect/http';

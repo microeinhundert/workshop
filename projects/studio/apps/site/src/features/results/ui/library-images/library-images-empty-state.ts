@@ -1,7 +1,6 @@
 import type { Html } from '@effect/ui/html';
-import { LibraryIcon } from '@microeinhundert/studio-icons/shared/ui/library.ts';
-import { StarIcon } from '@microeinhundert/studio-icons/shared/ui/star.ts';
-import { ButtonLink } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
+import { LibraryIcon, StarIcon } from '@microeinhundert/studio-icons';
+import { ButtonLink } from '@microeinhundert/studio-ui';
 import { Match, Predicate, Struct } from 'effect';
 
 import { emptyLibraryCopy } from '#src/features/generations/model/library-display.ts';

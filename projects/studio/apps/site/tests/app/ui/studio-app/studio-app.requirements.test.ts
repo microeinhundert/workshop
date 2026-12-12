@@ -1,6 +1,6 @@
 import type { Component, Router } from '@effect/ui';
 import { describe, expectTypeOf, it } from '@effect/vitest';
-import type { Clipboard } from '@microeinhundert/studio-ui/shared/ui/clipboard/clipboard.ts';
+import type { Clipboard } from '@microeinhundert/studio-ui';
 import type { DateTime } from 'effect';
 
 import type { StudioApp } from '#src/app/ui/studio-app/studio-app.ts';

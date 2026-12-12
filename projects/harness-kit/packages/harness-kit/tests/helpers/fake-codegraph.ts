@@ -1,5 +1,5 @@
 import { unindent } from '@microeinhundert/effect-kit';
-import { type FileTree, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { type FileTree, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
 import { Array, Cause, Duration, Effect, FileSystem, Function, Option, Path, pipe, Predicate, Schedule, String } from 'effect';
 import { TestClock } from 'effect/testing';
 

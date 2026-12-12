@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Path, String } from 'effect';
 
 import { hookPayloadOf, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
@@ -41,7 +41,7 @@ const bundleWithoutReport = Effect.fn('bundleWithoutReport')(function* () {
 });
 
 layer(NodeServices.layer)('A hook whose failure report cannot load', (it) => {
-  it.effect('still blocks with its reason on standard error, and names the report that could not load (#1433)', () => {
+  it.effect('still blocks with its reason on standard error, and names the report that could not load', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
       const { bin, removed } = yield* bundleWithoutReport();

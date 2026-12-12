@@ -1,4 +1,4 @@
-import { type SnapshotId, SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import { type SnapshotId, SnapshotIdSchema } from '@microeinhundert/studio-image-search';
 import { Result, Schema } from 'effect';
 
 import { ValidationError } from '#src/shared/model/studio-failures.ts';

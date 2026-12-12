@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { recordedCalls } from '@microeinhundert/test-kit';
 import { ConfigProvider, Effect, Inspectable, pipe, String } from 'effect';
 
 import { isFlickrOn } from '#src/features/flickr/model/flickr-settings.ts';

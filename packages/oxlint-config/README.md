@@ -27,13 +27,21 @@ Lint fixes run through the same wrapper, never a bare `vp lint --fix`, which sto
 
 ## Reference
 
-- `house-lint`: the bin behind every package's `lint` script. It runs Oxlint through the `effect-tsgo` wrapper and ends with one line, `Lint passed: 0 problems.` or `Lint failed with exit code <n>: the problems are listed above.`, so a clean run differs from one that never started. With `--fix` it first lints once and refuses to fix (`Lint fix refused: …`) when a file cannot be parsed.
+Entries of the package, each named by what it is and kept for the reason given; no entry exposes a source file by its path:
+
+- `./rule-kit`: the barrel of the helpers a project's own rules are built from (`rulePlugin`, the AST predicates and reference readers, `mirroredSources`); imported by the lint-rules packages and rule plugins.
+- `./plugin`: the Oxlint plugin with the house rules, loaded by Oxlint through `jsPlugins` of the preset.
+- `./preset`, `./rule-plugins`, `./coverage-run`, `./effect-replacements`, `./pre-effect-module`, `./performance-kernel`: loaded by the `vite.config.ts` of each package, which is read by Vite and Oxlint; each is the one value or function a configuration takes.
+- `./check-wrapper`: loaded by the root `vite.config.ts` by a dynamic import, to refuse a root lint run.
+- `./rule-tester`: its own entry for the test runner it loads (`vite-plus/test`), which a rule module must not pull in; a lint-rules package's tests import it.
+
+- `house-lint`: the bin behind every package's `lint` script. It runs Oxlint through the `effect-tsgo` wrapper and ends with one line, `Lint passed: 0 problems.` or `Lint failed with exit code <n>: the problems are listed above.`, so a clean run differs from one that never started. With `--fix` it first lints once and refuses to fix (`Lint fix refused: …`) when a file cannot be parsed. One `--fix` pass applies one fix per place, so a fix that leaves work for another (merged imports that still need sorting) needs a second pass, and a fix Oxlint offers only as a suggestion (`typescript/no-import-type-side-effects`, an orphaned import) needs `--fix-suggestions`; `npm run lint:fix` does both.
 - `@microeinhundert/oxlint-config/preset`: `HOUSE_PRESET`, the rules and overrides every package starts from.
 - `@microeinhundert/oxlint-config/pre-effect-module`: `PRE_EFFECT_MODULE_RULES`, an override for a module that may not import Effect (a bin's check of the platform and Node version, which runs on whatever Node starts it). It turns off every rule that asks for Effect in place of the language's own arrays, strings, numbers and errors. Use it as `{ files: [...], rules: PRE_EFFECT_MODULE_RULES }` with a comment saying why those files may not import Effect.
 - `@microeinhundert/oxlint-config/performance-kernel`: `PERFORMANCE_KERNEL_RULES`, an override lifting the loop, mutation and readonly-type rules and the limits on size, depth and complexity, for a module that fills typed buffers in place and where the immutable form was measured an order of magnitude slower. The override carries a comment with the measurement.
 - `@microeinhundert/oxlint-config/coverage-run`: `COVERAGE`, whether the test run is `npm run test:coverage` (`HOUSE_COVERAGE=true`). A package's `vite.config.ts` sets `coverage.enabled` from it, so no configuration reads the variable itself.
 - A rule that crashes is reported once, as one diagnostic on the file being linted, with its cause first, and does nothing for the rest of the run, instead of printing its stack for every file.
-- `npm run lint:rule -- <rule...> [package...]` (in `packages/oxlint-config`) lists what the named rules report across the workspace, as `<path>:<line>:<column> <message>`, packages named by package name. `npm run lint:fix -- [package...]` applies every lint fix and formatting in the named packages (all without a name), repeating until the report stops changing. `--help` gives the usage of both.
+- `npm run lint:rule -- <rule...> [package...]` (in `packages/oxlint-config`) lists what the named rules report across the workspace, as `<path>:<line>:<column> <message>`, packages named by package name. `npm run lint:fix -- [package...]` applies every lint fix and formatting in the named packages (all without a name), repeating until the report stops changing. `lint:rule` prints its progress per package to standard error, `--quiet` leaves it out. `--help` gives the usage of both.
 
 ## Limits
 

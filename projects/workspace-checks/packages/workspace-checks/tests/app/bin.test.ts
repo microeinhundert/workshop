@@ -40,7 +40,33 @@ layer(NodeServices.layer)('The bin as a process', (it) => {
     });
   });
 
-  it.effect('reports the version of the package, read from its manifest', () => {
+  it.effect('exits with 2 for a verdict command run with --help, which answers nothing', () => {
+    return Effect.gen(function* () {
+      const root = yield* binRepository({
+        'workspace-checks.config.ts': 'export default { checks: [] };\n',
+      });
+
+      const run = yield* runBin(root, ['check', '--help']);
+
+      assert.strictEqual(run.exitCode, 2);
+      assert.include(run.stdout, 'check');
+      assert.include(run.stderr, 'no verdict');
+    });
+  });
+
+  it.effect('says in the help of check what --json writes to standard output and what to standard error', () => {
+    return Effect.gen(function* () {
+      const root = yield* binRepository({
+        'workspace-checks.config.ts': 'export default { checks: [] };\n',
+      });
+
+      const run = yield* runBin(root, ['check', '--help']);
+
+      assert.match(run.stdout, /--json[^\n]*standard output[^\n]*standard error/v);
+    });
+  });
+
+  it.effect('reports the version of the package, read from its manifest, and exits with 2, since a version is no verdict', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -49,7 +75,7 @@ layer(NodeServices.layer)('The bin as a process', (it) => {
 
       const run = yield* runBin(root, ['--version']);
 
-      assert.deepStrictEqual([run.exitCode, run.stdout], [0, `workspace-checks v${manifest.version}\n`]);
+      assert.deepStrictEqual([run.exitCode, run.stdout], [2, `workspace-checks v${manifest.version}\n`]);
     });
   });
 

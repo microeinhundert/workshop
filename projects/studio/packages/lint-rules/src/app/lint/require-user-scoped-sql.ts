@@ -1,9 +1,4 @@
-import { childNodes, type VisitorKeys } from '@microeinhundert/oxlint-config/rule-kit/child-nodes.ts';
-import { memberName } from '@microeinhundert/oxlint-config/rule-kit/member-name.ts';
-import { ancestorsBelowProgram } from '@microeinhundert/oxlint-config/rule-kit/node-ancestors.ts';
-import { type IdentifierNode, isNodeOfType } from '@microeinhundert/oxlint-config/rule-kit/node-types.ts';
-import { resolveVariable } from '@microeinhundert/oxlint-config/rule-kit/scope.ts';
-import { staticKeyName } from '@microeinhundert/oxlint-config/rule-kit/static-name.ts';
+import { ancestorsBelowProgram, childNodes, type IdentifierNode, isNodeOfType, memberName, resolveVariable, staticKeyName, type VisitorKeys } from '@microeinhundert/oxlint-config/rule-kit';
 import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 

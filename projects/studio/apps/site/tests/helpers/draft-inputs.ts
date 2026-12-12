@@ -1,4 +1,4 @@
-import type { WireArguments } from '@microeinhundert/test-kit/shared/lib/wire.ts';
+import type { WireArguments } from '@microeinhundert/test-kit';
 import { Tuple } from 'effect';
 
 import { LayoutElementIdSchema } from '#src/features/drafts/model/layout-element-id.ts';

@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { answerNext } from '@microeinhundert/test-kit';
 import { Array, Effect, Function, Number, Ref, Struct } from 'effect';
 
 import { Images } from '#src/features/drafts/model/image-store.ts';

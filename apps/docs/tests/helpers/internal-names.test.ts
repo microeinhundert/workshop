@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { writeFiles } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Path, Record, Tuple } from 'effect';
 
 import { internalMentionsIn } from '#tests/helpers/internal-names.ts';

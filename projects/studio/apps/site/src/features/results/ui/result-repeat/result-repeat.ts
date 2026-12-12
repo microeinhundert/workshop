@@ -1,10 +1,10 @@
 import type { Html } from '@effect/ui/html';
-import { RepeatIcon } from '@microeinhundert/studio-icons/shared/ui/repeat.ts';
-import { isBusy, type MutationProgress } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
-import { Button, ButtonLink } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
+import { RepeatIcon } from '@microeinhundert/studio-icons';
+import { ButtonControl, ButtonLink } from '@microeinhundert/studio-ui';
 import { Function, Option } from 'effect';
 
 import { REPEAT_COPY, repeatNotice, type RepeatProgress, repeatResultUrl } from '#src/features/results/model/repeat-display.ts';
+import { isBusy, type MutationProgress } from '#src/shared/model/mutation-progress.ts';
 
 import styles from '#src/features/results/ui/result-repeat/result-repeat.module.css';
 
@@ -74,7 +74,7 @@ export const ResultRepeat = <Msg>(h: Html.H<Msg>, options: ResultRepeatOptions<M
     .attr('aria-label', 'Repeat this image')
     .class(styles.repeat)
     .children(
-      Button(h, {
+      ButtonControl(h, {
         onPress: options.onRepeat,
         props: {
           disabled: isBusy(submission),

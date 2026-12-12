@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { firstOf } from '@microeinhundert/test-kit/shared/lib/first-of.ts';
+import { firstOf } from '@microeinhundert/test-kit';
 import { Effect, Schema } from 'effect';
 
 import { plainView } from '#src/app/views/linked-view.ts';

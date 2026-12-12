@@ -2,7 +2,7 @@
 
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { renderedView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
+import { renderedView } from '@microeinhundert/test-kit/views';
 import { Effect } from 'effect';
 
 import { AmbientBackdrop } from '#src/shared/ui/ambient-backdrop/ambient-backdrop.ts';

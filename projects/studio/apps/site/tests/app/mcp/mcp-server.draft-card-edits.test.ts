@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { firstOf } from '@microeinhundert/test-kit/shared/lib/first-of.ts';
+import { firstOf } from '@microeinhundert/test-kit';
 import { Array, Effect, Layer, Schema, String } from 'effect';
 import type { McpSchema } from 'effect/ai';
 import { Base64 } from 'effect/encoding';

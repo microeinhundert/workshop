@@ -1,4 +1,4 @@
-import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Function, Option, Path, Record, Ref, type Schema, Struct } from 'effect';
 
 import { releaseBranch } from '#src/features/release-pull-request/model/release-pull-request.ts';

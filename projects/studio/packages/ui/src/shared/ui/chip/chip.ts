@@ -1,6 +1,6 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { CloseIcon } from '@microeinhundert/studio-icons/shared/ui/close.ts';
+import { CloseIcon } from '@microeinhundert/studio-icons';
 import { Predicate } from 'effect';
 
 import styles from '#src/shared/ui/chip/chip.module.css';

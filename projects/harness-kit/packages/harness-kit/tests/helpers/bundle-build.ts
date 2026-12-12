@@ -1,22 +1,22 @@
 import { NodeServices } from '@effect/platform-node';
+import { runGlobalSetup } from '@microeinhundert/test-kit';
 import { Effect, Layer } from 'effect';
 import { Digest } from 'effect/crypto';
-import type { TestProject } from 'vitest/node';
+import type { TestProject } from 'vite-plus/test/node';
 
-import { runGlobalSetup } from '#tests/helpers/global-setup.ts';
-import { ensureBuilt } from '#tooling/pack/ensure-built.ts';
-import { runBuild } from '#tooling/pack/run-build.ts';
-import { bundledSources } from '#tooling/pack/source-hashes.ts';
+import { kitBundledSources } from '#tooling/pack/bundle-config.ts';
+import { ensureKitBuilt } from '#tooling/pack/ensure-built.ts';
+import { runKitBuild } from '#tooling/pack/run-build.ts';
 
 /**
- * Builds the project's package when its bundle is not current (`ensureBuilt`, which does nothing where
+ * Builds the project's package when its bundle is not current (`ensureKitBuilt`, which does nothing where
  * `HARNESS_KIT_TEST_NO_BUILD` is true, in which case the bundled-bin tests stop on it, `bundle-freshness.ts`).
  */
 const builtBundle = Effect.fnUntraced(function* (project: TestProject) {
   const root = project.config.root;
-  const sources = yield* bundledSources(root);
+  const sources = yield* kitBundledSources(root);
 
-  yield* ensureBuilt(root, sources, runBuild(root));
+  yield* ensureKitBuilt(root, sources, runKitBuild(root));
 });
 
 /**

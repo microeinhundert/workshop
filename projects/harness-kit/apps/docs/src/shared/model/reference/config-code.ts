@@ -1,5 +1,4 @@
-import { codeBlock } from '@microeinhundert/docs/shared/model/markdown.ts';
-import { alternativesOf, documentOf, type JsonRecord, keywordsOf, type SchemaDocument } from '@microeinhundert/docs/shared/model/schema-reference.ts';
+import { alternativesOf, codeBlock, documentOf, type JsonRecord, keywordsOf, type SchemaDocument } from '@microeinhundert/docs/generators';
 import { Array, Function, Option, pipe, Record, type Schema, Struct } from 'effect';
 
 import type { HarnessKitReference } from '#src/shared/model/harness-kit-reference.ts';

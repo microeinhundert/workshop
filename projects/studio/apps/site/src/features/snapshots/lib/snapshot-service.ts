@@ -1,10 +1,5 @@
-import { snapshotDetail } from '@microeinhundert/studio-image-search/shared/lib/snapshot-detail.ts';
-import { searchSnapshots } from '@microeinhundert/studio-image-search/shared/lib/snapshot-search.ts';
-import { ProviderBlocks } from '@microeinhundert/studio-image-search/shared/model/provider-blocks.ts';
-import type { SnapshotCursorError, SnapshotNotFoundError, SnapshotProviderError } from '@microeinhundert/studio-image-search/shared/model/snapshot-failures.ts';
-import type { SnapshotId } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
-import type { SnapshotSearchStart } from '@microeinhundert/studio-image-search/shared/model/snapshot-page.ts';
-import { SnapshotProviders } from '@microeinhundert/studio-image-search/shared/model/snapshot-provider.ts';
+import { ProviderBlocks, type SnapshotCursorError, type SnapshotId, type SnapshotNotFoundError, type SnapshotProviderError, SnapshotProviders, type SnapshotSearchStart } from '@microeinhundert/studio-image-search';
+import { searchSnapshots, snapshotDetail } from '@microeinhundert/studio-image-search/server';
 import { Context, Effect, Layer } from 'effect';
 
 import { SnapshotSearchError } from '#src/shared/model/snapshot-search-failures.ts';
