@@ -30,8 +30,9 @@ export interface AmbientBackdropOptions {
 }
 
 /**
- * The blurred, darkened copy of a picture that fills the space around it in a full-screen viewer, hidden from assistive
- * technology: the caller places its container, which positions this one.
+ * The blurred, darkened copy of a picture that fills the space its whole picture leaves in a frame (a full-screen
+ * viewer, a tile, a cover), hidden from assistive technology: the caller places its container, which positions this
+ * one.
  */
 export const AmbientBackdrop = <Msg>(h: Html.H<Msg>, options: AmbientBackdropOptions) => {
   const { sizes, src, srcset } = options.props;
