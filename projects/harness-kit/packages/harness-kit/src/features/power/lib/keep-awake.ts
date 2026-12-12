@@ -72,7 +72,7 @@ export const releaseKeepAwake = Effect.fn('releaseKeepAwake')(function* (call: S
 /**
  * Starts the first of the commands whose program is installed, with the command it started; none when none is.
  */
-const startFirst: (commands: readonly KeepAwakeCommand[]) => Effect.Effect<Option.Option<KeepAwakeRecord>, KeepAwakeFailed, KeepAwakeProcesses> = Effect.fnUntraced(function* (commands: readonly KeepAwakeCommand[]) {
+const startFirst = Effect.fnUntraced(function* (commands: readonly KeepAwakeCommand[]): Effect.fn.Return<Option.Option<KeepAwakeRecord>, KeepAwakeFailed, KeepAwakeProcesses> {
   const command = Array.head(commands);
 
   if (Option.isNone(command)) {

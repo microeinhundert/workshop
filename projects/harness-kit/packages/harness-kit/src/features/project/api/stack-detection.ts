@@ -65,7 +65,7 @@ const subfolders = Effect.fnUntraced(function* (folder: string) {
  * Whether a folder holds a marker's file, or a folder up to its `depth` below it does; a folder that cannot be read
  * holds nothing.
  */
-const holds: (folder: string, rule: DetectRule) => Effect.Effect<boolean, never, FileSystem.FileSystem | Path.Path> = Effect.fnUntraced(function* (folder: string, rule: DetectRule) {
+const holds = Effect.fnUntraced(function* (folder: string, rule: DetectRule): Effect.fn.Return<boolean, never, FileSystem.FileSystem | Path.Path> {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const depth = rule.depth ?? 0;

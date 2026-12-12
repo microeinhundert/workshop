@@ -125,7 +125,7 @@ const checkoutAt = Effect.fnUntraced(function* (root: string) {
 /**
  * The working copy the given absolute folder lies in, climbing to its parent until a folder holds a `.git`.
  */
-const climb: (folder: string) => Effect.Effect<Option.Option<Checkout>, never, FileSystem.FileSystem | Path.Path> = Effect.fnUntraced(function* (folder: string) {
+const climb = Effect.fnUntraced(function* (folder: string): Effect.fn.Return<Option.Option<Checkout>, never, FileSystem.FileSystem | Path.Path> {
   const path = yield* Path.Path;
   const checkout = yield* checkoutAt(folder);
   const parent = path.dirname(folder);
