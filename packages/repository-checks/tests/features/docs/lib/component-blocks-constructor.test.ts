@@ -31,7 +31,7 @@ const SPACED = unindent`
 `;
 
 layer(NodeServices.layer)('Component blocks', (it) => {
-  it('reports block Markdown directly after a component’s opening tag in an MDX page, and passes a spaced one and other files', () => {
+  it.effect('reports block Markdown directly after a component’s opening tag in an MDX page, and passes a spaced one and other files', () => {
     return Effect.gen(function* () {
       const root = yield* temporaryRepository({
         'package.json': {
