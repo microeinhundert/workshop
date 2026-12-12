@@ -17,7 +17,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
   {
     // The library's entry modules re-export what the package offers, each named once, as every kit's do.
-    files: ['src/app/workspace-checks.ts', 'src/app/testing.ts', 'src/app/effect.ts', 'src/app/effect-cli.ts', 'src/app/effect-platform-node.ts', 'src/app/effect-process.ts', 'src/app/effect-testing.ts'],
+    files: ['src/app/workspace-checks.ts', 'src/app/testing.ts', 'src/app/effect.ts', 'src/app/effect-cli.ts', 'src/app/effect-encoding.ts', 'src/app/effect-platform-node.ts', 'src/app/effect-process.ts', 'src/app/effect-testing.ts'],
     rules: {
       'oxc/no-barrel-file': 'off',
     },
@@ -59,6 +59,7 @@ export default defineConfig({
       cli: 'src/app/bin.ts',
       effect: 'src/app/effect.ts',
       'effect/cli': 'src/app/effect-cli.ts',
+      'effect/encoding': 'src/app/effect-encoding.ts',
       'effect/platform-node': 'src/app/effect-platform-node.ts',
       'effect/process': 'src/app/effect-process.ts',
       'effect/testing': 'src/app/effect-testing.ts',

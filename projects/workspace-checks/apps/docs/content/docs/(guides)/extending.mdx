@@ -71,6 +71,6 @@ The package exports:
 
 - `@microeinhundert/workspace-checks`: `defineConfig`, `checkConstructor`, `NoOptionsSchema` (the options of a constructor that takes none), `BUILT_IN_CONSTRUCTORS`, `loadConfig`, `runChecks`, `syncBaseline`, the Schemas and types of the configuration, Checks, Violations and reports, and the configuration and run failures;
 - `@microeinhundert/workspace-checks/testing`: `temporaryRepository`, `runCheck` and `runConfig`;
-- `@microeinhundert/workspace-checks/effect` and its `cli`, `platform-node`, `process` and `testing` subpaths: the Effect modules the package is built with.
+- `@microeinhundert/workspace-checks/effect` and its `cli`, `encoding`, `platform-node`, `process` and `testing` subpaths: the Effect modules the package is built with (`@microeinhundert/workspace-checks/effect/encoding` for `Base64`, `Hex` and the other encoding modules).
 
 A path option of a Check you build with `requireCheck` is read from the repository root, unless it starts with `./` or `../`: then it is read from the `configFolder` you pass in the second argument, the repository root without one.
