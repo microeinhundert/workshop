@@ -6,7 +6,7 @@ These instructions add to the root [`AGENTS.md`](../../../../AGENTS.md) and the 
 
 - **A built-in Check** is a constructor in its slice's `lib/`, added to `BUILT_IN_CONSTRUCTORS` (`src/features/config/model/built-in-constructors.ts`) and documented in the docs app's built-in Checks guide. It names nothing of any repository in its code and reads what a repository decides from the configuration.
 - **A subcommand** is one module, `src/app/cli/<name>-command.ts`, added to `src/app/cli/workspace-checks-command.ts`. It wires a `features/<slice>/lib/` function and holds no logic of its own.
-- **Dependencies** on shared workspace packages are devDependencies that the build bundles (`BUNDLED_WORKSPACES` in `vite.config.ts`). `effect` and `@effect/platform-node` are the only runtime dependencies, at the harness kit's versions.
+- **Dependencies** on shared workspace packages are devDependencies, which `vp pack` bundles, code and declarations, as it does every package that is not a dependency; `deps.onlyImport` in `vite.config.ts` fails the build where the bundle or a declaration would import any package but a dependency, and `BUNDLED_WORKSPACES` in `tooling/pack/source-hashes.ts` names them for the bundle's freshness. `effect` and `@effect/platform-node` are the only runtime dependencies, at the harness kit's versions.
 - **A new configuration key, option, command or flag** needs its Schema `description` or `Flag.withDescription`: the docs app generates its reference pages from `tooling/reference/` (`print-reference.ts` prints what it reads), and the reference stays out of the bundle.
 
 ## How the repository consumes it
@@ -18,6 +18,7 @@ These instructions add to the root [`AGENTS.md`](../../../../AGENTS.md) and the 
 ## Testing
 
 - The tests import the package by its name and run its bin, so `turbo.json` builds `dist/` before this package's lint, type check and tests, and before those of `repository-checks`.
+- The build records a SHA-256 of every source it is built from in `dist/sources.sha256` (`tooling/pack/source-hashes.ts`: `src/`, the build configuration, the manifest without its scripts and devDependencies, and the bundled workspaces). `npm run test` rebuilds a stale `dist/` first (`pretest`, `tooling/pack/build-if-stale.ts`), and a direct `npx vp test` stops before any test with the sources that changed (the global setup `tests/helpers/bundle-freshness.ts`), so no bin test passes against an old build. The code is ported from harness-kit's, which no package may import.
 - `tests/app/workspace-checks.packed.test.ts` reads what a dry run of `npm pack` would put into the tarball and fails when it holds anything but the build, the bin, the manifest, the README, `LICENSE` and `CHANGELOG.md`, or lacks one of them or an entry the manifest names.
 - `tests/app/workspace-checks.bundle.test.ts` reads every module and declaration of `dist/` and fails when one imports a package of the package's own scope or any package that is not a runtime dependency.
 

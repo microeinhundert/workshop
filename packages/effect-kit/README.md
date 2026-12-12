@@ -14,7 +14,7 @@ const Tone = LookupTable.make({ error: 'red', info: 'blue' });
 Tone.lookup('info'); // Option.some('blue')
 ```
 
-A browser build resolves the `browser` condition of the `exports` map and gets an entry without the process helpers (`failClosedTeardown`, `ownProcessId`, `runBoundedProcess`, `runProcess`, `signalProcess`, `streamProcessLines`, `PROCESS_GRACE`, `WRITE_GRACE` and the process failures), since a child process needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`). A module whose exports run only in Node.js starts with the line `// @node-only: <why>`, and the browser entry leaves its exports out; `tests/app/effect-kit-browser.test.ts` fails, naming the marker, when the two differ.
+A browser build resolves the `browser` condition of the `exports` map and gets an entry without the process and command-line helpers (`AnswerRecord`, `answering`, `failWithoutAnswer`, `NoVerdict`, `failClosedTeardown`, `ownProcessId`, `runBoundedProcess`, `runProcess`, `signalProcess`, `streamProcessLines`, `PROCESS_GRACE`, `WRITE_GRACE` and the process failures), since a child process needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`). A module whose exports run only in Node.js starts with the line `// @node-only: <why>`, and the browser entry leaves its exports out; `tests/app/effect-kit-browser.test.ts` fails, naming the marker, when the two differ.
 
 ## Reference
 
@@ -139,6 +139,23 @@ class ClipboardRefused extends Schema.TaggedError<ClipboardRefused>()('Clipboard
 ### failClosedTeardown
 
 The `Runtime.Teardown` of a command line whose exit code is read as an answer (0 passed, 1 refused, 2 could not tell): 0 on success, the code a failure names with Effect's `Runtime.errorExitCode` marker, and 2 for everything else. `Runtime.defaultTeardown` ends a usage error of `effect/cli` with 1 and a bare help request with 0, which such a caller reads as "refused" and "passed"; here a `CliError` is 2 whatever its marker says, as are a defect, an interruption and a failure that names no code, while an interruption annotated with `Runtime.InterruptExitCode` ends with that code. Pass it as the `teardown` of `NodeRuntime.runMain`.
+
+Two cases it cannot see from the outcome alone:
+
+- **A built-in flag.** `Command.run` ends as a success for `--help`, `--version` and `--completions` before any handler runs, so the teardown reads 0, "passed". Record each answer with `AnswerRecord` (below), which turns a run that answered nothing into `NoVerdict`, exit code 2.
+- **A verdict that printed its own report.** A command whose refusal is its verdict prints the report itself and fails with a failure class that sets `Runtime.errorExitCode` to its code and `Runtime.errorReported` to `false`, so the runtime does not print it a second time (`GateRefused` in `packages/agent-kit/src/shared/model/gate-failures.ts`).
+
+### AnswerRecord
+
+Whether a command of a command line whose exit code is a verdict has answered. Wrap each command's handler in `answering`, which records the answer before it runs, and the `Command.run` in `failWithoutAnswer`, which fails with `NoVerdict` (exit code 2, its message printed once on standard error) where the run ended as a success without an answer: a built-in flag skipped the command.
+
+```ts
+const checkCommand = Command.make('check', flags, (input) => answering(check(input)));
+
+Command.run(rootCommand, { version }).pipe(failWithoutAnswer, Effect.provide(AnswerRecord.layer), NodeRuntime.runMain({ teardown: failClosedTeardown }));
+```
+
+A handler's own failure stays its answer, and a usage error never reaches a handler, so `failClosedTeardown` ends both as before.
 
 ### matchesAnyGlob
 

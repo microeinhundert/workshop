@@ -1,3 +1,4 @@
+import { answering } from '@microeinhundert/effect-kit';
 import { Array, Console, Effect, Path, Schema } from 'effect';
 import { Command } from 'effect/cli';
 
@@ -105,7 +106,7 @@ const check = Effect.fn('check')(function* (flags: CheckFlags) {
   return yield* ChecksFailed.make({
     message: flags.json ? failureSummary(report) : failureText(baselinePath(path, config, options.root), report),
   });
-});
+}, answering);
 
 /**
  * `check`: whether the repository matches its baseline.
