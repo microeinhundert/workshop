@@ -1,7 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
-import { readJson } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { git, readJson } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Option, Path } from 'effect';
 
 import { Changesets } from '#src/shared/api/changesets.ts';

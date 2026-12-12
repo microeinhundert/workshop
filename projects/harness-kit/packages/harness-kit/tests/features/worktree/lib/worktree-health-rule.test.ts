@@ -1,9 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { dyingFileSystem } from '@microeinhundert/test-kit/shared/lib/failing-file-system.ts';
-import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
-import { hangingSpawner, signalledSpawner } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
-import { forkUntilSleeping } from '@microeinhundert/test-kit/shared/lib/sleeping-fiber.ts';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { dyingFileSystem, forkUntilSleeping, git, hangingSpawner, signalledSpawner, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, ByteSize, Duration, Effect, Fiber, FileSystem, Option, pipe, Result, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
@@ -72,6 +68,22 @@ layer(SESSION_STATE_LAYER)('WORKTREE_HEALTH_CONSTRUCTOR', (it) => {
       assert.include(context, `This worktree (${worktree}) is at ${short(first)}`);
       assert.include(context, `the main checkout (${main}, ${short(second)})`);
       assert.include(context, `git -C ${worktree} merge --ff-only ${second}`);
+      assert.include(context, 'is behind the main checkout');
+      assert.include(context, 'meant to build on the session tip');
+      assert.include(context, 'keeps it');
+    });
+  });
+
+  it.effect('says a worktree with commits of its own on an older base has diverged, and names no fast-forward as the fix', () => {
+    return Effect.gen(function* () {
+      const { worktree } = yield* repositoryWithWorktree(true);
+      yield* git(worktree, ['commit', '--quiet', '--allow-empty', '-m', 'work']);
+
+      const context = yield* startIn(worktree, NO_LIMIT);
+
+      assert.include(context, 'has diverged from the main checkout');
+      assert.notInclude(context, 'is behind the main checkout');
+      assert.include(context, 'rebase its commits onto that commit');
     });
   });
 

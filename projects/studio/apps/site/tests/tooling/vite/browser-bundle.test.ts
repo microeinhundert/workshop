@@ -206,10 +206,9 @@ const isTakenAsPure = (pure: readonly string[], callee: string) => {
 
 /**
  * The calls of a module's source made for their side effects alone (a statement whose result nothing reads) that the
- * bundler would drop with `pure` as its pure functions, as the names of their callees, one entry per call. Listing
- * `Option` dropped every `Option.match(…, { onSome: … })` statement of `@microeinhundert/studio-ui`, among them the one
- * that lifts the page's `inert` when a modal closes (`modal/inert-page.ts`), so the Snapshot Finder's notices dialog no
- * longer gave focus back to its button (#938).
+ * bundler would drop with `pure` as its pure functions, as the names of their callees, one entry per call. A statement
+ * such as the `Option.match(…, { onSome: … })` that lifts the page's `inert` when a modal closes
+ * (`modal/inert-page.ts`) is one of them whenever `Option` is listed as pure.
  */
 const droppedStatements = (program: Program, pure: readonly string[]): readonly string[] => {
   const calls = MutableList.make<string>();

@@ -13,8 +13,8 @@ const TIMING_SUITES = ['tests/app/cli.startup.test.ts'];
  * The model checks: suites that run `everystate` over the TLA+ models of `tooling/models/`, about 6 s for each of the
  * configurations. The settings below leave them out, so `npm test` and `npm run test:coverage` skip them;
  * `npm run test:models` runs them with the configuration of their own, `model-checks.config.ts` in this folder, and CI
- * runs that as the turbo task `test:models`, which reruns only when a model, its test or the lock changed. To run one
- * model test file: `npx vp test run --config tooling/test/model-checks.config.ts <file>`.
+ * runs that as the turbo task `test:models`, which reruns only when a model or its test changed. To run one
+ * model test file: `npx vp test run --config model-checks.config.ts <file>`.
  */
 export const MODEL_SUITES = ['tests/**/*.model.test.ts'];
 
@@ -25,7 +25,7 @@ const LINT_RULE_SUITES = ['tests/tooling/lint/**/*.test.ts'];
 
 /**
  * The test settings of `vite.config.ts`. They live here, not there, because `vite.config.ts` is a source of the bundle
- * (`OWN_SOURCES` in `tooling/pack/source-hashes.ts`): a change to a test setting in it would mark `dist` not current
+ * (`OWN_SOURCES` in `tooling/pack/bundle-config.ts`): a change to a test setting in it would mark `dist` not current
  * and stop every bundled-bin test until `npm run build`, though nothing of the bundle changed. This folder is no source
  * of the bundle.
  */
@@ -54,7 +54,7 @@ export const TEST_SETTINGS: NonNullable<UserConfig['test']> = {
   // folder of the run's own (`tests/helpers/compile-cache-isolation.ts`); a bundle that is not built or older than its
   // sources is built first (`tests/helpers/bundle-build.ts`), so a single file runs without `npm run build`; where the
   // build is switched off, a bundled-bin test stops on it (`tests/helpers/bundle-freshness.ts`).
-  globalSetup: ['tests/helpers/git-config-isolation.ts', 'tests/helpers/compile-cache-isolation.ts', 'tests/helpers/bundle-build.ts', 'tests/helpers/bundle-freshness.ts', 'tests/helpers/other-user-probe.ts', 'tests/helpers/abstract-socket-names-probe.ts'],
+  globalSetup: ['tests/helpers/git-config-isolation.ts', 'tests/helpers/compile-cache-isolation.ts', 'tests/helpers/bundle-build.ts', 'tests/helpers/bundle-freshness.ts', '@microeinhundert/test-kit/other-user-probe'],
   isolate: false,
   projects: [
     {

@@ -48,6 +48,8 @@ describe('house/no-mutation', () => {
         'let x; let y; [x, { y }] = pair;',
         'for (const point of points) {}',
         "import { Array } from 'effect'; const sorted = Array.sort(items, order); const reversed = Array.reverse(items);",
+        "import { Array, Order } from '@microeinhundert/kit/effect'; const sorted = Array.sort(names, Order.String);",
+        "import * as Arr from '@microeinhundert/kit/effect/Array'; const sorted = Arr.sort(names, order);",
         "import { MutableHashMap, MutableRef, Ref } from 'effect'; MutableRef.set(state, 1); MutableHashMap.set(map, 'key', 1); Ref.set(ref, 1);",
         'const merged = Object.assign({}, defaults, overrides);',
         'const target = Object.assign(new EventTarget(), { src: "" });',

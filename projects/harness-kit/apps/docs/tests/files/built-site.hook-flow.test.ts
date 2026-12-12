@@ -1,7 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { DESKTOP_WIDTH, measured, PHONE_WIDTH, scopedWidthContext } from '@microeinhundert/docs/tests/helpers/phone-browser.ts';
-import { builtSiteLayer } from '@microeinhundert/docs/tests/helpers/served-site.ts';
-import { scopedBrowser, scopedPage } from '@microeinhundert/test-kit/features/browsers/lib/scoped-browser.ts';
+import { builtSiteLayer, DESKTOP_WIDTH, measured, PHONE_WIDTH, scopedWidthContext } from '@microeinhundert/docs/testing';
+import { scopedBrowser, scopedPage } from '@microeinhundert/test-kit/browsers';
 import { Array, Duration, Effect, pipe, Result, String } from 'effect';
 import { HttpServer } from 'effect/http';
 import type { Browser, BrowserContext } from 'playwright';

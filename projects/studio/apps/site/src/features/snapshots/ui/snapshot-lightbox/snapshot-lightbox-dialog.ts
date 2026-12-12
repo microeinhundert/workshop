@@ -1,6 +1,6 @@
 import type { AlertDialogParts } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
-import { ViewerDialog } from '@microeinhundert/studio-ui/shared/ui/viewer-dialog/viewer-dialog.ts';
+import { ViewerDialog } from '@microeinhundert/studio-ui';
 import type { Option } from 'effect';
 
 import { SnapshotLightboxControls } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-controls.ts';

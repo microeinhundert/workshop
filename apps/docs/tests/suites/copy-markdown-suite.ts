@@ -1,6 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { scopedBrowser, scopedContext, scopedPage } from '@microeinhundert/test-kit/features/browsers/lib/scoped-browser.ts';
-import { settledInTime, waitedInTime, withinTime } from '@microeinhundert/test-kit/features/browsers/lib/settled-in-time.ts';
+import { scopedBrowser, scopedContext, scopedPage, settledInTime, waitedInTime, withinTime } from '@microeinhundert/test-kit/browsers';
 import { Array, Duration, Effect, Option, pipe, String } from 'effect';
 import { HttpServer } from 'effect/http';
 import type { BrowserContext } from 'playwright';

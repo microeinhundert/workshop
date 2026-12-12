@@ -2,7 +2,7 @@ import { LookupTable } from '@microeinhundert/effect-kit';
 
 import type { TileGridLayout } from '#src/shared/ui/tile-grid/tile-grid.ts';
 
-import breakpoints from '@microeinhundert/studio-ui/shared/ui/styles/breakpoints.module.css';
+import breakpoints from '@microeinhundert/studio-ui/breakpoints.module.css';
 
 /**
  * The width a tile of each tile grid layout is drawn at, by viewport, matching its columns: an edge-to-edge image tile

@@ -1,4 +1,4 @@
-import { Array, Function, Option } from 'effect';
+import { Array, Boolean, Function, Option } from 'effect';
 import { defineRule, type ESTree, type SourceCode, type Variable } from 'vite-plus/lint/plugins';
 
 import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
@@ -39,12 +39,33 @@ const continuesChain = (call: ESTree.CallExpression): boolean => {
 };
 
 /**
+ * The receiver a promise chain starts from: the receiver of its first promise method, below every `.then`, `.catch`
+ * and `.finally` call of the chain.
+ */
+const chainRoot = (receiver: ESTree.Node): ESTree.Node => {
+  const inner = unwrapSyntax(receiver);
+
+  if (inner.type !== 'CallExpression') {
+    return inner;
+  }
+
+  return Option.match(promiseMethodCallee(inner), {
+    onNone: Function.constant(inner),
+    onSome: (member) => {
+      return chainRoot(member.object);
+    },
+  });
+};
+
+/**
  * Whether a call is a promise chain's last call: a promise method whose receiver is no module of Effect, since
- * `Effect.catch(…)` and `Stream.catch(…)` are Effect's own functions, not a promise's `.catch`.
+ * `Effect.catch(…)` and `Stream.catch(…)` are Effect's own functions, not a promise's `.catch`, and whose chain does
+ * not start at a dynamic `import(…)`. A bin loads its entry with `import('./cli.ts').catch(…)` on purpose: a top-level
+ * `await` turns off the build's chunk optimizations for the module, so the chain is the form to keep there.
  */
 const isPromiseChain = (references: References, call: ESTree.CallExpression): boolean => {
   return Option.exists(promiseMethodCallee(call), (member) => {
-    return !continuesChain(call) && Option.isNone(referencePath(references, member.object));
+    return Boolean.every([!continuesChain(call), Option.isNone(referencePath(references, member.object)), chainRoot(member.object).type !== 'ImportExpression']);
   });
 };
 
@@ -105,7 +126,8 @@ const messageOf = (references: References, call: ESTree.CallExpression): Option.
  * Requires a top-level `await` at module top level over a promise chain (`.then`, `.catch`, `.finally`), an async IIFE
  * or a statement calling an async function. It replaces `unicorn/prefer-top-level-await`, which reads every member
  * named `catch` as a promise's, `Effect.catch(…)` in a top-level pipe included; here a call on a module of Effect is
- * none.
+ * none. A chain that starts at a dynamic `import(…)` is left alone, since a top-level `await` would turn off the
+ * build's chunk optimizations for the module.
  */
 export const preferTopLevelAwait = defineRule({
   create: (context) => {

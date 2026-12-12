@@ -6,8 +6,8 @@ import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Placeholder } from '@microeinhundert/studio-ui/shared/ui/placeholder/placeholder.ts';
-import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
+import { Placeholder } from '@microeinhundert/studio-ui';
+import { accessibilityViolations } from '@microeinhundert/test-kit/views';
 import { Array, Data, Effect, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 

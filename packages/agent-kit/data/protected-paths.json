@@ -12,10 +12,11 @@
     "packages/agent-kit/src/app/cli/owner-approval*",
     "packages/agent-kit/src/app/cli/verdict-command.ts",
     "packages/agent-kit/src/features/owner-approval/**",
-    "packages/agent-kit/src/shared/api/answer-record.ts",
     "packages/agent-kit/src/shared/api/github.ts",
     "packages/agent-kit/src/shared/lib/verdict-report.ts",
     "packages/agent-kit/src/shared/model/gate-failures.ts",
-    "packages/agent-kit/src/shared/model/github-records.ts"
+    "packages/agent-kit/src/shared/model/github-records.ts",
+    "packages/effect-kit/src/shared/lib/answer-failures.ts",
+    "packages/effect-kit/src/shared/lib/answer-record.ts"
   ]
 }

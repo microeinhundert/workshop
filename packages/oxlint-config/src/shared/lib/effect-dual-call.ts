@@ -2,8 +2,9 @@ import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import type { Argument, CallExpression } from 'oxc-parser';
 
 import { chainOf, chainOfCallee } from './effect-alias-chain.ts';
+import type { Definition } from './effect-definitions.ts';
 import { type DualProof, NO_PROOF, proofOfPredicate, returnedExpression } from './effect-dual-predicate.ts';
-import { type Definition, identifierName, type Resolve, type Scope } from './effect-source-scope.ts';
+import { identifierName, type Resolve, type Scope } from './effect-source-scope.ts';
 
 /**
  * What the first argument of a `dual(…)` call proves: the arity it names, or what its predicate says.

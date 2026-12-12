@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, MutableRef, type Schema } from 'effect';
 
 import { kubectlInContext, type ScreeningSetup, screenTags } from '#tests/helpers/command-screening.ts';

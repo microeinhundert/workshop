@@ -1,4 +1,4 @@
-import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
 import { Array, Effect, Function, Match, Option, Path, Predicate, Record, type Schema, String, Tuple } from 'effect';
 
 import { PLUGIN_FRESHNESS_CONSTRUCTOR } from '#src/features/plugins/lib/plugin-freshness-constructor.ts';

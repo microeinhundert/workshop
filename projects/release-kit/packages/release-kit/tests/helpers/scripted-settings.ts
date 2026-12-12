@@ -1,4 +1,4 @@
-import { respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
+import { respondWith } from '@microeinhundert/test-kit';
 import { Array, Effect, pipe, type Schema, String } from 'effect';
 
 import { REPOSITORY_URL, sentRequests } from '#tests/helpers/scripted-github.ts';

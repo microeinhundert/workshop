@@ -1,4 +1,4 @@
-import { type Scene, scenePresetOf } from '@microeinhundert/studio-image-search/shared/model/scene.ts';
+import { type Scene, scenePresetOf } from '@microeinhundert/studio-image-search';
 import { Option, pipe, Struct } from 'effect';
 
 import type { SnapshotRelaxation } from '#src/features/snapshots/model/snapshot-relaxation.ts';

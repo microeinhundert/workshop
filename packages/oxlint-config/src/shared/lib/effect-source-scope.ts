@@ -1,5 +1,7 @@
 import { Array, Function, Match, Option, pipe, Predicate, Record, Tuple } from 'effect';
-import { type ExportNamedDeclaration, type Function as FunctionNode, type ImportDeclaration, type ModuleExportName, parseSync, type Program, type Statement, type VariableDeclarator } from 'oxc-parser';
+import { type ExportNamedDeclaration, type ImportDeclaration, type ModuleExportName, parseSync, type Program, type Statement } from 'oxc-parser';
+
+import { type Definition, isFunctionDeclaration } from './effect-definitions.ts';
 
 /**
  * A source file of Effect: where it is and what it holds.
@@ -13,12 +15,6 @@ export interface ModuleFile {
  * How a source file of Effect reads another one: the file a relative specifier names, from the file that imports it.
  */
 export type Resolve = (specifier: string, from: string) => Option.Option<ModuleFile>;
-
-/**
- * A declaration of a name: a function declaration (one signature of an overloaded function, or its implementation) or a
- * variable declarator.
- */
-export type Definition = FunctionNode | VariableDeclarator;
 
 /**
  * A name a module imports (or re-exports) from another: the module it names and the export it reads (`*` for a
@@ -44,14 +40,6 @@ export interface Scope {
     readonly [key: string]: ImportedName;
   };
 }
-
-/**
- * Whether a node is a function declaration: the implementation of a function, or one signature of an overloaded one
- * (`TSDeclareFunction`).
- */
-export const isFunctionDeclaration = (node: { readonly type: string }): node is FunctionNode => {
-  return node.type === 'FunctionDeclaration' || node.type === 'TSDeclareFunction';
-};
 
 /**
  * The name of an identifier node, none for any other node.

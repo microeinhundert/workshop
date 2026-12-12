@@ -1,8 +1,5 @@
-import { CommonsProvider } from '@microeinhundert/studio-image-search/features/commons/api/commons-provider.ts';
-import { FlickrProvider } from '@microeinhundert/studio-image-search/features/flickr/api/flickr-provider.ts';
-import { OpenverseProvider } from '@microeinhundert/studio-image-search/features/openverse/api/openverse-provider.ts';
-import { MemoryProviderBlocks } from '@microeinhundert/studio-image-search/shared/lib/memory-provider-blocks.ts';
-import { SnapshotProviders } from '@microeinhundert/studio-image-search/shared/model/snapshot-provider.ts';
+import { SnapshotProviders } from '@microeinhundert/studio-image-search';
+import { CommonsProvider, FlickrProvider, MemoryProviderBlocks, OpenverseProvider } from '@microeinhundert/studio-image-search/server';
 import { Effect, Layer } from 'effect';
 import { Aead } from 'effect/crypto';
 import { HttpClient } from 'effect/http';

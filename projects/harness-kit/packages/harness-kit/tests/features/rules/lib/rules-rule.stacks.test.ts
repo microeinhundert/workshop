@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Option, Path, type Schema } from 'effect';
 
 import { DEFAULT_PROJECT_SETTINGS, type ProjectSettings, ProjectSource } from '#src/features/project/model/project-settings.ts';

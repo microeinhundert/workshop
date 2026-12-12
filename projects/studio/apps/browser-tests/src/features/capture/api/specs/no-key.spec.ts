@@ -1,12 +1,12 @@
 import { expect } from '@playwright/test';
 
 import { INVALID_BFL_KEY } from '#src/features/bfl/model/bfl-behaviour.ts';
-import { CAPTURE_OPTIONS, test } from '#src/features/capture/api/specs/capture-test.ts';
+import { CAPTURE_OPTIONS, captureTest } from '#src/features/capture/api/specs/capture-test.ts';
 import { enterKey } from '#src/shared/api/specs/connection-form.ts';
 
-test.use(CAPTURE_OPTIONS);
+captureTest.use(CAPTURE_OPTIONS);
 
-test('captures the pages of a signed-in user without a key, and connecting one', async ({ capture, page }) => {
+captureTest('captures the pages of a signed-in user without a key, and connecting one', async ({ capture, page }) => {
   await capture.load('home', '/');
   await capture.load('library', '/library');
   await capture.load('groups', '/groups');

@@ -1,4 +1,4 @@
-import { alternativesOf, type Keywords, keywordsOf, resolve, type SchemaDocument } from '@microeinhundert/docs/shared/model/schema-reference.ts';
+import { alternativesOf, type Keywords, keywordsOf, resolve, type SchemaDocument } from '@microeinhundert/docs/generators';
 import { Array, Function, Match, Option, pipe, Predicate, Record, type Schema } from 'effect';
 
 import { isJsonArray, isJsonObject, isNever, isRecordSchema, typesOf } from '#src/shared/model/reference/schema-example.ts';

@@ -1,7 +1,4 @@
-import { CalendarDateSchema } from '@microeinhundert/studio-image-search/shared/model/capture-date.ts';
-import { SnapshotDownloadVariantSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-download-target.ts';
-import { SnapshotIdSchema, SnapshotProviderNameSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
-import { SnapshotLicenceSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot.ts';
+import { CalendarDateSchema, SnapshotDownloadVariantSchema, SnapshotIdSchema, SnapshotLicenceSchema, SnapshotProviderNameSchema } from '@microeinhundert/studio-image-search';
 import { Schema } from 'effect';
 
 /**

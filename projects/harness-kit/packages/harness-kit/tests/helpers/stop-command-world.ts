@@ -1,6 +1,5 @@
 import { unindent } from '@microeinhundert/effect-kit';
-import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { git, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, pipe, type Schema, String } from 'effect';
 
 import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';

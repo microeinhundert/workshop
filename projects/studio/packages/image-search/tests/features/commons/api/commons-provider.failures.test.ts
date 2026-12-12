@@ -1,8 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { neverAnswering, scriptedFetch } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
-import { recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { neverAnswering, recordedCalls, scriptedFetch } from '@microeinhundert/test-kit';
 import { ConfigProvider, Duration, Effect, Fiber, pipe, Predicate, String } from 'effect';
 import { TestClock } from 'effect/testing';
 

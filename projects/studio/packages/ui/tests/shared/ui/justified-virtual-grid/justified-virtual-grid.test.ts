@@ -3,8 +3,7 @@
 import type { Html } from '@effect/ui/html';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
-import { renderedView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
+import { accessibilityViolations, renderedView } from '@microeinhundert/test-kit/views';
 import { Array, Effect, Function, Option } from 'effect';
 
 import { JustifiedVirtualGrid } from '#src/shared/ui/justified-virtual-grid/justified-virtual-grid.ts';

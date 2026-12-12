@@ -1,7 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
-import { failing, printing, type StartedProcess } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
+import { failing, printing, respondWith, type StartedProcess } from '@microeinhundert/test-kit';
 import { Effect, Match, Ref } from 'effect';
 
 import { jsonResponse } from '#tests/helpers/json-response.ts';

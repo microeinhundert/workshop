@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { MAX_TEXT_LENGTH } from '@microeinhundert/studio-image-search/shared/model/snapshot-filters.ts';
+import { MAX_TEXT_LENGTH } from '@microeinhundert/studio-image-search';
 import { Effect, Option, pipe, Schema, String, Struct } from 'effect';
 
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';

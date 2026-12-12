@@ -6,7 +6,7 @@ import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
+import { accessibilityViolations } from '@microeinhundert/test-kit/views';
 import { Array, Effect, Filter, Function, Layer, Option, pipe, Predicate, Schema, String } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 

@@ -1,9 +1,8 @@
 import type { Html } from '@effect/ui/html';
-import { Spinner } from '@microeinhundert/studio-ui/shared/ui/spinner/spinner.ts';
-import { VISUALLY_HIDDEN } from '@microeinhundert/studio-ui/shared/ui/visually-hidden/visually-hidden.ts';
+import { Spinner, VISUALLY_HIDDEN } from '@microeinhundert/studio-ui';
 import { Array, Option, Predicate } from 'effect';
 
-import type { DraftCard } from '#src/features/drafts/model/draft-card.ts';
+import type { DraftCardData } from '#src/features/drafts/model/draft-card.ts';
 import { type UploadSlot, uploadSlotLabel } from '#src/features/drafts/model/upload-slot.ts';
 import { photoSaveIn, type UploadStatus, UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
 
@@ -28,7 +27,7 @@ export interface DraftCardUploadOptions<Msg> {
    */
   readonly props: {
     readonly canUpload: boolean;
-    readonly card: DraftCard;
+    readonly card: DraftCardData;
     readonly upload: UploadStatus;
   };
 }
@@ -76,7 +75,7 @@ export const DraftCardUploadInput = <Msg>(h: Html.H<Msg>, options: DraftCardUplo
 /**
  * Whether the card takes any photo: one through a picture, or the reference photo it asks for.
  */
-const takesPhotos = ({ photos, upload }: DraftCard) => {
+const takesPhotos = ({ photos, upload }: DraftCardData) => {
   return Array.isReadonlyArrayNonEmpty(photos) || Predicate.isNotUndefined(upload);
 };
 

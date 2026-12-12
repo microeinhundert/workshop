@@ -1,9 +1,9 @@
 import type { Html } from '@effect/ui/html';
-import { AlertIcon } from '@microeinhundert/studio-icons/shared/ui/alert.ts';
-import { SectionTitle } from '@microeinhundert/studio-ui/shared/ui/section-title/section-title.ts';
+import { AlertIcon } from '@microeinhundert/studio-icons';
+import { SectionTitle } from '@microeinhundert/studio-ui';
 import { Function, Option } from 'effect';
 
-import type { DraftCard } from '#src/features/drafts/model/draft-card.ts';
+import type { DraftCardData } from '#src/features/drafts/model/draft-card.ts';
 
 import styles from '#src/features/drafts/ui/draft-card/draft-card.module.css';
 
@@ -15,7 +15,7 @@ export interface DraftCardCreditOptions {
    * The card whose scene credit it shows.
    */
   readonly props: {
-    readonly card: DraftCard;
+    readonly card: DraftCardData;
   };
 }
 

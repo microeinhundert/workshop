@@ -1,5 +1,4 @@
-import type { DocsContribution } from '@microeinhundert/docs/shared/model/contribution.ts';
-import { DOCS_ROUTE } from '@microeinhundert/docs/shared/model/site-paths.ts';
+import { DOCS_ROUTE, type DocsContribution } from '@microeinhundert/docs';
 
 import { docs } from '#src/shared/lib/docs-collection.ts';
 import { FAVICON_SVG } from '#src/shared/model/brand.ts';

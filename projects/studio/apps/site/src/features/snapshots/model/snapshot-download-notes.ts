@@ -1,6 +1,5 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { MAX_ORIGINAL_BYTES } from '@microeinhundert/studio-image-search/shared/model/snapshot-download-target.ts';
-import type { OriginalUnavailable, SnapshotDownloadRefusal } from '@microeinhundert/studio-image-search/shared/model/snapshot-failures.ts';
+import { MAX_ORIGINAL_BYTES, type OriginalUnavailable, type SnapshotDownloadRefusal } from '@microeinhundert/studio-image-search';
 import { Array, Match } from 'effect';
 
 import { byteSizeLabel } from '#src/shared/lib/byte-size-label.ts';

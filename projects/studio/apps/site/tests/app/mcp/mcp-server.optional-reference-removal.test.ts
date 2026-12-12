@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { firstOf } from '@microeinhundert/test-kit/shared/lib/first-of.ts';
+import { firstOf } from '@microeinhundert/test-kit';
 import { Array, Effect, Struct } from 'effect';
 
 import { completed, freshVersion, prepared, referenceKeys } from '#tests/helpers/reference-scenarios.ts';

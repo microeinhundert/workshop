@@ -1,6 +1,6 @@
 import { Component, type Mount } from '@effect/ui';
 import { HtmlScene } from '@effect/ui/html/testing';
-import { Motion } from '@microeinhundert/studio-ui/shared/ui/motion/motion.ts';
+import { Motion } from '@microeinhundert/studio-ui';
 import { Array, Effect, Function, Option, Struct } from 'effect';
 
 import type { LibraryRoute } from '#src/app/ui/studio-page-props.ts';

@@ -1,6 +1,5 @@
 import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
-import { BUSY, failedFor, IDLE } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 import { Effect, Option } from 'effect';
 
 import { cardImage } from '#src/features/results/model/viewer-image.ts';
@@ -9,6 +8,7 @@ import { repeatOf, restoredViewer } from '#src/features/results/ui/library-viewe
 import { DeleteGeneration, LibraryViewerNoDeps, MintRequestId, RepeatGeneration } from '#src/features/results/ui/library-viewer/library-viewer.ts';
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
+import { BUSY, failedFor, IDLE } from '#src/shared/model/mutation-progress.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
 

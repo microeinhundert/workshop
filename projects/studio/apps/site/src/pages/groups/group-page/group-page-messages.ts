@@ -1,11 +1,11 @@
 import { UiSchema } from '@effect/ui';
-import { MutationProgressSchema } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 import { type DateTime, Schema } from 'effect';
 
 import { OpenerTileSchema } from '#src/features/results/model/viewer-place.ts';
 import { ViewerZoneSchema } from '#src/shared/client/viewer-zone.ts';
 import { type ImageKey, ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { LookupFailureSchema } from '#src/shared/model/lookup-failure.ts';
+import { MutationProgressSchema } from '#src/shared/model/mutation-progress.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**

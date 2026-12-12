@@ -1,7 +1,6 @@
 import type { Html } from '@effect/ui/html';
-import { DownloadIcon } from '@microeinhundert/studio-icons/shared/ui/download.ts';
-import { LoadingImage, LoadingText } from '@microeinhundert/studio-ui/shared/ui/loading/loading.ts';
-import { PreviewImage } from '@microeinhundert/studio-ui/shared/ui/preview-image/preview-image.ts';
+import { DownloadIcon } from '@microeinhundert/studio-icons';
+import { LoadingImage, LoadingText, PreviewImage } from '@microeinhundert/studio-ui';
 import { Array } from 'effect';
 
 import { scopedId } from '#src/features/results/model/details-scope.ts';

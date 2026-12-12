@@ -7,13 +7,8 @@ The Snapshot Finder's search over photograph providers. A **snapshot** is a prov
 Build the providers on an `HttpClient`, give them to `SnapshotProviders`, and search with `searchSnapshots`. The search needs the blocks of providers that asked to wait (`MemoryProviderBlocks` keeps them for the running isolate):
 
 ```ts
-import { CommonsProvider } from '@microeinhundert/studio-image-search/features/commons/api/commons-provider.ts';
-import { FlickrProvider } from '@microeinhundert/studio-image-search/features/flickr/api/flickr-provider.ts';
-import { OpenverseProvider } from '@microeinhundert/studio-image-search/features/openverse/api/openverse-provider.ts';
-import { MemoryProviderBlocks } from '@microeinhundert/studio-image-search/shared/lib/memory-provider-blocks.ts';
-import { searchSnapshots } from '@microeinhundert/studio-image-search/shared/lib/snapshot-search.ts';
-import { DEFAULT_SNAPSHOT_FILTERS } from '@microeinhundert/studio-image-search/shared/model/snapshot-filters.ts';
-import { SnapshotProviders } from '@microeinhundert/studio-image-search/shared/model/snapshot-provider.ts';
+import { DEFAULT_SNAPSHOT_FILTERS, SnapshotProviders } from '@microeinhundert/studio-image-search';
+import { CommonsProvider, FlickrProvider, MemoryProviderBlocks, OpenverseProvider, searchSnapshots } from '@microeinhundert/studio-image-search/server';
 
 const providers = Layer.effect(
   SnapshotProviders,
@@ -54,7 +49,7 @@ A snapshot is one canonical record, whatever provider it came from, with its ID 
 - **A page.** It holds up to `pageSize` snapshots (at most and by default `PAGE_TARGET`, 40). Every provider that still has results is asked for its next bounded page at once, round after round, until the page is full, every provider's results end or fail, or each provider has been asked `REQUEST_BUDGET` (4) times; the page then says the budget stopped it (`isBudgetSpent`).
 - **One cursor.** The page's cursor holds a position per provider and continues the search right after the last snapshot shown: nothing is skipped or shown twice, except that a cursor older than the providers' cached answers may repeat or skip a few results. A photograph that several providers list is shown once, led by the most trusted provider's record, with every origin in `alsoFrom`.
 - **A provider that fails** (`ProviderNotConfigured`, `ProviderUnavailable`, `ProviderRateLimited` with its `retryAfter` seconds, `ProviderResponseInvalid`) leaves the others' results standing and is listed in the page with its message and reason. One that asked to wait is skipped by every later search of the running isolate until its wait ends (`ProviderBlocks`). The search fails only when every provider failed.
-- **Duplicates by design.** After a provider failed in a round, its photographs come on a later page, so one the other provider already showed may appear again under its own ID with the same origin key; two providers that list one photograph on different pages cannot be merged by a stateless cursor. A consumer shows a photograph once by its origin key (`originKeyOf`). The paging model [`specs/snapshot-paging`](specs/snapshot-paging/README.md) checks these guarantees.
+- **Duplicates by design.** After a provider failed in a round, its photographs come on a later page, so one the other provider already showed may appear again under its own ID with the same origin key; two providers that list one photograph on different pages cannot be merged by a stateless cursor. A consumer shows a photograph once by its origin key (`originKeyOf`). The paging model [`tooling/models/SnapshotPaging.tla`](tooling/models/README.md) checks these guarantees.
 
 `snapshotDetail` (`shared/lib/snapshot-detail.ts`) answers the detail of one snapshot from the provider its ID names: the snapshot without its grid thumbnail, with a large preview, a plain-text description, the attribution, the restrictions, the exposure and lens of the EXIF without serial numbers, the upload date and the download variant. A photograph a provider does not hold fails `SnapshotNotFoundError`. A failure's `cause` (`ServerOnlyCause` of `@microeinhundert/effect-kit`) stays on the server and is never encoded.
 
@@ -83,6 +78,12 @@ The boundaries are coarse country outlines for 20 European countries (`CountryCo
 | `WIKIMEDIA_USER_AGENT`                           | yes, for Commons | The identifying user agent of every Commons request, as [Wikimedia's policy](https://meta.wikimedia.org/wiki/User-Agent_policy) asks: a client name and a way to reach its operator. A search fails with a `ProviderNotConfigured` reason that names the setting while it is missing.                                                                                |
 | `OPENVERSE_CLIENT_ID`, `OPENVERSE_CLIENT_SECRET` | no               | The client credentials of a registered Openverse client, read as `Redacted`. With both set, Openverse searches run as that client (OAuth2 `client_credentials`) with Openverse's higher limits; with either missing, they run anonymously. Openverse refusing the credentials fails its searches with a `ProviderNotConfigured` reason that names both settings.     |
 | `FLICKR_API_KEY`, `FLICKR_KEY_USE_CONFIRMED`     | no               | The Flickr API key, read as `Redacted`, and the operator's explicit confirmation (`true`) that the key's terms permit this use. Flickr is on only with both set; without them its status shows the configuration issue and no Flickr request is made. Flickr refusing the key fails its searches with a `ProviderNotConfigured` reason that names the key's setting. |
+
+### Entries
+
+- `.`: the records and rules (the `model/` modules) from the barrel `src/app/image-search.ts`. The browser bundle takes them.
+- `./server`: the provider adapters, the search and the provider blocks (`src/app/server.ts`). They fetch from the providers, so only the Worker loads them, and the browser bundle does not.
+- `./testing`: the snapshot builder of `tests/helpers/testing.ts`, which the Site's tests use.
 
 ## Limits
 

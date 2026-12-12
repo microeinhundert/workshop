@@ -1,6 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { hangingSpawner } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
-import { forkUntilSleeping } from '@microeinhundert/test-kit/shared/lib/sleeping-fiber.ts';
+import { forkUntilSleeping, hangingSpawner } from '@microeinhundert/test-kit';
 import { Duration, Effect, Fiber, Layer, Schema } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';

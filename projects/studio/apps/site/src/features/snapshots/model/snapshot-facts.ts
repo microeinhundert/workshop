@@ -1,11 +1,19 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import type { AuthenticityStatus } from '@microeinhundert/studio-image-search/shared/model/authenticity.ts';
-import { CaptureDateEvidence, type CaptureDatePrecision } from '@microeinhundert/studio-image-search/shared/model/capture-date.ts';
-import { type LicenceKind, licenceObligations } from '@microeinhundert/studio-image-search/shared/model/licence.ts';
-import type { SettingStatus, SnapshotSetting } from '@microeinhundert/studio-image-search/shared/model/setting.ts';
-import type { SnapshotId, SnapshotProviderName } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
-import { type Originated, originsOf } from '@microeinhundert/studio-image-search/shared/model/snapshot-origins.ts';
-import type { PixelSizeSchema, SnapshotLicenceSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot.ts';
+import {
+  type AuthenticityStatus,
+  CaptureDateEvidence,
+  type CaptureDatePrecision,
+  type LicenceKind,
+  licenceObligations,
+  type Originated,
+  originsOf,
+  type PixelSizeSchema,
+  type SettingStatus,
+  type SnapshotId,
+  type SnapshotLicenceSchema,
+  type SnapshotProviderName,
+  type SnapshotSetting,
+} from '@microeinhundert/studio-image-search';
 import { Array, DateTime, Function, Match, Number, Option } from 'effect';
 
 /**

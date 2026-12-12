@@ -2,8 +2,8 @@ import { PROCESS_GRACE, type ProcessRun, runProcess } from '@microeinhundert/eff
 import { Array, Effect, FileSystem, Option, Path, pipe, Result, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
+import { kitBundledSources } from './bundle-config.ts';
 import { DeclarationEmitFailed } from './declaration-emit-failures.ts';
-import { bundledSources } from './source-hashes.ts';
 
 /**
  * How `tsc --listEmittedFiles` names a file it wrote.
@@ -63,13 +63,13 @@ interface EmitScope {
 /**
  * The scope of the emit of the package at the given root: rooted at the root of the file system, as
  * rolldown-plugin-dts' tsgo generator roots the build's (`path.parse(path.resolve(tsconfig)).root`), and reaching the
- * package and the sources of the workspace packages its build bundles (`bundledSources`), which its declaration program
- * reaches through `paths`, as the bundle carries their types; the package alone where it lies in no workspace.
+ * package and the sources of the workspace packages its build bundles (`kitBundledSources`), which its declaration
+ * program reaches through `paths`, as the bundle carries their types; the package alone where it lies in no workspace.
  */
 const emitScope = Effect.fn('emitScope')(function* (packageRoot: string) {
   const path = yield* Path.Path;
 
-  const sources = yield* bundledSources(packageRoot).pipe(
+  const sources = yield* kitBundledSources(packageRoot).pipe(
     Effect.catchTag('ManifestFolderMissing', () => {
       return Effect.succeed(Array.empty<string>());
     }),

@@ -1,7 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { hangingSpawner } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
-import { forkUntilSleeping } from '@microeinhundert/test-kit/shared/lib/sleeping-fiber.ts';
-import { writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { forkUntilSleeping, hangingSpawner, writeFiles } from '@microeinhundert/test-kit';
 import { Duration, Effect, Fiber, FileSystem, Option, pipe, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';

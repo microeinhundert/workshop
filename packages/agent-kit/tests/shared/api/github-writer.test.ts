@@ -1,6 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { failing, HANGING, printing, type ProcessAnswer, scriptedSpawner, type StartedProcess } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
-import { forkUntilSleeping } from '@microeinhundert/test-kit/shared/lib/sleeping-fiber.ts';
+import { failing, forkUntilSleeping, HANGING, printing, type ProcessAnswer, scriptedSpawner, type StartedProcess } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, Fiber, Function, Predicate, Ref, Schema, Stream } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';

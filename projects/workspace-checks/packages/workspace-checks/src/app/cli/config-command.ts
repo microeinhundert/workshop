@@ -1,3 +1,4 @@
+import { answering } from '@microeinhundert/effect-kit';
 import { Array, Console, Effect, Option } from 'effect';
 import { Command } from 'effect/cli';
 
@@ -21,7 +22,7 @@ const checkConfig = Effect.fn('checkConfig')(function* (flags: { readonly root: 
   });
 
   yield* Console.log(`${file} loads, with ${counted(ids.length, 'Check')}${Array.isReadonlyArrayNonEmpty(ids) ? `: ${Array.join(ids, ', ')}` : ''}.`);
-});
+}, answering);
 
 /**
  * `config check`: whether the configuration can be used as it is.

@@ -1,7 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { git, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Option, Path } from 'effect';
 
 import { changedPaths, headCommit, isIgnored, mergeBase, verifyCommit } from '#src/shared/lib/working-copy.ts';

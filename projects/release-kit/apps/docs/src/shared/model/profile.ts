@@ -1,4 +1,4 @@
-import type { DocsProfile } from '@microeinhundert/docs/shared/model/contribution.ts';
+import type { DocsProfile } from '@microeinhundert/docs';
 
 /**
  * What release-kit's docs say of themselves: the name of the sub-site and the sentence the landing page of the

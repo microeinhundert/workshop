@@ -1,6 +1,4 @@
-import { fixtureRepository } from '@microeinhundert/test-kit/shared/lib/fixture-repository.ts';
-import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
-import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { type FileTree, fixtureRepository, git, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Path, type Schema } from 'effect';
 
 /**

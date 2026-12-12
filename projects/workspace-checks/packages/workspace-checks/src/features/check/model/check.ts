@@ -3,7 +3,7 @@ import { type Effect, type FileSystem, type Path, Predicate, Schema, Struct } fr
 import type { ChildProcessSpawner } from 'effect/process';
 
 import type { RepositoryDescription } from '#src/features/config/model/repository-description.ts';
-import type { TrackedFile } from '#src/shared/model/tracked-file.ts';
+import type { TextFile } from '#src/shared/model/text-file.ts';
 
 /**
  * The id of a Check, unique in its configuration: it names the Check in messages, in an `extend` and in the baseline.
@@ -75,11 +75,11 @@ export interface CheckContext {
    */
   readonly description: RepositoryDescription;
   /**
-   * The text files git tracks, staged additions included, with their text: no binary file, no symbolic link, and
-   * neither the configuration files of the `extend` chain nor the baseline, which name the projects and the retired
-   * names by design.
+   * The text files git tracks, staged additions included, and those it neither tracks nor ignores, with their text: no
+   * binary file, no symbolic link, and neither the configuration files of the `extend` chain nor the baseline, which
+   * name the projects and the retired names by design.
    */
-  readonly files: readonly TrackedFile[];
+  readonly files: readonly TextFile[];
   /**
    * The names of the projects, the folders directly below the layout's projects folder that hold a tracked file; none
    * for a repository without projects.

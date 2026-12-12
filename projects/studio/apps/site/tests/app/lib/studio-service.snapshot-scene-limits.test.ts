@@ -1,8 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import type { SnapshotDetail } from '@microeinhundert/studio-image-search/shared/model/snapshot-detail.ts';
-import { LicenceNotPermitted } from '@microeinhundert/studio-image-search/shared/model/snapshot-failures.ts';
-import { recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { LicenceNotPermitted, type SnapshotDetail } from '@microeinhundert/studio-image-search';
+import { recordedCalls } from '@microeinhundert/test-kit';
 import { Array, ByteSize, Effect, Number, Option, Ref, Stream } from 'effect';
 
 import { StudioService } from '#src/app/lib/studio-service.ts';

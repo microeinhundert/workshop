@@ -119,12 +119,12 @@ describe('broken Markdown links', () => {
 
     assert.deepStrictEqual(violations, [
       {
-        fix: 'Add it with `git add`, since the checks read tracked files only.',
+        fix: 'Add it with `git add`, since a file git does not track is left out of every commit.',
         message: 'docs/guide.md:1 links to new.md, which exists (docs/new.md) but is not tracked by git.',
         subject: 'docs/guide.md links new.md',
       },
       {
-        fix: 'Add it with `git add`, since the checks read tracked files only.',
+        fix: 'Add it with `git add`, since a file git does not track is left out of every commit.',
         message: 'docs/guide.md:2 links to drafts/, which exists (docs/drafts) but is not tracked by git.',
         subject: 'docs/guide.md links drafts/',
       },

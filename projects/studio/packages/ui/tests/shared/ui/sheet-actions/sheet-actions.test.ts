@@ -2,7 +2,7 @@
 
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { renderedView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
+import { renderedView } from '@microeinhundert/test-kit/views';
 import { Array, Effect } from 'effect';
 
 import { SheetActions } from '#src/shared/ui/sheet-actions/sheet-actions.ts';

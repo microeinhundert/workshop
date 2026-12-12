@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { assertSuccess } from '@effect/vitest/utils';
-import { printedBy } from '@microeinhundert/test-kit/features/logs/lib/console-output.ts';
+import { printedBy } from '@microeinhundert/test-kit';
 import { DateTime, Deferred, Effect, Fiber } from 'effect';
 
 import { claimTask } from '#src/features/claim/api/claim-task.ts';

@@ -4,12 +4,12 @@ import { Component, Query } from '@effect/ui';
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
-import { BUSY } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 import { Effect } from 'effect';
 
 import { ResultInfo } from '#src/features/results/client/result-queries.ts';
 import { ResultDetailsEvents } from '#src/features/results/ui/result-details/result-details-messages.ts';
 import { RefetchResultInfo, ResultDetailsNoDeps } from '#src/features/results/ui/result-details/result-details.ts';
+import { BUSY } from '#src/shared/model/mutation-progress.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { CITING_ADDRESS, CITING_RESULT } from '#tests/helpers/citing-result.ts';
 import { detailsProps, IDLE_PROPS } from '#tests/helpers/result-details-fixtures.ts';

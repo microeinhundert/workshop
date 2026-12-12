@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { PreviewImage } from '@microeinhundert/studio-ui/shared/ui/preview-image/preview-image.ts';
+import { PreviewImage } from '@microeinhundert/studio-ui';
 import { Array, Option, Predicate, Struct } from 'effect';
 
 import type { SubmittedLayoutRow } from '#src/features/drafts/model/submitted-layout-row.ts';

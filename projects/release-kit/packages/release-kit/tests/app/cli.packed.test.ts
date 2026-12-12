@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { PROCESS_GRACE, runProcess, unindent } from '@microeinhundert/effect-kit';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { workspaceRoot, workspacesAt } from '@microeinhundert/workspaces';
 import { Array, Duration, Effect, FileSystem, Path, Record, Schema } from 'effect';
 import { Url } from 'effect/http';

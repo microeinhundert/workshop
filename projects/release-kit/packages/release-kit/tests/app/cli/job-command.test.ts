@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, describe, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { ConfigProvider, Effect, Path, Record, Ref, type Schema } from 'effect';
 import { Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';

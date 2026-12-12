@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { assertFailure, assertSuccess } from '@effect/vitest/utils';
-import { forkUntilSleeping } from '@microeinhundert/test-kit/shared/lib/sleeping-fiber.ts';
+import { forkUntilSleeping } from '@microeinhundert/test-kit';
 import { Array, DateTime, Duration, Effect, Fiber, Option, Predicate, Result } from 'effect';
 import { TestClock } from 'effect/testing';
 

@@ -1,6 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { Button } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
-import { Form } from '@microeinhundert/studio-ui/shared/ui/form/form.ts';
+import { ButtonControl, FormControl } from '@microeinhundert/studio-ui';
 import { Function } from 'effect';
 
 import { FormRoute } from '#src/shared/model/routes/server-route.ts';
@@ -23,10 +22,10 @@ export interface DisconnectRowOptions<Msg> {
 }
 
 /**
- * The form that removes the saved key, on the Studio's {@link Form}, posting to the server without JavaScript.
+ * The form that removes the saved key, on the Studio's {@link FormControl}, posting to the server without JavaScript.
  */
 const DisconnectRowForm = <Msg>(h: Html.H<Msg>, options: DisconnectRowOptions<Msg>) => {
-  return Form(h, {
+  return FormControl(h, {
     key: 'disconnect',
     onSubmit: Function.constant(options.onSubmit),
     view: (form) => {
@@ -38,7 +37,7 @@ const DisconnectRowForm = <Msg>(h: Html.H<Msg>, options: DisconnectRowOptions<Ms
         })
         .class(styles.form)
         .children(
-          Button(h, {
+          ButtonControl(h, {
             props: {
               disabled: options.props.isBusy,
               type: 'submit',

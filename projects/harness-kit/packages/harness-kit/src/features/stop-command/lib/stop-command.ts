@@ -5,7 +5,7 @@ import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import type { Objection, StopInput } from '#src/features/session/lib/stop-check.ts';
 import { stateName } from '#src/features/session/model/state-name.ts';
-import { changedSince, diffBaseCommit, headCommit } from '#src/features/stop-command/api/change-scope.ts';
+import { changedSince, diffBaseCommit, repositoryHead } from '#src/features/stop-command/api/change-scope.ts';
 import { type CheckResult, runCheckCommand } from '#src/features/stop-command/api/check-command.ts';
 import { type CheckRun, failedObjection, interruptedObjection, missingFileObjection } from '#src/features/stop-command/model/check-report.ts';
 import { sessionStartTime, START_LINES } from '#src/features/stop-command/model/session-start.ts';
@@ -48,7 +48,7 @@ const plannedCommand = Effect.fnUntraced(function* (root: string, options: StopC
     return Option.some(options.fallbackRun);
   }
 
-  const commit = Option.isSome(base) ? base.value : yield* headCommit(root);
+  const commit = Option.isSome(base) ? base.value : yield* repositoryHead(root);
   const covered = yield* coveredChange(root, commit, options);
 
   return pipe(options.run, String.replaceAll(DIFF_BASE_PLACEHOLDER, commit), Option.liftPredicate(Function.constant(covered)));

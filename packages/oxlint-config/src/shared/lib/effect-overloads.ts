@@ -1,8 +1,9 @@
 import { Array, Function, Match, Number, Option, pipe, Predicate, Record, Tuple } from 'effect';
-import type { ArrowFunctionExpression, Function as FunctionNode, ParamPattern, TSCallSignatureDeclaration, TSFunctionType, TSType, TSTypeParameter } from 'oxc-parser';
+import type { ParamPattern, TSCallSignatureDeclaration, TSFunctionType, TSType, TSTypeParameter } from 'oxc-parser';
 
 import { chainOf, type Located } from './effect-alias-chain.ts';
-import { type Definition, identifierName, isFunctionDeclaration, type Resolve, type Scope } from './effect-source-scope.ts';
+import { type Definition, isDeclaredSignature, isFunctionDeclaration, type WrittenFunction } from './effect-definitions.ts';
+import { identifierName, type Resolve, type Scope } from './effect-source-scope.ts';
 
 /**
  * One parameter of an overload.
@@ -34,7 +35,7 @@ export interface Overload {
 /**
  * Anything with the parameters and the return type of a signature.
  */
-type Signature = ArrowFunctionExpression | FunctionNode | TSCallSignatureDeclaration | TSFunctionType;
+type Signature = TSCallSignatureDeclaration | TSFunctionType | WrittenFunction;
 
 /**
  * The names a unary helper gives its data: the `self` of a helper or the `collection` of a conversion.
@@ -187,13 +188,6 @@ const overloadsOfDefinition = (definition: Definition): readonly Overload[] => {
       });
     }),
   );
-};
-
-/**
- * Whether a definition is one signature of an overloaded function.
- */
-const isDeclaredSignature = (definition: Definition): definition is FunctionNode => {
-  return definition.type === 'TSDeclareFunction';
 };
 
 /**

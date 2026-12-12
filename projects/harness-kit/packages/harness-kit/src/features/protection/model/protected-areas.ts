@@ -1,6 +1,6 @@
 import { Array, Match, Option, pipe, Schema, String } from 'effect';
 
-import { mentionNamesPlace } from '#src/features/protection/model/place-mentions.ts';
+import { mentionNamesPlace, standsAsName } from '#src/features/protection/model/place-mentions.ts';
 import { nameSegments, PathSegment, patternSegments, segmentsMeet } from '#src/shared/model/glob-match.ts';
 
 /**
@@ -228,7 +228,7 @@ export const patternWrite = firstReaching(patternSegments);
 /**
  * The text that names a protected area's places: the configuration's file names, the settings and plugin hook paths,
  * and the state folder, which lies in a git dir (`git/harness-kit`, whose segments `mentionedInPieces` looks for
- * apart).
+ * apart, each as a whole name).
  */
 const areaMentions = (places: ProtectedPlaces, area: ProtectedArea) => {
   return Match.value(area).pipe(
@@ -266,23 +266,30 @@ export const mentionsArea = (places: ProtectedPlaces, raw: string) => {
 };
 
 /**
+ * Whether the text of a target holds a segment of a mention of an area's places: a segment of the state folder's
+ * `git/harness-kit` only as a whole name (`standsAsName`), since `git` is part of names such as `github` and
+ * `harness-kit` of names such as `harness-kit-notes` (#1926); a segment of the other areas anywhere, since a
+ * substitution may print any part of a name (`settings` of `settings.json`).
+ */
+const holdsSegment = (text: string, area: ProtectedArea) => {
+  return (segment: string) => {
+    if (area !== 'state') {
+      return pipe(text, String.includes(segment));
+    }
+
+    return standsAsName(text, segment);
+  };
+};
+
+/**
  * The first mention of a protected area's places whose every segment appears in the text of a target an expansion or a
  * substitution builds (`.claude` and `settings` for `$(dirname .claude/x)/settings.json`), since the substitution may
- * print any part of the path; none when the text names no place of the area.
+ * print any part of the path; none when the text names no place of the area. A segment of the state folder counts
+ * only as a whole name (`holdsSegment`).
  */
 export const mentionedInPieces = (places: ProtectedPlaces, text: string, area: ProtectedArea) => {
   return Array.findFirst(areaMentions(places, area), (mention) => {
-    return (
-      String.isNonEmpty(mention) &&
-      pipe(
-        mention,
-        String.split('/'),
-        Array.filter(String.isNonEmpty),
-        Array.every((segment) => {
-          return pipe(text, String.includes(segment));
-        }),
-      )
-    );
+    return String.isNonEmpty(mention) && pipe(mention, String.split('/'), Array.filter(String.isNonEmpty), Array.every(holdsSegment(text, area)));
   });
 };
 

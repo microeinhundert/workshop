@@ -1,4 +1,4 @@
-import { forkUntilSleeping } from '@microeinhundert/test-kit/shared/lib/sleeping-fiber.ts';
+import { forkUntilSleeping } from '@microeinhundert/test-kit';
 import { DateTime, Effect, Fiber } from 'effect';
 import { TestClock } from 'effect/testing';
 

@@ -1,18 +1,5 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { AspectRatioIcon } from '@microeinhundert/studio-icons/shared/ui/aspect-ratio.ts';
-import { CameraIcon } from '@microeinhundert/studio-icons/shared/ui/camera.ts';
-import { CrosshairIcon } from '@microeinhundert/studio-icons/shared/ui/crosshair.ts';
-import { ExpandIcon } from '@microeinhundert/studio-icons/shared/ui/expand.ts';
-import { EyeOffIcon } from '@microeinhundert/studio-icons/shared/ui/eye-off.ts';
-import { GlobeIcon } from '@microeinhundert/studio-icons/shared/ui/globe.ts';
-import { LensIcon } from '@microeinhundert/studio-icons/shared/ui/lens.ts';
-import { LicenceIcon } from '@microeinhundert/studio-icons/shared/ui/licence.ts';
-import { MapPinIcon } from '@microeinhundert/studio-icons/shared/ui/map-pin.ts';
-import { OrientationIcon } from '@microeinhundert/studio-icons/shared/ui/orientation.ts';
-import { SearchIcon } from '@microeinhundert/studio-icons/shared/ui/search.ts';
-import { ShieldCheckIcon } from '@microeinhundert/studio-icons/shared/ui/shield-check.ts';
-import { SnapshotsIcon } from '@microeinhundert/studio-icons/shared/ui/snapshots.ts';
-import { SunIcon } from '@microeinhundert/studio-icons/shared/ui/sun.ts';
+import { AspectRatioIcon, CameraIcon, CrosshairIcon, ExpandIcon, EyeOffIcon, GlobeIcon, LensIcon, LicenceIcon, MapPinIcon, OrientationIcon, SearchIcon, ShieldCheckIcon, SnapshotsIcon, SunIcon } from '@microeinhundert/studio-icons';
 
 import type { SnapshotFilterName } from '#src/shared/model/snapshot-query.ts';
 

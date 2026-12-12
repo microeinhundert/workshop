@@ -1,7 +1,7 @@
 import { Router } from '@effect/ui';
 import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
-import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import { SnapshotIdSchema } from '@microeinhundert/studio-image-search';
 import { Effect, Option } from 'effect';
 
 import { StudioAppMessage } from '#src/app/ui/studio-app/studio-app-messages.ts';

@@ -1,5 +1,4 @@
-import { SnapshotProviderFailureReasonSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-failures.ts';
-import { SnapshotProviderNameSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import { SnapshotProviderFailureReasonSchema, SnapshotProviderNameSchema } from '@microeinhundert/studio-image-search';
 import { ErrorReporter, Schema } from 'effect';
 
 import { FAILURE_FIELDS } from '#src/shared/model/failure-fields.ts';

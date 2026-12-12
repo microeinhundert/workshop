@@ -1,6 +1,7 @@
 import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
-import type { Argument, ArrowFunctionExpression, CallExpression, Function as FunctionNode, PrivateIdentifier } from 'oxc-parser';
+import type { Argument, CallExpression, PrivateIdentifier } from 'oxc-parser';
 
+import type { WrittenFunction } from './effect-definitions.ts';
 import { identifierName } from './effect-source-scope.ts';
 import { isIdentifierNamed } from './identifier-named.ts';
 
@@ -157,7 +158,7 @@ const leavesOf = (expression: Argument): readonly Argument[] => {
 /**
  * The expression a function returns: its body, or the argument of the return statement that starts its block.
  */
-export const returnedExpression = (predicate: ArrowFunctionExpression | FunctionNode): Option.Option<Argument> => {
+export const returnedExpression = (predicate: WrittenFunction): Option.Option<Argument> => {
   return Match.value(predicate.body).pipe(
     Match.discriminator('type')('BlockStatement', ({ body }) => {
       return Option.flatMap(Array.head(body), (statement) => {
@@ -199,7 +200,7 @@ const proofOfLeaves = (leaves: readonly Argument[], parameter: string): DualProo
 /**
  * What the predicate of a `dual` proves about a data-first call.
  */
-export const proofOfPredicate = (predicate: ArrowFunctionExpression | FunctionNode): DualProof => {
+export const proofOfPredicate = (predicate: WrittenFunction): DualProof => {
   const parameter = pipe(predicate.params, Array.head, Option.flatMap(identifierName), Option.getOrElse(Function.constant('')));
 
   return Option.match(returnedExpression(predicate), {

@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { createRequests, scriptedFetch } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
+import { createRequests, scriptedFetch } from '@microeinhundert/test-kit';
 import { ConfigProvider, Duration, Effect, Function, Option, Predicate, String } from 'effect';
 import { TestClock } from 'effect/testing';
 

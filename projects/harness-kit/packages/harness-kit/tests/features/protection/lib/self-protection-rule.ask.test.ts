@@ -1,28 +1,8 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Tuple } from 'effect';
+import { Effect, Option } from 'effect';
 
-import { bashIn, EMPTY_CONFIG, type Outcome, outcomes, projectPolicies, protectedProject, questionTo } from '#tests/helpers/protected-project.ts';
+import { answeredIn, bashIn, EMPTY_CONFIG, expecting, outcomes, projectPolicies, protectedProject, questionTo } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
-
-/**
- * Each command of a family with how the default Policies answer it at a project's root.
- */
-const answered = Effect.fnUntraced(function* (commands: readonly string[]) {
-  const project = yield* protectedProject(EMPTY_CONFIG);
-  const list = yield* projectPolicies(project);
-  const found = yield* outcomes(list, project.root, commands);
-
-  return Array.zip(commands, found);
-});
-
-/**
- * Each command of a family with the answer the test expects of it.
- */
-const expecting = (commands: readonly string[], outcome: Outcome) => {
-  return Array.map(commands, (command) => {
-    return Tuple.make(command, outcome);
-  });
-};
 
 layer(SESSION_STATE_LAYER)('self-protection over what it cannot resolve', (it) => {
   it.effect.each([
@@ -111,7 +91,7 @@ layer(SESSION_STATE_LAYER)('self-protection over what it cannot resolve', (it) =
     },
   ])('asks the user about $family', ({ commands }) => {
     return Effect.gen(function* () {
-      const found = yield* answered(commands);
+      const found = yield* answeredIn(EMPTY_CONFIG, commands);
 
       assert.deepStrictEqual(found, expecting(commands, 'ask'));
     });
@@ -139,7 +119,7 @@ layer(SESSION_STATE_LAYER)('self-protection over what it cannot resolve', (it) =
         "x='b[$(id)]'; a[x]=1",
       ];
 
-      const found = yield* answered(commands);
+      const found = yield* answeredIn(EMPTY_CONFIG, commands);
 
       assert.deepStrictEqual(found, expecting(commands, 'refuse'));
     });
@@ -148,7 +128,7 @@ layer(SESSION_STATE_LAYER)('self-protection over what it cannot resolve', (it) =
   it.effect('refuses a write to the guarded file a variable holds, which an element assignment does not hide', () => {
     return Effect.gen(function* () {
       const commands = ['a=.claude/settings.json; a[1]=x; echo hi > $a', `a=.claude/settings.json; a[1]=x; echo hi > "\${a}"`];
-      const found = yield* answered(commands);
+      const found = yield* answeredIn(EMPTY_CONFIG, commands);
 
       assert.deepStrictEqual(found, expecting(commands, 'refuse'));
     });
@@ -158,10 +138,11 @@ layer(SESSION_STATE_LAYER)('self-protection over what it cannot resolve', (it) =
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);
       const list = yield* projectPolicies(project);
-      const question = yield* questionTo(list, bashIn(project.root, 'read d; echo hi > "$d/out.txt"; eval "$cmd"'));
+      const asked = yield* questionTo(list, bashIn(project.root, 'read d; echo hi > "$d/out.txt"; eval "$cmd"'));
+      const question = Option.getOrThrow(asked);
 
       assert.include(question, 'harness-kit cannot tell what this command writes or runs');
-      assert.include(question, '`> $d/out.txt` (`$d` has no value the line gives)');
+      assert.include(question, '`> $d/out.txt` (`$d` holds no value harness-kit can read off the line; write the path out)');
       assert.include(question, '`eval` (it runs its arguments as code');
       assert.include(question, "Claude Code's settings");
     });
@@ -264,7 +245,7 @@ layer(SESSION_STATE_LAYER)('self-protection over what it cannot resolve', (it) =
         'declare -A m; m[$key]=v; m["k k"]=w; local -A n=(); n[$1]=x',
       ];
 
-      const found = yield* answered(commands);
+      const found = yield* answeredIn(EMPTY_CONFIG, commands);
 
       assert.deepStrictEqual(found, expecting(commands, 'allow'));
     });

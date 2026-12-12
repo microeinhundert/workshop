@@ -1,12 +1,12 @@
 import { expect, type Page } from '@playwright/test';
 
-import { CAPTURE_OPTIONS, test } from '#src/features/capture/api/specs/capture-test.ts';
+import { CAPTURE_OPTIONS, captureTest } from '#src/features/capture/api/specs/capture-test.ts';
 import { closeFilters, filtersDialog, filterSelect, openFilters, searchBox } from '#src/shared/api/specs/snapshot-filters.ts';
 import { expectLightboxDetails, lightboxControl, snapshotTile } from '#src/shared/api/specs/snapshot-gallery.ts';
 import { routeSnapshotImages } from '#src/shared/api/specs/snapshot-images.ts';
 import { closeNotices, openNotices } from '#src/shared/api/specs/snapshot-notices.ts';
 
-test.use(CAPTURE_OPTIONS);
+captureTest.use(CAPTURE_OPTIONS);
 
 /**
  * The choice of the orientation list that narrows the gallery to wide photographs.
@@ -58,7 +58,7 @@ const chooseLandscape = async (page: Page) => {
   await expect(snapshotTile(page, 'Biergarten 1')).toBeVisible();
 };
 
-test('captures the Snapshot Finder’s gallery, its search notices dialog, its filter dialog, a snapshot in its lightbox with its details, and a favorite', async ({ capture, page }) => {
+captureTest('captures the Snapshot Finder’s gallery, its search notices dialog, its filter dialog, a snapshot in its lightbox with its details, and a favorite', async ({ capture, page }) => {
   await routeSnapshotImages(page);
   await capture.load('snapshots', '/snapshots');
 

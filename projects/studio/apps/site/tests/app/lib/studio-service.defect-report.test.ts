@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { answerAlways } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { answerAlways } from '@microeinhundert/test-kit';
 import { Effect, Layer } from 'effect';
 
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';

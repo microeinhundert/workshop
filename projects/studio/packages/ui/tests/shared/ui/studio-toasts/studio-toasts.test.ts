@@ -4,10 +4,8 @@ import { UiSchema } from '@effect/ui';
 import { ToastProvider } from '@effect/ui-kit';
 import { BrowserHost, Html } from '@effect/ui/html';
 import { Locator, TestHost } from '@effect/ui/testing';
-import { assert, describe, it as inDocument, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
-import { settled } from '@microeinhundert/test-kit/features/views/lib/component-views.ts';
-import { documentContainer } from '@microeinhundert/test-kit/features/views/lib/document-container.ts';
+import { assert, describe, it, layer } from '@effect/vitest';
+import { accessibilityViolations, documentContainer, settled } from '@microeinhundert/test-kit/views';
 import { Duration, Effect, Function, pipe, Predicate, Schema, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
@@ -135,8 +133,8 @@ const mountedPage = Effect.gen(function* () {
 });
 
 describe('Studio toasts', () => {
-  layer(TestHost.layer())('in the test host', (it) => {
-    it.effect('names the stack "Notifications" and announces each toast once, politely, as it arrives', () => {
+  layer(TestHost.layer())('in the test host', (hosted) => {
+    hosted.effect('names the stack "Notifications" and announces each toast once, politely, as it arrives', () => {
       return Effect.gen(function* () {
         const page = yield* mountedPage;
 
@@ -152,7 +150,7 @@ describe('Studio toasts', () => {
       });
     });
 
-    it.effect('keeps a toast until the page closes it', () => {
+    hosted.effect('keeps a toast until the page closes it', () => {
       return Effect.gen(function* () {
         const page = yield* mountedPage;
 
@@ -169,7 +167,7 @@ describe('Studio toasts', () => {
       });
     });
 
-    it.effect('closes a toast that tells a success by itself after a few seconds', () => {
+    hosted.effect('closes a toast that tells a success by itself after a few seconds', () => {
       return Effect.gen(function* () {
         const page = yield* mountedPage;
 
@@ -185,7 +183,7 @@ describe('Studio toasts', () => {
       });
     });
 
-    it.effect('closes a toast the person dismisses', () => {
+    hosted.effect('closes a toast the person dismisses', () => {
       return Effect.gen(function* () {
         const page = yield* mountedPage;
 
@@ -196,7 +194,7 @@ describe('Studio toasts', () => {
       });
     });
 
-    it.effect('shows the newest three toasts and keeps older ones waiting behind them', () => {
+    hosted.effect('shows the newest three toasts and keeps older ones waiting behind them', () => {
       return Effect.gen(function* () {
         const page = yield* mountedPage;
 
@@ -214,7 +212,7 @@ describe('Studio toasts', () => {
   });
 
   describe('in the document', () => {
-    inDocument.live('passes every accessibility check with a toast on the page', () => {
+    it.live('passes every accessibility check with a toast on the page', () => {
       return Effect.gen(function* () {
         const container = yield* documentContainer;
 

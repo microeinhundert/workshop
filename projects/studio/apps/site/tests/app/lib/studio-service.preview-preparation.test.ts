@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { answerAlways, answerNext, forgetCalls, recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { answerAlways, answerNext, forgetCalls, recordedCalls } from '@microeinhundert/test-kit';
 import { Effect, Schema } from 'effect';
 
 import type { PreviewRequest } from '#src/features/results/model/preview-spec.ts';

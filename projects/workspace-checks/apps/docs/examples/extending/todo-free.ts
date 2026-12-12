@@ -2,7 +2,7 @@ import { checkConstructor } from '@microeinhundert/workspace-checks';
 import { Array, Effect, Result, Schema, String } from '@microeinhundert/workspace-checks/effect';
 
 /**
- * `todo-free`: every tracked text file below `folder` that still holds a TODO.
+ * `todo-free`: every text file below `folder` that still holds a TODO.
  */
 export const TODO_FREE = checkConstructor({
   loosenings: (central, local) => {
@@ -18,7 +18,7 @@ export const TODO_FREE = checkConstructor({
       run: (context) => {
         return Effect.succeed(
           Array.filterMap(context.files, (file) => {
-            if (!String.startsWith(`${options.folder}/`)(file.path) || !String.includes('TODO')(file.text)) {
+            if (!String.startsWith(file.path, `${options.folder}/`) || !String.includes(file.text, 'TODO')) {
               return Result.failVoid;
             }
 

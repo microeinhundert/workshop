@@ -1,4 +1,4 @@
-import { failClosedTeardown } from '@microeinhundert/effect-kit';
+import { AnswerRecord, failClosedTeardown, provideBuilt } from '@microeinhundert/effect-kit';
 import { type CommandReference, commandReferences } from '@microeinhundert/kit-foundation/command-reference';
 import { Array, Effect, Exit, JsonSchema, pipe, Result, Schema } from 'effect';
 
@@ -94,7 +94,8 @@ const exitCodes = Effect.gen(function* () {
     },
     {
       code: failed,
-      meaning: 'The command could not check the repository: a usage error, a configuration that cannot be found, loaded or decoded, an unknown `--check` id, a file a Check cannot read, git failing, or a defect.',
+      meaning:
+        'The command could not check the repository: a usage error, a configuration that cannot be found, loaded or decoded, an unknown `--check` id, a file a Check cannot read, git failing, or a defect; `--help`, `--version`, `--completions` and a declined `--wizard` too, since they answer without checking.',
     },
   ];
 });
@@ -103,10 +104,10 @@ const exitCodes = Effect.gen(function* () {
  * Everything workspace-checks' docs generate their reference pages from, read from the code: every command of the
  * `effect/cli` tree with the global flags and the exit codes, the JSON Schema of `workspace-checks.config.ts`, from the
  * Schema that decodes it, and every built-in constructor with the JSON Schema of its options. Help runs no command, so
- * the services the tree names are never used.
+ * the services the tree names are never used; the answer record its verdict commands require is built for the run.
  */
 export const referenceModel = Effect.gen(function* () {
-  const commands = yield* commandReferences(workspaceChecksCommand);
+  const commands = yield* commandReferences(workspaceChecksCommand).pipe(provideBuilt(AnswerRecord.layer));
   const root = yield* rootCommand(commands);
   const codes = yield* exitCodes;
 

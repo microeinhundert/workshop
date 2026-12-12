@@ -1,4 +1,4 @@
-import { markFavicon } from '@microeinhundert/docs/shared/model/brand.ts';
+import { markFavicon } from '@microeinhundert/docs';
 
 /**
  * The strokes of the release-kit mark, in a 24 by 24 box: a lower lane, an upper lane, and a release that leaves the

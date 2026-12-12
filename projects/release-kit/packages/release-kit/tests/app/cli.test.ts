@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { PROCESS_GRACE, runBoundedProcess, unindent } from '@microeinhundert/effect-kit';
-import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Config, Duration, Effect, FileSystem, Path, pipe, Predicate, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 

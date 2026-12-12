@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
-import { CheckIcon } from '@microeinhundert/studio-icons/shared/ui/check.ts';
-import { Button } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
+import { CheckIcon } from '@microeinhundert/studio-icons';
+import { ButtonControl } from '@microeinhundert/studio-ui';
 
 import { libraryLabel, librarySubline } from '#src/features/generations/model/library-display.ts';
 import { LibraryFilterSwitch } from '#src/features/results/ui/library-filter-switch/library-filter-switch.ts';
@@ -46,7 +46,7 @@ export interface LibraryPageHeaderOptions<Msg> {
  * phone it shows its check alone, to leave the search field its room; its name stays.
  */
 const LibraryPageSelectButton = <Msg>(h: Html.H<Msg>, options: LibraryPageHeaderOptions<Msg>) => {
-  return Button(h, {
+  return ButtonControl(h, {
     onPress: options.onSelect,
     props: {
       disabled: options.props.isSelectionBusy,

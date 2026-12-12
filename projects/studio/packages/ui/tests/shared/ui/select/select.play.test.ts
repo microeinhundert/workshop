@@ -7,7 +7,7 @@ import { Locator, TestHost } from '@effect/ui/testing';
 import { layer } from '@effect/vitest';
 import { Effect, Function, Schema } from 'effect';
 
-import { Select } from '#src/shared/ui/select/select.ts';
+import { SelectControl } from '#src/shared/ui/select/select.ts';
 
 /**
  * What the page under test hears: its select asked to open or close, or a choice was picked, by its value.
@@ -60,7 +60,7 @@ const Page = Html.component({
   },
   view: (h, model) => {
     return h.main.children(
-      Select(h, {
+      SelectControl(h, {
         icon: h.span.children('i'),
         onClose: PageMessage.RequestedCloseSelect(),
         onOpen: PageMessage.OpenedSelect(),

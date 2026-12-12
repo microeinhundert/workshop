@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { answerNext } from '@microeinhundert/test-kit';
 import { Effect } from 'effect';
 
 import { OperationError } from '#src/shared/model/studio-failures.ts';

@@ -16,6 +16,10 @@ const SUBSTITUTION_PUNCTUATION = /[$()`"'{}]/gu;
  */
 export interface SubstitutedWrite {
   readonly form: string;
+  /**
+   * The target as written, with its expansions (`$f`, `$(git rev-parse --git-dir)`).
+   */
+  readonly target: string;
   readonly text: string;
 }
 

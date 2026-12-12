@@ -67,7 +67,8 @@ export const noUnknownParameters = defineRule({
       description: 'Disallow explicitly unknown function parameters except `cause`, type-predicate subjects and the handler of an Effect.try or Effect.tryPromise catch option; decode unknown input at its I/O boundary instead.',
     },
     messages: {
-      unknownParameter: 'Parameter `{{parameter}}` leaves input unparsed. Accept a named domain type; run the expected schema or parser at the I/O boundary before calling this function.',
+      unknownParameter:
+        'Parameter `{{parameter}}` leaves input unparsed. Accept a named domain type; run the expected schema or parser at the I/O boundary before calling this function. A value already parsed as JSON but not yet decoded is typed `Schema.Json` and decoded with a module-scope decoder.',
     },
     type: 'problem',
   },

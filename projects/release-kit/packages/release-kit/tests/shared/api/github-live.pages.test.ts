@@ -1,7 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { scriptedFetch } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { scriptedFetch, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Duration, Effect, Fiber, FileSystem, Option, Path, pipe, Schema, String } from 'effect';
 import { TestClock } from 'effect/testing';
 

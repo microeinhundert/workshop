@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { recordingSpawner } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
+import { recordingSpawner } from '@microeinhundert/test-kit';
 import { Array, Effect } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 

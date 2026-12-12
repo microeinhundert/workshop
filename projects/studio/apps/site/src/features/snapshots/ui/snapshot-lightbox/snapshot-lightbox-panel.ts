@@ -1,9 +1,6 @@
 import type { Html } from '@effect/ui/html';
-import type { LicenceMode } from '@microeinhundert/studio-image-search/shared/model/licence.ts';
-import type { SnapshotDetail } from '@microeinhundert/studio-image-search/shared/model/snapshot-detail.ts';
-import type { SnapshotId } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
-import type { Snapshot } from '@microeinhundert/studio-image-search/shared/model/snapshot.ts';
-import { SheetDetails } from '@microeinhundert/studio-ui/shared/ui/sheet-details/sheet-details.ts';
+import type { LicenceMode, Snapshot, SnapshotDetail, SnapshotId } from '@microeinhundert/studio-image-search';
+import { SheetDetails } from '@microeinhundert/studio-ui';
 import { Function, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 

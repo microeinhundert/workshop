@@ -1,8 +1,7 @@
 import { Query } from '@effect/ui';
 import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
-import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
-import { BUSY, failedFor, IDLE } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
+import { SnapshotIdSchema } from '@microeinhundert/studio-image-search';
 import { Array, Effect } from 'effect';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
@@ -15,6 +14,7 @@ import { ResultInfo } from '#src/features/results/client/result-queries.ts';
 import { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
 import { ListSnapshotCollectionMembers, ListSnapshotCollections, ListSnapshotMemberships } from '#src/features/snapshots/client/snapshot-collection-queries.ts';
 import { SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';
+import { BUSY, failedFor, IDLE } from '#src/shared/model/mutation-progress.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 
 describe('Data erasure', () => {

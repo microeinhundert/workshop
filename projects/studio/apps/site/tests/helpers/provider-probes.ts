@@ -1,5 +1,5 @@
 import { assert } from '@effect/vitest';
-import { answerAlways, recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { answerAlways, recordedCalls } from '@microeinhundert/test-kit';
 import { Effect, Function } from 'effect';
 
 import { ProviderObservationSchema } from '#src/features/generations/model/provider-outcome.ts';

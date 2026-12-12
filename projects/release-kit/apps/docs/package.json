@@ -13,10 +13,10 @@
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "lint": "house-lint",
-    "prelint": "node ../../packages/release-kit/tooling/pack/build-if-missing-run.ts",
+    "prelint": "node ../../packages/release-kit/tooling/pack/build-if-stale.ts",
     "pretest": "test -d dist/pages || npm run build",
     "pretest:coverage": "test -d dist/pages || npm run build",
-    "pretypecheck": "node ../../packages/release-kit/tooling/pack/build-if-missing-run.ts",
+    "pretypecheck": "node ../../packages/release-kit/tooling/pack/build-if-stale.ts",
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"

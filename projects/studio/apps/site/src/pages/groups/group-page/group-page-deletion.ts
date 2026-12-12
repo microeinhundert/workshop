@@ -1,8 +1,6 @@
 import type { Html } from '@effect/ui/html';
-import { TrashIcon } from '@microeinhundert/studio-icons/shared/ui/trash.ts';
-import { isBusy, type MutationProgress, progressFailure } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
-import { AlertModal } from '@microeinhundert/studio-ui/shared/ui/alert-modal/alert-modal.ts';
-import { ModalIdSchema } from '@microeinhundert/studio-ui/shared/ui/modal/modal.ts';
+import { TrashIcon } from '@microeinhundert/studio-icons';
+import { AlertModal, ModalIdSchema } from '@microeinhundert/studio-ui';
 import { Option } from 'effect';
 
 import { deletionChoices, deletionDescription, deletionTitle } from '#src/features/generations/model/deletion-copy.ts';
@@ -10,6 +8,7 @@ import { groupDeletion } from '#src/features/generations/model/deletion-target.t
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import { type GroupPageContentProps, shownGroup } from '#src/pages/groups/group-page/group-page-content.ts';
 import { GroupPageMessage } from '#src/pages/groups/group-page/group-page-messages.ts';
+import { isBusy, type MutationProgress, progressFailure } from '#src/shared/model/mutation-progress.ts';
 
 /**
  * Props of {@link GroupPageDeletion}: whether the delete dialog is open, and the progress of the deletion.

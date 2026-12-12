@@ -83,7 +83,7 @@ describe('write-resolution', () => {
       },
       {
         line: 'echo "$d/x"',
-        why: '`$d` has no value the line gives',
+        why: '`$d` holds no value harness-kit can read off the line; write the path out',
       },
       {
         line: `d=out; echo "\${d:0}"`,
@@ -91,19 +91,19 @@ describe('write-resolution', () => {
       },
       {
         line: 'd=a; d=b; echo "$d"',
-        why: '`$d` has no value the line gives',
+        why: '`$d` holds no value harness-kit can read off the line; write the path out',
       },
       {
         line: 'echo "$d"; d=out',
-        why: '`$d` has no value the line gives',
+        why: '`$d` holds no value harness-kit can read off the line; write the path out',
       },
       {
         line: "d='a b'; echo $d",
-        why: '`$d` has no value the line gives',
+        why: '`$d` holds no value harness-kit can read off the line; write the path out',
       },
       {
         line: 'if true; then d=a; fi; echo "$d"',
-        why: '`$d` has no value the line gives',
+        why: '`$d` holds no value harness-kit can read off the line; write the path out',
       },
       {
         line: 'echo ~root/x',
@@ -126,7 +126,7 @@ describe('write-resolution', () => {
 
       assert.deepStrictEqual(requireTextValue(`$d/\${d}/x`, lookup, 100), Result.succeed('out/out/x'));
       assert.deepStrictEqual(requireTextValue('~/x', lookup, 100), Result.succeed('/home/agent/x'));
-      assert.deepStrictEqual(requireTextValue('$d/x', lookup, 0), Result.fail('`$d` has no value the line gives'));
+      assert.deepStrictEqual(requireTextValue('$d/x', lookup, 0), Result.fail('`$d` holds no value harness-kit can read off the line; write the path out'));
       assert.deepStrictEqual(requireTextValue(`\${d:0}`, lookup, 100), Result.fail(`\`\${d:0}\` holds an expansion`));
       assert.deepStrictEqual(requireTextValue('`id`', lookup, 100), Result.fail('``id`` holds an expansion'));
     });

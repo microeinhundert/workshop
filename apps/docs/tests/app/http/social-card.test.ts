@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { pngSize } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
+import { pngSize } from '@microeinhundert/test-kit/images';
 import { Effect, Option } from 'effect';
 
 import { loader } from '#src/app/http/social-card.ts';

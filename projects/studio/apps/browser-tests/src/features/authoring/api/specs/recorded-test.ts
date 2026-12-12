@@ -1,4 +1,4 @@
-import { test as base } from '@playwright/test';
+import { test } from '@playwright/test';
 import { Duration, Effect } from 'effect';
 
 import { toolCallRequest } from '#src/features/authoring/api/specs/tool-call-request.ts';
@@ -32,7 +32,7 @@ interface RecordedCase {
  * Playwright's `test` for recorded cases: `rest` holds a state on screen between steps, the final state of a case
  * rests before the recording ends, and `callTool` reaches the Site's tools.
  */
-export const test = base.extend<RecordedCase>({
+export const recordedTest = test.extend<RecordedCase>({
   callTool: async ({ page }, use) => {
     /**
      * Posts one `tools/call` request to the Site's MCP endpoint with the page's sign-in.

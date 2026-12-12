@@ -216,7 +216,7 @@ export const GenerationState = Schema.Union([Queued, Running, Succeeded, Failed]
 **Rationale.** All codebases and guides agree:
 
 - Decode wire payloads, stored JSON, env strings and MCP tool input once, where they enter. Use `Schema.decodeUnknownEffect` inside effects ✅.
-- Use `Schema.fromJsonString(S)` / `Schema.UnknownFromJsonString` ✅. Never use `JSON.parse` / `stringify` (opencode, Barake, huly-mcp).
+- Use `Schema.fromJsonString(S)`, or `Schema.fromJsonString(Schema.Unknown)` for JSON of any shape ✅. Never use `JSON.parse` / `stringify` (opencode, Barake, huly-mcp).
 - Derive types with `typeof S.Type`; never write a parallel interface (huly-mcp).
 
 ### 3.4 Schema-derived JSON Schema for tool contracts
@@ -449,7 +449,7 @@ it.effect('reuses the stored result', () => {
 **Rationale.** Barake RULES.md and beep `.patterns/testing-patterns.md`:
 
 - No `it.live` + `sleep` in a node or `TestHost` test, where the work under test runs on Effect's clock: drive it with `TestClock` under `it.effect`.
-- A browser suite on a real host (a `BROWSER_SUITES` list in the package's Vite configuration) waits for the browser itself (its frames, transitions and pointer events), which no `TestClock` advances: it runs under `it.live` and polls the DOM with `settled(description, shows)` of `@microeinhundert/test-kit/features/views/lib/component-views.ts`, which fails by itself with `SettledTimedOut` naming the description when the page never shows it.
+- A browser suite on a real host (a `BROWSER_SUITES` list in the package's Vite configuration) waits for the browser itself (its frames, transitions and pointer events), which no `TestClock` advances: it runs under `it.live` and polls the DOM with `settled(description, shows)` of `@microeinhundert/test-kit/views`, which fails by itself with `SettledTimedOut` naming the description when the page never shows it.
 - Fork the timed work, call `TestClock.adjust` ✅, then `Fiber.join`.
 - Rendezvous on `Deferred`, `Latch` or `Queue`.
 

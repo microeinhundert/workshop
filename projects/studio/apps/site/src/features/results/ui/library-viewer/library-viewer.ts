@@ -1,6 +1,5 @@
 import { Command, Component, type View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { BUSY, failedFor, IDLE, isBusy } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 import { Effect, Option, Predicate, Struct } from 'effect';
 
 import { invalidatesGenerations } from '#src/features/generations/client/generation-commands.ts';
@@ -13,6 +12,7 @@ import { acceptedRepeat, failedRepeat, mintedRepeat, repeatOf, restoredViewer, s
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
 import { GENERATION_REF_KEYS, type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { BUSY, failedFor, IDLE, isBusy } from '#src/shared/model/mutation-progress.ts';
 import { freshRequestId } from '#src/shared/ui/request-intent.ts';
 
 /**

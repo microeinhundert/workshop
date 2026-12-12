@@ -1,11 +1,10 @@
 import type { Html } from '@effect/ui/html';
-import { CameraIcon } from '@microeinhundert/studio-icons/shared/ui/camera.ts';
-import { Chip } from '@microeinhundert/studio-ui/shared/ui/chip/chip.ts';
-import { Spinner } from '@microeinhundert/studio-ui/shared/ui/spinner/spinner.ts';
+import { CameraIcon } from '@microeinhundert/studio-icons';
+import { Chip, Spinner } from '@microeinhundert/studio-ui';
 import { Array, Option, String } from 'effect';
 import { Base64 } from 'effect/encoding';
 
-import type { DraftCard, DraftCardRole } from '#src/features/drafts/model/draft-card.ts';
+import type { DraftCardData, DraftCardRole } from '#src/features/drafts/model/draft-card.ts';
 import { UploadStageIdSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { STAGE_TITLES } from '#src/features/drafts/model/stage-title.ts';
 import { photoSlot, uploadSlotLabel } from '#src/features/drafts/model/upload-slot.ts';
@@ -28,7 +27,7 @@ export interface DraftCardMediaOptions<Msg> {
    */
   readonly props: {
     readonly canUpload: boolean;
-    readonly card: DraftCard;
+    readonly card: DraftCardData;
     readonly upload: UploadStatus;
   };
 }
@@ -55,7 +54,7 @@ const takesPhoto = <Msg>({ props }: DraftCardMediaFigureOptions<Msg>) => {
 /**
  * What a figure is called as an upload control: it asks for the photo of its role, or replaces the one attached.
  */
-const uploadLabel = ({ attachments }: DraftCard, role: DraftCardRole) => {
+const uploadLabel = ({ attachments }: DraftCardData, role: DraftCardRole) => {
   if (attachments[role]) {
     return `Replace your ${String.toLowerCase(STAGE_TITLES.get(role))}`;
   }

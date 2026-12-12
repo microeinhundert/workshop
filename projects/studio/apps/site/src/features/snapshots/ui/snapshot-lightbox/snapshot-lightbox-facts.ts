@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
-import type { SnapshotDetail } from '@microeinhundert/studio-image-search/shared/model/snapshot-detail.ts';
-import { SectionTitle } from '@microeinhundert/studio-ui/shared/ui/section-title/section-title.ts';
+import type { SnapshotDetail } from '@microeinhundert/studio-image-search';
+import { SectionTitle } from '@microeinhundert/studio-ui';
 import { Array, Function, Option } from 'effect';
 
 import { type DetailSection, detailSections } from '#src/features/snapshots/model/snapshot-detail-facts.ts';

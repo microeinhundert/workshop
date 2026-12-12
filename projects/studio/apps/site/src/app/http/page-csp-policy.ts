@@ -1,6 +1,4 @@
-import { COMMONS_IMAGE_HOSTS } from '@microeinhundert/studio-image-search/features/commons/model/commons-image-hosts.ts';
-import { FLICKR_IMAGE_HOSTS } from '@microeinhundert/studio-image-search/features/flickr/model/flickr-image-hosts.ts';
-import { OPENVERSE_IMAGE_HOSTS } from '@microeinhundert/studio-image-search/features/openverse/model/openverse-image-hosts.ts';
+import { COMMONS_IMAGE_HOSTS, FLICKR_IMAGE_HOSTS, OPENVERSE_IMAGE_HOSTS } from '@microeinhundert/studio-image-search';
 import { Array, Boolean, Effect, Function, Option, pipe, String, Tuple } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { Base64 } from 'effect/encoding';

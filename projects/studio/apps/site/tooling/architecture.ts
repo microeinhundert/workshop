@@ -74,6 +74,7 @@ const APP_MODULE_ROLES = HashMap.fromIterable<string, SourceRole>([
   ['src/app/request-database.ts', 'composition'],
   ['src/app/schema-gate.ts', 'composition'],
   ['src/app/studio-layer.ts', 'composition'],
+  ['src/app/site.ts', 'presentation'],
   ['src/app/worker-environment.ts', 'composition'],
   ['src/app/worker.ts', 'composition'],
 ]);
@@ -95,19 +96,20 @@ const FOLDER_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
 ];
 
 /**
- * Modules of the workspace packages with their role, below every layer of the Site: the UI kit's mutation progress is a
- * plain value the domain may describe, every other module of `@microeinhundert/studio-ui` and every icon of
- * `@microeinhundert/studio-icons` is presentation, and the modules of `@microeinhundert/studio-image-search` take the
- * role of their segment: its provider adapters (`api/`) are outbound, its search (`lib/`) application and its records
- * and rules (`model/`) domain.
+ * The workspace packages' entries and source modules with their role, below every layer of the Site, checked in order:
+ * every module of `@microeinhundert/studio-ui` and `@microeinhundert/studio-icons` is presentation; of
+ * `@microeinhundert/studio-image-search`, the provider adapters (`features/<provider>/api/`) are outbound, the `server`
+ * entry (`app/server.ts`), which composes them into the search the Worker alone runs, is
+ * application, and the root entry (`app/image-search.ts`) with the records and rules it exports
+ * (`features/<provider>/model/`, `shared/`) is domain. The Site's imports name the entries; its architecture test names
+ * every module by its path below the package's `src`.
  */
 const PACKAGE_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
-  [/^@microeinhundert\/studio-ui\/shared\/model\/mutation-progress\.ts$/u, 'domain'],
-  [/^@microeinhundert\/studio-ui\//u, 'presentation'],
-  [/^@microeinhundert\/studio-icons\//u, 'presentation'],
-  [/^@microeinhundert\/studio-image-search\/(?:.+\/)?api\//u, 'outbound'],
-  [/^@microeinhundert\/studio-image-search\/(?:.+\/)?lib\//u, 'application'],
-  [/^@microeinhundert\/studio-image-search\/(?:.+\/)?model\//u, 'domain'],
+  [/^@microeinhundert\/studio-ui(?:\/|$)/u, 'presentation'],
+  [/^@microeinhundert\/studio-icons(?:\/|$)/u, 'presentation'],
+  [/^@microeinhundert\/studio-image-search\/features\/[^/]+\/api\//u, 'outbound'],
+  [/^@microeinhundert\/studio-image-search\/(?:server|app\/server\.ts)$/u, 'application'],
+  [/^@microeinhundert\/studio-image-search(?:$|\/(?:app\/image-search\.ts$|features\/[^/]+\/model\/|shared\/))/u, 'domain'],
 ];
 
 /**

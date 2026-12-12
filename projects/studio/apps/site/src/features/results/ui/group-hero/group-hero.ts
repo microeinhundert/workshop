@@ -1,9 +1,7 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { RepeatIcon } from '@microeinhundert/studio-icons/shared/ui/repeat.ts';
-import { TrashIcon } from '@microeinhundert/studio-icons/shared/ui/trash.ts';
-import { IconButton } from '@microeinhundert/studio-ui/shared/ui/icon-button/icon-button.ts';
-import { LoadingText } from '@microeinhundert/studio-ui/shared/ui/loading/loading.ts';
+import { RepeatIcon, TrashIcon } from '@microeinhundert/studio-icons';
+import { IconButton, LoadingText } from '@microeinhundert/studio-ui';
 import { Array, type DateTime, type Option } from 'effect';
 
 import { groupDay, groupSummary } from '#src/features/generations/model/group-display.ts';

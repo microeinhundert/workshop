@@ -1,4 +1,4 @@
-import { configModule as kitConfigModule } from '@microeinhundert/kit-foundation';
+import { configModule } from '@microeinhundert/kit-foundation';
 
 import { ReleaseConfigSchema } from '#src/features/config/model/release-config.ts';
 import { RELEASE_KIT_TOOL } from '#src/features/config/model/release-kit-tool.ts';
@@ -8,4 +8,4 @@ import { RELEASE_KIT_TOOL } from '#src/features/config/model/release-kit-tool.ts
  * types stripped (kit-foundation's `configModule`, shared with the other kits), decoded as a release configuration,
  * refusing unknown keys.
  */
-export const configModule = kitConfigModule(RELEASE_KIT_TOOL, ReleaseConfigSchema);
+export const releaseConfigModule = configModule(RELEASE_KIT_TOOL, ReleaseConfigSchema);

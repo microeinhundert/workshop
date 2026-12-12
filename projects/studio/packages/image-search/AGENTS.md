@@ -7,7 +7,7 @@ These instructions add to the root [`AGENTS.md`](../../../../AGENTS.md) and the 
 - `src/shared/model/` holds the records, rules and ports; `src/shared/lib/` the search itself. A provider is a folder of `src/features/<provider>/`: `api/` talks HTTP on the given `HttpClient`, `model/` normalizes its answers into the canonical record.
 - A new provider is a `SnapshotProvider` port, a host list in `snapshot-download-hosts.ts` (`SNAPSHOT_ORIGINAL_HOSTS` and `SNAPSHOT_VARIANT_HOSTS` for downloads, an `…_IMAGE_HOSTS` list for a page's `img-src`), and a row in the README's settings table.
 - Provider failures are the tagged reasons of `snapshot-failures.ts`. A failure's `cause` is a `ServerOnlyCause` and is never encoded.
-- Change the paging (`lib/snapshot-round.ts`, `snapshot-scan.ts`, `snapshot-search.ts`, `search-position.ts`, `model/snapshot-cursor.ts`) only together with [`specs/snapshot-paging`](specs/snapshot-paging/README.md): run its configurations again.
+- Change the paging (`lib/snapshot-round.ts`, `snapshot-scan.ts`, `snapshot-search.ts`, `search-position.ts`, `model/snapshot-cursor.ts`) only together with its TLA+ model [`tooling/models/SnapshotPaging.tla`](tooling/models/README.md): run its configurations again.
 
 ## How the paging works
 

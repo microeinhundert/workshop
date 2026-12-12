@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { ownProcessId, PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { structuredLogs } from '@microeinhundert/test-kit/features/logs/lib/structured-logs.ts';
+import { structuredLogs } from '@microeinhundert/test-kit';
 import { Array, Effect, Exit, FileSystem, Layer, Path, PlatformError, Predicate, Ref } from 'effect';
 import { ChildProcess } from 'effect/process';
 import { TestConsole } from 'effect/testing';

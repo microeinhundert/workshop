@@ -1,4 +1,4 @@
-import { type GitFailed, gitRun, gitStdout, gitText, changedPaths as sharedChangedPaths, mergeBase as sharedMergeBase } from '@microeinhundert/git';
+import { changedPaths, type GitFailed, gitRun, gitStdout, gitText, mergeBase } from '@microeinhundert/git';
 import { Duration, Effect, Option, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
@@ -38,9 +38,9 @@ const onSpawner = <Success>(spawner: Spawner, read: Effect.Effect<Success, GitFa
  * `GitPort.mergeBase`: `git merge-base <revision> HEAD`, telling histories with no commit in common from a revision the
  * checkout lacks.
  */
-const mergeBase = (spawner: Spawner) => {
+const mergeBaseRead = (spawner: Spawner) => {
   return Effect.fn('Git.mergeBase')(function* (root: string, revision: string) {
-    const forkPoint = yield* sharedMergeBase(root, revision, GIT_TIMEOUT).pipe(
+    const forkPoint = yield* mergeBase(root, revision, GIT_TIMEOUT).pipe(
       Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
       Effect.mapError(
         gitCommandFailed(GIT_TIMEOUT, (reason, failure) => {
@@ -66,11 +66,11 @@ const mergeBase = (spawner: Spawner) => {
 /**
  * `GitPort.changedPaths`: `git diff --name-only --no-renames -z <commit> HEAD`.
  */
-const changedPaths = (spawner: Spawner) => {
+const changedPathsRead = (spawner: Spawner) => {
   return Effect.fn('Git.changedPaths')(function* (root: string, commit: string) {
     return yield* onSpawner(
       spawner,
-      sharedChangedPaths(
+      changedPaths(
         root,
         {
           base: commit,
@@ -96,7 +96,7 @@ const addedWith = (spawner: Spawner) => {
 
     const changed = yield* onSpawner(
       spawner,
-      sharedChangedPaths(
+      changedPaths(
         root,
         {
           base: since,
@@ -155,9 +155,9 @@ const nearestTag = (spawner: Spawner) => {
 export const gitReads = (spawner: Spawner): Pick<GitPort, 'addedWith' | 'changedPaths' | 'fileAt' | 'mergeBase' | 'nearestTag'> => {
   return {
     addedWith: addedWith(spawner),
-    changedPaths: changedPaths(spawner),
+    changedPaths: changedPathsRead(spawner),
     fileAt: fileAt(spawner),
-    mergeBase: mergeBase(spawner),
+    mergeBase: mergeBaseRead(spawner),
     nearestTag: nearestTag(spawner),
   };
 };

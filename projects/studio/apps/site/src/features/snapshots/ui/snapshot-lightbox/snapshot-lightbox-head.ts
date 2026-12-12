@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { SheetHead } from '@microeinhundert/studio-ui/shared/ui/sheet-head/sheet-head.ts';
+import { SheetHead } from '@microeinhundert/studio-ui';
 
 import { type PhotoSubject, photoSubtitle } from '#src/features/snapshots/model/snapshot-photo-facts.ts';
 

@@ -1,4 +1,4 @@
-import { frontMatter, type GeneratedPage, inlineCode, pageText, table, tableCell } from '@microeinhundert/docs/shared/model/markdown.ts';
+import { frontMatter, type GeneratedPage, inlineCode, pageText, table, tableCell } from '@microeinhundert/docs/generators';
 import { Array, Effect, Function, Option, Predicate } from 'effect';
 
 import type { HarnessKitReference, ReferenceFormatterPreset } from '#src/shared/model/harness-kit-reference.ts';

@@ -4,7 +4,7 @@ import { HOUSE_PRESET } from '@microeinhundert/oxlint-config/preset';
 import { withRulePlugins } from '@microeinhundert/oxlint-config/rule-plugins';
 import { STUDIO_RULES } from '@microeinhundert/studio-lint-rules/rules';
 import { studioBuildPreset } from '@microeinhundert/studio-vite-plugins/studio-build-preset';
-import { executableOptions, installedChromium } from '@microeinhundert/test-kit/features/browsers/lib/installed-chromium.ts';
+import { executableOptions, installedChromium } from '@microeinhundert/test-kit/browsers';
 import { Effect } from 'effect';
 import { chromium } from 'playwright';
 import { defineConfig } from 'vite-plus';

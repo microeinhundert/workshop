@@ -1,3 +1,4 @@
+import { answering } from '@microeinhundert/effect-kit';
 import { Array, Console, Effect, Function, Number, pipe, Predicate, Schema, String } from 'effect';
 import { Command } from 'effect/cli';
 
@@ -117,7 +118,7 @@ const explain = Effect.fn('explain')(function* (flags: ExplainFlags) {
   });
 
   yield* Console.log(Array.join([`workspace-checks explain: ${counted(checks.length, 'Check')} of ${file}`, ...texts, ...notRunText(notRun)], '\n\n'));
-});
+}, answering);
 
 /**
  * `explain`: what each Check finds, and how long it takes.

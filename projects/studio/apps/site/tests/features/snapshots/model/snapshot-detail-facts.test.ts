@@ -1,6 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { CaptureDateEvidence } from '@microeinhundert/studio-image-search/shared/model/capture-date.ts';
-import { SnapshotDetailSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-detail.ts';
+import { CaptureDateEvidence, SnapshotDetailSchema } from '@microeinhundert/studio-image-search';
 import { Array, Function, Option, Struct } from 'effect';
 
 import { attributionLabel, cameraLabel, detailSections, downloadLabel, exposureLabel, formatLabel, orientationLabel } from '#src/features/snapshots/model/snapshot-detail-facts.ts';

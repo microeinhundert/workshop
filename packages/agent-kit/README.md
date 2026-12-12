@@ -13,7 +13,7 @@ npm run -s claim --workspace=@microeinhundert/agent-kit -- --repository owner/na
 npm run -s queue --workspace=@microeinhundert/agent-kit -- --repository owner/name
 ```
 
-A usage error never reads as a refusal or a pass: exit 0 is a printed answer only (a `passed` verdict, or a claim command's result). A built-in flag that ends the program as a success (`--help`, `--version`, `--completions`) records no verdict and exits 2. `--pr` must be a positive integer and `--repository` the shorthand `owner/name`. A refusal prints a short report on standard output that names every reason.
+A usage error never reads as a refusal or a pass: exit 0 is a printed answer only (a `passed` verdict, or a claim command's result). A built-in flag that ends the program as a success (`--help`, `--version`, `--completions`, or `--wizard` declined) records no verdict and exits 2. `--pr` must be a positive integer and `--repository` the shorthand `owner/name`. A refusal prints a short report on standard output that names every reason.
 
 | Exit code | Meaning                                                                                                                                                                                                                                                                 |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

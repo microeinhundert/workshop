@@ -1,5 +1,5 @@
-import type { SnapshotDetail } from '@microeinhundert/studio-image-search/shared/model/snapshot-detail.ts';
-import { answerAlways } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import type { SnapshotDetail } from '@microeinhundert/studio-image-search';
+import { answerAlways } from '@microeinhundert/test-kit';
 import { Effect, Option, Stream } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';

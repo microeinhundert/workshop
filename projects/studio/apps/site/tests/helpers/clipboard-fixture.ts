@@ -1,6 +1,5 @@
-import { ClipboardRefused } from '@microeinhundert/studio-ui/shared/model/clipboard-failures.ts';
-import { Clipboard } from '@microeinhundert/studio-ui/shared/ui/clipboard/clipboard.ts';
-import { scriptedEffect, type ScriptedOperation } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { Clipboard, ClipboardRefused } from '@microeinhundert/studio-ui';
+import { scriptedEffect, type ScriptedOperation } from '@microeinhundert/test-kit';
 import { Context, Effect, Layer } from 'effect';
 
 /**

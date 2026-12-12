@@ -1,9 +1,8 @@
 import type { Html } from '@effect/ui/html';
-import { Chip } from '@microeinhundert/studio-ui/shared/ui/chip/chip.ts';
-import { SectionTitle } from '@microeinhundert/studio-ui/shared/ui/section-title/section-title.ts';
+import { Chip, SectionTitle } from '@microeinhundert/studio-ui';
 import { Array, String } from 'effect';
 
-import type { DraftCard } from '#src/features/drafts/model/draft-card.ts';
+import type { DraftCardData } from '#src/features/drafts/model/draft-card.ts';
 
 import styles from '#src/features/drafts/ui/draft-card/draft-card.module.css';
 
@@ -15,14 +14,14 @@ export interface DraftCardDetailsOptions {
    * The card whose prompt and options it shows.
    */
   readonly props: {
-    readonly card: DraftCard;
+    readonly card: DraftCardData;
   };
 }
 
 /**
  * What the prompt section says: the prompt, or that there is none yet.
  */
-const promptText = ({ prompt }: DraftCard) => {
+const promptText = ({ prompt }: DraftCardData) => {
   if (String.isEmpty(prompt)) {
     return 'No prompt yet';
   }

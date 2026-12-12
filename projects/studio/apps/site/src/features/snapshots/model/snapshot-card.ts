@@ -1,5 +1,4 @@
-import { LicenceModeSchema } from '@microeinhundert/studio-image-search/shared/model/licence.ts';
-import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import { LicenceModeSchema, SnapshotIdSchema } from '@microeinhundert/studio-image-search';
 import { Array, Predicate, Schema, Struct } from 'effect';
 
 import { SnapshotPreviewSchema } from '#src/features/snapshots/model/snapshot-preview.ts';

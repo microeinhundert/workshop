@@ -1,5 +1,5 @@
 import { UiSchema } from '@effect/ui';
-import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import { SnapshotIdSchema } from '@microeinhundert/studio-image-search';
 import { Schema } from 'effect';
 
 import { LookupFailureSchema } from '#src/shared/model/lookup-failure.ts';

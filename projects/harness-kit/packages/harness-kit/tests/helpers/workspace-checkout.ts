@@ -1,5 +1,4 @@
-import { fixtureRepository, fixtureTree } from '@microeinhundert/test-kit/shared/lib/fixture-repository.ts';
-import { type FileTree, writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { type FileTree, fixtureRepository, fixtureTree, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Path } from 'effect';
 
 /**

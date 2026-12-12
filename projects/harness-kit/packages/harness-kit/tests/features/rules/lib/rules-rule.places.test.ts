@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Path, type Schema } from 'effect';
 
 import { filesBelow, rulesStart } from '#tests/helpers/rules-world.ts';

@@ -1,8 +1,7 @@
 import type { AlertDialogParts } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
-import { ChevronLeftIcon } from '@microeinhundert/studio-icons/shared/ui/chevron-left.ts';
-import { ChevronRightIcon } from '@microeinhundert/studio-icons/shared/ui/chevron-right.ts';
-import { IconButton } from '@microeinhundert/studio-ui/shared/ui/icon-button/icon-button.ts';
+import { ChevronLeftIcon, ChevronRightIcon } from '@microeinhundert/studio-icons';
+import { IconButton } from '@microeinhundert/studio-ui';
 
 import { SnapshotLightboxMessage } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';
 

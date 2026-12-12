@@ -1,7 +1,7 @@
 import { Command, Component, Router } from '@effect/ui';
 import { Html, HtmlSubscription } from '@effect/ui/html';
-import { SnapshotDownloadOffer, snapshotDownloadOffer } from '@microeinhundert/studio-image-search/shared/model/snapshot-download-target.ts';
-import { Modal } from '@microeinhundert/studio-ui/shared/ui/modal/modal.ts';
+import { SnapshotDownloadOffer, snapshotDownloadOffer } from '@microeinhundert/studio-image-search';
+import { Modal } from '@microeinhundert/studio-ui';
 import { Function, Option, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 

@@ -1,9 +1,5 @@
 import { Query } from '@effect/ui';
-import { SnapshotCursorSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-cursor.ts';
-import { SnapshotDetailSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-detail.ts';
-import { SnapshotFiltersSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-filters.ts';
-import { originKeyOf } from '@microeinhundert/studio-image-search/shared/model/snapshot-origins.ts';
-import { SnapshotPageSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-page.ts';
+import { originKeyOf, SnapshotCursorSchema, SnapshotDetailSchema, SnapshotFiltersSchema, SnapshotPageSchema } from '@microeinhundert/studio-image-search';
 import { Duration, Function, Option } from 'effect';
 
 import { SnapshotDetailRequestSchema } from '#src/features/snapshots/model/snapshot-detail-request.ts';

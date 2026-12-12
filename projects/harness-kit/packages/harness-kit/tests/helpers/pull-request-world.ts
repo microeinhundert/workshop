@@ -1,5 +1,4 @@
-import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
-import { writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { git, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, Function, Option, pipe, type Schema, String } from 'effect';
 
 import { CommentIdSchema, type ForgeComment, type PullRequest, type ReviewThread, ThreadIdSchema } from '#src/features/forge/model/forge-records.ts';

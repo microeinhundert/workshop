@@ -1,5 +1,4 @@
-import { inlineCode, table, tableCell } from '@microeinhundert/docs/shared/model/markdown.ts';
-import { type Keywords, keywordsOf, typeText, valueText } from '@microeinhundert/docs/shared/model/schema-reference.ts';
+import { inlineCode, type Keywords, keywordsOf, table, tableCell, typeText, valueText } from '@microeinhundert/docs/generators';
 import { Array, Effect, Option, pipe, Predicate, Record, Schema } from 'effect';
 
 import type { ReferencePolicy } from '#src/shared/model/harness-kit-reference.ts';

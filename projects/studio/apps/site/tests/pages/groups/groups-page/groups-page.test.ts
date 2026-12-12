@@ -3,7 +3,7 @@
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
+import { accessibilityViolations } from '@microeinhundert/test-kit/views';
 import { Effect, Layer } from 'effect';
 
 import { groupsPageAnswering, NEWEST, NO_GROUPS, ONE_GROUP } from '#tests/helpers/groups-page-fixtures.ts';

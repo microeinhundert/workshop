@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { recordedCalls } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, Option, pipe, String } from 'effect';
 
 import { clientConnection } from '#tests/helpers/client-disconnect.ts';

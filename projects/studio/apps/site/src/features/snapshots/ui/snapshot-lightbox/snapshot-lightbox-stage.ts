@@ -1,11 +1,6 @@
 import type { Html } from '@effect/ui/html';
-import type { SnapshotDetail } from '@microeinhundert/studio-image-search/shared/model/snapshot-detail.ts';
-import type { Snapshot } from '@microeinhundert/studio-image-search/shared/model/snapshot.ts';
-import { AmbientBackdrop } from '@microeinhundert/studio-ui/shared/ui/ambient-backdrop/ambient-backdrop.ts';
-import { PanZoom } from '@microeinhundert/studio-ui/shared/ui/pan-zoom/pan-zoom.ts';
-import { PreviewImage } from '@microeinhundert/studio-ui/shared/ui/preview-image/preview-image.ts';
-import { ViewerPosition } from '@microeinhundert/studio-ui/shared/ui/viewer-position/viewer-position.ts';
-import { ViewerTitle } from '@microeinhundert/studio-ui/shared/ui/viewer-title/viewer-title.ts';
+import type { Snapshot, SnapshotDetail } from '@microeinhundert/studio-image-search';
+import { AmbientBackdrop, PanZoom, PreviewImage, ViewerPosition, ViewerTitle } from '@microeinhundert/studio-ui';
 import { Function, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 

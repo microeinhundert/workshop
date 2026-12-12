@@ -1,8 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, describe, layer } from '@effect/vitest';
-import { LookupTable } from '@microeinhundert/effect-kit';
-import { printedBy } from '@microeinhundert/test-kit/features/logs/lib/console-output.ts';
-import { forkUntilSleeping } from '@microeinhundert/test-kit/shared/lib/sleeping-fiber.ts';
+import { AnswerRecord, failWithoutAnswer, LookupTable } from '@microeinhundert/effect-kit';
+import { forkUntilSleeping, printedBy } from '@microeinhundert/test-kit';
 import { Array, Effect, Exit, Fiber, Layer, Option, Schema, Struct } from 'effect';
 import { Command } from 'effect/cli';
 import { TestClock } from 'effect/testing';
@@ -10,7 +9,6 @@ import { TestClock } from 'effect/testing';
 import { agentKitCommand } from '#src/app/cli/agent-kit-command.ts';
 import { SETTLE_DELAY } from '#src/features/claim/api/claim-task.ts';
 import { StateSchema } from '#src/features/claim/model/claim-records.ts';
-import { AnswerRecord } from '#src/shared/api/answer-record.ts';
 import { GitHubWriter } from '#src/shared/api/github-writer.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import { GitHubFailed } from '#src/shared/model/gate-failures.ts';
@@ -20,11 +18,14 @@ import { issueJson } from '#tests/helpers/issue-records.ts';
 import { atNoon } from '#tests/helpers/settled-claim.ts';
 
 /**
- * The command line over whatever services the case provides.
+ * The command line as the entry runs it, over whatever services the case provides, with an answer record of its own
+ * per run: a run that ends as a success without a recorded answer fails with `NoVerdict`.
  */
-const agentKit = Command.runWith(agentKitCommand, {
-  version: '0.0.0',
-});
+const agentKit = (args: readonly string[]) => {
+  return Command.runWith(agentKitCommand, {
+    version: '0.0.0',
+  })(args).pipe(failWithoutAnswer, Effect.provideServiceEffect(AnswerRecord, AnswerRecord.make));
+};
 
 /**
  * The arguments every command of an issue takes, for a run.
@@ -72,7 +73,7 @@ const QUEUE_READS = LookupTable.make({
 });
 
 describe('The commands of the claim protocol', () => {
-  layer(Layer.mergeAll(FakeRepository.layer, AnswerRecord.layer, NodeServices.layer), {
+  layer(Layer.mergeAll(FakeRepository.layer, NodeServices.layer), {
     buildPerTest: true,
   })('of the claim protocol', (it) => {
     it.effect('claim answers the run and its expiry, and refuses another run, naming the holder', () => {
@@ -201,7 +202,6 @@ describe('The commands of the claim protocol', () => {
           message: 'the queue writes nothing',
         });
       }),
-      AnswerRecord.layer,
       NodeServices.layer,
     ),
     {
@@ -230,7 +230,6 @@ describe('The commands of the claim protocol', () => {
           message: 'down',
         });
       }),
-      AnswerRecord.layer,
       NodeServices.layer,
     ),
     {

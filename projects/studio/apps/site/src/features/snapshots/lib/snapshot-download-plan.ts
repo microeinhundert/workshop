@@ -1,8 +1,4 @@
-import type { LicenceMode } from '@microeinhundert/studio-image-search/shared/model/licence.ts';
-import type { SnapshotDetail } from '@microeinhundert/studio-image-search/shared/model/snapshot-detail.ts';
-import { requireDownloadTarget, type SnapshotDownloadVariant } from '@microeinhundert/studio-image-search/shared/model/snapshot-download-target.ts';
-import type { SnapshotDownloadRefusal } from '@microeinhundert/studio-image-search/shared/model/snapshot-failures.ts';
-import { requireDownloadRights } from '@microeinhundert/studio-image-search/shared/model/snapshot-rights.ts';
+import { type LicenceMode, requireDownloadRights, requireDownloadTarget, type SnapshotDetail, type SnapshotDownloadRefusal, type SnapshotDownloadVariant } from '@microeinhundert/studio-image-search';
 import { Effect } from 'effect';
 
 import type { SnapshotService } from '#src/features/snapshots/lib/snapshot-service.ts';

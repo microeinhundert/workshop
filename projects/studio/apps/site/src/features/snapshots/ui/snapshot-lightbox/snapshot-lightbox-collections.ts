@@ -1,8 +1,6 @@
 import type { Html } from '@effect/ui/html';
-import { CheckIcon } from '@microeinhundert/studio-icons/shared/ui/check.ts';
-import { PlusIcon } from '@microeinhundert/studio-icons/shared/ui/plus.ts';
-import { Chip } from '@microeinhundert/studio-ui/shared/ui/chip/chip.ts';
-import { SectionTitle } from '@microeinhundert/studio-ui/shared/ui/section-title/section-title.ts';
+import { CheckIcon, PlusIcon } from '@microeinhundert/studio-icons';
+import { Chip, SectionTitle } from '@microeinhundert/studio-ui';
 import { Array } from 'effect';
 
 import type { CollectionMark } from '#src/features/snapshots/model/snapshot-collection-marks.ts';

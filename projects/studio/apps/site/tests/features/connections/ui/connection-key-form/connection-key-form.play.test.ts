@@ -3,7 +3,7 @@
 import { HtmlLocator, HtmlPlay } from '@effect/ui/html/testing';
 import { Locator, TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { inertHtmlHost } from '@microeinhundert/test-kit/features/views/lib/inert-html-host.ts';
+import { inertHtmlHost } from '@microeinhundert/test-kit/views';
 import { Array, Effect, Layer, Predicate, Schema } from 'effect';
 
 import { SHORT_KEY_MESSAGE } from '#src/features/connections/model/connection-request.ts';

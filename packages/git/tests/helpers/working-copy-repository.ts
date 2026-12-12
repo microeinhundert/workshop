@@ -1,5 +1,4 @@
-import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { git, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Duration, Effect, FileSystem, Path } from 'effect';
 
 /**

@@ -1,12 +1,13 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { SOURCE_HASHES_FILE, sourceHashes } from '@microeinhundert/bundle-freshness';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { ConfigProvider, Effect, FileSystem, Layer, Number, Path, Ref } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { writeBuildFiles } from '#tooling/pack/build-files.ts';
-import { ensureBuilt } from '#tooling/pack/ensure-built.ts';
-import { OWN_SOURCES, SOURCE_HASHES_FILE, sourceHashes } from '#tooling/pack/source-hashes.ts';
+import { OWN_SOURCES } from '#tooling/pack/bundle-config.ts';
+import { ensureKitBuilt } from '#tooling/pack/ensure-built.ts';
 
 /**
  * A package laid out like the kit, with a file in each place the bundle reads (`OWN_SOURCES`) and in each place it does
@@ -25,6 +26,7 @@ const stagedKit = Effect.gen(function* () {
     'tests/app/cli.test.ts': 'export {};\n',
     'tooling/compile-hints/hints.ts': 'export {};\n',
     'tooling/test/test-settings.ts': 'export {};\n',
+    'tsconfig.declarations.json': '{}\n',
     'vite.config.ts': 'export default {};\n',
   });
 
@@ -72,7 +74,7 @@ layer(
       yield* fileSystem.writeFileString(path.join(root, 'tooling/test/test-settings.ts'), 'export const b = 2;\n');
       yield* fileSystem.writeFileString(path.join(root, 'package.json'), '{"name":"kit","scripts":{"test":"vp test run"}}\n');
 
-      const built = yield* ensureBuilt(root, OWN_SOURCES, build);
+      const built = yield* ensureKitBuilt(root, OWN_SOURCES, build);
 
       assert.deepStrictEqual([built, yield* Ref.get(builds)], [false, 1]);
     });
@@ -87,7 +89,7 @@ layer(
       yield* build;
       yield* fileSystem.writeFileString(path.join(root, 'tooling/compile-hints/hints.ts'), 'export const c = 3;\n');
 
-      const built = yield* ensureBuilt(root, OWN_SOURCES, build);
+      const built = yield* ensureKitBuilt(root, OWN_SOURCES, build);
 
       assert.deepStrictEqual([built, yield* Ref.get(builds)], [true, 2]);
     });

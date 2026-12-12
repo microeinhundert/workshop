@@ -1,5 +1,5 @@
 import { Command, Route, Router } from '@effect/ui';
-import type { SnapshotId } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import type { SnapshotId } from '@microeinhundert/studio-image-search';
 import { Record, Schema } from 'effect';
 
 import { GenerationRefSchema, SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';

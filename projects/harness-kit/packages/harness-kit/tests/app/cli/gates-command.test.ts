@@ -1,6 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { printedBy } from '@microeinhundert/test-kit/features/logs/lib/console-output.ts';
-import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { type FileTree, printedBy, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, type Schema } from 'effect';
 
 import { inProject } from '#tests/helpers/config-files.ts';

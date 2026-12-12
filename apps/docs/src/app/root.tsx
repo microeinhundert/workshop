@@ -3,7 +3,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { type LinkDescriptor, Links, Meta, Outlet, Scripts, ScrollRestoration } from 'react-router';
 import { CONTRIBUTION } from 'virtual:docs-site';
 
-import { SearchDialog } from '#src/shared/ui/search-dialog.tsx';
+import { StaticSearchDialog } from '#src/shared/ui/search-dialog.tsx';
 
 import APP_STYLESHEET from '#src/app/app.css?url';
 
@@ -47,7 +47,7 @@ export const Layout = ({ children }: LayoutProps): ReactElement => {
       <body className="flex min-h-screen flex-col">
         <RootProvider
           search={{
-            SearchDialog,
+            SearchDialog: StaticSearchDialog,
           }}
         >
           {children}

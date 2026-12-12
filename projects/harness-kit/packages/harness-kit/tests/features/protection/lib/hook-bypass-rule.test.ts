@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import type { FileTree } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import type { FileTree } from '@microeinhundert/test-kit';
 import { Array, Effect } from 'effect';
 
 import { answerTo, bashIn, EMPTY_CONFIG, projectPolicies, protectedProject, refusals, refuses, type SessionVariables } from '#tests/helpers/protected-project.ts';

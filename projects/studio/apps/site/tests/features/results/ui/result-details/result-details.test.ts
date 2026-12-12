@@ -4,7 +4,7 @@ import { Component } from '@effect/ui';
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
+import { accessibilityViolations } from '@microeinhundert/test-kit/views';
 import { Array, Effect, Function, Stream } from 'effect';
 
 import { GenerationProgress } from '#src/features/generations/client/progress-queries.ts';

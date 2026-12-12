@@ -1,3 +1,7 @@
+export { NoVerdict } from '#src/shared/lib/answer-failures.ts';
+
+export { answering, AnswerRecord, failWithoutAnswer } from '#src/shared/lib/answer-record.ts';
+
 export { failClosedTeardown } from '#src/shared/lib/fail-closed-teardown.ts';
 
 export { matchesAnyGlob } from '#src/shared/lib/glob-match.ts';

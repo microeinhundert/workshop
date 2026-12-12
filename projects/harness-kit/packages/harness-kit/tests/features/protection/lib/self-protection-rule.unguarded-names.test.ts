@@ -4,7 +4,7 @@ import { Array, Effect } from 'effect';
 import { EMPTY_CONFIG, outcomes, projectPolicies, protectedProject } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
-layer(SESSION_STATE_LAYER)('self-protection over commands that name a guarded name without writing a guarded place (#1352)', (it) => {
+layer(SESSION_STATE_LAYER)('self-protection over commands that name a guarded name without writing a guarded place', (it) => {
   it.effect('treats a target an expansion builds from a path holding `harness-kit` as it treats one holding any other name', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);
@@ -22,7 +22,7 @@ layer(SESSION_STATE_LAYER)('self-protection over commands that name a guarded na
       const found = yield* outcomes(list, project.root, named);
       const expected = yield* outcomes(list, project.root, neutral);
 
-      // The name alone no longer refuses: a variable target, whatever it is called, is a question (an unresolved
+      // The name alone does not refuse: a variable target, whatever it is called, is a question (an unresolved
       // write), never a refusal of a place it cannot name.
       assert.notInclude(found, 'refuse');
       assert.deepStrictEqual(found, expected);
@@ -38,6 +38,23 @@ layer(SESSION_STATE_LAYER)('self-protection over commands that name a guarded na
       const found = yield* outcomes(list, project.root, commands);
 
       assert.deepStrictEqual(found, Array.replicate('allow', commands.length));
+    });
+  });
+
+  it.effect('treats a target an expansion builds as naming the kit state only where `git` and `harness-kit` stand as whole names', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+
+      const named = ['cp "$f" "$W/projects/harness-kit/apps/docs/content/docs/adapters/github.mdx"', 'cp "$f" $W/projects/harness-kit/apps/docs/content/docs/(guides)/github.mdx', 'rm -rf $G/.git/harness-kit-notes', 'rm -rf $G/.gitlab/harness-kit'];
+
+      const neutral = ['cp "$f" "$W/projects/other/apps/docs/content/docs/adapters/other.mdx"', 'cp "$f" $W/projects/other/apps/docs/content/docs/(guides)/other.mdx', 'rm -rf $G/.other/other-notes', 'rm -rf $G/.other/other'];
+
+      const found = yield* outcomes(list, project.root, named);
+      const expected = yield* outcomes(list, project.root, neutral);
+
+      assert.notInclude(found, 'refuse');
+      assert.deepStrictEqual(found, expected);
     });
   });
 

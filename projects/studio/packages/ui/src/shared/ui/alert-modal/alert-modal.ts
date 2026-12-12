@@ -3,7 +3,7 @@ import { AlertDialog, type AlertDialogParts } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
 import { Function, Option } from 'effect';
 
-import { Button } from '#src/shared/ui/button/button.ts';
+import { ButtonControl } from '#src/shared/ui/button/button.ts';
 import { type ModalId, ModalPanel } from '#src/shared/ui/modal/modal.ts';
 
 import styles from '#src/shared/ui/alert-modal/alert-modal.module.css';
@@ -76,7 +76,7 @@ const AlertModalChoices = <Msg>(h: Html.H<Msg>, options: AlertModalPartOptions<M
   return h.div.class(styles.actions).children(
     alertDialog
       .initialFocus(
-        Button(h, {
+        ButtonControl(h, {
           onPress: options.onKeep,
           props: {
             disabled: isBusy,
@@ -85,7 +85,7 @@ const AlertModalChoices = <Msg>(h: Html.H<Msg>, options: AlertModalPartOptions<M
         }).attr('id', choiceIds?.keep),
       )
       .children(keepLabel),
-    Button(h, {
+    ButtonControl(h, {
       onPress: options.onConfirm,
       props: {
         disabled: isBusy,

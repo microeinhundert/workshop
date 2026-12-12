@@ -129,7 +129,8 @@ export const componentNamePrefix = defineRule({
     },
     messages: {
       foreignName: 'This component is named `{{name}}` in a module whose name gives `{{head}}`. Name it `{{head}}`, or move it to a module named for it.',
-      foreignPrefix: '`{{name}}` does not start with `{{head}}`, the name of its module. Rename it `{{head}}…`, or move it to a module named for it.',
+      foreignPrefix:
+        "`{{name}}` does not start with `{{head}}`, the name of its module. Rename it `{{head}}…`, or move it to a module named for it. A wrapper of a kit component whose name would clash with the kit's own keeps the module's head and adds a word for its role (`SelectControl` of `select.ts` wrapping the kit's `Select`, `ButtonLink`).",
     },
     type: 'suggestion',
   },

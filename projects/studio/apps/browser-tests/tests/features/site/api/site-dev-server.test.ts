@@ -1,6 +1,6 @@
 import { NodeHttpClient, NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Duration, Effect, FileSystem, Layer } from 'effect';
+import { Duration, Effect, FileSystem, Layer, Option } from 'effect';
 import { HttpClient } from 'effect/http';
 
 import { SIGN_IN_COOKIE } from '#src/features/seeding/api/site-handler.ts';
@@ -33,6 +33,7 @@ const startedSite = Effect.fnUntraced(function* () {
     devTools: false,
     fixedClock: true,
     port: yield* freePort,
+    repick: Option.some(freePort),
     standInOrigin: standIn,
     stateFolder: yield* freshSiteState,
   });

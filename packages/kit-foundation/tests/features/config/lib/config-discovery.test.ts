@@ -1,8 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { failingFileSystem } from '@microeinhundert/test-kit/shared/lib/failing-file-system.ts';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { failingFileSystem, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Option, Path, PlatformError } from 'effect';
 
 import { configPathIn } from '#src/features/config/lib/config-discovery.ts';

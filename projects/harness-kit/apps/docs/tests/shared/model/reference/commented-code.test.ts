@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { documentOf } from '@microeinhundert/docs/shared/model/schema-reference.ts';
+import { documentOf } from '@microeinhundert/docs/generators';
 
 import { commentedCode, commentLines } from '#src/shared/model/reference/commented-code.ts';
 import { OPTIONS, TAGGED } from '#tests/helpers/json-schema-fixtures.ts';

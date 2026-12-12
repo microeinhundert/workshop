@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { capturesOf } from '@microeinhundert/test-kit/features/views/lib/html-captures.ts';
+import { actionPillStyles } from '@microeinhundert/studio-ui/testing';
+import { capturesOf } from '@microeinhundert/test-kit/views';
 import { Effect } from 'effect';
 
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
@@ -9,7 +10,6 @@ import { redirectOf } from '#tests/helpers/response-redirects.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
 import tile from '#src/features/results/ui/image-tile/image-tile.module.css';
-import pill from '@microeinhundert/studio-ui/shared/ui/action-pill/action-pill.module.css';
 
 /**
  * The favorites page of the library.
@@ -40,7 +40,7 @@ const starredTiles = (page: string) => {
  * The pressed state of every star a page renders, in order.
  */
 const starStates = (page: string) => {
-  return capturesOf(page, new RegExp(`<button\\b(?=[^>]*\\bclass="${pill.button}")(?=[^>]*\\baria-pressed="([^"]+)")[^>]*>`, 'gu'));
+  return capturesOf(page, new RegExp(`<button\\b(?=[^>]*\\bclass="${actionPillStyles.button}")(?=[^>]*\\baria-pressed="([^"]+)")[^>]*>`, 'gu'));
 };
 
 describe('Favorites across reloads', () => {

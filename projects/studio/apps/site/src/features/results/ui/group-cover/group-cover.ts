@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { PreviewImage } from '@microeinhundert/studio-ui/shared/ui/preview-image/preview-image.ts';
+import { PreviewImage } from '@microeinhundert/studio-ui';
 import { Array } from 'effect';
 
 import { coverPriority } from '#src/features/results/model/image-priority.ts';

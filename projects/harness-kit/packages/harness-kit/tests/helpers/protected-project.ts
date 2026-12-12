@@ -1,5 +1,5 @@
-import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Array, ConfigProvider, Context, Effect, Function, Match, Option, type Schema } from 'effect';
+import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit';
+import { Array, ConfigProvider, Context, Effect, Function, Match, Option, type Schema, Tuple } from 'effect';
 
 import { configuredPolicies } from '#src/features/config/lib/policy-source.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
@@ -143,7 +143,7 @@ export const editIn = (cwd: string, toolName: string, file: string): ToolCall =>
 /**
  * What the given Policies answer a Bash command run at the project's root: the denial's text, else the context, else
  * `allowed`. It cannot see an ask: a call the Policies ask the user about answers `allowed` too, so a test of what is
- * asked reads `outcomeOf` (or `questionTo` for the question's text).
+ * asked reads `outcomeOf` (or `questionTo` for the question).
  */
 export const answerTo = Effect.fn('answerTo')(function* (list: HookPolicyList, call: ToolCall) {
   const verdict = yield* dispatchHook(list.policies, call);
@@ -220,10 +220,31 @@ export const outcomes = (list: HookPolicyList, cwd: string, commands: readonly s
 };
 
 /**
- * The question the given Policies ask the user about a call, or `none`.
+ * Each of the given Bash commands paired with how the Policies of a new project with the given configuration answer
+ * it at the project's root.
+ */
+export const answeredIn = Effect.fnUntraced(function* (config: Schema.Json, commands: readonly string[]) {
+  const project = yield* protectedProject(config);
+  const list = yield* projectPolicies(project);
+  const found = yield* outcomes(list, project.root, commands);
+
+  return Array.zip(commands, found);
+});
+
+/**
+ * Each of the given commands paired with the one answer a test expects of all of them.
+ */
+export const expecting = (commands: readonly string[], outcome: Outcome) => {
+  return Array.map(commands, (command) => {
+    return Tuple.make(command, outcome);
+  });
+};
+
+/**
+ * The question the given Policies ask the user about a call: none for a call they allow or refuse.
  */
 export const questionTo = Effect.fn('questionTo')(function* (list: HookPolicyList, call: ToolCall) {
   const verdict = yield* dispatchHook(list.policies, call);
 
-  return Option.getOrElse(verdict.question, Function.constant('none'));
+  return verdict.question;
 });

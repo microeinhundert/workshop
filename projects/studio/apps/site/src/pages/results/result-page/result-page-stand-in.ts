@@ -1,4 +1,4 @@
-import { Placeholder } from '@microeinhundert/studio-ui/shared/ui/placeholder/placeholder.ts';
+import { Placeholder } from '@microeinhundert/studio-ui';
 import { Option } from 'effect';
 
 import { UNDATED_LABEL, ViewerImageSchema } from '#src/features/results/model/viewer-image.ts';

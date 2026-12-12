@@ -4,8 +4,7 @@ import { Router } from '@effect/ui';
 import { HtmlLocator } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
-import { SnapshotCursorSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-cursor.ts';
-import { ProviderNotConfigured } from '@microeinhundert/studio-image-search/shared/model/snapshot-failures.ts';
+import { ProviderNotConfigured, SnapshotCursorSchema } from '@microeinhundert/studio-image-search';
 import { Effect } from 'effect';
 
 import { SnapshotFilterDialogEvents } from '#src/features/snapshots/ui/snapshot-filter-dialog/snapshot-filter-dialog-messages.ts';

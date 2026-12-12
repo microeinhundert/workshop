@@ -17,7 +17,7 @@ export default defineConfig({
       failMode: 'open',
       id: 'release-checklist',
       run: (input) => {
-        if (Predicate.isTagged(input, 'UserPromptSubmit') && String.includes('release')(String.toLowerCase(input.prompt))) {
+        if (Predicate.isTagged(input, 'UserPromptSubmit') && String.includes(String.toLowerCase(input.prompt), 'release')) {
           return Effect.succeed(
             DecisionSchema.cases.Context.make({
               text: RELEASE_CHECKLIST,

@@ -1,8 +1,7 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { DownloadIcon } from '@microeinhundert/studio-icons/shared/ui/download.ts';
-import { InfoIcon } from '@microeinhundert/studio-icons/shared/ui/info.ts';
-import { Button, type ButtonVariant } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
+import { DownloadIcon, InfoIcon } from '@microeinhundert/studio-icons';
+import { ButtonControl, type ButtonVariant } from '@microeinhundert/studio-ui';
 import { Array, Function, Option, String } from 'effect';
 
 import { imageSummary, type ResultCardPlace } from '#src/features/results/model/result-card-summary.ts';
@@ -64,7 +63,7 @@ const ResultCardFooterButton = <Msg>(h: Html.H<Msg>, options: ResultCardFooterBu
   const { icon, label, url, variant } = options.props;
 
   return Option.map(Option.fromUndefinedOr(url), (shown) => {
-    return Button(h, {
+    return ButtonControl(h, {
       onPress: options.onOpenLink(shown),
       props: {
         type: 'button',

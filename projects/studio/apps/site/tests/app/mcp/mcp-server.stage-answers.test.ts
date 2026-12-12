@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import type { WireArguments } from '@microeinhundert/test-kit/shared/lib/wire.ts';
+import type { WireArguments } from '@microeinhundert/test-kit';
 import { Array, Effect } from 'effect';
 
 import { STAGE_ANSWER_FIELDS } from '#src/features/drafts/model/stage-answers.ts';

@@ -3,8 +3,7 @@
 import { Router } from '@effect/ui';
 import { ToastProvider } from '@effect/ui-kit';
 import { describe, it } from '@effect/vitest';
-import { SnapshotCursorSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-cursor.ts';
-import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import { SnapshotCursorSchema, SnapshotIdSchema } from '@microeinhundert/studio-image-search';
 import { Effect } from 'effect';
 
 import { loadFailureToast } from '#src/features/snapshots/client/snapshot-choice-toasts.ts';

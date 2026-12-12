@@ -1,6 +1,6 @@
-import { IDLE, type MutationProgress } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 import { Option } from 'effect';
 
+import { IDLE, type MutationProgress } from '#src/shared/model/mutation-progress.ts';
 import { CITING_ADDRESS } from '#tests/helpers/citing-result.ts';
 
 /**

@@ -1,2 +1,11 @@
 # The bundled bin and library `vp pack` builds; the committed `bin/workspace-checks.mjs` loads the bin from here
 dist/
+
+# The lock of a run that builds (packages/bundle-freshness/src/shared/lib/build-lock.ts), with its take-over guard and the folders
+# it is created in and removed from
+dist.lock/
+dist.lock.takeover/
+dist.lock.new-*/
+dist.lock.taken-*/
+dist.lock.takeover.new-*/
+dist.lock.takeover.gone-*/

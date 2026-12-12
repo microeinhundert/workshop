@@ -3,8 +3,7 @@
 import { Validation } from '@effect/ui';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
-import { renderedView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
+import { accessibilityViolations, renderedView } from '@microeinhundert/test-kit/views';
 import { Array, Effect, Option, pipe, String } from 'effect';
 
 import { FORM_FIELD_CONTROL, FormField, FormFieldIdSchema } from '#src/shared/ui/form-field/form-field.ts';

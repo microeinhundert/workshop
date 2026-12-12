@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { internalMentionsIn } from '@microeinhundert/docs/tests/helpers/internal-names.ts';
+import { internalMentionsIn } from '@microeinhundert/docs/testing';
 import { Effect, Path } from 'effect';
 
 layer(NodeServices.layer)('The docs as they are written', (it) => {

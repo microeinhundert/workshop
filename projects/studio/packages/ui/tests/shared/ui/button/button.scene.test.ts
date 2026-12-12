@@ -6,7 +6,7 @@ import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { describe, it } from '@effect/vitest';
 import { Effect, Number, Schema } from 'effect';
 
-import { Button } from '#src/shared/ui/button/button.ts';
+import { ButtonControl } from '#src/shared/ui/button/button.ts';
 
 /**
  * What the form under test hears: a press of its save button.
@@ -42,7 +42,7 @@ const SaveForm = Html.component({
   },
   view: (h, model) => {
     return h.div.children(
-      Button(h, {
+      ButtonControl(h, {
         onPress: FormMessage.PressedSave(),
         props: {
           disabled: h.props.isSaving,

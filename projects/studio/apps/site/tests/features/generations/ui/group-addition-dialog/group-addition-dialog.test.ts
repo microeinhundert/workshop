@@ -5,15 +5,14 @@ import { Html, HtmlServer } from '@effect/ui/html';
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { BUSY, failedFor, IDLE, MutationProgressSchema } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
-import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
-import { placedServerMarkup } from '@microeinhundert/test-kit/features/views/lib/server-markup.ts';
+import { accessibilityViolations, placedServerMarkup } from '@microeinhundert/test-kit/views';
 import { Effect, Schema } from 'effect';
 
 import { COUNT_RANGE_MESSAGE } from '#src/features/drafts/model/group-request-count.ts';
 import { GroupAdditionDialog, type GroupAdditionDialogProps } from '#src/features/generations/ui/group-addition-dialog/group-addition-dialog.ts';
 import { AdditionDraftSchema } from '#src/features/generations/ui/group-addition/group-addition-messages.ts';
 import { additionDraft, AdditionValidation, NEW_ADDITION } from '#src/features/generations/ui/group-addition/group-addition-state.ts';
+import { BUSY, failedFor, IDLE, MutationProgressSchema } from '#src/shared/model/mutation-progress.ts';
 
 /**
  * What the owner of the dialog hears: a close, a submit, a typed count, leaving the count and a step.

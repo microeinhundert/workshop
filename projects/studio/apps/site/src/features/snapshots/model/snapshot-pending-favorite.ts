@@ -1,4 +1,4 @@
-import type { Snapshot } from '@microeinhundert/studio-image-search/shared/model/snapshot.ts';
+import type { Snapshot } from '@microeinhundert/studio-image-search';
 import { DateTime } from 'effect';
 
 import type { SnapshotFavorite } from '#src/features/snapshots/model/snapshot-choices.ts';

@@ -1,10 +1,22 @@
+import { assert, describe, it } from '@effect/vitest';
+
 import { componentNamePrefix } from '#src/app/lint/component-name-prefix.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
+import { messageOf } from '#tests/helpers/message-of.ts';
 
 /**
  * The import of the HTML component constructor.
  */
 const HTML = "import { Html } from '@effect/ui/html';\n";
+
+describe('house/component-name-prefix', () => {
+  it('names the form of a kit wrapper whose name would clash: the module head plus a role word', () => {
+    const message = messageOf(componentNamePrefix, 'foreignPrefix');
+
+    assert.include(message, 'kit component');
+    assert.include(message, '`SelectControl`');
+  });
+});
 
 ruleTester.run('house/component-name-prefix', componentNamePrefix, {
   invalid: [

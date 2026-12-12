@@ -1,5 +1,4 @@
-import { commandLinePage } from '@microeinhundert/docs/shared/model/command-line-reference.ts';
-import { encodeJson, type GeneratedPage, inlineCode, table, tableCell } from '@microeinhundert/docs/shared/model/markdown.ts';
+import { commandLinePage, encodeJson, type GeneratedPage, inlineCode, table, tableCell } from '@microeinhundert/docs/generators';
 import { Array, Effect } from 'effect';
 
 import { checksPage } from '#src/shared/model/reference/checks-page.ts';

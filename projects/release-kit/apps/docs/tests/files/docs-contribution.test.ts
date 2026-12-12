@@ -1,4 +1,4 @@
-import { contributionSuite } from '@microeinhundert/docs/tests/suites/contribution-suite.ts';
+import { contributionSuite } from '@microeinhundert/docs/testing';
 
 // The shell's checks of a docs contribution, run against this project's docs source and built sub-site (`dist/pages`).
 contributionSuite({

@@ -1,5 +1,4 @@
-import type { FetchStub } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
-import { stubClient } from '@microeinhundert/test-kit/features/http/lib/http-client-stub.ts';
+import { type FetchStub, stubClient } from '@microeinhundert/test-kit';
 import { Array, Clock, Effect, Ref } from 'effect';
 import { HttpClient } from 'effect/http';
 

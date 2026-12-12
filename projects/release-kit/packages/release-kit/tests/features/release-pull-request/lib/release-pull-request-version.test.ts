@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { readJson } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { readJson } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Option, Path, Struct } from 'effect';
 
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';

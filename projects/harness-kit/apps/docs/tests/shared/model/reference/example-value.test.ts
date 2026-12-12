@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { documentOf } from '@microeinhundert/docs/shared/model/schema-reference.ts';
+import { documentOf } from '@microeinhundert/docs/generators';
 import type { Schema } from 'effect';
 
 import { exampleValue } from '#src/shared/model/reference/example-value.ts';

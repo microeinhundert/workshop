@@ -1,4 +1,4 @@
-import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
+import { png } from '@microeinhundert/test-kit/images';
 import { Effect, Schema } from 'effect';
 
 import { type DraftCardRole, DraftCardSchema } from '#src/features/drafts/model/draft-card.ts';

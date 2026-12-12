@@ -3,13 +3,13 @@ import { Array, Option, pipe } from 'effect';
 import type { Finding } from '#src/features/check/model/check.ts';
 import type { Layout } from '#src/features/config/model/repository-description.ts';
 import { projectOf } from '#src/features/structure/model/project-folder.ts';
-import type { Workspace } from '#src/shared/model/workspace.ts';
+import type { CheckedWorkspace } from '#src/shared/model/workspace.ts';
 
 /**
  * The project of the private workspace with a package name, if a workspace has that name, sits in a project and is
  * kept from publishing.
  */
-const projectOfPrivatePackage = (layout: Layout, workspaces: readonly Workspace[], name: string): Option.Option<string> => {
+const projectOfPrivatePackage = (layout: Layout, workspaces: readonly CheckedWorkspace[], name: string): Option.Option<string> => {
   return pipe(
     Array.findFirst(workspaces, (workspace) => {
       return workspace.name === name && workspace.private;
@@ -23,7 +23,7 @@ const projectOfPrivatePackage = (layout: Layout, workspaces: readonly Workspace[
 /**
  * The private project packages one workspace depends on, when the workspace is shared.
  */
-const projectDependencies = (layout: Layout, workspaces: readonly Workspace[], workspace: Workspace): readonly Finding[] => {
+const projectDependencies = (layout: Layout, workspaces: readonly CheckedWorkspace[], workspace: CheckedWorkspace): readonly Finding[] => {
   if (Option.isSome(projectOf(layout, workspace.folder))) {
     return [];
   }
@@ -49,7 +49,7 @@ const projectDependencies = (layout: Layout, workspaces: readonly Workspace[], w
  * npm package. A project reaches another project only through a dependency its manifest declares, which a lint rule
  * can enforce for every import.
  */
-export const dependencyViolations = (layout: Layout, workspaces: readonly Workspace[]): readonly Finding[] => {
+export const dependencyViolations = (layout: Layout, workspaces: readonly CheckedWorkspace[]): readonly Finding[] => {
   return Array.flatMap(workspaces, (workspace) => {
     return projectDependencies(layout, workspaces, workspace);
   });

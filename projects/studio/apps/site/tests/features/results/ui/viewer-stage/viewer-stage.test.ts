@@ -3,7 +3,7 @@
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
+import { accessibilityViolations } from '@microeinhundert/test-kit/views';
 import { Effect, Predicate } from 'effect';
 
 import { LOADED, StageHost } from '#tests/helpers/viewer-stage-fixtures.ts';

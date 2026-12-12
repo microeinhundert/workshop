@@ -1,7 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { createRequests, firstRequest } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
-import { recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { createRequests, firstRequest, recordedCalls } from '@microeinhundert/test-kit';
 import { Array, ConfigProvider, Effect, Option, pipe, Result, String } from 'effect';
 import { Url } from 'effect/http';
 

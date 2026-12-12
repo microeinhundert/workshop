@@ -1,6 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
-import { writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { git, writeFiles } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Record, type Schema, String, Tuple } from 'effect';
 
 import { bashAfter, bashBefore, editedIn, formatOutcome, type FormatProject, formatProject } from '#tests/helpers/format-project.ts';

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { exifOrientation, withJpegSegments } from '@microeinhundert/test-kit/features/images/lib/jpeg-segments.ts';
+import { exifOrientation, withJpegSegments } from '@microeinhundert/test-kit/images';
 import { Bytes } from 'effect';
 
 import { hasExifSegment } from '#src/features/drafts/model/exif-segment.ts';

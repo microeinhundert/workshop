@@ -128,6 +128,29 @@ const namesPlace = (code: string, mention: string, files: Option.Option<readonly
 };
 
 /**
+ * Whether a name at an offset of text starts a name: no name character comes right before it, or only the dot of a
+ * hidden name (`.git`), which itself starts one.
+ */
+const startsName = (text: string, offset: number) => {
+  if (!characterIs(NAME_CHARACTER, text, offset - 1)) {
+    return true;
+  }
+
+  return characterIs(/\./u, text, offset - 1) && !characterIs(NAME_CHARACTER, text, offset - 2);
+};
+
+/**
+ * Whether text holds a name as a whole name somewhere: no name character goes on after it (`harness-kit-notes`), and
+ * none comes right before it but the dot of a hidden name (`.git` and `git rev-parse` hold `git`, `github` and
+ * `.gitlab` do not).
+ */
+export const standsAsName = (text: string, name: string) => {
+  return Array.some(offsetsOf(text, name), (offset) => {
+    return !characterIs(NAME_CHARACTER, text, offset + name.length) && startsName(text, offset);
+  });
+};
+
+/**
  * Whether code names a protected place by a mention of it anywhere it may be that place (`namesPlace`), rather than
  * only inside the name or path of another file; `files` are the area's exact files when its places are exact (the
  * configuration's), none for an area whose places lie in any folder. The code is not read for what it does.

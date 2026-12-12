@@ -1,8 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
+import { runGlobalSetup } from '@microeinhundert/test-kit';
 import { Effect, FileSystem } from 'effect';
-import type { TestProject } from 'vitest/node';
-
-import { runGlobalSetup } from '#tests/helpers/global-setup.ts';
+import type { TestProject } from 'vite-plus/test/node';
 
 /**
  * The prefix of the run's compile-cache folder in the temporary folder.

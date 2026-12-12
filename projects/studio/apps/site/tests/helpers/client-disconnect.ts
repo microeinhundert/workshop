@@ -1,4 +1,4 @@
-import type { WireArguments } from '@microeinhundert/test-kit/shared/lib/wire.ts';
+import type { WireArguments } from '@microeinhundert/test-kit';
 import { Deferred, Effect, Fiber } from 'effect';
 
 import { memoryDatabase, migratedDatabase, openingDatabase } from '#tests/helpers/memory-database.ts';

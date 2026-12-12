@@ -1,4 +1,4 @@
-import { encodeJson, type GeneratedPage } from '@microeinhundert/docs/shared/model/markdown.ts';
+import { encodeJson, type GeneratedPage } from '@microeinhundert/docs/generators';
 import { Effect } from 'effect';
 
 import type { HarnessKitReference } from '#src/shared/model/harness-kit-reference.ts';

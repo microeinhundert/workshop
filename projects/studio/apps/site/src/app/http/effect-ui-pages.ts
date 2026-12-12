@@ -1,6 +1,6 @@
 import { type Route, Router } from '@effect/ui';
 import { HtmlServer } from '@effect/ui/html';
-import { Clipboard } from '@microeinhundert/studio-ui/shared/ui/clipboard/clipboard.ts';
+import { Clipboard } from '@microeinhundert/studio-ui';
 import { Array, DateTime, Duration, Effect, Function, Layer, Option, Predicate, String, Struct } from 'effect';
 import { HttpServerResponse, Url, UrlParams } from 'effect/http';
 

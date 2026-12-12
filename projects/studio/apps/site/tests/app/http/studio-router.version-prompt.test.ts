@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { forgetCalls, recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { forgetCalls, recordedCalls } from '@microeinhundert/test-kit';
 import { Effect, Predicate, Struct } from 'effect';
 
 import { fluxBoundingBoxes } from '#src/features/drafts/model/flux-bounding-boxes.ts';

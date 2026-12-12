@@ -1,12 +1,7 @@
 import type { Html } from '@effect/ui/html';
-import { DownloadIcon } from '@microeinhundert/studio-icons/shared/ui/download.ts';
-import { InfoIcon } from '@microeinhundert/studio-icons/shared/ui/info.ts';
-import type { LicenceMode } from '@microeinhundert/studio-image-search/shared/model/licence.ts';
-import type { SnapshotDetail } from '@microeinhundert/studio-image-search/shared/model/snapshot-detail.ts';
-import { SnapshotDownloadOffer, snapshotDownloadOffer, type SnapshotDownloadVariant } from '@microeinhundert/studio-image-search/shared/model/snapshot-download-target.ts';
-import type { SnapshotDownloadRefusal } from '@microeinhundert/studio-image-search/shared/model/snapshot-failures.ts';
-import { RELEASES_NOTICE } from '@microeinhundert/studio-image-search/shared/model/snapshot-releases-notice.ts';
-import { ButtonLink } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
+import { DownloadIcon, InfoIcon } from '@microeinhundert/studio-icons';
+import { type LicenceMode, RELEASES_NOTICE, type SnapshotDetail, SnapshotDownloadOffer, snapshotDownloadOffer, type SnapshotDownloadRefusal, type SnapshotDownloadVariant } from '@microeinhundert/studio-image-search';
+import { ButtonLink } from '@microeinhundert/studio-ui';
 import { Array, Match } from 'effect';
 
 import { attributionHref, originalHref } from '#src/features/snapshots/client/snapshot-file-links.ts';

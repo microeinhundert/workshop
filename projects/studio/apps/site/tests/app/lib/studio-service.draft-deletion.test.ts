@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { answerNext } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, Exit, Option, Ref, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 

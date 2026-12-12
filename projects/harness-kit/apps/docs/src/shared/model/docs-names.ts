@@ -1,4 +1,4 @@
-import { codeTexts, commandLineProblems } from '@microeinhundert/docs/shared/model/command-line-reference.ts';
+import { codeTexts, commandLineProblems } from '@microeinhundert/docs/generators';
 import { Array, Option, pipe, Record, String } from 'effect';
 
 import type { HarnessKitReference } from '#src/shared/model/harness-kit-reference.ts';

@@ -1,10 +1,10 @@
 import { assert, layer } from '@effect/vitest';
+import { canBecomeNobody, probeAsNobody } from '@microeinhundert/test-kit/other-user';
 import { Effect, Option } from 'effect';
 
 import { ALIVE_SCRIPT } from '#src/features/gate/api/gate-processes.ts';
-import { deadPid } from '#tests/helpers/build-lock-files.ts';
+import { deadPid } from '#tests/helpers/dead-pid.ts';
 import { GATE_SERVICES, ownGroup } from '#tests/helpers/gate-runs.ts';
-import { canBecomeNobody, probeAsNobody } from '#tests/helpers/other-user.ts';
 
 layer(GATE_SERVICES)('The gate’s liveness probe', (it) => {
   // Where the test cannot become another user, `setpriv` fails even on `exit 0`: the test is skipped, not passed.

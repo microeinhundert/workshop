@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { pngSize } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
+import { pngSize } from '@microeinhundert/test-kit/images';
 import { Array, Effect, Option, pipe, Result, String, Tuple } from 'effect';
 import { HttpClient } from 'effect/http';
 import { SITE_BASE, SITE_URL } from 'virtual:docs-site';

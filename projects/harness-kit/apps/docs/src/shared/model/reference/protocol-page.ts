@@ -1,5 +1,4 @@
-import { codeBlock, frontMatter, type GeneratedPage, inlineCode, pageText } from '@microeinhundert/docs/shared/model/markdown.ts';
-import { documentOf } from '@microeinhundert/docs/shared/model/schema-reference.ts';
+import { codeBlock, documentOf, frontMatter, type GeneratedPage, inlineCode, pageText } from '@microeinhundert/docs/generators';
 import { Array, Effect, Record, type Schema } from 'effect';
 
 import type { HarnessKitReference } from '#src/shared/model/harness-kit-reference.ts';

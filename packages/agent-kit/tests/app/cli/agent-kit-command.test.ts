@@ -1,12 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { LookupTable } from '@microeinhundert/effect-kit';
-import { printedBy } from '@microeinhundert/test-kit/features/logs/lib/console-output.ts';
+import { AnswerRecord, LookupTable } from '@microeinhundert/effect-kit';
+import { printedBy } from '@microeinhundert/test-kit';
 import { Array, Effect, Layer, Option } from 'effect';
 import { Command } from 'effect/cli';
 
 import { agentKitCommand } from '#src/app/cli/agent-kit-command.ts';
-import { AnswerRecord } from '#src/shared/api/answer-record.ts';
 import { GitHubWriter } from '#src/shared/api/github-writer.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import { GateRefused, GitHubFailed } from '#src/shared/model/gate-failures.ts';

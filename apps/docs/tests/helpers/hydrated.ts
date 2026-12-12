@@ -1,4 +1,4 @@
-import { waitedInTime } from '@microeinhundert/test-kit/features/browsers/lib/settled-in-time.ts';
+import { waitedInTime } from '@microeinhundert/test-kit/browsers';
 import { Duration } from 'effect';
 import type { Page } from 'playwright';
 

@@ -1,5 +1,4 @@
-import { scopedContext, scopedPage } from '@microeinhundert/test-kit/features/browsers/lib/scoped-browser.ts';
-import { withinTime } from '@microeinhundert/test-kit/features/browsers/lib/settled-in-time.ts';
+import { scopedContext, scopedPage, withinTime } from '@microeinhundert/test-kit/browsers';
 import { Array, Duration, Effect, Function, Number, Option, Order, pipe } from 'effect';
 import type { Browser, BrowserContext, Page } from 'playwright';
 

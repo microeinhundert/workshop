@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { recordedCalls } from '@microeinhundert/test-kit';
 import { Effect, Schema } from 'effect';
 
 import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';

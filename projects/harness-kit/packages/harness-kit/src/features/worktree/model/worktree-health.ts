@@ -134,12 +134,24 @@ const short = (commit: string) => {
  * worktree an agent starts in can sit at an older commit than the session's branch, which only the main checkout holds
  * checked out.
  */
-export const staleBaseContext = (root: string, { head, mainHead, mainRoot }: CheckoutBase) => {
+export const staleBaseContext = (root: string, { behind, head, mainHead, mainRoot }: CheckoutBase) => {
+  const where = `This worktree (${root}) is at ${short(head)}, which is neither the HEAD of the main checkout (${mainRoot}, ${short(mainHead)}) nor a descendant of it`;
+
+  if (behind) {
+    return Array.join(
+      [
+        `${where}: it is behind the main checkout, so it may lack files and packages the task names.`,
+        `If it is meant to build on the session tip, check the base before installing dependencies here: run \`git -C ${root} merge --ff-only ${mainHead}\`, which fast-forwards a clean worktree (the session's branch cannot be checked out here while the main checkout holds it, and \`git reset --hard\` may be refused).`,
+        'An agent given an older base on purpose, to build from a fixed commit while other work lands on the branch, keeps it: a fast-forward would pull in that work.',
+      ],
+      ' ',
+    );
+  }
+
   return Array.join(
     [
-      `This worktree (${root}) is at ${short(head)}, which is neither the HEAD of the main checkout (${mainRoot}, ${short(mainHead)}) nor a descendant of it, so it may lack files and packages the task names.`,
-      `Check the base before installing dependencies here: run \`git -C ${root} merge --ff-only ${mainHead}\`, which fast-forwards a clean worktree (the session's branch cannot be checked out here while the main checkout holds it, and \`git reset --hard\` may be refused).`,
-      'When it is not a fast-forward, the worktree has commits of its own: rebase them onto that commit instead.',
+      `${where}: it has diverged from the main checkout, so it may lack files and packages the task names.`,
+      `A fast-forward does not reach it: if the worktree is meant to build on the session tip, rebase its commits onto that commit (${mainHead}). An agent given its base on purpose keeps it.`,
     ],
     ' ',
   );

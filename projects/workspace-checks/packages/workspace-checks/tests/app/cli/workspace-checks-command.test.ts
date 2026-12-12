@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { unindent } from '@microeinhundert/effect-kit';
-import { printedBy } from '@microeinhundert/test-kit/features/logs/lib/console-output.ts';
-import { Array, Effect, FileSystem, Function, Option, Path, pipe, Schema, Struct } from 'effect';
+import { AnswerRecord, unindent } from '@microeinhundert/effect-kit';
+import { printedBy } from '@microeinhundert/test-kit';
+import { Array, Effect, FileSystem, Function, Layer, Option, Path, pipe, Schema, Struct } from 'effect';
 import { CliError, Command } from 'effect/cli';
 
 import { workspaceChecksCommand } from '#src/app/cli/workspace-checks-command.ts';
@@ -83,7 +83,7 @@ const decodeExplanation = Schema.decodeEffect(
   ),
 );
 
-layer(NodeServices.layer)('workspace-checks command tree', (it) => {
+layer(Layer.merge(NodeServices.layer, AnswerRecord.layer))('workspace-checks command tree', (it) => {
   it.effect('check passes a clean repository and prints the counts', () => {
     return Effect.gen(function* () {
       const root = yield* binRepository(CLEAN);

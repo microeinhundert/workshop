@@ -3,8 +3,7 @@
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
-import { submissionHost } from '@microeinhundert/test-kit/features/views/lib/submission-host.ts';
+import { accessibilityViolations, submissionHost } from '@microeinhundert/test-kit/views';
 import { Array, Effect, Redacted } from 'effect';
 
 import { ConnectionKeyField, type ConnectionKeyFieldProps } from '#src/features/connections/ui/connection-key-field/connection-key-field.ts';

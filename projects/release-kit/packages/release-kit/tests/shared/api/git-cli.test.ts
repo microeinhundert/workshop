@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertExitSuccess, assertSome } from '@effect/vitest/utils';
-import { failing, HANGING, printing, type ProcessAnswer, scriptedSpawner, signalled, type StartedProcess } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
+import { failing, HANGING, printing, type ProcessAnswer, scriptedSpawner, signalled, type StartedProcess } from '@microeinhundert/test-kit';
 import { Array, Effect, Exit, Function, Option, pipe, Ref, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 

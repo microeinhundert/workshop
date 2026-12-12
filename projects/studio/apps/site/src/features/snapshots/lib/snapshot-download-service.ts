@@ -1,5 +1,4 @@
-import { manifestFileName, snapshotFileName } from '@microeinhundert/studio-image-search/shared/model/snapshot-file-name.ts';
-import { snapshotManifest } from '@microeinhundert/studio-image-search/shared/model/snapshot-manifest.ts';
+import { manifestFileName, snapshotFileName, snapshotManifest } from '@microeinhundert/studio-image-search';
 import { Context, DateTime, Effect, Layer } from 'effect';
 
 import { planDownload } from '#src/features/snapshots/lib/snapshot-download-plan.ts';

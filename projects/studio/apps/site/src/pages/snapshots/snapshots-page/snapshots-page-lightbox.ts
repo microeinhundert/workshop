@@ -1,6 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import type { LicenceMode } from '@microeinhundert/studio-image-search/shared/model/licence.ts';
-import type { SnapshotId } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import type { LicenceMode, SnapshotId } from '@microeinhundert/studio-image-search';
 import { Array, Function, Option, Struct } from 'effect';
 
 import { type SnapshotCollectionChoice, SnapshotCollectionChoiceSchema } from '#src/features/snapshots/client/snapshot-collection-saves.ts';

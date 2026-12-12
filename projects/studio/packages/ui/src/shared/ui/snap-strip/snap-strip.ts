@@ -1,7 +1,6 @@
 import { Mount, type View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { ChevronLeftIcon } from '@microeinhundert/studio-icons/shared/ui/chevron-left.ts';
-import { ChevronRightIcon } from '@microeinhundert/studio-icons/shared/ui/chevron-right.ts';
+import { ChevronLeftIcon, ChevronRightIcon } from '@microeinhundert/studio-icons';
 import { Array, Function, Option, Schema } from 'effect';
 
 import { IconButtonLink } from '#src/shared/ui/icon-button/icon-button.ts';

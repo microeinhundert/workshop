@@ -1,4 +1,4 @@
-import { COMMONS_IMAGE_HOSTS } from '@microeinhundert/studio-image-search/features/commons/model/commons-image-hosts.ts';
+import { COMMONS_IMAGE_HOSTS } from '@microeinhundert/studio-image-search';
 import { Array, Config, Effect, Function, Option, pipe, Result, Schema } from 'effect';
 import { HttpClientRequest, Url } from 'effect/http';
 
