@@ -1,8 +1,9 @@
 import { Array, Cause, type Duration, Effect, ErrorReporter, Function, Option, pipe, Predicate } from 'effect';
 
+import type { SentryBreadcrumbInput } from '#src/shared/lib/sentry-breadcrumbs.ts';
 import { SentryClient, type SentryClientPort } from '#src/shared/lib/sentry-client.ts';
 import type { SentryEventDraft } from '#src/shared/lib/sentry-event-builder.ts';
-import type { SentryBreadcrumb, SentryLevel, SentryMechanism } from '#src/shared/lib/sentry-event.ts';
+import type { SentryLevel, SentryMechanism } from '#src/shared/lib/sentry-event.ts';
 import { exceptionsOfCause } from '#src/shared/lib/sentry-exception.ts';
 import type { SentryEventId } from '#src/shared/lib/sentry-ids.ts';
 import { EVENT_LEVELS_BY_SEVERITY } from '#src/shared/lib/sentry-levels.ts';
@@ -118,9 +119,10 @@ export const captureMessage = (message: string, level: SentryLevel = 'info'): Ef
 };
 
 /**
- * Records a breadcrumb for the events captured after it in the same isolation scope.
+ * Records a breadcrumb for the events captured after it in the same isolation scope, stamped with the current time
+ * unless it has a timestamp.
  */
-export const addBreadcrumb = (breadcrumb: SentryBreadcrumb): Effect.Effect<void> => {
+export const addBreadcrumb = (breadcrumb: SentryBreadcrumbInput): Effect.Effect<void> => {
   return Effect.asVoid(
     withClient((client, fiber) => {
       client.addBreadcrumb(fiber, breadcrumb);

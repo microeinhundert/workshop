@@ -1,4 +1,4 @@
-export { withIsolationScope } from '#src/shared/lib/sentry-breadcrumbs.ts';
+export { type SentryBreadcrumbInput, withIsolationScope } from '#src/shared/lib/sentry-breadcrumbs.ts';
 
 export { addBreadcrumb, captureCause, captureException, captureMessage, flush } from '#src/shared/lib/sentry-capture.ts';
 
@@ -8,7 +8,7 @@ export type { SentryBreadcrumb, SentryEvent, SentryException, SentryLevel, Sentr
 
 export { InvalidSentryDsn } from '#src/shared/lib/sentry-failures.ts';
 
-export type { SentryEventId } from '#src/shared/lib/sentry-ids.ts';
+export { type SentryEventId, type SentryUserId, SentryUserIdSchema } from '#src/shared/lib/sentry-ids.ts';
 
 export { layer, layerConfig } from '#src/shared/lib/sentry-layer.ts';
 

@@ -5,6 +5,17 @@ import type { SentryBreadcrumb } from '#src/shared/lib/sentry-event.ts';
 /**
  * The breadcrumbs recorded so far, the oldest first; a logger writes it while it runs, outside any effect.
  */
+/**
+ * A breadcrumb as the program records it: without a timestamp it is stamped with the time it is recorded, as the
+ * official SDK does.
+ */
+export type SentryBreadcrumbInput = Omit<SentryBreadcrumb, 'timestamp'> & {
+  readonly timestamp?: number;
+};
+
+/**
+ * The breadcrumbs recorded so far, oldest first.
+ */
 export type SentryBreadcrumbBuffer = MutableRef.MutableRef<readonly SentryBreadcrumb[]>;
 
 /**

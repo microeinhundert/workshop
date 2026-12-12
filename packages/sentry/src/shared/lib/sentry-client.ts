@@ -2,13 +2,13 @@ import { Clock, Context, type Duration, Effect, Function, Layer, MutableRef, Opt
 
 import type { DynamicSamplingContext } from '#src/shared/lib/dynamic-sampling-context.ts';
 import { optionalField } from '#src/shared/lib/optional-field.ts';
-import { CurrentIsolationBreadcrumbs, makeBreadcrumbBuffer, recordBreadcrumb } from '#src/shared/lib/sentry-breadcrumbs.ts';
+import { CurrentIsolationBreadcrumbs, makeBreadcrumbBuffer, recordBreadcrumb, type SentryBreadcrumbInput } from '#src/shared/lib/sentry-breadcrumbs.ts';
 import { captureLog, clientAttributesOf, flushLogs, flushLogsPeriodically } from '#src/shared/lib/sentry-client-logs.ts';
 import { annotationTagsOf, type AnyFiber, type ClientState, LONG_ID_DIGITS, newEventId, nowSeconds, sentAt, spanOf } from '#src/shared/lib/sentry-client-state.ts';
 import { parseSentryDsn, type SentryDsn } from '#src/shared/lib/sentry-dsn.ts';
 import { SentryEnvelopeItem } from '#src/shared/lib/sentry-envelope.ts';
 import { buildEvent, type SentryEventDraft } from '#src/shared/lib/sentry-event-builder.ts';
-import type { SentryBreadcrumb, SentryEvent } from '#src/shared/lib/sentry-event.ts';
+import type { SentryEvent } from '#src/shared/lib/sentry-event.ts';
 import { type SentryEventId, SentryTraceIdSchema } from '#src/shared/lib/sentry-ids.ts';
 import type { SentryLog, SentryLogLevel } from '#src/shared/lib/sentry-log.ts';
 import { type ResolvedSentryOptions, resolveSentryOptions, type SentryEventHint, type SentryOptions } from '#src/shared/lib/sentry-options.ts';
@@ -25,7 +25,7 @@ import { makeSentryTransport } from '#src/shared/lib/sentry-transport.ts';
  * reporter, which run outside any effect, use it as the Effect API does.
  */
 export interface SentryClientPort {
-  readonly addBreadcrumb: (fiber: AnyFiber, breadcrumb: SentryBreadcrumb) => void;
+  readonly addBreadcrumb: (fiber: AnyFiber, breadcrumb: SentryBreadcrumbInput) => void;
   readonly captureEvent: (fiber: AnyFiber, draft: SentryEventDraft, hint: SentryEventHint) => Option.Option<SentryEventId>;
   readonly captureLog: (fiber: AnyFiber, level: SentryLogLevel, body: string) => void;
   readonly dsn: SentryDsn;
@@ -121,10 +121,14 @@ const captureEvent = (state: ClientState) => {
 };
 
 /**
- * Records a breadcrumb `beforeBreadcrumb` keeps into the fiber's breadcrumbs.
+ * Records a breadcrumb `beforeBreadcrumb` keeps into the fiber's breadcrumbs, stamped with the current time unless it
+ * has a timestamp.
  */
-const addBreadcrumb = (state: ClientState, fiber: AnyFiber, breadcrumb: SentryBreadcrumb) => {
-  const kept = state.options.beforeBreadcrumb(breadcrumb);
+const addBreadcrumb = (state: ClientState, fiber: AnyFiber, breadcrumb: SentryBreadcrumbInput) => {
+  const kept = state.options.beforeBreadcrumb({
+    timestamp: nowSeconds(state),
+    ...breadcrumb,
+  });
 
   if (Option.isNone(kept)) {
     return;
