@@ -7,7 +7,7 @@ import { Effect, Function, Option, Predicate, Schema } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 
 import { Modal, ModalIdSchema, ModalPanel } from '#src/shared/ui/modal/modal.ts';
-import { Select } from '#src/shared/ui/select/select.ts';
+import { SelectControl } from '#src/shared/ui/select/select.ts';
 
 /**
  * What the page under test hears: its modal or its select asked to open or to close.
@@ -77,7 +77,7 @@ const Page = Html.component({
               parts: dialog,
               view: [
                 dialog.title(h.h2).children('Filters'),
-                Select(h, {
+                SelectControl(h, {
                   icon: h.span.children('i'),
                   onClose: PageMessage.RequestedCloseSelect(),
                   onOpen: PageMessage.OpenedSelect(),

@@ -18,7 +18,7 @@ export interface WorkspaceDependency {
 /**
  * A workspace package as the repository checks read it, from its manifest.
  */
-export interface Workspace {
+export interface CheckedWorkspace {
   /**
    * Every package its manifest depends on, of any kind, each once with the fields that list it.
    */

@@ -6,7 +6,7 @@ import { workspaceRoot } from '@microeinhundert/workspaces';
 import { Array, Duration, Effect, FileSystem, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { BUNDLE, bundledSources, OWN_SOURCES } from '#tooling/pack/bundle-config.ts';
+import { BUNDLE, kitBundledSources, OWN_SOURCES } from '#tooling/pack/bundle-config.ts';
 
 /**
  * How long a case may run: one `npm run test:coverage` of a single bundled-bin suite, with coverage of all of `src/`.
@@ -71,7 +71,7 @@ const standInPackage = Effect.gen(function* () {
   yield* fileSystem.symlink(path.join(repository, 'node_modules'), path.join(workspace, 'node_modules'));
   yield* fileSystem.copyFile(path.join(repository, 'package.json'), path.join(workspace, 'package.json'));
 
-  const sources = yield* bundledSources(packageRoot);
+  const sources = yield* kitBundledSources(packageRoot);
 
   yield* Effect.forEach(
     Array.difference(sources, OWN_SOURCES),

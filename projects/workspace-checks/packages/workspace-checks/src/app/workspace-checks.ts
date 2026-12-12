@@ -39,7 +39,6 @@ export { type CheckEntry, CheckEntrySchema, type ConfigEntry, ConfigEntrySchema,
 
 export { TrackedFilesUnlisted } from '#src/shared/api/tracked-file-failures.ts';
 
-// oxlint-disable-next-line typescript/no-deprecated -- the deprecated alias is exported on purpose.
-export { type TextFile, type TrackedFile } from '#src/shared/model/text-file.ts';
+export { type TextFile } from '#src/shared/model/text-file.ts';
 
 export { ConfigInvalid, ConfigLoosened, ConfigNotFound, ConfigUnloadable } from '@microeinhundert/kit-foundation';

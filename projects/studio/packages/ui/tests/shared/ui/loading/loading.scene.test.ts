@@ -7,7 +7,7 @@ import { describe, it } from '@effect/vitest';
 import { StarIcon } from '@microeinhundert/studio-icons/shared/ui/star.ts';
 import { Duration, Effect, Function, Schema } from 'effect';
 
-import { Button } from '#src/shared/ui/button/button.ts';
+import { ButtonControl } from '#src/shared/ui/button/button.ts';
 import { LoadingAvatar, LoadingIcon, LoadingImage, LoadingRegion, LoadingText } from '#src/shared/ui/loading/loading.ts';
 import { Placeholder } from '#src/shared/ui/placeholder/placeholder.ts';
 
@@ -98,7 +98,7 @@ const Album = Html.component({
               isPlaceholder,
             },
           }).children(StarIcon(h)),
-          Button(h, {
+          ButtonControl(h, {
             onPress: AlbumMessage.PressedOpen(),
             props: {
               variant: 'secondary',

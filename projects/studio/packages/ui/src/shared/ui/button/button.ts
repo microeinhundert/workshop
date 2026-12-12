@@ -1,4 +1,4 @@
-import { Button as KitButton, type ButtonProps as KitButtonProps } from '@effect/ui-kit';
+import { Button, type ButtonProps } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
 import { Match } from 'effect';
 
@@ -18,9 +18,9 @@ export interface ButtonLook {
 }
 
 /**
- * Props of {@link Button}: its look and the kit button's disabled state and type.
+ * Props of {@link ButtonControl}: its look and the kit button's disabled state and type.
  */
-export interface ButtonProps extends ButtonLook, KitButtonProps {}
+export interface ButtonControlProps extends ButtonLook, ButtonProps {}
 
 /**
  * Props of {@link ButtonLink}: its look and where it leads.
@@ -45,9 +45,9 @@ const buttonClass = (look: ButtonLook) => {
 };
 
 /**
- * Options of {@link Button}.
+ * Options of {@link ButtonControl}.
  */
-export interface ButtonOptions<Msg> {
+export interface ButtonControlOptions<Msg> {
   /**
    * The message a press sends.
    */
@@ -55,15 +55,15 @@ export interface ButtonOptions<Msg> {
   /**
    * The props of the button.
    */
-  readonly props: ButtonProps;
+  readonly props: ButtonControlProps;
 }
 
 /**
  * A button of the Studio design system on the kit's `Button`: a press sends `onPress`, and a disabled button may stay
  * focusable. The caller chains its label, the class that places it and any further attributes.
  */
-export const Button = <Msg>(h: Html.H<Msg>, options: ButtonOptions<Msg>) => {
-  return KitButton(h, {
+export const ButtonControl = <Msg>(h: Html.H<Msg>, options: ButtonControlOptions<Msg>) => {
+  return Button(h, {
     onPress: options.onPress,
     props: options.props,
   }).class(...buttonClass(options.props));
@@ -80,8 +80,8 @@ export interface ButtonLinkOptions {
 }
 
 /**
- * A link that looks like a {@link Button}; the caller chains its label, the class that places it and any further link
- * attributes.
+ * A link that looks like a {@link ButtonControl}; the caller chains its label, the class that places it and any further
+ * link attributes.
  */
 export const ButtonLink = <Msg>(h: Html.H<Msg>, options: ButtonLinkOptions) => {
   return h.a.attr('href', options.props.href).class(...buttonClass(options.props));

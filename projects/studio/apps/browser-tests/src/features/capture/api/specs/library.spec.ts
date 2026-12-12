@@ -1,17 +1,17 @@
 import { expect } from '@playwright/test';
 
-import { CAPTURE_OPTIONS, test } from '#src/features/capture/api/specs/capture-test.ts';
+import { CAPTURE_OPTIONS, captureTest } from '#src/features/capture/api/specs/capture-test.ts';
 import { imageViewer, viewerImages } from '#src/shared/api/specs/image-viewer.ts';
 import { linkOf } from '#src/shared/api/specs/page-links.ts';
 
-test.use(CAPTURE_OPTIONS);
+captureTest.use(CAPTURE_OPTIONS);
 
 /**
  * A completed image of the library, which opens its result.
  */
 const READY_IMAGE = 'main a[data-state="ready"]';
 
-test('captures the library of completed and failed images and the page of a result', async ({ capture, page }) => {
+captureTest('captures the library of completed and failed images and the page of a result', async ({ capture, page }) => {
   await capture.load('home', '/');
   await capture.load('favorites-empty', '/library?filter=favorites');
   await capture.load('library', '/library');
@@ -24,7 +24,7 @@ test('captures the library of completed and failed images and the page of a resu
   });
 });
 
-test('captures the viewer of a failed image, which has no page of its own', async ({ capture, page }) => {
+captureTest('captures the viewer of a failed image, which has no page of its own', async ({ capture, page }) => {
   await capture.load('library', '/library');
 
   await capture.interaction('viewer-failed', async () => {
@@ -36,7 +36,7 @@ test('captures the viewer of a failed image, which has no page of its own', asyn
   });
 });
 
-test('captures the dialog that asks before the viewer repeats an image', async ({ capture, page }) => {
+captureTest('captures the dialog that asks before the viewer repeats an image', async ({ capture, page }) => {
   await capture.load('library', '/library');
 
   await page.locator(READY_IMAGE).first().click();
@@ -49,7 +49,7 @@ test('captures the dialog that asks before the viewer repeats an image', async (
   });
 });
 
-test('captures the viewer of the library, its details, a favorite and the delete dialog', async ({ capture, page }) => {
+captureTest('captures the viewer of the library, its details, a favorite and the delete dialog', async ({ capture, page }) => {
   const viewer = imageViewer(page);
 
   await capture.load('library', '/library');

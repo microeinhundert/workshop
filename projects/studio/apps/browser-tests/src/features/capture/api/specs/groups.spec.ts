@@ -1,10 +1,10 @@
 import { expect, type Page } from '@playwright/test';
 import { Array, Function, Option, pipe } from 'effect';
 
-import { CAPTURE_OPTIONS, test } from '#src/features/capture/api/specs/capture-test.ts';
+import { CAPTURE_OPTIONS, captureTest } from '#src/features/capture/api/specs/capture-test.ts';
 import { linkOf } from '#src/shared/api/specs/page-links.ts';
 
-test.use(CAPTURE_OPTIONS);
+captureTest.use(CAPTURE_OPTIONS);
 
 /**
  * A group of the groups page, which opens the group's page.
@@ -51,12 +51,12 @@ const completedGroup = async (page: Page) => {
   return pipe(Array.difference(after, before), Array.head, Option.getOrElse(Function.constant('/groups')));
 };
 
-test('captures the groups and a group in progress', async ({ capture, page }) => {
+captureTest('captures the groups and a group in progress', async ({ capture, page }) => {
   await capture.load('groups', '/groups');
   await capture.load('group-in-progress', await linkOf(page, GROUP));
 });
 
-test('captures a completed group, made by repeating a result, and its addition dialog', async ({ capture, page }) => {
+captureTest('captures a completed group, made by repeating a result, and its addition dialog', async ({ capture, page }) => {
   const groupPath = await completedGroup(page);
 
   // The groups page reads each group's saved summary, which a poll of its images refreshes and the listing never makes:

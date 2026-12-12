@@ -6,7 +6,7 @@ import { Effect, FileSystem, Layer, Option, Path, String } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { writeBuildFiles } from '#tooling/pack/build-files.ts';
-import { bundleProblem } from '#tooling/pack/bundle-problem.ts';
+import { kitBundleProblem } from '#tooling/pack/bundle-problem.ts';
 
 /**
  * When the stand-in bundle was built, in seconds since the epoch.
@@ -43,7 +43,7 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Bundle freshness'
       yield* fileSystem.utimes(source, BUILT_AT + 60, BUILT_AT + 60);
       yield* fileSystem.utimes(path.join(root, 'dist', 'cli.mjs'), BUILT_AT, BUILT_AT);
 
-      const problem = yield* bundleProblem(root, ['src']);
+      const problem = yield* kitBundleProblem(root, ['src']);
 
       assert.deepStrictEqual(problem, Option.none());
     });
@@ -56,7 +56,7 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Bundle freshness'
         'src/app/cli.ts': 'export const changed = 1;\n',
       });
 
-      const problem = yield* bundleProblem(root, ['src']);
+      const problem = yield* kitBundleProblem(root, ['src']);
 
       assert.deepStrictEqual(
         problem,
@@ -76,9 +76,9 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Bundle freshness'
         'src/app/added.ts': 'export {};\n',
       });
 
-      const added = yield* bundleProblem(root, ['src']);
+      const added = yield* kitBundleProblem(root, ['src']);
       yield* fileSystem.remove(path.join(root, SOURCE_HASHES_FILE));
-      const unhashed = yield* bundleProblem(root, ['src']);
+      const unhashed = yield* kitBundleProblem(root, ['src']);
 
       assert.deepStrictEqual(Option.map(added, String.includes('src/app/added.ts differs')), Option.some(true));
       assert.deepStrictEqual(Option.map(unhashed, String.startsWith('dist is not current, run build: dist/sources.sha256, which says what it was built from, is missing')), Option.some(true));
@@ -94,7 +94,7 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Bundle freshness'
         'dist/rule-OLD.mjs': 'older build',
       });
 
-      const problem = yield* bundleProblem(root, ['src']);
+      const problem = yield* kitBundleProblem(root, ['src']);
 
       assert.deepStrictEqual(Option.map(problem, String.startsWith('dist is not current, run build: dist/rule-OLD.mjs is not among the files the build listed in dist/files.txt, another build left it')), Option.some(true));
     });
@@ -107,7 +107,7 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Bundle freshness'
         'dist/.compile-cache/v1/abc': 'cache',
       });
 
-      const problem = yield* bundleProblem(root, ['src']);
+      const problem = yield* kitBundleProblem(root, ['src']);
 
       assert.deepStrictEqual(Option.map(problem, String.startsWith('dist is not current, run build: dist/.compile-cache/v1/abc is not among the files the build listed')), Option.some(true));
     });
@@ -123,9 +123,9 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Bundle freshness'
       });
       yield* writeBuildFiles(path.join(root, 'dist'));
       yield* fileSystem.remove(path.join(root, 'dist', 'rule-NEW.mjs'));
-      const missing = yield* bundleProblem(root, ['src']);
+      const missing = yield* kitBundleProblem(root, ['src']);
       yield* fileSystem.remove(path.join(root, 'dist', 'files.txt'));
-      const unlisted = yield* bundleProblem(root, ['src']);
+      const unlisted = yield* kitBundleProblem(root, ['src']);
 
       assert.deepStrictEqual(Option.map(missing, String.includes('dist/rule-NEW.mjs, which the build listed in dist/files.txt, is missing')), Option.some(true));
       assert.deepStrictEqual(Option.map(unlisted, String.startsWith('dist is not current, run build: dist/files.txt, which lists what the build wrote, is missing')), Option.some(true));
@@ -138,7 +138,7 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Bundle freshness'
         'src/app/cli.ts': '',
       });
 
-      const problem = yield* bundleProblem(root, ['src']);
+      const problem = yield* kitBundleProblem(root, ['src']);
 
       assert.deepStrictEqual(problem, Option.some('dist/cli.mjs is not built, and the bundled-bin tests run the bundle, so run `npm run build` in projects/harness-kit/packages/harness-kit first (turbo builds it before the tests).'));
     });
@@ -151,7 +151,7 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Bundle freshness'
         'src/app/cli.ts': '',
       });
 
-      const failure = yield* Effect.flip(bundleProblem(root, ['src']));
+      const failure = yield* Effect.flip(kitBundleProblem(root, ['src']));
 
       assert.deepStrictEqual([failure._tag, failure.reason._tag], ['PlatformError', 'BadResource']);
     });

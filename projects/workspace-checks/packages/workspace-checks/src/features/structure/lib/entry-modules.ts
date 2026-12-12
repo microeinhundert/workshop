@@ -4,7 +4,7 @@ import type { Finding } from '#src/features/check/model/check.ts';
 import type { Layout, Naming } from '#src/features/config/model/repository-description.ts';
 import { ownName } from '#src/features/structure/model/package-names.ts';
 import { PACKAGE_SUBPATH, type PackageExport } from '#src/shared/model/package-exports.ts';
-import type { Workspace } from '#src/shared/model/workspace.ts';
+import type { CheckedWorkspace } from '#src/shared/model/workspace.ts';
 
 /**
  * The condition whose entry module carries its own suffix beside the module of the other conditions.
@@ -101,7 +101,7 @@ const namesFile = (subpath: string): boolean => {
  * package itself and the subpath with `/` as `-` for a subpath, `-browser` added under the `browser` condition, with
  * the extension of the module it points at.
  */
-const expectedFileName = (scope: EntryModuleScope, workspace: Workspace, { conditions, subpath, target }: PackageExport): string => {
+const expectedFileName = (scope: EntryModuleScope, workspace: CheckedWorkspace, { conditions, subpath, target }: PackageExport): string => {
   if (namesFile(subpath)) {
     return fileName(subpath);
   }
@@ -115,7 +115,7 @@ const expectedFileName = (scope: EntryModuleScope, workspace: Workspace, { condi
 /**
  * The exports of one workspace whose module is not named after them.
  */
-const misnamedEntries = (scope: EntryModuleScope, workspace: Workspace): readonly Finding[] => {
+const misnamedEntries = (scope: EntryModuleScope, workspace: CheckedWorkspace): readonly Finding[] => {
   return Array.flatMap(workspace.exports, (entry) => {
     const expected = expectedFileName(scope, workspace, entry);
 
@@ -140,7 +140,7 @@ const misnamedEntries = (scope: EntryModuleScope, workspace: Workspace): readonl
  * differs from the one its subpath and conditions give. Patterns and build output are left out; a `bin` keeps its own
  * name.
  */
-export const entryModuleViolations = (scope: EntryModuleScope, workspaces: readonly Workspace[]): readonly Finding[] => {
+export const entryModuleViolations = (scope: EntryModuleScope, workspaces: readonly CheckedWorkspace[]): readonly Finding[] => {
   return Array.flatMap(workspaces, (workspace) => {
     return misnamedEntries(scope, workspace);
   });

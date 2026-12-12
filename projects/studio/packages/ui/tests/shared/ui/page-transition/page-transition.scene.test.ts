@@ -6,7 +6,7 @@ import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { describe, it } from '@effect/vitest';
 import { Effect, Schema } from 'effect';
 
-import { Button } from '#src/shared/ui/button/button.ts';
+import { ButtonControl } from '#src/shared/ui/button/button.ts';
 import { Motion } from '#src/shared/ui/motion/motion.ts';
 import { PageTransition } from '#src/shared/ui/page-transition/page-transition.ts';
 
@@ -47,7 +47,7 @@ const Site = Html.component({
   },
   view: (h, model) => {
     return h.main.children(
-      Button(h, {
+      ButtonControl(h, {
         onPress: SiteMessage.PressedLink({
           path: '/library',
         }),
@@ -55,7 +55,7 @@ const Site = Html.component({
           variant: 'text',
         },
       }).children('Library'),
-      Button(h, {
+      ButtonControl(h, {
         onPress: SiteMessage.PressedLink({
           path: '/album',
         }),

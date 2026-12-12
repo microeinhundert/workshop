@@ -44,7 +44,7 @@ export interface ProviderIssue {
  * requests, whether it stopped at its request budget, and what each rule dropped; and of the last page, which providers
  * answered and which could not.
  */
-export interface SnapshotCoverage {
+export interface SnapshotScanCoverage {
   readonly candidates: number;
   readonly drops: readonly SnapshotDrop[];
   readonly isBudgetSpent: boolean;
@@ -137,7 +137,7 @@ const providersOf = (scan: SnapshotScan) => {
  * The scans of the loaded pages, summed: how many candidates were judged in how many requests, whether the budget ended
  * any page's scan, and what each rule dropped; and how the providers answered the last page.
  */
-export const coverageOf = (pages: readonly Pick<SnapshotPage, 'scan'>[]): SnapshotCoverage => {
+export const coverageOf = (pages: readonly Pick<SnapshotPage, 'scan'>[]): SnapshotScanCoverage => {
   const scans = Array.map(pages, (page) => {
     return page.scan;
   });

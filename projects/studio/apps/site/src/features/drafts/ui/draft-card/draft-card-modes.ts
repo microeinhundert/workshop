@@ -1,9 +1,9 @@
 import type { Html } from '@effect/ui/html';
-import { Button } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
+import { ButtonControl } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
 import { Spinner } from '@microeinhundert/studio-ui/shared/ui/spinner/spinner.ts';
 import { Array } from 'effect';
 
-import type { DraftCard } from '#src/features/drafts/model/draft-card.ts';
+import type { DraftCardData } from '#src/features/drafts/model/draft-card.ts';
 import type { ChosenMode } from '#src/features/drafts/model/mode-choice.ts';
 import { isSavingMode, type UploadStatus, UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
 
@@ -22,7 +22,7 @@ export interface DraftCardModesOptions<Msg> {
    * stands.
    */
   readonly props: {
-    readonly card: DraftCard;
+    readonly card: DraftCardData;
     readonly upload: UploadStatus;
   };
 }
@@ -76,7 +76,7 @@ const DraftCardMode = <Msg>(h: Html.H<Msg>, options: DraftCardModeOptions<Msg>) 
   const { isFirst, isSaving, mode } = options.props;
 
   return h.li.class(styles.mode).children(
-    Button(h, {
+    ButtonControl(h, {
       onPress: options.onChoose,
       props: {
         disabled: isSaving,

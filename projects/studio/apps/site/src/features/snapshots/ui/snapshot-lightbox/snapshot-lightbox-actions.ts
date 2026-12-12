@@ -1,6 +1,6 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { Button } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
+import { ButtonControl } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
 import { SheetActions } from '@microeinhundert/studio-ui/shared/ui/sheet-actions/sheet-actions.ts';
 
 /**
@@ -24,7 +24,7 @@ export interface SnapshotLightboxActionsOptions<Msg, Download extends View.Child
 export const SnapshotLightboxActions = <Msg, const Download extends View.Children<Msg>>(h: Html.H<Msg>, options: SnapshotLightboxActionsOptions<Msg, Download>) => {
   return SheetActions(h, {
     primary: options.view,
-    secondary: Button(h, {
+    secondary: ButtonControl(h, {
       onPress: options.onCopy,
       props: {
         type: 'button',

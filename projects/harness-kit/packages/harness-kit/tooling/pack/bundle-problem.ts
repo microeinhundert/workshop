@@ -1,4 +1,4 @@
-import { bundleProblem as bundleProblemOf } from '@microeinhundert/bundle-freshness/shared/lib/bundle-problem.ts';
+import { bundleProblem } from '@microeinhundert/bundle-freshness/shared/lib/bundle-problem.ts';
 import { Effect, Match, Option } from 'effect';
 
 import { BUILD_FILES_FILE, type BuildFilesDeparture, buildFilesProblem } from './build-files.ts';
@@ -38,8 +38,8 @@ export const buildFilesDepartureProblem = Effect.fn('buildFilesDepartureProblem'
  * departs from the build's list of its files, with what to do about it; a bundle it cannot read fails. The `pretest`
  * step, the build of the tests' global setup and the bundled-bin tests all judge the bundle with it.
  */
-export const bundleProblem = (root: string, sources: readonly string[]) => {
-  return bundleProblemOf(root, BUNDLE, {
+export const kitBundleProblem = (root: string, sources: readonly string[]) => {
+  return bundleProblem(root, BUNDLE, {
     further: buildFilesDepartureProblem,
     sources,
   });

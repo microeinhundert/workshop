@@ -6,7 +6,7 @@ import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { describe, it } from '@effect/vitest';
 import { Effect, Schema } from 'effect';
 
-import { Button } from '#src/shared/ui/button/button.ts';
+import { ButtonControl } from '#src/shared/ui/button/button.ts';
 import { Motion } from '#src/shared/ui/motion/motion.ts';
 import { ENTERING } from '#tests/helpers/motion-fixtures.ts';
 
@@ -64,7 +64,7 @@ const Shelf = Html.component({
       .children('A card');
 
     return h.main.children(
-      Button(h, {
+      ButtonControl(h, {
         onPress: ShelfMessage.PressedRemove(),
         props: {
           variant: 'text',

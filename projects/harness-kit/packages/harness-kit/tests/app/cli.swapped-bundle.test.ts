@@ -7,7 +7,7 @@ import { TestClock } from 'effect/testing';
 
 import { hookPayloadOf, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { copiedBundle, runBundleCopyIn } from '#tests/helpers/bundled-bin.ts';
-import { buildInStaging } from '#tooling/pack/staged-build.ts';
+import { buildKitInStaging } from '#tooling/pack/staged-build.ts';
 
 /**
  * The file the configuration writes once the bin has loaded it, which is the moment the hook has started on the bundle.
@@ -129,7 +129,7 @@ layer(NodeServices.layer)('A bundle swapped while a hook runs', (it) => {
 
       // Live clock: the hook is a real process, which loads its configuration in real time, never on the test clock.
       yield* TestClock.withLive(loaded(project));
-      yield* buildInStaging(dist, (staging) => {
+      yield* buildKitInStaging(dist, (staging) => {
         return rebuild(dist, staging);
       });
 

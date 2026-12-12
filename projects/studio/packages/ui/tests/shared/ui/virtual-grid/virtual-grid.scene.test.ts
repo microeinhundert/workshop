@@ -8,7 +8,7 @@ import { Locator } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Option, Schema } from 'effect';
 
-import { Button } from '#src/shared/ui/button/button.ts';
+import { ButtonControl } from '#src/shared/ui/button/button.ts';
 import { FocusCell } from '#src/shared/ui/virtual-grid/focus-cell.ts';
 import { SCROLLING_GRID, VirtualGrid } from '#src/shared/ui/virtual-grid/virtual-grid.ts';
 
@@ -64,7 +64,7 @@ const Host = Html.component({
   },
   view: (h, model) => {
     return h.main.children(
-      Button(h, {
+      ButtonControl(h, {
         onPress: HostMessage.KeptCell({
           id: 1,
           refocus: false,
@@ -73,7 +73,7 @@ const Host = Html.component({
           variant: 'secondary',
         },
       }).children('Keep'),
-      Button(h, {
+      ButtonControl(h, {
         onPress: HostMessage.KeptCell({
           id: 2,
           refocus: false,
@@ -82,7 +82,7 @@ const Host = Html.component({
           variant: 'secondary',
         },
       }).children('Keep again'),
-      Button(h, {
+      ButtonControl(h, {
         onPress: HostMessage.KeptCell({
           id: 3,
           refocus: true,

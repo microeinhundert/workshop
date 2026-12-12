@@ -1,5 +1,5 @@
 import { ageOf } from '@microeinhundert/bundle-freshness/shared/lib/build-lock-guard.ts';
-import { buildInStaging as stageBuild } from '@microeinhundert/bundle-freshness/shared/lib/staged-build.ts';
+import { buildInStaging } from '@microeinhundert/bundle-freshness/shared/lib/staged-build.ts';
 import { Array, Clock, Duration, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
 
 import { RETIRED_CHUNKS_SUFFIX } from '#src/app/bundle-resolution.ts';
@@ -118,8 +118,8 @@ const retireChunks = Effect.fn('retireChunks')(function* (staging: string, targe
  * previous build that the new one lacks retire beside the target (`retireChunks`), for a bin that still runs on the
  * previous build.
  */
-export const buildInStaging = Effect.fn('buildInStaging')(function* <Failure, Services>(target: string, build: (staging: string) => Effect.Effect<void, Failure, Services>) {
-  yield* stageBuild(target, build, {
+export const buildKitInStaging = Effect.fn('buildKitInStaging')(function* <Failure, Services>(target: string, build: (staging: string) => Effect.Effect<void, Failure, Services>) {
+  yield* buildInStaging(target, build, {
     beforeSwap: retireChunks,
   });
 });

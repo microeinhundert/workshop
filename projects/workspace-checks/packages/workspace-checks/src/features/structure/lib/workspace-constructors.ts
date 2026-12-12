@@ -9,7 +9,7 @@ import { misnamedWorkspaces, misplacedWorkspaces, nestedWorkspaces, type Workspa
 import { configReference } from '#src/features/structure/model/config-reference.ts';
 import { namingOf } from '#src/features/structure/model/package-names.ts';
 import { checkedWorkspace } from '#src/shared/lib/checked-workspace.ts';
-import type { Workspace } from '#src/shared/model/workspace.ts';
+import type { CheckedWorkspace } from '#src/shared/model/workspace.ts';
 
 /**
  * The workspace scope of a run's context: its layout, its naming rule (none when the configuration gives none), its
@@ -28,7 +28,7 @@ const workspaceScope = (context: CheckContext): WorkspaceScope => {
  * The constructor of a Check with no options that reads the workspaces of a run's context, as the workspace checks
  * read them, and its workspace scope.
  */
-const workspaceConstructor = <const Name extends string>(name: Name, findings: (scope: WorkspaceScope, workspaces: readonly Workspace[]) => readonly Finding[]) => {
+const workspaceConstructor = <const Name extends string>(name: Name, findings: (scope: WorkspaceScope, workspaces: readonly CheckedWorkspace[]) => readonly Finding[]) => {
   return checkConstructor({
     make: (_options, entry) => {
       return {

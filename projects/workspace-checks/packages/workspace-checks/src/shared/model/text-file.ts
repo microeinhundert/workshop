@@ -5,8 +5,3 @@ export interface TextFile {
   readonly path: string;
   readonly text: string;
 }
-
-/**
- * @deprecated Use TextFile.
- */
-export type TrackedFile = TextFile;

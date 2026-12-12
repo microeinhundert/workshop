@@ -1,6 +1,6 @@
 import { Command, Component } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Button } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
+import { ButtonControl } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
 import { Array, Effect, Function, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
@@ -108,7 +108,7 @@ const GroupCompositionRetry = (h: Html.H<typeof GroupCompositionMessage.Type>, o
   }
 
   return [
-    Button(h, {
+    ButtonControl(h, {
       onPress: GroupCompositionMessage.ClickedRetry(),
       props: {
         type: 'button',

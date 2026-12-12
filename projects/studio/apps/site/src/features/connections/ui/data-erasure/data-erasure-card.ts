@@ -2,7 +2,7 @@ import type { Html } from '@effect/ui/html';
 import { TrashIcon } from '@microeinhundert/studio-icons/shared/ui/trash.ts';
 import { isBusy, type MutationProgress, progressFailure } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 import { AlertModal } from '@microeinhundert/studio-ui/shared/ui/alert-modal/alert-modal.ts';
-import { Button } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
+import { ButtonControl } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
 import { ModalIdSchema } from '@microeinhundert/studio-ui/shared/ui/modal/modal.ts';
 
 import { ERASE_CHOICES, ERASE_DESCRIPTION, ERASE_HEADING, ERASE_SUMMARY, ERASE_TITLE } from '#src/features/connections/model/erasure-copy.ts';
@@ -66,7 +66,7 @@ export const DataErasureCard = (h: Html.H<typeof DataErasureMessage.Type>, optio
     .children(
       h.h2.class(styles.heading).children(ERASE_HEADING),
       h.p.class(styles.summary).children(ERASE_SUMMARY),
-      Button(h, {
+      ButtonControl(h, {
         onPress: DataErasureMessage.ClickedErase(),
         props: {
           type: 'button',

@@ -2,7 +2,7 @@ import type { Html } from '@effect/ui/html';
 import { Array } from 'effect';
 
 import { constraintsOf, relaxationsOf } from '#src/features/snapshots/model/snapshot-filter-choices.ts';
-import type { SnapshotCoverage as Coverage } from '#src/features/snapshots/model/snapshot-scan.ts';
+import type { SnapshotScanCoverage } from '#src/features/snapshots/model/snapshot-scan.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import type { SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
 
@@ -16,7 +16,7 @@ export interface SnapshotCoverageOptions {
    * What the search scanned and the query it ran.
    */
   readonly props: {
-    readonly coverage: Coverage;
+    readonly coverage: SnapshotScanCoverage;
     readonly query: SnapshotQuery;
   };
 }

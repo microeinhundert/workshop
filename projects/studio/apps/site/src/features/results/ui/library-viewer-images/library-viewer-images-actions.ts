@@ -3,7 +3,7 @@ import type { Html } from '@effect/ui/html';
 import { RepeatIcon } from '@microeinhundert/studio-icons/shared/ui/repeat.ts';
 import { isBusy, type MutationProgress, progressFailure } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 import type { AlertModalProps } from '@microeinhundert/studio-ui/shared/ui/alert-modal/alert-modal.ts';
-import { Button } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
+import { ButtonControl } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
 import { ModalIdSchema } from '@microeinhundert/studio-ui/shared/ui/modal/modal.ts';
 import { Option } from 'effect';
 
@@ -175,7 +175,7 @@ export const LibraryViewerImagesRetry = (h: Html.H<typeof LibraryViewerImagesMes
   const { submission } = options.props;
 
   return [
-    Button(h, {
+    ButtonControl(h, {
       onPress: LibraryViewerImagesMessage.RequestedRepeatDetails(),
       props: {
         disabled: isBusy(submission),

@@ -9,7 +9,7 @@ const ERROR = {
 };
 
 /**
- * The diagnostic of a renaming import that resolves no clash.
+ * The diagnostic of a renaming import.
  */
 const IMPORT_ERROR = {
   messageId: 'renameImport',
@@ -29,24 +29,14 @@ const MISSING_ERROR = {
 ruleTester.run('house/no-rename-alias', noRenameAlias, {
   invalid: [
     {
-      code: '/** Another name for Y. */ export type X = Y;',
-      errors: [ERROR],
-      name: 'a JSDoc without @deprecated does not excuse the alias',
-    },
-    {
-      code: '// @deprecated Use Y.\nexport type X = Y;',
-      errors: [ERROR],
-      name: 'a line comment is not a JSDoc',
-    },
-    {
       code: "import { Effect as Fx } from 'effect'; Fx.void;",
       errors: [IMPORT_ERROR],
-      name: 'an import renamed though nothing else is named Effect',
+      name: 'a renamed import',
     },
     {
       code: "import { type ButtonProps as KitButtonProps } from '@effect/ui-kit'; let props: KitButtonProps;",
       errors: [IMPORT_ERROR],
-      name: 'a type import renamed though nothing else is named ButtonProps',
+      name: 'a renamed type import',
     },
     {
       code: 'const X = Y;',
@@ -109,32 +99,8 @@ ruleTester.run('house/no-rename-alias', noRenameAlias, {
   ],
   valid: [
     {
-      code: '/** @deprecated Use Y. */ export type X = Y;',
-      name: 'an exported type alias whose JSDoc carries @deprecated',
-    },
-    {
-      code: '/**\n * Kept for one minor.\n *\n * @deprecated Use Y.\n */\nexport const X = Y;',
-      name: 'an exported constant whose multi-line JSDoc carries @deprecated',
-    },
-    {
-      code: '/** @deprecated Use Y. */ type X = Y;',
-      name: 'a type alias that is not exported, with @deprecated',
-    },
-    {
       code: "import { void as run } from 'effect/sql/SqlSchema'; run;",
       name: 'an import of a keyword under a usable name',
-    },
-    {
-      code: "import { test as base } from '@playwright/test'; export const test = base.extend({});",
-      name: 'an import renamed because the module declares the original name',
-    },
-    {
-      code: "import { Button as KitButton } from '@effect/ui-kit'; import { Button } from './button.ts'; KitButton(Button);",
-      name: 'an import renamed because another import binds the original name',
-    },
-    {
-      code: "import { it as inDocument, layer } from '@effect/vitest'; layer(L)('suite', (it) => { it.effect('x', f); }); inDocument.live('y', g);",
-      name: 'an import renamed because a callback parameter takes the original name',
     },
     {
       code: "import { Effect } from 'effect'; Effect.void;",

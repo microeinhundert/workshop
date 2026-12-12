@@ -1,6 +1,6 @@
 import { analyzedPage } from '@microeinhundert/test-kit/features/accessibility/lib/analyzed-page.ts';
 import { axeProblems } from '@microeinhundert/test-kit/features/accessibility/lib/axe-problems.ts';
-import { test as base, type Browser, expect, type Page } from '@playwright/test';
+import { type Browser, expect, type Page, test } from '@playwright/test';
 import { Array, Duration, Effect, MutableRef, Option } from 'effect';
 
 import { attempt, writeCapturedPage } from '#src/features/capture/api/capture-files.ts';
@@ -37,7 +37,7 @@ interface Capture {
  * runtime's `run`).
  */
 const stepped = steppedBy((title, body) => {
-  return base.step(title, body);
+  return test.step(title, body);
 }, run);
 
 /**
@@ -113,7 +113,7 @@ const takeScreenshots = async (target: CaptureTarget, name: string) => {
 
   await Array.reduce(CAPTURE_VIEWPORTS, Promise.resolve(), async (previous, viewport) => {
     await previous;
-    await base.step(`screenshot ${name} at ${viewport.width} px`, async () => {
+    await test.step(`screenshot ${name} at ${viewport.width} px`, async () => {
       await stepped(
         `resize ${name} to ${viewport.width} px`,
         attempt(`resize ${name} to ${viewport.width} px`, async () => {
@@ -137,7 +137,7 @@ const captureLoad = (target: CaptureTarget): Capture['load'] => {
 
   return async (name, path) => {
     if (!isSelectedPage(PAGES, name)) {
-      await base.step(`visit ${path}, not recorded`, async () => {
+      await test.step(`visit ${path}, not recorded`, async () => {
         await page.goto(path);
         await settle(page);
       });
@@ -174,16 +174,16 @@ const captureInteraction = (target: CaptureTarget): Capture['interaction'] => {
 
   return async (name, act) => {
     if (!isSelectedPage(PAGES, name)) {
-      await base.step(`act on ${name}, not recorded`, act);
-      await base.step(`settle ${name}`, () => {
+      await test.step(`act on ${name}, not recorded`, act);
+      await test.step(`settle ${name}`, () => {
         return settle(page);
       });
 
       return;
     }
 
-    await base.step(`act on ${name}`, act);
-    await base.step(`settle ${name}`, () => {
+    await test.step(`act on ${name}`, act);
+    await test.step(`settle ${name}`, () => {
       return settle(page);
     });
 
@@ -211,7 +211,7 @@ const stateOf = (file: string) => {
  * Playwright's `test` for capture specs: `capture` records the pages and states of the spec's state, each named
  * `<state>/<page>`, into the screenshots folder and the run's records.
  */
-export const test = base.extend<
+export const captureTest = test.extend<
   {
     readonly capture: Capture;
   },
@@ -250,7 +250,7 @@ export const test = base.extend<
  * The options every capture spec runs with (`test.use(CAPTURE_OPTIONS)`): without a recording, which would cost the
  * page time, and with reduced motion, so a screenshot shows the end of every transition.
  */
-export const CAPTURE_OPTIONS: Parameters<typeof test.use>[0] = {
+export const CAPTURE_OPTIONS: Parameters<typeof captureTest.use>[0] = {
   reducedMotion: 'reduce',
   video: 'off',
 };

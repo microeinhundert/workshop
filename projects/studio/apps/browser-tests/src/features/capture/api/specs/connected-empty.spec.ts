@@ -1,11 +1,11 @@
 import { expect } from '@playwright/test';
 
-import { CAPTURE_OPTIONS, test } from '#src/features/capture/api/specs/capture-test.ts';
+import { CAPTURE_OPTIONS, captureTest } from '#src/features/capture/api/specs/capture-test.ts';
 import { askToDeleteCollection, makeCollection } from '#src/shared/api/specs/snapshot-collections.ts';
 
-test.use(CAPTURE_OPTIONS);
+captureTest.use(CAPTURE_OPTIONS);
 
-test('captures the pages of a user with a key and no images, and removing the key', async ({ capture, page }) => {
+captureTest('captures the pages of a user with a key and no images, and removing the key', async ({ capture, page }) => {
   await capture.load('home', '/');
   await capture.load('library', '/library');
   await capture.load('favorites', '/library?filter=favorites');
@@ -22,7 +22,7 @@ test('captures the pages of a user with a key and no images, and removing the ke
   await capture.load('connect-removed-notice', '/connect?notice=removed');
 });
 
-test('captures the Snapshot Finder’s empty favorites and a collection with its delete dialog', async ({ capture, page }) => {
+captureTest('captures the Snapshot Finder’s empty favorites and a collection with its delete dialog', async ({ capture, page }) => {
   await capture.load('snapshot-favorites', '/snapshots/favorites');
   await capture.load('snapshot-collections', '/snapshots/collections');
 

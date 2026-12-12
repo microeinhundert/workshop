@@ -1,6 +1,6 @@
 import { Array, Function, HashMap, HashSet, Number, Option, pipe, Record, String, Tuple } from 'effect';
 
-import { CONFIGURED_DUALS as CONFIGURED_NAMES, FIRST_ARGUMENTS as FIRST_ARGUMENT_NAMES, DUAL_THRESHOLDS as THRESHOLD_NAMES, UNARY_NAMES } from './effect-helper-names.ts';
+import { CONFIGURED_DUAL_NAMES, DUAL_THRESHOLD_NAMES, FIRST_ARGUMENT_NAMES, UNARY_NAMES } from './effect-helper-names.ts';
 
 /**
  * The names a list of helpers spells out, separated by white space.
@@ -55,7 +55,7 @@ const numbered = (table: {
  * The fewest arguments that make a call of each dual helper data-first, by `Module.helper`: the widest data-last
  * overload takes fewer, or the `dual` of the helper asks for that many.
  */
-export const DUAL_THRESHOLDS: HashMap.HashMap<string, number> = numbered(THRESHOLD_NAMES);
+export const DUAL_THRESHOLDS: HashMap.HashMap<string, number> = numbered(DUAL_THRESHOLD_NAMES);
 
 /**
  * The helpers a call with a `pipe` as its first argument is data-first for, by `Module.helper`: the first argument of
@@ -72,4 +72,4 @@ export const UNARY_STEPS: HashSet.HashSet<string> = HashSet.fromIterable(qualifi
  * The helpers that take their configuration first and return a `dual` that takes its data first or last, by
  * `Module.helper`.
  */
-export const CONFIGURED_DUALS: HashSet.HashSet<string> = HashSet.fromIterable(qualified(CONFIGURED_NAMES));
+export const CONFIGURED_DUALS: HashSet.HashSet<string> = HashSet.fromIterable(qualified(CONFIGURED_DUAL_NAMES));

@@ -6,9 +6,9 @@ import { withEnvironment } from '#tests/helpers/session-state.ts';
 import { ENSURE_BUILT_SERVICES, stagedPackage } from '#tests/helpers/staged-package.ts';
 import { writeBuildFiles } from '#tooling/pack/build-files.ts';
 import { BUNDLE } from '#tooling/pack/bundle-config.ts';
-import { ensureBuilt } from '#tooling/pack/ensure-built.ts';
-import { runBuild } from '#tooling/pack/run-build.ts';
-import { buildInStaging } from '#tooling/pack/staged-build.ts';
+import { ensureKitBuilt } from '#tooling/pack/ensure-built.ts';
+import { runKitBuild } from '#tooling/pack/run-build.ts';
+import { buildKitInStaging } from '#tooling/pack/staged-build.ts';
 
 layer(ENSURE_BUILT_SERVICES, {
   excludeTestServices: true,
@@ -17,7 +17,7 @@ layer(ENSURE_BUILT_SERVICES, {
     return Effect.gen(function* () {
       const { build, builds, root } = yield* stagedPackage;
 
-      const built = yield* ensureBuilt(root, ['src'], build);
+      const built = yield* ensureKitBuilt(root, ['src'], build);
       const count = yield* Ref.get(builds);
 
       assert.isTrue(built);
@@ -31,9 +31,9 @@ layer(ENSURE_BUILT_SERVICES, {
       const path = yield* Path.Path;
       const { build, builds, root } = yield* stagedPackage;
 
-      yield* ensureBuilt(root, ['src'], build);
+      yield* ensureKitBuilt(root, ['src'], build);
       yield* fileSystem.writeFileString(path.join(root, 'src', 'app', 'cli.ts'), 'export const changed = 1;\n');
-      const rebuilt = yield* ensureBuilt(root, ['src'], build);
+      const rebuilt = yield* ensureKitBuilt(root, ['src'], build);
 
       assert.deepStrictEqual([rebuilt, yield* Ref.get(builds)], [true, 2]);
     });
@@ -43,7 +43,7 @@ layer(ENSURE_BUILT_SERVICES, {
     return Effect.gen(function* () {
       const { build, builds, root } = yield* stagedPackage;
 
-      const built = yield* ensureBuilt(root, ['src'], build).pipe(
+      const built = yield* ensureKitBuilt(root, ['src'], build).pipe(
         withEnvironment({
           [BUNDLE.noBuildVariable]: 'true',
         }),
@@ -62,7 +62,7 @@ layer(ENSURE_BUILT_SERVICES, {
 
       yield* build;
 
-      const built = yield* ensureBuilt(root, ['src'], build);
+      const built = yield* ensureKitBuilt(root, ['src'], build);
       const count = yield* Ref.get(builds);
 
       assert.isFalse(built);
@@ -81,7 +81,7 @@ layer(ENSURE_BUILT_SERVICES, {
        * A staged build, as `npm run build` runs it, whose one chunk is named for the build.
        */
       const stagedBuild = (chunk: string) => {
-        return buildInStaging(dist, (staging) => {
+        return buildKitInStaging(dist, (staging) => {
           return Effect.gen(function* () {
             yield* fileSystem.writeFileString(path.join(staging, 'cli.mjs'), '');
             yield* fileSystem.writeFileString(path.join(staging, chunk), chunk);
@@ -98,9 +98,9 @@ layer(ENSURE_BUILT_SERVICES, {
       yield* fileSystem.writeFileString(path.join(dist, 'rule-NEW.mjs'), 'rule-NEW.mjs');
       yield* fileSystem.writeFileString(path.join(dist, 'files.txt'), 'cli.mjs\nrule-NEW.mjs\nsources.sha256\n');
 
-      const rebuilt = yield* ensureBuilt(root, ['src'], stagedBuild('rule-NEW.mjs'));
+      const rebuilt = yield* ensureKitBuilt(root, ['src'], stagedBuild('rule-NEW.mjs'));
       const files = yield* fileSystem.readDirectory(dist);
-      const again = yield* ensureBuilt(root, ['src'], stagedBuild('rule-NEW.mjs'));
+      const again = yield* ensureKitBuilt(root, ['src'], stagedBuild('rule-NEW.mjs'));
 
       assert.isTrue(rebuilt);
       assert.sameMembers(files, ['cli.mjs', 'files.txt', 'rule-NEW.mjs', 'sources.sha256']);
@@ -114,7 +114,7 @@ layer(ENSURE_BUILT_SERVICES, {
 
       // The package has no `tooling/pack/build.ts`, so the real build step exits non-zero; its output is captured into
       // the failure rather than written into the test run.
-      const failure = yield* Effect.flip(ensureBuilt(root, ['src'], runBuild(root, 'capture')));
+      const failure = yield* Effect.flip(ensureKitBuilt(root, ['src'], runKitBuild(root, 'capture')));
 
       assert.strictEqual(failure._tag, 'PackFailed');
       assert.include(failure.message, BUNDLE.noBuildVariable);

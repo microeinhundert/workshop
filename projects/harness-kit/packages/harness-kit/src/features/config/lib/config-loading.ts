@@ -1,7 +1,7 @@
 import { type ConfigFailure, type ConfigFile, loadChain } from '@microeinhundert/kit-foundation';
 import { Effect, type FileSystem, Function, Option, Path, Predicate, Record, Struct } from 'effect';
 
-import { configModule } from '#src/features/config/api/config-module.ts';
+import { harnessConfigModule } from '#src/features/config/api/config-module.ts';
 import { type EntryFolders, entryPolicies, extendEntries, uniqueEntries } from '#src/features/config/lib/config-entries.ts';
 import { checkedAdapters, type ConfiguredAdapter, extendAdapters, fileAdapters } from '#src/features/config/model/config-adapters.ts';
 import { withDefaultEntries } from '#src/features/config/model/config-extension.ts';
@@ -171,7 +171,7 @@ const loadConfigFile = (constructors: readonly PolicyConstructor[]) => {
         return fileConfig(path, file, withRootDefaults(constructors, config));
       });
     },
-    read: configModule,
+    read: harnessConfigModule,
     root: (file, local) => {
       return {
         ...local,

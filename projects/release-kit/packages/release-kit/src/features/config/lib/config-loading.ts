@@ -1,7 +1,7 @@
 import { type ConfigFailure, configPathIn, invalidConfig, withLoadDeadline } from '@microeinhundert/kit-foundation';
 import { Array, Effect, Option, Path } from 'effect';
 
-import { configModule } from '#src/features/config/api/config-module.ts';
+import { releaseConfigModule } from '#src/features/config/api/config-module.ts';
 import { ReleaseConfigBroken } from '#src/features/config/model/config-failures.ts';
 import { configProblems } from '#src/features/config/model/config-references.ts';
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
@@ -36,7 +36,7 @@ const releaseConfigIn = Effect.fn('releaseConfigIn')(
       path: file,
     };
 
-    const config = yield* configModule(configFile);
+    const config = yield* releaseConfigModule(configFile);
     const problems = configProblems(config);
 
     if (Array.isReadonlyArrayNonEmpty(problems)) {

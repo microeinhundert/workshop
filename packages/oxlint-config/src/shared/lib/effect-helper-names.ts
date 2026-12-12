@@ -5,7 +5,7 @@
  * overload takes fewer arguments, or the `dual` of the helper asks for that many. `Option.getOrElse(maybe, f)` passes 2,
  * `Option.getOrElse(f)` is its data-last form.
  */
-export const DUAL_THRESHOLDS: { readonly [key: string]: { readonly [key: string]: string } } = {
+export const DUAL_THRESHOLD_NAMES: { readonly [key: string]: { readonly [key: string]: string } } = {
   Arbitrary: {
     2: `
       filter filterMap flatMap map
@@ -1035,7 +1035,7 @@ export const DUAL_THRESHOLDS: { readonly [key: string]: { readonly [key: string]
  * The helpers that take their configuration first and return a `dual`, by module: `Option.containsWith(equivalence)` returns a
  * function that takes its data first or last.
  */
-export const CONFIGURED_DUALS: { readonly [key: string]: string } = {
+export const CONFIGURED_DUAL_NAMES: { readonly [key: string]: string } = {
   Array: `
       containsWith differenceWith intersectionWith
   `,
@@ -1072,7 +1072,7 @@ export const CONFIGURED_DUALS: { readonly [key: string]: string } = {
  * The helpers whose data-first form takes the data first and whose data-last form never takes a `pipe` there, by module: a
  * call with a `pipe` as its first argument is data-first.
  */
-export const FIRST_ARGUMENTS: { readonly [key: string]: string } = {
+export const FIRST_ARGUMENT_NAMES: { readonly [key: string]: string } = {
   '@effect/platform-node/NodeRuntime': `
       runMain
   `,

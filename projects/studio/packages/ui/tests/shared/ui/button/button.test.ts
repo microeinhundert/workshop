@@ -6,13 +6,13 @@ import { accessibilityViolations } from '@microeinhundert/test-kit/features/view
 import { renderedView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
 import { Effect } from 'effect';
 
-import { Button, ButtonLink } from '#src/shared/ui/button/button.ts';
+import { ButtonControl, ButtonLink } from '#src/shared/ui/button/button.ts';
 
 layer(TestHost.layer())('Button view', (it) => {
   it.effect('draws its variant, filling its row when wide, and keeps the class that places it', () => {
     return Effect.gen(function* () {
       const view = yield* renderedView((h) => {
-        return Button(h, {
+        return ButtonControl(h, {
           props: {
             isWide: true,
             variant: 'danger',
@@ -30,7 +30,7 @@ layer(TestHost.layer())('Button view', (it) => {
   it.effect('draws a text button as an underlined label', () => {
     return Effect.gen(function* () {
       const view = yield* renderedView((h) => {
-        return Button(h, {
+        return ButtonControl(h, {
           props: {
             variant: 'text',
           },
@@ -61,7 +61,7 @@ layer(TestHost.layer())('Button view', (it) => {
     return Effect.gen(function* () {
       const view = yield* renderedView((h) => {
         return h.div.children(
-          Button(h, {
+          ButtonControl(h, {
             props: {
               variant: 'primary',
             },

@@ -1,7 +1,6 @@
 import { Array, Function, Match, Option, pipe, Predicate, Record, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isDeprecated } from '../../shared/lib/deprecated-doc.ts';
 import { packageReferences, referencePath } from '../../shared/lib/references.ts';
 
 /**
@@ -260,22 +259,10 @@ const RESERVED_WORDS: readonly string[] = [
 ];
 
 /**
- * Every name the file declares, in any scope: its imports, its module-scope declarations and every parameter or local
- * of a function or block, such as the `it` a `layer` callback takes.
+ * Reports an import specifier that binds its export under another name, unless the name is a keyword, which no
+ * binding can take.
  */
-const declaredNames = (context: Context): readonly string[] => {
-  return Array.flatMap(context.sourceCode.scopeManager.scopes, ({ variables }) => {
-    return Array.map(variables, ({ name }) => {
-      return name;
-    });
-  });
-};
-
-/**
- * Reports an import specifier that binds its export under another name when the file declares nothing else under the
- * original name and it is no keyword: the rename resolves no clash.
- */
-const reportImports = (context: Context, taken: readonly string[], declaration: ESTree.ImportDeclaration): void => {
+const reportImports = (context: Context, declaration: ESTree.ImportDeclaration): void => {
   Array.forEach(declaration.specifiers ?? [], (specifier) => {
     if (specifier.type !== 'ImportSpecifier' || specifier.imported.type !== 'Identifier') {
       return;
@@ -283,7 +270,7 @@ const reportImports = (context: Context, taken: readonly string[], declaration: 
 
     const { name } = specifier.imported;
 
-    if (name === specifier.local.name || Array.contains(RESERVED_WORDS, name) || Array.contains(taken, name)) {
+    if (name === specifier.local.name || Array.contains(RESERVED_WORDS, name)) {
       return;
     }
 
@@ -302,12 +289,13 @@ const reportImports = (context: Context, taken: readonly string[], declaration: 
  * initializer that is an identifier or a member chain of identifiers, with no call, assertion or literal), and
  * `type X = Y;` or `type X = Ns.Y;` (a reference without type arguments, the alias itself without type parameters). The
  * second name makes the reader look the first one up and costs a hop in every search; use the original symbol where it
- * is needed. A `@deprecated` JSDoc excuses a kept old name. A member access on the default import of a CSS module
+ * is needed; a renamed symbol is renamed at every use at once, with no old name kept beside it, `@deprecated` or not.
+ * A member access on the default import of a CSS module
  * (`const CONTROL = styles.control`) is not reported: it is the package's public name for a scoped class. Nor is a
  * constant with a type annotation (`const X: Narrow = Y`), which gives the value another type. Declarations inside
  * functions and blocks, and ambient ones, are not module scope and not reported. A renaming import
- * (`import { Effect as Fx }`) is the same alias, reported unless the original name is declared elsewhere in the file,
- * in any scope, or is a keyword (`import { void as run }`, `import { Button as KitButton }` beside a local `Button`). A
+ * (`import { Effect as Fx }`) is the same alias, reported unless the original name is a keyword
+ * (`import { void as run }`); a module that wraps an export gives its wrapper a name of its own instead. A
  * constant bound to a member that the installed Effect does not export from one of its modules (`Duration.minute`) is
  * reported once as missing, naming the member, not as a rename: "use it directly" would send the author to a name that
  * does not exist, and the type check and `import/namespace` report the same name besides.
@@ -318,13 +306,11 @@ export const noRenameAlias = defineRule({
       Program: (program) => {
         const styles = styleImports(program);
 
-        const kept = Array.filter(program.body, Predicate.not(isDeprecated(context)));
-        const declarations = pipe(kept, Array.map(declarationOf), Array.getSomes);
-        const taken = declaredNames(context);
+        const declarations = pipe(program.body, Array.map(declarationOf), Array.getSomes);
 
         Array.forEach(declarations, (declaration) => {
           if (declaration.type === 'ImportDeclaration') {
-            reportImports(context, taken, declaration);
+            reportImports(context, declaration);
           }
 
           if (declaration.type === 'VariableDeclaration' && declaration.kind === 'const' && !Predicate.isTruthy(declaration.declare)) {
@@ -345,7 +331,7 @@ export const noRenameAlias = defineRule({
     messages: {
       missingExport: '`{{module}}.{{member}}` does not exist: the installed Effect exports no `{{member}}` from `{{module}}`. Look the name up in `node_modules/effect/src/{{module}}.ts`.',
       renameAlias: 'This declaration only renames `{{target}}`. Use `{{target}}` directly.',
-      renameImport: 'This import renames `{{target}}` though nothing else in the file is named `{{target}}`. Import it under its own name.',
+      renameImport: 'This import renames `{{target}}`. Import it under its own name, and give a local declaration that clashes with it a name of its own.',
     },
     type: 'suggestion',
   },

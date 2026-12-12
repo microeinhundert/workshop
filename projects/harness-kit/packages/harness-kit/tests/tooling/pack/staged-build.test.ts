@@ -5,7 +5,7 @@ import { Duration, Effect, FileSystem, Path, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { RETIRED_CHUNKS_SUFFIX } from '#src/app/bundle-resolution.ts';
-import { buildInStaging, RETIREMENT } from '#tooling/pack/staged-build.ts';
+import { buildKitInStaging, RETIREMENT } from '#tooling/pack/staged-build.ts';
 
 /**
  * The text of a file below a folder.
@@ -42,7 +42,7 @@ layer(NodeServices.layer)('A staged build of the kit', (it) => {
 
       const target = path.join(root, 'dist');
 
-      yield* buildInStaging(target, (staging) => {
+      yield* buildKitInStaging(target, (staging) => {
         return Effect.gen(function* () {
           yield* writeTo(staging, 'cli.mjs', 'next');
 
@@ -81,18 +81,18 @@ layer(NodeServices.layer)('A staged build of the kit', (it) => {
       const target = path.join(root, 'dist');
       const retired = String.concat(target, RETIRED_CHUNKS_SUFFIX);
 
-      yield* buildInStaging(target, (staging) => {
+      yield* buildKitInStaging(target, (staging) => {
         return Effect.andThen(writeTo(staging, 'cli.mjs', 'second'), writeTo(staging, 'second-chunk.mjs', 'second'));
       });
       yield* TestClock.adjust(Duration.subtract(RETIREMENT, Duration.minutes(1)));
-      yield* buildInStaging(target, (staging) => {
+      yield* buildKitInStaging(target, (staging) => {
         return writeTo(staging, 'cli.mjs', 'third');
       });
 
       const withinRetirement = yield* fileSystem.readDirectory(retired);
 
       yield* TestClock.adjust(Duration.minutes(2));
-      yield* buildInStaging(target, (staging) => {
+      yield* buildKitInStaging(target, (staging) => {
         return writeTo(staging, 'cli.mjs', 'fourth');
       });
 

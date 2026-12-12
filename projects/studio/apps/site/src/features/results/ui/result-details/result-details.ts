@@ -3,7 +3,7 @@ import { Html } from '@effect/ui/html';
 import { AlertIcon } from '@microeinhundert/studio-icons/shared/ui/alert.ts';
 import { DownloadIcon } from '@microeinhundert/studio-icons/shared/ui/download.ts';
 import { isBusy } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
-import { Button, ButtonLink } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
+import { ButtonControl, ButtonLink } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
 import { LoadingRegion, LoadingText } from '@microeinhundert/studio-ui/shared/ui/loading/loading.ts';
 import { Placeholder } from '@microeinhundert/studio-ui/shared/ui/placeholder/placeholder.ts';
 import { SheetActions } from '@microeinhundert/studio-ui/shared/ui/sheet-actions/sheet-actions.ts';
@@ -226,7 +226,7 @@ const ResultDetailsFailure = <Msg>(h: Html.H<Msg>, options: ResultDetailsFailure
         h.span.class(styles.alert).children(AlertIcon(h)),
         h.p.class(styles.failureTitle).children('Details unavailable'),
         h.output.class(styles.message).children(causeFailureMessage(info.cause)),
-        Button(h, {
+        ButtonControl(h, {
           onPress: onRetry,
           props: {
             type: 'button',

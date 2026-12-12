@@ -4,15 +4,15 @@ import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit/shared
 import { Effect, FileSystem, Layer, Option, Path, String } from 'effect';
 import { Digest } from 'effect/crypto';
 
-import { bundleProblem as bundleProblemOf } from '#src/shared/lib/bundle-problem.ts';
+import { bundleProblem } from '#src/shared/lib/bundle-problem.ts';
 import { changedSource, SOURCE_HASHES_FILE, sourceHashes } from '#src/shared/lib/source-hashes.ts';
 import { STAGED_CONFIG } from '#tests/helpers/staged-package.ts';
 
 /**
  * What is wrong with the stand-in bundle at `root`, given its sources.
  */
-const bundleProblem = (root: string, sources: readonly string[]) => {
-  return bundleProblemOf(root, STAGED_CONFIG, {
+const standInProblem = (root: string, sources: readonly string[]) => {
+  return bundleProblem(root, STAGED_CONFIG, {
     sources,
   });
 };
@@ -50,7 +50,7 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Bundle freshness'
       yield* fileSystem.utimes(path.join(root, 'src', 'app', 'cli.ts'), BUILT_AT + 60, BUILT_AT + 60);
       yield* fileSystem.utimes(path.join(root, 'dist', 'cli.mjs'), BUILT_AT, BUILT_AT);
 
-      const problem = yield* bundleProblem(root, ['src']);
+      const problem = yield* standInProblem(root, ['src']);
 
       assert.deepStrictEqual(problem, Option.none());
     });
@@ -63,7 +63,7 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Bundle freshness'
         'src/app/cli.ts': 'export const changed = 1;\n',
       });
 
-      const problem = yield* bundleProblem(root, ['src']);
+      const problem = yield* standInProblem(root, ['src']);
 
       assert.deepStrictEqual(problem, Option.some('dist is not current, run build: src/app/cli.ts differs from what dist/cli.mjs was built from, so run the build.'));
     });
@@ -78,9 +78,9 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Bundle freshness'
         'src/app/added.ts': 'export {};\n',
       });
 
-      const added = yield* bundleProblem(root, ['src']);
+      const added = yield* standInProblem(root, ['src']);
       yield* fileSystem.remove(path.join(root, SOURCE_HASHES_FILE));
-      const unhashed = yield* bundleProblem(root, ['src']);
+      const unhashed = yield* standInProblem(root, ['src']);
 
       assert.deepStrictEqual(Option.map(added, String.includes('src/app/added.ts differs')), Option.some(true));
       assert.deepStrictEqual(Option.map(unhashed, String.startsWith('dist is not current, run build: dist/sources.sha256, which says what it was built from, is missing')), Option.some(true));
@@ -93,7 +93,7 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Bundle freshness'
         'src/app/cli.ts': 'export {};\n',
       });
 
-      const problem = yield* bundleProblem(root, ['src']);
+      const problem = yield* standInProblem(root, ['src']);
 
       assert.deepStrictEqual(Option.map(problem, String.startsWith('dist/cli.mjs is not built')), Option.some(true));
     });

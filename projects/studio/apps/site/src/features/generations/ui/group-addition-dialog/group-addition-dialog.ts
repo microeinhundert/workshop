@@ -1,8 +1,8 @@
 import type { AlertDialogParts } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
 import { isBusy, type MutationProgress, progressFailure } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
-import { Button } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
-import { Form } from '@microeinhundert/studio-ui/shared/ui/form/form.ts';
+import { ButtonControl } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
+import { FormControl } from '@microeinhundert/studio-ui/shared/ui/form/form.ts';
 import { Modal, ModalIdSchema, ModalPanel } from '@microeinhundert/studio-ui/shared/ui/modal/modal.ts';
 import { Spinner } from '@microeinhundert/studio-ui/shared/ui/spinner/spinner.ts';
 import { Option } from 'effect';
@@ -67,7 +67,7 @@ const GroupAdditionDialogActions = <Msg>(h: Html.H<Msg>, options: GroupAdditionD
   return h.div.class(styles.actions).children(
     options.parts
       .initialFocus(
-        Button(h, {
+        ButtonControl(h, {
           onPress: options.onClose,
           props: {
             disabled: isBusy(progress),
@@ -78,7 +78,7 @@ const GroupAdditionDialogActions = <Msg>(h: Html.H<Msg>, options: GroupAdditionD
       )
       .id('addition-cancel')
       .children(choices.keep),
-    Button(h, {
+    ButtonControl(h, {
       props: {
         disabled: isBusy(progress),
         type: 'submit',
@@ -136,7 +136,7 @@ export const GroupAdditionDialog = <Msg>(h: Html.H<Msg>, options: GroupAdditionD
       return ModalPanel(h, {
         parts: dialog,
         view: [
-          Form(h, {
+          FormControl(h, {
             onSubmit: () => {
               return options.onSubmit;
             },

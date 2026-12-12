@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
 
-import type { DraftCard as DraftCardData } from '#src/features/drafts/model/draft-card.ts';
+import type { DraftCardData } from '#src/features/drafts/model/draft-card.ts';
 import type { ChosenMode } from '#src/features/drafts/model/mode-choice.ts';
 import type { UploadStatus } from '#src/features/drafts/model/upload-status.ts';
 import { DraftCardCredit } from '#src/features/drafts/ui/draft-card/draft-card-credit.ts';

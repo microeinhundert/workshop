@@ -1,7 +1,7 @@
 import { type ConfigFailure, withFixLine } from '@microeinhundert/kit-foundation';
 import { Array, Console, Data, Effect, FileSystem, Function, Option, Path, pipe } from 'effect';
 
-import { CONFIG_FILE_NAMES, configPathIn } from '#src/features/config/lib/config-discovery.ts';
+import { CONFIG_FILE_NAMES, harnessConfigPathIn } from '#src/features/config/lib/config-discovery.ts';
 import { activeConfig } from '#src/features/config/lib/policy-source.ts';
 import { projectPackageManager } from '#src/features/package-manager/lib/project-package-manager.ts';
 import { PackageManagerChoice } from '#src/features/package-manager/model/package-manager-choice.ts';
@@ -104,7 +104,7 @@ const projectRoot = Effect.fn('projectRoot')(function* (folder: Option.Option<st
 const projectPlace = Effect.fn('projectPlace')(function* (folder: Option.Option<string>, flag: Option.Option<string>) {
   const path = yield* Path.Path;
   const root = yield* projectRoot(folder);
-  const configFile = yield* configPathIn(root, flag);
+  const configFile = yield* harnessConfigPathIn(root, flag);
   const config = path.relative(root, configFile);
 
   const place: SettingsPlace = {
@@ -129,7 +129,7 @@ const projectPlace = Effect.fn('projectPlace')(function* (folder: Option.Option<
 const pluginPlace = Effect.fn('pluginPlace')(function* (plugin: string, flag: Option.Option<string>) {
   const path = yield* Path.Path;
   const root = path.resolve(plugin);
-  const configFile = yield* configPathIn(root, flag);
+  const configFile = yield* harnessConfigPathIn(root, flag);
 
   const place: SettingsPlace = {
     configFile,

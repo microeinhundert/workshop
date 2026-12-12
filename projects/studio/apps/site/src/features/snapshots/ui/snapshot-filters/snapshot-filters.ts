@@ -1,11 +1,11 @@
 import type { Html } from '@effect/ui/html';
 import { SceneSchema } from '@microeinhundert/studio-image-search/shared/model/scene.ts';
 import { MAX_TEXT_LENGTH } from '@microeinhundert/studio-image-search/shared/model/snapshot-filters.ts';
-import { Button } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
+import { ButtonControl } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
 import { ChipGroup, type ChipGroupItem } from '@microeinhundert/studio-ui/shared/ui/chip-group/chip-group.ts';
 import { FORM_FIELD_CONTROL, FormField } from '@microeinhundert/studio-ui/shared/ui/form-field/form-field.ts';
-import { Form } from '@microeinhundert/studio-ui/shared/ui/form/form.ts';
-import { Select } from '@microeinhundert/studio-ui/shared/ui/select/select.ts';
+import { FormControl } from '@microeinhundert/studio-ui/shared/ui/form/form.ts';
+import { SelectControl } from '@microeinhundert/studio-ui/shared/ui/select/select.ts';
 import { Array, Option, pipe } from 'effect';
 
 import type { SnapshotFilterChoice } from '#src/features/snapshots/model/snapshot-filter-choice.ts';
@@ -74,13 +74,13 @@ interface SnapshotFiltersChoiceOptions<Msg> extends Omit<SnapshotFiltersOptions<
 }
 
 /**
- * One filter as a {@link Select} with the list of its choices, its current one chosen and its own icon in front.
+ * One filter as a {@link SelectControl} with the list of its choices, its current one chosen and its own icon in front.
  */
 const SnapshotFiltersChoice = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersChoiceOptions<Msg>) => {
   const { choice, openChoice, query } = options.props;
   const { name } = choice;
 
-  return Select(h, {
+  return SelectControl(h, {
     icon: SNAPSHOT_FILTER_ICONS.get(name)(h),
     key: name,
     onClose: options.onCloseChoice(name),
@@ -247,7 +247,7 @@ const SnapshotFiltersActions = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOpt
 
   return h.div.class(styles.foot).children(
     h.div.class(styles.actions).children(
-      Button(h, {
+      ButtonControl(h, {
         onPress: options.onSaveDefaults,
         props: {
           disabled: isSavedAsDefaults,
@@ -255,7 +255,7 @@ const SnapshotFiltersActions = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOpt
           variant: 'secondary',
         },
       }).children(defaultsLabel(isSavedAsDefaults)),
-      Button(h, {
+      ButtonControl(h, {
         props: {
           type: 'submit',
           variant: 'primary',
@@ -284,14 +284,14 @@ const SnapshotFiltersFields = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOpti
 };
 
 /**
- * The Snapshot Finder's filters, a search form on the Studio's {@link Form}: a search field with the scene chips, then
- * each filter a labelled select with an icon of its own, which apply as soon as they change, and the search words and
- * the camera model, which apply as they are typed, so submitting the form only asks to show the results; without
- * JavaScript, Enter in a text box submits every filter, the chosen scene included, to the Snapshot Finder's address.
- * Every filter is judged from the snapshot's evidence; the five-year capture window always holds.
+ * The Snapshot Finder's filters, a search form on the Studio's {@link FormControl}: a search field with the scene
+ * chips, then each filter a labelled select with an icon of its own, which apply as soon as they change, and the search
+ * words and the camera model, which apply as they are typed, so submitting the form only asks to show the results;
+ * without JavaScript, Enter in a text box submits every filter, the chosen scene included, to the Snapshot Finder's
+ * address. Every filter is judged from the snapshot's evidence; the five-year capture window always holds.
  */
 export const SnapshotFilters = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptions<Msg>) => {
-  return Form(h, {
+  return FormControl(h, {
     onSubmit: () => {
       return options.onSubmit;
     },

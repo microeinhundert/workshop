@@ -1,7 +1,7 @@
 import type { AlertDialogParts } from '@effect/ui-kit';
 import { Html } from '@effect/ui/html';
 import { SlidersIcon } from '@microeinhundert/studio-icons/shared/ui/sliders.ts';
-import { Button } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
+import { ButtonControl } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
 import { ModalHead } from '@microeinhundert/studio-ui/shared/ui/modal-head/modal-head.ts';
 import { Modal, ModalIdSchema, ModalPanel } from '@microeinhundert/studio-ui/shared/ui/modal/modal.ts';
 import { VISUALLY_HIDDEN } from '@microeinhundert/studio-ui/shared/ui/visually-hidden/visually-hidden.ts';
@@ -128,7 +128,7 @@ interface SnapshotFilterDialogOpenOptions extends SnapshotFilterDialogCountOptio
 const SnapshotFilterDialogOpen = (h: Html.H<typeof SnapshotFilterDialogMessage.Type>, options: SnapshotFilterDialogOpenOptions) => {
   return options.parts
     .trigger(
-      Button(h, {
+      ButtonControl(h, {
         props: {
           type: 'button',
           variant: 'secondary',

@@ -2,7 +2,7 @@ import { Effect, Function, Option } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
 import type { LinkedView } from '#src/app/views/linked-view.ts';
-import { type DraftCard, draftCardOf, type DraftCardOptions, type DraftCardSource, type DraftThumbnails } from '#src/features/drafts/model/draft-card.ts';
+import { type DraftCardData, draftCardOf, type DraftCardOptions, type DraftCardSource, type DraftThumbnails } from '#src/features/drafts/model/draft-card.ts';
 import type { UploadSlot } from '#src/features/drafts/model/upload-slot.ts';
 
 /**
@@ -39,7 +39,7 @@ export interface DraftCardTool<Input> {
  * A draft operation's view together with the card that shows the draft in the chat.
  */
 export interface CardedView<View> {
-  readonly card: DraftCard;
+  readonly card: DraftCardData;
   readonly view: View;
 }
 

@@ -1,6 +1,6 @@
 import { Command } from '@effect/ui';
 import { Html, HtmlCommand } from '@effect/ui/html';
-import { Button } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
+import { ButtonControl } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
 import { Option } from 'effect';
 
 import { submitLabel } from '#src/features/connections/model/connection-view.ts';
@@ -27,7 +27,7 @@ interface ConnectionKeyFormSubmitOptions {
 const ConnectionKeyFormSubmit = <Msg>(h: Html.H<Msg>, options: ConnectionKeyFormSubmitOptions) => {
   const { busy, connected } = options.props;
 
-  return Button(h, {
+  return ButtonControl(h, {
     props: {
       disabled: busy,
       isWide: true,

@@ -1,4 +1,3 @@
-import { bundledSources as bundledSourcesOf } from '@microeinhundert/bundle-freshness/shared/lib/source-hashes.ts';
 import type { BundleConfig } from '@microeinhundert/bundle-freshness/shared/model/bundle-config.ts';
 
 /**
@@ -19,12 +18,4 @@ export const BUNDLE: BundleConfig = {
   entry: 'dist/cli.mjs',
   noBuildVariable: 'WORKSPACE_CHECKS_TEST_NO_BUILD',
   ownSources: OWN_SOURCES,
-};
-
-/**
- * What `npm run build` bundles, relative to the package at `root`: {@link OWN_SOURCES}, then the `src/` of each
- * workspace package it bundles; fails when one is not among the repository's workspaces.
- */
-export const bundledSources = (root: string) => {
-  return bundledSourcesOf(root, BUNDLE);
 };

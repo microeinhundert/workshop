@@ -1,5 +1,5 @@
 import type { Component, View } from '@effect/ui';
-import { Select as KitSelect, type SelectProps as KitSelectProps, type SelectValue } from '@effect/ui-kit';
+import { Select, type SelectProps, type SelectValue } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
 import { CheckIcon } from '@microeinhundert/studio-icons/shared/ui/check.ts';
 import { ChevronDownIcon } from '@microeinhundert/studio-icons/shared/ui/chevron-down.ts';
@@ -16,15 +16,15 @@ import styles from '#src/shared/ui/select/select.module.css';
 const EMPTY_CHOICE = '~empty';
 
 /**
- * What the views of a {@link Select} draw with: the parts and plain values of Effect UI kit's `Select`, such as
+ * What the views of a {@link SelectControl} draw with: the parts and plain values of Effect UI kit's `Select`, such as
  * `trigger`, `value`, `positioner`, `popup` and `item`.
  */
-export type SelectParts = Component.Headless.Parts<typeof KitSelect>;
+export type SelectParts = Component.Headless.Parts<typeof Select>;
 
 /**
- * One choice of a {@link Select}: the value it submits, which may be empty, how it reads in short, which is what the
- * trigger shows once it is chosen, and, if the label leaves out what the choice means, the detail the popup adds below
- * it.
+ * One choice of a {@link SelectControl}: the value it submits, which may be empty, how it reads in short, which is what
+ * the trigger shows once it is chosen, and, if the label leaves out what the choice means, the detail the popup adds
+ * below it.
  */
 export interface SelectItem {
   readonly detail?: string;
@@ -33,11 +33,11 @@ export interface SelectItem {
 }
 
 /**
- * Props of {@link Select}: the choices in the order they are drawn, the label that names the select, the form field it
- * submits its value under, whether its popup is open, which the caller owns, the chosen value, which the caller owns
- * too, and whether it is locked.
+ * Props of {@link SelectControl}: the choices in the order they are drawn, the label that names the select, the form
+ * field it submits its value under, whether its popup is open, which the caller owns, the chosen value, which the
+ * caller owns too, and whether it is locked.
  */
-export interface SelectProps {
+export interface SelectControlProps {
   readonly disabled?: boolean;
   readonly items: readonly SelectItem[];
   readonly label: string;
@@ -47,8 +47,8 @@ export interface SelectProps {
 }
 
 /**
- * Options of {@link Select}: the key that tells it apart from the other selects of its parent, the icon in front of its
- * trigger, if it has one, and the messages it sends.
+ * Options of {@link SelectControl}: the key that tells it apart from the other selects of its parent, the icon in front
+ * of its trigger, if it has one, and the messages it sends.
  */
 export interface SelectOptions<Msg, Requirements> {
   readonly icon?: View.Content<Msg, Requirements>;
@@ -68,7 +68,7 @@ export interface SelectOptions<Msg, Requirements> {
   /**
    * The props of the select.
    */
-  readonly props: SelectProps;
+  readonly props: SelectControlProps;
 }
 
 /**
@@ -239,7 +239,7 @@ const SelectField = <Msg, Requirements>(h: Html.H<Msg>, options: SelectPartOptio
  * What the kit's `Select` is given of the select: its choices as it holds them, the chosen value, whether its popup is
  * open and whether it is locked, placed under the trigger and not modal.
  */
-const kitProps = (props: SelectProps): KitSelectProps => {
+const kitProps = (props: SelectControlProps): SelectProps => {
   return {
     alignItemWithTrigger: false,
     disabled: props.disabled,
@@ -265,8 +265,8 @@ const kitProps = (props: SelectProps): KitSelectProps => {
  * caller owns whether the popup is open and which choice is chosen, and the chosen value is a form value under `name`.
  * The popup is not modal, so a select inside a dialog leaves the dialog's own focus and dismissal alone.
  */
-export const Select = <Msg, Requirements>(h: Html.H<Msg>, options: SelectOptions<Msg, Requirements>) => {
-  return KitSelect(h, {
+export const SelectControl = <Msg, Requirements>(h: Html.H<Msg>, options: SelectOptions<Msg, Requirements>) => {
+  return Select(h, {
     key: options.key,
     onEmit: {
       Picked: ({ value: picked }) => {
