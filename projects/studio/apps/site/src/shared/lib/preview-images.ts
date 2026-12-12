@@ -51,7 +51,7 @@ export const PREVIEW_VIEW_WIDTHS = LookupTable.make<PreviewView, PreviewWidths>(
  * Version prefix of stored previews and their saved dimensions, also named by every preview URL.
  * Changing it makes Studio render fresh previews under new URLs instead of reusing ones from an older rendering.
  */
-export const PREVIEW_VERSION = 'v1';
+export const PREVIEW_VERSION = 'v2';
 
 /**
  * The preview widths offered for a view: the tile widths, or the detail widths for detail views.

@@ -83,7 +83,7 @@ layer(NodeServices.layer)('Saved reference image delivery', (it) => {
 
       const prefix = imagePreviewPrefix(scene.id);
 
-      assert.sameMembers(keysUnder(fixture.bucket, prefix), [`${prefix}v1/agent-${MAX_PREVIEW_SIDE}`, String.concat(prefix, CARD_THUMBNAIL.key)]);
+      assert.sameMembers(keysUnder(fixture.bucket, prefix), [`${prefix}v2/agent-${MAX_PREVIEW_SIDE}`, String.concat(prefix, CARD_THUMBNAIL.key)]);
     });
   });
 

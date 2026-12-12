@@ -98,7 +98,7 @@ describe('Result pages and files', () => {
     return Effect.gen(function* () {
       const { html, ref } = yield* completedResultPage;
 
-      assert.include(html, `src="${ORIGIN}${generationPath('image', ref)}?view=detail&amp;width=960&amp;version=v1"`);
+      assert.include(html, `src="${ORIGIN}${generationPath('image', ref)}?view=detail&amp;width=960&amp;version=v2"`);
     });
   });
 

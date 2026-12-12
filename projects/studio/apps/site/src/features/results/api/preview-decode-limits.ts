@@ -26,7 +26,7 @@ const DECODED_BYTES_PER_PIXEL = 4;
 const PREVIEW_MAX_WIDTH = Array.reduce(DETAIL_PREVIEW_WIDTHS, 0, Number.max);
 
 /**
- * The tallest preview, in pixels: a 4:5 frame of the widest preview, the tallest shape a tile is cropped to. The
+ * The tallest preview, in pixels: a 4:5 frame of the widest preview, which bounds the memory of a render. The
  * renderer scales a taller image down to fit it.
  */
 export const PREVIEW_MAX_HEIGHT = (PREVIEW_MAX_WIDTH * 5) / 4;
