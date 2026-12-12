@@ -4,7 +4,7 @@ import { Array, Option, pipe, Predicate, Result, String, Tuple } from 'effect';
 
 /**
  * The `workspace` field of a release target as a `release.config.ts` writes it, the package name in either quote:
- * `workspace: '@microeinhundert/release-kit'`.
+ * `workspace: '@scope/package'`.
  */
 const TARGET_WORKSPACE = /\bworkspace:\s*(['"])([^'"]+)\1/gu;
 
