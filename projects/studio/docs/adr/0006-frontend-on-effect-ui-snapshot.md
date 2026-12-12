@@ -17,7 +17,7 @@ program.
 
 Effect UI is experimental and not published to npm: its only distribution is the [pkg.pr.new](https://pkg.pr.new)
 snapshot built for every commit. Every one of its exports is marked `@stability experimental`. The dependency policy
-(`projects/studio/apps/site/AGENTS.md`, "Dependency policy") allows only exact, stable releases.
+([Dependency policy](../../apps/site/AGENTS.md#dependency-policy)) allows only exact, stable releases.
 
 ## Decision
 

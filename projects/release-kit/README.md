@@ -13,7 +13,7 @@
 
 ## Development
 
-[`AGENTS.md`](AGENTS.md) says where new code goes and how the package differs from the repository's conventions. release-kit releases itself: a change to what the package does for its users adds a changeset naming `@microeinhundert/release-kit`, and its own release pull request versions it ([`AGENTS.md`](AGENTS.md), "Releasing release-kit").
+[`AGENTS.md`](AGENTS.md) says where new code goes and how the package differs from the repository's conventions. release-kit releases itself: a change to what the package does for its users adds a changeset naming `@microeinhundert/release-kit`, and its own release pull request versions it ([Releasing release-kit](AGENTS.md#releasing-release-kit)).
 
 ## Knowledge
 

@@ -4,7 +4,7 @@ import { Array, Effect, HashMap, Number, Option, Order, pipe, Result, String, Tu
 /**
  * How to fix a README whose second-level headings stray from the convention.
  */
-const FIX = 'Give the README only the second-level headings `docs/conventions.md`, "READMEs", lists for it, in that order; put anything else under one of them as a subsection.';
+const FIX = 'Give the README only the second-level headings docs/conventions.md#readmes lists for it, in that order; put anything else under one of them as a subsection.';
 
 /**
  * A kind of README the convention lays out: what it calls it and the second-level headings it allows, in their order.
@@ -157,8 +157,8 @@ const headingFindings = (context: CheckContext): readonly Finding[] => {
 };
 
 /**
- * Builds the `readme-headings` Check: a workspace's README has only the second-level headings `docs/conventions.md`,
- * "READMEs", lists for it (Usage, Documentation, Reference, Limits, Development, License), and a project's README and
+ * Builds the `readme-headings` Check: a workspace's README has only the second-level headings
+ * docs/conventions.md#readmes lists for it (Usage, Documentation, Reference, Limits, Development, License), and a project's README and
  * the root's only theirs (Workspaces, Usage, Development, Knowledge), each in that order. A heading inside a fenced
  * code block does not count; a missing README is the `workspace-readmes` Check's to report.
  */

@@ -109,7 +109,8 @@ const pageRedirect = (location: string, status: number) => {
  * route when the URL was also redirected; a redirected or normalised URL is a permanent redirect (308) to the printed
  * route, as the HTTP server of Effect UI answers: the router registers every page with its trailing-slash twin, so
  * `/library/` is answered with the 308 to `/library`, search kept; a URL no page route matches, once any redirect is
- * answered, is the Worker's 404 (ARCHITECTURE.md, "Effect UI pages"). Every location is a same-origin path.
+ * answered, is the Worker's 404 (projects/studio/apps/site/ARCHITECTURE.md#effect-ui-pages). Every location is a
+ * same-origin path.
  */
 export const routeAnswer = (url: URL): Option.Option<HttpServerResponse.HttpServerResponse> => {
   const resolution = StudioRoute.resolve(pathAndSearch(url));

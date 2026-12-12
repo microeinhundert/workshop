@@ -19,9 +19,10 @@ const loadedSpawner = Effect.fn('loadedSpawner')(function* (scope: Scope.Scope) 
 
 /**
  * Node's process spawner, loaded and built on the first spawn: `@effect/platform-node`'s spawner imports
- * `node:child_process`, `node:net` and `node:util`, whose loading is a share of a warm hook's CPU time (docs/bin.md, "A
- * warm hook answers within 200 ms of CPU time"), though most hook calls spawn nothing. `vp pack` writes it into a chunk
- * of its own, which the first spawn loads; it is built in the layer's scope, as `NodeServices.layer` builds it.
+ * `node:child_process`, `node:net` and `node:util`, whose loading is a share of a warm hook's CPU time
+ * (projects/harness-kit/packages/harness-kit/docs/bin.md#a-warm-hook-answers-within-200-ms-of-cpu-time), though most
+ * hook calls spawn nothing. `vp pack` writes it into a chunk of its own, which the first spawn loads; it is built in
+ * the layer's scope, as `NodeServices.layer` builds it.
  */
 const onDemandSpawner = Layer.effect(
   ChildProcessSpawner.ChildProcessSpawner,

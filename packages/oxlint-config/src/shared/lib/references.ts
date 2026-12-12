@@ -230,9 +230,9 @@ const resolvePath = (references: References, node: ESTree.Node): Option.Option<r
  *   (`Reflect.get`, `globalThis.Reflect.get`, `window.URL` → `Reflect.get`, `URL`); the undeclared `Effect` and `vi` of
  *   a snippet or of Vitest's globals read the same way.
  *
- * None for any other spelling, on purpose (`docs/accepted-gaps.md` of the package): a
- * `const` alias or destructuring, a computed member (`Effect['promise']`), a local binding of any other kind, an
- * import of another package and a call.
+ * None for any other spelling, on purpose
+ * (packages/oxlint-config/docs/accepted-gaps.md#what-the-rules-leave-out-on-purpose): a `const` alias or destructuring,
+ * a computed member (`Effect['promise']`), a local binding of any other kind, an import of another package and a call.
  */
 export const referencePath = (references: References, node: ESTree.Node): Option.Option<string> => {
   return Option.map(resolvePath(references, node), Array.join('.'));
