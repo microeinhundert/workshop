@@ -96,16 +96,20 @@ const FOLDER_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
 ];
 
 /**
- * The entries of the workspace packages with their role, below every layer of the Site: every entry of
- * `@microeinhundert/studio-ui` and `@microeinhundert/studio-icons` is presentation, the entry of
- * `@microeinhundert/studio-image-search` holds its records and rules (domain), and its `server` entry, the provider
- * adapters and the search the Worker alone runs, is application, which composition alone may reach the adapters of.
+ * The workspace packages' entries and source modules with their role, below every layer of the Site, checked in order:
+ * every module of `@microeinhundert/studio-ui` and `@microeinhundert/studio-icons` is presentation; of
+ * `@microeinhundert/studio-image-search`, the provider adapters (`features/<provider>/api/`) are outbound, the `server`
+ * entry (`app/studio-image-search-server.ts`), which composes them into the search the Worker alone runs, is
+ * application, and the root entry (`app/studio-image-search.ts`) with the records and rules it exports
+ * (`features/<provider>/model/`, `shared/`) is domain. The Site's imports name the entries; its architecture test names
+ * every module by its path below the package's `src`.
  */
 const PACKAGE_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
   [/^@microeinhundert\/studio-ui(?:\/|$)/u, 'presentation'],
   [/^@microeinhundert\/studio-icons(?:\/|$)/u, 'presentation'],
-  [/^@microeinhundert\/studio-image-search\/server$/u, 'application'],
-  [/^@microeinhundert\/studio-image-search$/u, 'domain'],
+  [/^@microeinhundert\/studio-image-search\/features\/[^/]+\/api\//u, 'outbound'],
+  [/^@microeinhundert\/studio-image-search\/(?:server|app\/studio-image-search-server\.ts)$/u, 'application'],
+  [/^@microeinhundert\/studio-image-search(?:$|\/(?:app\/studio-image-search\.ts$|features\/[^/]+\/model\/|shared\/))/u, 'domain'],
 ];
 
 /**

@@ -1,6 +1,8 @@
+import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { classifySource, dependencyViolation, workspaceRole } from '@microeinhundert/architecture-lint/dependency-violation';
-import { Array, Duration, Effect, Function, HashMap, HashSet, MutableHashSet, Option, pipe, Record, String } from 'effect';
+import { Array, Duration, Effect, FileSystem, Function, HashMap, HashSet, Layer, MutableHashSet, Option, Path, pipe, Record, Schema, String } from 'effect';
+import { Url } from 'effect/http';
 import { parseSync } from 'oxc-parser';
 
 import { type AnalyzedProject, isProductionPath, Project, projectLayer, workspaceSpecifierOf } from '#tests/helpers/production-project.ts';
@@ -48,14 +50,37 @@ const PROJECT_LOAD_TIMEOUT = Duration.minutes(2);
 const PACKAGE_PATH = /node_modules\/(?<name>(?:@[^/]+\/)?[^/]+)\/(?!.*node_modules\/)/u;
 
 /**
+ * The part of the Site's manifest that names the packages it runs on.
+ */
+const SiteManifestSchema = Schema.Struct({
+  dependencies: Schema.Record(Schema.String, Schema.String),
+});
+
+/**
+ * Runtime dependencies of the Site that the architecture gives a role, read from its manifest.
+ */
+const roledDependencies = Effect.gen(function* () {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const url = yield* Effect.fromResult(Url.fromString('../../package.json', import.meta.url));
+  const manifestPath = yield* path.fromFileUrl(url);
+  const text = yield* fileSystem.readFileString(manifestPath);
+  const manifest = yield* Schema.decodeEffect(Schema.fromJsonString(SiteManifestSchema))(text);
+
+  return Array.filter(Record.keys(manifest.dependencies), (name) => {
+    return Option.isSome(workspaceRole(SITE_ARCHITECTURE, name));
+  });
+});
+
+/**
  * Import specifier the architecture rules understand for a resolved graph path.
  */
-const specifierOf = (path: string) => {
+const specifierOf = (project: AnalyzedProject, path: string) => {
   if (pipe(path, String.startsWith('src/'))) {
     return `#src/${pipe(path, String.slice('src/'.length))}`;
   }
 
-  const workspaceSpecifier = workspaceSpecifierOf(path);
+  const workspaceSpecifier = workspaceSpecifierOf(project, path);
 
   if (Option.isSome(workspaceSpecifier)) {
     return workspaceSpecifier.value;
@@ -75,14 +100,14 @@ const specifierOf = (path: string) => {
  * Hexagonal role of a production module: from its path in the Site's `src`, or from its package specifier for a module
  * of a workspace package. None when the architecture gives it no role.
  */
-const roleOfModule = (file: string): Option.Option<SourceRole> => {
+const roleOfModule = (project: AnalyzedProject, file: string): Option.Option<SourceRole> => {
   if (pipe(file, String.startsWith('src/'))) {
     return Option.map(classifySource(SITE_ARCHITECTURE, file), (source) => {
       return source.role;
     });
   }
 
-  return workspaceRole(SITE_ARCHITECTURE, specifierOf(file));
+  return workspaceRole(SITE_ARCHITECTURE, specifierOf(project, file));
 };
 
 /**
@@ -90,7 +115,7 @@ const roleOfModule = (file: string): Option.Option<SourceRole> => {
  */
 const modulesIn = (project: AnalyzedProject, roles: readonly SourceRole[]) => {
   return Array.filter(project.modules, (file) => {
-    return Option.exists(roleOfModule(file), (role) => {
+    return Option.exists(roleOfModule(project, file), (role) => {
       return Array.contains(roles, role);
     });
   });
@@ -115,7 +140,7 @@ const dependenciesOf = (project: AnalyzedProject, file: string) => {
  */
 const sourceDependenciesOf = (project: AnalyzedProject) => {
   return (file: string) => {
-    return Array.filter(dependenciesOf(project, file), isProductionPath);
+    return Array.filter(dependenciesOf(project, file), isProductionPath(project));
   };
 };
 
@@ -127,7 +152,7 @@ const violationsOf = (project: AnalyzedProject) => {
   return (file: string) => {
     const violations = Array.getSomes(
       Array.map(dependenciesOf(project, file), (path) => {
-        return dependencyViolation(SITE_ARCHITECTURE, file, specifierOf(path));
+        return dependencyViolation(SITE_ARCHITECTURE, file, specifierOf(project, path));
       }),
     );
 
@@ -243,7 +268,7 @@ const modulesWithCheckerDirectives = (project: AnalyzedProject) => {
   });
 };
 
-layer(projectLayer, {
+layer(Layer.merge(projectLayer, NodeServices.layer), {
   timeout: PROJECT_LOAD_TIMEOUT,
 })('Architectural boundaries', (it) => {
   it.effect('gives every production module a place in the application graph and a hexagonal role', () => {
@@ -255,12 +280,28 @@ layer(projectLayer, {
       });
 
       const unclassified = Array.filter(project.modules, (file) => {
-        return Option.isNone(roleOfModule(file));
+        return Option.isNone(roleOfModule(project, file));
       });
 
       assert.isNotEmpty(project.modules);
       assert.deepStrictEqual(ungraphed, []);
       assert.deepStrictEqual(unclassified, []);
+    });
+  });
+
+  it.effect('analyses every package the Site depends on that the architecture gives a role', () => {
+    return Effect.gen(function* () {
+      const project = yield* Project;
+      const dependencies = yield* roledDependencies;
+
+      const unanalysed = Array.filter(dependencies, (name) => {
+        return !Array.some(project.modules, (file) => {
+          return pipe(specifierOf(project, file), String.startsWith(`${name}/`));
+        });
+      });
+
+      assert.isNotEmpty(dependencies);
+      assert.deepStrictEqual(unanalysed, []);
     });
   });
 
