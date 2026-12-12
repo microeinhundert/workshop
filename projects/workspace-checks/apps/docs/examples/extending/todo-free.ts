@@ -2,7 +2,7 @@ import { checkConstructor } from '@microeinhundert/workspace-checks';
 import { Array, Effect, Result, Schema, String } from '@microeinhundert/workspace-checks/effect';
 
 /**
- * `todo-free`: every tracked text file below `folder` that still holds a TODO.
+ * `todo-free`: every text file below `folder` that still holds a TODO.
  */
 export const TODO_FREE = checkConstructor({
   loosenings: (central, local) => {

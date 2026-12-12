@@ -31,7 +31,7 @@ const SPACED = unindent`
 `;
 
 layer(NodeServices.layer)('Component blocks', (it) => {
-  it.effect('reports block Markdown directly after a component’s opening tag in an MDX page, and passes a spaced one and other files', () => {
+  it.effect('reports block Markdown directly after a component’s opening tag and before its closing tag in an MDX page, and passes a spaced one and other files', () => {
     return Effect.gen(function* () {
       const root = yield* temporaryRepository({
         'package.json': {
@@ -51,6 +51,12 @@ layer(NodeServices.layer)('Component blocks', (it) => {
           fix: 'Leave a blank line after the opening tag and before the closing tag, as the docs shell’s README says under "Block Markdown inside a component".',
           message: 'Line 2 of projects/kit/apps/docs/content/docs/crowded.mdx starts block Markdown directly after the opening tag `<Callout title="Before you start">`, so `vp fmt` joins it into the tag’s line and the page loses the block.',
           subject: 'projects/kit/apps/docs/content/docs/crowded.mdx:2',
+        },
+        {
+          entry: CheckIdSchema.make('component-blocks'),
+          fix: 'Leave a blank line after the opening tag and before the closing tag, as the docs shell’s README says under "Block Markdown inside a component".',
+          message: 'Line 4 of projects/kit/apps/docs/content/docs/crowded.mdx holds the closing tag `</Callout>` directly after block Markdown, so `vp fmt` can pull the tag into the block.',
+          subject: 'projects/kit/apps/docs/content/docs/crowded.mdx:4',
         },
       ]);
     });

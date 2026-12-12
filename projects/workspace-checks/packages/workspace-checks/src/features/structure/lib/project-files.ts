@@ -13,7 +13,7 @@ const UNTRACKED_MESSAGE = 'exists but is not tracked by git';
 /**
  * How to make a file on disk count.
  */
-const UNTRACKED_FIX = 'Add it with `git add`, since the checks read tracked files only.';
+const UNTRACKED_FIX = 'Add it with `git add`, since a file git does not track is left out of every commit.';
 
 /**
  * What the project-files check reads: the layout, the projects, the files every project holds, every tracked path,

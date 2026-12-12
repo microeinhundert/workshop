@@ -59,7 +59,7 @@ Reports a project lacking a file of `projectFiles.required`. Where `projectFiles
 
 ### `broken-link`
 
-Reports a relative link of a tracked Markdown file whose target no tracked file or folder has. It reads inline, image and reference-style links outside code; it skips web, mail, anchor-only and absolute `/` links, and drops a `#anchor` or `?query` before the lookup. The message names the file, the line and the target:
+Reports a relative link of a Markdown file, tracked or new and not ignored, whose target no tracked file or folder has. It reads inline, image and reference-style links outside code; it skips web, mail, anchor-only and absolute `/` links, and drops a `#anchor` or `?query` before the lookup. The message names the file, the line and the target:
 
 ```text
 broken-link: README.md:3 links to docs/guide.md, which does not exist (docs/guide.md).

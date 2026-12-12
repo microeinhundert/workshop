@@ -19,7 +19,7 @@ A constructor is built with `checkConstructor`:
 - `loosenings` (optional): names each way an extending configuration's options loosen a central one's. Without it, every change counts as a loosening;
 - `defaultId` (optional): makes the constructor an entry of every configuration, with that id and its default options, unless the configuration has an entry that uses the constructor. None of the built-in constructors has one.
 
-This one reports every tracked text file below a folder that still holds a TODO:
+This one reports every text file below a folder that still holds a TODO:
 
 <include meta='title="todo-free.ts"'>../../../examples/extending/todo-free.ts</include>
 
@@ -32,7 +32,7 @@ The check context (`CheckContext`) holds what a run reads once and gives every C
 - the repository root, its workspaces and its projects (the folders of the projects folder that hold a tracked file);
 - the tracked and untracked paths;
 - the paths, relative to the root, of the configuration files of the `extend` chain (the extending file first) and of the baseline, whether or not the baseline exists;
-- the tracked text files with their text: every regular file git tracks, staged additions included, without binary files, symbolic links, the configuration files and the baseline;
+- the text files with their text: every regular file git tracks, staged additions included, and every new file git does not ignore, without binary files, symbolic links, the configuration files and the baseline;
 - the decoded description of your repository (`layout`, `naming`, `projectFiles`, `names`).
 
 A Check may also use processes, files and paths (`CheckServices`).

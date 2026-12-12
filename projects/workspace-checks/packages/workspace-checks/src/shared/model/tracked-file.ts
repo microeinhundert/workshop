@@ -1,5 +1,5 @@
 /**
- * A text file git tracks: its path relative to the repository root and its text.
+ * A text file git tracks or does not ignore: its path relative to the repository root and its text.
  */
 export interface TrackedFile {
   readonly path: string;
