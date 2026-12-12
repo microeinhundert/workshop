@@ -1,7 +1,9 @@
+import { assert, describe, it } from '@effect/vitest';
 import { Array, String } from 'effect';
 
 import { maxCommentWidth } from '#src/app/lint/max-comment-width.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
+import { messageOf } from '#tests/helpers/message-of.ts';
 
 /**
  * The diagnostic each rejected case reports.
@@ -16,6 +18,16 @@ const ERROR = {
 const words = (count: number) => {
   return Array.join(Array.replicate('wordy', count), ' ');
 };
+
+describe('house/max-comment-width', () => {
+  it('names the sequence that restores comments after a rename: lint --fix, then vp fmt', () => {
+    const message = messageOf(maxCommentWidth, 'tooWide');
+
+    assert.include(message, '`lint --fix`');
+    assert.include(message, '`vp fmt`');
+    assert.include(message, 'rename');
+  });
+});
 
 ruleTester.run('house/max-comment-width', maxCommentWidth, {
   invalid: [
