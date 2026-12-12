@@ -11,7 +11,7 @@ These instructions add to the root [`AGENTS.md`](../../../../AGENTS.md) and the 
 
 ## How the repository consumes it
 
-- The root names this package and `@microeinhundert/repository-checks`, which its configuration imports, as **peer** dependencies. A root devDependency would count for `turbo boundaries` as a dependency of every workspace, `library` ones included.
+- The root names this package and `@microeinhundert/repository-checks`, which its configuration imports, as **peer** dependencies, as every workspace whose bin the root runs is (`docs/conventions.md`, "Tooling", says why).
 - The root's `workspace:check` turbo task runs the bin from this package's build. No suite of the package checks the repository itself.
 - The repository's own conventions are Checks of `repository-checks`, built with `checkConstructor` and placed in the root configuration as Checks written in code.
 
