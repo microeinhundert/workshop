@@ -1,6 +1,7 @@
 import { Option } from 'effect';
 
 import { rootLintRefusal, wrapperMissing } from '../shared/lib/effect-tsgo-wrapper.ts';
+import { rootFormatRefusal } from '../shared/lib/root-format.ts';
 
 /**
  * Stops a lint run that did not start through the `effect-tsgo` wrapper, with a message naming the commands that do. A
@@ -23,6 +24,19 @@ export const checkWrapper = (): void => {
  */
 export const refuseRootLint = (): void => {
   const refusal = rootLintRefusal(process.argv);
+
+  if (Option.isSome(refusal)) {
+    throw new Error(refusal.value);
+  }
+};
+
+/**
+ * Stops a format run from the repository root that names no path: oxfmt would rewrite every file of the workspace, the
+ * files other agents are editing included. `root` is the folder of the configuration that calls this. Like
+ * {@link checkWrapper}, it runs while the configuration is evaluated, so it reads `process` and throws.
+ */
+export const refuseRootFormat = (root: string): void => {
+  const refusal = rootFormatRefusal(process.argv, process.cwd(), root);
 
   if (Option.isSome(refusal)) {
     throw new Error(refusal.value);
