@@ -95,8 +95,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
-          cache: npm
-          cache-dependency-path: package-lock.json
+          package-manager-cache: ${{ runner.environment == 'github-hosted' }}
       - name: Install dependencies
         run: npm ci
       - name: Install the browser
@@ -123,6 +122,7 @@ jobs:
   # Runs no pull request code: the CLI comes from the default branch and reads the results as data. Only this job sees
   # BROWSER_TESTS_TOKEN, a fine-grained token limited to this repository (Contents and Pull requests: read and write),
   # which uploads the recordings and posts the comment; the workflow's own token cannot upload them (issue #10).
+  # It installs with a plain `npm ci`: the install action may restore a node_modules the `test` job's code has cached.
   report:
     name: Report
     needs: test
@@ -138,8 +138,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
-          cache: npm
-          cache-dependency-path: package-lock.json
+          package-manager-cache: ${{ runner.environment == 'github-hosted' }}
       - name: Install dependencies
         run: npm ci
       - name: Download the results

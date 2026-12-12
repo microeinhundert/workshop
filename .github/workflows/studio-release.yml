@@ -69,6 +69,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
+          package-manager-cache: ${{ runner.environment == 'github-hosted' }}
       # The verifying CI run's tasks job saved the Site's build for this commit, keyed by the commit and that run's
       # attempt: this run's own when the release ran CI itself, or else the push run's, which the prefix finds. The
       # release restores it instead of rebuilding.
