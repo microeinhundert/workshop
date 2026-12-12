@@ -11,7 +11,8 @@ recordedTest('shows the completed image in the library and opens it in the viewe
       exact: true,
     }),
   ).toBeVisible();
-  await expect(page.locator('main a[data-state="ready"] img')).toHaveJSProperty('complete', true);
+  // The tile draws its picture over a blurred copy of itself, which is hidden from assistive technology.
+  await expect(page.locator('main a[data-state="ready"] img:not([aria-hidden="true"] *)')).toHaveJSProperty('complete', true);
 
   await rest();
 
