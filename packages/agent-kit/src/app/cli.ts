@@ -1,11 +1,10 @@
 #!/usr/bin/env node
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { failClosedTeardown } from '@microeinhundert/effect-kit';
+import { AnswerRecord, failClosedTeardown, failWithoutAnswer } from '@microeinhundert/effect-kit';
 import { Effect, Layer } from 'effect';
 import { Command } from 'effect/cli';
 
 import { agentKitCommand } from '#src/app/cli/agent-kit-command.ts';
-import { AnswerRecord } from '#src/shared/api/answer-record.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 
 /**
@@ -16,15 +15,10 @@ import { GitHub } from '#src/shared/api/github.ts';
  * is read through `gh api`, with the token of `GH_TOKEN` or `GITHUB_TOKEN`. It runs on Node's own type stripping, with
  * no build step.
  */
-Effect.gen(function* () {
-  const answerRecord = yield* AnswerRecord;
-
-  yield* Command.run(agentKitCommand, {
-    version: '0.0.0',
-  });
-
-  yield* answerRecord.checkAnswered;
+Command.run(agentKitCommand, {
+  version: '0.0.0',
 }).pipe(
+  failWithoutAnswer,
   Effect.provide(Layer.mergeAll(GitHub.layerNoDeps, AnswerRecord.layer).pipe(Layer.provideMerge(NodeServices.layer))),
   NodeRuntime.runMain({
     teardown: failClosedTeardown,
