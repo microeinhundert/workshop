@@ -9,6 +9,7 @@ import { EXPORT_TARGETS_CONSTRUCTOR } from '#src/features/workspace/lib/export-t
 import { GLOB_COPIES_CONSTRUCTOR } from '#src/features/workspace/lib/glob-copies-constructor.ts';
 import { RELEASE_TARGETS_CONSTRUCTOR } from '#src/features/workspace/lib/release-targets-constructor.ts';
 import { WILDCARD_EXPORTS_CONSTRUCTOR } from '#src/features/workspace/lib/wildcard-exports-constructor.ts';
+import { WORKSPACE_READMES_CONSTRUCTOR } from '#src/features/workspace/lib/workspace-readmes-constructor.ts';
 
 /**
  * `@microeinhundert/repository-checks`: this repository's own Checks, each built with `checkConstructor` of
@@ -31,6 +32,8 @@ export { RELEASE_TARGETS_CONSTRUCTOR } from '#src/features/workspace/lib/release
 
 export { WILDCARD_EXPORTS_CONSTRUCTOR } from '#src/features/workspace/lib/wildcard-exports-constructor.ts';
 
+export { WORKSPACE_READMES_CONSTRUCTOR } from '#src/features/workspace/lib/workspace-readmes-constructor.ts';
+
 /**
  * The constructors of this repository's own Checks, in the order the root configuration places their Checks.
  */
@@ -46,6 +49,7 @@ const CONSTRUCTORS: readonly CheckConstructor[] = [
   COMPONENT_BLOCKS_CONSTRUCTOR,
   WILDCARD_EXPORTS_CONSTRUCTOR,
   EXPORT_TARGETS_CONSTRUCTOR,
+  WORKSPACE_READMES_CONSTRUCTOR,
 ];
 
 /**
