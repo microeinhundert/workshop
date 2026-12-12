@@ -178,7 +178,7 @@ describe('Component blocks', () => {
     ]);
   });
 
-  it('passes blank lines around the block, a paragraph, a self-closing or one-line component, a void HTML element and a code example', () => {
+  it('passes blank lines around the block, a paragraph, a self-closing component, a void HTML element and a code example', () => {
     const page = unindent`
       <Callout title="Before you start">
 
@@ -192,9 +192,6 @@ describe('Component blocks', () => {
       </Callout>
 
       <HookFlow />
-
-      <Callout>One line.</Callout>
-      - A list after the component.
 
       <details>
 
@@ -213,5 +210,36 @@ describe('Component blocks', () => {
     `;
 
     assert.deepStrictEqual(crowdedComponentBlocks(page), []);
+  });
+
+  it('reports block Markdown directly after a line holding a whole element', () => {
+    const page = unindent`
+      <Callout>One line.</Callout>
+      - A list after the component.
+
+      <details>
+
+      <summary>More</summary>
+      # A heading after the summary.
+      </details>
+    `;
+
+    assert.deepStrictEqual(crowdedComponentBlocks(page), [
+      {
+        edge: 'opening',
+        line: 2,
+        tag: '<Callout>One line.</Callout>',
+      },
+      {
+        edge: 'opening',
+        line: 7,
+        tag: '<summary>More</summary>',
+      },
+      {
+        edge: 'closing',
+        line: 8,
+        tag: '</details>',
+      },
+    ]);
   });
 });

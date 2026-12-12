@@ -5,7 +5,7 @@ import type { Layout } from '#src/features/config/model/repository-description.t
 import { fileLines, matchingLines, wordPattern } from '#src/features/structure/lib/name-lines.ts';
 import type { ConsumptionPoint } from '#src/features/structure/model/name-lists.ts';
 import { isInProject, projectFolder } from '#src/features/structure/model/project-folder.ts';
-import type { TrackedFile } from '#src/shared/model/tracked-file.ts';
+import type { TextFile } from '#src/shared/model/text-file.ts';
 
 /**
  * What the mention check reads: the text files, the projects, the layout their folders come from, the
@@ -15,7 +15,7 @@ import type { TrackedFile } from '#src/shared/model/tracked-file.ts';
 export interface MentionScope {
   readonly configFile: string;
   readonly consumptionPoints: readonly ConsumptionPoint[];
-  readonly files: readonly TrackedFile[];
+  readonly files: readonly TextFile[];
   readonly layout: Layout;
   readonly ownFiles: readonly string[];
   readonly projects: readonly string[];
@@ -70,7 +70,7 @@ const consumes = (points: readonly ConsumptionPoint[], file: string, project: st
  * The mention of one project in one file, unless the file lies in the project's folder, is a consumption point of it,
  * or does not name it but in the names of the files the run reads itself.
  */
-const mentionIn = (scope: NamedScope, file: TrackedFile, project: string): Option.Option<Finding> => {
+const mentionIn = (scope: NamedScope, file: TextFile, project: string): Option.Option<Finding> => {
   if (isInProject(scope.layout, file.path, project) || consumes(scope.consumptionPoints, file.path, project)) {
     return Option.none();
   }

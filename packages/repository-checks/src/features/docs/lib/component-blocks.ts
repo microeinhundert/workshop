@@ -74,8 +74,9 @@ const isBlock = (trimmed: string): boolean => {
 };
 
 /**
- * What an opening tag's line, or its last line, leaves open: the tag, unless it closes itself (`<HookFlow />`) or
- * closes on the same line (`<Callout>One line.</Callout>`); a line that does not end the tag leaves its lines pending.
+ * What an opening tag's line, or its last line, leaves open: the tag, unless it closes itself (`<HookFlow />`); a tag
+ * closed on its own line (`<Callout>One line.</Callout>`) still leaves it open, since oxfmt joins block Markdown after
+ * the whole element; a line that does not end the tag leaves its lines pending.
  */
 const afterTagLine = (reading: Reading, lines: readonly [string, ...string[]]): Reading => {
   const last = Array.lastNonEmpty(lines);
@@ -89,7 +90,7 @@ const afterTagLine = (reading: Reading, lines: readonly [string, ...string[]]): 
 
   const tag = pipe(Array.join(lines, ' '), String.replace(SPACE_BEFORE_END, '>'));
 
-  if (pipe(tag, String.endsWith('/>')) || pipe(tag, String.includes('</'))) {
+  if (pipe(tag, String.endsWith('/>'))) {
     return reading;
   }
 

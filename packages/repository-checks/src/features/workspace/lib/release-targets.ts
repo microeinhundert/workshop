@@ -16,7 +16,7 @@ const RELEASE_CONFIG = 'release.config.ts';
 /**
  * A tracked file with its text, as the check context lists it.
  */
-type TrackedFile = CheckContext['files'][number];
+type TextFile = CheckContext['files'][number];
 
 /**
  * A project package that is not private and that no release target of its project ships.
@@ -71,7 +71,7 @@ const projectOf = (prefix: string, path: string): Option.Option<string> => {
 /**
  * Whether a tracked file is a release configuration, the `release.config.ts` of any folder.
  */
-const isReleaseConfig = (file: TrackedFile): boolean => {
+const isReleaseConfig = (file: TextFile): boolean => {
   return file.path === RELEASE_CONFIG || pipe(file.path, String.endsWith(`/${RELEASE_CONFIG}`));
 };
 
@@ -84,7 +84,7 @@ const isReleaseConfig = (file: TrackedFile): boolean => {
 export const unshippedPackages = (projectsFolder: string, workspaces: readonly Workspace[], files: CheckContext['files']): readonly UnshippedPackage[] => {
   const prefix = `${pipe(projectsFolder, String.replace(/\/+$/u, ''))}/`;
 
-  const shipped = Array.flatMap(Array.filter(files, isReleaseConfig), (file: TrackedFile) => {
+  const shipped = Array.flatMap(Array.filter(files, isReleaseConfig), (file: TextFile) => {
     return Option.match(projectOf(prefix, file.path), {
       onNone: Array.empty<readonly [project: string, workspace: string]>,
       onSome: (project) => {

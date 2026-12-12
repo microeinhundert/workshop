@@ -2,14 +2,14 @@ import { Array, Function, Match, Option, pipe, Record, String } from 'effect';
 
 import type { Finding } from '#src/features/check/model/check.ts';
 import { fileLines } from '#src/features/structure/lib/name-lines.ts';
-import type { TrackedFile } from '#src/shared/model/tracked-file.ts';
+import type { TextFile } from '#src/shared/model/text-file.ts';
 
 /**
  * What the broken-link check reads: the text files, every tracked path, and the paths it skips (the folders its
  * options name and those of the skills its skills lock lists), each a file or a folder relative to the root.
  */
 export interface MarkdownLinksScope {
-  readonly files: readonly TrackedFile[];
+  readonly files: readonly TextFile[];
   readonly paths: readonly string[];
   /**
    * The paths of the files that exist on disk without being tracked yet (git neither lists nor ignores them), which a
@@ -253,7 +253,7 @@ const targetViolation = (file: string, target: string, found: readonly [Broken, 
 /**
  * The broken links of one Markdown file: one finding per target that names a missing path, with the lines it is on.
  */
-const brokenIn = (file: TrackedFile, paths: readonly string[], untracked: readonly string[]): readonly Finding[] => {
+const brokenIn = (file: TextFile, paths: readonly string[], untracked: readonly string[]): readonly Finding[] => {
   const broken = Array.flatMap(linksOf(file.text), ({ line, target }) => {
     return pipe(
       resolved(file.path, target),

@@ -4,7 +4,7 @@ import type { Finding } from '#src/features/check/model/check.ts';
 import type { Names } from '#src/features/config/model/repository-description.ts';
 import { fileLines, matchingLines, tokenPattern, wordPattern } from '#src/features/structure/lib/name-lines.ts';
 import type { RetiredName } from '#src/features/structure/model/name-lists.ts';
-import type { TrackedFile } from '#src/shared/model/tracked-file.ts';
+import type { TextFile } from '#src/shared/model/text-file.ts';
 
 /**
  * The repository's name and the files it may appear in.
@@ -14,7 +14,7 @@ export type RepositoryName = NonNullable<Names['repository']>;
 /**
  * One retired name in one file, unless the file lies in a folder where the name still names something real.
  */
-const retiredIn = (file: TrackedFile, retired: RetiredName): Option.Option<Finding> => {
+const retiredIn = (file: TextFile, retired: RetiredName): Option.Option<Finding> => {
   const allowed = Array.some(retired.allowedIn, (folder) => {
     return pipe(file.path, String.startsWith(folder));
   });
@@ -40,7 +40,7 @@ const retiredIn = (file: TrackedFile, retired: RetiredName): Option.Option<Findi
  * The retired names left in the tracked files: one finding per file and retired name, outside the folders listed with
  * it.
  */
-export const retiredNameViolations = (files: readonly TrackedFile[], retired: readonly RetiredName[]): readonly Finding[] => {
+export const retiredNameViolations = (files: readonly TextFile[], retired: readonly RetiredName[]): readonly Finding[] => {
   return Array.flatMap(files, (file) => {
     return Array.getSomes(
       Array.map(retired, (name) => {
@@ -53,7 +53,7 @@ export const retiredNameViolations = (files: readonly TrackedFile[], retired: re
 /**
  * The repository's name in one file, unless the file is one of its listed places.
  */
-const repositoryNameIn = (file: TrackedFile, repository: RepositoryName, configFile: string): Option.Option<Finding> => {
+const repositoryNameIn = (file: TextFile, repository: RepositoryName, configFile: string): Option.Option<Finding> => {
   const listed = Array.some(repository.places, (place) => {
     return place.file === file.path;
   });
@@ -79,7 +79,7 @@ const repositoryNameIn = (file: TrackedFile, repository: RepositoryName, configF
  * The repository's name outside its listed places: one finding per file that names it; none when the configuration
  * names no repository.
  */
-export const repositoryNameViolations = (files: readonly TrackedFile[], repository: RepositoryName | undefined, configFile: string): readonly Finding[] => {
+export const repositoryNameViolations = (files: readonly TextFile[], repository: RepositoryName | undefined, configFile: string): readonly Finding[] => {
   if (Predicate.isUndefined(repository)) {
     return [];
   }
