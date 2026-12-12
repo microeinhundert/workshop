@@ -1,11 +1,11 @@
 import { assert, layer } from '@effect/vitest';
 import { assertNone } from '@effect/vitest/utils';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Function, Number, Option, Order, pipe, type Predicate, Result, String } from 'effect';
 
 import { SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
-import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
  * A call of the given session from the given folder.

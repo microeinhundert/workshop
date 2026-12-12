@@ -1,10 +1,11 @@
 import { assert, layer } from '@effect/vitest';
+import { withEnvironment } from '@microeinhundert/test-kit';
 import { Array, Effect } from 'effect';
 
 import { sessionTouches } from '#src/features/session/lib/touches.ts';
 import { GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
 import { bashAfter, bashBefore } from '#tests/helpers/hand-off-checks.ts';
-import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { statusWorld } from '#tests/helpers/status-sync-world.ts';
 
 layer(SESSION_STATE_LAYER)('status-sync recording', (it) => {

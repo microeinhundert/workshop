@@ -1,4 +1,4 @@
-import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
+import { temporaryDirectory, withEnvironment, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, Match, Option, Record } from 'effect';
 
 import { CODEGRAPH_CONSTRUCTOR } from '#src/features/codegraph/lib/codegraph-constructor.ts';
@@ -7,7 +7,6 @@ import { HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claud
 import type { Decision } from '#src/features/hook/model/decision.ts';
 import { fakeCodeGraphRoot } from '#tests/helpers/fake-codegraph.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
-import { withEnvironment } from '#tests/helpers/session-state.ts';
 
 /**
  * A call of the codegraph_explore MCP tool by an agent working in `cwd`, with the given `projectPath`, if any.

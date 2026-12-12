@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
 import { Array, Effect, Function, Option, Ref, type Schema } from 'effect';
 
 import { ForgeTarget } from '#src/features/forge/model/forge-target.ts';
@@ -12,7 +12,7 @@ import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 import { recordingTracker } from '#tests/helpers/fake-tracker.ts';
 import { bashAfter, handOffRule, mcpCall, pullRequestForge, pullRequestOf } from '#tests/helpers/hand-off-checks.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
-import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
  * Only the PR-body section of the pull request checks.

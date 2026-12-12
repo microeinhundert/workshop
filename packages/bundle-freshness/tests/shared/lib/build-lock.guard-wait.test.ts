@@ -1,12 +1,11 @@
 import { assert, layer } from '@effect/vitest';
-import { structuredLogs, temporaryDirectory } from '@microeinhundert/test-kit';
+import { structuredLogs, temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
 import { Duration, Effect, FileSystem, Layer, Option, Path, Predicate } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { LOCK_FOLDER, LOCK_TOKEN_VARIABLE, ownPid } from '#src/shared/lib/build-lock-owner.ts';
 import { buildLock, underBuildLock } from '#src/shared/lib/build-lock.ts';
 import { buildLockServices, heldGuard, heldLock } from '#tests/helpers/build-lock-files.ts';
-import { withEnvironment } from '#tests/helpers/environment.ts';
 
 /**
  * How long a test of a guard that is never free may take: the wait for it is twenty seconds.

@@ -88,7 +88,7 @@ Each task lists, after "Modules to check", its module specifiers, one backticked
   - Modules to check: `effect/sql`, `effect/sql/SqlClient`, `effect/sql/Statement`, `effect/sql/SqlSchema`, `effect/sql/SqlResolver`, `effect/sql/SqlModel`, `effect/sql/Migrator`, `effect/sql/SqlError`, `@effect/sql-d1`, `@effect/sql-sqlite-node`
   - Where: `node_modules/effect/ai-docs/src/40_sql`, `node_modules/@effect/sql-d1/AGENTS.md`
 - **Command line: commands, flags, arguments, prompts**
-  - Modules to check: `effect/cli`, `effect/cli/Command`, `effect/cli/Flag`, `effect/cli/Argument`, `effect/cli/Prompt`, `effect/cli/CliError`, `effect/cli/GlobalFlag`, `effect/cli/HelpDoc`
+  - Modules to check: `effect/cli`, `effect/cli/Command`, `effect/cli/Flag`, `effect/cli/Argument`, `effect/cli/Prompt`, `effect/cli/CliError`, `effect/cli/GlobalFlag`, `effect/cli/HelpDoc`, `effect/cli/CommandSpec` (a command's flags and arguments as data)
   - Where: `node_modules/effect/ai-docs/src/70_cli`
 - **Persistence, rate limiting, circuit breaking, key-value stores**
   - Modules to check: `effect/persistence`, `effect/persistence/KeyValueStore`, `effect/persistence/RateLimiter`, `effect/persistence/CircuitBreaker`, `effect/persistence/PersistedCache`, `effect/persistence/PersistedQueue`
@@ -99,6 +99,7 @@ Each task lists, after "Modules to check", its module specifiers, one backticked
 - **Files, paths, child processes, terminals, standard streams, sockets, workers**
   - Modules to check: `effect/FileSystem`, `effect/Path`, `effect/Glob`, `effect/Stdio`, `effect/Terminal`, `effect/process`, `effect/process/ChildProcess`, `effect/process/ChildProcessSpawner`, `effect/socket`, `effect/workers`, `effect/net`
   - Where: `node_modules/effect/ai-docs/src/60_child-process`
+  - Walk a folder with `fileSystem.readDirectoryEntries(folder)` and match on each entry's `type` (`'File'`, `'Directory'`, `'SymbolicLink'`, …), never `readDirectory` plus `stat` per entry: `stat` follows a symbolic link, so it fails on a dangling link, leaves the folder through a link and loops on a link to an ancestor, while an entry's type is the link's own (`filesBelow` in `packages/workspaces/src/shared/api/marked-files.ts`). `stat` and `readLink` are for the entries whose type is `'Unknown'`.
 - **Node.js implementations of those services**
   - Modules to check: `@effect/platform-node`, `@effect/platform-node/NodeServices`, `@effect/platform-node/NodeRuntime`, `@effect/platform-node/NodeFileSystem`, `@effect/platform-node/NodePath`, `@effect/platform-node/NodeChildProcessSpawner`, `@effect/platform-node/NodeHttpClient`, `@effect/platform-node/NodeHttpServer`, `@effect/platform-node/NodeStdio`, `@effect/platform-node/NodeTerminal`, `@effect/platform-node-shared`
   - Where: `node_modules/@effect/platform-node/AGENTS.md`, `node_modules/@effect/platform-node/src`

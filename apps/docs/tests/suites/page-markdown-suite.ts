@@ -8,9 +8,9 @@ import { RENDER_TIMEOUT } from '#tests/helpers/route-response.ts';
 
 /**
  * Registers the check that the Markdown of every page of a contribution, for agents, keeps what its source holds: the
- * pages number more than `minimumPages`.
+ * pages number at least `minimumPages`.
  */
-export const docsLlmsSuite = (minimumPages: number) => {
+export const pageMarkdownSuite = (minimumPages: number) => {
   describe('The Markdown of every page, for agents', () => {
     it.effect(
       "keeps every heading, paragraph, list, table and code block of the page's source, and writes out what it embeds",
@@ -36,7 +36,7 @@ export const docsLlmsSuite = (minimumPages: number) => {
             },
           );
 
-          assert.isAbove(pages.length, minimumPages);
+          assert.isAtLeast(pages.length, minimumPages);
           assert.deepStrictEqual(Array.flatten(losses), []);
         });
       },

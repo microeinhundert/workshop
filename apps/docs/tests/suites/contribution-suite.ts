@@ -1,12 +1,12 @@
 import { builtSiteSuite } from '#tests/suites/built-site-suite.ts';
-import { docsLlmsSuite } from '#tests/suites/docs-llms-suite.ts';
 import { docsSourceSuite } from '#tests/suites/docs-source-suite.ts';
 import { findableSuite } from '#tests/suites/findable-suite.ts';
 import { linksSuite } from '#tests/suites/links-suite.ts';
+import { pageMarkdownSuite } from '#tests/suites/page-markdown-suite.ts';
 
 /**
  * What a contribution gives the checks every docs contribution runs: the URLs its docs source must serve, and the
- * number of pages its Markdown for agents is checked over (the docs source has more).
+ * number of pages its Markdown for agents is checked over.
  */
 export interface ContributionSuiteOptions {
   readonly expectedUrls: readonly string[];
@@ -25,7 +25,7 @@ export interface ContributionSuiteOptions {
  */
 export const contributionSuite = ({ expectedUrls, minimumPages }: ContributionSuiteOptions) => {
   docsSourceSuite(expectedUrls);
-  docsLlmsSuite(minimumPages);
+  pageMarkdownSuite(minimumPages);
   builtSiteSuite();
   findableSuite();
   linksSuite();

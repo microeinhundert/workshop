@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { git, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
+import { git, temporaryDirectory, withEnvironment, writeFiles } from '@microeinhundert/test-kit';
 import { Effect } from 'effect';
 
 import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
@@ -7,7 +7,7 @@ import { recordTouch } from '#src/features/session/lib/touches.ts';
 import { WORK_SAVED_CONSTRUCTOR } from '#src/features/work-saved/lib/work-saved-constructor.ts';
 import { clonedRepository } from '#tests/helpers/git-repositories.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
-import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { blockText, stopIn } from '#tests/helpers/stop-answers.ts';
 
 /**

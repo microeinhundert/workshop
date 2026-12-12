@@ -54,6 +54,38 @@ describe('Entry constructor', () => {
     assert.include(decoded.failure.message, 'alow');
   });
 
+  it('hands its resolvers to the loosenings, and leaves a path as written without them', () => {
+    const PATHS = entryConstructor({
+      loosenings: (central, local, resolvers) => {
+        const written = Array.map(local.allow, resolvers.local);
+        const allowed = Array.map(central.allow, resolvers.central);
+
+        return Array.map(Array.difference(written, allowed), (path) => {
+          return `allows ${path}`;
+        });
+      },
+      name: 'paths',
+      options: AllowOptionsSchema,
+    });
+
+    const options = {
+      allow: ['./a'],
+    };
+
+    assertSuccess(PATHS.requireLoosenings(options, options), []);
+    assertSuccess(
+      PATHS.requireLoosenings(options, options, {
+        central: (file) => {
+          return `/central/${file}`;
+        },
+        local: (file) => {
+          return `/local/${file}`;
+        },
+      }),
+      ['allows /local/./a'],
+    );
+  });
+
   it('names each way the local options loosen the extended ones', () => {
     assertSuccess(
       ALLOW.requireLoosenings(

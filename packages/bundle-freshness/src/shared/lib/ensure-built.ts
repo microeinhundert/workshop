@@ -13,12 +13,12 @@ export interface BuildSteps<ProblemFailure, ProblemServices, BuildFailure, Build
 }
 
 /**
- * Runs `build` unless the bundle of the package at `root` is current (`problem` finds nothing wrong with it: built,
- * and from the sources as they are now); tells whether it built. It is what a package's `pretest` steps and the Vitest
- * global setup run, so that `npm run test` never meets a bundle the bundled-bin tests stop on. It does nothing where
- * the variable the config names (`noBuildVariable`) is true: the one a test sets that runs a nested Vitest on a
- * stand-in package, whose bundle must stay as the case laid it out and whose build would write into the real package,
- * and the way to run the suites that need no bundle where the build fails.
+ * Runs `build` unless the bundle of the package at `root` is current (`problem` finds nothing wrong with it: built, and
+ * from the sources as they are now); answers the problem it built for, or none when it built nothing. It is what a
+ * package's `pretest` steps and the Vitest global setup run, so that `npm run test` never meets a bundle the
+ * bundled-bin tests stop on. It does nothing where the variable the config names (`noBuildVariable`) is true: the one a
+ * test sets that runs a nested Vitest on a stand-in package, whose bundle must stay as the case laid it out and whose
+ * build would write into the real package, and the way to run the suites that need no bundle where the build fails.
  *
  * Runs that start together build once: the check and the build run under the lock (`build-lock.ts`), whose token the
  * build inherits (`HeldLockToken`) and whose check that the lock is still its own the build runs just before its swap
@@ -36,13 +36,13 @@ export const ensureBuilt = Effect.fn('ensureBuilt')(function* <ProblemFailure, P
   const leave = yield* Config.Boolean(config.noBuildVariable).pipe(Config.withDefault(false));
 
   if (leave) {
-    return false;
+    return Option.none<string>();
   }
 
   const current = yield* Effect.map(problem, Option.isNone);
 
   if (current) {
-    return false;
+    return Option.none<string>();
   }
 
   return yield* Effect.scoped(
@@ -52,14 +52,14 @@ export const ensureBuilt = Effect.fn('ensureBuilt')(function* <ProblemFailure, P
       const rechecked = yield* problem;
 
       if (Option.isNone(rechecked)) {
-        return false;
+        return rechecked;
       }
 
       const path = yield* Path.Path;
 
       yield* holding(path.join(root, LOCK_FOLDER), token, build.pipe(Effect.provideService(HeldLockToken, Option.some(token))));
 
-      return true;
+      return rechecked;
     }),
   );
 });

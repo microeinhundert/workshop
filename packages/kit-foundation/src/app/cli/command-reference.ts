@@ -1,5 +1,5 @@
-import { Array, Effect, Function, Match, Option, Ref } from 'effect';
-import { CliOutput, Command, type HelpDoc } from 'effect/cli';
+import { Array, Effect, Function, HashSet, Match, Option, pipe, Predicate, Ref, Result } from 'effect';
+import { CliOutput, Command, CommandSpec, type HelpDoc } from 'effect/cli';
 
 /**
  * A flag of a command, as its help shows it.
@@ -46,16 +46,46 @@ export interface CommandReference {
 const descriptionOf = Option.getOrElse(Function.constant(''));
 
 /**
- * A flag as its help shows it.
+ * A flag as its help shows it, required unless the help or the given names of the flags that may be left out say it is
+ * not.
  */
-const flagReference = (flag: HelpDoc.FlagDoc): FlagReference => {
-  return {
-    aliases: flag.aliases,
-    description: descriptionOf(flag.description),
-    name: flag.name,
-    required: flag.required,
-    type: flag.type,
+const flagReference = (leftOut: HashSet.HashSet<string>) => {
+  return (flag: HelpDoc.FlagDoc): FlagReference => {
+    return {
+      aliases: flag.aliases,
+      description: descriptionOf(flag.description),
+      name: flag.name,
+      required: flag.required && !HashSet.has(leftOut, flag.name),
+      type: flag.type,
+    };
   };
+};
+
+/**
+ * The name of a flag of a command's spec when it is a variadic that may be left out (`Flag.atLeast(0)`): help marks a
+ * flag required unless it is `Flag.optional`, so such a flag reads as required there.
+ */
+const requireLeftOutVariadicName = (flag: CommandSpec.Flag): Result.Result<string, void> => {
+  if (Predicate.isUndefined(flag.variadic) || flag.required) {
+    return Result.failVoid;
+  }
+
+  return Result.succeed(flag.name);
+};
+
+/**
+ * The names of the flags of a command that accept zero occurrences, from the spec `CommandSpec.resolve` reads at the
+ * command's path below the root (root name first).
+ */
+const leftOutFlags = (root: Command.Command.Any, path: readonly string[]): HashSet.HashSet<string> => {
+  const flags = Option.match(CommandSpec.resolve(root, [root.name, ...path]), {
+    onNone: Function.constant<readonly CommandSpec.Flag[]>([]),
+    onSome: (spec) => {
+      return spec.flags;
+    },
+  });
+
+  return pipe(flags, Array.filterMap(requireLeftOutVariadicName), HashSet.fromIterable);
 };
 
 /**
@@ -74,12 +104,12 @@ const argumentReference = (argument: HelpDoc.ArgDoc): ArgumentReference => {
 /**
  * The help of a command, as the reference holds it.
  */
-const commandReference = (doc: HelpDoc.HelpDoc): CommandReference => {
+const commandReference = (doc: HelpDoc.HelpDoc, leftOut: HashSet.HashSet<string>): CommandReference => {
   return {
     arguments: Array.map(doc.args ?? [], argumentReference),
     description: doc.description,
-    flags: Array.map(doc.flags, flagReference),
-    globalFlags: Array.map(doc.globalFlags ?? [], flagReference),
+    flags: Array.map(doc.flags, flagReference(leftOut)),
+    globalFlags: Array.map(doc.globalFlags ?? [], flagReference(HashSet.empty())),
     path: doc.commandPath ?? [],
     subcommands: Array.flatMap(doc.subcommands ?? [], (group) => {
       return Array.map(group.commands, (command) => {
@@ -91,20 +121,40 @@ const commandReference = (doc: HelpDoc.HelpDoc): CommandReference => {
 };
 
 /**
- * The words below the root of every command of the tree, the root's (none) first, each command before its
- * subcommands.
+ * Every command of the tree with the words below the root that name it, the root's (none) first, each command before
+ * its subcommands.
  */
-const commandPaths = (command: Command.Command.Any, path: readonly string[]): readonly (readonly string[])[] => {
+const commandsWithPaths = (command: Command.Command.Any, path: readonly string[]): readonly (readonly [Command.Command.Any, readonly string[]])[] => {
   const subcommands = Array.flatMap(command.subcommands, (group) => {
     return group.commands;
   });
 
   return [
-    path,
+    [command, path],
     ...Array.flatMap(subcommands, (subcommand) => {
-      return commandPaths(subcommand, [...path, subcommand.name]);
+      return commandsWithPaths(subcommand, [...path, subcommand.name]);
     }),
   ];
+};
+
+/**
+ * A presenter that keeps the help document of every event that carries one, in the given list, and prints nothing.
+ */
+const keepingHelp = (docs: Ref.Ref<readonly HelpDoc.HelpDoc[]>): CliOutput.Presenter => {
+  /**
+   * Keeps the help document of an event.
+   */
+  const keep = (event: { readonly helpDoc: HelpDoc.HelpDoc }) => {
+    return Ref.update(docs, Array.append(event.helpDoc));
+  };
+
+  return {
+    present: Match.typeTags<CliOutput.Presenter.Event, Effect.Effect<void>>()({
+      Help: keep,
+      InvalidInvocation: keep,
+      Version: Function.constant(Effect.void),
+    }),
+  };
 };
 
 /**
@@ -116,28 +166,17 @@ const commandPaths = (command: Command.Command.Any, path: readonly string[]): re
 export const commandReferences = Effect.fn('commandReferences')(function* <Name extends string, Input, ContextInput, Failure, Requirements>(command: Command.Command<Name, Input, ContextInput, Failure, Requirements>) {
   const docs = yield* Ref.make<readonly HelpDoc.HelpDoc[]>([]);
 
-  /**
-   * Keeps the help document of an event.
-   */
-  const keep = (event: { readonly helpDoc: HelpDoc.HelpDoc }) => {
-    return Ref.update(docs, Array.append(event.helpDoc));
-  };
-
-  const presenter: CliOutput.Presenter = {
-    present: Match.typeTags<CliOutput.Presenter.Event, Effect.Effect<void>>()({
-      Help: keep,
-      InvalidInvocation: keep,
-      Version: Function.constant(Effect.void),
-    }),
-  };
+  const presenter = keepingHelp(docs);
 
   const run = Command.runWith(command, {
     version: '0.0.0',
   });
 
+  const commands = commandsWithPaths(command, []);
+
   yield* Effect.forEach(
-    commandPaths(command, []),
-    (path) => {
+    commands,
+    ([, path]) => {
       return Effect.provideService(run([...path, '--help']), CliOutput.Presenter, presenter);
     },
     {
@@ -148,5 +187,7 @@ export const commandReferences = Effect.fn('commandReferences')(function* <Name 
 
   const helps = yield* Ref.get(docs);
 
-  return Array.map(helps, commandReference);
+  return Array.map(Array.zip(helps, commands), ([help, [, path]]) => {
+    return commandReference(help, leftOutFlags(command, path));
+  });
 });

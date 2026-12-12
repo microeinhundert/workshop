@@ -1,9 +1,10 @@
 import { assert, layer } from '@effect/vitest';
+import { withEnvironment } from '@microeinhundert/test-kit';
 import { Effect, pipe, String } from 'effect';
 
 import { GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
 import { bashBefore, issueOf, pullRequestOf } from '#tests/helpers/hand-off-checks.ts';
-import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { BOARD, pairWorld, status, statusWorld } from '#tests/helpers/status-sync-world.ts';
 import { blockText } from '#tests/helpers/stop-answers.ts';
 

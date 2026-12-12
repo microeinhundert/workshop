@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Result } from 'effect';
+import type { Folder } from 'fumadocs-core/page-tree';
 
 import { docsSource } from '#src/shared/lib/docs-source.ts';
 
@@ -16,21 +17,30 @@ const pageUrls = () => {
  * The names of the sidebar's sections, in their order.
  */
 const sectionNames = () => {
-  return Array.filterMap(docsSource.pageTree.children, (node) => {
-    if (node.type !== 'separator') {
-      return Result.failVoid;
-    }
-
-    return Result.succeed(node.name);
+  const guides = Array.filter(docsSource.pageTree.children, (node): node is Folder => {
+    return node.type === 'folder' && node.name === 'Guides';
   });
+
+  return Array.filterMap(
+    Array.flatMap(guides, (folder) => {
+      return folder.children;
+    }),
+    (node) => {
+      if (node.type !== 'separator') {
+        return Result.failVoid;
+      }
+
+      return Result.succeed(node.name);
+    },
+  );
 };
 
 describe('docsSource', () => {
   it('serves every page of the contribution under the docs route, an index file at its folder', () => {
-    assert.sameMembers(pageUrls(), ['/docs', '/docs/guides/first-steps']);
+    assert.sameMembers(pageUrls(), ['/docs', '/docs/guides/first-steps', '/docs/reference/cli']);
   });
 
-  it('lays the sidebar out in the sections its meta file lists', () => {
+  it('lays a tab out in the sections its meta file lists', () => {
     assert.deepStrictEqual(sectionNames(), ['Guides']);
   });
 });

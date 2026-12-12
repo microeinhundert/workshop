@@ -1,3 +1,4 @@
+import { withEnvironment } from '@microeinhundert/test-kit';
 import { Array, Effect, Function, Option, Schema, String, Struct } from 'effect';
 
 import { GitReads } from '#src/features/git/api/git-reads.ts';
@@ -11,7 +12,6 @@ import type { ProjectSettings } from '#src/features/project/model/project-settin
 import { preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
 import { recordingGit, scriptedGit, type ScriptedRepositories, silentGit } from '#tests/helpers/scripted-git.ts';
-import { withEnvironment } from '#tests/helpers/session-state.ts';
 
 /**
  * The folder stand-in calls start in, and the home folder of the hook.

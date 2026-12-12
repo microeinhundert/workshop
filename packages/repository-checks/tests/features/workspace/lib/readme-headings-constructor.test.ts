@@ -10,7 +10,7 @@ import { builtCheck } from '#tests/helpers/built-check.ts';
 /**
  * The fix every finding of the Check gives.
  */
-const FIX = 'Give the README only the second-level headings `docs/conventions.md`, "READMEs", lists for it, in that order; put anything else under one of them as a subsection.';
+const FIX = 'Give the README only the second-level headings docs/conventions.md#readmes lists for it, in that order; put anything else under one of them as a subsection.';
 
 layer(NodeServices.layer)('README headings', (it) => {
   it.effect('reports a README with a heading the convention does not list, or one out of its order, and passes the rest', () => {

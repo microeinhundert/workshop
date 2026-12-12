@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { withEnvironment } from '@microeinhundert/test-kit';
 import { Effect, Path } from 'effect';
 
 import { SessionState } from '#src/features/session/api/session-state.ts';
@@ -6,7 +7,7 @@ import { hookPayloadOf, preToolUse } from '#src/features/testing/lib/hook-payloa
 import { runBundledBinDebugIn } from '#tests/helpers/bundled-bin.ts';
 import { configProject } from '#tests/helpers/config-files.ts';
 import { NO_PUSH_CONFIG } from '#tests/helpers/config-modules.ts';
-import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 layer(SESSION_STATE_LAYER)('Bundled bin debug log', (it) => {
   it.effect('writes the debug log into the session state under .git, keeping it off standard error', () => {

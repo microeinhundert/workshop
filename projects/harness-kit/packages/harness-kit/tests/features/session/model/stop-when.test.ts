@@ -1,11 +1,11 @@
 import { assert, layer } from '@effect/vitest';
-import { writeFiles } from '@microeinhundert/test-kit';
+import { withEnvironment, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, Option, type Schema, Struct } from 'effect';
 
 import { clonedRepository, GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
 import { handOffRule, stopWith } from '#tests/helpers/hand-off-checks.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
-import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { blockText } from '#tests/helpers/stop-answers.ts';
 import { callsIn, checkAnswer, DATED_TRANSCRIPT, optionsFor, toolsWith } from '#tests/helpers/stop-command-world.ts';
 

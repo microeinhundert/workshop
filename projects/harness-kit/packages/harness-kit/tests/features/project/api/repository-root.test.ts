@@ -1,11 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
 import { Effect, Option } from 'effect';
 
 import { repositoryRoot } from '#src/features/project/api/repository-root.ts';
 import { repositoryPath } from '#tests/helpers/repository-files.ts';
-import { withEnvironment } from '#tests/helpers/session-state.ts';
 
 /**
  * A repository with a nested folder, `packages/app/src`.

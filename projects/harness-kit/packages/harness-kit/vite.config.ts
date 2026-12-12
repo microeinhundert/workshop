@@ -110,10 +110,10 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     rules: PRE_EFFECT_MODULE_RULES,
   },
   {
-    // A script a test spawns as a process of its own (`tests/fixtures/spawned/`, in the kit's AGENTS.md, "Testing") is
-    // plain Node, not module code of the kit: it imports nothing of the kit or of Effect, so that what it runs, and
-    // what a test measures it by, is only the language and Node, and it is held to the same rules as the bin's own
-    // check.
+    // A script a test spawns as a process of its own (`tests/fixtures/spawned/`, in
+    // projects/harness-kit/packages/harness-kit/AGENTS.md#testing) is plain Node, not module code of the kit: it
+    // imports nothing of the kit or of Effect, so that what it runs, and what a test measures it by, is only the
+    // language and Node, and it is held to the same rules as the bin's own check.
     files: ['tests/fixtures/spawned/*.mjs'],
     rules: PRE_EFFECT_MODULE_RULES,
   },
@@ -207,8 +207,8 @@ export default defineConfig({
             // The shell parser and the kit's modules that only read a command with it, in one chunk off the hook path,
             // which a Bash call loads as one file with the rule or Policy that reads its command; left to the automatic
             // chunking, the modules the rules share split into a chunk each, every one a file more on a Bash call
-            // (docs/bin.md, "A hook call loads only what answering it needs"). Their Effect dependencies stay in the
-            // chunks the hook path already loads.
+            // (projects/harness-kit/packages/harness-kit/docs/bin.md#a-hook-call-loads-only-what-answering-it-needs).
+            // Their Effect dependencies stay in the chunks the hook path already loads.
             includeDependenciesRecursively: false,
             name: 'shell-syntax',
             test: SHELL_SYNTAX_CHUNK,

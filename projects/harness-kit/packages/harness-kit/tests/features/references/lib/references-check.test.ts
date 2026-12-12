@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { withEnvironment } from '@microeinhundert/test-kit';
 import { Array, Effect, Function, Option, Schema } from 'effect';
 
 import { makeProjectResolver } from '#src/features/project/lib/configured-resolver.ts';
@@ -10,7 +11,7 @@ import { recordingTracker } from '#tests/helpers/fake-tracker.ts';
 import { clonedRepository } from '#tests/helpers/git-repositories.ts';
 import { handOffRule, stopWith, touchBranch } from '#tests/helpers/hand-off-checks.ts';
 import { catalogSettings, placedAt } from '#tests/helpers/project-repositories.ts';
-import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { blockText } from '#tests/helpers/stop-answers.ts';
 
 /**

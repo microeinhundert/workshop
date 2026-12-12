@@ -1,8 +1,9 @@
 import { assert, layer } from '@effect/vitest';
+import { withEnvironment } from '@microeinhundert/test-kit';
 import { Effect, Function } from 'effect';
 
 import { mcpCall } from '#tests/helpers/hand-off-checks.ts';
-import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { CAPABILITIES, fieldsAnswer, fixesOf, PROJECTS, withFields } from '#tests/helpers/tracker-fields-world.ts';
 
 /**

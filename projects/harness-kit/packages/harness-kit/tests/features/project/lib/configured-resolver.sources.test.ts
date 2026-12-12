@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
 import { Effect, Option, pipe, String } from 'effect';
 
 import { makeProjectResolver } from '#src/features/project/lib/configured-resolver.ts';
@@ -8,7 +8,6 @@ import { DEFAULT_PROJECT_SETTINGS, ProjectSource } from '#src/features/project/m
 import { fileScope } from '#src/features/project/model/stacks.ts';
 import { fixtureExecutable } from '#tests/helpers/fixture-executables.ts';
 import { CATALOG, failureOf, repository, sourceSettings } from '#tests/helpers/project-repositories.ts';
-import { withEnvironment } from '#tests/helpers/session-state.ts';
 
 layer(NodeServices.layer)('ProjectResolver sources', (it) => {
   it.effect('reads the catalog from a JSON file', () => {

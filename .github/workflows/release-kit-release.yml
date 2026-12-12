@@ -1,7 +1,6 @@
 name: 'Release: release-kit'
 
-# Releases release-kit itself through its own reusable workflow (projects/release-kit/AGENTS.md,
-# "Releasing release-kit"): its Project is the package's release.config.ts, and every job builds the workspace before
+# Releases release-kit itself through its own reusable workflow (projects/release-kit/AGENTS.md#releasing-release-kit): its Project is the package's release.config.ts, and every job builds the workspace before
 # it runs the command line. A push to main versions the pending changesets in release-kit's release pull request, or
 # releases the version its merge left; a manual run deploys a version (`target`, `version`, `lane`), records a
 # rejection made on npmjs.com (`reject`) or rehearses the release, writing nothing (`dry-run`).

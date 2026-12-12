@@ -1,10 +1,9 @@
-import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { Effect } from 'effect';
+import { generatedPagesMain } from '@microeinhundert/docs/generators';
 
-import { writeGeneratedPages } from '#src/shared/lib/generated-pages.ts';
+import { referenceGeneration } from '#src/shared/lib/generated-pages.ts';
 
 /**
- * Writes the pages the build generates from workspace-checks' code into `content/docs/`, before `react-router build` or
- * `dev` reads the content (`npm run build`, `npm run dev`).
+ * Writes the pages the build generates from workspace-checks's code into `content/docs/`, before the build or the dev
+ * server reads the content (`npm run build`, `npm run dev`).
  */
-writeGeneratedPages('content/docs').pipe(Effect.provide(NodeServices.layer), NodeRuntime.runMain());
+generatedPagesMain(referenceGeneration.writeGeneratedPages);

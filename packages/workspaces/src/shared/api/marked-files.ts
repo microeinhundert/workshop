@@ -33,7 +33,7 @@ const isSearched = (name: string) => {
 /**
  * The files below a folder, by their path from it with `/` between its parts, whatever the platform.
  */
-const filesBelow: (folder: string, below: readonly string[]) => Effect.Effect<readonly string[], PlatformError, FileSystem.FileSystem | Path.Path> = Effect.fnUntraced(function* (folder, below) {
+const filesBelow = Effect.fnUntraced(function* (folder: string, below: readonly string[]): Effect.fn.Return<readonly string[], PlatformError, FileSystem.FileSystem | Path.Path> {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const entries = yield* fileSystem.readDirectoryEntries(path.join(folder, ...below));

@@ -328,13 +328,14 @@ const rewritten = (source: string, program: Program, { hoisted, insertions }: Ch
 };
 
 /**
- * A chunk of the bundle with the given functions, which ran when a hook was answered, made to compile with the chunk:
- * a function expression or an arrow function is wrapped in parentheses, which leaves the code as it is, and a function
+ * A chunk of the bundle with the given functions, which ran when a hook was answered, made to compile with the chunk: a
+ * function expression or an arrow function is wrapped in parentheses, which leaves the code as it is, and a function
  * declaration of the chunk's top level, which parentheses would turn into an expression, is hoisted unless the
  * placement keeps it (`DeclarationPlacement`, hoisted-declarations.ts). V8 compiles a function in parentheses as the
  * chunk is compiled instead of when it is first called, so the code cache Node's compile cache writes for the chunk
- * then holds it and a warm hook no longer compiles it (docs/bin.md, "A warm hook answers within 200 ms of CPU time").
- * Methods, accessors and declarations below the top level stay as they are.
+ * then holds it and a warm hook no longer compiles it
+ * (projects/harness-kit/packages/harness-kit/docs/bin.md#a-warm-hook-answers-within-200-ms-of-cpu-time). Methods,
+ * accessors and declarations below the top level stay as they are.
  */
 export const withCompileHints = (source: string, executed: readonly FunctionRange[], placement: DeclarationPlacement): string => {
   if (Array.isReadonlyArrayEmpty(executed)) {

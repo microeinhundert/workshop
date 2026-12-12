@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { GitFailed } from '@microeinhundert/git';
-import { git, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
+import { git, temporaryDirectory, withEnvironment, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Schema } from 'effect';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
@@ -12,7 +12,7 @@ import { recordTouch } from '#src/features/session/lib/touches.ts';
 import { WORK_SAVED_CONSTRUCTOR } from '#src/features/work-saved/lib/work-saved-constructor.ts';
 import { clonedRepository, commitAll } from '#tests/helpers/git-repositories.ts';
 import { catalogSettings, placedAt } from '#tests/helpers/project-repositories.ts';
-import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { blockText, stopIn } from '#tests/helpers/stop-answers.ts';
 
 /**

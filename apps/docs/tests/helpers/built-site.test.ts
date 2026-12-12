@@ -2,7 +2,45 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect, FileSystem, Path } from 'effect';
 
+import { writeSourceHashes } from '#src/shared/lib/source-hashes.ts';
+import { SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
 import { builtSiteOf, checkBuiltSite } from '#tests/helpers/built-site.ts';
+
+/**
+ * Writes a file with its text, below a folder that is there.
+ */
+const writeText = Effect.fn('writeText')(function* (file: string, text: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+
+  yield* fileSystem.writeFileString(file, text);
+});
+
+/**
+ * A folder holding a built site (`pages/index.html`) and the source folder it was built from (`content/page.mdx` with
+ * the given text), with the record of the sources the build writes beside the pages.
+ */
+const builtFrom = Effect.fn('builtFrom')(function* (text: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const folder = yield* fileSystem.makeTempDirectoryScoped();
+  const built = path.join(folder, 'pages');
+  const content = path.join(folder, 'content');
+
+  yield* fileSystem.makeDirectory(built, {
+    recursive: true,
+  });
+  yield* fileSystem.makeDirectory(content, {
+    recursive: true,
+  });
+  yield* writeText(path.join(built, 'index.html'), '<html/>');
+  yield* writeText(path.join(content, 'page.mdx'), text);
+  yield* writeSourceHashes(path.join(folder, SOURCE_HASHES_FILE), [content]);
+
+  return {
+    built,
+    content,
+  };
+});
 
 layer(NodeServices.layer)('checkBuiltSite', (it) => {
   it.effect('fails with the command that builds the site when the built folder is missing', () => {
@@ -28,53 +66,47 @@ layer(NodeServices.layer)('checkBuiltSite', (it) => {
     });
   });
 
-  it.effect('fails with the command that rebuilds the site when a source is newer than the build', () => {
+  it.effect('fails with the command that rebuilds the site when a source changed since the build, naming the file', () => {
     return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const folder = yield* fileSystem.makeTempDirectoryScoped();
-      const built = path.join(folder, 'pages');
-      const content = path.join(folder, 'content');
+      const { built, content } = yield* builtFrom('# Page');
 
-      yield* fileSystem.makeDirectory(built, {
-        recursive: true,
-      });
-      yield* fileSystem.makeDirectory(content, {
-        recursive: true,
-      });
-      yield* fileSystem.writeFileString(path.join(built, 'index.html'), '<html/>');
-      yield* fileSystem.writeFileString(path.join(content, 'page.mdx'), '# Page');
-      yield* fileSystem.utimes(path.join(built, 'index.html'), 1000, 1000);
-      yield* fileSystem.utimes(path.join(content, 'page.mdx'), 2000, 2000);
+      yield* writeText(path.join(content, 'page.mdx'), '# Page, edited');
 
       const failure = yield* Effect.flip(checkBuiltSite(built, [content]));
 
       assert.strictEqual(failure._tag, 'SiteNotBuilt');
       assert.include(failure.message, 'older than');
+      assert.include(failure.message, 'content/page.mdx');
       assert.include(failure.message, 'npm run build');
     });
   });
 
-  it.effect('passes when the build is newer than every source, and skips a source folder that is not there', () => {
+  it.effect('fails when the build recorded nothing it was built from, as a build of before the record is', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const folder = yield* fileSystem.makeTempDirectoryScoped();
-      const built = path.join(folder, 'pages');
-      const content = path.join(folder, 'content');
+      const { built, content } = yield* builtFrom('# Page');
 
-      yield* fileSystem.makeDirectory(built, {
-        recursive: true,
-      });
-      yield* fileSystem.makeDirectory(content, {
-        recursive: true,
-      });
-      yield* fileSystem.writeFileString(path.join(built, 'index.html'), '<html/>');
-      yield* fileSystem.writeFileString(path.join(content, 'page.mdx'), '# Page');
-      yield* fileSystem.utimes(path.join(content, 'page.mdx'), 1000, 1000);
-      yield* fileSystem.utimes(path.join(built, 'index.html'), 2000, 2000);
+      yield* fileSystem.remove(path.join(path.dirname(built), SOURCE_HASHES_FILE));
 
-      yield* checkBuiltSite(built, [content, path.join(folder, 'examples')]);
+      const failure = yield* Effect.flip(checkBuiltSite(built, [content]));
+
+      assert.include(failure.message, 'records no hashes of the files it is built from');
+      assert.include(failure.message, 'npm run build');
+    });
+  });
+
+  it.effect('passes a build whose sources are newer by their times but not by their content, as a restored build beside a fresh checkout is', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { built, content } = yield* builtFrom('# Page');
+
+      yield* fileSystem.utimes(path.join(built, 'index.html'), 1000, 1000);
+      yield* fileSystem.utimes(path.join(content, 'page.mdx'), 2000, 2000);
+
+      yield* checkBuiltSite(built, [content, path.join(path.dirname(content), 'examples')]);
     });
   });
 

@@ -118,8 +118,31 @@ describe('house/no-unknown-parameters', () => {
         ],
         name: 'an unknown parameter of the try function, which is not the catch handler',
       },
+      {
+        code: 'promise.then((value: unknown) => value);',
+        errors: [ERROR],
+        name: 'the callback of a promise then, which is not a catch callback',
+      },
+      {
+        code: 'promise.catch(recover, (error: unknown) => error);',
+        errors: [ERROR],
+        name: 'an unknown parameter of a function that is not the first argument of catch',
+      },
+      {
+        code: 'effect.pipe(Effect.catch((error: unknown) => recover(error)));',
+        errors: [ERROR],
+        name: "the handler of Effect's catch, which receives the typed error",
+      },
+      {
+        code: "import { Stream as S } from 'effect'; stream.pipe(S.catch((error: unknown) => recover(error)));",
+        errors: [ERROR],
+        name: "the handler of an aliased Stream's catch",
+      },
     ],
     valid: [
+      'promise.catch((error: unknown) => report(error));',
+      'promise.catch((cause: unknown) => report(cause));',
+      'promise.catch(function (reason: unknown) { return report(reason); });',
       'type Readonly<T> = { readonly value: T }; function parse(value: Readonly<unknown>): void {}',
       'function enrich(cause: unknown): void {}',
       'function enrich(cause: Error | unknown): void {}',

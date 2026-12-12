@@ -1,4 +1,4 @@
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Function, Match, Option, Path, Predicate, Record, type Schema, Struct } from 'effect';
 
 import type { RuleEntry } from '#src/features/config/model/policy-constructor.ts';
@@ -8,7 +8,6 @@ import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import { sessionStartIn } from '#src/features/testing/lib/hook-payloads.ts';
 import { TOOLCHAIN_CONSTRUCTOR } from '#src/features/toolchain/lib/toolchain-constructor.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
-import { withEnvironment } from '#tests/helpers/session-state.ts';
 
 /**
  * Read, write and execute for the owner, read and execute for everyone else.

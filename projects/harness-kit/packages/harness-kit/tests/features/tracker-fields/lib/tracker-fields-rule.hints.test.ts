@@ -1,9 +1,10 @@
 import { assert, layer } from '@effect/vitest';
+import { withEnvironment } from '@microeinhundert/test-kit';
 import { Effect, Result, Schema } from 'effect';
 
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { TrackerFieldsOptionsSchema } from '#src/features/tracker-fields/model/tracker-fields-options.ts';
-import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { fieldsAnswer, fixesOf, refusal, update, withFields } from '#tests/helpers/tracker-fields-world.ts';
 
 /**

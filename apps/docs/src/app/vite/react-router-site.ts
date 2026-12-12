@@ -6,8 +6,10 @@ import { removeLeakedTypings } from '#src/app/vite/leaked-typings.ts';
 import { layOutForPages } from '#src/app/vite/pages-layout.ts';
 import { prerenderPaths } from '#src/app/vite/prerender-paths.ts';
 import { DOCS_BASE_PATH, siteLocation } from '#src/app/vite/site-location.ts';
+import { writeSourceHashes } from '#src/shared/lib/source-hashes.ts';
 import type { DocsProfile } from '#src/shared/model/contribution.ts';
 import { encodeProjectMetadata, PROJECT_METADATA_FILE } from '#src/shared/model/project-metadata.ts';
+import { SITE_SOURCES, SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
 
 /**
  * What a project's `react-router.config.ts` gives the shell: its docs app's folder, which holds `content/docs/` and
@@ -59,6 +61,18 @@ const writeProjectMetadata = Effect.fn('writeProjectMetadata')(function* (buildD
 });
 
 /**
+ * Records what the build was made from, beside the folder of the pages: the hashes of the app's page and example files.
+ */
+const recordSources = (directory: string, buildDirectory: string) => {
+  return writeSourceHashes(
+    `${buildDirectory}/${SOURCE_HASHES_FILE}`,
+    Array.map(SITE_SOURCES, (source) => {
+      return `${directory}/${source}`;
+    }),
+  );
+};
+
+/**
  * A static sub-site under the project's path below the deployment's base: no server rendering at request time, every
  * page and the search index prerendered, then laid out in `dist/pages/` as Pages serves it, with the project's metadata
  * beside it. The app (root layout, routes, pages) is the shell's, whose folder `appDirectory` names.
@@ -75,6 +89,7 @@ export const docsRouterConfig = ({ directory, profile }: DocsRouterOptions): Con
       return layOutForPages(buildDirectory, location.base).pipe(
         Effect.andThen(removeLeakedTypings(directory, APP_DIRECTORY)),
         Effect.andThen(writeProjectMetadata(buildDirectory, location.project, profile)),
+        Effect.andThen(recordSources(directory, buildDirectory)),
         Effect.provide(NodeServices.layer),
         Effect.runPromise,
       );

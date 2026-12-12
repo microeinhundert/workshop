@@ -30,7 +30,7 @@ layer(NodeServices.layer)('Workspace READMEs', (it) => {
       assert.deepStrictEqual(run.newViolations, [
         {
           entry: CheckIdSchema.make('workspace-readmes'),
-          fix: 'Add a README.md that says what the workspace is and how to work on it, as `docs/conventions.md`, "READMEs", lays out.',
+          fix: 'Add a README.md that says what the workspace is and how to work on it, as docs/conventions.md#readmes lays out.',
           message: 'The workspace packages/silent has no README.md.',
           subject: 'packages/silent',
         },

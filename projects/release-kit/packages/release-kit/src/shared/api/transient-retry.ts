@@ -66,8 +66,8 @@ export const withResponsesFailed = (failed: Predicate.Predicate<HttpClientRespon
  * any other.
  */
 export const answerOfStatusFailure = <Requirements>(effect: Effect.Effect<HttpClientResponse.HttpClientResponse, HttpClientError.HttpClientError, Requirements>) => {
-  return Effect.catchIf(effect, isStatusCodeFailure, (error) => {
-    return Effect.succeed(error.reason.response);
+  return Effect.catchReason(effect, 'HttpClientError', 'StatusCodeError', (reason) => {
+    return Effect.succeed(reason.response);
   });
 };
 

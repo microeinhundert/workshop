@@ -1,12 +1,11 @@
 import { unindent } from '@microeinhundert/effect-kit';
-import { type FileTree, git, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
+import { type FileTree, git, temporaryDirectory, withEnvironment, writeFiles } from '@microeinhundert/test-kit';
 import { Config, Effect, FileSystem, Path, Record, Schema, Tuple } from 'effect';
 
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { runHook } from '#src/features/testing/lib/hook-run.ts';
 import { configProject } from '#tests/helpers/config-files.ts';
 import { clonedRepository, commitAll } from '#tests/helpers/git-repositories.ts';
-import { withEnvironment } from '#tests/helpers/session-state.ts';
 
 /**
  * The folder of the reference configuration in this package, which a world copies whole.

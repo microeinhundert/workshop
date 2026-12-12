@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { git } from '@microeinhundert/test-kit';
+import { git, withEnvironment } from '@microeinhundert/test-kit';
 import { Effect } from 'effect';
 
 import { Forge } from '#src/features/forge/model/forge.ts';
@@ -12,7 +12,7 @@ import { GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
 import { handOffRule, pullRequestForge, pullRequestOf, stopWith, touchBranch } from '#tests/helpers/hand-off-checks.ts';
 import { catalogSettings, placedAt } from '#tests/helpers/project-repositories.ts';
 import { commitOn, EXISTS, existsAnswer, sharedBranches, workBranch } from '#tests/helpers/pull-request-world.ts';
-import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { standInForge } from '#tests/helpers/stand-in-forge.ts';
 import { blockText } from '#tests/helpers/stop-answers.ts';
 

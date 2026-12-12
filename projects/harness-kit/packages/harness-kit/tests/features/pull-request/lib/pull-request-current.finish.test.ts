@@ -1,10 +1,11 @@
 import { assert, layer } from '@effect/vitest';
+import { withEnvironment } from '@microeinhundert/test-kit';
 import { Effect, Option, pipe, String } from 'effect';
 
 import { GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
 import { handOffRule } from '#tests/helpers/hand-off-checks.ts';
 import { comment, CURRENT, currentAnswerUnder, currentRequest, pushedWork } from '#tests/helpers/pull-request-world.ts';
-import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 layer(SESSION_STATE_LAYER)('pull request current: who finishes and how', (it) => {
   it.effect(

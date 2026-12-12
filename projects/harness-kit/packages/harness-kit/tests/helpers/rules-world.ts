@@ -1,4 +1,4 @@
-import { type FileTree, git, temporaryDirectory } from '@microeinhundert/test-kit';
+import { type FileTree, git, temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Function, Match, Order, Path, pipe, type Schema, String } from 'effect';
 
 import type { RuleEntry } from '#src/features/config/model/policy-constructor.ts';
@@ -8,7 +8,6 @@ import { ProjectResolver } from '#src/features/project/model/project-resolver.ts
 import { DEFAULT_PROJECT_SETTINGS, type ProjectSettings } from '#src/features/project/model/project-settings.ts';
 import { RULES_CONSTRUCTOR } from '#src/features/rules/lib/rules-constructor.ts';
 import { sessionStartIn } from '#src/features/testing/lib/hook-payloads.ts';
-import { withEnvironment } from '#tests/helpers/session-state.ts';
 
 /**
  * A git repository with the given files, removed with the test's scope; its root.

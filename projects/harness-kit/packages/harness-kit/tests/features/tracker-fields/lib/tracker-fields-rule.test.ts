@@ -1,8 +1,9 @@
 import { assert, layer } from '@effect/vitest';
+import { withEnvironment } from '@microeinhundert/test-kit';
 import { Effect, Function, Option } from 'effect';
 
 import { issueOf } from '#tests/helpers/hand-off-checks.ts';
-import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { complete, fieldsAnswer, fixesOf, refusal, update, withFields } from '#tests/helpers/tracker-fields-world.ts';
 
 layer(SESSION_STATE_LAYER)('tracker-fields', (it) => {

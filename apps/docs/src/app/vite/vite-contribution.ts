@@ -101,7 +101,7 @@ const contributionTest = (): NonNullable<UserConfig['test']> => {
     // Vitest's module cache keys a module by its own text, but fumadocs-mdx compiles the contribution's collection into
     // the list of the content's files, and a page's MDX with the `examples/` files its `<include>` embeds: a page the
     // build generated since would stay missing from a cached list, and an edited example from a cached page
-    // (`docs/conventions.md`, "Tests").
+    // (docs/conventions.md#tests).
     fsModuleCache: false,
     // The suites read the generated pages of `content/docs/` as the build does, so the setup writes them first.
     globalSetup: [`${import.meta.dirname}/generated-pages-setup.ts`],

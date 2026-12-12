@@ -1,0 +1,27 @@
+# Platform services, their fakes and retries
+
+Read this before adding or changing a platform port method (`GitHub`, `Npm`, `Git`, `Site`), a fake of one, or how a platform failure is retried. The rest of release-kit's `AGENTS.md` does not need it.
+
+## The services
+
+- One `Context.Service` per platform in `src/shared/api/<service>.ts`, its live implementation as `make` and its layer as `static readonly layer = Layer.effect(this, this.make)`. `src/app/cli.ts` provides each `layer` over `NodeServices.layer` and `FetchHttpClient.layer` and annotates a failure with its fix on the workflow run (`withFailureAnnotation`).
+- A test provides the service itself (`Effect.provideService(Runner, …)` or `Effect.provideServiceEffect(Runner, Runner.make)`), never the layer.
+- The failures of a service sit in `src/shared/model/<service>-failures.ts` ("How a command fails" in `AGENTS.md`).
+- A helper an adapter calls, with no `Context.Service` of its own, sits beside it in `src/shared/api/`; `github-live.ts` assembles the `github-*.ts` helpers, so a new GitHub method goes into the helper that fits and is wired there.
+- A new port method gets its live implementation, its fake in `tests/helpers/` and, where it reads, a case in the contract (`tests/helpers/platform-contracts.ts`; GitHub's in `tests/helpers/github-read-contract.ts`).
+
+## Retries
+
+A platform that cannot answer now (a 5xx, a 429, a spent rate limit, a network error, no answer within 30 seconds) is retried inside the layer: five tries in all, with pauses of 2, 4, 8 and 16 seconds (`transient-retry.ts`), before it becomes the port's failure with a rerun fix. Any other refusal is the port's failure with its fix at once.
+
+- HTTP reads, and GitHub's `PUT`, `PATCH` and `DELETE`, retry on the client (`HttpClient.retryTransient` with `retryOn: 'errors-only'`, honouring `Retry-After` and a rate limit's reset up to a minute). `withResponsesFailed` first fails a transient answer as a `StatusCodeError`, so answers and failures share one budget of five tries, and `answerOfStatusFailure` turns the last failure back into its answer for the reader.
+- A GitHub create (`POST`) is sent once, since GitHub may have acted before its answer was lost; the step's probe finds it on the rerun.
+- A command line's `*Unavailable` is retried with `retryTransient(<failure class>)`. A command that has not ended in time, or that a signal ended, fails with a rerun fix rather than an install fix (`git-process.ts` for git; `runInTerminal` reads the handle's `exitStatus`, since Node fails its `exitCode` where a signal ended the process).
+
+## Fakes and the world
+
+- One in-memory world (`tests/helpers/fake-world.ts`) is shared by every service's fake; `world-services.ts`'s `inWorld` provides all six. A new fact of a platform goes into the world and the fake that reads or writes it. A release is a scenario run through `release-scenario.ts`'s `workflowRun`.
+- `tests/helpers/recorded-runner.ts` stays the Runner's double for the command's in-process tests.
+- The live services are tested over a scripted `fetch` and process spawner, with the test clock moved past every retry (`tests/helpers/elapsed-retries.ts`). One reads contract per service runs against the fake, the live service over scripted HTTP and, with `RELEASE_KIT_LIVE_CONTRACTS=1`, the live service itself (GitHub reads `GITHUB_REPOSITORY`, npm the public registry); it skips itself where its probe read is not answered.
+- Every read and write of platform facts in the fakes (`readWorld`, `writeWorld`) yields first, so concurrent runs interleave there. `cutOffAfter(world, n)` stops the next run right after its write `n` (the run is a fiber of its own, so no cause handler carries it past the cut); `stale-reads.ts`'s `staleOnce` stages a race between a step's probe and its write. The fake Changesets bumps the world's workspaces without dependents and runs no `version` script.
+- The split-jobs scenarios run build and publish blind to drafts (they hold `contents: read`) and must end as one job does (`tests/features/steps/lib/stage-jobs.test.ts`).

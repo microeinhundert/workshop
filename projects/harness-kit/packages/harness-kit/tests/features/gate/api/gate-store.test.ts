@@ -1,10 +1,9 @@
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
 import { Duration, Effect, FileSystem, Option, Path } from 'effect';
 
 import { openStore, pollInterval, readHolder, removeEntry } from '#src/features/gate/api/gate-store.ts';
 import { GATE_SERVICES } from '#tests/helpers/gate-runs.ts';
-import { withEnvironment } from '#tests/helpers/session-state.ts';
 
 layer(GATE_SERVICES)('Gate store', (it) => {
   it.effect('without HARNESS_KIT_GATE_DIR the store lives in the kit’s own folder of the temporary folder, owner-only', () => {

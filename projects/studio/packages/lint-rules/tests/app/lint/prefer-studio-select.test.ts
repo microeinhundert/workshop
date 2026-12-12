@@ -12,6 +12,11 @@ const ERROR = {
 ruleTester.run('studio/prefer-studio-select', preferStudioSelect, {
   invalid: [
     {
+      code: "import styles from './field.module.css'; const view = (h) => h.select.class(styles.select);",
+      errors: [ERROR],
+      name: 'a native select styled with a CSS module class',
+    },
+    {
       code: 'const view = (h) => h.select;',
       errors: [ERROR],
       name: 'the bare builder',
@@ -38,6 +43,14 @@ ruleTester.run('studio/prefer-studio-select', preferStudioSelect, {
     },
   ],
   valid: [
+    {
+      code: "import styles from './field.module.css'; const view = (h) => h.div.class(styles.select);",
+      name: 'the select class of a CSS module',
+    },
+    {
+      code: "import styles from './field.module.css'; const view = (h) => h.div.class(cx(styles.select, styles.wide));",
+      name: 'the select class of a CSS module among others',
+    },
     {
       code: 'const view = (h) => Select(h, { onClose, onOpen, onPick, props });',
       name: 'the Studio select',

@@ -91,13 +91,13 @@ layer(Services, {
 
 ### Running an effect under another environment variable
 
-The kit has no helper for it: Effect reads configuration through the `ConfigProvider` service, so a test replaces the provider for the effect under test, with no process state to set or restore:
+Effect reads configuration through the `ConfigProvider` service, so `withEnvironment` replaces the provider for the effect under test with one of the given variables only, with no process state to set or restore:
 
 ```ts
-const program = Effect.provide(readSettings, ConfigProvider.layer(ConfigProvider.fromUnknown({ TMPDIR: '/private/tmp' })));
+const program = readSettings.pipe(withEnvironment({ TMPDIR: '/private/tmp' }));
 ```
 
-(`ConfigProvider.layerAdd` adds keys beside the real environment.) That is the whole helper, so a wrapper would only rename it.
+The real environment is left out, so a variable in the shell that runs the suite cannot change the result. To add keys beside the real environment instead, provide `ConfigProvider.layerAdd` yourself.
 
 Code that reads `process.env` itself, such as `os.tmpdir()` (which reads `TMPDIR`), is out of its reach. The tests do not set the variable either, since `house/no-vitest-spies` and `no-restricted-properties` refuse the ways to do it. Put the lookup behind a service the code already takes (`FileSystem`, `Path`, a `Config` read) and give the test a fake of it: a fake `FileSystem` that reports a symlinked temporary folder simulates macOS without setting `TMPDIR`.
 

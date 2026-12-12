@@ -1,11 +1,11 @@
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Option } from 'effect';
 
 import { encodeAnswer } from '#src/features/hook/model/claude-code/hook-answer-codec.ts';
 import { reusePid, runningCommands } from '#tests/helpers/keep-awake-processes.ts';
 import { CAFFEINATE, keepAwakeWorld, OPTIONS, promptIn, recordedPid, stopIn } from '#tests/helpers/keep-awake-world.ts';
-import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 layer(SESSION_STATE_LAYER)('keepAwakePolicy release', (it) => {
   it.effect('a stop releases the keep-awake process and removes the PID file, and prints nothing', () => {

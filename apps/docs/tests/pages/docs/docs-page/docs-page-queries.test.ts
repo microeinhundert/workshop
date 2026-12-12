@@ -5,23 +5,18 @@ import { deserializePageTree } from 'fumadocs-core/source/client';
 import { docsPageData } from '#src/pages/docs/docs-page/docs-page-queries.ts';
 
 describe('docsPageData', () => {
-  it.effect('gives the MDX file a docs URL names and the sidebar that lists it, its sections open', () => {
+  it.effect('gives the MDX file a docs URL names and the sidebar that lists it, a tab each for the guides and the reference', () => {
     return Effect.gen(function* () {
       const data = yield* docsPageData('');
 
-      assert.strictEqual(data.path, 'index.mdx');
+      assert.strictEqual(data.path, '(guides)/index.mdx');
       const sidebar = deserializePageTree(data.pageTree);
 
-      const sections = Array.filter(sidebar.children, (node) => {
-        return node.type === 'separator';
-      });
-
-      assert.strictEqual(sidebar.children[0]?.$id, 'index.mdx');
-      assert.lengthOf(sections, 1);
-      assert.isTrue(
-        Array.every(sidebar.children, (node) => {
-          return node.type !== 'folder';
+      assert.deepStrictEqual(
+        Array.map(sidebar.children, (node) => {
+          return node.$id;
         }),
+        ['(guides)', 'reference'],
       );
     });
   });

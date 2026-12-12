@@ -237,13 +237,13 @@ export default defineConfig({
     exclude: [...configDefaults.exclude, ...UNBUILT_SUITES],
     // Vitest's module cache keys a module by its own text, a virtual one by the text it loads, so it stays on: no
     // module here is compiled from other files' text, the one generated module (`studio:assets`) is virtual and keyed
-    // by the bundle it loads, and Vitest itself skips a module with a glob import (`docs/conventions.md`, "Tests").
+    // by the bundle it loads, and Vitest itself skips a module with a glob import (docs/conventions.md#tests).
     fsModuleCache: true,
     globals: true,
     include: ['tests/**/*.test.ts'],
     // Test files of one worker share a module graph, so shared modules load once per worker, not once per file. A test
     // keeps its state in its own scope or resets it; nothing may rely on a fresh module per file
-    // (`docs/conventions.md`, "Tests").
+    // (docs/conventions.md#tests).
     isolate: false,
     // The switches of the test run, which tests read through `tests/helpers/test-run.ts`.
     provide: {

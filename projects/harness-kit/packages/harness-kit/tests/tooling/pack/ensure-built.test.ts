@@ -1,8 +1,8 @@
 import { assert, layer } from '@effect/vitest';
 import { sourceHashes } from '@microeinhundert/bundle-freshness';
+import { withEnvironment } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Path, Ref } from 'effect';
 
-import { withEnvironment } from '#tests/helpers/session-state.ts';
 import { ENSURE_BUILT_SERVICES, stagedPackage } from '#tests/helpers/staged-package.ts';
 import { writeBuildFiles } from '#tooling/pack/build-files.ts';
 import { BUNDLE } from '#tooling/pack/bundle-config.ts';

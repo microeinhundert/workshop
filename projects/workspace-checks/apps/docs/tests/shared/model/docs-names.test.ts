@@ -1,14 +1,15 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect } from 'effect';
 
-import { workspaceChecksReference } from '#src/shared/lib/generated-pages.ts';
 import { unknownDocsNames } from '#src/shared/model/docs-names.ts';
+import { PRINT_TIMEOUT, PrintedReference } from '#tests/helpers/printed-reference.ts';
 
-layer(NodeServices.layer)('unknownDocsNames', (it) => {
+layer(PrintedReference.layer, {
+  timeout: PRINT_TIMEOUT,
+})('unknownDocsNames', (it) => {
   it.effect('finds nothing wrong in a page that names only commands, flags, configuration keys and constructors that exist', () => {
     return Effect.gen(function* () {
-      const reference = yield* workspaceChecksReference;
+      const printedReference = yield* PrintedReference;
 
       const page = Array.join(
         [
@@ -20,18 +21,18 @@ layer(NodeServices.layer)('unknownDocsNames', (it) => {
         '\n\n',
       );
 
-      assert.deepStrictEqual(unknownDocsNames(reference, page), []);
+      assert.deepStrictEqual(unknownDocsNames(printedReference, page), []);
     });
   });
 
   it.effect('names every command, flag, configuration key and constructor a page gives that does not exist', () => {
     return Effect.gen(function* () {
-      const reference = yield* workspaceChecksReference;
+      const printedReference = yield* PrintedReference;
 
       const page = Array.join(['Run `workspace-checks fix` and `workspace-checks baseline sync --json`.', 'Set `layout.apps` and `names.retired[].since`; the `presets` key.', "```ts\n{ id: 'links', use: 'dead-link' },\n```"], '\n\n');
 
       assert.sameMembers(
-        [...unknownDocsNames(reference, page)],
+        [...unknownDocsNames(printedReference, page)],
         ['workspace-checks has no command fix', 'workspace-checks baseline sync has no flag --json', 'no configuration key layout.apps', 'no configuration key names.retired[].since', 'no configuration key presets', 'no built-in constructor dead-link'],
       );
     });

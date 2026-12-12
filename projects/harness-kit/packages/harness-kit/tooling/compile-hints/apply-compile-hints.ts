@@ -214,7 +214,8 @@ const packageOfBuild = Effect.fn('packageOfBuild')(function* (packageRoot: strin
  * Runs the freshly built bundle in the given folder on a few hook calls with Node recording which functions ran, then
  * wraps those functions in parentheses in the chunks, hoisting the declarations of their top level
  * (`withCompileHints`), so that V8 compiles them with their chunk and Node's compile cache keeps them: a warm hook then
- * compiles none of them, a large share of its CPU time (docs/bin.md, "A warm hook answers within 200 ms of CPU time").
+ * compiles none of them, a large share of its CPU time
+ * (projects/harness-kit/packages/harness-kit/docs/bin.md#a-warm-hook-answers-within-200-ms-of-cpu-time).
  * `npm run build` runs it after `vp pack` (`build.ts`).
  */
 export const applyCompileHints = Effect.fn('applyCompileHints')(function* (packageRoot: string, folder: string) {

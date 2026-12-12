@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { defineConfig } from 'vite-plus';
 
@@ -9,6 +11,20 @@ if (process.argv[1]?.includes('oxlint')) {
   const { refuseRootLint } = await import('@microeinhundert/oxlint-config/check-wrapper');
 
   refuseRootLint();
+}
+
+/**
+ * The repository root, the folder of this configuration.
+ */
+const ROOT = dirname(fileURLToPath(import.meta.url));
+
+// A format run from the root that names no path would rewrite every file of the workspace, the files other agents are
+// editing included, so it stops and names the command that formats given files. A package's own `fmt` script runs in
+// the package folder and passes. The check loads only for such a run.
+if (process.argv[1]?.includes('oxfmt') && process.cwd() === ROOT && process.argv.slice(2).every((argument) => argument.startsWith('-'))) {
+  const { refuseRootFormat } = await import('@microeinhundert/oxlint-config/check-wrapper');
+
+  refuseRootFormat(ROOT);
 }
 
 /**

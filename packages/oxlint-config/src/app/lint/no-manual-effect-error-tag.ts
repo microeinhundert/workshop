@@ -1,8 +1,8 @@
 import { Option } from 'effect';
-import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { packageAndGlobalReferences } from '../../shared/lib/references.ts';
-import { isInsideBroadEffectHandler, isReasonTagMember, tagMemberFromComparison, tagMemberOf } from '../../shared/lib/tagged-values.ts';
+import { packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
+import { isInsideBroadEffectHandler, isReasonTaggedCall, isReasonTagMember, tagMemberFromComparison, tagMemberOf } from '../../shared/lib/tagged-values.ts';
 
 /**
  * Diagnostic for a `_tag` read: tagged reasons have their own catch helpers.
@@ -16,36 +16,43 @@ const messageIdFor = (tagMember: ESTree.MemberExpression): 'reason' | 'tag' => {
 };
 
 /**
- * Requires Effect's tagged error handlers instead of branching on `_tag` inside a broad catch handler.
+ * A reporter of a `_tag` read inside a broad catch handler, as a tag or a reason by what it reads.
+ */
+const tagReader = (context: Context, references: References) => {
+  return (node: ESTree.Node, tagMember: Option.Option<ESTree.MemberExpression>): void => {
+    if (Option.isSome(tagMember) && isInsideBroadEffectHandler(references, node)) {
+      context.report({
+        messageId: messageIdFor(tagMember.value),
+        node,
+      });
+    }
+  };
+};
+
+/**
+ * Requires Effect's tagged error handlers instead of branching on `_tag` inside a broad catch handler, or on a reason
+ * with `Predicate.isTagged(error.reason, …)`. The handler is a function written in the call, or a local function the
+ * call takes by name (`Effect.catchIf(isTimeout, …)`).
  */
 export const noManualEffectErrorTag = defineRule({
   create: (context) => {
     const references = packageAndGlobalReferences(context.sourceCode, 'effect');
+    const reportTagRead = tagReader(context, references);
 
     return {
       BinaryExpression: (node) => {
-        const tagMember = tagMemberFromComparison(node);
-
-        if (Option.isNone(tagMember) || !isInsideBroadEffectHandler(references, node)) {
-          return;
+        reportTagRead(node, tagMemberFromComparison(node));
+      },
+      CallExpression: (node) => {
+        if (isReasonTaggedCall(references, node) && isInsideBroadEffectHandler(references, node)) {
+          context.report({
+            messageId: 'reason',
+            node,
+          });
         }
-
-        context.report({
-          messageId: messageIdFor(tagMember.value),
-          node,
-        });
       },
       SwitchStatement: (node) => {
-        const tagMember = tagMemberOf(node.discriminant);
-
-        if (Option.isNone(tagMember) || !isInsideBroadEffectHandler(references, node)) {
-          return;
-        }
-
-        context.report({
-          messageId: messageIdFor(tagMember.value),
-          node,
-        });
+        reportTagRead(node, tagMemberOf(node.discriminant));
       },
     };
   },

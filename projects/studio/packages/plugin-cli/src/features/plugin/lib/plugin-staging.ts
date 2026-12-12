@@ -68,7 +68,7 @@ const refuseFilledTarget = Effect.fnUntraced(function* (target: string) {
  * The real path of a path that may not exist yet: the real path of its nearest existing ancestor, followed by the names
  * below it. A symbolic link on the way to the staging folder then cannot hide that it lies inside the plugin.
  */
-const realPathOf: (target: string) => Effect.Effect<string, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> = Effect.fnUntraced(function* (target: string) {
+const realPathOf = Effect.fnUntraced(function* (target: string): Effect.fn.Return<string, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const parent = path.dirname(target);

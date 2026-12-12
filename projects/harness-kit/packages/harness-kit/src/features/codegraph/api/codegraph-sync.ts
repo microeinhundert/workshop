@@ -69,25 +69,6 @@ const lockHolderAt = Effect.fnUntraced(function* (root: string) {
 });
 
 /**
- * Reads the lock file of the index at `root` and checks its process, without touching the lock.
- */
-const readLock = Effect.fnUntraced(function* (root: string) {
-  const holder = yield* lockHolderAt(root);
-
-  if (Option.isNone(holder)) {
-    return LockLookSchema.cases.Unknown.make({});
-  }
-
-  if (yield* isAlive(holder, Option.none())) {
-    return LockLookSchema.cases.Held.make({
-      pid: holder.value,
-    });
-  }
-
-  return LockLookSchema.cases.Gone.make({});
-});
-
-/**
  * Logs a lock that could not be read or checked as a warning, with the failure.
  */
 const logUnreadable = (root: string, error: GateFailed | PlatformError.PlatformError) => {
@@ -106,16 +87,33 @@ const logUnreadable = (root: string, error: GateFailed | PlatformError.PlatformE
  * may look gone, and the id of a process that died may be reused by a live one, whose lock then stays and the sync
  * fails as before.
  */
-export const lockLook = (root: string) => {
-  return readLock(root).pipe(
-    Effect.tapError((error) => {
-      return logUnreadable(root, error);
-    }),
-    Effect.orElseSucceed(() => {
+export const lockLook = Effect.fnUntraced(
+  function* (root: string) {
+    const holder = yield* lockHolderAt(root);
+
+    if (Option.isNone(holder)) {
       return LockLookSchema.cases.Unknown.make({});
-    }),
-  );
-};
+    }
+
+    if (yield* isAlive(holder, Option.none())) {
+      return LockLookSchema.cases.Held.make({
+        pid: holder.value,
+      });
+    }
+
+    return LockLookSchema.cases.Gone.make({});
+  },
+  (effect, root) => {
+    return effect.pipe(
+      Effect.tapError((error) => {
+        return logUnreadable(root, error);
+      }),
+      Effect.orElseSucceed(() => {
+        return LockLookSchema.cases.Unknown.make({});
+      }),
+    );
+  },
+);
 
 /**
  * An unlock that could not be run or that a signal ended: logged as a warning, and counted as not removed.

@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { ConfigProvider, Duration, Effect, FileSystem, Layer, Number, Path, Ref } from 'effect';
+import { ConfigProvider, Duration, Effect, FileSystem, Layer, Number, Option, Path, Ref } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { bundleProblem } from '#src/shared/lib/bundle-problem.ts';
@@ -65,12 +65,15 @@ export const stagedPackage = Effect.gen(function* () {
  * Runs `build` in the stand-in package at `root` unless its bundle is current for `src`, as a kit's `ensureBuilt` does.
  */
 export const ensureStaged = <Failure, Services>(root: string, build: Effect.Effect<unknown, Failure, Services>) => {
-  return ensureBuilt(root, STAGED_CONFIG, {
-    build,
-    problem: bundleProblem(root, STAGED_CONFIG, {
-      sources: STAGED_CONFIG.ownSources,
+  return Effect.map(
+    ensureBuilt(root, STAGED_CONFIG, {
+      build,
+      problem: bundleProblem(root, STAGED_CONFIG, {
+        sources: STAGED_CONFIG.ownSources,
+      }),
     }),
-  });
+    Option.isSome,
+  );
 };
 
 /**

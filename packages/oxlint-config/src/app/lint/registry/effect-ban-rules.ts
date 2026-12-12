@@ -5,7 +5,9 @@ import { noByteArithmetic } from '../no-byte-arithmetic.ts';
 import { noDiscardedFailureCause } from '../no-discarded-failure-cause.ts';
 import { noDiscardedOptionMap } from '../no-discarded-option-map.ts';
 import { noDurationString } from '../no-duration-string.ts';
+import { noEffectFnPipeWrapper } from '../no-effect-fn-pipe-wrapper.ts';
 import { noEffectFnPipe } from '../no-effect-fn-pipe.ts';
+import { noEffectFnTypeAnnotation } from '../no-effect-fn-type-annotation.ts';
 import { noEffectGenWrapper } from '../no-effect-gen-wrapper.ts';
 import { noEffectNumberGlobals } from '../no-effect-number-globals.ts';
 import { noEffectPromise } from '../no-effect-promise.ts';
@@ -32,11 +34,13 @@ import { noSensitiveLogAnnotations } from '../no-sensitive-log-annotations.ts';
 import { noServiceConstructorImports } from '../no-service-constructor-imports.ts';
 import { noSilentCommandFailure } from '../no-silent-command-failure.ts';
 import { noSqlTransaction } from '../no-sql-transaction.ts';
+import { noStructAssignExtraArgument } from '../no-struct-assign-extra-argument.ts';
 import { noSwallowedConfigError } from '../no-swallowed-config-error.ts';
 import { noSwallowedFileSystemError } from '../no-swallowed-file-system-error.ts';
 import { noUnboundFailureMake } from '../no-unbound-failure-make.ts';
 import { noUncheckedDynamicRegexp } from '../no-unchecked-dynamic-regexp.ts';
 import { noUnitNamedSpanConstant } from '../no-unit-named-span-constant.ts';
+import { noUnreportedDefectCause } from '../no-unreported-defect-cause.ts';
 import { noUnsafeEffectApis } from '../no-unsafe-effect-apis.ts';
 import { noUntypedOptionNoneFallback } from '../no-untyped-option-none-fallback.ts';
 import { noUrlConstructor } from '../no-url-constructor.ts';
@@ -72,6 +76,14 @@ export const effectBanRules: RuleTable = {
   'no-effect-fn-pipe': {
     level: 'error',
     rule: noEffectFnPipe,
+  },
+  'no-effect-fn-pipe-wrapper': {
+    level: 'error',
+    rule: noEffectFnPipeWrapper,
+  },
+  'no-effect-fn-type-annotation': {
+    level: 'error',
+    rule: noEffectFnTypeAnnotation,
   },
   'no-effect-gen-wrapper': {
     level: 'error',
@@ -182,6 +194,10 @@ export const effectBanRules: RuleTable = {
     note: "Enabled for source below; the tests' SQLite stand-in for the database implements `atomically` with a transaction.",
     rule: noSqlTransaction,
   },
+  'no-struct-assign-extra-argument': {
+    level: 'error',
+    rule: noStructAssignExtraArgument,
+  },
   'no-swallowed-config-error': {
     level: 'error',
     rule: noSwallowedConfigError,
@@ -202,6 +218,10 @@ export const effectBanRules: RuleTable = {
   'no-unit-named-span-constant': {
     level: 'error',
     rule: noUnitNamedSpanConstant,
+  },
+  'no-unreported-defect-cause': {
+    level: 'error',
+    rule: noUnreportedDefectCause,
   },
   'no-unsafe-effect-apis': {
     level: [

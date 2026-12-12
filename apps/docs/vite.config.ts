@@ -34,6 +34,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'src/app/vite/site-location.ts',
       'src/app/vite/docs-site-plugin.ts',
       'src/app/vite/generated-pages-setup.ts',
+      'src/app/generated-pages-main.ts',
       'src/pages/**/*-page.tsx',
       'src/app/http/llms-full.ts',
       'src/app/http/page-markdown.ts',
@@ -120,7 +121,7 @@ export default defineConfig({
       },
     },
     // Vitest's module cache keys a module by its own text, but fumadocs-mdx compiles the fixture's collection into the
-    // list of its content's files: an edited page would stay stale in a cached list (`docs/conventions.md`, "Tests").
+    // list of its content's files: an edited page would stay stale in a cached list (docs/conventions.md#tests).
     fsModuleCache: false,
     include: ['tests/**/*.test.ts'],
     isolate: false,
