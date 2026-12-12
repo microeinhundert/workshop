@@ -5,8 +5,8 @@ import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit/shared
 import { Effect, FileSystem, Layer, Option, Path, String } from 'effect';
 import { Digest } from 'effect/crypto';
 
-import { bundleProblem } from '#tests/helpers/bundle-freshness.ts';
 import { writeBuildFiles } from '#tooling/pack/build-files.ts';
+import { bundleProblem } from '#tooling/pack/bundle-problem.ts';
 
 /**
  * When the stand-in bundle was built, in seconds since the epoch.

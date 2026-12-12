@@ -5,10 +5,9 @@ import { withLayerFailureReport } from '@microeinhundert/kit-foundation';
 import { Effect, Layer, Path } from 'effect';
 import { Digest } from 'effect/crypto';
 
-import { buildFilesDepartureProblem } from '#tests/helpers/bundle-freshness.ts';
-
 import { withBuildDebug } from './build-debug.ts';
 import { BUNDLE } from './bundle-config.ts';
+import { buildFilesDepartureProblem } from './bundle-problem.ts';
 
 /**
  * The package's `pretest` step (`buildIfStale` of `@microeinhundert/bundle-freshness`): builds the bundle

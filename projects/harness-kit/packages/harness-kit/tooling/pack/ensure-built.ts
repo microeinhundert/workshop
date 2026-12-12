@@ -1,9 +1,8 @@
 import { ensureBuilt as ensureBuiltOf } from '@microeinhundert/bundle-freshness/shared/lib/ensure-built.ts';
 import type { Effect } from 'effect';
 
-import { bundleProblem } from '#tests/helpers/bundle-freshness.ts';
-
 import { BUNDLE } from './bundle-config.ts';
+import { bundleProblem } from './bundle-problem.ts';
 
 /**
  * Runs `build` unless the kit's bundle at `root` is current for the given sources (`bundleProblem`); tells whether it

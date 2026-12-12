@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { Effect, Option } from 'effect';
-import type { TestProject } from 'vitest/node';
+import type { TestProject } from 'vite-plus/test/node';
 
 import { runGlobalSetup } from '#tests/helpers/global-setup.ts';
 import { probeAsNobody } from '#tests/helpers/other-user.ts';

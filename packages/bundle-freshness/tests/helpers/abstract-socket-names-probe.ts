@@ -1,5 +1,5 @@
 import { Effect, Layer } from 'effect';
-import type { TestProject } from 'vitest/node';
+import type { TestProject } from 'vite-plus/test/node';
 
 import { probeAbstractSocketNames } from '#tests/helpers/abstract-socket-names.ts';
 import { runGlobalSetup } from '#tests/helpers/global-setup.ts';

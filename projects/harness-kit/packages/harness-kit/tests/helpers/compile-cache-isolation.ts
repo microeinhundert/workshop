@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { Effect, FileSystem } from 'effect';
-import type { TestProject } from 'vitest/node';
+import type { TestProject } from 'vite-plus/test/node';
 
 import { runGlobalSetup } from '#tests/helpers/global-setup.ts';
 

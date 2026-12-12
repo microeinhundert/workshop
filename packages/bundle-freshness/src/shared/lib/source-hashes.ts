@@ -135,7 +135,7 @@ const bundledManifest = Effect.fnUntraced(function* (text: string) {
  * so an edit to a script does not mark the bundle not current; a manifest that is not a JSON object counts by its
  * bytes.
  */
-const hashedContent = Effect.fn('hashedContent')(function* (root: string, file: string) {
+const hashedContent = Effect.fnUntraced(function* (root: string, file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
@@ -151,7 +151,7 @@ const hashedContent = Effect.fn('hashedContent')(function* (root: string, file: 
 /**
  * The line of a file in the hashes text: its SHA-256 in hex, two spaces and its path, as `sha256sum` writes it.
  */
-const hashLine = Effect.fn('hashLine')(function* (root: string, file: string) {
+const hashLine = Effect.fnUntraced(function* (root: string, file: string) {
   const digest = yield* Digest.Digest;
   const content = yield* hashedContent(root, file);
   const hex = yield* digest.digestHex(Digest.sha256, content);

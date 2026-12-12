@@ -7,7 +7,7 @@ import { Effect, Exit, Layer, Scope } from 'effect';
  * the layer, which is built into the same scope. A setup that fails releases what it acquired before the failure at
  * once, and Vitest stops the run on the rejection.
  *
- * This is the one shape of a global setup file: `export const setup = (project: TestProject) =>
+ * This is the one shape of this package's global setup files: `export const setup = (project: TestProject) =>
  * runGlobalSetup(<Effect.gen of the setup>, <layer>)`. The setup and its release are written together in `Effect.gen`,
  * so no step chains through `Effect.flatMap` (`house/no-pipe-flat-map`), and the teardown is no closure over
  * `Effect.runPromise` returned from inside an Effect (Effect's `runEffectInsideEffect`).

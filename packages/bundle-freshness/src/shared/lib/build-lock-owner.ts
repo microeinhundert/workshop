@@ -41,7 +41,7 @@ const SIGNALABLE_FUNCTION = unindent`
 /**
  * The process id of this run, from the shell that started it.
  */
-const runnerPid = Effect.fn('runnerPid')(function* () {
+export const ownPid = Effect.fn('ownPid')(function* () {
   const run = yield* runProcess(
     ChildProcess.make('sh', ['-c', PARENT_SCRIPT, SCRIPT_NAME], {
       detached: false,
@@ -132,13 +132,6 @@ export const newToken = Effect.fn('newToken')(function* () {
   const low = yield* Random.nextInt;
 
   return String.concat(Math.abs(high).toString(36), Math.abs(low).toString(36));
-});
-
-/**
- * The process id of this run, from the shell that started it.
- */
-export const ownPid = Effect.fn('ownPid')(function* () {
-  return yield* runnerPid();
 });
 
 /**

@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { provideBuilt } from '@microeinhundert/effect-kit';
 import { Effect, FileSystem, Option, Path, Schema } from 'effect';
-import type { TestProject } from 'vitest/node';
+import type { TestProject } from 'vite-plus/test/node';
 
 import { WorkspaceChecksNotBuilt } from '#tests/helpers/workspace-checks-build-failures.ts';
 

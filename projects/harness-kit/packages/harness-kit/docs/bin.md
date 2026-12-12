@@ -219,7 +219,8 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | `npm run build`, `buildInStaging`                             | `tooling/pack/build.ts`, `tooling/pack/staged-build.ts`               |
 | —                                                             | `tooling/reference/`                                                  |
 | its tests                                                     | `tests/tooling/reference/reference-model.test.ts`                     |
-| its tests                                                     | `tests/helpers/bundle-freshness.ts`                                   |
+| `bundleProblem`                                               | `tooling/pack/bundle-problem.ts`                                      |
+| its tests                                                     | `tests/tooling/pack/bundle-problem.test.ts`                           |
 | its tests                                                     | `tests/app/bin.linked-command.test.ts`                                |
 | its tests                                                     | `tests/app/effect.test.ts`                                            |
 | `scriptEvaluation`                                            | `src/features/protection/model/hidden-code.ts`                        |
