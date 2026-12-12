@@ -14,7 +14,7 @@ const Tone = LookupTable.make({ error: 'red', info: 'blue' });
 Tone.lookup('info'); // Option.some('blue')
 ```
 
-A browser build resolves the `browser` condition of the `exports` map and gets an entry without the process helpers (`failClosedTeardown`, `ownProcessId`, `runBoundedProcess`, `runProcess`, `signalProcess`, `streamProcessLines`, `PROCESS_GRACE`, `WRITE_GRACE` and the process failures), since a child process needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`).
+A browser build resolves the `browser` condition of the `exports` map and gets an entry without the process helpers (`failClosedTeardown`, `ownProcessId`, `runBoundedProcess`, `runProcess`, `signalProcess`, `streamProcessLines`, `PROCESS_GRACE`, `WRITE_GRACE` and the process failures), since a child process needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`). A module whose exports run only in Node.js starts with the line `// @node-only: <why>`, and the browser entry leaves its exports out; `tests/app/effect-kit-browser.test.ts` fails, naming the marker, when the two differ.
 
 ## Reference
 
