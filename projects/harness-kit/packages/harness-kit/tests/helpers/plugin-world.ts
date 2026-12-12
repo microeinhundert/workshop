@@ -1,10 +1,9 @@
-import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
+import { temporaryDirectory, withEnvironment, writeFiles } from '@microeinhundert/test-kit';
 import { Array, Effect, Function, Match, Option, Path, Predicate, Record, type Schema, String, Tuple } from 'effect';
 
 import { PLUGIN_FRESHNESS_CONSTRUCTOR } from '#src/features/plugins/lib/plugin-freshness-constructor.ts';
 import { sessionStartIn } from '#src/features/testing/lib/hook-payloads.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
-import { withEnvironment } from '#tests/helpers/session-state.ts';
 
 /**
  * An install of the registry (`installed_plugins.json`) of a plugin: its version, and for an install of a project the

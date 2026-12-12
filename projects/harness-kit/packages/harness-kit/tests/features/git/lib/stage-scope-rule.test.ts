@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { writeFiles } from '@microeinhundert/test-kit';
+import { withEnvironment, writeFiles } from '@microeinhundert/test-kit';
 import { Array, Effect, type Schema } from 'effect';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
@@ -11,7 +11,7 @@ import { answerText } from '#tests/helpers/command-guards.ts';
 import { clonedRepository, commitAll, GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
 import { bashAfter, bashBefore } from '#tests/helpers/hand-off-checks.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
-import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
  * The rule of `stage-scope` with the given options.

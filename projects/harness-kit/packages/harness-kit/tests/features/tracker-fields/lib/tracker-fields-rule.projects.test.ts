@@ -1,8 +1,8 @@
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
+import { temporaryDirectory, withEnvironment, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, Option } from 'effect';
 
-import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { complete, fieldsAnswer, fixesOf, PROJECTS, update, withFields } from '#tests/helpers/tracker-fields-world.ts';
 
 layer(SESSION_STATE_LAYER)('tracker-fields per project', (it) => {

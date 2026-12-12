@@ -1,3 +1,4 @@
+import { withEnvironment } from '@microeinhundert/test-kit';
 import { Array, Effect, Function, Match, MutableRef, Option, PlatformError, type Schema } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
@@ -8,7 +9,6 @@ import type { PolicyOverride } from '#src/features/hook/model/policy.ts';
 import { preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
 import { finishedHandle, type GhReply } from '#tests/helpers/scripted-gh.ts';
-import { withEnvironment } from '#tests/helpers/session-state.ts';
 
 /**
  * One command a scripted machine was asked to run: its words and the folder it ran in.

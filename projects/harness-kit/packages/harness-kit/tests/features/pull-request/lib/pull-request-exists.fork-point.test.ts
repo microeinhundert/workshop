@@ -1,11 +1,11 @@
 import { assert, layer } from '@effect/vitest';
-import { git } from '@microeinhundert/test-kit';
+import { git, withEnvironment } from '@microeinhundert/test-kit';
 import { Effect } from 'effect';
 
 import { GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
 import { stopWith, touchBranch } from '#tests/helpers/hand-off-checks.ts';
 import { commitOn, existsAnswer, pushedBranch, sharedBranches } from '#tests/helpers/pull-request-world.ts';
-import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { blockText } from '#tests/helpers/stop-answers.ts';
 
 /**

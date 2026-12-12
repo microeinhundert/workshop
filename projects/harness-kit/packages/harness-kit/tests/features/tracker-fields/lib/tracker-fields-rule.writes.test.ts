@@ -1,9 +1,10 @@
 import { assert, layer } from '@effect/vitest';
+import { withEnvironment } from '@microeinhundert/test-kit';
 import { Array, Effect, Function } from 'effect';
 
 import { callFailureFields, ExternalRefused } from '#src/shared/model/protocol-failures.ts';
 import { mcpCall } from '#tests/helpers/hand-off-checks.ts';
-import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { bash, CAPABILITIES, fieldsAnswer, fixesOf, PROJECTS, refusal, update, withFields } from '#tests/helpers/tracker-fields-world.ts';
 
 layer(SESSION_STATE_LAYER)('tracker-fields writes', (it) => {

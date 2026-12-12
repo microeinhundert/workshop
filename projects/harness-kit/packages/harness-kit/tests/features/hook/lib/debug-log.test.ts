@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, Function } from 'effect';
 
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
@@ -7,7 +7,7 @@ import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts'
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import { hookPayloadOf, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { runHarnessKitWith } from '#tests/helpers/harness-kit-run.ts';
-import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
  * A Policy that denies every Bash call.

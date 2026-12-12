@@ -1,5 +1,5 @@
 import { NodeServices } from '@effect/platform-node';
-import { ConfigProvider, Effect, Layer } from 'effect';
+import { Effect, Layer } from 'effect';
 import { Digest } from 'effect/crypto';
 import { HttpClient, HttpClientError } from 'effect/http';
 
@@ -30,16 +30,3 @@ const OFFLINE_HTTP_CLIENT = Layer.succeed(
  * constructor's rule finds every `ConstructorServices`, for a suite's `layer`.
  */
 export const SESSION_STATE_LAYER = Layer.merge(SessionState.layerNoDeps, adapterLayer([])).pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, Digest.layerWebCrypto, OFFLINE_HTTP_CLIENT)));
-
-/**
- * Runs an effect in an environment of the given variables only, so `CLAUDE_PROJECT_DIR` and `TMPDIR` are what the test
- * sets.
- */
-export const withEnvironment = (env: { readonly [Name in string]: string }) => {
-  return Effect.provideService(
-    ConfigProvider.ConfigProvider,
-    ConfigProvider.fromEnv({
-      env,
-    }),
-  );
-};

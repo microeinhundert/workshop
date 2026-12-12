@@ -1,12 +1,11 @@
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
 import { Duration, Effect, Fiber, FileSystem, Option, Path, PlatformError } from 'effect';
 
 import { guarded } from '#src/shared/lib/build-lock-guard.ts';
 import { GUARD_FOLDER, hostId, LOCK_TOKEN_VARIABLE, OWNER_FILE, ownPid } from '#src/shared/lib/build-lock-owner.ts';
 import { buildLock, underBuildLock } from '#src/shared/lib/build-lock.ts';
 import { buildLockServices, heldGuard, heldLock } from '#tests/helpers/build-lock-files.ts';
-import { withEnvironment } from '#tests/helpers/environment.ts';
 
 // A live clock, since the runners wait for one another on it.
 layer(buildLockServices, {

@@ -1,11 +1,11 @@
 import { assert, layer } from '@effect/vitest';
-import { recordingSpawner } from '@microeinhundert/test-kit';
+import { recordingSpawner, withEnvironment } from '@microeinhundert/test-kit';
 import { Array, Effect } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
 import { existsAnswer, workBranch } from '#tests/helpers/pull-request-world.ts';
-import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
  * The git command that reads the default branch of `origin`.

@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { withEnvironment } from '@microeinhundert/test-kit';
 import { Duration, Effect, Function, Layer, Path } from 'effect';
 
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
@@ -12,7 +13,6 @@ import { runHook } from '#src/features/testing/lib/hook-run.ts';
 import { callFailureFields, ExternalRefused } from '#src/shared/model/protocol-failures.ts';
 import { configProject } from '#tests/helpers/config-files.ts';
 import { NO_PUSH_CONFIG } from '#tests/helpers/config-modules.ts';
-import { withEnvironment } from '#tests/helpers/session-state.ts';
 
 /**
  * A Policy that adds context to every prompt.

@@ -1,8 +1,7 @@
 import { assert, layer } from '@effect/vitest';
-import { printedBy, structuredLogs } from '@microeinhundert/test-kit';
+import { printedBy, structuredLogs, withEnvironment } from '@microeinhundert/test-kit';
 import { Effect, Inspectable } from 'effect';
 
-import { withEnvironment } from '#tests/helpers/session-state.ts';
 import { withBuildDebug } from '#tooling/pack/build-debug.ts';
 
 /**

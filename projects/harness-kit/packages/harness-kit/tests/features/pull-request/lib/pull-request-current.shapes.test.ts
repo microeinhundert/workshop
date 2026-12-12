@@ -1,10 +1,10 @@
 import { assert, layer } from '@effect/vitest';
-import { git, writeFiles } from '@microeinhundert/test-kit';
+import { git, withEnvironment, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, Option, pipe, String } from 'effect';
 
 import { commitAll, GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
 import { comment, currentAnswer, currentRequest, pushedWork } from '#tests/helpers/pull-request-world.ts';
-import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { blockText } from '#tests/helpers/stop-answers.ts';
 
 layer(SESSION_STATE_LAYER)('pull request current: drafts and branch shapes', (it) => {

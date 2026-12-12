@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { withEnvironment } from '@microeinhundert/test-kit';
 import { Effect, Option } from 'effect';
 
 import { Forge } from '#src/features/forge/model/forge.ts';
@@ -8,7 +9,7 @@ import { recordingTracker } from '#tests/helpers/fake-tracker.ts';
 import { clonedRepository, GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
 import { bashAfter, handOffRule, issueOf, pullRequestForge, pullRequestOf, stopWith, touchBranch } from '#tests/helpers/hand-off-checks.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
-import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { BOARD, pairWorld, status, statusWorld } from '#tests/helpers/status-sync-world.ts';
 
 layer(SESSION_STATE_LAYER)('status-sync silent', (it) => {

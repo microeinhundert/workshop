@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
 import { Array, Context, Duration, Effect, FileSystem, Number, Option, Ref, Schema } from 'effect';
 
 import { dispatchHook } from '#src/features/hook/lib/hook-dispatch.ts';
@@ -11,7 +11,7 @@ import { stopCheck } from '#src/features/session/lib/stop-check.ts';
 import { recordTouch } from '#src/features/session/lib/touches.ts';
 import { LaunchSchema, NoticeSchema } from '#src/features/session/model/background-agents.ts';
 import { hookInputOf } from '#src/features/testing/lib/hook-payloads.ts';
-import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
  * Writes a background agent's launch as the transcript line Claude Code records.

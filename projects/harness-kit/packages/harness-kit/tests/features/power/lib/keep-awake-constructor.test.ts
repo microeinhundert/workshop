@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Function, Layer, Option, pipe, Result, String } from 'effect';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
@@ -9,7 +9,7 @@ import { KEEP_AWAKE_CONSTRUCTOR } from '#src/features/power/lib/keep-awake-const
 import { decodeKeepAwakeRecord, type ProcessInfo } from '#src/features/power/model/keep-awake.ts';
 import { promptIn, stopIn } from '#tests/helpers/keep-awake-world.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
-import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
  * The Verdict of a call every Policy allowed.

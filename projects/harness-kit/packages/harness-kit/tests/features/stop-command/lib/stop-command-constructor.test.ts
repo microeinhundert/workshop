@@ -1,10 +1,10 @@
 import { assert, layer } from '@effect/vitest';
-import { git, writeFiles } from '@microeinhundert/test-kit';
+import { git, withEnvironment, writeFiles } from '@microeinhundert/test-kit';
 import { Effect } from 'effect';
 
 import { recordTouch } from '#src/features/session/lib/touches.ts';
 import { clonedRepository, commitAll } from '#tests/helpers/git-repositories.ts';
-import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { blockText, stopIn } from '#tests/helpers/stop-answers.ts';
 import { callsIn, checkAnswer, DATED_TRANSCRIPT, optionsFor, toolsWith, touchedClone } from '#tests/helpers/stop-command-world.ts';
 

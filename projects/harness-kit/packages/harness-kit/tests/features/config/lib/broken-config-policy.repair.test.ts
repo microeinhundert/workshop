@@ -1,13 +1,13 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { ConfigInvalid } from '@microeinhundert/kit-foundation';
+import { withEnvironment } from '@microeinhundert/test-kit';
 import { Array, Effect, Option } from 'effect';
 
 import { brokenConfigPolicies } from '#src/features/config/lib/broken-config-policy.ts';
 import { dispatchHook } from '#src/features/hook/lib/hook-dispatch.ts';
 import { bashIn } from '#tests/helpers/command-guards.ts';
 import { managerCheckout } from '#tests/helpers/package-manager-checkouts.ts';
-import { withEnvironment } from '#tests/helpers/session-state.ts';
 
 /**
  * The broken configuration every case runs with: an invalid `/work/repository/harness.config.ts`.

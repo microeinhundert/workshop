@@ -1,12 +1,12 @@
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
 import { Effect, Match, Option } from 'effect';
 
 import { HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { appliesTo } from '#src/features/hook/model/policy.ts';
 import { recordTouch, sessionTouches, touchPolicy } from '#src/features/session/lib/touches.ts';
 import { preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
-import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
  * The tool input of an edit tool on the given file: a notebook's path for `NotebookEdit`, a file's for the others.

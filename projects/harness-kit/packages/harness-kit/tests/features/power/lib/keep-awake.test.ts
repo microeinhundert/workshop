@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { forkUntilSleeping } from '@microeinhundert/test-kit';
+import { forkUntilSleeping, withEnvironment } from '@microeinhundert/test-kit';
 import { Effect, Fiber, Function, Option } from 'effect';
 import { TestClock } from 'effect/testing';
 
@@ -9,7 +9,7 @@ import { KEEP_AWAKE_TIMEOUT } from '#src/features/power/model/keep-awake.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import { StateEntryRefused } from '#src/features/session/model/session-failures.ts';
 import { answering, CAFFEINATE, keepAwakeWorld, keepAwakeWorldWith, LINT_BLOCK, OPTIONS, promptIn, recordedPid, stopIn } from '#tests/helpers/keep-awake-world.ts';
-import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 layer(SESSION_STATE_LAYER)('keepAwakePolicy', (it) => {
   it.effect('a prompt starts the keep-awake command and records its PID in the session’s PID file', () => {
