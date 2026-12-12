@@ -294,11 +294,16 @@ const brokenIn = (file: TextFile, paths: readonly string[], untracked: readonly 
 const TRAILING_SLASHES = /\/+$/u;
 
 /**
- * Whether a path is a skipped one or lies below one.
+ * Whether a path is a skipped one or lies below one; a skip that is empty once its trailing slashes are gone is the
+ * repository root, which every path lies below.
  */
 export const isSkipped = (path: string, skipped: readonly string[]): boolean => {
   return Array.some(skipped, (written) => {
     const skip = pipe(written, String.replace(TRAILING_SLASHES, ''));
+
+    if (String.isEmpty(skip)) {
+      return true;
+    }
 
     return path === skip || pipe(path, String.startsWith(`${skip}/`));
   });

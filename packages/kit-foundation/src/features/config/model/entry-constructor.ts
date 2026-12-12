@@ -1,4 +1,21 @@
-import { Array, Option, Predicate, Result, Schema } from 'effect';
+import { Array, Function, Option, Predicate, Result, Schema } from 'effect';
+
+/**
+ * Resolves a path an entry's options name to an absolute one, as the configuration file that writes the entry reads it:
+ * for each side of an overridden entry, the extended configuration's and the local one's.
+ */
+export interface LooseningResolvers {
+  readonly central: (file: string) => string;
+  readonly local: (file: string) => string;
+}
+
+/**
+ * Resolvers that leave a path as written, for a comparison that has no folders to resolve against.
+ */
+const WRITTEN_PATHS: LooseningResolvers = {
+  central: Function.identity,
+  local: Function.identity,
+};
 
 /**
  * How a constructor is defined, as far as the configuration's loading needs it, typed by its options and its ids.
@@ -12,9 +29,10 @@ export interface EntryConstructorDefinition<Options, Name extends string = strin
   /**
    * Names each way the local options loosen the central ones (narrower allows are fine, wider ones are not). Without
    * it, a local entry must keep the central options unchanged, since nothing can tell a change that tightens from one
-   * that loosens.
+   * that loosens. The resolvers read a path as the configuration file that writes it does, which a comparison of paths
+   * needs: the same text in two folders names two files.
    */
-  readonly loosenings?: (central: Options, local: Options) => readonly string[];
+  readonly loosenings?: (central: Options, local: Options, resolvers: LooseningResolvers) => readonly string[];
   /**
    * What an entry's `use` names the constructor by.
    */
@@ -49,9 +67,9 @@ export interface EntryConstructor<Options, Name extends string = string, Id exte
   readonly options: Schema.Decoder<Options>;
   /**
    * Decodes the options of an extended configuration's entry and of the entry that overrides it, and names each way
-   * the second loosens the first; none when it only tightens it.
+   * the second loosens the first; none when it only tightens it. Without resolvers, a path is compared as written.
    */
-  readonly requireLoosenings: (central: Schema.Json, local: Schema.Json) => Result.Result<readonly string[], Schema.SchemaError>;
+  readonly requireLoosenings: (central: Schema.Json, local: Schema.Json, resolvers?: LooseningResolvers) => Result.Result<readonly string[], Schema.SchemaError>;
 }
 
 /**
@@ -90,13 +108,13 @@ export const entryConstructor = <Options, const Name extends string, Id extends 
     defaultId: Option.fromUndefinedOr(definition.defaultId),
     name: definition.name,
     options: definition.options,
-    requireLoosenings: (central, local) => {
+    requireLoosenings: (central, local, resolvers = WRITTEN_PATHS) => {
       if (Predicate.isUndefined(loosenings)) {
         return Result.succeed(unchangedOptions(central, local));
       }
 
       return Result.map(Result.all([decodeOptions(central), decodeOptions(local)]), ([centralOptions, localOptions]) => {
-        return loosenings(centralOptions, localOptions);
+        return loosenings(centralOptions, localOptions, resolvers);
       });
     },
   };

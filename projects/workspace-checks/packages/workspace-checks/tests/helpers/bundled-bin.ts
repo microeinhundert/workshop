@@ -134,8 +134,8 @@ export const runBinFile = Effect.fnUntraced(function* (bin: LaunchedBin, cwd: st
 
 /**
  * Runs the bin as the package manager links it (`bin/workspace-checks.mjs`, which loads the bundle in `dist/`) with
- * the given arguments, in the given folder, launched as the given launch says; `dist/` is built before the suites run
- * (`turbo.json`, `npm run build`).
+ * the given arguments, in the given folder, launched as the given launch says, its compile cache in the test run's own
+ * folder; `dist/` is built before the suites run (`turbo.json`, `npm run build`).
  */
 export const runBin = Effect.fnUntraced(function* (cwd: string, args: readonly string[], launch: BinLaunch = PLAIN_LAUNCH) {
   const path = yield* Path.Path;
@@ -144,6 +144,14 @@ export const runBin = Effect.fnUntraced(function* (cwd: string, args: readonly s
   return yield* runBinFile(
     {
       ...launch,
+      // The run's own compile-cache folder (`tests/helpers/compile-cache-isolation.ts`), not the package's
+      // `node_modules/.cache`; a launch may name another.
+      env: Struct.assign(
+        {
+          NODE_COMPILE_CACHE: inject('compileCache'),
+        },
+        launch.env,
+      ),
       file: path.join(root, 'bin', 'workspace-checks.mjs'),
     },
     cwd,
