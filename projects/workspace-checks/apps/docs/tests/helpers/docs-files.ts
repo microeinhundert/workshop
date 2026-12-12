@@ -1,6 +1,6 @@
 import { Array, Effect, FileSystem, Path, pipe, String } from 'effect';
 
-import { workspaceChecksFolder } from '#src/shared/lib/generated-pages.ts';
+import { referenceGeneration } from '#src/shared/lib/generated-pages.ts';
 import { REFERENCE_FOLDER } from '#src/shared/model/reference/reference-pages.ts';
 
 /**
@@ -67,7 +67,7 @@ export const docsPages = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const site = yield* handWrittenPages;
-  const folder = yield* workspaceChecksFolder;
+  const folder = yield* referenceGeneration.folder;
   const readme = yield* fileSystem.readFileString(path.join(folder, 'README.md'));
 
   return [

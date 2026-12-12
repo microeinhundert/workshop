@@ -1,10 +1,9 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, pipe, String } from 'effect';
 
-import { workspaceChecksReference } from '#src/shared/lib/generated-pages.ts';
 import { referencePages } from '#src/shared/model/reference/reference-pages.ts';
 import type { WorkspaceChecksReference } from '#src/shared/model/workspace-checks-reference.ts';
+import { PRINT_TIMEOUT, PrintedReference } from '#tests/helpers/printed-reference.ts';
 
 /**
  * The text of the page generated from a reference at the given path below `content/docs/`. The test reads the
@@ -22,13 +21,15 @@ const pageText = Effect.fn('pageText')(function* (reference: WorkspaceChecksRefe
   return page.text;
 });
 
-layer(NodeServices.layer)('referencePages', (it) => {
+layer(PrintedReference.layer, {
+  timeout: PRINT_TIMEOUT,
+})('referencePages', (it) => {
   it.effect('writes a section for every command of the command line, with its flags, and the exit codes', () => {
     return Effect.gen(function* () {
-      const reference = yield* workspaceChecksReference;
-      const text = yield* pageText(reference, 'reference/cli.mdx');
+      const printedReference = yield* PrintedReference;
+      const text = yield* pageText(printedReference, 'reference/cli.mdx');
 
-      const missing = Array.filter(reference.commands, (command) => {
+      const missing = Array.filter(printedReference.commands, (command) => {
         return !pipe(text, String.includes(`## \`${Array.join(command.path, ' ')}\``));
       });
 
@@ -44,8 +45,8 @@ layer(NodeServices.layer)('referencePages', (it) => {
 
   it.effect('writes every key of workspace-checks.config.ts with its type, whether it is required and its description', () => {
     return Effect.gen(function* () {
-      const reference = yield* workspaceChecksReference;
-      const text = yield* pageText(reference, 'reference/configuration.mdx');
+      const printedReference = yield* PrintedReference;
+      const text = yield* pageText(printedReference, 'reference/configuration.mdx');
 
       assert.include(text, '## Top-level keys');
       assert.match(text, /\| `checks` \| `object\[\]` \| yes \| The Checks that run/u);
@@ -62,10 +63,10 @@ layer(NodeServices.layer)('referencePages', (it) => {
 
   it.effect('writes a section for every built-in constructor, with its options and their defaults', () => {
     return Effect.gen(function* () {
-      const reference = yield* workspaceChecksReference;
-      const text = yield* pageText(reference, 'reference/checks.mdx');
+      const printedReference = yield* PrintedReference;
+      const text = yield* pageText(printedReference, 'reference/checks.mdx');
 
-      const missing = Array.filter(reference.checks, (check) => {
+      const missing = Array.filter(printedReference.checks, (check) => {
         return !pipe(text, String.includes(`## \`${check.name}\``));
       });
 
@@ -80,8 +81,8 @@ layer(NodeServices.layer)('referencePages', (it) => {
 
   it.effect("makes the reference folder the sidebar's API reference tab, apart from the guides", () => {
     return Effect.gen(function* () {
-      const reference = yield* workspaceChecksReference;
-      const meta = yield* pageText(reference, 'reference/meta.json');
+      const printedReference = yield* PrintedReference;
+      const meta = yield* pageText(printedReference, 'reference/meta.json');
 
       assert.include(meta, '"root": true');
       assert.include(meta, '"title": "API reference"');

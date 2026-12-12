@@ -34,6 +34,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'src/app/vite/site-location.ts',
       'src/app/vite/docs-site-plugin.ts',
       'src/app/vite/generated-pages-setup.ts',
+      'src/app/generated-pages-main.ts',
       'src/pages/**/*-page.tsx',
       'src/app/http/llms-full.ts',
       'src/app/http/page-markdown.ts',
