@@ -1,9 +1,47 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, Option } from 'effect';
+import { Array, Duration, Effect, Exit, Fiber, Layer, Option, Scope } from 'effect';
+import { TestClock } from 'effect/testing';
 
 import { captureMessage } from '#src/app/sentry.ts';
 import { withInternalLogs } from '#tests/helpers/recorded-logs.ts';
-import { countOf, runWithSentry, sentText } from '#tests/helpers/recording-sentry.ts';
+import { countOf, layerOverSentry, makeRecordingSentry, runWithSentry, sentText } from '#tests/helpers/recording-sentry.ts';
+
+/**
+ * Closes the layer while a message is still on its way to a stand-in Sentry that answers after a second, and writes a
+ * log through a `beforeSendLog` that throws while the layer waits for that send.
+ */
+const logWhileClosing = Effect.gen(function* () {
+  const sentry = yield* makeRecordingSentry(
+    {
+      status: 200,
+    },
+    Option.some(Duration.seconds(1)),
+  );
+
+  const scope = yield* Scope.make();
+
+  const services = yield* Layer.buildWithScope(
+    layerOverSentry(
+      {
+        beforeSendLog: () => {
+          throw new RangeError('beforeSendLog failed');
+        },
+        enableLogs: true,
+      },
+      sentry.client,
+    ),
+    scope,
+  );
+
+  yield* captureMessage('checkout started').pipe(Effect.provideContext(services));
+
+  const closing = yield* Effect.forkChild(Scope.close(scope, Exit.void));
+
+  yield* TestClock.adjust(Duration.millis(500));
+  yield* Effect.logWarning('cart_expired').pipe(Effect.provideContext(services));
+  yield* TestClock.adjust(Duration.seconds(1));
+  yield* Fiber.join(closing);
+});
 
 describe('the logger', () => {
   it.effect('sends the logs as Sentry logs with enableLogs', () => {
@@ -60,6 +98,14 @@ describe('the logger', () => {
       assert.isFalse(sentText(value.sent, 'cart_expired'));
       assert.isTrue(sentText(value.sent, '"formatted":"checkout started"'));
       assert.sameMembers([...logged], ['before_breadcrumb', 'before_send_log']);
+    });
+  });
+
+  it.effect('logs a callback that throws while the layer waits for a send in flight on closing', () => {
+    return Effect.gen(function* () {
+      const { logged } = yield* withInternalLogs('sentry_callback_threw', 'callback', logWhileClosing);
+
+      assert.deepStrictEqual(logged, ['before_send_log']);
     });
   });
 
