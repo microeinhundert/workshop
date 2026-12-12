@@ -1,5 +1,4 @@
-import type { SnapshotId } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
-import type { SnapshotPage } from '@microeinhundert/studio-image-search/shared/model/snapshot-page.ts';
+import type { SnapshotId, SnapshotPage } from '@microeinhundert/studio-image-search';
 import { Function, Option, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 

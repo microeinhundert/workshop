@@ -1,6 +1,6 @@
 import { Command } from '@effect/ui';
 import { Html, HtmlCommand } from '@effect/ui/html';
-import { ButtonControl } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
+import { ButtonControl } from '@microeinhundert/studio-ui';
 import { Option } from 'effect';
 
 import { submitLabel } from '#src/features/connections/model/connection-view.ts';

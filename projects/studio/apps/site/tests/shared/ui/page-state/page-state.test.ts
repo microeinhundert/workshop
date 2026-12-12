@@ -2,7 +2,7 @@
 
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { GroupsIcon } from '@microeinhundert/studio-icons/shared/ui/groups.ts';
+import { GroupsIcon } from '@microeinhundert/studio-icons';
 import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
 import { renderedView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
 import { Effect } from 'effect';

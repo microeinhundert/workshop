@@ -1,4 +1,4 @@
-import type { SnapshotDetail } from '@microeinhundert/studio-image-search/shared/model/snapshot-detail.ts';
+import type { SnapshotDetail } from '@microeinhundert/studio-image-search';
 import { answerAlways } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Effect, Option, Stream } from 'effect';
 

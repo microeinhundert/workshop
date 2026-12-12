@@ -1,14 +1,7 @@
 import { Command, Component } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { AlertIcon } from '@microeinhundert/studio-icons/shared/ui/alert.ts';
-import { DownloadIcon } from '@microeinhundert/studio-icons/shared/ui/download.ts';
-import { isBusy } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
-import { ButtonControl, ButtonLink } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
-import { LoadingRegion, LoadingText } from '@microeinhundert/studio-ui/shared/ui/loading/loading.ts';
-import { Placeholder } from '@microeinhundert/studio-ui/shared/ui/placeholder/placeholder.ts';
-import { SheetActions } from '@microeinhundert/studio-ui/shared/ui/sheet-actions/sheet-actions.ts';
-import { SheetDetails } from '@microeinhundert/studio-ui/shared/ui/sheet-details/sheet-details.ts';
-import { SheetHead } from '@microeinhundert/studio-ui/shared/ui/sheet-head/sheet-head.ts';
+import { AlertIcon, DownloadIcon } from '@microeinhundert/studio-icons';
+import { ButtonControl, ButtonLink, LoadingRegion, LoadingText, Placeholder, SheetActions, SheetDetails, SheetHead } from '@microeinhundert/studio-ui';
 import { Effect, Function, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
@@ -29,6 +22,7 @@ import { ResultReferences } from '#src/features/results/ui/result-references/res
 import { ResultRepeat, type ResultRepeatProps } from '#src/features/results/ui/result-repeat/result-repeat.ts';
 import { causeFailureMessage, LOADING_MESSAGE, type StreamFailure } from '#src/shared/model/call-failure.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { isBusy } from '#src/shared/model/mutation-progress.ts';
 
 import styles from '#src/features/results/ui/result-details/result-details.module.css';
 

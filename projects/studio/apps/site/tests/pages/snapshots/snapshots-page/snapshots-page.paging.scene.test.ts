@@ -2,7 +2,7 @@
 
 import { HtmlLocator } from '@effect/ui/html/testing';
 import { describe, it } from '@effect/vitest';
-import { SnapshotCursorSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-cursor.ts';
+import { SnapshotCursorSchema } from '@microeinhundert/studio-image-search';
 import { Effect } from 'effect';
 
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';

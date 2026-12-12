@@ -1,4 +1,4 @@
-import { SnapshotDownloadRefusalSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-failures.ts';
+import { SnapshotDownloadRefusalSchema } from '@microeinhundert/studio-image-search';
 import { ErrorReporter, Schema } from 'effect';
 
 import { FAILURE_FIELDS } from '#src/shared/model/failure-fields.ts';

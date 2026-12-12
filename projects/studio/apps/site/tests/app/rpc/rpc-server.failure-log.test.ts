@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { DEFAULT_SNAPSHOT_FILTERS } from '@microeinhundert/studio-image-search/shared/model/snapshot-filters.ts';
+import { DEFAULT_SNAPSHOT_FILTERS } from '@microeinhundert/studio-image-search';
 import { Effect, Schema } from 'effect';
 
 import { studio } from '#tests/helpers/studio-fixture.ts';

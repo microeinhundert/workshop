@@ -1,8 +1,7 @@
 import { type Html, HtmlKeyboard } from '@effect/ui/html';
-import { StarIcon } from '@microeinhundert/studio-icons/shared/ui/star.ts';
-import type { Snapshot } from '@microeinhundert/studio-image-search/shared/model/snapshot.ts';
-import { IMAGE_SHEEN } from '@microeinhundert/studio-ui/shared/ui/loading/loading.ts';
-import { PreviewImage } from '@microeinhundert/studio-ui/shared/ui/preview-image/preview-image.ts';
+import { StarIcon } from '@microeinhundert/studio-icons';
+import type { Snapshot } from '@microeinhundert/studio-image-search';
+import { IMAGE_SHEEN, PreviewImage } from '@microeinhundert/studio-ui';
 
 import { SnapshotSourceBadge } from '#src/features/snapshots/ui/snapshot-source-badge/snapshot-source-badge.ts';
 

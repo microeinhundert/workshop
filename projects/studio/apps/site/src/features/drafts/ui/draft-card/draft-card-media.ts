@@ -1,7 +1,6 @@
 import type { Html } from '@effect/ui/html';
-import { CameraIcon } from '@microeinhundert/studio-icons/shared/ui/camera.ts';
-import { Chip } from '@microeinhundert/studio-ui/shared/ui/chip/chip.ts';
-import { Spinner } from '@microeinhundert/studio-ui/shared/ui/spinner/spinner.ts';
+import { CameraIcon } from '@microeinhundert/studio-icons';
+import { Chip, Spinner } from '@microeinhundert/studio-ui';
 import { Array, Option, String } from 'effect';
 import { Base64 } from 'effect/encoding';
 

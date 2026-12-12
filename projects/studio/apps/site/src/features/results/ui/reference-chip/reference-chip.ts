@@ -1,6 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { Chip } from '@microeinhundert/studio-ui/shared/ui/chip/chip.ts';
-import { PreviewImage } from '@microeinhundert/studio-ui/shared/ui/preview-image/preview-image.ts';
+import { Chip, PreviewImage } from '@microeinhundert/studio-ui';
 
 import { referenceLabel, type ResultReference } from '#src/features/results/model/result-references.ts';
 import { previewSourceSet } from '#src/shared/lib/preview-images.ts';

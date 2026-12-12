@@ -1,12 +1,12 @@
 import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { BUSY, IDLE } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 import { ByteSize, Number, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { RepeatProgress } from '#src/features/results/model/repeat-display.ts';
 import { ResultRepeat } from '#src/features/results/ui/result-repeat/result-repeat.ts';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { BUSY, IDLE } from '#src/shared/model/mutation-progress.ts';
 
 /**
  * The detail page of the finished repeat.

@@ -168,7 +168,7 @@ export const projectLayer = Layer.effect(Project, loadProject).pipe(Layer.provid
 
 /**
  * Package specifier of a module in a workspace package's source folder
- * (`../../packages/ui/src/shared/ui/modal/modal.ts` → `@microeinhundert/studio-ui/shared/ui/modal/modal.ts`), or none
+ * (`../../packages/ui/src/app/studio-ui.ts` → `@microeinhundert/studio-ui/app/studio-ui.ts`), or none
  * for any other path.
  */
 export const workspaceSpecifierOf = (path: string) => {

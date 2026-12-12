@@ -1,7 +1,4 @@
-import type { LicenceMode } from '@microeinhundert/studio-image-search/shared/model/licence.ts';
-import type { SnapshotDetail } from '@microeinhundert/studio-image-search/shared/model/snapshot-detail.ts';
-import type { SnapshotDownloadTarget } from '@microeinhundert/studio-image-search/shared/model/snapshot-download-target.ts';
-import type { SnapshotId } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import type { LicenceMode, SnapshotDetail, SnapshotDownloadTarget, SnapshotId } from '@microeinhundert/studio-image-search';
 import { Array, Context, Duration, Effect, Filter, Layer, Number, Schema, Struct } from 'effect';
 import { Base64 } from 'effect/encoding';
 

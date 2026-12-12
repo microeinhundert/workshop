@@ -1,4 +1,4 @@
-import type { SnapshotDownloadTarget } from '@microeinhundert/studio-image-search/shared/model/snapshot-download-target.ts';
+import type { SnapshotDownloadTarget } from '@microeinhundert/studio-image-search';
 import { Context, DateTime, Effect, Layer } from 'effect';
 
 import { DraftService } from '#src/features/drafts/lib/draft-service.ts';

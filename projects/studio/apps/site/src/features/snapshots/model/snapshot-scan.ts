@@ -1,8 +1,5 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import type { FilterRule } from '@microeinhundert/studio-image-search/shared/model/eligibility.ts';
-import type { SnapshotProviderFailureReason } from '@microeinhundert/studio-image-search/shared/model/snapshot-failures.ts';
-import type { SnapshotProviderName } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
-import type { SnapshotPage, SnapshotScan } from '@microeinhundert/studio-image-search/shared/model/snapshot-page.ts';
+import type { FilterRule, SnapshotPage, SnapshotProviderFailureReason, SnapshotProviderName, SnapshotScan } from '@microeinhundert/studio-image-search';
 import { Array, Function, Number, Option, Order, pipe, Predicate, Result } from 'effect';
 
 /**

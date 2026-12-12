@@ -1,6 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { ButtonControl } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
-import { FormControl } from '@microeinhundert/studio-ui/shared/ui/form/form.ts';
+import { ButtonControl, FormControl } from '@microeinhundert/studio-ui';
 import { Function } from 'effect';
 
 import { FormRoute } from '#src/shared/model/routes/server-route.ts';

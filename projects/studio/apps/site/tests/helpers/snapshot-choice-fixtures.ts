@@ -1,5 +1,5 @@
-import type { SnapshotId } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
-import { ToastIdSchema, Toasts } from '@microeinhundert/studio-ui/shared/ui/studio-toasts/studio-toasts.ts';
+import type { SnapshotId } from '@microeinhundert/studio-image-search';
+import { ToastIdSchema, Toasts } from '@microeinhundert/studio-ui';
 import { DateTime, Option } from 'effect';
 
 import { type SnapshotChoice, SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';

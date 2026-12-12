@@ -1,7 +1,4 @@
-import { licenceObligations } from '@microeinhundert/studio-image-search/shared/model/licence.ts';
-import type { SnapshotDetail } from '@microeinhundert/studio-image-search/shared/model/snapshot-detail.ts';
-import type { SnapshotDownloadVariant } from '@microeinhundert/studio-image-search/shared/model/snapshot-download-target.ts';
-import { snapshotManifest } from '@microeinhundert/studio-image-search/shared/model/snapshot-manifest.ts';
+import { licenceObligations, type SnapshotDetail, type SnapshotDownloadVariant, snapshotManifest } from '@microeinhundert/studio-image-search';
 import { Predicate } from 'effect';
 
 import type { SceneProvenance } from '#src/shared/model/scene-provenance.ts';

@@ -2,7 +2,7 @@
 
 import { HtmlScene } from '@effect/ui/html/testing';
 import { describe, it } from '@effect/vitest';
-import { Motion } from '@microeinhundert/studio-ui/shared/ui/motion/motion.ts';
+import { Motion } from '@microeinhundert/studio-ui';
 import { assertNoMount } from '@microeinhundert/test-kit/features/views/lib/scene-mounts.ts';
 import { Effect } from 'effect';
 

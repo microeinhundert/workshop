@@ -1,9 +1,7 @@
 import { Command } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { GroupsIcon } from '@microeinhundert/studio-icons/shared/ui/groups.ts';
-import { ButtonControl } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
-import { FORM_FIELD_CONTROL, FormField } from '@microeinhundert/studio-ui/shared/ui/form-field/form-field.ts';
-import { FormControl } from '@microeinhundert/studio-ui/shared/ui/form/form.ts';
+import { GroupsIcon } from '@microeinhundert/studio-icons';
+import { ButtonControl, FORM_FIELD_CONTROL, FormControl, FormField } from '@microeinhundert/studio-ui';
 import { Effect, Function, Option, Record, Schema } from 'effect';
 
 import { SnapshotCollectionChoiceSchema } from '#src/features/snapshots/client/snapshot-collection-saves.ts';

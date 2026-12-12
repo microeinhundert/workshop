@@ -1,6 +1,6 @@
 import type { AlertDialogParts } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
-import { CloseIcon } from '@microeinhundert/studio-icons/shared/ui/close.ts';
+import { CloseIcon } from '@microeinhundert/studio-icons';
 
 import { IconButton } from '#src/shared/ui/icon-button/icon-button.ts';
 

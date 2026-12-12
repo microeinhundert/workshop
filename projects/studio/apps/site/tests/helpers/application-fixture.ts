@@ -1,5 +1,5 @@
-import { MemoryProviderBlocks } from '@microeinhundert/studio-image-search/shared/lib/memory-provider-blocks.ts';
-import { SnapshotProviders } from '@microeinhundert/studio-image-search/shared/model/snapshot-provider.ts';
+import { SnapshotProviders } from '@microeinhundert/studio-image-search';
+import { MemoryProviderBlocks } from '@microeinhundert/studio-image-search/server';
 import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
 import { Context, Effect, Layer } from 'effect';
 import { Digest, SecureRandom } from 'effect/crypto';

@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { AmbientBackdropStill } from '@microeinhundert/studio-ui/shared/ui/ambient-backdrop/ambient-backdrop-still.ts';
+import { AmbientBackdropStill } from '@microeinhundert/studio-ui';
 import { Array, Option } from 'effect';
 
 import { MISSING_PICTURE_NOTE, snapshotCardTitle, tileName } from '#src/features/snapshots/model/snapshot-card-labels.ts';

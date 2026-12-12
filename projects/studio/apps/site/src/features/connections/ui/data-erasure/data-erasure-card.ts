@@ -1,12 +1,10 @@
 import type { Html } from '@effect/ui/html';
-import { TrashIcon } from '@microeinhundert/studio-icons/shared/ui/trash.ts';
-import { isBusy, type MutationProgress, progressFailure } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
-import { AlertModal } from '@microeinhundert/studio-ui/shared/ui/alert-modal/alert-modal.ts';
-import { ButtonControl } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
-import { ModalIdSchema } from '@microeinhundert/studio-ui/shared/ui/modal/modal.ts';
+import { TrashIcon } from '@microeinhundert/studio-icons';
+import { AlertModal, ButtonControl, ModalIdSchema } from '@microeinhundert/studio-ui';
 
 import { ERASE_CHOICES, ERASE_DESCRIPTION, ERASE_HEADING, ERASE_SUMMARY, ERASE_TITLE } from '#src/features/connections/model/erasure-copy.ts';
 import { DataErasureMessage } from '#src/features/connections/ui/data-erasure/data-erasure-messages.ts';
+import { isBusy, type MutationProgress, progressFailure } from '#src/shared/model/mutation-progress.ts';
 
 import styles from '#src/features/connections/ui/data-erasure/data-erasure.module.css';
 

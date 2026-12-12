@@ -1,9 +1,7 @@
 import type { Component } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import type { SnapshotId } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
-import type { Snapshot } from '@microeinhundert/studio-image-search/shared/model/snapshot.ts';
-import { ButtonControl } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
-import { LoadingRegion } from '@microeinhundert/studio-ui/shared/ui/loading/loading.ts';
+import type { Snapshot, SnapshotId } from '@microeinhundert/studio-image-search';
+import { ButtonControl, LoadingRegion } from '@microeinhundert/studio-ui';
 import { Array, Function, Match, Option, pipe, Predicate, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 

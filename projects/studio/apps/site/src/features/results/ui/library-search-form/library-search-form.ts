@@ -1,7 +1,6 @@
 import type { Html } from '@effect/ui/html';
-import { SearchIcon } from '@microeinhundert/studio-icons/shared/ui/search.ts';
-import { FORM_FIELD_CONTROL, FormField } from '@microeinhundert/studio-ui/shared/ui/form-field/form-field.ts';
-import { FormControl } from '@microeinhundert/studio-ui/shared/ui/form/form.ts';
+import { SearchIcon } from '@microeinhundert/studio-icons';
+import { FORM_FIELD_CONTROL, FormControl, FormField } from '@microeinhundert/studio-ui';
 import { Function, Option, Predicate, Record } from 'effect';
 
 import type { LibraryFilter } from '#src/shared/model/library-filter.ts';

@@ -1,9 +1,9 @@
 import { UiSchema } from '@effect/ui';
-import { MutationProgressSchema } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 import { Schema } from 'effect';
 
 import { AdditionValidation } from '#src/features/generations/ui/group-addition/group-addition-state.ts';
 import { GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { MutationProgressSchema } from '#src/shared/model/mutation-progress.ts';
 
 /**
  * An addition the group page is preparing in its dialog: the count field's validation state, and whether it was

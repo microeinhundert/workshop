@@ -1,11 +1,6 @@
 import type { Html } from '@effect/ui/html';
-import { SceneSchema } from '@microeinhundert/studio-image-search/shared/model/scene.ts';
-import { MAX_TEXT_LENGTH } from '@microeinhundert/studio-image-search/shared/model/snapshot-filters.ts';
-import { ButtonControl } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
-import { ChipGroup, type ChipGroupItem } from '@microeinhundert/studio-ui/shared/ui/chip-group/chip-group.ts';
-import { FORM_FIELD_CONTROL, FormField } from '@microeinhundert/studio-ui/shared/ui/form-field/form-field.ts';
-import { FormControl } from '@microeinhundert/studio-ui/shared/ui/form/form.ts';
-import { SelectControl } from '@microeinhundert/studio-ui/shared/ui/select/select.ts';
+import { MAX_TEXT_LENGTH, SceneSchema } from '@microeinhundert/studio-image-search';
+import { ButtonControl, ChipGroup, type ChipGroupItem, FORM_FIELD_CONTROL, FormControl, FormField, SelectControl } from '@microeinhundert/studio-ui';
 import { Array, Option, pipe } from 'effect';
 
 import type { SnapshotFilterChoice } from '#src/features/snapshots/model/snapshot-filter-choice.ts';

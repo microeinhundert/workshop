@@ -1,8 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { SnapshotCursorSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-cursor.ts';
-import { ProviderRateLimited, ProviderUnavailable, SnapshotProviderError } from '@microeinhundert/studio-image-search/shared/model/snapshot-failures.ts';
-import { DEFAULT_SNAPSHOT_FILTERS } from '@microeinhundert/studio-image-search/shared/model/snapshot-filters.ts';
-import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import { DEFAULT_SNAPSHOT_FILTERS, ProviderRateLimited, ProviderUnavailable, SnapshotCursorSchema, SnapshotIdSchema, SnapshotProviderError } from '@microeinhundert/studio-image-search';
 import { answerAlways, recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Array, Effect, Option } from 'effect';
 import { RpcTest } from 'effect/rpc';

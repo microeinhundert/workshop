@@ -1,7 +1,7 @@
 import { UiSchema } from '@effect/ui';
 import { BrowserHost, Html } from '@effect/ui/html';
 import { assert, describe, it } from '@effect/vitest';
-import { TrashIcon } from '@microeinhundert/studio-icons/shared/ui/trash.ts';
+import { TrashIcon } from '@microeinhundert/studio-icons';
 import { settled } from '@microeinhundert/test-kit/features/views/lib/component-views.ts';
 import { documentContainer } from '@microeinhundert/test-kit/features/views/lib/document-container.ts';
 import { Effect, Function, Option, Predicate, Schema } from 'effect';

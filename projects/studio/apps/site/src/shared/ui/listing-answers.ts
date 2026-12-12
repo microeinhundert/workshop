@@ -1,5 +1,5 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import type { Enter } from '@microeinhundert/studio-ui/shared/ui/motion/motion.ts';
+import type { Enter } from '@microeinhundert/studio-ui';
 import { Schema } from 'effect';
 
 /**

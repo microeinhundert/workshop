@@ -2,7 +2,7 @@
 
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { Placeholder } from '@microeinhundert/studio-ui/shared/ui/placeholder/placeholder.ts';
+import { Placeholder } from '@microeinhundert/studio-ui';
 import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
 import { renderedSendingView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
 import { Data, Effect, Option } from 'effect';

@@ -1,8 +1,8 @@
 import { UiSchema } from '@effect/ui';
-import { MutationProgressSchema } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 import { Schema } from 'effect';
 
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { MutationProgressSchema } from '#src/shared/model/mutation-progress.ts';
 
 /**
  * What the details' owner knows of the image's repeat: whether its submission runs or why it failed, and the

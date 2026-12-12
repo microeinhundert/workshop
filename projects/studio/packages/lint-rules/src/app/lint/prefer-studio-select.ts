@@ -40,7 +40,7 @@ export const preferStudioSelect = defineRule({
       description: 'Require a list of choices to be drawn through the `SelectControl` of `@microeinhundert/studio-ui`, not a native `<select>`.',
     },
     messages: {
-      nativeSelect: "Draw the list of choices through `SelectControl` of `@microeinhundert/studio-ui` (`@microeinhundert/studio-ui/shared/ui/select/select.ts`), which builds on Effect UI kit's `Select` and the field's look, not a native `<select>`.",
+      nativeSelect: "Draw the list of choices through `SelectControl` of `@microeinhundert/studio-ui`, which builds on Effect UI kit's `Select` and the field's look, not a native `<select>`.",
     },
     type: 'suggestion',
   },

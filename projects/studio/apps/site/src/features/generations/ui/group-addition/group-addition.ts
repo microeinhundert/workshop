@@ -1,8 +1,7 @@
 import { Command, Component } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { PlusIcon } from '@microeinhundert/studio-icons/shared/ui/plus.ts';
-import { BUSY, failedFor, IDLE, isBusy } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
-import { IconButton } from '@microeinhundert/studio-ui/shared/ui/icon-button/icon-button.ts';
+import { PlusIcon } from '@microeinhundert/studio-icons';
+import { IconButton } from '@microeinhundert/studio-ui';
 import { Effect, Function, Option } from 'effect';
 
 import { invalidatesGenerations } from '#src/features/generations/client/generation-commands.ts';
@@ -14,6 +13,7 @@ import { AdditionValidation, changedEntry, closedAddition, leftCount, NEW_ADDITI
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
 import type { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { BUSY, failedFor, IDLE, isBusy } from '#src/shared/model/mutation-progress.ts';
 import { freshRequestId } from '#src/shared/ui/request-intent.ts';
 
 import styles from '#src/features/generations/ui/group-addition/group-addition.module.css';

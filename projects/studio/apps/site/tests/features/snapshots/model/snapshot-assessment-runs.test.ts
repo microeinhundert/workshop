@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import { SnapshotIdSchema } from '@microeinhundert/studio-image-search';
 import { Option } from 'effect';
 
 import { endedRun, startedRun, statusOfRun } from '#src/features/snapshots/model/snapshot-assessment-runs.ts';

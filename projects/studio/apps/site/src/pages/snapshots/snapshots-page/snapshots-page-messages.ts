@@ -1,6 +1,5 @@
 import { UiSchema } from '@effect/ui';
-import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
-import { SnapshotSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot.ts';
+import { SnapshotIdSchema, SnapshotSchema } from '@microeinhundert/studio-image-search';
 import { Schema } from 'effect';
 
 import { SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';

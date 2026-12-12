@@ -4,7 +4,7 @@ import { Form, FormEvents } from '@effect/ui-kit';
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
-import { InertPage } from '@microeinhundert/studio-ui/shared/ui/modal/inert-page.ts';
+import { InertPage } from '@microeinhundert/studio-ui';
 import { Effect } from 'effect';
 
 import { SnapshotCollectionChoiceSchema } from '#src/features/snapshots/client/snapshot-collection-saves.ts';

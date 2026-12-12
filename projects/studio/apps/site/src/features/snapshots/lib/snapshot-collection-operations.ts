@@ -1,4 +1,4 @@
-import type { SnapshotId } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import type { SnapshotId } from '@microeinhundert/studio-image-search';
 import { DateTime, Effect } from 'effect';
 
 import { SnapshotCollections } from '#src/features/snapshots/model/snapshot-collection-repository.ts';

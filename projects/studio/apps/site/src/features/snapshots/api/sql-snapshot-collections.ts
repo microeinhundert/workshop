@@ -1,5 +1,4 @@
-import { type SnapshotId, SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
-import { SnapshotSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot.ts';
+import { type SnapshotId, SnapshotIdSchema, SnapshotSchema } from '@microeinhundert/studio-image-search';
 import { type DateTime, Effect, Option, Schema } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 import { findAll, findOneOption, void as run } from 'effect/sql/SqlSchema';

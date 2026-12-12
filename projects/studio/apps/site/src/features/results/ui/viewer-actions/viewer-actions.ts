@@ -1,12 +1,7 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { DownloadIcon } from '@microeinhundert/studio-icons/shared/ui/download.ts';
-import { InfoIcon } from '@microeinhundert/studio-icons/shared/ui/info.ts';
-import { RepeatIcon } from '@microeinhundert/studio-icons/shared/ui/repeat.ts';
-import { TrashIcon } from '@microeinhundert/studio-icons/shared/ui/trash.ts';
-import { ActionPill, ActionPillButton, ActionPillLink } from '@microeinhundert/studio-ui/shared/ui/action-pill/action-pill.ts';
-import { AlertModal, type AlertModalProps } from '@microeinhundert/studio-ui/shared/ui/alert-modal/alert-modal.ts';
-import { Sheet, SheetPanel, type SheetParts } from '@microeinhundert/studio-ui/shared/ui/sheet/sheet.ts';
+import { DownloadIcon, InfoIcon, RepeatIcon, TrashIcon } from '@microeinhundert/studio-icons';
+import { ActionPill, ActionPillButton, ActionPillLink, AlertModal, type AlertModalProps, Sheet, SheetPanel, type SheetParts } from '@microeinhundert/studio-ui';
 import { Function, Option } from 'effect';
 
 import { downloadHref } from '#src/features/results/client/image-file-links.ts';

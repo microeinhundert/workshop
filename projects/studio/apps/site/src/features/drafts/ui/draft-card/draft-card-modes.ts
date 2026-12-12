@@ -1,6 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { ButtonControl } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
-import { Spinner } from '@microeinhundert/studio-ui/shared/ui/spinner/spinner.ts';
+import { ButtonControl, Spinner } from '@microeinhundert/studio-ui';
 import { Array } from 'effect';
 
 import type { DraftCardData } from '#src/features/drafts/model/draft-card.ts';

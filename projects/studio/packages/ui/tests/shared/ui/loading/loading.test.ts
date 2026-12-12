@@ -2,7 +2,7 @@
 
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { StarIcon } from '@microeinhundert/studio-icons/shared/ui/star.ts';
+import { StarIcon } from '@microeinhundert/studio-icons';
 import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
 import { renderedView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
 import { Array, Effect } from 'effect';

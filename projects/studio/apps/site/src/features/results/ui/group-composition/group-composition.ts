@@ -1,6 +1,6 @@
 import { Command, Component } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { ButtonControl } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
+import { ButtonControl } from '@microeinhundert/studio-ui';
 import { Array, Effect, Function, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 

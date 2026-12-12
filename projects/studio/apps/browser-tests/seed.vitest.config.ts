@@ -1,5 +1,5 @@
 import { NodeServices } from '@effect/platform-node';
-import siteConfig from '@microeinhundert/studio-site/vite.config.ts';
+import siteConfig from '@microeinhundert/studio-site/vite-config';
 import { workspaceRoot } from '@microeinhundert/workspaces';
 import { Effect, Path } from 'effect';
 

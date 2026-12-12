@@ -1,11 +1,8 @@
 import type { Html } from '@effect/ui/html';
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { SnapshotsIcon } from '@microeinhundert/studio-icons/shared/ui/snapshots.ts';
-import { StarIcon } from '@microeinhundert/studio-icons/shared/ui/star.ts';
-import type { SnapshotId } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
-import type { Snapshot } from '@microeinhundert/studio-image-search/shared/model/snapshot.ts';
-import { ButtonLink } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
-import { LoadingRegion } from '@microeinhundert/studio-ui/shared/ui/loading/loading.ts';
+import { SnapshotsIcon, StarIcon } from '@microeinhundert/studio-icons';
+import type { Snapshot, SnapshotId } from '@microeinhundert/studio-image-search';
+import { ButtonLink, LoadingRegion } from '@microeinhundert/studio-ui';
 import { Array, Function, Option, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 

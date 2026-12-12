@@ -1,7 +1,6 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { LoadingRegion } from '@microeinhundert/studio-ui/shared/ui/loading/loading.ts';
-import { SlideIdSchema, SnapStrip } from '@microeinhundert/studio-ui/shared/ui/snap-strip/snap-strip.ts';
+import { LoadingRegion, SlideIdSchema, SnapStrip } from '@microeinhundert/studio-ui';
 import { Array, Function, Option } from 'effect';
 
 import { slidePriority } from '#src/features/results/model/image-priority.ts';

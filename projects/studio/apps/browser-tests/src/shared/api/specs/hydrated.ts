@@ -1,4 +1,4 @@
-import { HYDRATED_ATTRIBUTE } from '@microeinhundert/studio-site/src/app/ui/hydration-mark.ts';
+import { HYDRATED_ATTRIBUTE } from '@microeinhundert/studio-site';
 import { expect, type Page } from '@playwright/test';
 
 /**

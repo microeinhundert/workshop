@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { InfoIcon } from '@microeinhundert/studio-icons/shared/ui/info.ts';
+import { InfoIcon } from '@microeinhundert/studio-icons';
 import { Array } from 'effect';
 
 import type { SnapshotNoticeSchema } from '#src/features/snapshots/model/snapshot-search-notices.ts';

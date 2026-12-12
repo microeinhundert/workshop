@@ -1,4 +1,4 @@
-import { Placeholder, type Shown } from '@microeinhundert/studio-ui/shared/ui/placeholder/placeholder.ts';
+import { Placeholder, type Shown } from '@microeinhundert/studio-ui';
 import { Result } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 

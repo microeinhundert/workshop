@@ -8,8 +8,9 @@
     "#tests/*": "./tests/*"
   },
   "exports": {
-    "./*": "./src/*",
-    "./tests/helpers/*": "./tests/helpers/*"
+    ".": "./src/app/studio-image-search.ts",
+    "./server": "./src/app/studio-image-search-server.ts",
+    "./testing": "./tests/helpers/testing.ts"
   },
   "scripts": {
     "fmt": "vp fmt",

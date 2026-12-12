@@ -1,8 +1,6 @@
 import { UiSchema } from '@effect/ui';
-import { LicenceModeSchema } from '@microeinhundert/studio-image-search/shared/model/licence.ts';
-import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
-import { SnapshotSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot.ts';
-import { ModalIdSchema } from '@microeinhundert/studio-ui/shared/ui/modal/modal.ts';
+import { LicenceModeSchema, SnapshotIdSchema, SnapshotSchema } from '@microeinhundert/studio-image-search';
+import { ModalIdSchema } from '@microeinhundert/studio-ui';
 import { Schema } from 'effect';
 
 import { SnapshotAssessmentDraftSchema, SnapshotAssessmentStatusSchema, SnapshotFavoriteSchema } from '#src/features/snapshots/model/snapshot-choices.ts';

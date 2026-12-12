@@ -14,11 +14,20 @@
     "#tooling/*": "./tooling/*"
   },
   "exports": {
-    "./*.module.css": {
-      "types": "./src/*.module.css.d.ts",
-      "default": "./src/*.module.css"
+    ".": "./src/app/studio-ui.ts",
+    "./base": {
+      "types": "./src/shared/ui/styles/base.module.css.d.ts",
+      "default": "./src/shared/ui/styles/base.module.css"
     },
-    "./*": "./src/*"
+    "./breakpoints": {
+      "types": "./src/shared/ui/styles/breakpoints.module.css.d.ts",
+      "default": "./src/shared/ui/styles/breakpoints.module.css"
+    },
+    "./tokens": {
+      "types": "./src/shared/ui/styles/tokens.module.css.d.ts",
+      "default": "./src/shared/ui/styles/tokens.module.css"
+    },
+    "./testing": "./tests/helpers/testing.ts"
   },
   "scripts": {
     "browsers:install": "playwright install --with-deps --only-shell chromium",

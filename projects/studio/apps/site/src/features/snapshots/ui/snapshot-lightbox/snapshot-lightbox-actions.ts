@@ -1,7 +1,6 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { ButtonControl } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
-import { SheetActions } from '@microeinhundert/studio-ui/shared/ui/sheet-actions/sheet-actions.ts';
+import { ButtonControl, SheetActions } from '@microeinhundert/studio-ui';
 
 /**
  * Options of {@link SnapshotLightboxActions}.

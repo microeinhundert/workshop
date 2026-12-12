@@ -2,6 +2,7 @@
 
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
+import { thinkingAuraStyles } from '@microeinhundert/studio-ui/testing';
 import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
 import { renderedView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
 import { Effect, Option } from 'effect';
@@ -12,7 +13,6 @@ import { COVERED } from '#tests/helpers/group-folder-fixtures.ts';
 import { groupCard } from '#tests/helpers/listing-cards.ts';
 
 import styles from '#src/features/generations/ui/group-folder/group-folder.module.css';
-import aura from '@microeinhundert/studio-ui/shared/ui/thinking-aura/thinking-aura.module.css';
 
 /**
  * Renders the folder of `card` in a grid; succeeds with the folder.
@@ -70,7 +70,7 @@ layer(TestHost.layer())('Group folder', (it) => {
       const folder = yield* renderedFolder(groupCard('generating', 1), false);
 
       assert.strictEqual(folder?.querySelector(`.${styles.summary}`)?.textContent, '1 of 4 ready');
-      assert.isNotNull(folder?.querySelector(`.${styles.front} .${aura.aura}`));
+      assert.isNotNull(folder?.querySelector(`.${styles.front} .${thinkingAuraStyles.aura}`));
       assert.isNull(folder?.querySelector('img'));
     });
   });

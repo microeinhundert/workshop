@@ -1,6 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { LoadingRegion } from '@microeinhundert/studio-ui/shared/ui/loading/loading.ts';
-import { Placeholder, type Shown } from '@microeinhundert/studio-ui/shared/ui/placeholder/placeholder.ts';
+import { LoadingRegion, Placeholder, type Shown } from '@microeinhundert/studio-ui';
 import { Data, type DateTime, Function, Option, Result } from 'effect';
 import type { AsyncResult } from 'effect/reactivity';
 

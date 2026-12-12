@@ -1,16 +1,13 @@
 import type { AlertDialogParts } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
-import { isBusy, type MutationProgress, progressFailure } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
-import { ButtonControl } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
-import { FormControl } from '@microeinhundert/studio-ui/shared/ui/form/form.ts';
-import { Modal, ModalIdSchema, ModalPanel } from '@microeinhundert/studio-ui/shared/ui/modal/modal.ts';
-import { Spinner } from '@microeinhundert/studio-ui/shared/ui/spinner/spinner.ts';
+import { ButtonControl, FormControl, Modal, ModalIdSchema, ModalPanel, Spinner } from '@microeinhundert/studio-ui';
 import { Option } from 'effect';
 
 import { additionChoices, additionCount, additionDescription, additionTitle } from '#src/features/generations/model/group-addition.ts';
 import { GroupAdditionCount } from '#src/features/generations/ui/group-addition-count/group-addition-count.ts';
 import type { AdditionDraft } from '#src/features/generations/ui/group-addition/group-addition-messages.ts';
 import { countField } from '#src/features/generations/ui/group-addition/group-addition-state.ts';
+import { isBusy, type MutationProgress, progressFailure } from '#src/shared/model/mutation-progress.ts';
 
 import styles from '#src/features/generations/ui/group-addition-dialog/group-addition-dialog.module.css';
 

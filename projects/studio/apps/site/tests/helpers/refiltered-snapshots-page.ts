@@ -1,6 +1,6 @@
 import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { StudioToasts } from '@microeinhundert/studio-ui/shared/ui/studio-toasts/studio-toasts.ts';
+import { StudioToasts } from '@microeinhundert/studio-ui';
 import { scriptedEffect, type ScriptedOperation } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Duration, Effect, Function, Predicate, Schema } from 'effect';
 

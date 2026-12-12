@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { SnapshotManifestSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-manifest.ts';
+import { SnapshotManifestSchema } from '@microeinhundert/studio-image-search';
 import { createRequests } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
 import { Effect, Schema } from 'effect';
 import { Digest } from 'effect/crypto';

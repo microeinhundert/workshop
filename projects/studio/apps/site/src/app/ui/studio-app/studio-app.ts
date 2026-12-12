@@ -1,9 +1,7 @@
 import { Command, Component, Head, Router } from '@effect/ui';
 import { Html, HtmlHead } from '@effect/ui/html';
-import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
-import { PageTransition } from '@microeinhundert/studio-ui/shared/ui/page-transition/page-transition.ts';
-import { SkipLink } from '@microeinhundert/studio-ui/shared/ui/skip-link/skip-link.ts';
-import { StudioToasts } from '@microeinhundert/studio-ui/shared/ui/studio-toasts/studio-toasts.ts';
+import { SnapshotIdSchema } from '@microeinhundert/studio-image-search';
+import { PageTransition, SkipLink, StudioToasts } from '@microeinhundert/studio-ui';
 import { DateTime, Effect, Function, Option, Tuple } from 'effect';
 
 import { pageKeyOf, StudioAppRouteContent } from '#src/app/ui/studio-app/studio-app-content.ts';

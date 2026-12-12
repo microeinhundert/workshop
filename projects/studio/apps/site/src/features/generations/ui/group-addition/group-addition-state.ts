@@ -1,10 +1,10 @@
 import { Validation } from '@effect/ui';
-import { IDLE } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 import { Option } from 'effect';
 
 import { ADDITION_COPY, CountEntryCodec } from '#src/features/generations/model/group-addition.ts';
 import type { AdditionDraft, GroupAdditionModel } from '#src/features/generations/ui/group-addition/group-addition-messages.ts';
 import { schemaRule } from '#src/shared/client/schema-rule.ts';
+import { IDLE } from '#src/shared/model/mutation-progress.ts';
 
 /**
  * The count field's validation: its text decodes through {@link CountEntryCodec}, an empty field is refused with the

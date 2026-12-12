@@ -3,8 +3,7 @@
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
-import { TrackZoomGestures } from '@microeinhundert/studio-ui/shared/ui/pan-zoom/zoom-gestures.ts';
-import { Slides } from '@microeinhundert/studio-ui/shared/ui/snap-strip/follow-slides.ts';
+import { Slides, TrackZoomGestures } from '@microeinhundert/studio-ui';
 import { Array, Effect } from 'effect';
 
 import { IMAGES, LOADED, StageHost } from '#tests/helpers/viewer-stage-fixtures.ts';

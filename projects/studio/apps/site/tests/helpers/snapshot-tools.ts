@@ -1,8 +1,4 @@
-import type { LicenceKind } from '@microeinhundert/studio-image-search/shared/model/licence.ts';
-import type { SnapshotDetail } from '@microeinhundert/studio-image-search/shared/model/snapshot-detail.ts';
-import type { SnapshotProviderError } from '@microeinhundert/studio-image-search/shared/model/snapshot-failures.ts';
-import { type ProviderPage, type ProviderSearch, SnapshotProviders } from '@microeinhundert/studio-image-search/shared/model/snapshot-provider.ts';
-import type { Snapshot } from '@microeinhundert/studio-image-search/shared/model/snapshot.ts';
+import { type LicenceKind, type ProviderPage, type ProviderSearch, type Snapshot, type SnapshotDetail, type SnapshotProviderError, SnapshotProviders } from '@microeinhundert/studio-image-search';
 import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
 import { answerAlways } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Array, DateTime, Effect, Layer, Option, pipe, String } from 'effect';

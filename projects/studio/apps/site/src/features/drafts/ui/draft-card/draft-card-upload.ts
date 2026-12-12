@@ -1,6 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { Spinner } from '@microeinhundert/studio-ui/shared/ui/spinner/spinner.ts';
-import { VISUALLY_HIDDEN } from '@microeinhundert/studio-ui/shared/ui/visually-hidden/visually-hidden.ts';
+import { Spinner, VISUALLY_HIDDEN } from '@microeinhundert/studio-ui';
 import { Array, Option, Predicate } from 'effect';
 
 import type { DraftCardData } from '#src/features/drafts/model/draft-card.ts';

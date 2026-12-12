@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 
 import { assert, describe, it } from '@effect/vitest';
+import tokens from '@microeinhundert/studio-ui/tokens';
 import { settled } from '@microeinhundert/test-kit/features/views/lib/component-views.ts';
 import { Effect, MutableRef, Stream } from 'effect';
 
@@ -10,8 +11,6 @@ import type { HostTheme } from '#src/shared/client/mcp-apps/mcp-apps-host-theme.
 import { hostedWindow } from '#tests/helpers/hosted-window.ts';
 import { postedMethods } from '#tests/helpers/posted-methods.ts';
 import { recordingBridge } from '#tests/helpers/recording-bridge.ts';
-
-import tokens from '@microeinhundert/studio-ui/shared/ui/styles/tokens.module.css';
 
 /**
  * A widget window whose frame prefers light colors or not, with what its host sets as `window.openai.theme`.

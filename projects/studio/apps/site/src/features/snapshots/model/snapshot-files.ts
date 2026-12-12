@@ -1,5 +1,4 @@
-import type { SnapshotDownloadTarget } from '@microeinhundert/studio-image-search/shared/model/snapshot-download-target.ts';
-import type { SnapshotFileMediaType } from '@microeinhundert/studio-image-search/shared/model/snapshot-file-format.ts';
+import type { SnapshotDownloadTarget, SnapshotFileMediaType } from '@microeinhundert/studio-image-search';
 import { Context, type Effect, type Option, type Scope, type Stream } from 'effect';
 
 import type { StudioFailure } from '#src/shared/model/studio-failures.ts';

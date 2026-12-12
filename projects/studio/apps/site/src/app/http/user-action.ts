@@ -1,4 +1,4 @@
-import { isFlickrOn } from '@microeinhundert/studio-image-search/features/flickr/model/flickr-settings.ts';
+import { isFlickrOn } from '@microeinhundert/studio-image-search/server';
 import { Effect } from 'effect';
 import { HttpRouter, HttpServerRequest } from 'effect/http';
 

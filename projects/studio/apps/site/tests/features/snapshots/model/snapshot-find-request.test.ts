@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { SnapshotCursorSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-cursor.ts';
+import { SnapshotCursorSchema } from '@microeinhundert/studio-image-search';
 
 import { DEFAULT_SNAPSHOT_PREFERENCES } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { MAX_FOUND_SNAPSHOTS, searchStartOf } from '#src/features/snapshots/model/snapshot-find-request.ts';

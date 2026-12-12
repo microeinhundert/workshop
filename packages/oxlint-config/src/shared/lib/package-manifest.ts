@@ -11,7 +11,7 @@ const Manifest = Schema.Struct({
   dependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
   exports: Schema.optionalKey(Schema.Json),
   files: Schema.String.pipe(Schema.Array, Schema.optionalKey),
-  imports: Schema.optionalKey(Schema.Record(Schema.String, Schema.Json)),
+  imports: Schema.optionalKey(Schema.JsonObject),
   name: Schema.optionalKey(Schema.String),
 });
 

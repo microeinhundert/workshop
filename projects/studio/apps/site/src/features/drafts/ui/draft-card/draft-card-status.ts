@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { VISUALLY_HIDDEN } from '@microeinhundert/studio-ui/shared/ui/visually-hidden/visually-hidden.ts';
+import { VISUALLY_HIDDEN } from '@microeinhundert/studio-ui';
 import { Function } from 'effect';
 
 import { type UploadStatus, UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';

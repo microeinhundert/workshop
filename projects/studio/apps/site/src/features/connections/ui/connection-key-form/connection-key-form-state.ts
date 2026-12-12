@@ -1,5 +1,5 @@
 import { Validation } from '@effect/ui';
-import type { FormFieldProps } from '@microeinhundert/studio-ui/shared/ui/form-field/form-field.ts';
+import type { FormFieldProps } from '@microeinhundert/studio-ui';
 import { Array, Option, Predicate, Redacted, Schema } from 'effect';
 
 import { ConnectionKeySchema } from '#src/features/connections/model/connection-request.ts';

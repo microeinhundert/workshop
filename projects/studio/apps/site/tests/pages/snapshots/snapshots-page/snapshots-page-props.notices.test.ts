@@ -1,6 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { ProviderRateLimited } from '@microeinhundert/studio-image-search/shared/model/snapshot-failures.ts';
-import { ProviderStatusSchema, type SnapshotPage } from '@microeinhundert/studio-image-search/shared/model/snapshot-page.ts';
+import { ProviderRateLimited, ProviderStatusSchema, type SnapshotPage } from '@microeinhundert/studio-image-search';
 import { Array } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 

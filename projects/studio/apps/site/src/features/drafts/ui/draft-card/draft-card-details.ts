@@ -1,6 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { Chip } from '@microeinhundert/studio-ui/shared/ui/chip/chip.ts';
-import { SectionTitle } from '@microeinhundert/studio-ui/shared/ui/section-title/section-title.ts';
+import { Chip, SectionTitle } from '@microeinhundert/studio-ui';
 import { Array, String } from 'effect';
 
 import type { DraftCardData } from '#src/features/drafts/model/draft-card.ts';

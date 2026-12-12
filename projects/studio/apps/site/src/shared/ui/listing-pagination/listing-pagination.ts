@@ -1,7 +1,6 @@
 import type { Html } from '@effect/ui/html';
-import { ChevronLeftIcon } from '@microeinhundert/studio-icons/shared/ui/chevron-left.ts';
-import { ChevronRightIcon } from '@microeinhundert/studio-icons/shared/ui/chevron-right.ts';
-import { ButtonLink } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
+import { ChevronLeftIcon, ChevronRightIcon } from '@microeinhundert/studio-icons';
+import { ButtonLink } from '@microeinhundert/studio-ui';
 import { Function, Option } from 'effect';
 
 import type { ListingCursor } from '#src/shared/model/listing-cursor.ts';

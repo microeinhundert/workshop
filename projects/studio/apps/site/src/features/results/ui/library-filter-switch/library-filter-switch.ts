@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { StarIcon } from '@microeinhundert/studio-icons/shared/ui/star.ts';
+import { StarIcon } from '@microeinhundert/studio-icons';
 import { Struct } from 'effect';
 
 import { LibraryFilterSchema } from '#src/shared/model/library-filter.ts';
