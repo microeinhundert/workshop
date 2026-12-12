@@ -44,12 +44,12 @@ describe(
         const response = yield* fixture.get(previewPath(ref, TILE_THUMBNAIL));
 
         const bytes = yield* responseBytes(response);
-        assert.deepStrictEqual(dimensionsOf(bytes), [320, 400]);
+        assert.deepStrictEqual(dimensionsOf(bytes), [320, 240]);
         assert.isBelow(bytes.byteLength, fixture.state.result.byteLength / 10);
       });
     });
 
-    it.effect('crops and resizes the tile of an original wider than its working copy', () => {
+    it.effect('scales the whole tile of an original wider than its working copy', () => {
       return Effect.gen(function* () {
         const { fixture, ref } = yield* completedStudio({
           result: png({
@@ -61,7 +61,7 @@ describe(
         const response = yield* fixture.get(previewPath(ref, TILE_THUMBNAIL));
 
         const bytes = yield* responseBytes(response);
-        assert.deepStrictEqual(dimensionsOf(bytes), [320, 400]);
+        assert.deepStrictEqual(dimensionsOf(bytes), [320, 240]);
       });
     });
 
@@ -238,7 +238,7 @@ describe(
         const response = yield* fixture.get(generationPath('results', ref));
 
         const html = yield* responseText(response);
-        assert.match(html, /srcset="[^"]*width=960&amp;version=v1 960w[^"]*width=2048&amp;version=v1 2048w/u);
+        assert.match(html, /srcset="[^"]*width=960&amp;version=v2 960w[^"]*width=2048&amp;version=v2 2048w/u);
       });
     });
 

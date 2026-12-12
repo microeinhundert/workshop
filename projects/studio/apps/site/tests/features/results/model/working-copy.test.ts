@@ -75,24 +75,14 @@ describe('Working copy', () => {
         width: 320,
       },
       {
-        expected: false,
-        name: 'a tile the working copy of a very wide original is too low for',
+        expected: true,
+        name: 'a tile of a very wide original',
         original: {
           height: 878,
           width: 2048,
         },
         view: 'tile',
         width: 640,
-      },
-      {
-        expected: true,
-        name: 'a narrow tile of a very wide original',
-        original: {
-          height: 878,
-          width: 2048,
-        },
-        view: 'tile',
-        width: 320,
       },
     ),
   )('renders $name from the working copy: $expected', ({ expected, original, view, width }) => {

@@ -245,6 +245,13 @@
     --size-viewport: 100dvh;
 
     /**
+     * Sizes: how far a full-screen layer reaches past the bottom of the viewport. A host's in-app browser (ChatGPT's
+     * on a phone) lays its own toolbar over the page and ends a fixed layer above it, so the layer carries its ground
+     * this far further down and the toolbar sits over the picture's ground rather than a band of the page below
+     */
+    --size-edge-bleed: 160px;
+
+    /**
      * Sizes: the floating chrome a page's content scrolls under. The top bar holds the title (up to 42px), a one-line
      * subline (23px), the facts (20px) and the gaps between them, plus a breath below; on a phone the controls wrap to
      * a row of their own, a touch target and a gap more. `tests/files/topbar-height.test.ts` fails when

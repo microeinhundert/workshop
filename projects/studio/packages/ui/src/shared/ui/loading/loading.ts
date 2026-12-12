@@ -117,7 +117,7 @@ interface ImageOptions {
 
 /**
  * An image in a frame the caller's class sizes, such as by its aspect ratio: a shimmering block while it is a stand-in,
- * which loads no image, then the image filling the frame.
+ * which loads no image, then the whole image in the frame.
  */
 export const LoadingImage = <Msg>(h: Html.H<Msg>, options: ImageOptions) => {
   const { alt, isPlaceholder, src } = options.props;

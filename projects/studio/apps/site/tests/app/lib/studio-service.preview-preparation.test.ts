@@ -59,7 +59,7 @@ layer(applicationLayer, {
       const wire = yield* wireRef(ref);
 
       const prefix = previewPrefix(wire);
-      assert.deepStrictEqual(keysUnder(applicationFixture.ports.bucket, prefix), [`${prefix}v1/detail-1600`, `${prefix}v1/detail-2048`, `${prefix}v1/tile-320`, `${prefix}v1/tile-640`]);
+      assert.deepStrictEqual(keysUnder(applicationFixture.ports.bucket, prefix), [`${prefix}v2/detail-1600`, `${prefix}v2/detail-2048`, `${prefix}v2/tile-320`, `${prefix}v2/tile-640`]);
     });
   });
 
@@ -142,7 +142,7 @@ layer(applicationLayer, {
 
       const wire = yield* wireRef(ref);
       const prefix = previewPrefix(wire);
-      assert.deepStrictEqual(keysUnder(applicationFixture.ports.bucket, prefix), [`${prefix}v1/detail-1600`, `${prefix}v1/detail-2048`, `${prefix}v1/tile-320`, `${prefix}v1/tile-640`]);
+      assert.deepStrictEqual(keysUnder(applicationFixture.ports.bucket, prefix), [`${prefix}v2/detail-1600`, `${prefix}v2/detail-2048`, `${prefix}v2/tile-320`, `${prefix}v2/tile-640`]);
     });
   });
 

@@ -1,7 +1,7 @@
 import { type Html, HtmlKeyboard } from '@effect/ui/html';
 import { StarIcon } from '@microeinhundert/studio-icons';
 import type { Snapshot } from '@microeinhundert/studio-image-search';
-import { IMAGE_SHEEN, PreviewImage } from '@microeinhundert/studio-ui';
+import { AmbientBackdrop, IMAGE_SHEEN, PreviewImage } from '@microeinhundert/studio-ui';
 
 import { SnapshotSourceBadge } from '#src/features/snapshots/ui/snapshot-source-badge/snapshot-source-badge.ts';
 
@@ -116,23 +116,34 @@ interface SnapshotTilePictureOptions {
 }
 
 /**
- * The tile's preview: the snapshot's thumbnail, with the loading sweep while it loads and a crossed-out picture once it
- * could not be loaded, unlabelled, since the Open button it lies in is named after the snapshot alone.
+ * The tile's preview: the snapshot's thumbnail shown whole over a blurred copy of itself, with the loading sweep while
+ * it loads and a crossed-out picture once it could not be loaded, unlabelled, since the Open button it lies in is named
+ * after the snapshot alone.
  */
 const SnapshotTilePicture = <Msg>(h: Html.H<Msg>, options: SnapshotTilePictureOptions) => {
   const snapshot = options.props;
 
-  return PreviewImage(h, {
-    key: `snapshot-${snapshot.id}`,
-    props: {
-      alt: '',
-      class: styles.picture,
-      fallback: 'icon',
-      sizes: TILE_SIZES,
-      src: snapshot.thumbnail.url,
-      srcset: '',
-    },
-  });
+  return [
+    AmbientBackdrop(h, {
+      key: `snapshot-ambient-${snapshot.id}`,
+      props: {
+        sizes: TILE_SIZES,
+        src: snapshot.thumbnail.url,
+        srcset: '',
+      },
+    }),
+    PreviewImage(h, {
+      key: `snapshot-${snapshot.id}`,
+      props: {
+        alt: '',
+        class: styles.picture,
+        fallback: 'icon',
+        sizes: TILE_SIZES,
+        src: snapshot.thumbnail.url,
+        srcset: '',
+      },
+    }),
+  ];
 };
 
 /**
@@ -154,7 +165,7 @@ const SnapshotTileOpen = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<Msg>
     })
     .class(styles.open)
     .children(
-      SnapshotTilePicture(h, {
+      ...SnapshotTilePicture(h, {
         props: snapshot,
       }),
     );

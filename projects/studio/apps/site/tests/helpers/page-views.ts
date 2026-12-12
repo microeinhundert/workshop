@@ -69,7 +69,7 @@ export const finishedResult = (address: GenerationRef): typeof ResultInfoSchema.
     layout: [],
     lineage: [],
     mime: 'image/png',
-    previewUrl: `https://studio.example/image/${address.draftId}/${address.requestId}?view=detail&width=960&version=v1`,
+    previewUrl: `https://studio.example/image/${address.draftId}/${address.requestId}?view=detail&width=960&version=v2`,
     prompt: {
       source: 'submitted',
       text: 'A saved composition',

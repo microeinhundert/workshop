@@ -19,14 +19,20 @@ export interface AmbientBackdropProps {
  */
 export interface AmbientBackdropOptions {
   /**
+   * The key of its image, unique among the previews of one view: the picture's own address by default, which two
+   * backdrops of the same picture in one view must not share.
+   */
+  readonly key?: string;
+  /**
    * The props of the backdrop.
    */
   readonly props: AmbientBackdropProps;
 }
 
 /**
- * The blurred, darkened copy of a picture that fills the space around it in a full-screen viewer, hidden from assistive
- * technology: the caller places its container, which positions this one.
+ * The blurred, darkened copy of a picture that fills the space its whole picture leaves in a frame (a full-screen
+ * viewer, a tile, a cover), hidden from assistive technology: the caller places its container, which positions this
+ * one.
  */
 export const AmbientBackdrop = <Msg>(h: Html.H<Msg>, options: AmbientBackdropOptions) => {
   const { sizes, src, srcset } = options.props;
@@ -36,7 +42,7 @@ export const AmbientBackdrop = <Msg>(h: Html.H<Msg>, options: AmbientBackdropOpt
     .class(styles.backdrop)
     .children(
       PreviewImage(h, {
-        key: `ambient-${src}`,
+        key: options.key ?? `ambient-${src}`,
         props: {
           alt: '',
           class: styles.ambient,

@@ -1,9 +1,10 @@
 /**
- * A snapshot's tile fills its cell of the justified gallery: its preview covers the cell, over the loading sweep
+ * A snapshot's tile fills its cell of the justified gallery: its preview is shown whole in the cell over a blurred copy of itself, over the loading sweep
  * (`IMAGE_SHEEN` of `@microeinhundert/studio-ui`) while the preview loads, and only its badges lie over the photograph.
  */
 .tile {
   position: relative;
+  isolation: isolate;
   display: block;
   width: 100%;
   height: 100%;
@@ -34,10 +35,11 @@
 }
 
 .picture {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   transition: transform var(--spring-smooth);
 }
 

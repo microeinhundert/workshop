@@ -1,11 +1,10 @@
-import { ByteSize, Cause, Effect, ErrorReporter, Layer, Match, Number, Option, Struct } from 'effect';
+import { ByteSize, Cause, Effect, ErrorReporter, Layer, Option, Struct } from 'effect';
 import type { Image, ImageMetadata } from 'purejsimage/browser';
 
 import { bufferedSource } from '#src/features/results/api/buffered-range-source.ts';
 import { PREVIEW_MAX_HEIGHT, previewDecodeLimits } from '#src/features/results/api/preview-decode-limits.ts';
 import { PreviewImages, type PreviewRenderer } from '#src/features/results/model/preview-renderer.ts';
 import type { PreviewSpec } from '#src/features/results/model/preview-spec.ts';
-import { tileCrop } from '#src/features/results/model/tile-crop.ts';
 import { CodecPermit, MAX_PERMIT_IO } from '#src/shared/api/image-codec-permit.ts';
 import { type OpenedImage, openImage } from '#src/shared/api/opened-image.ts';
 import type { Dimensions, ImageBytes } from '#src/shared/model/images.ts';
@@ -77,29 +76,6 @@ const inspectOriginal = Effect.fnUntraced(function* (source: RangeImageSource) {
 });
 
 /**
- * Crops tile previews to their 4:5 frame and reports the width left to scale from.
- */
-const framePreview = (image: Image, size: Dimensions, spec: PreviewSpec) => {
-  return Match.value(spec.view).pipe(
-    Match.when('detail', () => {
-      return {
-        availableWidth: size.width,
-        framed: image,
-      };
-    }),
-    Match.when('tile', () => {
-      const region = tileCrop(size);
-
-      return {
-        availableWidth: region.width,
-        framed: image.crop(region),
-      };
-    }),
-    Match.exhaustive,
-  );
-};
-
-/**
  * Encodes images with transparency as PNG and everything else as JPEG on white.
  */
 const encodePreview = (image: Image, metadata: ImageMetadata, spec: PreviewSpec) => {
@@ -120,27 +96,21 @@ const encodePreview = (image: Image, metadata: ImageMetadata, spec: PreviewSpec)
 };
 
 /**
- * Whether the original already fits the requested preview without scaling or cropping.
+ * Whether the original already fits the requested preview width without scaling.
  */
 const fitsWithoutResize = (size: Dimensions, spec: PreviewSpec) => {
-  if (size.width > spec.width) {
-    return false;
-  }
-
-  return spec.view !== 'tile' || size.height <= (spec.width * 5) / 4;
+  return size.width <= spec.width;
 };
 
 /**
- * Scales, frames and encodes an opened original into the preview.
+ * Scales an opened original, whole, to the preview's width and encodes it.
  */
-const encodedPreview = Effect.fnUntraced(function* ({ image, metadata, size }: OpenedImage, spec: PreviewSpec) {
-  const { availableWidth, framed } = framePreview(image.autoOrient(), size, spec);
-
-  const resized = framed.resize({
+const encodedPreview = Effect.fnUntraced(function* ({ image, metadata }: OpenedImage, spec: PreviewSpec) {
+  const resized = image.autoOrient().resize({
     fit: 'inside',
     height: PREVIEW_MAX_HEIGHT,
     kernel: 'lanczos3',
-    width: Number.min(spec.width, availableWidth),
+    width: spec.width,
     withoutEnlargement: true,
   });
 

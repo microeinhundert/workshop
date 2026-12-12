@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
 import { CameraIcon } from '@microeinhundert/studio-icons';
-import { Chip, Spinner } from '@microeinhundert/studio-ui';
+import { AmbientBackdropStill, Chip, Spinner } from '@microeinhundert/studio-ui';
 import { Array, Option, String } from 'effect';
 import { Base64 } from 'effect/encoding';
 
@@ -115,8 +115,8 @@ const DraftCardMediaEmpty = <Msg>(h: Html.H<Msg>, options: DraftCardMediaFigureO
 };
 
 /**
- * The picture of one attachment, as the data URL its thumbnail travels as or the photo the card uploads, or a stand-in
- * that says what the figure holds or asks for.
+ * The picture of one attachment, as the data URL its thumbnail travels as or the photo the card uploads, shown whole in
+ * its frame over a blurred copy of itself, or a stand-in that says what the figure holds or asks for.
  */
 const DraftCardMediaPicture = <Msg>(h: Html.H<Msg>, options: DraftCardMediaFigureOptions<Msg>) => {
   return Option.match(pictureSource(options), {
@@ -124,7 +124,12 @@ const DraftCardMediaPicture = <Msg>(h: Html.H<Msg>, options: DraftCardMediaFigur
       return DraftCardMediaEmpty(h, options);
     },
     onSome: (src) => {
-      return h.img.attr('src', src).attr('alt', STAGE_TITLES.get(options.props.role)).class(styles.picture);
+      return h.div.class(styles.still).children(
+        AmbientBackdropStill(h, {
+          props: src,
+        }),
+        h.img.attr('src', src).attr('alt', STAGE_TITLES.get(options.props.role)).class(styles.picture),
+      );
     },
   });
 };

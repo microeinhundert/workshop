@@ -17,7 +17,7 @@
 
 /**
  * The image with the boxes on it. The drawing of the boxes, sized by the image's own aspect ratio, sets the height;
- * the preview fills the frame beneath it.
+ * the preview stands whole in the frame beneath it, which has the image's own aspect ratio, so the boxes lie on it exactly.
  */
 .overview {
   position: relative;
@@ -32,7 +32,7 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 /**

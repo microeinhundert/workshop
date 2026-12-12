@@ -27,7 +27,7 @@ const renderedHero = Effect.fn('renderedHero')(function* (props: typeof HeroHost
  */
 const shownHero = (view: Element) => {
   return {
-    cover: view.querySelectorAll('[aria-hidden="true"] img').length,
+    cover: view.querySelectorAll('[aria-hidden="true"] > div').length,
     covered: Predicate.isNotNull(view.querySelector(`.${styles.stage}[data-covered]`)),
     shimmers: Predicate.isNotNull(view.querySelector('#group-summary [data-placeholder]')),
     summary: view.querySelector('#group-summary')?.textContent,

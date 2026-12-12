@@ -33,7 +33,7 @@
 }
 
 /**
- * An image in a frame its owner sizes; the image fills the frame.
+ * An image in a frame its owner sizes; the image stands whole in the frame, never cut off.
  */
 .image {
   display: block;
@@ -48,7 +48,7 @@
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 /**

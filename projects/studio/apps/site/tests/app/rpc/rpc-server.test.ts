@@ -70,8 +70,8 @@ describe('Studio RPCs over HTTP', () => {
       });
 
       assert.deepStrictEqual(references, [
-        ['scene', 'ref_image_0', `${referenceFile('image', address, 1)}?view=tile&width=640&version=v1`, referenceFile('download', address, 1)],
-        ['person', 'ref_image_1', `${referenceFile('image', address, 2)}?view=tile&width=640&version=v1`, referenceFile('download', address, 2)],
+        ['scene', 'ref_image_0', `${referenceFile('image', address, 1)}?view=tile&width=640&version=v2`, referenceFile('download', address, 1)],
+        ['person', 'ref_image_1', `${referenceFile('image', address, 2)}?view=tile&width=640&version=v2`, referenceFile('download', address, 2)],
       ]);
     });
   });
