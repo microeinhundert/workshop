@@ -3,7 +3,7 @@ import { Array, Effect, Path, pipe, Predicate, Result, String } from 'effect';
 
 import type { CheckContext } from '#src/features/check/model/check.ts';
 import type { RepositoryDescription } from '#src/features/config/model/repository-description.ts';
-import { textFiles, trackedFilePaths, untrackedFilePaths } from '#src/shared/api/tracked-files.ts';
+import { textFiles, trackedFilePaths, untrackedFilePaths } from '#src/shared/api/text-files.ts';
 
 /**
  * The names of the repository's projects: the folders directly below the layout's projects folder that hold a file git

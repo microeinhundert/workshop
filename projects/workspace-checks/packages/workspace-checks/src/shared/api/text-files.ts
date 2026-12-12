@@ -4,7 +4,7 @@ import { ChildProcess } from 'effect/process';
 
 import { TrackedFilesUnlisted } from '#src/shared/api/tracked-file-failures.ts';
 import { trackedPaths } from '#src/shared/lib/tracked-paths.ts';
-import type { TrackedFile } from '#src/shared/model/tracked-file.ts';
+import type { TextFile } from '#src/shared/model/text-file.ts';
 
 /**
  * The variables that point git at another repository, index or work tree, which a git hook running the checks sets:
@@ -93,16 +93,16 @@ const textOf = Effect.fn('textOf')(function* (root: string, file: string) {
   const absolute = path.join(root, file);
 
   if (!(yield* isRegularFile(absolute))) {
-    return Option.none<TrackedFile>();
+    return Option.none<TextFile>();
   }
 
   const text = yield* fileSystem.readFileString(absolute);
 
   if (pipe(text, String.includes(NUL))) {
-    return Option.none<TrackedFile>();
+    return Option.none<TextFile>();
   }
 
-  return Option.some<TrackedFile>({
+  return Option.some<TextFile>({
     path: file,
     text,
   });
