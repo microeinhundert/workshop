@@ -45,12 +45,12 @@
     "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@e0b7cec",
     "@microeinhundert/effect-kit": "*",
     "@microeinhundert/studio-icons": "*",
-    "effect": "4.2.0"
+    "effect": "4.2.1"
   },
   "devDependencies": {
-    "@effect/platform-node": "4.2.0",
-    "@effect/tsgo": "0.74.3",
-    "@effect/vitest": "4.2.0",
+    "@effect/platform-node": "4.2.1",
+    "@effect/tsgo": "0.76.2",
+    "@effect/vitest": "4.2.1",
     "@microeinhundert/architecture-lint": "*",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/studio-lint-rules": "*",

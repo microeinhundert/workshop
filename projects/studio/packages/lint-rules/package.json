@@ -21,12 +21,12 @@
   },
   "dependencies": {
     "@microeinhundert/oxlint-config": "*",
-    "effect": "4.2.0",
+    "effect": "4.2.1",
     "vite-plus": "1.9.0"
   },
   "devDependencies": {
-    "@effect/tsgo": "0.74.3",
-    "@effect/vitest": "4.2.0",
+    "@effect/tsgo": "0.76.2",
+    "@effect/vitest": "4.2.1",
     "@microeinhundert/typescript-config": "*",
     "@types/node": "26.6.11",
     "@vitest/coverage-v8": "5.1.2",
