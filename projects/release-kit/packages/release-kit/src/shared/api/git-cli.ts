@@ -43,47 +43,41 @@ const spawnGit = (spawner: ChildProcessSpawner.ChildProcessSpawner['Service'], a
 
 /**
  * Runs git with the given arguments in the job's checkout, answering what it printed: a remote it cannot reach now is
- * transient, any other non-zero exit fails with the fix given.
+ * transient and retried on the bounded transient schedule (a command that reaches no remote never meets that), any
+ * other non-zero exit fails with the fix given.
  */
-const runGit = Effect.fnUntraced(function* (spawner: ChildProcessSpawner.ChildProcessSpawner['Service'], args: readonly string[], fix: string) {
-  const command = String.concat('git ', Array.join(args, ' '));
-  const run = yield* spawnGit(spawner, args);
+const runGitRetried = Effect.fnUntraced(
+  function* (spawner: ChildProcessSpawner.ChildProcessSpawner['Service'], args: readonly string[], fix: string) {
+    const command = String.concat('git ', Array.join(args, ' '));
+    const run = yield* spawnGit(spawner, args);
 
-  if (run.exitCode === ChildProcessSpawner.ExitCode(0)) {
-    return run.stdout;
-  }
+    if (run.exitCode === ChildProcessSpawner.ExitCode(0)) {
+      return run.stdout;
+    }
 
-  const message = `\`${command}\` exited with ${run.exitCode}: ${String.trim(run.stderr)}`;
+    const message = `\`${command}\` exited with ${run.exitCode}: ${String.trim(run.stderr)}`;
 
-  if (UNREACHABLE.test(run.stderr)) {
-    return yield* GitUnavailable.make({
+    if (UNREACHABLE.test(run.stderr)) {
+      return yield* GitUnavailable.make({
+        message,
+      });
+    }
+
+    return yield* GitCommandFailed.make({
+      fix,
       message,
     });
-  }
-
-  return yield* GitCommandFailed.make({
-    fix,
-    message,
-  });
-});
-
-/**
- * Runs git, retrying a remote it cannot reach now on the bounded transient schedule; a command that reaches no remote
- * never meets that.
- */
-const runGitRetried = (spawner: ChildProcessSpawner.ChildProcessSpawner['Service'], args: readonly string[], fix: string) => {
-  return runGit(spawner, args, fix).pipe(
-    retryTransient(GitUnavailable),
-    Effect.catchIf(Schema.is(GitUnavailable), (failure) => {
-      return Effect.fail(
-        GitCommandFailed.make({
-          fix: 'Rerun the job once the remote answers again.',
-          message: `${failure.message}; still after ${TRANSIENT_TRIES} tries.`,
-        }),
-      );
-    }),
-  );
-};
+  },
+  retryTransient(GitUnavailable),
+  Effect.catchIf(Schema.is(GitUnavailable), (failure) => {
+    return Effect.fail(
+      GitCommandFailed.make({
+        fix: 'Rerun the job once the remote answers again.',
+        message: `${failure.message}; still after ${TRANSIENT_TRIES} tries.`,
+      }),
+    );
+  }),
+);
 
 /**
  * The fix of a read of tags and history the checkout does not hold.

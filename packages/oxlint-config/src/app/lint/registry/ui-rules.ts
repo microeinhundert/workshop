@@ -13,6 +13,7 @@ import { noPropCopyInInit } from '../no-prop-copy-in-init.ts';
 import { noSceneStart } from '../no-scene-start.ts';
 import { noSkeletonComponents } from '../no-skeleton-components.ts';
 import { noSpreadViewChildren } from '../no-spread-view-children.ts';
+import { noSubscriptionGlobalRead } from '../no-subscription-global-read.ts';
 import { oneComponentPerFile } from '../one-component-per-file.ts';
 import { pastTenseMessages } from '../past-tense-messages.ts';
 import { pickCapturedContext } from '../pick-captured-context.ts';
@@ -84,6 +85,10 @@ export const uiRules: RuleTable = {
   'no-spread-view-children': {
     level: 'error',
     rule: noSpreadViewChildren,
+  },
+  'no-subscription-global-read': {
+    level: 'error',
+    rule: noSubscriptionGlobalRead,
   },
   'one-component-per-file': {
     level: 'error',

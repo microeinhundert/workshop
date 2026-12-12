@@ -149,51 +149,45 @@ const registryAnswer = <Value>(document: RegistryDocument<Value>) => {
 };
 
 /**
- * Sends a read of a document and reads its answer within 30 seconds; a registry that did not answer, or did not finish
- * its answer, cannot answer now.
+ * Reads a document of the registry: sends the read and reads its answer within 30 seconds, a registry that did not
+ * answer, or did not finish its answer, cannot answer now; the connection retries a registry that cannot answer now,
+ * and one that still cannot fails with the rerun.
  */
-const sendAndRead = Effect.fnUntraced(function* <Value>(connection: RegistryConnection, document: RegistryDocument<Value>) {
-  const request = HttpClientRequest.get(document.path).pipe(HttpClientRequest.acceptJson);
+const registryRead = Effect.fnUntraced(
+  function* <Value>(connection: RegistryConnection, document: RegistryDocument<Value>) {
+    const request = HttpClientRequest.get(document.path).pipe(HttpClientRequest.acceptJson);
 
-  const response = yield* connection.httpClient.execute(request).pipe(
-    answerOfStatusFailure,
-    Effect.mapError((error) => {
-      return NpmUnavailable.make({
-        message: `The registry could not be reached (${error.reason._tag}), ${document.doing}.`,
-      });
-    }),
-  );
+    const response = yield* connection.httpClient.execute(request).pipe(
+      answerOfStatusFailure,
+      Effect.mapError((error) => {
+        return NpmUnavailable.make({
+          message: `The registry could not be reached (${error.reason._tag}), ${document.doing}.`,
+        });
+      }),
+    );
 
-  return yield* registryAnswer(document)(response).pipe(
-    Effect.timeoutOrElse({
-      duration: REQUEST_TIMEOUT,
-      orElse: () => {
-        return Effect.fail(
-          NpmUnavailable.make({
-            message: `The registry did not finish its answer within ${Duration.toSeconds(REQUEST_TIMEOUT)} seconds, ${document.doing}.`,
-          }),
-        );
-      },
-    }),
-  );
-});
-
-/**
- * Reads a document of the registry, the connection retrying a registry that cannot answer now; one that still cannot
- * fails with the rerun.
- */
-const registryRead = <Value>(connection: RegistryConnection, document: RegistryDocument<Value>) => {
-  return sendAndRead(connection, document).pipe(
-    Effect.catchIf(Schema.is(NpmUnavailable), (failure) => {
-      return Effect.fail(
-        NpmCommandFailed.make({
-          fix: 'Rerun the job once the registry answers again.',
-          message: `${pipe(failure.message, String.replace(/\.$/u, ''))}; the registry still did not answer after up to ${TRANSIENT_TRIES} tries.`,
-        }),
-      );
-    }),
-  );
-};
+    return yield* registryAnswer(document)(response).pipe(
+      Effect.timeoutOrElse({
+        duration: REQUEST_TIMEOUT,
+        orElse: () => {
+          return Effect.fail(
+            NpmUnavailable.make({
+              message: `The registry did not finish its answer within ${Duration.toSeconds(REQUEST_TIMEOUT)} seconds, ${document.doing}.`,
+            }),
+          );
+        },
+      }),
+    );
+  },
+  Effect.catchIf(Schema.is(NpmUnavailable), (failure) => {
+    return Effect.fail(
+      NpmCommandFailed.make({
+        fix: 'Rerun the job once the registry answers again.',
+        message: `${pipe(failure.message, String.replace(/\.$/u, ''))}; the registry still did not answer after up to ${TRANSIENT_TRIES} tries.`,
+      }),
+    );
+  }),
+);
 
 /**
  * A package's document on the registry, none where the registry has no such package.

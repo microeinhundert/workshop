@@ -239,51 +239,46 @@ export const latestGeneration = Effect.fn('latestGeneration')(function* (log: st
 });
 
 /**
- * Lists the generations of the build log whose base path is `log` once and removes those older than `generation` by
- * those names, one at a time, each removal that fails logged and dropped.
+ * Removes the generations older than `generation`, best-effort, once the build runs: lists the generations of the build
+ * log whose base path is `log` once and removes those older by those names, one at a time, each removal that fails
+ * logged and dropped. A listing that fails is logged (`codegraph_build_log_listing_failed`) and one that fails or dies
+ * removes nothing.
  */
-const listAndRemoveOlder = Effect.fnUntraced(function* (log: string, generation: number) {
-  const path = yield* Path.Path;
-  const names = yield* generationNames(log);
+const removeOlder = Effect.fnUntraced(
+  function* (log: string, generation: number) {
+    const path = yield* Path.Path;
+    const names = yield* generationNames(log);
 
-  const older = pipe(
-    names,
-    Array.map(generationOf),
-    Array.getSomes,
-    Array.filter((found) => {
-      return found.number < generation;
-    }),
-  );
+    const older = pipe(
+      names,
+      Array.map(generationOf),
+      Array.getSomes,
+      Array.filter((found) => {
+        return found.number < generation;
+      }),
+    );
 
-  yield* Effect.forEach(
-    older,
-    (found) => {
-      return removeLog(path.join(path.dirname(log), found.name));
-    },
-    {
-      concurrency: 1,
-      discard: true,
-    },
-  );
-});
-
-/**
- * Removes the generations older than `generation` ({@link listAndRemoveOlder}), best-effort, once the build runs: a
- * listing that fails is logged (`codegraph_build_log_listing_failed`) and one that fails or dies removes nothing.
- */
-const removeOlder = (log: string, generation: number) => {
-  return listAndRemoveOlder(log, generation).pipe(
-    Effect.tapError((error) => {
-      return Effect.logWarning('codegraph_build_log_listing_failed').pipe(
-        Effect.annotateLogs({
-          problem: causeProblem(error),
-        }),
-      );
-    }),
-    Effect.ignore,
-    Effect.catchDefect(Function.constant(Effect.void)),
-  );
-};
+    yield* Effect.forEach(
+      older,
+      (found) => {
+        return removeLog(path.join(path.dirname(log), found.name));
+      },
+      {
+        concurrency: 1,
+        discard: true,
+      },
+    );
+  },
+  Effect.tapError((error) => {
+    return Effect.logWarning('codegraph_build_log_listing_failed').pipe(
+      Effect.annotateLogs({
+        problem: causeProblem(error),
+      }),
+    );
+  }),
+  Effect.ignore(),
+  Effect.catchDefect(Function.constant(Effect.void)),
+);
 
 /**
  * Starts the build script in the background ({@link START_SCRIPT}) and waits for the start to end.

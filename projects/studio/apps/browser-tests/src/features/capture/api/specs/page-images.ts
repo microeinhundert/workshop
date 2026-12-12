@@ -16,34 +16,29 @@ const IMAGE_POLL = Duration.millis(250);
 const LONGEST_IMAGE_RETRY = Duration.seconds(15);
 
 /**
- * Whether the last load of one of the page's images failed, once every image on it is loaded and decoded.
- */
-const hasFailedImageOn = Effect.fnUntraced(function* (page: Page) {
-  const loads = yield* attempt('settle the images', async () => {
-    await page.evaluate(settleImages);
-
-    return await page.evaluate(readImageLoads, IMAGE_MARK);
-  });
-
-  const decoded = yield* decodeImageLoads(loads);
-
-  return hasFailedImage(decoded);
-});
-
-/**
  * Loads and decodes every image on the page, again and again while the last load of one failed, until the Site's
  * retry loaded it or {@link LONGEST_IMAGE_RETRY} is over: a preview the Site tries again draws nothing until then, so a
- * screenshot taken earlier would show it missing in one run and loaded in the next.
+ * screenshot taken earlier would show it missing in one run and loaded in the next. Each round settles the images,
+ * then tells whether the last load of one of them failed, once every image on the page is loaded and decoded.
  */
-export const settlePageImages = (page: Page) => {
-  return hasFailedImageOn(page).pipe(
-    Effect.repeat({
-      schedule: Schedule.spaced(IMAGE_POLL),
-      while: (hasFailed: boolean) => {
-        return hasFailed;
-      },
-    }),
-    Effect.timeoutOption(LONGEST_IMAGE_RETRY),
-    Effect.asVoid,
-  );
-};
+export const settlePageImages = Effect.fnUntraced(
+  function* (page: Page) {
+    const loads = yield* attempt('settle the images', async () => {
+      await page.evaluate(settleImages);
+
+      return await page.evaluate(readImageLoads, IMAGE_MARK);
+    });
+
+    const decoded = yield* decodeImageLoads(loads);
+
+    return hasFailedImage(decoded);
+  },
+  Effect.repeat({
+    schedule: Schedule.spaced(IMAGE_POLL),
+    while: (hasFailed: boolean) => {
+      return hasFailed;
+    },
+  }),
+  Effect.timeoutOption(LONGEST_IMAGE_RETRY),
+  Effect.asVoid,
+);

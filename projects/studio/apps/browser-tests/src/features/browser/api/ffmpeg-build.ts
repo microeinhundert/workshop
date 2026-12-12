@@ -215,58 +215,57 @@ const checkDistinctFolder = Effect.fnUntraced(function* (real: string, folder: s
 
 /**
  * Synthesizes the browsers folder from the real one, so the build wanted is there, and removes the links and `.link-*`
- * folders a build left that no entry stands for any more ({@link removeStale}).
+ * folders a build left that no entry stands for any more ({@link removeStale}); a failure of the file system names the
+ * folder.
  */
-const synthesizeBrowsers = Effect.fnUntraced(function* ({ executables, folder, real, wanted }: SynthesisOptions) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+const buildFolder = Effect.fnUntraced(
+  function* ({ executables, folder, real, wanted }: SynthesisOptions) {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
 
-  yield* checkDistinctFolder(real, folder);
+    yield* checkDistinctFolder(real, folder);
 
-  const entries = yield* fileSystem.readDirectory(real).pipe(
-    Effect.catchReason('PlatformError', 'NotFound', () => {
-      return Effect.succeed(Array.empty<string>());
-    }),
-  );
+    const entries = yield* fileSystem.readDirectory(real).pipe(
+      Effect.catchReason('PlatformError', 'NotFound', () => {
+        return Effect.succeed(Array.empty<string>());
+      }),
+    );
 
-  const usable = yield* usableBuilds(real, entries, executables);
+    const usable = yield* usableBuilds(real, entries, executables);
 
-  const links = browserLinks(entries, wanted, usable);
+    const links = browserLinks(entries, wanted, usable);
 
-  yield* Effect.forEach(
-    links,
-    ({ name, target }) => {
-      return ensureLink(path.join(real, target), path.join(folder, name));
-    },
-    {
-      concurrency: 1,
-      discard: true,
-    },
-  );
+    yield* Effect.forEach(
+      links,
+      ({ name, target }) => {
+        return ensureLink(path.join(real, target), path.join(folder, name));
+      },
+      {
+        concurrency: 1,
+        discard: true,
+      },
+    );
 
-  yield* removeStale(
-    folder,
-    Array.map(links, ({ name }) => {
-      return name;
-    }),
-  );
-});
-
-/**
- * Synthesizes the browsers folder; a failure of the file system names the folder.
- */
-const buildFolder = (options: SynthesisOptions) => {
-  return synthesizeBrowsers(options).pipe(
-    Effect.catchTag('PlatformError', (cause) => {
-      return Effect.fail(
-        ToolFailed.make({
-          message: `Could not build the browsers folder ${options.folder}: ${cause.message}`,
-          output: '',
-        }),
-      );
-    }),
-  );
-};
+    yield* removeStale(
+      folder,
+      Array.map(links, ({ name }) => {
+        return name;
+      }),
+    );
+  },
+  (effect, options) => {
+    return effect.pipe(
+      Effect.catchTag('PlatformError', (cause) => {
+        return Effect.fail(
+          ToolFailed.make({
+            message: `Could not build the browsers folder ${options.folder}: ${cause.message}`,
+            output: '',
+          }),
+        );
+      }),
+    );
+  },
+);
 
 /**
  * Fails at once, naming the folder and the fix, when no ffmpeg build the pinned Playwright records video with can be

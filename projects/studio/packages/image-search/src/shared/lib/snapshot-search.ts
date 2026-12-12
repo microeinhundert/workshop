@@ -38,7 +38,7 @@ const askProvider = (scope: ScanScope, track: Track): Effect.Effect<Answer> => {
  * Asks every provider that still has results for its next page at once, round after round, each continuing the last,
  * until the scan is done.
  */
-const scanProviders: (scope: ScanScope, scan: Scan) => Effect.Effect<Scan> = Effect.fnUntraced(function* (scope: ScanScope, scan: Scan) {
+const scanProviders = Effect.fnUntraced(function* (scope: ScanScope, scan: Scan): Effect.fn.Return<Scan> {
   if (isScanDone(scan)) {
     return scan;
   }
