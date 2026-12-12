@@ -71,7 +71,11 @@ layer(NodeServices.layer)('The browser entry', (it) => {
 
       assert.isNotEmpty(nodeOnly);
       assert.includeMembers(full, nodeOnly);
-      assert.deepStrictEqual(browser, Array.difference(full, nodeOnly));
+      assert.deepStrictEqual(
+        browser,
+        Array.difference(full, nodeOnly),
+        'The browser entry exports what the package’s entry exports, less the exports of every module that starts with the line `// @node-only: <why>`. A module whose exports run only in Node.js starts with that line, and the browser entry leaves its exports out.',
+      );
     });
   });
 });
