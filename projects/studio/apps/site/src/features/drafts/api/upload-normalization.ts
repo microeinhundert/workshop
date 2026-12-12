@@ -1,7 +1,7 @@
-import { ByteSize, Effect, Schema } from 'effect';
+import { Effect, Schema } from 'effect';
 
 import { ATTACHMENT_LIMIT } from '#src/features/drafts/api/attachment-download-limit.ts';
-import { imageSizeOutOfLimits, MAX_IMAGE_PIXELS, requireImageDimensions } from '#src/features/drafts/model/image-size-limits.ts';
+import { MAX_UPLOAD_PIXELS, providerSize, requireUploadDimensions, uploadSizeOutOfLimits } from '#src/features/drafts/model/image-size-limits.ts';
 import type { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { openImage } from '#src/shared/api/opened-image.ts';
 import { encodeUprightJpeg } from '#src/shared/api/upright-jpeg.ts';
@@ -14,16 +14,22 @@ import { AttachmentError, AttachmentFormatUnsupported, AttachmentImageInvalid, A
 const MAX_SIDE = 65_535;
 
 /**
+ * Bytes per pixel of an RGBA bitmap, by which the decoder bounds the decoded size of an image before reading it.
+ */
+const RGBA_BYTES_PER_PIXEL = 4;
+
+/**
  * Decoder limits that keep a hostile image from exhausting worker memory or time. Files of up to 1,000 frames, pages
  * or embedded images (an animated GIF, a multi-page TIFF, a phone JPEG with a depth or gain map) open, and only the
- * first is decoded.
+ * first is decoded. The decoded-size bound lets a full RGBA bitmap of the largest upload pass the decoder's check of
+ * the header; the codec streams the decode, orientation, resize and encode in rows, so far less is held at once.
  */
 const DECODE_LIMITS = {
-  maxDecodedBytes: ByteSize.toNumberUnsafe(ByteSize.mebibytes(64)),
+  maxDecodedBytes: MAX_UPLOAD_PIXELS * RGBA_BYTES_PER_PIXEL,
   maxFrames: 1000,
   maxHeight: MAX_SIDE,
   maxInputBytes: ATTACHMENT_LIMIT.maxBytes,
-  maxPixels: MAX_IMAGE_PIXELS,
+  maxPixels: MAX_UPLOAD_PIXELS,
   maxWidth: MAX_SIDE,
 };
 
@@ -39,7 +45,7 @@ const DECODE_OPTIONS = {
 
 /**
  * Opens an image's header within the decoder limits except for the pixel count, which the side limits bound instead,
- * so that Studio's size limits rather than the decoder judge an image over 16 megapixels.
+ * so that Studio's size limits rather than the decoder judge an image over 64 megapixels.
  */
 const HEADER_OPTIONS = {
   ...DECODE_OPTIONS,
@@ -101,7 +107,7 @@ const unreadableImage = (cause: unknown) => {
  */
 const unreadableHeader = (cause: unknown) => {
   if (isLimitExceeded(cause)) {
-    return imageSizeOutOfLimits();
+    return uploadSizeOutOfLimits();
   }
 
   return unreadableImage(cause);
@@ -124,18 +130,19 @@ const checkUsableSize = Effect.fnUntraced(function* (data: Uint8Array) {
   const { size } = yield* openImage(data, HEADER_OPTIONS, unreadableHeader);
 
   return yield* domain(() => {
-    return requireImageDimensions([size.width, size.height]);
+    return requireUploadDimensions([size.width, size.height]);
   });
 });
 
 /**
- * Decodes every pixel of the image's first frame and re-encodes it as an upright JPEG, which both proves the file
- * complete and gives the provider one format without EXIF, XMP or IPTC metadata.
+ * Decodes every pixel of the image's first frame and re-encodes it as an upright JPEG of at most 16 megapixels, which
+ * both proves the file complete and gives the provider one format within its input limit, without EXIF, XMP or IPTC
+ * metadata.
  */
 const decodeUpright = Effect.fnUntraced(function* (data: Uint8Array) {
   const opened = yield* openImage(data, DECODE_OPTIONS, unreadableImage);
 
-  return yield* encodeUprightJpeg(opened, invalidImage);
+  return yield* encodeUprightJpeg(opened, providerSize(opened.size), invalidImage);
 });
 
 /**
