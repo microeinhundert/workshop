@@ -29,7 +29,7 @@ The three suites that drive a browser over every built page take most of the run
 
 ### Block Markdown inside a component
 
-Leave a blank line after a component's opening tag and before its closing tag when the component holds block Markdown (a list, a heading, a block quote, a code block or a table):
+Leave a blank line after a component's opening tag and before its closing tag, and those of a lowercase HTML element such as `<details>`, when it holds block Markdown (a list, a heading, a block quote, a code block or a table):
 
 ```mdx
 <Callout title="Before you start">
@@ -40,7 +40,7 @@ Leave a blank line after a component's opening tag and before its closing tag wh
 </Callout>
 ```
 
-Without the blank lines, `vp fmt` (oxfmt) joins the block into the tag's line (`<Callout title="Before you start">- First item. - Second item.</Callout>`), and the page renders one run-on line. The repository's `component-blocks` check (`@microeinhundert/repository-checks`, run by `npm run workspace:check`) fails on block Markdown directly after an opening tag.
+Without the blank lines, `vp fmt` (oxfmt) joins the block into the tag's line (`<Callout title="Before you start">- First item. - Second item.</Callout>`), and the page renders one run-on line; a list directly before the closing tag takes the tag into its last item. The repository's `component-blocks` check (`@microeinhundert/repository-checks`, run by `npm run workspace:check`) fails on block Markdown directly after an opening tag or directly before a closing tag.
 
 A change to a project's docs app is released with the site: it adds a changeset naming `@microeinhundert/docs` (an empty one where nothing on the site changes), or the repository's release check refuses the pull request.
 

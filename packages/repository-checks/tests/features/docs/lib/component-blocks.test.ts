@@ -4,7 +4,7 @@ import { unindent } from '@microeinhundert/effect-kit';
 import { crowdedComponentBlocks } from '#src/features/docs/lib/component-blocks.ts';
 
 describe('Component blocks', () => {
-  it('reports a list line directly after a component’s opening tag', () => {
+  it('reports a list line directly after a component’s opening tag and the closing tag directly after its last line', () => {
     const page = unindent`
       # Setup
 
@@ -16,8 +16,14 @@ describe('Component blocks', () => {
 
     assert.deepStrictEqual(crowdedComponentBlocks(page), [
       {
+        edge: 'opening',
         line: 4,
         tag: '<Callout title="Before you start">',
+      },
+      {
+        edge: 'closing',
+        line: 6,
+        tag: '</Callout>',
       },
     ]);
   });
@@ -27,6 +33,7 @@ describe('Component blocks', () => {
       <Steps>
       <Step>
       ## Install
+
       </Step>
       </Steps>
 
@@ -35,6 +42,7 @@ describe('Component blocks', () => {
           title="Recipe"
         >
           1. First.
+
         </Card>
       </Cards>
 
@@ -42,42 +50,135 @@ describe('Component blocks', () => {
       \`\`\`sh
       npm ci
       \`\`\`
+
       </Accordion>
 
       <Callout>
       > A quote.
+
       </Callout>
 
       <Callout>
+      | A | B |
+
+      </Callout>
+    `;
+
+    assert.deepStrictEqual(crowdedComponentBlocks(page), [
+      {
+        edge: 'opening',
+        line: 3,
+        tag: '<Step>',
+      },
+      {
+        edge: 'opening',
+        line: 12,
+        tag: '<Card title="Recipe">',
+      },
+      {
+        edge: 'opening',
+        line: 18,
+        tag: '<Accordion title="Code">',
+      },
+      {
+        edge: 'opening',
+        line: 25,
+        tag: '<Callout>',
+      },
+      {
+        edge: 'opening',
+        line: 30,
+        tag: '<Callout>',
+      },
+    ]);
+  });
+
+  it('reports every kind of block Markdown before a closing tag, indented or not, a code block by its closing fence', () => {
+    const page = unindent`
+      <Steps>
+      <Step>
+
+      ## Install
+      </Step>
+      </Steps>
+
+      <Cards>
+        <Card title="Recipe">
+
+          1. First.
+        </Card>
+      </Cards>
+
+      <Accordion title="Code">
+
+      \`\`\`sh
+      npm ci
+      \`\`\`
+      </Accordion>
+
+      <Callout>
+
+      > A quote.
+      </Callout>
+
+      <Callout>
+
       | A | B |
       </Callout>
     `;
 
     assert.deepStrictEqual(crowdedComponentBlocks(page), [
       {
-        line: 3,
-        tag: '<Step>',
+        edge: 'closing',
+        line: 5,
+        tag: '</Step>',
       },
       {
-        line: 11,
-        tag: '<Card title="Recipe">',
+        edge: 'closing',
+        line: 12,
+        tag: '</Card>',
       },
       {
-        line: 16,
-        tag: '<Accordion title="Code">',
+        edge: 'closing',
+        line: 20,
+        tag: '</Accordion>',
       },
       {
-        line: 22,
-        tag: '<Callout>',
+        edge: 'closing',
+        line: 25,
+        tag: '</Callout>',
       },
       {
-        line: 26,
-        tag: '<Callout>',
+        edge: 'closing',
+        line: 30,
+        tag: '</Callout>',
       },
     ]);
   });
 
-  it('passes blank lines around the block, a paragraph, a self-closing or one-line component, an HTML tag and a code example', () => {
+  it('reports block Markdown directly inside a lowercase HTML element, whose block oxfmt joins too', () => {
+    const page = unindent`
+      <details>
+      - First item.
+      - Second item.
+      </details>
+    `;
+
+    assert.deepStrictEqual(crowdedComponentBlocks(page), [
+      {
+        edge: 'opening',
+        line: 2,
+        tag: '<details>',
+      },
+      {
+        edge: 'closing',
+        line: 4,
+        tag: '</details>',
+      },
+    ]);
+  });
+
+  it('passes blank lines around the block, a paragraph, a self-closing or one-line component, a void HTML element and a code example', () => {
     const page = unindent`
       <Callout title="Before you start">
 
@@ -96,8 +197,13 @@ describe('Component blocks', () => {
       - A list after the component.
 
       <details>
-      - Not a component.
+
+      - Spaced.
+
       </details>
+
+      <hr>
+      - A list after a rule.
 
       \`\`\`mdx
       <Callout>
