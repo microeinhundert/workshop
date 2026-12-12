@@ -26,6 +26,8 @@ The entries split by the environment a test runs in, so a test loads only what i
 | `@microeinhundert/test-kit/other-user`       | `src/app/other-user.ts`       | Environment: declares the `canBecomeNobody` key of Vitest's `ProvidedContext`, which only a run with `./other-user-probe` as its global setup provides; in `.` the declaration reaches every program that loads the kit, and breaks the type of a Vite configuration that does not run the probe |
 | `@microeinhundert/test-kit/other-user-probe` | `src/app/other-user-probe.ts` | A module Vitest loads by its own path: list it as a `globalSetup` file (`globalSetup: ['@microeinhundert/test-kit/other-user-probe']`); it keeps the `setup` export Vitest calls                                                                                                                 |
 
+A program that runs in a real browser may import `.` and no other entry of the kit; `./views` needs a DOM but no browser. `tests/app/test-kit.test.ts` walks every module `.` reaches and fails on an import of `node:zlib`, Playwright, axe or `@effect/ui`, and on a `declare module` or `declare global`.
+
 ## Reference
 
 ### Modules
