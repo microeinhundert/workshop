@@ -314,8 +314,10 @@ Lint-clean forms for new Effect code (each form was linted once as a real file; 
 - **`Effect.filter` and `Effect.forEach`** each take an explicit `concurrency` (`effecttsgo/missing-concurrency-option`; `Effect.filter` too, not only `forEach` and `all`):
 
   ```ts
-  const kept = yield * Effect.filter(entries, isEmpty, { concurrency: 1 });
-  const sizes = yield * Effect.forEach(kept, (entry) => Effect.succeed(entry.size), { concurrency: 4 });
+  Effect.gen(function* () {
+    const kept = yield* Effect.filter(entries, isEmpty, { concurrency: 1 });
+    const sizes = yield* Effect.forEach(kept, (entry) => Effect.succeed(entry.size), { concurrency: 4 });
+  });
   ```
 
 - **A `yield*` is never a call argument** (`effecttsgo/yield-in-call-argument`): `Array.length(yield* read())` fails; bind it first, `const sized = yield* read();`, then `Number.increment(sized.count)`.

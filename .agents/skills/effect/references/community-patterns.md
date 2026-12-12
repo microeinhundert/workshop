@@ -454,9 +454,11 @@ it.effect('reuses the stored result', () => {
 - Rendezvous on `Deferred`, `Latch` or `Queue`.
 
 ```ts
-const fiber = yield * Effect.forkChild(pollUntilDone(jobId));
-yield * TestClock.adjust(Duration.seconds(30));
-const status = yield * Fiber.join(fiber);
+Effect.gen(function* () {
+  const fiber = yield* Effect.forkChild(pollUntilDone(jobId));
+  yield* TestClock.adjust(Duration.seconds(30));
+  const status = yield* Fiber.join(fiber);
+});
 ```
 
 ### 7.3 Exercise the real composition; replace only true external edges
