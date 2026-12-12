@@ -2,8 +2,10 @@ import {
   bracedPlaceholders,
   type ConfigFile,
   type ConfigInvalid,
+  type DeclaringFolders,
   invalidConfig,
   loosenedConfig,
+  looseningResolvers,
   mergeEntries,
   overriddenEntries,
   relativeFileLoosenings,
@@ -80,12 +82,65 @@ interface OverridingPair {
 }
 
 /**
+ * Nothing when the options of a sourced entry decode; the configuration's failure naming the file that writes the entry
+ * otherwise, so the comparison of an extended entry with its override blames the side whose options failed.
+ */
+const requireDecodable = (constructor: CheckConstructor, file: ConfigFile, sourced: SourcedEntry) => {
+  const options = isCheckEntry(sourced.entry) ? sourced.entry.options : undefined;
+
+  return Effect.fromResult(constructor.requireOptions(options ?? {})).pipe(
+    Effect.mapError((error) => {
+      return invalidConfig(
+        WORKSPACE_CHECKS_TOOL,
+        {
+          files: file.files,
+          path: sourced.file,
+        },
+        undecodableOptions(sourced.id, error),
+      );
+    }),
+  );
+};
+
+/**
+ * The folders of the configuration files that write the two sides of an overridden entry.
+ */
+const declaringFolders = Effect.fnUntraced(function* (pair: OverridingPair) {
+  const path = yield* Path.Path;
+
+  const folders: DeclaringFolders = {
+    central: Option.some(path.dirname(pair.central.file)),
+    local: Option.some(path.dirname(pair.local.file)),
+  };
+
+  return folders;
+});
+
+/**
+ * The loosenings the constructor names for an overridden entry, once the options of both sides decode: a side whose
+ * options fail is blamed on the file that writes it, and each path is read from the folder of its own file.
+ */
+const constructorLoosenings = Effect.fnUntraced(function* (constructor: CheckConstructor, file: ConfigFile, pair: OverridingPair) {
+  yield* requireDecodable(constructor, file, pair.central);
+  yield* requireDecodable(constructor, file, pair.local);
+
+  const folders = yield* declaringFolders(pair);
+  const resolvers = yield* looseningResolvers(folders);
+  const [central, local] = [pair.central.entry, pair.local.entry];
+
+  return yield* Effect.fromResult(constructor.requireLoosenings(isCheckEntry(central) ? (central.options ?? {}) : {}, isCheckEntry(local) ? (local.options ?? {}) : {}, resolvers)).pipe(
+    Effect.mapError((error) => {
+      return invalidConfig(WORKSPACE_CHECKS_TOOL, file, undecodableOptions(pair.central.id, error));
+    }),
+  );
+});
+
+/**
  * Each way a local entry loosens the extended configuration's entry with its id, each naming the Check: the
  * constructor's `loosenings`, and a `./` or `../` path of the central entry the local one repeats from another folder
  * (`relativeFileLoosenings`).
  */
 const entryLoosenings = Effect.fn('entryLoosenings')(function* (constructors: readonly CheckConstructor[], file: ConfigFile, pair: OverridingPair) {
-  const path = yield* Path.Path;
   const { entry: central } = pair.central;
   const { entry: local } = pair.local;
 
@@ -95,21 +150,15 @@ const entryLoosenings = Effect.fn('entryLoosenings')(function* (constructors: re
 
   const constructor = yield* entryConstructor(constructors, file, central);
 
-  const loosenings = yield* Effect.fromResult(constructor.requireLoosenings(central.options ?? {}, local.options ?? {})).pipe(
-    Effect.mapError((error) => {
-      return invalidConfig(WORKSPACE_CHECKS_TOOL, file, undecodableOptions(central.id, error));
-    }),
-  );
+  const folders = yield* declaringFolders(pair);
+  const loosenings = yield* constructorLoosenings(constructor, file, pair);
 
   const relative = relativeFileLoosenings(
     {
       central: central.options,
       local: local.options,
     },
-    {
-      central: Option.some(path.dirname(pair.central.file)),
-      local: Option.some(path.dirname(pair.local.file)),
-    },
+    folders,
   );
 
   return Array.map([...loosenings, ...relative], (loosening) => {

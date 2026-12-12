@@ -1,5 +1,7 @@
 import { Array, Effect, Function, Option, Path, pipe, Predicate, Record, type Schema, String } from 'effect';
 
+import type { LooseningResolvers } from '#src/features/config/model/entry-constructor.ts';
+
 /**
  * The prefixes that make a path relative to the configuration file that declares it.
  */
@@ -125,3 +127,38 @@ export const relativeFileLoosenings = (options: OverriddenOptions, folders: Decl
     return `reads ${file} from its own folder, not from the folder of the configuration it extends; write the path absolute, or leave the entry to the extended configuration`;
   });
 };
+
+/**
+ * The folder every path resolves against when a comparison needs no real root: both sides of an overridden entry share
+ * it, so only the folders of their configuration files tell their paths apart.
+ */
+const COMPARISON_ROOT = '/';
+
+/**
+ * Resolvers for the paths of an overridden entry: each side resolves a `./` or `../` path against the folder of the
+ * configuration file that writes it (the comparison root where the loader does not know it), and any other path against
+ * the comparison root.
+ */
+export const looseningResolvers = Effect.fnUntraced(function* (folders: DeclaringFolders) {
+  const path = yield* Path.Path;
+
+  /**
+   * Resolves the paths of one side, from the folder of its configuration file.
+   */
+  const resolver = (folder: Option.Option<string>) => {
+    return (file: string) => {
+      if (isConfigRelative(file)) {
+        return path.resolve(Option.getOrElse(folder, Function.constant(COMPARISON_ROOT)), file);
+      }
+
+      return path.resolve(COMPARISON_ROOT, file);
+    };
+  };
+
+  const resolvers: LooseningResolvers = {
+    central: resolver(folders.central),
+    local: resolver(folders.local),
+  };
+
+  return resolvers;
+});

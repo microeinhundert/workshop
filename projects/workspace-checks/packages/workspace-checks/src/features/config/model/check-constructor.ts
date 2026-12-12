@@ -1,4 +1,4 @@
-import { entryConstructor } from '@microeinhundert/kit-foundation';
+import { entryConstructor, type LooseningResolvers } from '@microeinhundert/kit-foundation';
 import { Option, Result, Schema } from 'effect';
 
 import { type Check, type CheckId, CheckIdSchema } from '#src/features/check/model/check.ts';
@@ -39,9 +39,10 @@ export interface CheckConstructorDefinition<Options, Name extends string, Encode
   readonly defaultId?: CheckId;
   /**
    * Names each way the local options loosen the central ones. Without it, a local entry must keep the central options
-   * unchanged, since nothing can tell a change that tightens from one that loosens.
+   * unchanged, since nothing can tell a change that tightens from one that loosens. The resolvers read a path as the
+   * configuration file that writes it does: the same text in two folders names two files.
    */
-  readonly loosenings?: (central: Options, local: Options) => readonly string[];
+  readonly loosenings?: (central: Options, local: Options, resolvers: LooseningResolvers) => readonly string[];
   /**
    * Builds the Check from decoded options and the entry it is built for.
    */
@@ -93,9 +94,9 @@ export interface CheckConstructor<Name extends string = string, Encoded = unknow
   readonly requireCheck: (options: Schema.Json, entry?: CheckBuildEntry) => Result.Result<Check, Schema.SchemaError>;
   /**
    * Decodes the options of an extended configuration's entry and of the entry that overrides it, and names each way the
-   * second loosens the first; none when it only tightens it.
+   * second loosens the first; none when it only tightens it. Without resolvers, a path is compared as written.
    */
-  readonly requireLoosenings: (central: Schema.Json, local: Schema.Json) => Result.Result<readonly string[], Schema.SchemaError>;
+  readonly requireLoosenings: (central: Schema.Json, local: Schema.Json, resolvers?: LooseningResolvers) => Result.Result<readonly string[], Schema.SchemaError>;
   /**
    * Decodes an entry's written options and encodes them again, as an entry would write them with every default its
    * options Schema applies: what `workspace-checks explain` prints of an entry.

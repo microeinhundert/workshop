@@ -22,14 +22,24 @@ import { environmentRefusal } from '#src/app/supported-environment.ts';
  * without a failure. The cache must be on before the modules load, so the program is imported dynamically, and without
  * a top-level `await`: one in any module of the bundle turns off `vp pack`'s chunk optimizations, which then splits
  * every module a rule chunk shares with the hook path into a chunk of its own that every hook call loads (docs/bin.md,
- * "A hook call loads only what answering it needs"). A program that fails to load rejects the import, which ends Node
- * with an error, and the hook command's `|| exit 2` blocks the call.
+ * "A hook call loads only what answering it needs"). A program that fails to load rejects the import, which
+ * `reportUnloadable` reports, with the build to run, ending with 2 like every other failure of the kit, where Node's
+ * own end for an unhandled rejection is 1.
  *
  * Before the program, it registers its resolution of the bundle's chunks (`bundleResolution`) and its loading of a
  * chunk a rebuild replaced while it ran, from the retired chunks beside the bundle (`retiredChunkLoading`, docs/bin.md,
  * "A rebuild leaves a running hook its chunks").
  */
 const refusal = environmentRefusal(globalThis.process.argv.slice(2), globalThis.process.platform, globalThis.process.versions.node);
+
+/**
+ * Says that the command line could not be loaded, why and the build to run, and ends the process with 2, as every
+ * failure of the kit does, rather than with Node's 1 for an unhandled rejection.
+ */
+const reportUnloadable = (cause: unknown): void => {
+  globalThis.process.stderr.write(`harness-kit could not load its command line: ${globalThis.String(cause)}\nFix: Run \`npm run build -w @microeinhundert/harness-kit\` and run the command again.\n`);
+  globalThis.process.exitCode = 2;
+};
 
 if (refusal === undefined) {
   const folder = enableCompileCache(import.meta.url, 'harness-kit');
@@ -40,7 +50,8 @@ if (refusal === undefined) {
     resolve: bundleResolution(`${bundle.href}/`),
   });
 
-  void import('#src/app/cli.ts');
+  // Not awaited: a chunk that cannot be loaded (a build stopped half-way) is reported by `reportUnloadable`.
+  import('#src/app/cli.ts').catch(reportUnloadable);
 } else {
   globalThis.process[refusal.stream].write(refusal.text);
   globalThis.process.exitCode = refusal.code;

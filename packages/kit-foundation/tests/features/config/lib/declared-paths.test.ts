@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
-import { isConfigRelative, relativeFileLoosenings, resolveDeclaredPath } from '#src/features/config/lib/declared-paths.ts';
+import { isConfigRelative, looseningResolvers, relativeFileLoosenings, resolveDeclaredPath } from '#src/features/config/lib/declared-paths.ts';
 
 /**
  * Where a path is resolved: the folder of the configuration file that declares it, when known, and the folder a path
@@ -33,6 +33,17 @@ layer(NodeServices.layer)('Declared paths', (it) => {
       const found = [yield* resolved('data/list.txt', Option.some('/central')), yield* resolved('/etc/list.txt', Option.some('/central'))];
 
       assert.deepStrictEqual(found, ['/repository/data/list.txt', '/etc/list.txt']);
+    });
+  });
+
+  it.effect('resolves the paths of each side of an overridden entry against the folder of its own configuration', () => {
+    return Effect.gen(function* () {
+      const resolvers = yield* looseningResolvers({
+        central: Option.some('/repository/config'),
+        local: Option.some('/repository'),
+      });
+
+      assert.deepStrictEqual([resolvers.central('./x'), resolvers.local('./x'), resolvers.central('../x'), resolvers.central('x'), resolvers.local('x')], ['/repository/config/x', '/repository/x', '/repository/x', '/x', '/x']);
     });
   });
 

@@ -1,3 +1,4 @@
+import type { LooseningResolvers } from '@microeinhundert/kit-foundation';
 import { Array, Effect, FileSystem, Option, pipe, Predicate, Record, Result, Schema, String, Struct } from 'effect';
 
 import { checkConstructor } from '#src/features/config/model/check-constructor.ts';
@@ -94,11 +95,14 @@ const skippedPaths = Effect.fnUntraced(function* (options: BrokenLinkOptions, ba
 
 /**
  * Each way the local options skip more than the central ones: a skipped path the central options check, and a skills
- * lock they do not skip.
+ * lock they do not skip. Each path is read as the configuration file that writes it reads it, so the same text in two
+ * folders is two paths.
  */
-const brokenLinkLoosenings = (central: BrokenLinkOptions, local: BrokenLinkOptions): readonly string[] => {
+const brokenLinkLoosenings = (central: BrokenLinkOptions, local: BrokenLinkOptions, resolvers: LooseningResolvers): readonly string[] => {
+  const centralSkips = Array.map(central.skip, resolvers.central);
+
   const skips = Array.filterMap(local.skip, (skip) => {
-    if (isSkipped(pipe(skip, String.replace(/\/+$/u, '')), central.skip)) {
+    if (isSkipped(pipe(resolvers.local(skip), String.replace(/\/+$/u, '')), centralSkips)) {
       return Result.failVoid;
     }
 
@@ -110,7 +114,7 @@ const brokenLinkLoosenings = (central: BrokenLinkOptions, local: BrokenLinkOptio
   const sameLock =
     Predicate.isUndefined(skillsLock) ||
     Option.exists(Option.fromUndefinedOr(central.skillsLock), (lock) => {
-      return lock.file === skillsLock.file && lock.folder === skillsLock.folder;
+      return resolvers.central(lock.file) === resolvers.local(skillsLock.file) && resolvers.central(lock.folder) === resolvers.local(skillsLock.folder);
     });
 
   if (sameLock) {

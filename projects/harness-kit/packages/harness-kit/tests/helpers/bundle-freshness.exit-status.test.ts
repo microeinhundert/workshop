@@ -1,9 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
-import { assert, layer } from '@effect/vitest';
+import { assert, inject, layer } from '@effect/vitest';
 import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { workspaceRoot } from '@microeinhundert/workspaces';
-import { Array, Duration, Effect, FileSystem, Path } from 'effect';
+import { Array, Duration, Effect, FileSystem, Path, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { BUNDLE, kitBundledSources, OWN_SOURCES } from '#tooling/pack/bundle-config.ts';
@@ -150,6 +150,14 @@ layer(NodeServices.layer, {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const packageRoot = path.join(import.meta.dirname, ...PACKAGE_ROOT);
+        const problem = inject('staleBundle');
+
+        // The nested run links the package's own `dist/`: where that is not current (a source of a bundled package
+        // changed since the build), the nested run stops on it and this case would fail like a regression, so it stops
+        // here, with what is stale and the build to run (`tests/helpers/bundle-freshness.ts`).
+        if (String.isNonEmpty(problem)) {
+          return yield* Effect.die(new Error(problem));
+        }
 
         const standIn = yield* standInPackage;
         yield* fileSystem.symlink(path.join(packageRoot, 'dist'), path.join(standIn, 'dist'));
