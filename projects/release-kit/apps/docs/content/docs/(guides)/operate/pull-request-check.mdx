@@ -21,6 +21,8 @@ npx release-kit check --base origin/main
 
 ## What it checks
 
+The check also validates every [follow-on release](/docs/concepts/follow-on-releases). Each `follows` entry must name a target of another Project that feeds the follower. The check names both targets when that relationship is missing, even if neither changed in the pull request.
+
 For each target, the files the pull request changes in its [feeding workspaces](/docs/concepts/projects-targets-and-lanes#targets), counted from where its history meets the base. A change there needs a pending changeset that covers the target:
 
 - a changeset naming the target's package;

@@ -213,7 +213,10 @@ layer(NodeServices.layer)('Site over the command line', (it) => {
         return site.extract(path.join(root, 'missing.tar.gz'), path.join(root, 'site'));
       }).pipe(Effect.provideServiceEffect(Site, Site.make), Effect.exit);
 
-      assert.include(Option.getOrElse(failureMessage(exit), Function.constant('')), 'exited with 2');
+      const message = Option.getOrElse(failureMessage(exit), Function.constant(''));
+
+      assert.include(message, 'missing.tar.gz');
+      assert.match(message, /exited with [1-9]\d*/u);
     });
   });
 });

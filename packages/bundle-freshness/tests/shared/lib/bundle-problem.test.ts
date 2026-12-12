@@ -1,11 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { changedSource } from '@microeinhundert/effect-kit';
 import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Layer, Option, Path, String } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { bundleProblem } from '#src/shared/lib/bundle-problem.ts';
-import { changedSource, SOURCE_HASHES_FILE, sourceHashes } from '#src/shared/lib/source-hashes.ts';
+import { SOURCE_HASHES_FILE, sourceHashes } from '#src/shared/lib/source-hashes.ts';
 import { STAGED_CONFIG } from '#tests/helpers/staged-package.ts';
 
 /**

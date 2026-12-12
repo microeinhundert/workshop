@@ -1,5 +1,7 @@
 import type { BundleConfig } from '@microeinhundert/bundle-freshness';
 
+import { BUNDLED_PACKAGES } from '#tooling/bundled-packages.ts';
+
 /**
  * What `npm run build` bundles of the package itself, relative to the package: its sources, the configuration of the
  * build, the program its declarations are emitted from and the manifest.
@@ -14,7 +16,7 @@ export const OWN_SOURCES: readonly string[] = ['src', 'vite.config.ts', 'tsconfi
  */
 export const BUNDLE: BundleConfig = {
   buildAdvice: 'and the bundled-bin tests run the bundle, so run `npm run build` in projects/workspace-checks/packages/workspace-checks first (`npm run test` and turbo build it before the tests).',
-  bundledWorkspaces: ['@microeinhundert/effect-kit', '@microeinhundert/kit-foundation', '@microeinhundert/workspaces'],
+  bundledWorkspaces: BUNDLED_PACKAGES,
   entry: 'dist/cli.mjs',
   noBuildVariable: 'WORKSPACE_CHECKS_TEST_NO_BUILD',
   ownSources: OWN_SOURCES,

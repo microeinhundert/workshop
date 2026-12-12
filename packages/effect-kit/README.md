@@ -18,6 +18,12 @@ A browser build resolves the `browser` condition of the `exports` map and gets a
 
 ## Reference
 
+### Build inputs
+
+`hashSources([{ root, source: 'src' }])` reads files and directories through Effect's `FileSystem`, `Path` and `Digest` services. Each line contains a SHA-256 digest, two spaces and the file path relative to its root. Give each file a distinct path. Missing inputs fail the operation. Pass a reader as the second argument when a build uses only part of a file.
+
+`changedSource(built, current)` returns the first added, removed or edited path in lexical order, or `Option.none()` when the records agree. Both functions belong to the Node entry.
+
 ### LookupTable
 
 A static table read by a key that is not a literal. `Record.get` infers its key type from the record, so an exact-key table (`as const`, `satisfies`) rejects a `string` key, and a table annotated as a dictionary loses its keys and the value type of each key. `LookupTable` keeps both and reads by any string.

@@ -67,6 +67,7 @@ const namesOf = (workspaces: readonly Workspace[]) => {
 interface FeedingRow {
   readonly feeding: readonly string[];
   readonly target: {
+    readonly bundles?: readonly string[];
     readonly includeDependents?: boolean;
     readonly workspace: string;
   };
@@ -75,6 +76,14 @@ interface FeedingRow {
 
 describe('Workspace graph', () => {
   it.each<FeedingRow>([
+    {
+      feeding: ['@acme/docs', '@acme/mocks', '@acme/tester'],
+      target: {
+        bundles: ['@acme/tester'],
+        workspace: '@acme/docs',
+      },
+      title: 'a bundled workspace and its dependencies feed the target without pulling in dependents',
+    },
     {
       feeding: ['@acme/tokens'],
       target: {

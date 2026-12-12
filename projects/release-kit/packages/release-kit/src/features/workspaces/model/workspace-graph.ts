@@ -24,8 +24,7 @@ const DEEPEST_FIRST = Order.flip(
 );
 
 /**
- * The package names a workspace's artifact ships with: its `dependencies` and `peerDependencies`, never its
- * `devDependencies`, which serve only its own build and tests.
+ * The runtime edges of a workspace. A target declares any bundled development dependencies separately.
  */
 const shippedNames = (workspace: Workspace): readonly string[] => {
   return [...Record.keys(workspace.manifest.dependencies ?? {}), ...Record.keys(workspace.manifest.peerDependencies ?? {})];
@@ -82,18 +81,20 @@ const dependentsIn = (workspaces: readonly Workspace[]) => {
 
 /**
  * The workspaces whose changes reach a target's artifact, by package name: its own workspace and every workspace it
- * ships with, transitively; for an assembler with `includeDependents` (a docs shell), also every workspace that depends
+ * ships with, including bundled workspaces and their transitive dependencies. For an assembler with
+ * `includeDependents` (a docs shell), also every workspace that depends
  * on it, transitively, and what those ship with. Only workspaces of the repository feed; none when the repository does
  * not have the target's workspace.
  */
-export const feedingWorkspaces = (workspaces: readonly Workspace[], target: Pick<Target, 'includeDependents' | 'workspace'>): readonly Workspace[] => {
+export const feedingWorkspaces = (workspaces: readonly Workspace[], target: Pick<Target, 'bundles' | 'includeDependents' | 'workspace'>): readonly Workspace[] => {
   if (Option.isNone(named(workspaces, target.workspace))) {
     return [];
   }
 
   const start = [target.workspace];
   const assembled = target.includeDependents === true ? reach(dependentsIn(workspaces), start, start) : start;
-  const names = reach(dependenciesIn(workspaces), assembled, assembled);
+  const inputs = Array.dedupe([...assembled, ...(target.bundles ?? [])]);
+  const names = reach(dependenciesIn(workspaces), inputs, inputs);
 
   return pipe(
     workspaces,

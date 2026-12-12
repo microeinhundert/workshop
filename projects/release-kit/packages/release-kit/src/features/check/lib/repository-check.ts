@@ -9,6 +9,7 @@ import type { LoadedConfig } from '#src/features/config/lib/config-loading.ts';
 import { bumpsOf, projectVersioning, versionRequest } from '#src/features/plan/lib/partitioned-changesets.ts';
 import { projectWorkspaces, repositoryConfigs } from '#src/features/plan/lib/repository-projects.ts';
 import { bumpProblems, partitionProblems, type ProjectWorkspaces } from '#src/features/plan/model/changeset-partition.ts';
+import { followsProblems } from '#src/features/plan/model/follow-on.ts';
 import { preJsonProblems } from '#src/features/plan/model/prerelease-train.ts';
 import { folderRepository } from '#src/features/workspaces/api/workspace-manifests.ts';
 import { Changesets } from '#src/shared/api/changesets.ts';
@@ -47,6 +48,19 @@ const checkedRepository = Effect.fn('checkedRepository')(function* (folder: stri
 
   return repository;
 });
+
+/**
+ * Checks each Project against the others with the same rule the planner applies before versioning.
+ */
+const followOnProblems = ({ configs, workspaces }: CheckedRepository) => {
+  const projects = Array.map(configs, ({ config }) => {
+    return config;
+  });
+
+  return Array.flatMap(projects, (project, index) => {
+    return followsProblems(project, Array.remove(projects, index), workspaces);
+  });
+};
 
 /**
  * The dependent bumps across Projects that versioning each Project's changesets would make, one message each.
@@ -170,11 +184,11 @@ const failOn = (problems: readonly string[]) => {
 /**
  * The repository-wide pull request check, run in a folder of the repository against the pull request's base (a commit
  * or ref): over every Project's configuration in the repository, it fails on a copy of the reusable workflow that is
- * missing or differs from the one release-kit ships ({@link workflowProblems}), on Changesets' own pre mode
- * (`.changeset/pre.json`), on what makes the shared `.changeset/` ambiguous (a changeset spanning two Projects or
- * naming a package no Project ships, a workspace in two Projects, two Projects of one name, a dependent bump across
- * Projects) and on each target whose feeding workspaces the pull request changed with no pending changeset covering it,
- * what versioning wrote left out. It gives how many Projects and targets it checked.
+ * missing or differs from the one release-kit ships ({@link workflowProblems}), on invalid `follows` entries, on
+ * Changesets' own pre mode (`.changeset/pre.json`), on what makes the shared `.changeset/` ambiguous (a changeset
+ * spanning two Projects or naming a package no Project ships, a workspace in two Projects, two Projects of one name, a
+ * dependent bump across Projects) and on each target whose feeding workspaces the pull request changed with no pending
+ * changeset covering it, what versioning wrote left out. It gives how many Projects and targets it checked.
  */
 export const repositoryCheck = Effect.fn('repositoryCheck')(function* (folder: string, base: string) {
   const repository = yield* checkedRepository(folder);
@@ -182,7 +196,7 @@ export const repositoryCheck = Effect.fn('repositoryCheck')(function* (folder: s
   const changesets = yield* changesetProblems(repository);
   const feeding = yield* feedingProblems(repository, base);
 
-  yield* failOn([...workflow, ...changesets, ...feeding.problems]);
+  yield* failOn([...workflow, ...followOnProblems(repository), ...changesets, ...feeding.problems]);
 
   return {
     projects: repository.configs.length,
