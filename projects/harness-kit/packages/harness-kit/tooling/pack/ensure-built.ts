@@ -1,5 +1,5 @@
 import { ensureBuilt } from '@microeinhundert/bundle-freshness';
-import type { Effect } from 'effect';
+import { Effect, Option } from 'effect';
 
 import { BUNDLE } from './bundle-config.ts';
 import { kitBundleProblem } from './bundle-problem.ts';
@@ -10,8 +10,11 @@ import { kitBundleProblem } from './bundle-problem.ts';
  * which says how runs that start together build once).
  */
 export const ensureKitBuilt = <Failure, Services>(root: string, sources: readonly string[], build: Effect.Effect<unknown, Failure, Services>) => {
-  return ensureBuilt(root, BUNDLE, {
-    build,
-    problem: kitBundleProblem(root, sources),
-  });
+  return Effect.map(
+    ensureBuilt(root, BUNDLE, {
+      build,
+      problem: kitBundleProblem(root, sources),
+    }),
+    Option.isSome,
+  );
 };

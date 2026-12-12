@@ -1,4 +1,4 @@
-import { Console, Effect, Function, Option, Ref } from 'effect';
+import { Console, Effect, Option } from 'effect';
 
 import { bundleCheck, bundleProblem } from '#src/shared/lib/bundle-problem.ts';
 import { ensureBuilt } from '#src/shared/lib/ensure-built.ts';
@@ -27,23 +27,17 @@ export interface PretestBuild<Failure = never, Services = never> {
 export const buildIfStale = Effect.fn('buildIfStale')(function* <Failure = never, Services = never>(config: BundleConfig, step: PretestBuild<Failure, Services>) {
   const sources = yield* bundledSources(step.packageRoot, config);
 
-  const found = yield* Ref.make(Option.none<string>());
-
   const built = yield* ensureBuilt(step.packageRoot, config, {
     build: runBuild(step.packageRoot, config, {
       ...step.build,
       output: 'capture',
     }),
-    problem: Effect.tap(bundleProblem(step.packageRoot, config, bundleCheck(sources, step.further)), (problem) => {
-      return Ref.set(found, problem);
-    }),
+    problem: bundleProblem(step.packageRoot, config, bundleCheck(sources, step.further)),
   });
 
-  if (!built) {
+  if (Option.isNone(built)) {
     return;
   }
 
-  const problem = yield* Ref.get(found);
-
-  yield* Console.log(`${step.name}: the bundle was stale and is rebuilt (\`npm run build\` shows the build output); the check found: ${Option.getOrElse(problem, Function.constant('nothing'))}`);
+  yield* Console.log(`${step.name}: the bundle was stale and is rebuilt (\`npm run build\` shows the build output); the check found: ${built.value}`);
 });

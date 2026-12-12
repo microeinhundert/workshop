@@ -17,16 +17,18 @@ export interface SetupBuild<Failure = never, Services = never> {
 
 /**
  * Builds the package at `root` when its bundle is not current (`ensureBuilt`, which does nothing where the config's
- * `noBuildVariable` is true), for a Vitest global setup: `npx vp test run <file>` then needs no prior `npm run build`,
- * and a current bundle costs one comparison of hashes.
+ * `noBuildVariable` is true) and tells whether it built, for a Vitest global setup: `npx vp test run <file>` then needs
+ * no prior `npm run build`, and a current bundle costs one comparison of hashes.
  */
 export const ensureBundle = Effect.fn('ensureBundle')(function* <Failure = never, Services = never>(root: string, config: BundleConfig, setup: SetupBuild<Failure, Services>) {
   const sources = yield* bundledSources(root, config);
 
-  return yield* ensureBuilt(root, config, {
+  const built = yield* ensureBuilt(root, config, {
     build: runBuild(root, config, setup.build),
     problem: bundleProblem(root, config, bundleCheck(sources, setup.further)),
   });
+
+  return Option.isSome(built);
 });
 
 /**
