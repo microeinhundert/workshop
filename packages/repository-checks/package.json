@@ -1,7 +1,7 @@
 {
   "name": "@microeinhundert/repository-checks",
   "private": true,
-  "description": "This repository's own Checks, built with `checkConstructor` of `@microeinhundert/workspace-checks` and placed by the root `workspace-checks.config.ts` as Checks written in code: the Effect playbook's primitive map, the coverage-script convention, the workflows' checks (CI covering the root check, pinned actions, saved cache keys, CI's callers' permissions) the copies of the workspace globs and the release targets of the project packages that are not private. Never published.",
+  "description": "This repository's own Checks, built with `checkConstructor` of `@microeinhundert/workspace-checks` and placed by the root `workspace-checks.config.ts` as Checks written in code: the Effect playbook's primitive map, the coverage-script convention, the workflows' checks (CI covering the root check, pinned actions, saved cache keys, CI's callers' permissions) the copies of the workspace globs and the release targets of the project packages that are not private, and the block Markdown of the MDX pages' components. Never published.",
   "type": "module",
   "imports": {
     "#src/*": "./src/*",

@@ -2,6 +2,7 @@ import type { Check, CheckConstructor } from '@microeinhundert/workspace-checks'
 import { Array, Result } from 'effect';
 
 import { PRIMITIVE_MAP_CONSTRUCTOR } from '#src/features/agents/lib/primitive-map-constructor.ts';
+import { COMPONENT_BLOCKS_CONSTRUCTOR } from '#src/features/docs/lib/component-blocks-constructor.ts';
 import { CI_CALLER_PERMISSIONS_CONSTRUCTOR, CI_COVERS_CHECK_CONSTRUCTOR, PINNED_ACTIONS_CONSTRUCTOR, SAVED_CACHE_KEYS_CONSTRUCTOR } from '#src/features/workflows/lib/workflow-check-constructors.ts';
 import { COVERAGE_SCRIPTS_CONSTRUCTOR } from '#src/features/workspace/lib/coverage-scripts-constructor.ts';
 import { GLOB_COPIES_CONSTRUCTOR } from '#src/features/workspace/lib/glob-copies-constructor.ts';
@@ -13,6 +14,8 @@ import { RELEASE_TARGETS_CONSTRUCTOR } from '#src/features/workspace/lib/release
  */
 
 export { PRIMITIVE_MAP_CONSTRUCTOR } from '#src/features/agents/lib/primitive-map-constructor.ts';
+
+export { COMPONENT_BLOCKS_CONSTRUCTOR } from '#src/features/docs/lib/component-blocks-constructor.ts';
 
 export { CI_CALLER_PERMISSIONS_CONSTRUCTOR, CI_COVERS_CHECK_CONSTRUCTOR, PINNED_ACTIONS_CONSTRUCTOR, SAVED_CACHE_KEYS_CONSTRUCTOR } from '#src/features/workflows/lib/workflow-check-constructors.ts';
 
@@ -34,6 +37,7 @@ const CONSTRUCTORS: readonly CheckConstructor[] = [
   CI_CALLER_PERMISSIONS_CONSTRUCTOR,
   GLOB_COPIES_CONSTRUCTOR,
   RELEASE_TARGETS_CONSTRUCTOR,
+  COMPONENT_BLOCKS_CONSTRUCTOR,
 ];
 
 /**
