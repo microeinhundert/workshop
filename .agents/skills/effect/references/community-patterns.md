@@ -216,7 +216,7 @@ export const GenerationState = Schema.Union([Queued, Running, Succeeded, Failed]
 **Rationale.** All codebases and guides agree:
 
 - Decode wire payloads, stored JSON, env strings and MCP tool input once, where they enter. Use `Schema.decodeUnknownEffect` inside effects ✅.
-- Use `Schema.fromJsonString(S)` / `Schema.UnknownFromJsonString` ✅. Never use `JSON.parse` / `stringify` (opencode, Barake, huly-mcp).
+- Use `Schema.fromJsonString(S)`, or `Schema.fromJsonString(Schema.Unknown)` for JSON of any shape ✅. Never use `JSON.parse` / `stringify` (opencode, Barake, huly-mcp).
 - Derive types with `typeof S.Type`; never write a parallel interface (huly-mcp).
 
 ### 3.4 Schema-derived JSON Schema for tool contracts
