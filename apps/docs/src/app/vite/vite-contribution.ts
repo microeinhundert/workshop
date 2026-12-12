@@ -108,6 +108,9 @@ const contributionTest = (): NonNullable<UserConfig['test']> => {
     include: ['tests/**/*.test.ts', 'examples/**/*.test.ts'],
     isolate: false,
     restoreMocks: true,
+    // The tests of `examples/` are shown on the pages as a reader writes them, without a timeout of their own, and one
+    // that runs a hook loads its configuration first: under the root check's load that took longer than Vitest's 5 s.
+    testTimeout: 30_000,
     unstubGlobals: true,
   };
 };
