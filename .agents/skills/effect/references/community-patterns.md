@@ -503,7 +503,7 @@ Effect.gen(function* () {
   - effect-cf `CloudflareOtlp.layerWorker` flushes through `ctx.waitUntil`, capped at 2 s.
   - effect-cf `CloudflareTracer.layer` maps Effect spans into Cloudflare's native trace view. It must be in the per-event layer.
   - liminal proxies `/otel/v1/*` from the browser through the Worker.
-- **Per-request OTLP to Sentry** (this workspace's Studio Site): `OtlpTracer.layer` and `OtlpLogger.layer` built into each request's `Scope` (`exportTelemetry`, `src/app/http/telemetry-export.ts`), so closing the scope flushes them; an `ErrorReporter` sends each defect as a Sentry envelope (`src/shared/api/sentry-error-reporter.ts`).
+- **Per-request OTLP** (a Site of this workspace, exporting to Sentry): `OtlpTracer.layer` and `OtlpLogger.layer` built into each request's `Scope`, so closing the scope flushes them; an `ErrorReporter` built on `OtlpExporter.make` sends each defect as a Sentry envelope.
 - **Node apps** (opencode) use `OtlpLogger.make` ✅ from `effect/observability`, plus `@effect/opentelemetry` `NodeSdk`.
 
 ---

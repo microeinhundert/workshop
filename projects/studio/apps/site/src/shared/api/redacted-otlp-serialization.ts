@@ -1,9 +1,11 @@
-import { Array, Effect, HashSet, Layer } from 'effect';
+import { Array, Effect, HashSet, Layer, Result } from 'effect';
 import { type OtlpLogger, type OtlpResource, OtlpSerialization, type OtlpTracer } from 'effect/observability';
+
+import { exportedErrorName } from '#src/shared/lib/reported-errors.ts';
 
 /**
  * The attributes Effect's OTLP exporters write for a failure that may carry URLs, payloads or credentials: its
- * message and its stack. Its type (`exception.type`) is kept.
+ * message and its stack. Its type (`exception.type`) is sent as {@link exportedErrorName} names it.
  */
 const UNSENT_ATTRIBUTES = HashSet.make('exception.message', 'exception.stacktrace');
 
@@ -18,12 +20,36 @@ type OtlpSpan = OtlpTracer.ScopeSpan['spans'][number];
 type OtlpLogRecord = NonNullable<OtlpLogger.LogsData['resourceLogs'][number]['scopeLogs'][number]['logRecords']>[number];
 
 /**
- * The attributes of a span, event or log record without the unsent ones.
+ * The attribute that names a failure's type.
+ */
+const EXCEPTION_TYPE = 'exception.type';
+
+/**
+ * An attribute as it is sent: none for an unsent one, a failure's type named by {@link exportedErrorName}, and any
+ * other attribute unchanged.
+ */
+const requireSentAttribute = (attribute: OtlpResource.KeyValue): Result.Result<OtlpResource.KeyValue, void> => {
+  if (HashSet.has(UNSENT_ATTRIBUTES, attribute.key)) {
+    return Result.failVoid;
+  }
+
+  if (attribute.key !== EXCEPTION_TYPE) {
+    return Result.succeed(attribute);
+  }
+
+  return Result.succeed({
+    key: EXCEPTION_TYPE,
+    value: {
+      stringValue: exportedErrorName(attribute.value.stringValue ?? ''),
+    },
+  });
+};
+
+/**
+ * The attributes of a span, event or log record as they are sent.
  */
 const sentAttributes = (attributes: readonly OtlpResource.KeyValue[]) => {
-  return Array.filter(attributes, ({ key }) => {
-    return !HashSet.has(UNSENT_ATTRIBUTES, key);
-  });
+  return Array.filterMap(attributes, requireSentAttribute);
 };
 
 /**

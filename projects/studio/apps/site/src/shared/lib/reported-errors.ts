@@ -39,6 +39,22 @@ export const isStudioFailure = (error: Error) => {
 };
 
 /**
+ * Names an error in telemetry that leaves the Worker by its type alone: a failure Studio classifies keeps its tag, a
+ * built-in class its name, and any other name, which could carry user data, becomes `Unknown`.
+ */
+export const exportedErrorName = (name: string) => {
+  if (HashSet.has(STUDIO_FAILURE_TAGS, name)) {
+    return name;
+  }
+
+  if (!HashSet.has(REPORTED_ERROR_NAMES, name)) {
+    return 'Unknown';
+  }
+
+  return name;
+};
+
+/**
  * Whether a reported error is an expected failure rather than a defect: a failure Studio classifies, or any error its
  * class marks `Warn`.
  */
