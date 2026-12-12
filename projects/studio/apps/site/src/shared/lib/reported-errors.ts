@@ -20,15 +20,22 @@ const STUDIO_FAILURE_TAGS = HashSet.fromIterable(Record.keys(StudioFailureSchema
 export type ReportedError = Parameters<Parameters<typeof ErrorReporter.make>[0]>[0];
 
 /**
+ * An error name as it may leave the Worker: a built-in class keeps its name, and any other becomes `Unknown`.
+ */
+const builtInErrorName = (name: string) => {
+  if (!HashSet.has(REPORTED_ERROR_NAMES, name)) {
+    return 'Unknown';
+  }
+
+  return name;
+};
+
+/**
  * Names a reported error by its class when it is a built-in one, and `Unknown` otherwise; its message is never
  * reported because it may carry URLs, payloads or credentials.
  */
 export const reportedErrorType = (error: Error) => {
-  if (!HashSet.has(REPORTED_ERROR_NAMES, error.name)) {
-    return 'Unknown';
-  }
-
-  return error.name;
+  return builtInErrorName(error.name);
 };
 
 /**
@@ -47,11 +54,7 @@ export const exportedErrorName = (name: string) => {
     return name;
   }
 
-  if (!HashSet.has(REPORTED_ERROR_NAMES, name)) {
-    return 'Unknown';
-  }
-
-  return name;
+  return builtInErrorName(name);
 };
 
 /**

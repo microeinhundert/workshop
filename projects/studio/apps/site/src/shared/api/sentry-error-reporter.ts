@@ -61,8 +61,8 @@ const envelopeOf = Effect.fnUntraced(function* (report: ReportedError) {
 /**
  * Sends every reported defect to the project's envelope endpoint as one Sentry event, queued in the scope it is built
  * in and drained when that scope closes. Expected failures ({@link isExpectedFailure}) send nothing, and an event
- * carries the error's type, never its message or stack. An event that cannot be built is dropped, so reporting never
- * throws into the fiber that reports.
+ * carries the error's type, never its message or stack. An event that cannot be built is dropped and logged as
+ * `studio_error_report_dropped`, so reporting never throws into the fiber that reports.
  */
 export const sentryErrorReporter = Effect.fnUntraced(function* (project: SentryProject) {
   const secureRandom = yield* SecureRandom.SecureRandom;
@@ -84,7 +84,13 @@ export const sentryErrorReporter = Effect.fnUntraced(function* (project: SentryP
       return;
     }
 
-    const envelope = envelopeOf(report).pipe(Effect.provideService(SecureRandom.SecureRandom, secureRandom), Effect.runSyncExitWith(report.fiber.context));
+    const envelope = envelopeOf(report).pipe(
+      Effect.provideService(SecureRandom.SecureRandom, secureRandom),
+      Effect.tapCause(() => {
+        return Effect.logWarning('studio_error_report_dropped');
+      }),
+      Effect.runSyncExitWith(report.fiber.context),
+    );
 
     if (Exit.isFailure(envelope)) {
       return;
