@@ -1,6 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, FileSystem, Option, Path } from 'effect';
+import { assertNone, assertSome } from '@effect/vitest/utils';
+import { Effect, FileSystem, Path } from 'effect';
 
 import { buildProblem, missingBuildMessage } from '#tests/helpers/workspace-checks-build.ts';
 
@@ -30,12 +31,11 @@ const packageFolder = Effect.fn('packageFolder')(function* (built: boolean) {
 layer(NodeServices.layer)('The workspace-checks build check', (it) => {
   it.effect('names the missing entry and the turbo command that builds it', () => {
     return Effect.gen(function* () {
+      const path = yield* Path.Path;
       const directory = yield* packageFolder(false);
       const found = yield* buildProblem(directory);
-      const problem = Option.getOrThrow(found);
 
-      assert.include(problem, 'dist/workspace-checks.mjs');
-      assert.include(problem, 'npx turbo run test --filter=@microeinhundert/repository-checks');
+      assertSome(found, missingBuildMessage(path.join(directory, 'dist', 'workspace-checks.mjs')));
     });
   });
 
@@ -44,11 +44,14 @@ layer(NodeServices.layer)('The workspace-checks build check', (it) => {
       const directory = yield* packageFolder(true);
       const found = yield* buildProblem(directory);
 
-      assert.isTrue(Option.isNone(found));
+      assertNone(found);
     });
   });
 
-  it('puts the entry into the message', () => {
-    assert.include(missingBuildMessage('/x/dist/a.mjs'), '/x/dist/a.mjs');
+  it('puts the entry and the turbo command into the message', () => {
+    const message = missingBuildMessage('/x/dist/a.mjs');
+
+    assert.include(message, '/x/dist/a.mjs');
+    assert.include(message, 'npx turbo run test --filter=@microeinhundert/repository-checks');
   });
 });

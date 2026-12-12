@@ -1,6 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
+import { provideBuilt } from '@microeinhundert/effect-kit';
 import { Effect, FileSystem, Option, Path, Schema } from 'effect';
 import type { TestProject } from 'vitest/node';
+
+import { WorkspaceChecksNotBuilt } from '#tests/helpers/workspace-checks-build-failures.ts';
 
 /**
  * The package the suites import, which they read from its build.
@@ -62,7 +65,9 @@ const checkBuild = Effect.fn('checkBuild')(function* (root: string) {
   const problem = yield* buildProblem(path.resolve(root, ...INSTALLED));
 
   if (Option.isSome(problem)) {
-    return yield* Effect.die(new Error(problem.value));
+    return yield* WorkspaceChecksNotBuilt.make({
+      message: problem.value,
+    });
   }
 });
 
@@ -71,5 +76,5 @@ const checkBuild = Effect.fn('checkBuild')(function* (root: string) {
  * of the seven resolve errors that say nothing of the build.
  */
 export const setup = (project: TestProject) => {
-  return Effect.runPromise(checkBuild(project.config.root).pipe(Effect.provide(NodeServices.layer)));
+  return Effect.runPromise(checkBuild(project.config.root).pipe(provideBuilt(NodeServices.layer)));
 };
