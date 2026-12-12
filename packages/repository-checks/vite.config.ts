@@ -44,6 +44,8 @@ export default defineConfig({
         lines: 90,
       },
     },
+    // Stops a direct run without workspace-checks' build with the build named, not with seven resolve errors.
+    globalSetup: ['tests/helpers/workspace-checks-build.ts'],
     include: ['tests/**/*.test.ts'],
     isolate: false,
     restoreMocks: true,

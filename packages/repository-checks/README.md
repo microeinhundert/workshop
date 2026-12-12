@@ -30,4 +30,4 @@ The workflow checks read every workflow of `.github/workflows/` and test CI's be
 
 ## Development
 
-The root's `workspace:check` task runs the Checks over this repository (`npm run check` and CI run it); no suite does. Contributor notes are in [`AGENTS.md`](AGENTS.md).
+The root's `workspace:check` task runs the Checks over this repository (`npm run check` and CI run it); no suite does. The suites import `@microeinhundert/workspace-checks` from its build, so run them with `npx turbo run test --filter=@microeinhundert/repository-checks`, which builds it first; a direct `npx vp test` without that build stops at once and names the missing `dist/` entry. Contributor notes are in [`AGENTS.md`](AGENTS.md).
