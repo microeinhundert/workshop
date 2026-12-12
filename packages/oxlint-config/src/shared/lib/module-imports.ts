@@ -1,6 +1,7 @@
 import { Array, Function, Match, Option, pipe, String, Tuple } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
+import { effectSpecifier } from './effect-reexports.ts';
 import { staticName } from './static-name.ts';
 
 /**
@@ -49,10 +50,11 @@ const specifierPath = (specifier: ESTree.ImportDeclaration['specifiers'][number]
  * namespace import of the package is the root (`import * as effect from 'effect'` → `[]`), a namespace import of a
  * subpath its segments (`import * as Fx from 'effect/Effect'` → `['Effect']`) and a named import the export it names
  * below them (`import { runPromise } from 'effect/Effect'` → `['Effect', 'runPromise']`, `import { Effect as Fx } from
- * 'effect'` → `['Effect']`). A default import binds no path.
+ * 'effect'` → `['Effect']`). A default import binds no path. A kit's re-export of Effect reads as Effect itself
+ * (`effectSpecifier`): `import { Array } from '@microeinhundert/<kit>/effect'` binds `['Array']` of `effect`.
  */
 export const declarationPaths = (declaration: ESTree.ImportDeclaration, packageName: string): readonly (readonly [string, readonly string[]])[] => {
-  return Option.match(subpathSegments(declaration.source.value, packageName), {
+  return Option.match(subpathSegments(effectSpecifier(declaration.source.value), packageName), {
     onNone: Function.constant([]),
     onSome: (segments) => {
       return Array.flatMap(declaration.specifiers, (specifier) => {

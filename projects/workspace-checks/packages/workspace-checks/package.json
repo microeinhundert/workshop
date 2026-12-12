@@ -49,6 +49,10 @@
       "types": "./dist/effect/cli.d.mts",
       "default": "./dist/effect/cli.mjs"
     },
+    "./effect/encoding": {
+      "types": "./dist/effect/encoding.d.mts",
+      "default": "./dist/effect/encoding.mjs"
+    },
     "./effect/platform-node": {
       "types": "./dist/effect/platform-node.d.mts",
       "default": "./dist/effect/platform-node.mjs"
