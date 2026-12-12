@@ -20,23 +20,23 @@
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@effect/platform-node": "4.2.0",
+    "@effect/platform-node": "4.2.1",
     "@microeinhundert/docs": "*",
     "@microeinhundert/effect-kit": "*",
     "@microeinhundert/harness-kit": "*",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/workspaces": "*",
-    "@react-router/dev": "8.5.3",
-    "effect": "4.2.0",
-    "fumadocs-core": "16.19.9",
-    "fumadocs-mdx": "15.6.5",
-    "fumadocs-ui": "16.19.9",
+    "@react-router/dev": "8.5.4",
+    "effect": "4.2.1",
+    "fumadocs-core": "16.20.2",
+    "fumadocs-mdx": "16.1.0",
+    "fumadocs-ui": "16.20.2",
     "react": "19.3.1",
-    "react-router": "8.5.3"
+    "react-router": "8.5.4"
   },
   "devDependencies": {
-    "@effect/tsgo": "0.74.3",
-    "@effect/vitest": "4.2.0",
+    "@effect/tsgo": "0.76.2",
+    "@effect/vitest": "4.2.1",
     "@microeinhundert/test-kit": "*",
     "@microeinhundert/typescript-config": "*",
     "@types/mdx": "2.0.14",

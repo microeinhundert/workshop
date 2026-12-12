@@ -66,14 +66,14 @@
     "@changesets/config": "4.1.0",
     "@changesets/read": "1.1.0",
     "@changesets/types": "7.1.0",
-    "@effect/platform-node": "4.2.0",
+    "@effect/platform-node": "4.2.1",
     "@manypkg/get-packages": "3.1.0",
-    "effect": "4.2.0"
+    "effect": "4.2.1"
   },
   "devDependencies": {
     "@changesets/changelog-git": "1.0.1",
-    "@effect/tsgo": "0.74.3",
-    "@effect/vitest": "4.2.0",
+    "@effect/tsgo": "0.76.2",
+    "@effect/vitest": "4.2.1",
     "@microeinhundert/architecture-lint": "*",
     "@microeinhundert/bundle-freshness": "*",
     "@microeinhundert/effect-kit": "*",

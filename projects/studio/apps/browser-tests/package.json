@@ -18,9 +18,9 @@
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@effect/ai-anthropic": "4.2.0",
-    "@effect/platform-node": "4.2.0",
-    "@effect/vitest": "4.2.0",
+    "@effect/ai-anthropic": "4.2.1",
+    "@effect/platform-node": "4.2.1",
+    "@effect/vitest": "4.2.1",
     "@microeinhundert/effect-kit": "*",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/studio-site": "*",
@@ -28,12 +28,12 @@
     "@microeinhundert/test-kit": "*",
     "@microeinhundert/workspaces": "*",
     "@playwright/test": "1.65.2",
-    "effect": "4.2.0",
+    "effect": "4.2.1",
     "ffmpeg-static": "5.3.0",
-    "oxc-parser": "0.161.0"
+    "oxc-parser": "0.162.0"
   },
   "devDependencies": {
-    "@effect/tsgo": "0.74.3",
+    "@effect/tsgo": "0.76.2",
     "@microeinhundert/typescript-config": "*",
     "@types/node": "26.6.11",
     "@vitest/coverage-v8": "5.1.2",
