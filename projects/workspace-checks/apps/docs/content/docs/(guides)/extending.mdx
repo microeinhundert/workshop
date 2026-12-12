@@ -65,7 +65,7 @@ Each failure carries a `_tag`, a message and a fix:
 - `ConfigLoosened`: an extending configuration loosens the central one;
 - `ChecksUnknown`: a run was asked for ids no entry has;
 - `BaselineInvalid`: the baseline file is not JSON, or not lists of subjects by entry id;
-- `TrackedFilesUnlisted`: `git ls-files` failed, because the folder is not in a git repository or git could not read its index.
+- `TextFilesUnlisted`: `git ls-files` failed, because the folder is not in a git repository or git could not read its index.
 
 The package exports:
 

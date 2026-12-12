@@ -37,7 +37,7 @@ export { type Layout, LayoutSchema, type Names, NamesSchema, type Naming, Naming
 
 export { type CheckEntry, CheckEntrySchema, type ConfigEntry, ConfigEntrySchema, type WorkspaceChecksConfig, type WorkspaceChecksConfigInput, WorkspaceChecksConfigSchema } from '#src/features/config/model/workspace-checks-config.ts';
 
-export { TrackedFilesUnlisted } from '#src/shared/api/tracked-file-failures.ts';
+export { TextFilesUnlisted } from '#src/shared/api/text-file-failures.ts';
 
 export { type TextFile } from '#src/shared/model/text-file.ts';
 

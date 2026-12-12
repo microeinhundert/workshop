@@ -2,7 +2,7 @@ import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { TrackedFilesUnlisted } from '#src/shared/api/tracked-file-failures.ts';
+import { TextFilesUnlisted } from '#src/shared/api/text-file-failures.ts';
 import { trackedPaths } from '#src/shared/lib/tracked-paths.ts';
 import type { TextFile } from '#src/shared/model/text-file.ts';
 
@@ -23,7 +23,7 @@ const REDIRECTING_GIT = {
 const NUL = '\u0000';
 
 /**
- * The standard output of `git <args>` run in the root, failing with `TrackedFilesUnlisted` when git exits non-zero.
+ * The standard output of `git <args>` run in the root, failing with `TextFilesUnlisted` when git exits non-zero.
  */
 const gitListing = Effect.fn('gitListing')(function* (root: string, args: readonly string[]) {
   const listing = yield* runProcess(
@@ -37,7 +37,7 @@ const gitListing = Effect.fn('gitListing')(function* (root: string, args: readon
   );
 
   if (listing.exitCode !== 0) {
-    return yield* TrackedFilesUnlisted.make({
+    return yield* TextFilesUnlisted.make({
       exitCode: listing.exitCode,
       message: `git ${Array.join(args, ' ')} exited with ${listing.exitCode} in ${root}`,
       stderr: listing.stderr,
