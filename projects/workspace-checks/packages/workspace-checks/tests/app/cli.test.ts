@@ -224,8 +224,8 @@ layer(NodeServices.layer)('Bundled bin', (it) => {
   it.effect.each([
     {
       args: ['--help'],
-      case: '--help',
-      exitCode: 0,
+      case: '--help, which is no verdict',
+      exitCode: 2,
     },
     {
       args: ['unknown'],

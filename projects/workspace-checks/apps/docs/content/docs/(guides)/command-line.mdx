@@ -55,11 +55,11 @@ Not run: location, name, dependency, project-files
 
 ## Exit codes
 
-| Code | When                                                                                                                                                                                                                            |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`  | The command passed.                                                                                                                                                                                                             |
-| `1`  | `check` found a new Violation, a stale baseline entry or a baseline in another order than `baseline sync` writes, or `baseline check` found the baseline stale.                                                                 |
-| `2`  | The command could not check the repository: a usage error, a configuration that cannot be found, loaded or decoded, an unknown `--check` id, a file a Check cannot read, git failing, or anything that went wrong unexpectedly. |
+| Code | When                                                                                                                                                                                                                                                                                                                                                                         |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`  | The command passed.                                                                                                                                                                                                                                                                                                                                                          |
+| `1`  | `check` found a new Violation, a stale baseline entry or a baseline in another order than `baseline sync` writes, or `baseline check` found the baseline stale.                                                                                                                                                                                                              |
+| `2`  | The command could not check the repository: a usage error, a configuration that cannot be found, loaded or decoded, an unknown `--check` id, a file a Check cannot read, git failing, or anything that went wrong unexpectedly. `--help`, `--version` and `--completions` exit with `2` too: they print their answer without checking, so a gate never reads them as a pass. |
 
 A gate can tell findings (`1`) from a run that could not check at all (`2`). Every failure prints its message and a `Fix:` line on standard error:
 
