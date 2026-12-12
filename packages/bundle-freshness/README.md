@@ -20,17 +20,20 @@ export const BUNDLE: BundleConfig = {
 
 ## Reference
 
-| Path under `src/`                   | Gives                                                                                                     |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `shared/lib/source-hashes.ts`       | The hashes of a bundle's sources (`sourceHashes`, `bundledSources`) and the first source that changed     |
-| `shared/lib/write-source-hashes.ts` | The write of `dist/sources.sha256` by a kit's build                                                       |
-| `shared/lib/bundle-problem.ts`      | What is wrong with a bundle: not built, or built from other sources                                       |
-| `shared/lib/ensure-built.ts`        | Runs a build unless the bundle is current, under the lock, and does nothing where the kit switches it off |
-| `shared/lib/build-if-stale.ts`      | A kit's `pretest` step                                                                                    |
-| `shared/lib/bundle-setup.ts`        | The build and the stale-bundle text of a kit's Vitest global setup                                        |
-| `shared/lib/run-build.ts`           | Runs the build command, passing the lock's token on                                                       |
-| `shared/lib/build-lock*.ts`         | The build lock                                                                                            |
-| `shared/model/pack-failures.ts`     | `PackFailed`, `BundledWorkspaceMissing` and `withBuildFailureReport`                                      |
+| Path under `src/`                   | Gives                                                                                                         |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `shared/lib/source-hashes.ts`       | The hashes of a bundle's sources (`sourceHashes`, `bundledSources`) and the first source that changed         |
+| `shared/lib/write-source-hashes.ts` | The write of `dist/sources.sha256` by a kit's build                                                           |
+| `shared/lib/build-bundle.ts`        | A kit's build: `vp pack` and the hashes, staged, under the build lock, swapped in once the lock is still held |
+| `shared/lib/pack.ts`                | `vp pack` into a folder (`pack`, with `packEnvironment`)                                                      |
+| `shared/lib/staged-build.ts`        | A build into a sibling folder, swapped in after the check of the lock (`buildInStaging`)                      |
+| `shared/lib/bundle-problem.ts`      | What is wrong with a bundle: not built, or built from other sources                                           |
+| `shared/lib/ensure-built.ts`        | Runs a build unless the bundle is current, under the lock, and does nothing where the kit switches it off     |
+| `shared/lib/build-if-stale.ts`      | A kit's `pretest` step                                                                                        |
+| `shared/lib/bundle-setup.ts`        | The build and the stale-bundle text of a kit's Vitest global setup                                            |
+| `shared/lib/run-build.ts`           | Runs the build command, passing the lock's token on                                                           |
+| `shared/lib/build-lock*.ts`         | The build lock                                                                                                |
+| `shared/model/pack-failures.ts`     | `PackFailed`, `BundledWorkspaceMissing` and `withBuildFailureReport`                                          |
 
 ## Development
 

@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, ConfigProvider, Effect, Option, Path, pipe, String } from 'effect';
 
-import { packEnvironment } from '#tooling/pack/pack-environment.ts';
+import { packEnvironment } from '#src/shared/lib/pack-environment.ts';
 
 layer(NodeServices.layer)('The environment of the pack step', (it) => {
   it.effect('puts the bin folders of the package and its ancestors before the inherited PATH, as `npm run` does', () => {
