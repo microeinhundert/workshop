@@ -95,7 +95,7 @@ const exitCodes = Effect.gen(function* () {
     {
       code: failed,
       meaning:
-        'The command could not check the repository: a usage error, a configuration that cannot be found, loaded or decoded, an unknown `--check` id, a file a Check cannot read, git failing, or a defect; `--help`, `--version` and `--completions` too, since they answer without checking.',
+        'The command could not check the repository: a usage error, a configuration that cannot be found, loaded or decoded, an unknown `--check` id, a file a Check cannot read, git failing, or a defect; `--help`, `--version`, `--completions` and a declined `--wizard` too, since they answer without checking.',
     },
   ];
 });
