@@ -6,9 +6,7 @@ export interface TextFile {
   readonly text: string;
 }
 
-// oxlint-disable house/no-rename-alias -- the deprecated name stays so the rename is not breaking.
 /**
  * @deprecated Use TextFile.
  */
 export type TrackedFile = TextFile;
-// oxlint-enable house/no-rename-alias

@@ -1,6 +1,7 @@
 import { Array, Function, Match, Option, pipe, Predicate, Record, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { isDeprecated } from '../../shared/lib/deprecated-doc.ts';
 import { packageReferences, referencePath } from '../../shared/lib/references.ts';
 
 /**
@@ -301,15 +302,15 @@ const reportImports = (context: Context, taken: readonly string[], declaration: 
  * initializer that is an identifier or a member chain of identifiers, with no call, assertion or literal), and
  * `type X = Y;` or `type X = Ns.Y;` (a reference without type arguments, the alias itself without type parameters). The
  * second name makes the reader look the first one up and costs a hop in every search; use the original symbol where it
- * is needed. A member access on the default import of a CSS module (`const CONTROL = styles.control`) is not reported:
- * it is the package's public name for a scoped class. Nor is a constant with a type annotation (`const X: Narrow = Y`),
- * which gives the value another type. Declarations inside functions and blocks, and ambient ones, are not module scope
- * and not reported. A renaming import (`import { Effect as Fx }`) is the same alias, reported unless the original name
- * is declared elsewhere in the file, in any scope, or is a keyword (`import { void as run }`,
- * `import { Button as KitButton }` beside a local `Button`). A constant bound to a member that the installed Effect
- * does not export from one of its modules (`Duration.minute`) is reported once as missing, naming the member, not as a
- * rename: "use it directly" would send the author to a name that does not exist, and the type check and
- * `import/namespace` report the same name besides.
+ * is needed. A `@deprecated` JSDoc excuses a kept old name. A member access on the default import of a CSS module
+ * (`const CONTROL = styles.control`) is not reported: it is the package's public name for a scoped class. Nor is a
+ * constant with a type annotation (`const X: Narrow = Y`), which gives the value another type. Declarations inside
+ * functions and blocks, and ambient ones, are not module scope and not reported. A renaming import
+ * (`import { Effect as Fx }`) is the same alias, reported unless the original name is declared elsewhere in the file,
+ * in any scope, or is a keyword (`import { void as run }`, `import { Button as KitButton }` beside a local `Button`). A
+ * constant bound to a member that the installed Effect does not export from one of its modules (`Duration.minute`) is
+ * reported once as missing, naming the member, not as a rename: "use it directly" would send the author to a name that
+ * does not exist, and the type check and `import/namespace` report the same name besides.
  */
 export const noRenameAlias = defineRule({
   create: (context) => {
@@ -317,7 +318,8 @@ export const noRenameAlias = defineRule({
       Program: (program) => {
         const styles = styleImports(program);
 
-        const declarations = pipe(program.body, Array.map(declarationOf), Array.getSomes);
+        const kept = Array.filter(program.body, Predicate.not(isDeprecated(context)));
+        const declarations = pipe(kept, Array.map(declarationOf), Array.getSomes);
         const taken = declaredNames(context);
 
         Array.forEach(declarations, (declaration) => {
