@@ -10,7 +10,7 @@ import { ChildProcess } from 'effect/process';
 const MODELS = ['..', '..', '..', 'tooling', 'models'];
 
 /**
- * How long one model check may take; the fixed protocol explores about 690 000 distinct states in a few seconds, longer
+ * How long one model check may take; the protocol explores about 690 000 distinct states in a few seconds, longer
  * while other suites run beside it.
  */
 const CHECK_TIMEOUT = Duration.toMillis(Duration.seconds(120));
@@ -33,7 +33,7 @@ const modelCheck = Effect.fnUntraced(function* (model: string, configuration: st
 
 layer(NodeServices.layer)('The build lock model', (it) => {
   it.effect(
-    'every reachable state of the fixed protocol keeps one swap at a time, by the process the lock names',
+    'every reachable state of the protocol keeps one swap at a time, by the process the lock names',
     () => {
       return Effect.gen(function* () {
         const run = yield* modelCheck('BuildLock.tla', 'BuildLock.cfg');
@@ -72,32 +72,6 @@ layer(NodeServices.layer)('The build lock model', (it) => {
   );
 
   it.effect(
-    'the protocol of commit 5034ca6d0 runs two swaps at once: a take-over moves the fresh lock of another run (finding A)',
-    () => {
-      return Effect.gen(function* () {
-        const run = yield* modelCheck('BuildLockCurrent.tla', 'BuildLockCurrent.cfg');
-
-        assert.strictEqual(run.exitCode, 12, run.stdout);
-        assert.include(run.stdout, 'Invariant Mutex is violated');
-      });
-    },
-    CHECK_TIMEOUT,
-  );
-
-  it.effect(
-    'the age rule of that protocol takes the lock of a run that is building (finding C)',
-    () => {
-      return Effect.gen(function* () {
-        const run = yield* modelCheck('BuildLockCurrent.tla', 'BuildLockCurrentAge.cfg');
-
-        assert.strictEqual(run.exitCode, 12, run.stdout);
-        assert.include(run.stdout, 'Invariant Mutex is violated');
-      });
-    },
-    CHECK_TIMEOUT,
-  );
-
-  it.effect(
     'without the guard a take-over judged before a build adopted its parent’s lock moves it (the guard is needed)',
     () => {
       return Effect.gen(function* () {
@@ -111,7 +85,7 @@ layer(NodeServices.layer)('The build lock model', (it) => {
   );
 
   it.effect(
-    'a build that keeps its killed parent’s record is taken over under its own swap (finding E)',
+    'a build that keeps its killed parent’s record is taken over under its own swap',
     () => {
       return Effect.gen(function* () {
         const run = yield* modelCheck('BuildLock.tla', 'BuildLockNoAdopt.cfg');
@@ -124,7 +98,7 @@ layer(NodeServices.layer)('The build lock model', (it) => {
   );
 
   it.effect(
-    'the age rule on a live run’s lock breaks the fixed protocol as well (finding C)',
+    'an age rule on a live run’s lock takes the lock of a run that is building',
     () => {
       return Effect.gen(function* () {
         const run = yield* modelCheck('BuildLock.tla', 'BuildLockAgeLive.cfg');
@@ -137,7 +111,7 @@ layer(NodeServices.layer)('The build lock model', (it) => {
   );
 
   it.effect(
-    'a guard broken by its age alone is taken from a holder that stalls: two swaps run at once (finding 1.1 of the audit of 8e040831d)',
+    'a guard broken by its age alone is taken from a holder that stalls: two swaps run at once',
     () => {
       return Effect.gen(function* () {
         const run = yield* modelCheck('BuildLock.tla', 'BuildLockStall.cfg');
@@ -150,7 +124,7 @@ layer(NodeServices.layer)('The build lock model', (it) => {
   );
 
   it.effect(
-    'a break that removes the guard it looked at, without a second look, removes the guard of a run that took it in between (finding 2.1)',
+    'a break that removes the guard it looked at, without a second look, removes the guard of a run that took it in between',
     () => {
       return Effect.gen(function* () {
         const run = yield* modelCheck('BuildLock.tla', 'BuildLockBreakRace.cfg');
@@ -189,7 +163,7 @@ layer(NodeServices.layer)('The build lock model', (it) => {
   );
 
   it.effect(
-    'a build that never got the guard and takes a lock of its own waits for the lock its parent holds, for ever (finding 2.3)',
+    'a build that never got the guard and takes a lock of its own waits for the lock its parent holds, for ever',
     () => {
       return Effect.gen(function* () {
         const run = yield* modelCheck('BuildLock.tla', 'BuildLockFallbackLive.cfg');

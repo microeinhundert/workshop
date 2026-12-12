@@ -65,7 +65,7 @@ layer(NodeServices.layer)('wrapperLint', (it) => {
   );
 
   it.effect(
-    'writes its fixture folder where a lint of the package does not walk, so a lint running beside it never lists a module that may vanish (#1635)',
+    'writes its fixture folder where a lint of the package does not walk, so a lint running beside it never lists a module that may vanish',
     () => {
       return Effect.gen(function* () {
         const path = yield* Path.Path;

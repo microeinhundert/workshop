@@ -4,7 +4,7 @@ import { Array, Effect } from 'effect';
 import { EMPTY_CONFIG, outcomes, projectPolicies, protectedProject } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
-layer(SESSION_STATE_LAYER)('self-protection over commands that name a guarded name without writing a guarded place (#1352)', (it) => {
+layer(SESSION_STATE_LAYER)('self-protection over commands that name a guarded name without writing a guarded place', (it) => {
   it.effect('treats a target an expansion builds from a path holding `harness-kit` as it treats one holding any other name', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);
@@ -22,7 +22,7 @@ layer(SESSION_STATE_LAYER)('self-protection over commands that name a guarded na
       const found = yield* outcomes(list, project.root, named);
       const expected = yield* outcomes(list, project.root, neutral);
 
-      // The name alone no longer refuses: a variable target, whatever it is called, is a question (an unresolved
+      // The name alone does not refuse: a variable target, whatever it is called, is a question (an unresolved
       // write), never a refusal of a place it cannot name.
       assert.notInclude(found, 'refuse');
       assert.deepStrictEqual(found, expected);
@@ -41,7 +41,7 @@ layer(SESSION_STATE_LAYER)('self-protection over commands that name a guarded na
     });
   });
 
-  it.effect('treats a target an expansion builds as naming the kit state only where `git` and `harness-kit` stand as whole names (#1926)', () => {
+  it.effect('treats a target an expansion builds as naming the kit state only where `git` and `harness-kit` stand as whole names', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);
       const list = yield* projectPolicies(project);

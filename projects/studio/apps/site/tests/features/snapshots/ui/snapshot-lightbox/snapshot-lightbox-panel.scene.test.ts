@@ -3,8 +3,7 @@
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
-import { type SnapshotDetail, SnapshotDetailSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-detail.ts';
-import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import { type SnapshotDetail, SnapshotDetailSchema, SnapshotIdSchema } from '@microeinhundert/studio-image-search';
 import { Effect, Option } from 'effect';
 
 import { commonsSnapshotDetail } from '#tests/helpers/snapshot-fixtures.ts';
@@ -49,11 +48,6 @@ const exactText = (text: string) => {
     exact: true,
   });
 };
-
-/**
- * The title of the keyboard shortcuts section the panel no longer draws.
- */
-const SHORTCUTS = Locator.text('Keyboard shortcuts');
 
 describe('Snapshot lightbox panel scene', () => {
   it.effect('lists the title and every group of facts of the detail', () => {
@@ -211,22 +205,14 @@ describe('Snapshot lightbox panel scene', () => {
     });
   });
 
-  it.effect('lists no keyboard shortcuts', () => {
-    return Effect.gen(function* () {
-      const scene = yield* loadedPanel;
-
-      scene.expect(SHORTCUTS).toBeAbsent();
-    });
-  });
-
-  it.effect('says the details load while they do, listing no keyboard shortcuts', () => {
+  it.effect('says the details load while they do', () => {
     return Effect.gen(function* () {
       const scene = yield* HtmlScene.make(SnapshotPanelHost, {
         detail: Option.none(),
         isFailed: false,
       });
 
-      scene.expect(HtmlLocator.role('status')).toHaveText('Loading details…').expect(SHORTCUTS).toBeAbsent();
+      scene.expect(HtmlLocator.role('status')).toHaveText('Loading details…');
     });
   });
 

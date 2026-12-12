@@ -1,9 +1,8 @@
 ------------------------------ MODULE BuildLock ------------------------------
 (***************************************************************************)
-(* The build lock of `dist/` after the fix of the audits of commit         *)
-(* 5034ca6d0 and of commit 8e040831d (tooling/pack/build-lock.ts,          *)
+(* The build lock of `dist/` (tooling/pack/build-lock.ts,                  *)
 (* build-lock-guard.ts, build-lock-owner.ts, staged-build.ts,              *)
-(* ensure-built.ts); BuildLockCurrent.tla is the protocol before them.     *)
+(* ensure-built.ts).                                                       *)
 (*                                                                         *)
 (* The lock is the folder `dist.lock`, created atomically: the owner       *)
 (* record is written into a folder of its own beside it, which is then     *)
@@ -30,12 +29,12 @@
 (* only where its holder is gone (`breakGuard`: the process its record      *)
 (* names does not live; a record that cannot be read or is of another host  *)
 (* by age alone, ten seconds): a holder that stalls keeps its guard, however *)
-(* old (`BreakByAge` is the mutant of finding 1.1 of the audit of 8e040831d, *)
+(* old (`BreakByAge` is the mutant that breaks a guard by age alone,       *)
 (* BuildLockStall.cfg). The break is steps, as the code is: the look that   *)
 (* judges the holder (`BkLook`), a second look at the guard (`BkRelook`),   *)
 (* the move of whatever is there aside (`BkMove`) and the check of what was *)
 (* moved (`BkSettle`), which moves a guard that was not the one judged back *)
-(* where its path is free (`VerifyBreak` FALSE, the mutant of finding 2.1:  *)
+(* where its path is free (`VerifyBreak` FALSE, the mutant without it:      *)
 (* BuildLockBreakRace.cfg, removes what a look found, however late).        *)
 (*                                                                         *)
 (* A lock names a run by its token (`by`) and the process that holds it    *)
@@ -74,22 +73,22 @@
 (*                           adoption without the guard break Mutex: a     *)
 (*                           take-over judges the lock of a killed parent  *)
 (*                           stale, the build adopts it, the take-over     *)
-(*                           moves it all the same (finding A's family);   *)
+(*                           moves it all the same;                         *)
 (*   BuildLockNoAdopt.cfg    `ChildAdopts` FALSE: the build keeps its      *)
 (*                           parent's record; the parent is killed, the    *)
 (*                           lock reads stale and is taken over under the  *)
-(*                           running build (finding E);                    *)
-(*   BuildLockAgeLive.cfg    `AgeLive` TRUE: the age rule of the old lock  *)
-(*                           takes a live run's lock (finding C);          *)
+(*                           running build;                                *)
+(*   BuildLockAgeLive.cfg    `AgeLive` TRUE: an age rule on the lock      *)
+(*                           takes a live run's lock;                      *)
 (*   BuildLockStall.cfg      `BreakByAge` TRUE: a guard is broken by age   *)
 (*                           whoever holds it; a stalled holder is         *)
-(*                           displaced and two swaps run (finding 1.1);    *)
+(*                           displaced and two swaps run;                  *)
 (*   BuildLockBreakRace.cfg  `VerifyBreak` FALSE: a break removes the guard *)
 (*                           it looked at, though another run took it in   *)
-(*                           between (finding 2.1);                        *)
+(*                           between;                                      *)
 (*   BuildLockFallbackLive.cfg `AdoptFails` FALSE: a build that never got   *)
 (*                           the guard waits for its parent's lock, which  *)
-(*                           its parent holds while it waits (finding 2.3).*)
+(*                           its parent holds while it waits.              *)
 (*   BuildLock.cfg, BuildLockLive.cfg: `SockMutex` TRUE, `AtomicMove`       *)
 (*                           FALSE: the protocol as built where the socket  *)
 (*                           mutex is available, the break in steps;        *)
@@ -198,7 +197,7 @@ IsRec(l) == l # None /\ l # Orphan
 
 Alive(l) == IF l.who = Ghost THEN FALSE ELSE alive[l.who]
 
-\* A guard whose holder is gone: with BreakByAge, a guard that has aged, whoever holds it (the mutant of finding 1.1).
+\* A guard whose holder is gone: with BreakByAge, a guard that has aged, whoever holds it (a mutant).
 GuardGone(g) == IF BreakByAge THEN TRUE ELSE IF g = Ghost THEN TRUE ELSE ~alive[g]
 
 \* `inspect`: stale where the process the record names is gone, or an Orphan that has aged.

@@ -4,7 +4,7 @@ import { Effect } from 'effect';
 import { answerTo, bashIn, EMPTY_CONFIG, projectPolicies, protectedProject, questionTo } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
-layer(SESSION_STATE_LAYER)('self-protection names the construct it could not read (#1936)', (it) => {
+layer(SESSION_STATE_LAYER)('self-protection names the construct it could not read', (it) => {
   it.effect('names the substitution that builds a refused target', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);

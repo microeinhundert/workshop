@@ -12,7 +12,7 @@ const SCRIPTS = {
   'reword.py': "path = 'src/areas.ts'\n    open(path, 'w').write('the plugin hooks live in hooks/hooks.json')   \n",
 };
 
-layer(SESSION_STATE_LAYER)('self-protection quotes what named the guarded place in an interpreter run (#1939)', (it) => {
+layer(SESSION_STATE_LAYER)('self-protection quotes what named the guarded place in an interpreter run', (it) => {
   it.effect('quotes the line of the script that names it, trimmed', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG, SCRIPTS);

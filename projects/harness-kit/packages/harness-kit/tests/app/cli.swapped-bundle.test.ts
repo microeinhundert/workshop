@@ -103,7 +103,7 @@ const loaded = Effect.fn('loaded')(function* (project: string) {
 });
 
 layer(NodeServices.layer)('A bundle swapped while a hook runs', (it) => {
-  it.effect('leaves the hook the chunks of the bundle it started on, which it loads after the swap (#1357)', () => {
+  it.effect('leaves the hook the chunks of the bundle it started on, which it loads after the swap', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
