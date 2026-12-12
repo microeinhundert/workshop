@@ -1,4 +1,4 @@
-import { Effect } from 'effect';
+import { Effect, Function } from 'effect';
 import { FetchHttpClient, Headers, HttpClient } from 'effect/http';
 
 /**
@@ -15,12 +15,17 @@ const REDACTED_HEADER_NAMES = [...Headers.CurrentRedactedNames.defaultValue(), '
 
 /**
  * Effect's HTTP client as a third party is reached with it: redirects are returned instead of followed, no trace
- * headers leave, and credential headers are redacted. An adapter that scopes its responses itself, such as the
- * Snapshot Finder's providers, takes this client as it is.
+ * headers leave, no span records the request's URL, and credential headers are redacted. An adapter that scopes its
+ * responses itself, such as the Snapshot Finder's providers, takes this client as it is.
  */
 export const outboundTransport = (client: HttpClient.HttpClient) => {
   return HttpClient.transformResponse(client, (response) => {
-    return response.pipe(Effect.provideService(FetchHttpClient.RequestInit, NO_REDIRECTS), Effect.provideService(HttpClient.TracerPropagationEnabled, false), Effect.provideService(Headers.CurrentRedactedNames, REDACTED_HEADER_NAMES));
+    return response.pipe(
+      Effect.provideService(FetchHttpClient.RequestInit, NO_REDIRECTS),
+      Effect.provideService(HttpClient.TracerPropagationEnabled, false),
+      Effect.provideService(HttpClient.TracerDisabledWhen, Function.constTrue),
+      Effect.provideService(Headers.CurrentRedactedNames, REDACTED_HEADER_NAMES),
+    );
   });
 };
 

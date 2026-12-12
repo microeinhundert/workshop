@@ -6,6 +6,7 @@ import { defectResponse } from '#src/app/http/defect-reporting.ts';
 import { reportRequestEnd } from '#src/app/http/request-end.ts';
 import { logRequest } from '#src/app/http/request-log.ts';
 import { routeMissResponse } from '#src/app/http/route-misses.ts';
+import { exportTelemetry } from '#src/app/http/telemetry-export.ts';
 
 /**
  * Answers the router's own failure: a request no route matched is a 404 or a 405, any other failure of reading a
@@ -42,7 +43,8 @@ const reportDefects = Effect.fnUntraced(function* <Failure, Requirements>(handle
 });
 
 /**
- * The middleware every request passes, outermost first: the report of the request's end to the host, the request log,
+ * The middleware every request passes, outermost first: the report of the request's end to the host, the export of the
+ * request's telemetry, which drains before that report and sees everything below it, the request log,
  * the defect report, cross-origin protection for unsafe methods and the answer to a request no route matched. Pages are
  * protected by their own CSP, which names the nonce of the document, and the routes that need a signed-in user resolve
  * it themselves.
@@ -51,7 +53,7 @@ export const studioMiddleware = HttpRouter.middleware<{
   readonly handles: HttpServerError.HttpServerError;
 }>()(
   (handler) => {
-    return handler.pipe(Effect.catchTag('HttpServerError', answerServerError), protectFromCrossOrigin, reportDefects, logRequest, reportRequestEnd);
+    return handler.pipe(Effect.catchTag('HttpServerError', answerServerError), protectFromCrossOrigin, reportDefects, logRequest, exportTelemetry, reportRequestEnd);
   },
   {
     global: true,

@@ -1,0 +1,23 @@
+export { type SentryBreadcrumbInput, withIsolationScope } from '#src/shared/lib/sentry-breadcrumbs.ts';
+
+export { addBreadcrumb, captureCause, captureException, captureMessage, flush } from '#src/shared/lib/sentry-capture.ts';
+
+export { SentryClient, type SentryClientPort } from '#src/shared/lib/sentry-client.ts';
+
+export type { SentryBreadcrumb, SentryEvent, SentryException, SentryLevel, SentryMechanism, SentryUser } from '#src/shared/lib/sentry-event.ts';
+
+export { InvalidSentryDsn } from '#src/shared/lib/sentry-failures.ts';
+
+export { type SentryEventId, type SentryUserId, SentryUserIdSchema } from '#src/shared/lib/sentry-ids.ts';
+
+export { layer, layerConfig } from '#src/shared/lib/sentry-layer.ts';
+
+export type { SentryLog, SentryLogLevel } from '#src/shared/lib/sentry-log.ts';
+
+export type { SentryEventHint, SentryOptions, SentrySamplingContext } from '#src/shared/lib/sentry-options.ts';
+
+export { withContext, withExtra, withFingerprint, withLevel, withTags, withUser } from '#src/shared/lib/sentry-scope.ts';
+
+export { SENTRY_OP_ATTRIBUTE } from '#src/shared/lib/sentry-trace-context.ts';
+
+export { continueTrace, type SentryTraceHeaders, traceHeaders, withTracePropagation } from '#src/shared/lib/trace-propagation.ts';

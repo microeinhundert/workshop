@@ -1,0 +1,70 @@
+# @microeinhundert/sentry
+
+Sentry reporting built on Effect's own services, for Cloudflare Workers and Node.js. It covers the basics of the official SDK: error and message events, breadcrumbs, a scope, transactions, logs and trace propagation. Spans come from Effect's `Tracer`, logs from its `Logger` and unhandled errors from its `ErrorReporter`, so the program keeps using `Effect.withSpan`, `Effect.log…` and `Effect.withErrorReporting`. The package is private. Its runtime dependencies are `effect` and `@microeinhundert/effect-kit`, and it needs an `HttpClient`, so nothing in it is specific to one platform.
+
+## Usage
+
+Provide the layer at the program's edge, with an `HttpClient` under it. In a Worker, where I/O belongs to the request that started it, build it in each request's scope:
+
+```ts
+import { layerConfig } from '@microeinhundert/sentry';
+import { Layer } from 'effect';
+import { FetchHttpClient } from 'effect/http';
+
+const SentryLive = layerConfig({ enableLogs: true }).pipe(Layer.provide(FetchHttpClient.layer));
+```
+
+`layerConfig(options)` reads `SENTRY_DSN` (a redacted setting), `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `SENTRY_SAMPLE_RATE` and `SENTRY_TRACES_SAMPLE_RATE` from the `ConfigProvider`. Without `SENTRY_DSN` it installs nothing, and every capture does nothing and answers `none`. `layer({ dsn, … })` takes the DSN as a `Redacted` instead. An invalid DSN fails the layer with `InvalidSentryDsn`, which never carries the DSN itself.
+
+Closing the layer sends the logs collected so far and waits up to `shutdownTimeout` (2 seconds unless given) for the envelopes in flight. In a Worker, close it before the response ends, or keep the flush alive with `ctx.waitUntil`.
+
+## Reference
+
+### Options
+
+`SentryOptions` names its fields as the official SDK's `init` does. Every callback answers an `Option`, and `none` drops what it was given. A callback that throws drops what it was given (a throwing `tracesSampler` samples the trace out) and is logged as `sentry_callback_threw`, annotated with the `callback` that threw, such as `before_send`, and never with what it was given.
+
+| Option                                 | Default             | What it does                                                                                       |
+| -------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------- |
+| `dsn`                                  | required by `layer` | Where events go, as a `Redacted`.                                                                  |
+| `environment`, `release`, `serverName` | none                | Set on every event, transaction and log.                                                           |
+| `sampleRate`                           | `1`                 | The share of error and message events sent.                                                        |
+| `tracesSampleRate`, `tracesSampler`    | `0`                 | The share of new traces sent as transactions; the sampler wins over the rate.                      |
+| `tracePropagationTargets`              | every URL           | The URLs (a substring or a `RegExp`) that `withTracePropagation` adds trace headers to.            |
+| `enableLogs`                           | `false`             | Sends every log as a Sentry log too, in batches of 100 or every 5 seconds.                         |
+| `maxBreadcrumbs`                       | `100`               | How many breadcrumbs an event carries at most.                                                     |
+| `beforeSend`, `beforeSendTransaction`  | keep                | Change or drop an event; `beforeSend` gets a `SentryEventHint` with the cause, error and severity. |
+| `beforeBreadcrumb`, `beforeSendLog`    | keep                | Change or drop a breadcrumb or a log.                                                              |
+| `shutdownTimeout`                      | 2 seconds           | How long closing the layer waits for the envelopes in flight.                                      |
+| `sdk`                                  | this package        | The SDK name and version events carry.                                                             |
+
+### Capturing
+
+- `captureCause(cause)` sends the cause's first failure, or else its first defect, as an error event, with the errors that failure links to through `cause`. A cause that holds only interruptions sends nothing. A failure whose class sets `[ErrorReporter.severity]` is sent at that level (`Warn` becomes `warning`).
+- `captureException(value)` captures any value, the way the official SDK does.
+- `captureMessage(message, level?)` sends a message event, at `info` unless a level is given.
+- Each of them answers `Option<SentryEventId>`: `none` when there is no client, or when sampling or `beforeSend` dropped the event.
+- `flush(timeout)` sends the logs collected so far and waits for every envelope in flight. It answers whether all of them were sent in time.
+- The layer's `ErrorReporter` sends what Effect reports on its own (an `Effect.withErrorReporting` failure, an unhandled fiber cause) as an unhandled error event, one for each error Effect reports, with that error alone and the whole cause in the hint.
+
+### Scope and breadcrumbs
+
+`withTags`, `withExtra`, `withContext`, `withUser`, `withLevel` and `withFingerprint` change the scope of the effect they wrap, and of the fibers it forks, and of nothing else. A user id is branded: build one with `SentryUserIdSchema.make(id)`.
+
+`addBreadcrumb({ message, category?, level?, data?, timestamp? })` records a breadcrumb, stamped with the current time unless it carries one. The logger also records every log as a breadcrumb. `withIsolationScope(effect)` gives an effect breadcrumbs of its own, so wrap each request in it. Outside an isolation scope, breadcrumbs go to the client's shared buffer.
+
+### Tracing
+
+The layer replaces the program's `Tracer` with its own, and a root span that is sampled is sent as a transaction when it ends. That transaction carries every child span that ended before it, up to 1,000. A span's `sentry.op` attribute (`SENTRY_OP_ATTRIBUTE`) sets its `op`. Its exit sets its status: `ok`, `cancelled` for an interruption, or `internal_error`.
+
+- `continueTrace(headers)(effect)` runs an effect in the trace that a request's `sentry-trace` and `baggage` headers carry in, and keeps the caller's sampling decision.
+- `traceHeaders` answers those two headers for the current span, or `none` without a client or outside any span, so they can be sent on.
+- `withTracePropagation(client)` adds them to every request whose URL is one of the `tracePropagationTargets`.
+
+### Transport
+
+Envelopes are posted in background fibers of the layer's scope, at most 64 at once; one more is dropped. The transport keeps the limits that Sentry names in `X-Sentry-Rate-Limits` and `Retry-After`, and drops the items of a limited category until each limit ends. A send never fails its caller. A dropped send is logged as `sentry_envelope_dropped` with its reason, never with the envelope: `status_<code>` for a refused one, `send_failed` when it did not reach Sentry, `encode_failed` when it could not be encoded, `send_defect` for a defect while sending, `rate_limited` while a limit holds, and `queue_full` past 64 sends at once. The package's own logger does not send that log on.
+
+## Development
+
+Contributor notes are in [`AGENTS.md`](AGENTS.md). Run the gates from this folder: `npm run typecheck`, `npm run lint`, `npm run test:coverage` (it fails below 90% of lines, branches or functions) and `npm run fmt:check`.

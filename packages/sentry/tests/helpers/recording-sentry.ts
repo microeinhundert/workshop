@@ -1,0 +1,156 @@
+import { provideBuilt } from '@microeinhundert/effect-kit';
+import { Array, Effect, Function, Layer, Match, pipe, Redacted, Ref, String } from 'effect';
+import { HttpClient, HttpClientError, type HttpClientRequest, HttpClientResponse } from 'effect/http';
+
+import { layer } from '#src/app/sentry.ts';
+import type { SentryOptions } from '#src/shared/lib/sentry-options.ts';
+
+/**
+ * The DSN of the stand-in Sentry project.
+ */
+export const TEST_DSN = 'https://abc123@o1.ingest.sentry.io/42';
+
+/**
+ * The envelope URL of {@link TEST_DSN}.
+ */
+export const TEST_ENVELOPE_URL = 'https://o1.ingest.sentry.io/api/42/envelope/';
+
+/**
+ * One envelope the stand-in Sentry received.
+ */
+export interface SentEnvelope {
+  readonly auth: string;
+  readonly body: string;
+  readonly url: string;
+}
+
+/**
+ * How the stand-in Sentry answers: a status with headers, or a failed connection.
+ */
+export type SentryAnswer =
+  | 'network'
+  | {
+      readonly headers?: {
+        readonly [name: string]: string;
+      };
+      readonly status: number;
+    };
+
+/**
+ * The text of a request's body; a request without one has the empty text.
+ */
+const bodyOf = (request: HttpClientRequest.HttpClientRequest) => {
+  return Match.value(request.body).pipe(
+    Match.tag('Uint8Array', (body) => {
+      return new TextDecoder().decode(body.body);
+    }),
+    Match.orElse(Function.constant('')),
+  );
+};
+
+/**
+ * The response of an answer to a request.
+ */
+const respond = (request: HttpClientRequest.HttpClientRequest, answer: SentryAnswer) => {
+  if (answer !== 'network') {
+    return Effect.succeed(
+      HttpClientResponse.fromWeb(
+        request,
+        new Response(null, {
+          headers: answer.headers ?? {},
+          status: answer.status,
+        }),
+      ),
+    );
+  }
+
+  return Effect.fail(
+    new HttpClientError.HttpClientError({
+      reason: new HttpClientError.TransportError({
+        request,
+      }),
+    }),
+  );
+};
+
+/**
+ * The answer of a Sentry that accepts every envelope.
+ */
+const ACCEPTED: SentryAnswer = {
+  status: 200,
+};
+
+/**
+ * A stand-in Sentry: an HTTP client that records every envelope it gets and answers each with the given answer.
+ */
+export const makeRecordingSentry = Effect.fnUntraced(function* (answer: SentryAnswer = ACCEPTED) {
+  const sent = yield* Ref.make<readonly SentEnvelope[]>([]);
+
+  const client = HttpClient.make((request, url) => {
+    return Effect.andThen(
+      Ref.update(
+        sent,
+        Array.append({
+          auth: request.headers['x-sentry-auth'] ?? '',
+          body: bodyOf(request),
+          url: url.href,
+        }),
+      ),
+      respond(request, answer),
+    );
+  });
+
+  return {
+    client,
+    sent: Ref.get(sent),
+  };
+});
+
+/**
+ * Runs an effect under the Sentry layer of the given options over a stand-in Sentry, closes the layer and answers the
+ * effect's value with the envelopes the stand-in got.
+ */
+export const runWithSentry = Effect.fnUntraced(function* <Value, Failure>(effect: Effect.Effect<Value, Failure>, options: Omit<SentryOptions, 'dsn'> = {}, answer: SentryAnswer = ACCEPTED) {
+  const sentry = yield* makeRecordingSentry(answer);
+
+  const value = yield* effect.pipe(
+    provideBuilt(
+      layer({
+        ...options,
+        dsn: Redacted.make(TEST_DSN),
+      }).pipe(Layer.provide(Layer.succeed(HttpClient.HttpClient, sentry.client))),
+    ),
+  );
+
+  return {
+    sent: yield* sentry.sent,
+    value,
+  };
+});
+
+/**
+ * The bodies of the envelopes sent, joined, for a test that asks only whether a field was sent.
+ */
+export const bodiesOf = (sent: readonly SentEnvelope[]) => {
+  return pipe(
+    sent,
+    Array.map((envelope) => {
+      return envelope.body;
+    }),
+    Array.join('\n'),
+  );
+};
+
+/**
+ * Whether the envelopes sent hold the given text.
+ */
+export const sentText = (sent: readonly SentEnvelope[], text: string) => {
+  return pipe(bodiesOf(sent), String.includes(text));
+};
+
+/**
+ * How many times the envelopes sent hold the given text.
+ */
+export const countOf = (sent: readonly SentEnvelope[], text: string) => {
+  return pipe(bodiesOf(sent), String.split(text), Array.length) - 1;
+};

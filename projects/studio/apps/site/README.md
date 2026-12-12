@@ -43,14 +43,15 @@ The Site is published through ChatGPT Sites from a checkout of this subtree prep
 
 `CREDENTIAL_ENCRYPTION_KEY` and `MIGRATION_TOKEN` are set through the hosted secret settings, locally in `.env`. Do not place credentials in source, hosting manifests, logs or prompts.
 
-| Setting                                          | Needed for                                                                                                                                              |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CREDENTIAL_ENCRYPTION_KEY`                      | The key that encrypts saved BFL API keys at rest.                                                                                                       |
-| `MIGRATION_TOKEN`                                | Admits the `studio-db` CLI (`npm run db`) to `/admin/migrate` and `/admin/migrations`; without it those endpoints answer 404.                           |
-| `STUDIO_ORIGIN`                                  | The origin of the chat widget's frame, the Site's own URL; empty uses the first deployment's URL.                                                       |
-| `WIKIMEDIA_USER_AGENT`                           | Commons, the main snapshot source. Without it Commons is listed as not configured and the gallery stays empty, since Openverse states no capture dates. |
-| `OPENVERSE_CLIENT_ID`, `OPENVERSE_CLIENT_SECRET` | Openverse's higher rate limit; both must be set, otherwise Openverse is searched anonymously.                                                           |
-| `FLICKR_API_KEY`, `FLICKR_KEY_USE_CONFIRMED`     | Flickr, off unless both are set; `FLICKR_KEY_USE_CONFIRMED=true` confirms that the key's terms permit this use.                                         |
+| Setting                                          | Needed for                                                                                                                                                                       |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CREDENTIAL_ENCRYPTION_KEY`                      | The key that encrypts saved BFL API keys at rest.                                                                                                                                |
+| `MIGRATION_TOKEN`                                | Admits the `studio-db` CLI (`npm run db`) to `/admin/migrate` and `/admin/migrations`; without it those endpoints answer 404.                                                    |
+| `STUDIO_ORIGIN`                                  | The origin of the chat widget's frame, the Site's own URL; empty uses the first deployment's URL.                                                                                |
+| `WIKIMEDIA_USER_AGENT`                           | Commons, the main snapshot source. Without it Commons is listed as not configured and the gallery stays empty, since Openverse states no capture dates.                          |
+| `OPENVERSE_CLIENT_ID`, `OPENVERSE_CLIENT_SECRET` | Openverse's higher rate limit; both must be set, otherwise Openverse is searched anonymously.                                                                                    |
+| `FLICKR_API_KEY`, `FLICKR_KEY_USE_CONFIRMED`     | Flickr, off unless both are set; `FLICKR_KEY_USE_CONFIRMED=true` confirms that the key's terms permit this use.                                                                  |
+| `SENTRY_DSN`                                     | Sends each request's spans, logs and defects to the Sentry project the DSN names; without it nothing is sent, and a malformed DSN is logged as `studio_telemetry_misconfigured`. |
 
 BFL API keys are not settings: each user enters theirs privately through `/connect`, where it is verified with BFL and stored encrypted for that user. Records live in the D1 database `DB`; R2 (`BUCKET`) holds only uploaded images, results and previews.
 

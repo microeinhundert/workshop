@@ -45,7 +45,7 @@ const ROLE_RULES = LookupTable.make<SourceRole, RoleRule<SourceRole>>({
     roles: ['domain', 'kernel'],
   },
   outbound: {
-    packages: ['@cloudflare/workers-types', '@microeinhundert/effect-kit', 'effect', 'purejsimage'],
+    packages: ['@cloudflare/workers-types', '@microeinhundert/effect-kit', '@microeinhundert/sentry', 'effect', 'purejsimage'],
     roles: ['domain', 'kernel', 'outbound'],
   },
   presentation: {

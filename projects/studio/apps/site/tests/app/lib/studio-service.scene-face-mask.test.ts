@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { answerNext, recordedCalls, structuredLogs } from '@microeinhundert/test-kit';
-import { Array, Effect, Layer, MutableRef, Option, Record, Schema, Tracer } from 'effect';
+import { Array, Effect, Layer, MutableRef, Option, Record, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { OperationError } from '#src/shared/model/studio-failures.ts';
@@ -9,6 +9,7 @@ import { prepared } from '#tests/helpers/application-scenarios.ts';
 import { CAPTION, REPLACEMENT_FACE_BOX, REPLACEMENT_ROW } from '#tests/helpers/draft-inputs.ts';
 import { storedFormOf } from '#tests/helpers/image-inspection.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
+import { recordingTracer } from '#tests/helpers/recording-tracer.ts';
 
 /**
  * Bytes the scripted mask answers with in place of a blurred scene.
@@ -33,27 +34,6 @@ const isMaskLine = Schema.is(
     message: Schema.Literal('scene_face_mask'),
   }),
 );
-
-/**
- * A tracer that keeps every span it starts, so a test can read the attributes a use case recorded.
- */
-const recordingTracer = () => {
-  const spans = MutableRef.make<readonly Tracer.NativeSpan[]>([]);
-
-  const tracer = Tracer.make({
-    span: (options) => {
-      const span = new Tracer.NativeSpan(options);
-      MutableRef.update(spans, Array.append(span));
-
-      return span;
-    },
-  });
-
-  return {
-    spans,
-    tracer,
-  };
-};
 
 /**
  * A ready draft whose layout records the face of the person it replaces.
