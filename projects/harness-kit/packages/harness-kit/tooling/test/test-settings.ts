@@ -14,7 +14,7 @@ const TIMING_SUITES = ['tests/app/cli.startup.test.ts'];
  * configurations. The settings below leave them out, so `npm test` and `npm run test:coverage` skip them;
  * `npm run test:models` runs them with the configuration of their own, `model-checks.config.ts` in this folder, and CI
  * runs that as the turbo task `test:models`, which reruns only when a model or its test changed. To run one
- * model test file: `npx vp test run --config tooling/test/model-checks.config.ts <file>`.
+ * model test file: `npx vp test run --config model-checks.config.ts <file>`.
  */
 export const MODEL_SUITES = ['tests/**/*.model.test.ts'];
 

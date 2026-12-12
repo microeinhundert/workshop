@@ -5,7 +5,7 @@ import { Duration, Effect, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 /**
- * The folder of the TLA+ models, from this test's folder (tests/tooling/pack).
+ * The folder of the TLA+ models, from this test's folder (tests/shared/lib).
  */
 const MODELS = ['..', '..', '..', 'tooling', 'models'];
 

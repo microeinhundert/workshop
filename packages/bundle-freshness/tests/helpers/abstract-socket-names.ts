@@ -4,7 +4,7 @@ import { Effect, Function, Predicate } from 'effect';
 
 /**
  * The abstract socket name the probe binds, apart from every checkout's mutex (`socketName` of
- * `tooling/pack/build-lock-socket.ts`).
+ * `src/shared/lib/build-lock-socket.ts`).
  */
 const PROBE_NAME = '\u0000bundle-freshness-abstract-name-probe';
 

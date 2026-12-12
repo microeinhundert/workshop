@@ -5,40 +5,41 @@ A model of how `searchSnapshots` pages through several providers with one statel
 
 ## Run it
 
-From this folder (everystate resolves `-config` against its own working directory, so pass absolute paths):
+From the package (everystate reads `SnapshotPaging.cfg` beside the model; any other configuration needs `-config` with an absolute path):
 
 ```sh
-npx everystate -config "$PWD/Fixed.cfg" "$PWD/SnapshotPaging.tla"
+npx everystate tooling/models/SnapshotPaging.tla
+npx everystate -config "$PWD/tooling/models/SnapshotPagingThree.cfg" tooling/models/SnapshotPaging.tla
 ```
 
-The `Fixed*.cfg` configurations model the code as it is (`PermEnds` and `SkipByIds` `TRUE`) and must exit 0. The `Expected-Fail-*.cfg`
-configurations pin the two duplicate cases the design accepts and must exit 12.
+Every configuration models the code as it is (`PermEnds` and `SkipByIds` `TRUE`). Those without `Duplicate` in their name must exit 0; the
+`SnapshotPagingDuplicate*.cfg` configurations pin the two duplicate cases the design accepts and must exit 12.
 
-| Configuration                               | Layout     | PageSize | MaxTrans | MaxPerm | Checks                                           | Last result                    |
-| ------------------------------------------- | ---------- | -------- | -------- | ------- | ------------------------------------------------ | ------------------------------ |
-| `Fixed.cfg`                                 | aligned    | 2        | 2        | 1       | `NoSkip`, `Terminates`                           | 229 distinct states, no error  |
-| `Fixed-PageSize1.cfg`                       | aligned    | 1        | 2        | 1       | `NoSkip`, `Terminates`                           | 545 distinct states, no error  |
-| `Fixed-Three.cfg`                           | three      | 2        | 2        | 1       | `NoSkip`, `Terminates`                           | 1582 distinct states, no error |
-| `Fixed-Misaligned.cfg`                      | misaligned | 2        | 2        | 1       | `NoSkip`, `Terminates`                           | 294 distinct states, no error  |
-| `Fixed-NoTransient.cfg`                     | aligned    | 2        | 0        | 1       | `NoRepeat`, `MergedOnce`, `NoSkip`, `Terminates` | 22 distinct states, no error   |
-| `Fixed-NoTransient-PageSize1.cfg`           | aligned    | 1        | 0        | 1       | `NoRepeat`, `MergedOnce`, `NoSkip`, `Terminates` | 37 distinct states, no error   |
-| `Fixed-NoTransient-Three.cfg`               | three      | 2        | 0        | 1       | `NoRepeat`, `MergedOnce`, `NoSkip`, `Terminates` | 46 distinct states, no error   |
-| `Fixed-NoTransient-Misaligned.cfg`          | misaligned | 2        | 0        | 1       | `NoRepeat`, `NoSkip`, `Terminates`               | 33 distinct states, no error   |
-| `Expected-Fail-Duplicate-After-Failure.cfg` | misaligned | 2        | 1        | 0       | `NoRepeat`                                       | exit 12, `NoRepeat` violated   |
-| `Expected-Fail-Duplicate-Across-Pages.cfg`  | misaligned | 2        | 0        | 0       | `MergedOnce`                                     | exit 12, `MergedOnce` violated |
+| Configuration                             | Layout     | PageSize | MaxTrans | MaxPerm | Checks                                           | Last result                    |
+| ----------------------------------------- | ---------- | -------- | -------- | ------- | ------------------------------------------------ | ------------------------------ |
+| `SnapshotPaging.cfg`                      | aligned    | 2        | 2        | 1       | `NoSkip`, `Terminates`                           | 229 distinct states, no error  |
+| `SnapshotPagingPageSize1.cfg`             | aligned    | 1        | 2        | 1       | `NoSkip`, `Terminates`                           | 545 distinct states, no error  |
+| `SnapshotPagingThree.cfg`                 | three      | 2        | 2        | 1       | `NoSkip`, `Terminates`                           | 1582 distinct states, no error |
+| `SnapshotPagingMisaligned.cfg`            | misaligned | 2        | 2        | 1       | `NoSkip`, `Terminates`                           | 294 distinct states, no error  |
+| `SnapshotPagingNoTransient.cfg`           | aligned    | 2        | 0        | 1       | `NoRepeat`, `MergedOnce`, `NoSkip`, `Terminates` | 22 distinct states, no error   |
+| `SnapshotPagingNoTransientPageSize1.cfg`  | aligned    | 1        | 0        | 1       | `NoRepeat`, `MergedOnce`, `NoSkip`, `Terminates` | 37 distinct states, no error   |
+| `SnapshotPagingNoTransientThree.cfg`      | three      | 2        | 0        | 1       | `NoRepeat`, `MergedOnce`, `NoSkip`, `Terminates` | 46 distinct states, no error   |
+| `SnapshotPagingNoTransientMisaligned.cfg` | misaligned | 2        | 0        | 1       | `NoRepeat`, `NoSkip`, `Terminates`               | 33 distinct states, no error   |
+| `SnapshotPagingDuplicateAfterFailure.cfg` | misaligned | 2        | 1        | 0       | `NoRepeat`                                       | exit 12, `NoRepeat` violated   |
+| `SnapshotPagingDuplicateAcrossPages.cfg`  | misaligned | 2        | 0        | 0       | `MergedOnce`                                     | exit 12, `MergedOnce` violated |
 
 ## Properties
 
 - `NoSkip`: at the end, every photograph of a provider that kept answering was shown. It holds with transient failures, a provider that
   breaks for good, and every page size and layout checked. A search never stalls: `Terminates` (the client reaches the end) holds too.
 - `NoRepeat`: a photograph only one provider lists is never shown on two pages. `MergedOnce`: a photograph two providers list is shown once.
-  Both hold while no provider fails transiently (`Fixed-NoTransient*.cfg`; `MergedOnce` only where both list it on the same page index).
+  Both hold while no provider fails transiently (`SnapshotPagingNoTransient*.cfg`; `MergedOnce` only where both list it on the same page index).
 - They do not hold, by design, in two cases, which the clients absorb because every listing of a photograph has the same origin key (the
   gallery shows a key once, and `snapshot_search` summaries carry it as `originKey`):
   - a provider fails transiently (unavailable, rate-limited, blocked): the round is taken from the providers that answered, the failed provider
     keeps its position, and its photographs, those of the round it already showed included, come on a later page
-    (`Expected-Fail-Duplicate-After-Failure.cfg`);
-  - two providers list one photograph on different page indexes (`Expected-Fail-Duplicate-Across-Pages.cfg`): a stateless cursor cannot know
+    (`SnapshotPagingDuplicateAfterFailure.cfg`);
+  - two providers list one photograph on different page indexes (`SnapshotPagingDuplicateAcrossPages.cfg`): a stateless cursor cannot know
     that the first page showed it.
 
 ## What each action stands for

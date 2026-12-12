@@ -16,7 +16,7 @@
     "lint": "house-lint",
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
-    "test:models": "vp test run --config tooling/test/model-checks.config.ts",
+    "test:models": "vp test run --config model-checks.config.ts",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {

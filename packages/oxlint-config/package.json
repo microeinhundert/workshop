@@ -18,8 +18,8 @@
     "./performance-kernel": "./src/app/performance-kernel.ts",
     "./pre-effect-module": "./src/app/pre-effect-module.ts",
     "./preset": "./src/app/preset.ts",
-    "./effect-replacements": "./src/shared/model/effect-replacements.ts",
-    "./rule-tester": "./src/shared/lib/rule-tester.ts",
+    "./effect-replacements": "./src/app/effect-replacements.ts",
+    "./rule-tester": "./src/app/rule-tester.ts",
     "./rule-kit": "./src/app/rule-kit.ts",
     "./rule-plugins": "./src/app/rule-plugins.ts"
   },

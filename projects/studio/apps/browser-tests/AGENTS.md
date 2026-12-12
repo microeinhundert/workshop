@@ -20,7 +20,7 @@ The package follows [`docs/conventions.md`](../../../../docs/conventions.md), wi
 
 ## Seeding
 
-- A builder (`src/features/scenarios/lib/`, dispatched by `scenario-builders.ts`) writes state through the app itself, by the Site's own test helpers (`seededStudio`), so a builder breaks when the app's tools change. The helpers import the Site's aliases and assets, which only the Site's toolchain resolves: `seedSite` runs the Site's `vp test` with `seed.vitest.config.ts` and `seed-runner.ts` as its only test file.
+- A builder (`src/features/scenarios/lib/`, dispatched by `scenario-builders.ts`) writes state through the app itself, by the Site's own test helpers (`seededStudio`), so a builder breaks when the app's tools change. The helpers import the Site's aliases and assets, which only the Site's toolchain resolves: `seedSite` runs the Site's `vp test` with `seed-run.config.ts` and `seed-runner.ts` as its only test file.
 - A child that loads another package's vite config unsets `HOUSE_COVERAGE` (`seedEnvironment`): this package's `npm run test:coverage` sets it, and an inheriting child would hold the Site's `src/` to the Site's thresholds and fail.
 - A builder that needs a BFL behaviour selects it first (`selectBflBehaviour`, over `PUT /control/bfl-behaviour`); a job keeps the behaviour it was submitted under.
 - A case whose state no builder covers seeds the rest inside its spec and sets `usesOneOffBuilder`.

@@ -16,10 +16,10 @@ const handedProbe = Effect.fnUntraced(function* (project: TestProject) {
 });
 
 /**
- * Vitest's global setup (`globalSetup` in `tooling/test/test-settings.ts`), run once before the test files load: it
+ * Vitest's global setup (`globalSetup` in `vite.config.ts`), run once before the test files load: it
  * probes whether the system binds abstract socket names and hands the answer to the tests (`canBindAbstractSocketNames`
  * of `tests/helpers/abstract-socket-names.ts`), so that a test that needs them skips before it runs
- * (`it.effect.skipIf`), as `other-user-probe.ts` does for another user.
+ * (`it.effect.skipIf`), as `@microeinhundert/test-kit/other-user-probe` does for another user.
  */
 export const setup = (project: TestProject) => {
   return runGlobalSetup(handedProbe(project), Layer.empty);

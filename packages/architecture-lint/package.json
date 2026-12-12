@@ -8,8 +8,8 @@
     "#tests/*": "./tests/*"
   },
   "exports": {
-    "./architecture": "./src/shared/model/architecture.ts",
-    "./dependency-violation": "./src/shared/lib/dependency-violation.ts",
+    "./architecture": "./src/app/architecture.ts",
+    "./dependency-violation": "./src/app/dependency-violation.ts",
     "./plugin": "./src/app/plugin.ts"
   },
   "scripts": {

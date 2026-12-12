@@ -109,7 +109,7 @@ The Workers Cache API keeps provider responses only on a custom domain or route,
 | #397 | Copy a snapshot ID to use it in ChatGPT               | done    | Copy ID, the `C` key and a pasted `?snapshot=`: tests. The ID is selectable and copies by hand: checked live (48906aa). #397 comments                                                |
 | #398 | Collections                                           | done    | `tests/app/d1-database.test.ts`, `sql-snapshot-collections*.test.ts`, `snapshots-page.collection.scene.test.ts`; #398 comment                                                        |
 | #399 | Attach a snapshot as a draft's scene, with provenance | done    | `studio-service.snapshot-scene*.test.ts`, `result-credit.test.ts`, `studio-router.scene-credit.test.ts`; #399 comments (provenance needs no SQL migration)                           |
-| #400 | MCP tools to find and attach snapshots                | done    | `mcp-server.snapshot-*.test.ts`, `tool-definitions.snapshot-tools.test.ts`, the TLA+ model in `projects/studio/packages/image-search/specs/snapshot-paging/`; #400 comment           |
+| #400 | MCP tools to find and attach snapshots                | done    | `mcp-server.snapshot-*.test.ts`, `tool-definitions.snapshot-tools.test.ts`, the TLA+ model in `projects/studio/packages/image-search/tooling/models/`; #400 comment                  |
 | #401 | Plugin skill: use a snapshot as the scene             | done    | `projects/studio/apps/plugin/skills/flux-person-compose-studio/references/snapshot-scenes.md`, validated by `@microeinhundert/studio-plugin-cli`; no automated behaviour test (#608) |
 
 ### Deferred stories
@@ -206,7 +206,7 @@ Two slice boxes outside AC-01 to AC-22 are open too, and both wait on the browse
 
 ### Decisions taken, and still open to review
 
-- **Repeated photographs.** A photograph that two providers list under different IDs may show twice with one `originKey`. This is accepted: the gallery and `snapshot_search` clients deduplicate by `originKey`, and two expected-fail configurations of the TLA+ model in `projects/studio/packages/image-search/specs/snapshot-paging/` pin it. Perceptual deduplication is deferred (#624).
+- **Repeated photographs.** A photograph that two providers list under different IDs may show twice with one `originKey`. This is accepted: the gallery and `snapshot_search` clients deduplicate by `originKey`, and two expected-fail configurations of the TLA+ model in `projects/studio/packages/image-search/tooling/models/` pin it. Perceptual deduplication is deferred (#624).
 - **Openverse dates.** Openverse states no capture date. Its photographs pass the strict date rule only through a Commons origin, so without `WIKIMEDIA_USER_AGENT` the gallery is empty. The live run spent 6 requests on 80 Openverse candidates and showed none.
 - **Provenance storage.** The scene's provenance is stored as an optional key on the image reference, with no SQL migration (#399, comment of 2026-11-30).
 - **Rejections** are hidden by the gallery on the client, not by the search (#623).

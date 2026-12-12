@@ -1,11 +1,11 @@
 import { defineConfig } from 'vite-plus';
 
-import { MODEL_SUITES } from './test-settings.ts';
+import { MODEL_SUITES } from '#tooling/test/test-settings.ts';
 
 /**
  * The configuration of `npm run test:models`: only the model checks (`MODEL_SUITES`), which run `everystate` on the
- * TLA+ models and need no bundle, so none of the global setups of `test-settings.ts` runs. Each check may take as long
- * as the longest model needs while other suites run beside it.
+ * TLA+ models and need no bundle, so none of the global setups of `tooling/test/test-settings.ts` runs. Each check may
+ * take as long as the longest model needs while other suites run beside it.
  */
 export default defineConfig({
   test: {

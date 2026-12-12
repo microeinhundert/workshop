@@ -10,7 +10,7 @@
 \* every photograph is eligible; a photograph's identity is its origin key; "blocked" (ProviderBlocks) is
 \* modelled as a transient failure of that request; a permanent failure (not configured) is sticky.
 \*
-\* The code is the model with both flags TRUE (the Fixed*.cfg configurations). A transient failure (unavailable, rate
+\* The code is the model with both flags TRUE (every SnapshotPaging*.cfg configuration). A transient failure (unavailable, rate
 \* limited, blocked) never stalls a round: the round is taken from the providers that answered, the failed provider keeps its
 \* position and rejoins a later round, and only the providers that answered advance. The flags stay so that the earlier
 \* designs can be checked again and their counterexamples read:

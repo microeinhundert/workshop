@@ -1,5 +1,5 @@
 {
   "extends": "@microeinhundert/typescript-config/node.json",
   "compilerOptions": { "allowJs": true, "checkJs": true },
-  "include": ["bin/**/*.mjs", "src/**/*.ts", "tests/**/*.ts", "tests/fixtures/spawned/*.mjs", "tooling/**/*.ts", "vite.config.ts", "../../../../harness.config.ts"]
+  "include": ["bin/**/*.mjs", "src/**/*.ts", "tests/**/*.ts", "tests/fixtures/spawned/*.mjs", "tooling/**/*.ts", "*.config.ts", "../../../../harness.config.ts"]
 }

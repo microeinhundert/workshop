@@ -18,7 +18,7 @@
     "test:models": {
       "description": "Model-checks the TLA+ models of tooling/models/ with everystate (about 6 s for each configuration); `test` and `test:coverage` leave these suites out. It reruns only when a model or its test changed.",
       "dependsOn": [],
-      "inputs": ["tooling/models/**", "tests/**/*.model.test.ts", "tooling/test/**", "package.json"]
+      "inputs": ["tooling/models/**", "tests/**/*.model.test.ts", "tooling/test/**", "model-checks.config.ts", "package.json"]
     },
     "test:coverage": {
       "dependsOn": ["$TURBO_EXTENDS$", "build"],
