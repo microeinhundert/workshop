@@ -14,14 +14,15 @@ import type { BundleConfig } from '#src/shared/model/bundle-config.ts';
 export const SLOW_BUILD = Duration.millis(300);
 
 /**
- * What the guard is told of the stand-in package: no bundled workspace, and `src` and the manifest as its own sources.
+ * What the guard is told of the stand-in package: no bundled workspace, and `src` as its own sources, the ones its
+ * build hashes and {@link ensureStaged} checks.
  */
 export const STAGED_CONFIG: BundleConfig = {
   buildAdvice: 'so run the build.',
   bundledWorkspaces: [],
   entry: 'dist/cli.mjs',
   noBuildVariable: 'BUNDLE_FRESHNESS_TEST_NO_BUILD',
-  ownSources: ['src', 'package.json'],
+  ownSources: ['src'],
 };
 
 /**
@@ -34,7 +35,8 @@ export const stagedPackage = Effect.gen(function* () {
   const builds = yield* Ref.make(0);
 
   const root = yield* temporaryDirectory({
-    'package.json': '{}\n',
+    // A repository root of its own, since a kit's build finds the workspaces of the repository it sits in.
+    'package.json': '{"workspaces": ["packages/*"]}\n',
     'src/app/cli.ts': 'export {};\n',
   });
 
@@ -48,7 +50,7 @@ export const stagedPackage = Effect.gen(function* () {
       recursive: true,
     });
     yield* fileSystem.writeFileString(path.join(root, 'dist', 'cli.mjs'), '');
-    const hashes = yield* sourceHashes(root, ['src']);
+    const hashes = yield* sourceHashes(root, STAGED_CONFIG.ownSources);
     yield* fileSystem.writeFileString(path.join(root, SOURCE_HASHES_FILE), hashes);
   });
 
@@ -66,7 +68,7 @@ export const ensureStaged = <Failure, Services>(root: string, build: Effect.Effe
   return ensureBuilt(root, STAGED_CONFIG, {
     build,
     problem: bundleProblem(root, STAGED_CONFIG, {
-      sources: ['src'],
+      sources: STAGED_CONFIG.ownSources,
     }),
   });
 };

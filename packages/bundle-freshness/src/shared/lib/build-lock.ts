@@ -1,7 +1,7 @@
 import { Config, Duration, Effect, FileSystem, Option, Path, type PlatformError, Schedule, String } from 'effect';
 
 import { ageOf, createOwned, dropFolder, guarded, guardedAwait, guardedPolling, type Holder, isOwnerGone, logNotRemoved } from '#src/shared/lib/build-lock-guard.ts';
-import { GUARD_FOLDER, HeldLockCheck, hostId, isTaken, LOCK_FOLDER, LOCK_TOKEN_VARIABLE, newToken, type Owner, ownPid, readOwner, rewriteOwner } from '#src/shared/lib/build-lock-owner.ts';
+import { GUARD_FOLDER, HeldLockCheck, HeldLockToken, hostId, isTaken, LOCK_FOLDER, LOCK_TOKEN_VARIABLE, newToken, type Owner, ownPid, readOwner, rewriteOwner } from '#src/shared/lib/build-lock-owner.ts';
 import { PackFailed } from '#src/shared/model/pack-failures.ts';
 
 /**
@@ -311,14 +311,16 @@ export const holding = Effect.fn('holding')(function* <Value, Failure, Services>
 
 /**
  * Runs the effect (a build of `dist/`) under the lock on the package at `root`, unless the run that started it holds
- * the lock already: it passes its token in {@link LOCK_TOKEN_VARIABLE}, trusted only while the lock names that token,
+ * the lock already: it passes its token in `HeldLockToken` in the same process, or in {@link LOCK_TOKEN_VARIABLE} to a
+ * child process, trusted only while the lock names that token,
  * so a stale or made-up value never skips the lock. A build that trusts the token takes the record over (`adoptLock`).
  * The effect finds, in `HeldLockCheck`, the check that the lock is still its own.
  */
 export const underBuildLock = Effect.fn('underBuildLock')(function* <Value, Failure, Services>(root: string, effect: Effect.Effect<Value, Failure, Services>) {
   const path = yield* Path.Path;
   const lock = path.join(root, LOCK_FOLDER);
-  const inherited = yield* Config.String(LOCK_TOKEN_VARIABLE).pipe(Config.option);
+  const heldLockToken = yield* HeldLockToken;
+  const inherited = Option.isSome(heldLockToken) ? heldLockToken : yield* Config.String(LOCK_TOKEN_VARIABLE).pipe(Config.option);
 
   // A token the lock does not name (a stale or made-up one) is not trusted: the build takes a lock of its own below.
   if (Option.isSome(inherited) && (yield* adoptLock(root, lock, inherited.value))) {
