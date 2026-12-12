@@ -22,7 +22,7 @@ Closing the layer sends the logs collected so far and waits up to `shutdownTimeo
 
 ### Options
 
-`SentryOptions` names its fields as the official SDK's `init` does. Every callback answers an `Option`, and `none` drops what it was given. A callback that throws drops what it was given (a throwing `tracesSampler` samples the trace out) and is logged as `sentry_envelope_dropped` with the reason `<callback>_threw`, such as `before_send_threw`.
+`SentryOptions` names its fields as the official SDK's `init` does. Every callback answers an `Option`, and `none` drops what it was given. A callback that throws drops what it was given (a throwing `tracesSampler` samples the trace out) and is logged as `sentry_callback_threw`, annotated with the `callback` that threw, such as `before_send`, and never with what it was given.
 
 | Option                                 | Default             | What it does                                                                                       |
 | -------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------- |
@@ -63,7 +63,7 @@ The layer replaces the program's `Tracer` with its own, and a root span that is 
 
 ### Transport
 
-Envelopes are posted in background fibers of the layer's scope, at most 64 at once; one more is dropped. The transport keeps the limits that Sentry names in `X-Sentry-Rate-Limits` and `Retry-After`, and drops the items of a limited category until each limit ends. A send never fails its caller. A dropped send is logged as `sentry_envelope_dropped` with its reason, never with the envelope: `status_<code>` for a refused one, `send_failed` when it did not reach Sentry, `encode_failed` when it could not be encoded, `send_defect` for a defect while sending, `rate_limited` while a limit holds, `queue_full` past 64 sends at once, and `<callback>_threw` for a callback that threw. The package's own logger does not send that log on.
+Envelopes are posted in background fibers of the layer's scope, at most 64 at once; one more is dropped. The transport keeps the limits that Sentry names in `X-Sentry-Rate-Limits` and `Retry-After`, and drops the items of a limited category until each limit ends. A send never fails its caller. A dropped send is logged as `sentry_envelope_dropped` with its reason, never with the envelope: `status_<code>` for a refused one, `send_failed` when it did not reach Sentry, `encode_failed` when it could not be encoded, `send_defect` for a defect while sending, `rate_limited` while a limit holds, and `queue_full` past 64 sends at once. The package's own logger does not send that log on.
 
 ## Development
 

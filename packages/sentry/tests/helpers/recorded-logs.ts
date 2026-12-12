@@ -1,31 +1,26 @@
 import { Array, Effect, Logger, MutableRef, Option, pipe, Predicate, Record, References } from 'effect';
 
 /**
- * The annotation the package's log of a dropped envelope names its reason with.
+ * Runs an effect with a logger that records one annotation of every log, and answers its value with the text that
+ * annotation held in each log that carries it, in the order they were logged.
  */
-const REASON_ANNOTATION = 'reason';
-
-/**
- * Runs an effect with a logger that records every log's annotations, and answers its value with the reasons of the
- * logs that name one, in the order they were logged.
- */
-export const withLoggedReasons = Effect.fnUntraced(function* <Value, Failure, Services>(effect: Effect.Effect<Value, Failure, Services>) {
-  const reasons = MutableRef.make<readonly string[]>([]);
+export const withLoggedAnnotation = Effect.fnUntraced(function* <Value, Failure, Services>(annotation: string, effect: Effect.Effect<Value, Failure, Services>) {
+  const logged = MutableRef.make<readonly string[]>([]);
 
   const recorder = Logger.make(({ fiber }) => {
-    const reason = pipe(Record.get(fiber.getRef(References.CurrentLogAnnotations), REASON_ANNOTATION), Option.filter(Predicate.isString));
+    const text = pipe(Record.get(fiber.getRef(References.CurrentLogAnnotations), annotation), Option.filter(Predicate.isString));
 
-    if (Option.isNone(reason)) {
+    if (Option.isNone(text)) {
       return;
     }
 
-    MutableRef.update(reasons, Array.append(reason.value));
+    MutableRef.update(logged, Array.append(text.value));
   });
 
   const value = yield* effect.pipe(Effect.withLogger(recorder));
 
   return {
-    reasons: MutableRef.get(reasons),
+    logged: MutableRef.get(logged),
     value,
   };
 });

@@ -3,7 +3,7 @@ import { Duration, Effect } from 'effect';
 
 import { captureException, captureMessage, flush } from '#src/app/sentry.ts';
 import { SENTRY_INTERNAL_ANNOTATION } from '#src/shared/lib/sentry-internal.ts';
-import { withLoggedReasons } from '#tests/helpers/recorded-logs.ts';
+import { withLoggedAnnotation } from '#tests/helpers/recorded-logs.ts';
 import { runWithSentry, sentText } from '#tests/helpers/recording-sentry.ts';
 
 /**
@@ -49,7 +49,8 @@ describe('the transport', () => {
 
   it.effect('logs a refused envelope with the status Sentry answered', () => {
     return Effect.gen(function* () {
-      const { reasons } = yield* withLoggedReasons(
+      const { logged } = yield* withLoggedAnnotation(
+        'reason',
         runWithSentry(
           captureMessage('checkout started'),
           {},
@@ -59,15 +60,15 @@ describe('the transport', () => {
         ),
       );
 
-      assert.deepStrictEqual(reasons, ['status_500']);
+      assert.deepStrictEqual(logged, ['status_500']);
     });
   });
 
   it.effect('logs an envelope that failed to reach Sentry as a failed send', () => {
     return Effect.gen(function* () {
-      const { reasons } = yield* withLoggedReasons(runWithSentry(captureMessage('checkout started'), {}, 'network'));
+      const { logged } = yield* withLoggedAnnotation('reason', runWithSentry(captureMessage('checkout started'), {}, 'network'));
 
-      assert.deepStrictEqual(reasons, ['send_failed']);
+      assert.deepStrictEqual(logged, ['send_failed']);
     });
   });
 

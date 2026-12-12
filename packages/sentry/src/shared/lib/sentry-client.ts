@@ -1,9 +1,9 @@
-import { Clock, Context, type Duration, Effect, Function, Layer, MutableRef, Option, Random, Redacted, type Tracer } from 'effect';
+import { Clock, Context, type Duration, Effect, FiberSet, Function, Layer, MutableRef, Option, Random, Redacted, type Tracer } from 'effect';
 
 import type { DynamicSamplingContext } from '#src/shared/lib/dynamic-sampling-context.ts';
 import { optionalField } from '#src/shared/lib/optional-field.ts';
 import { CurrentIsolationBreadcrumbs, makeBreadcrumbBuffer, recordBreadcrumb, type SentryBreadcrumbInput } from '#src/shared/lib/sentry-breadcrumbs.ts';
-import { guardCallbacks } from '#src/shared/lib/sentry-callbacks.ts';
+import { guardCallbacks, logCallbackThrew } from '#src/shared/lib/sentry-callbacks.ts';
 import { captureLog, clientAttributesOf, flushLogs, flushLogsPeriodically } from '#src/shared/lib/sentry-client-logs.ts';
 import { annotationTagsOf, type AnyFiber, type ClientState, LONG_ID_DIGITS, newEventId, nowSeconds, sentAt, spanOf } from '#src/shared/lib/sentry-client-state.ts';
 import { parseSentryDsn, type SentryDsn } from '#src/shared/lib/sentry-dsn.ts';
@@ -229,8 +229,10 @@ export const makeSentryClient = Effect.fnUntraced(function* (input: SentryOption
   const random = yield* Random.Random;
   const transport = yield* makeSentryTransport(dsn, resolved.sdk, resolved.shutdownTimeout);
 
+  const runInternal = yield* FiberSet.makeRuntime<never, void, never>();
+
   const options = guardCallbacks(resolved, (callback) => {
-    transport.drop(`${callback}_threw`);
+    runInternal(logCallbackThrew(callback));
   });
 
   const state: ClientState = {

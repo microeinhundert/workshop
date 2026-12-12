@@ -21,7 +21,6 @@ const FIRST_FAILED_STATUS = 400;
  * Sends envelopes in the background and waits for those in flight.
  */
 export interface SentryTransport {
-  readonly drop: (reason: string) => void;
   readonly flush: (timeout: Duration.Input) => Effect.Effect<boolean>;
   readonly send: (envelope: SentryEnvelope) => void;
 }
@@ -181,12 +180,6 @@ export const makeSentryTransport = Effect.fnUntraced(function* (dsn: SentryDsn, 
   });
 
   const transport: SentryTransport = {
-    /**
-     * Logs that something was dropped before it became an envelope, with why.
-     */
-    drop: (reason) => {
-      state.run(logDropped(reason));
-    },
     /**
      * Waits for the sends in flight.
      */
