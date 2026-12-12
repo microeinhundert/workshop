@@ -16,9 +16,9 @@
       "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/harness.config.ts"]
     },
     "test:models": {
-      "description": "Model-checks the TLA+ models of tooling/models/ with everystate (about 6 s for each configuration); `test` and `test:coverage` leave these suites out. It reruns only when a model, its test or the build lock the models describe changed.",
+      "description": "Model-checks the TLA+ models of tooling/models/ with everystate (about 6 s for each configuration); `test` and `test:coverage` leave these suites out. It reruns only when a model or its test changed.",
       "dependsOn": [],
-      "inputs": ["tooling/models/**", "tests/**/*.model.test.ts", "tooling/pack/build-lock*.ts", "tooling/test/**", "package.json"]
+      "inputs": ["tooling/models/**", "tests/**/*.model.test.ts", "tooling/test/**", "package.json"]
     },
     "test:coverage": {
       "dependsOn": ["$TURBO_EXTENDS$", "build"],

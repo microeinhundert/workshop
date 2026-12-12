@@ -1,12 +1,13 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { SOURCE_HASHES_FILE, sourceHashes } from '@microeinhundert/bundle-freshness/shared/lib/source-hashes.ts';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { ConfigProvider, Effect, FileSystem, Layer, Number, Path, Ref } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { writeBuildFiles } from '#tooling/pack/build-files.ts';
+import { OWN_SOURCES } from '#tooling/pack/bundle-config.ts';
 import { ensureBuilt } from '#tooling/pack/ensure-built.ts';
-import { OWN_SOURCES, SOURCE_HASHES_FILE, sourceHashes } from '#tooling/pack/source-hashes.ts';
 
 /**
  * A package laid out like the kit, with a file in each place the bundle reads (`OWN_SOURCES`) and in each place it does
@@ -25,6 +26,7 @@ const stagedKit = Effect.gen(function* () {
     'tests/app/cli.test.ts': 'export {};\n',
     'tooling/compile-hints/hints.ts': 'export {};\n',
     'tooling/test/test-settings.ts': 'export {};\n',
+    'tsconfig.declarations.json': '{}\n',
     'vite.config.ts': 'export default {};\n',
   });
 

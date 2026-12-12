@@ -1,12 +1,13 @@
 import { assert, layer } from '@effect/vitest';
+import { sourceHashes } from '@microeinhundert/bundle-freshness/shared/lib/source-hashes.ts';
 import { Effect, FileSystem, Path, Ref } from 'effect';
 
 import { withEnvironment } from '#tests/helpers/session-state.ts';
 import { ENSURE_BUILT_SERVICES, stagedPackage } from '#tests/helpers/staged-package.ts';
 import { writeBuildFiles } from '#tooling/pack/build-files.ts';
-import { ensureBuilt, NO_BUILD_VARIABLE } from '#tooling/pack/ensure-built.ts';
+import { BUNDLE } from '#tooling/pack/bundle-config.ts';
+import { ensureBuilt } from '#tooling/pack/ensure-built.ts';
 import { runBuild } from '#tooling/pack/run-build.ts';
-import { sourceHashes } from '#tooling/pack/source-hashes.ts';
 import { buildInStaging } from '#tooling/pack/staged-build.ts';
 
 layer(ENSURE_BUILT_SERVICES, {
@@ -44,7 +45,7 @@ layer(ENSURE_BUILT_SERVICES, {
 
       const built = yield* ensureBuilt(root, ['src'], build).pipe(
         withEnvironment({
-          [NO_BUILD_VARIABLE]: 'true',
+          [BUNDLE.noBuildVariable]: 'true',
         }),
       );
 
@@ -116,7 +117,7 @@ layer(ENSURE_BUILT_SERVICES, {
       const failure = yield* Effect.flip(ensureBuilt(root, ['src'], runBuild(root, 'capture')));
 
       assert.strictEqual(failure._tag, 'PackFailed');
-      assert.include(failure.message, NO_BUILD_VARIABLE);
+      assert.include(failure.message, BUNDLE.noBuildVariable);
       assert.include(failure.message, 'Cannot find module');
       assert.include(failure.message, 'tooling/pack/build.ts');
     });

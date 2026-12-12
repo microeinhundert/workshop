@@ -78,6 +78,9 @@ export default defineConfig({
         lines: 90,
       },
     },
+    // Builds a bundle that is missing or stale, under the build lock, and hands the tests what is wrong with it
+    // (`tests/helpers/bundle-freshness.ts`).
+    globalSetup: ['tests/helpers/bundle-freshness.ts'],
     include: ['tests/**/*.test.ts'],
     isolate: false,
     restoreMocks: true,

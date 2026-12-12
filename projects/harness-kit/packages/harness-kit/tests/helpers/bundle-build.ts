@@ -4,9 +4,9 @@ import { Digest } from 'effect/crypto';
 import type { TestProject } from 'vitest/node';
 
 import { runGlobalSetup } from '#tests/helpers/global-setup.ts';
+import { bundledSources } from '#tooling/pack/bundle-config.ts';
 import { ensureBuilt } from '#tooling/pack/ensure-built.ts';
 import { runBuild } from '#tooling/pack/run-build.ts';
-import { bundledSources } from '#tooling/pack/source-hashes.ts';
 
 /**
  * Builds the project's package when its bundle is not current (`ensureBuilt`, which does nothing where

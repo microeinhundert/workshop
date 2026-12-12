@@ -6,8 +6,7 @@ import { workspaceRoot } from '@microeinhundert/workspaces';
 import { Array, Duration, Effect, FileSystem, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { NO_BUILD_VARIABLE } from '#tooling/pack/ensure-built.ts';
-import { bundledSources, OWN_SOURCES } from '#tooling/pack/source-hashes.ts';
+import { BUNDLE, bundledSources, OWN_SOURCES } from '#tooling/pack/bundle-config.ts';
 
 /**
  * How long a case may run: one `npm run test:coverage` of a single bundled-bin suite, with coverage of all of `src/`.
@@ -23,7 +22,7 @@ const PACKAGE_ROOT = ['..', '..'];
  * What the package's run reads of the package itself, linked into the stand-in package: everything but `dist/`, which
  * each case lays out itself.
  */
-const PACKAGE_ENTRIES = ['package.json', 'src', 'tests', 'tooling', 'vite.config.ts'];
+const PACKAGE_ENTRIES = ['package.json', 'src', 'tests', 'tooling', 'tsconfig.declarations.json', 'vite.config.ts'];
 
 /**
  * One bundled-bin suite, which stops on a bundle that is not current (`tests/helpers/bundled-bin.ts`).
@@ -42,8 +41,8 @@ const NO_THRESHOLDS = ['--coverage.thresholds.lines=0', '--coverage.thresholds.b
  * on and whose codes would split the summary lines the cases read.
  */
 const NESTED_ENVIRONMENT = {
+  [BUNDLE.noBuildVariable]: 'true',
   FORCE_COLOR: undefined,
-  [NO_BUILD_VARIABLE]: 'true',
   NO_COLOR: '1',
   NODE_V8_COVERAGE: undefined,
   VITEST: undefined,
