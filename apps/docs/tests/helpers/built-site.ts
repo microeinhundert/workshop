@@ -34,6 +34,30 @@ const changedSource = Effect.fn('changedSource')(function* (folder: string, sour
 });
 
 /**
+ * Fails with the command that rebuilds the site when a source file changed since the build, or when the build has no
+ * record of its sources, which a missing record of hashes (`changedSinceBuild` names it as the changed file) means.
+ */
+const failWhenStale = Effect.fn('failWhenStale')(function* (folder: string, changed: Option.Option<string>) {
+  const path = yield* Path.Path;
+
+  if (
+    Option.exists(changed, (file) => {
+      return path.basename(file) === SOURCE_HASHES_FILE;
+    })
+  ) {
+    return yield* SiteNotBuilt.make({
+      message: `${folder} records no hashes of the files it is built from (${SOURCE_HASHES_FILE} is missing beside it, as in a build of before the record or a partial \`dist/\`): the suites of the built site read the build, so rebuild it with \`npm run build\` in the docs app of the project (or \`npx turbo run build --filter=...@microeinhundert/docs\`).`,
+    });
+  }
+
+  if (Option.isSome(changed)) {
+    return yield* SiteNotBuilt.make({
+      message: `${folder} is older than the files it is built from (${changed.value} differs from the build): the suites of the built site read the build, so rebuild it with \`npm run build\` in the docs app of the project (or \`npx turbo run build --filter=...@microeinhundert/docs\`).`,
+    });
+  }
+});
+
+/**
  * Fails with the command that builds the site when the folder of the built site is missing, as it is in a checkout that
  * has not been built, instead of the bare `ENOENT` of reading it or the 404 of serving it; and, with the folders the
  * build reads, when the content of one of their files is not what the build recorded, which a suite would read as a
@@ -51,11 +75,7 @@ export const checkBuiltSite = Effect.fn('checkBuiltSite')(function* (folder: str
 
   const changed = yield* changedSource(folder, sources);
 
-  if (Option.isSome(changed)) {
-    return yield* SiteNotBuilt.make({
-      message: `${folder} is older than the files it is built from (${changed.value} differs from the build): the suites of the built site read the build, so rebuild it with \`npm run build\` in the docs app of the project (or \`npx turbo run build --filter=...@microeinhundert/docs\`).`,
-    });
-  }
+  yield* failWhenStale(folder, changed);
 
   return folder;
 });

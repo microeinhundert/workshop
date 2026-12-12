@@ -1,4 +1,4 @@
-import { referenceGenerator } from '@microeinhundert/docs/generators';
+import { referenceGenerator } from '@microeinhundert/docs/reference-generator';
 
 import { REFERENCE_FOLDER, referencePages } from '#src/shared/model/reference/reference-pages.ts';
 import { decodeWorkspaceChecksReference } from '#src/shared/model/workspace-checks-reference.ts';

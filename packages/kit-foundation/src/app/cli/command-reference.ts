@@ -1,5 +1,5 @@
-import { Array, Effect, Function, HashSet, Match, Option, pipe, Predicate, Ref, Schema } from 'effect';
-import { CliOutput, Command, type HelpDoc } from 'effect/cli';
+import { Array, Effect, Function, HashSet, Match, Option, pipe, Predicate, Ref, Result } from 'effect';
+import { CliOutput, Command, CommandSpec, type HelpDoc } from 'effect/cli';
 
 /**
  * A flag of a command, as its help shows it.
@@ -62,92 +62,30 @@ const flagReference = (leftOut: HashSet.HashSet<string>) => {
 };
 
 /**
- * A parameter of a command as `effect/cli` builds it, as far as a flag's occurrences concern, which no type of the
- * command names: a flag itself has its `name`; a combinator wraps the `param` it changes (`Flag.optional`,
- * `Flag.atLeast`), and only a variadic (`atLeast`, `atMost`, `between`) has a `min`, an `Option`.
+ * The name of a flag of a command's spec when it is a variadic that may be left out (`Flag.atLeast(0)`): help marks a
+ * flag required unless it is `Flag.optional`, so such a flag reads as required there.
  */
-class FlagParam extends Schema.Class<
-  FlagParam,
-  {
-    readonly brand: unique symbol;
-  }
->('FlagParam')({
-  min: Schema.optionalKey(Schema.Finite.pipe(Schema.Option)),
-  name: Schema.optionalKey(Schema.String),
-  param: Schema.optionalKey(
-    Schema.suspend((): Schema.Codec<FlagParam, unknown> => {
-      return FlagParam;
-    }),
-  ),
-}) {}
-
-/**
- * The flags of a command's own parameters, which a command does not type.
- */
-const decodeFlags = Schema.decodeUnknownOption(
-  Schema.Struct({
-    config: Schema.Struct({
-      flags: Schema.Array(FlagParam),
-    }),
-  }),
-);
-
-/**
- * Whether a parameter accepts zero occurrences: it is a variadic with no minimum or a minimum of zero.
- */
-const acceptsZero = (param: FlagParam) => {
-  if (Predicate.isUndefined(param.min)) {
-    return false;
+const requireLeftOutVariadicName = (flag: CommandSpec.Flag): Result.Result<string, void> => {
+  if (Predicate.isUndefined(flag.variadic) || flag.required) {
+    return Result.failVoid;
   }
 
-  return Option.match(param.min, {
-    onNone: Function.constTrue,
-    onSome: (count) => {
-      return count === 0;
-    },
-  });
+  return Result.succeed(flag.name);
 };
 
 /**
- * The name of the flag a parameter wraps.
+ * The names of the flags of a command that accept zero occurrences, from the spec `CommandSpec.resolve` reads at the
+ * command's path below the root (root name first).
  */
-const innermostName = (param: FlagParam): string | undefined => {
-  if (Predicate.isUndefined(param.param)) {
-    return param.name;
-  }
-
-  return innermostName(param.param);
-};
-
-/**
- * The name of the flag a parameter parses when the flag may be left out: help marks a flag required unless it is
- * `Flag.optional`, so a flag that accepts zero occurrences (`Flag.atLeast(0)`) reads as required there.
- */
-const leftOutFlagName = (param: FlagParam): Option.Option<string> => {
-  if (Predicate.isUndefined(param.param)) {
-    return Option.none();
-  }
-
-  if (acceptsZero(param)) {
-    return Option.fromUndefinedOr(innermostName(param));
-  }
-
-  return leftOutFlagName(param.param);
-};
-
-/**
- * The names of the flags of a command that accept zero occurrences, read from the command's own parameters: the help
- * document does not say. A command that keeps its parameters elsewhere has none.
- */
-const leftOutFlags = (command: Command.Command.Any): HashSet.HashSet<string> => {
-  const flags = Option.match(decodeFlags(command), {
-    onNone: Function.constant<readonly FlagParam[]>([]),
-    onSome: ({ config }) => {
-      return config.flags;
+const leftOutFlags = (root: Command.Command.Any, path: readonly string[]): HashSet.HashSet<string> => {
+  const flags = Option.match(CommandSpec.resolve(root, [root.name, ...path]), {
+    onNone: Function.constant<readonly CommandSpec.Flag[]>([]),
+    onSome: (spec) => {
+      return spec.flags;
     },
   });
 
-  return pipe(flags, Array.map(leftOutFlagName), Array.getSomes, HashSet.fromIterable);
+  return pipe(flags, Array.filterMap(requireLeftOutVariadicName), HashSet.fromIterable);
 };
 
 /**
@@ -249,7 +187,7 @@ export const commandReferences = Effect.fn('commandReferences')(function* <Name 
 
   const helps = yield* Ref.get(docs);
 
-  return Array.map(Array.zip(helps, commands), ([help, [each]]) => {
-    return commandReference(help, leftOutFlags(each));
+  return Array.map(Array.zip(helps, commands), ([help, [, path]]) => {
+    return commandReference(help, leftOutFlags(command, path));
   });
 });

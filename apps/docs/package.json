@@ -12,6 +12,7 @@
     ".": "./src/app/docs.ts",
     "./generators": "./src/app/generators.ts",
     "./mdx": "./src/app/mdx.ts",
+    "./reference-generator": "./src/app/reference-generator.ts",
     "./testing": "./tests/helpers/testing.ts",
     "./virtual-docs-site": "./src/app/virtual-docs-site.d.ts",
     "./vite": "./src/app/vite.ts"

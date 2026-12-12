@@ -92,7 +92,8 @@ layer(NodeServices.layer)('checkBuiltSite', (it) => {
 
       const failure = yield* Effect.flip(checkBuiltSite(built, [content]));
 
-      assert.include(failure.message, 'older than');
+      assert.include(failure.message, 'records no hashes of the files it is built from');
+      assert.include(failure.message, 'npm run build');
     });
   });
 

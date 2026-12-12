@@ -158,9 +158,9 @@ const headingFindings = (context: CheckContext): readonly Finding[] => {
 
 /**
  * Builds the `readme-headings` Check: a workspace's README has only the second-level headings
- * docs/conventions.md#readmes lists for it (Usage, Documentation, Reference, Limits, Development, License), and a project's README and
- * the root's only theirs (Workspaces, Usage, Development, Knowledge), each in that order. A heading inside a fenced
- * code block does not count; a missing README is the `workspace-readmes` Check's to report.
+ * docs/conventions.md#readmes lists for it (Usage, Documentation, Reference, Limits, Development, License), and a
+ * project's README and the root's only theirs (Workspaces, Usage, Development, Knowledge), each in that order. A
+ * heading inside a fenced code block does not count; a missing README is the `workspace-readmes` Check's to report.
  */
 export const README_HEADINGS_CONSTRUCTOR = checkConstructor({
   make: (_options, entry) => {

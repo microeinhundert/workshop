@@ -88,7 +88,7 @@ Each task lists, after "Modules to check", its module specifiers, one backticked
   - Modules to check: `effect/sql`, `effect/sql/SqlClient`, `effect/sql/Statement`, `effect/sql/SqlSchema`, `effect/sql/SqlResolver`, `effect/sql/SqlModel`, `effect/sql/Migrator`, `effect/sql/SqlError`, `@effect/sql-d1`, `@effect/sql-sqlite-node`
   - Where: `node_modules/effect/ai-docs/src/40_sql`, `node_modules/@effect/sql-d1/AGENTS.md`
 - **Command line: commands, flags, arguments, prompts**
-  - Modules to check: `effect/cli`, `effect/cli/Command`, `effect/cli/Flag`, `effect/cli/Argument`, `effect/cli/Prompt`, `effect/cli/CliError`, `effect/cli/GlobalFlag`, `effect/cli/HelpDoc`
+  - Modules to check: `effect/cli`, `effect/cli/Command`, `effect/cli/Flag`, `effect/cli/Argument`, `effect/cli/Prompt`, `effect/cli/CliError`, `effect/cli/GlobalFlag`, `effect/cli/HelpDoc`, `effect/cli/CommandSpec` (a command's flags and arguments as data, `CommandSpec.resolve`)
   - Where: `node_modules/effect/ai-docs/src/70_cli`
 - **Persistence, rate limiting, circuit breaking, key-value stores**
   - Modules to check: `effect/persistence`, `effect/persistence/KeyValueStore`, `effect/persistence/RateLimiter`, `effect/persistence/CircuitBreaker`, `effect/persistence/PersistedCache`, `effect/persistence/PersistedQueue`

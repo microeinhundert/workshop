@@ -71,14 +71,15 @@ assembles the deployment into `<out>` (an absolute path, or relative to this fol
 
 ### Entries
 
-| Entry                 | Reason                                                                                                                                                                                           |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `.`                   | What a contribution's pages (bundled for the browser) import: the `DocsContribution` types, the route and card constants and `markFavicon`.                                                      |
-| `./generators`        | Bundle size and server versus client: the build-time Node helpers a contribution's page generators and tests use (Markdown, JSON Schema and command-line references, which load Shiki).          |
-| `./mdx`               | Bundled by the build: the MDX options a contribution's `defineDocs` module passes, kept apart from `./vite`, whose Vite plugins load native binaries the bundler cannot read.                    |
-| `./vite`              | Loaded by tools: the configurations a contribution's `vite.config.ts` and `react-router.config.ts` call.                                                                                         |
-| `./virtual-docs-site` | Loaded by TypeScript: the declaration of the `virtual:docs-site` module, referenced from a contribution's `src/app/virtual.d.ts`.                                                                |
-| `./testing`           | Loaded by the contributions' tests: the suites, the built-site helpers and the loaders of the resource routes (`llmsFullLoader` and the like, one name each since every route exports `loader`). |
+| Entry                   | Reason                                                                                                                                                                                                         |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.`                     | What a contribution's pages (bundled for the browser) import: the `DocsContribution` types, the route and card constants and `markFavicon`.                                                                    |
+| `./generators`          | Bundle size and server versus client: the build-time Node helpers a contribution's page generators and tests use (Markdown, JSON Schema and command-line references, which load Shiki).                        |
+| `./reference-generator` | Server versus client: `referenceGenerator`, which runs a package's built command line with Node's processes, kept apart from `./generators`, whose helpers a contribution's pages also bundle for the browser. |
+| `./mdx`                 | Bundled by the build: the MDX options a contribution's `defineDocs` module passes, kept apart from `./vite`, whose Vite plugins load native binaries the bundler cannot read.                                  |
+| `./vite`                | Loaded by tools: the configurations a contribution's `vite.config.ts` and `react-router.config.ts` call.                                                                                                       |
+| `./virtual-docs-site`   | Loaded by TypeScript: the declaration of the `virtual:docs-site` module, referenced from a contribution's `src/app/virtual.d.ts`.                                                                              |
+| `./testing`             | Loaded by the contributions' tests: the suites, the built-site helpers and the loaders of the resource routes (`llmsFullLoader` and the like, one name each since every route exports `loader`).               |
 
 ### Helpers for a contribution
 

@@ -2,8 +2,6 @@ export { generatedPagesMain } from '#src/app/generated-pages-main.ts';
 
 export { writeChangedPages } from '#src/shared/lib/generated-pages.ts';
 
-export { referenceGenerator, type ReferenceGeneratorOptions } from '#src/shared/lib/reference-generator.ts';
-
 export { infoLanguage, isKnownLanguage } from '#src/shared/model/code-languages.ts';
 
 export { codeTexts, commandLinePage, commandLineProblems, ReferenceCommandSchema, ReferenceFlagSchema } from '#src/shared/model/command-line-reference.ts';

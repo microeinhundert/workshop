@@ -64,7 +64,17 @@ const printed = Effect.fn('printed')(function* <Reference, DecodeFailure>(decode
  */
 const packageFolder = Effect.fn('packageFolder')(function* (entry: () => string) {
   const path = yield* Path.Path;
-  const url = yield* Effect.fromResult(Url.fromString(entry()));
+
+  const resolved = yield* Effect.try({
+    catch: (cause) => {
+      return ReferenceUnreadable.make({
+        message: `The kit's package does not resolve (${String(cause)}): install the workspace with \`npm ci\` and build the kit first.`,
+      });
+    },
+    try: entry,
+  });
+
+  const url = yield* Effect.fromResult(Url.fromString(resolved));
   const file = yield* path.fromFileUrl(url);
 
   return path.dirname(path.dirname(file));
