@@ -1,8 +1,8 @@
+import { runGlobalSetup } from '@microeinhundert/test-kit/shared/lib/global-setup.ts';
 import { Effect, Layer } from 'effect';
 import type { TestProject } from 'vite-plus/test/node';
 
 import { probeAbstractSocketNames } from '#tests/helpers/abstract-socket-names.ts';
-import { runGlobalSetup } from '#tests/helpers/global-setup.ts';
 
 /**
  * Hands the tests whether the system binds abstract socket names (`canBindAbstractSocketNames`).

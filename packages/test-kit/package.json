@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@axe-core/playwright": "4.14.1",
+    "@effect/platform-node": "4.2.0",
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec",
     "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@e0b7cec",
     "@effect/vitest": "4.2.0",
@@ -29,7 +30,6 @@
     "playwright": "1.65.2"
   },
   "devDependencies": {
-    "@effect/platform-node": "4.2.0",
     "@effect/tsgo": "0.74.3",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/typescript-config": "*",

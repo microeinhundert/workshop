@@ -18,23 +18,25 @@ A test's `console` output shows in an agent session only with `npx vp test run -
 
 Each path is relative to `@microeinhundert/test-kit/`.
 
-| Path under `src/`                                               | Gives                                                                                                                                              |
-| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `shared/lib/scripted-operation.ts`                              | Scripted port operations that record their calls: `scriptedOperation` for a Promise or plain port, `scriptedEffect` for an Effect port             |
-| `shared/lib/scripted-processes.ts`, `process-exits.ts`          | `ChildProcessSpawner` doubles for each process outcome, and the exits they stand in with                                                           |
-| `shared/lib/fixture-repository.ts`                              | A temporary repository of workspace manifests and files, or the same files as a tree                                                               |
-| `shared/lib/temporary-files.ts`                                 | Temporary folders that hold a file tree and are removed with the test's scope, and reads of JSON files in them                                     |
-| `shared/lib/hermetic-git.ts`                                    | Git calls and code under test isolated from the machine's git configuration                                                                        |
-| `shared/lib/failing-file-system.ts`                             | File systems whose one method fails, dies or never finishes                                                                                        |
-| `shared/lib/sleeping-fiber.ts`                                  | A fork that waits until the effect under test sleeps, so the test clock moves past an existing timer                                               |
-| `shared/lib/first-of.ts`                                        | The first item of a list as an effect that fails when the list is empty                                                                            |
-| `shared/lib/unused-crypto.ts`                                   | Web Crypto services for a test that never reaches encryption                                                                                       |
-| `shared/lib/wire.ts`                                            | Test values encoded to JSON text, and captured request bodies decoded                                                                              |
-| `features/http/lib/fetch-stub.ts`, `http-client-stub.ts`        | A scripted `fetch` (or one that never answers) with the requests it saw, and an HTTP client that sends through it                                  |
-| `features/images/lib/*.ts`                                      | Real image bytes: PNG with controlled size, colour and profile, GIF, animated GIF, HEIC, ICO, JPEG 2000, JPEG segments and ICC profiles            |
-| `features/logs/lib/*.ts`                                        | The lines a run printed to the test console, a recording Worker console, structured logs, and a fresh metric registry with counter reads           |
-| `features/views/lib/*.ts`                                       | Effect UI view hosts, server rendering and hydration, `settled` and `quiet` waits for a view's outcome, dialog scenes and axe checks of an element |
-| `features/browsers/lib/*.ts`, `features/accessibility/lib/*.ts` | Playwright browsers, contexts and pages scoped to a test, and axe checks of a page (details below)                                                 |
+| Path under `src/`                                               | Gives                                                                                                                                                   |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shared/lib/scripted-operation.ts`                              | Scripted port operations that record their calls: `scriptedOperation` for a Promise or plain port, `scriptedEffect` for an Effect port                  |
+| `shared/lib/scripted-processes.ts`, `process-exits.ts`          | `ChildProcessSpawner` doubles for each process outcome, and the exits they stand in with                                                                |
+| `shared/lib/fixture-repository.ts`                              | A temporary repository of workspace manifests and files, or the same files as a tree                                                                    |
+| `shared/lib/temporary-files.ts`                                 | Temporary folders that hold a file tree and are removed with the test's scope, and reads of JSON files in them                                          |
+| `shared/lib/hermetic-git.ts`                                    | Git calls and code under test isolated from the machine's git configuration                                                                             |
+| `shared/lib/failing-file-system.ts`                             | File systems whose one method fails, dies or never finishes                                                                                             |
+| `shared/lib/sleeping-fiber.ts`                                  | A fork that waits until the effect under test sleeps, so the test clock moves past an existing timer                                                    |
+| `shared/lib/first-of.ts`                                        | The first item of a list as an effect that fails when the list is empty                                                                                 |
+| `shared/lib/unused-crypto.ts`                                   | Web Crypto services for a test that never reaches encryption                                                                                            |
+| `shared/lib/wire.ts`                                            | Test values encoded to JSON text, and captured request bodies decoded                                                                                   |
+| `shared/lib/global-setup.ts`                                    | `runGlobalSetup`: a Vitest global setup written as one scoped effect, with the teardown Vitest awaits closing its scope                                 |
+| `shared/lib/other-user.ts`, `other-user-probe.ts`               | `probeAsNobody` and `canBecomeNobody`: a test that needs another user skips when the run cannot become `nobody`; list the probe as a `globalSetup` file |
+| `features/http/lib/fetch-stub.ts`, `http-client-stub.ts`        | A scripted `fetch` (or one that never answers) with the requests it saw, and an HTTP client that sends through it                                       |
+| `features/images/lib/*.ts`                                      | Real image bytes: PNG with controlled size, colour and profile, GIF, animated GIF, HEIC, ICO, JPEG 2000, JPEG segments and ICC profiles                 |
+| `features/logs/lib/*.ts`                                        | The lines a run printed to the test console, a recording Worker console, structured logs, and a fresh metric registry with counter reads                |
+| `features/views/lib/*.ts`                                       | Effect UI view hosts, server rendering and hydration, `settled` and `quiet` waits for a view's outcome, dialog scenes and axe checks of an element      |
+| `features/browsers/lib/*.ts`, `features/accessibility/lib/*.ts` | Playwright browsers, contexts and pages scoped to a test, and axe checks of a page (details below)                                                      |
 
 ### Browsers and accessibility
 

@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { canBecomeNobody, probeAsNobody } from '@microeinhundert/test-kit/shared/lib/other-user.ts';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Duration, Effect, FileSystem, Number, Option, Path, Ref } from 'effect';
 
@@ -6,7 +7,6 @@ import { GUARD_STALE_AGE } from '#src/shared/lib/build-lock-guard.ts';
 import { GUARD_FOLDER, isProcessLive, LIVENESS_SCRIPT, LOCK_FOLDER, OWNER_FILE, ownPid, readOwner } from '#src/shared/lib/build-lock-owner.ts';
 import { buildLock, STALE_LOCK_AGE } from '#src/shared/lib/build-lock.ts';
 import { ageFolder, buildLockServices, deadPid, foreignGuard, foreignLock, heldGuard, heldLock } from '#tests/helpers/build-lock-files.ts';
-import { canBecomeNobody, probeAsNobody } from '#tests/helpers/other-user.ts';
 
 /**
  * How long a run is given to take a lock it should not take.

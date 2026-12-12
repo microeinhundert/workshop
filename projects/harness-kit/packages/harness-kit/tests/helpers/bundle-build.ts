@@ -1,9 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
+import { runGlobalSetup } from '@microeinhundert/test-kit/shared/lib/global-setup.ts';
 import { Effect, Layer } from 'effect';
 import { Digest } from 'effect/crypto';
 import type { TestProject } from 'vite-plus/test/node';
 
-import { runGlobalSetup } from '#tests/helpers/global-setup.ts';
 import { bundledSources } from '#tooling/pack/bundle-config.ts';
 import { ensureBuilt } from '#tooling/pack/ensure-built.ts';
 import { runBuild } from '#tooling/pack/run-build.ts';

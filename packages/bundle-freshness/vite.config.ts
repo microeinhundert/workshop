@@ -23,7 +23,7 @@ export default defineConfig({
     // The lock's tests ask whether the run can become another user and whether the system binds abstract socket names,
     // once, before the files load.
     exclude: [...configDefaults.exclude, 'tests/**/*.model.test.ts'],
-    globalSetup: ['tests/helpers/other-user-probe.ts', 'tests/helpers/abstract-socket-names-probe.ts'],
+    globalSetup: ['@microeinhundert/test-kit/shared/lib/other-user-probe.ts', 'tests/helpers/abstract-socket-names-probe.ts'],
     include: ['tests/**/*.test.ts'],
     isolate: false,
     restoreMocks: true,

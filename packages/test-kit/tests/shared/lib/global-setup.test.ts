@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, FileSystem, Layer, MutableRef } from 'effect';
 
-import { runGlobalSetup } from '#tests/helpers/global-setup.ts';
+import { runGlobalSetup } from '#src/shared/lib/global-setup.ts';
 
 /**
  * What the failing setup fails with.

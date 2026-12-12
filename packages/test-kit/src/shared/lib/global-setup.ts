@@ -1,13 +1,13 @@
 import { Effect, Exit, Layer, Scope } from 'effect';
 
 /**
- * Runs a Vitest global setup (`globalSetup` in `tooling/test/test-settings.ts`) written as one scoped effect, with the
+ * Runs a Vitest global setup (`globalSetup` in the package's test settings) written as one scoped effect, with the
  * services of `services`, and gives Vitest the teardown it awaits once the run ends: closing the setup's scope, which
  * releases what the setup acquired in it (`Effect.acquireRelease`, `makeTempDirectoryScoped`), then the resources of
  * the layer, which is built into the same scope. A setup that fails releases what it acquired before the failure at
  * once, and Vitest stops the run on the rejection.
  *
- * This is the one shape of this package's global setup files: `export const setup = (project: TestProject) =>
+ * This is the one shape of a global setup file: `export const setup = (project: TestProject) =>
  * runGlobalSetup(<Effect.gen of the setup>, <layer>)`. The setup and its release are written together in `Effect.gen`,
  * so no step chains through `Effect.flatMap` (`house/no-pipe-flat-map`), and the teardown is no closure over
  * `Effect.runPromise` returned from inside an Effect (Effect's `runEffectInsideEffect`).
