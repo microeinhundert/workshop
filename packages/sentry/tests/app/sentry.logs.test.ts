@@ -18,7 +18,8 @@ const logWhileClosing = Effect.gen(function* () {
     Option.some(Duration.seconds(1)),
   );
 
-  const scope = yield* Scope.make();
+  const testScope = yield* Effect.scope;
+  const scope = yield* Scope.fork(testScope);
 
   const services = yield* Layer.buildWithScope(
     layerOverSentry(
