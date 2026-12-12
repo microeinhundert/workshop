@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Duration, Effect } from 'effect';
 
 import { captureException, captureMessage, flush } from '#src/app/sentry.ts';
-import { SENTRY_INTERNAL_ANNOTATION } from '#src/shared/lib/sentry-internal.ts';
+import { markInternal } from '#src/shared/lib/sentry-internal.ts';
 import { withInternalLogs } from '#tests/helpers/recorded-logs.ts';
 import { runWithSentry, sentText } from '#tests/helpers/recording-sentry.ts';
 
@@ -83,7 +83,7 @@ describe('the transport', () => {
 
   it.effect('does not send a log the package writes about itself as a Sentry log', () => {
     return Effect.gen(function* () {
-      const { sent } = yield* runWithSentry(Effect.logWarning('sentry_envelope_dropped').pipe(Effect.annotateLogs(SENTRY_INTERNAL_ANNOTATION, true), Effect.andThen(Effect.logWarning('cart_expired'))), {
+      const { sent } = yield* runWithSentry(Effect.logWarning('sentry_envelope_dropped').pipe(markInternal, Effect.andThen(Effect.logWarning('cart_expired'))), {
         enableLogs: true,
       });
 

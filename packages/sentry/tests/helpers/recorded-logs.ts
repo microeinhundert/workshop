@@ -13,11 +13,7 @@ export const withInternalLogs = Effect.fnUntraced(function* <Value, Failure, Ser
   const recorder = Logger.make((options) => {
     const annotations = options.fiber.getRef(References.CurrentLogAnnotations);
 
-    const isInternal = Record.get(annotations, SENTRY_INTERNAL_ANNOTATION).pipe(
-      Option.exists((value) => {
-        return value === true;
-      }),
-    );
+    const isInternal = Predicate.hasProperty(annotations, SENTRY_INTERNAL_ANNOTATION);
 
     const isMessage = Array.head(Array.ensure(options.message)).pipe(
       Option.exists((first) => {
