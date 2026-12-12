@@ -227,9 +227,10 @@ export const makeSentryClient = Effect.fnUntraced(function* (input: SentryOption
   const resolved = resolveSentryOptions(input);
   const dsn = yield* parseSentryDsn(input.dsn);
   const random = yield* Random.Random;
-  const transport = yield* makeSentryTransport(dsn, resolved.sdk, resolved.shutdownTimeout);
-
+  // Made before the transport, so its scope closes after the transport's final flush and a callback that throws during
+  // that flush is still logged.
   const runInternal = yield* FiberSet.makeRuntime<never, void, never>();
+  const transport = yield* makeSentryTransport(dsn, resolved.sdk, resolved.shutdownTimeout);
 
   const options = guardCallbacks(resolved, (callback) => {
     runInternal(logCallbackThrew(callback));

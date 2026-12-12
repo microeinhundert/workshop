@@ -1,16 +1,33 @@
 import { Array, Effect, Logger, MutableRef, Option, pipe, Predicate, Record, References } from 'effect';
 
+import { SENTRY_INTERNAL_ANNOTATION } from '#src/shared/lib/sentry-internal.ts';
+
 /**
- * Runs an effect with a logger that records one annotation of every log, and answers its value with the text that
- * annotation held in each log that carries it, in the order they were logged.
+ * Runs an effect with a logger that records the package's own logs of one message, and answers the text one annotation
+ * held in each, in the order they were logged. A log with another message, or without the `sentry.internal` mark that
+ * keeps the package's logger from sending it on, is not recorded.
  */
-export const withLoggedAnnotation = Effect.fnUntraced(function* <Value, Failure, Services>(annotation: string, effect: Effect.Effect<Value, Failure, Services>) {
+export const withInternalLogs = Effect.fnUntraced(function* <Value, Failure, Services>(message: string, annotation: string, effect: Effect.Effect<Value, Failure, Services>) {
   const logged = MutableRef.make<readonly string[]>([]);
 
-  const recorder = Logger.make(({ fiber }) => {
-    const text = pipe(Record.get(fiber.getRef(References.CurrentLogAnnotations), annotation), Option.filter(Predicate.isString));
+  const recorder = Logger.make((options) => {
+    const annotations = options.fiber.getRef(References.CurrentLogAnnotations);
 
-    if (Option.isNone(text)) {
+    const isInternal = Record.get(annotations, SENTRY_INTERNAL_ANNOTATION).pipe(
+      Option.exists((value) => {
+        return value === true;
+      }),
+    );
+
+    const isMessage = Array.head(Array.ensure(options.message)).pipe(
+      Option.exists((first) => {
+        return first === message;
+      }),
+    );
+
+    const text = pipe(Record.get(annotations, annotation), Option.filter(Predicate.isString));
+
+    if (!isInternal || !isMessage || Option.isNone(text)) {
       return;
     }
 

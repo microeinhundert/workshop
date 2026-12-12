@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Cause, Duration, Effect, Option } from 'effect';
 
 import { addBreadcrumb, captureCause, captureException, captureMessage, flush, SentryUserIdSchema, withContext, withExtra, withFingerprint, withIsolationScope, withLevel, withTags, withUser } from '#src/app/sentry.ts';
-import { withLoggedAnnotation } from '#tests/helpers/recorded-logs.ts';
+import { withInternalLogs } from '#tests/helpers/recorded-logs.ts';
 import { countOf, runWithSentry, sentText, TEST_ENVELOPE_URL } from '#tests/helpers/recording-sentry.ts';
 import { PaymentDeclined, QuotaReached } from '#tests/helpers/stand-in-failures.ts';
 
@@ -35,7 +35,8 @@ describe('sentry', () => {
 
     it.effect('drops the event and logs which callback threw when beforeSend throws', () => {
       return Effect.gen(function* () {
-        const { logged, value } = yield* withLoggedAnnotation(
+        const { logged, value } = yield* withInternalLogs(
+          'sentry_callback_threw',
           'callback',
           runWithSentry(captureException(new TypeError('x is undefined')), {
             beforeSend: () => {

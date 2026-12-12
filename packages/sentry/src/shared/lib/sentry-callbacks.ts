@@ -1,19 +1,13 @@
 import { Effect, Option } from 'effect';
 
-import { SENTRY_INTERNAL_ANNOTATION } from '#src/shared/lib/sentry-internal.ts';
+import { markInternal } from '#src/shared/lib/sentry-internal.ts';
 import type { ResolvedSentryOptions } from '#src/shared/lib/sentry-options.ts';
 
 /**
- * Logs that a callback of the program threw, naming the callback and never what it was given, marked so the package's
- * own logger does not send it on.
+ * Logs that a callback of the program threw, naming the callback and never what it was given.
  */
 export const logCallbackThrew = (callback: string) => {
-  return Effect.logWarning('sentry_callback_threw').pipe(
-    Effect.annotateLogs({
-      callback,
-      [SENTRY_INTERNAL_ANNOTATION]: true,
-    }),
-  );
+  return Effect.logWarning('sentry_callback_threw').pipe(Effect.annotateLogs('callback', callback), markInternal);
 };
 
 /**

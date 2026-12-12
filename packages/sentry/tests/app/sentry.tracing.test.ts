@@ -3,7 +3,7 @@ import { Array, Effect, Option, pipe, Ref, String } from 'effect';
 import { Headers, HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 
 import { captureMessage, continueTrace, SENTRY_OP_ATTRIBUTE, traceHeaders, withTracePropagation } from '#src/app/sentry.ts';
-import { withLoggedAnnotation } from '#tests/helpers/recorded-logs.ts';
+import { withInternalLogs } from '#tests/helpers/recorded-logs.ts';
 import { countOf, runWithSentry, sentText } from '#tests/helpers/recording-sentry.ts';
 
 /**
@@ -113,7 +113,8 @@ describe('sentry tracing', () => {
 
     it.effect('samples no trace and logs which callback threw when tracesSampler throws', () => {
       return Effect.gen(function* () {
-        const { logged, value } = yield* withLoggedAnnotation(
+        const { logged, value } = yield* withInternalLogs(
+          'sentry_callback_threw',
           'callback',
           runWithSentry(checkout, {
             tracesSampler: () => {
@@ -129,7 +130,8 @@ describe('sentry tracing', () => {
 
     it.effect('drops the transaction and logs which callback threw when beforeSendTransaction throws', () => {
       return Effect.gen(function* () {
-        const { logged, value } = yield* withLoggedAnnotation(
+        const { logged, value } = yield* withInternalLogs(
+          'sentry_callback_threw',
           'callback',
           runWithSentry(checkout, {
             beforeSendTransaction: () => {

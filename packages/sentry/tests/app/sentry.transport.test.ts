@@ -3,7 +3,7 @@ import { Duration, Effect } from 'effect';
 
 import { captureException, captureMessage, flush } from '#src/app/sentry.ts';
 import { SENTRY_INTERNAL_ANNOTATION } from '#src/shared/lib/sentry-internal.ts';
-import { withLoggedAnnotation } from '#tests/helpers/recorded-logs.ts';
+import { withInternalLogs } from '#tests/helpers/recorded-logs.ts';
 import { runWithSentry, sentText } from '#tests/helpers/recording-sentry.ts';
 
 /**
@@ -49,7 +49,8 @@ describe('the transport', () => {
 
   it.effect('logs a refused envelope with the status Sentry answered', () => {
     return Effect.gen(function* () {
-      const { logged } = yield* withLoggedAnnotation(
+      const { logged } = yield* withInternalLogs(
+        'sentry_envelope_dropped',
         'reason',
         runWithSentry(
           captureMessage('checkout started'),
@@ -66,7 +67,7 @@ describe('the transport', () => {
 
   it.effect('logs an envelope that failed to reach Sentry as a failed send', () => {
     return Effect.gen(function* () {
-      const { logged } = yield* withLoggedAnnotation('reason', runWithSentry(captureMessage('checkout started'), {}, 'network'));
+      const { logged } = yield* withInternalLogs('sentry_envelope_dropped', 'reason', runWithSentry(captureMessage('checkout started'), {}, 'network'));
 
       assert.deepStrictEqual(logged, ['send_failed']);
     });

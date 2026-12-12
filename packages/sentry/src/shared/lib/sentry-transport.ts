@@ -4,7 +4,7 @@ import { Headers, HttpClient, HttpClientRequest } from 'effect/http';
 import { isRateLimited, NO_RATE_LIMITS, type RateLimits, updateRateLimits } from '#src/shared/lib/rate-limits.ts';
 import { sentryAuthHeader, type SentryDsn } from '#src/shared/lib/sentry-dsn.ts';
 import { dataCategoryOf, encodeEnvelope, SENTRY_ENVELOPE_CONTENT_TYPE, type SentryEnvelope } from '#src/shared/lib/sentry-envelope.ts';
-import { SENTRY_INTERNAL_ANNOTATION } from '#src/shared/lib/sentry-internal.ts';
+import { markInternal } from '#src/shared/lib/sentry-internal.ts';
 import type { SentrySdk } from '#src/shared/lib/sentry-sdk.ts';
 
 /**
@@ -40,15 +40,10 @@ interface TransportState {
 }
 
 /**
- * Logs that an envelope was dropped, with why, marked so the package's own logger does not send it on.
+ * Logs that an envelope was dropped, with why.
  */
 const logDropped = (reason: string) => {
-  return Effect.logWarning('sentry_envelope_dropped').pipe(
-    Effect.annotateLogs({
-      reason,
-      [SENTRY_INTERNAL_ANNOTATION]: true,
-    }),
-  );
+  return Effect.logWarning('sentry_envelope_dropped').pipe(Effect.annotateLogs('reason', reason), markInternal);
 };
 
 /**

@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Option } from 'effect';
 
 import { captureMessage } from '#src/app/sentry.ts';
-import { withLoggedAnnotation } from '#tests/helpers/recorded-logs.ts';
+import { withInternalLogs } from '#tests/helpers/recorded-logs.ts';
 import { countOf, runWithSentry, sentText } from '#tests/helpers/recording-sentry.ts';
 
 describe('the logger', () => {
@@ -43,7 +43,8 @@ describe('the logger', () => {
 
   it.effect('drops a log and its breadcrumb and logs which callbacks threw when they throw', () => {
     return Effect.gen(function* () {
-      const { logged, value } = yield* withLoggedAnnotation(
+      const { logged, value } = yield* withInternalLogs(
+        'sentry_callback_threw',
         'callback',
         runWithSentry(Effect.logWarning('cart_expired').pipe(Effect.andThen(captureMessage('checkout started'))), {
           beforeBreadcrumb: () => {
