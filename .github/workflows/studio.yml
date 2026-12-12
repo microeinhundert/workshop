@@ -49,7 +49,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
-          package-manager-cache: false
+          package-manager-cache: ${{ runner.environment == 'github-hosted' }}
       # From the repository root (the action runs there), as projects/studio/apps/browser-tests/README.md installs it: `npm ci` in a
       # workspace folder installs only that workspace's dependencies but still runs the root `prepare`, whose `turbo` is a root dependency.
       - name: Install dependencies
@@ -98,7 +98,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
-          package-manager-cache: false
+          package-manager-cache: ${{ runner.environment == 'github-hosted' }}
       - name: Export the projects/studio/apps/site/ subtree
         run: |
           mkdir "$RUNNER_TEMP/site"
