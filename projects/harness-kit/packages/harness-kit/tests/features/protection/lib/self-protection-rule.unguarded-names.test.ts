@@ -41,6 +41,23 @@ layer(SESSION_STATE_LAYER)('self-protection over commands that name a guarded na
     });
   });
 
+  it.effect('treats a target an expansion builds as naming the kit state only where `git` and `harness-kit` stand as whole names (#1926)', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+
+      const named = ['cp "$f" "$W/projects/harness-kit/apps/docs/content/docs/adapters/github.mdx"', 'cp "$f" $W/projects/harness-kit/apps/docs/content/docs/(guides)/github.mdx', 'rm -rf $G/.git/harness-kit-notes', 'rm -rf $G/.gitlab/harness-kit'];
+
+      const neutral = ['cp "$f" "$W/projects/other/apps/docs/content/docs/adapters/other.mdx"', 'cp "$f" $W/projects/other/apps/docs/content/docs/(guides)/other.mdx', 'rm -rf $G/.other/other-notes', 'rm -rf $G/.other/other'];
+
+      const found = yield* outcomes(list, project.root, named);
+      const expected = yield* outcomes(list, project.root, neutral);
+
+      assert.notInclude(found, 'refuse');
+      assert.deepStrictEqual(found, expected);
+    });
+  });
+
   it.effect('still refuses a target an expansion builds toward the kit state in a git dir', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);
