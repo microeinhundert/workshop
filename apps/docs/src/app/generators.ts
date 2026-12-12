@@ -10,6 +10,8 @@ export { codeTexts, commandLinePage, commandLineProblems, ReferenceCommandSchema
 
 export { configurationKeyProblems } from '#src/shared/model/configuration-keys.ts';
 
+export { type ConfigurationPageOptions, configurationReferencePage, type SectionNaming } from '#src/shared/model/configuration-page.ts';
+
 export { codeBlock, encodeJson, frontMatter, type GeneratedPage, inlineCode, mdxText, pageText, table, tableCell } from '#src/shared/model/markdown.ts';
 
 export { ReferenceUnreadable } from '#src/shared/model/reference-failures.ts';
