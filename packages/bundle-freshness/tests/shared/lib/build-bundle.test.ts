@@ -23,6 +23,7 @@ const asChild = Effect.fn('asChild')(function* <Failure, Services>(build: Effect
   });
 
   return yield* build.pipe(
+    Effect.provideService(HeldLockToken, Option.none()),
     Effect.provideService(
       ConfigProvider.ConfigProvider,
       ConfigProvider.fromEnv({

@@ -186,9 +186,9 @@ layer(buildLockServices, {
 
         const ran = yield* Ref.make(false);
 
-        // The nested build reads the token as the child process does, from its environment.
         /**
-         * The nested build.
+         * The nested build, which reads the token as the child process does: from its environment, with no token held
+         * in the process.
          */
         const child = Effect.gen(function* () {
           const heldLockToken = yield* HeldLockToken;
@@ -198,6 +198,7 @@ layer(buildLockServices, {
             withEnvironment({
               [LOCK_TOKEN_VARIABLE]: token,
             }),
+            Effect.provideService(HeldLockToken, Option.none()),
             Effect.timeout(Duration.seconds(2)),
           );
         });
