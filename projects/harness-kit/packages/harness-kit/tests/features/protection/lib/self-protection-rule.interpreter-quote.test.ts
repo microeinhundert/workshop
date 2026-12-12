@@ -53,4 +53,24 @@ layer(SESSION_STATE_LAYER)('self-protection quotes what named the guarded place 
       assert.include(text, 'in the argument `".claude/settings.json"`');
     });
   });
+
+  it.effect('quotes the command line around a name that holds a space, for inline code', () => {
+    return Effect.gen(function* () {
+      const outer = yield* protectedProject(EMPTY_CONFIG, {
+        'my project/.git/HEAD': 'ref: refs/heads/main\n',
+        'my project/harness.config.json': EMPTY_CONFIG,
+      });
+
+      const root = `${outer.root}/my project`;
+
+      const list = yield* projectPolicies({
+        home: outer.home,
+        root,
+      });
+
+      const text = yield* answerTo(list, bashIn(root, `python3 -c "open('${root}/.claude/settings.json')"`));
+
+      assert.match(text, /in the argument `[^`]*my project\/\.claude\/settings\.json[^`]*`/u);
+    });
+  });
 });

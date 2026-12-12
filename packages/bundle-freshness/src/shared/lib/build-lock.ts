@@ -320,10 +320,15 @@ export const underBuildLock = Effect.fn('underBuildLock')(function* <Value, Fail
   const path = yield* Path.Path;
   const lock = path.join(root, LOCK_FOLDER);
   const heldLockToken = yield* HeldLockToken;
-  const inherited = Option.isSome(heldLockToken) ? heldLockToken : yield* Config.String(LOCK_TOKEN_VARIABLE).pipe(Config.option);
+  const passedToken = yield* Config.String(LOCK_TOKEN_VARIABLE).pipe(Config.option);
 
-  // A token the lock does not name (a stale or made-up one) is not trusted: the build takes a lock of its own below.
-  if (Option.isSome(inherited) && (yield* adoptLock(root, lock, inherited.value))) {
+  // Neither token names its lock, so each is tried, the one held in the process first. One the lock does not name (a
+  // stale or made-up one, or the token of another package's lock) is not trusted: the build takes a lock of its own.
+  const inherited = yield* Effect.findFirst([...Option.toArray(heldLockToken), ...Option.toArray(passedToken)], (token) => {
+    return adoptLock(root, lock, token);
+  });
+
+  if (Option.isSome(inherited)) {
     return yield* holding(lock, inherited.value, effect);
   }
 

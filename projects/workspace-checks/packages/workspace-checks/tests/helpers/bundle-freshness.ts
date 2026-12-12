@@ -1,5 +1,5 @@
 import { NodeServices } from '@effect/platform-node';
-import { buildBundle, bundleProblemText } from '@microeinhundert/bundle-freshness/shared/lib/bundle-setup.ts';
+import { bundleProblemText, ensureBundle } from '@microeinhundert/bundle-freshness/shared/lib/bundle-setup.ts';
 import { provideBuilt } from '@microeinhundert/effect-kit';
 import { Effect, Layer } from 'effect';
 import { Digest } from 'effect/crypto';
@@ -8,14 +8,14 @@ import type { TestProject } from 'vite-plus/test/node';
 import { BUNDLE } from '#tooling/pack/bundle-config.ts';
 
 /**
- * Builds the project's package when its bundle is not current (`buildBundle`, which does nothing where
+ * Builds the project's package when its bundle is not current (`ensureBundle`, which does nothing where
  * `WORKSPACE_CHECKS_TEST_NO_BUILD` is true), then hands the tests what is wrong with the bundle, or an empty text when
  * nothing is.
  */
 const handedBundleProblem = Effect.fnUntraced(function* (project: TestProject) {
   const root = project.config.root;
 
-  yield* buildBundle(root, BUNDLE, {
+  yield* ensureBundle(root, BUNDLE, {
     build: {
       args: ['run', '-s', 'build'],
       command: 'npm',

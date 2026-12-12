@@ -1,5 +1,5 @@
 import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { Array, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { TrackedFilesUnlisted } from '#src/shared/api/tracked-file-failures.ts';
@@ -68,43 +68,30 @@ export const untrackedFilePaths = Effect.fn('untrackedFilePaths')(function* (roo
 });
 
 /**
- * Whether a path is a regular file in the working tree: an untracked path, which git lists without its mode, may be a
- * symbolic link, whose target is no text of the repository's own.
- */
-const isRegularFile = Effect.fn('isRegularFile')(function* (absolute: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const exists = yield* fileSystem.exists(absolute);
-
-  if (!exists) {
-    return false;
-  }
-
-  const info = yield* fileSystem.lstat(absolute);
-
-  return info.type === 'File';
-});
-
-/**
- * The text of a file, unless it is binary, no longer in the working tree or no regular file.
+ * The text of a file, unless it is binary, no longer in the working tree or no regular file: an untracked path, which
+ * git lists without its mode, may be a symbolic link, whose target is no text of the repository's own, and a file
+ * another process writes and removes (an editor's swap file, a task's temporary output) may be gone by any call.
  */
 const textOf = Effect.fn('textOf')(function* (root: string, file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const absolute = path.join(root, file);
 
-  if (!(yield* isRegularFile(absolute))) {
+  const info = yield* fileSystem.lstat(absolute).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
+
+  if (Option.isNone(info) || info.value.type !== 'File') {
     return Option.none<TextFile>();
   }
 
-  const text = yield* fileSystem.readFileString(absolute);
+  const text = yield* fileSystem.readFileString(absolute).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
 
-  if (pipe(text, String.includes(NUL))) {
+  if (Option.isNone(text) || pipe(text.value, String.includes(NUL))) {
     return Option.none<TextFile>();
   }
 
   return Option.some<TextFile>({
     path: file,
-    text,
+    text: text.value,
   });
 });
 

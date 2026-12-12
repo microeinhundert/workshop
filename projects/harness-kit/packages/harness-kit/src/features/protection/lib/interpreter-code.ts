@@ -338,10 +338,12 @@ const shortened = (text: string, mention: string) => {
 
 /**
  * What named the place in the code, as a refusal quotes it: the argument (a word of the text) for code on the command
- * line, the trimmed line for code of a file, shortened; nothing when no word or line holds the name.
+ * line (or, for a name that holds white space, the command line around it), the trimmed line for code of a file,
+ * shortened; nothing when no word or line holds the name.
  */
 const mentionQuote = (code: string, mention: string, onCommandLine: boolean) => {
-  const units = onCommandLine ? String.split(String.trim(code), /\s+/u) : Array.map(String.split(code, /\r?\n/u), String.trim);
+  const trimmed = String.trim(code);
+  const units = onCommandLine ? pipe(trimmed, String.split(/\s+/u), Array.append(trimmed)) : Array.map(String.split(code, /\r?\n/u), String.trim);
 
   return Option.match(
     Array.findFirst(units, (unit) => {

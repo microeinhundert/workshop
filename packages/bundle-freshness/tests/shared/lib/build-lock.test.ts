@@ -241,6 +241,33 @@ layer(buildLockServices, {
   );
 
   it.effect(
+    'trusts the token its parent passed down when the token held in the process is of another lock',
+    () => {
+      return Effect.gen(function* () {
+        const root = yield* temporaryDirectory();
+        const ran = yield* Ref.make(false);
+        const live = yield* ownPid();
+
+        yield* heldLock(root, live, 'parents-token');
+
+        // The process holds the lock of another package, and its parent this package's.
+        yield* underBuildLock(root, Ref.set(ran, true)).pipe(
+          withEnvironment({
+            [LOCK_TOKEN_VARIABLE]: 'parents-token',
+          }),
+          Effect.provideService(HeldLockToken, Option.some('another-locks-token')),
+          Effect.timeout(Duration.seconds(2)),
+        );
+
+        const didRun = yield* Ref.get(ran);
+
+        assert.isTrue(didRun);
+      });
+    },
+    10_000,
+  );
+
+  it.effect(
     'fails the swap of a build whose lock is gone, and passes it while the lock is its own',
     () => {
       return Effect.gen(function* () {
