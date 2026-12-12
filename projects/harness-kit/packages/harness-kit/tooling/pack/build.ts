@@ -1,11 +1,10 @@
 import { NodeRuntime } from '@effect/platform-node';
 import { underBuildLock } from '@microeinhundert/bundle-freshness/shared/lib/build-lock.ts';
+import { pack } from '@microeinhundert/bundle-freshness/shared/lib/pack.ts';
 import { writeSourceHashes } from '@microeinhundert/bundle-freshness/shared/lib/write-source-hashes.ts';
-import { PackFailed, withBuildFailureReport } from '@microeinhundert/bundle-freshness/shared/model/pack-failures.ts';
-import { runProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
+import { withBuildFailureReport } from '@microeinhundert/bundle-freshness/shared/model/pack-failures.ts';
 import { withLayerFailureReport } from '@microeinhundert/kit-foundation';
 import { Effect, Path } from 'effect';
-import { ChildProcess } from 'effect/process';
 
 import { applyCompileHints } from '../compile-hints/apply-compile-hints.ts';
 import { REFERENCE_LAYER } from '../reference/reference-layer.ts';
@@ -13,42 +12,7 @@ import { writeReference } from '../reference/write-reference.ts';
 import { withBuildDebug } from './build-debug.ts';
 import { writeBuildFiles } from './build-files.ts';
 import { BUNDLE } from './bundle-config.ts';
-import { packEnvironment } from './pack-environment.ts';
 import { buildInStaging } from './staged-build.ts';
-
-/**
- * Bundles the entries into the given folder with `vp pack`, its output written to the build's own, as it comes, and
- * fails unless it exits 0.
- */
-const pack = Effect.fn('pack')(function* (packageRoot: string, folder: string) {
-  const environment = yield* packEnvironment(packageRoot);
-
-  const ended = yield* runProcess(
-    ChildProcess.make('vp', ['pack', '--out-dir', folder], {
-      cwd: packageRoot,
-      env: environment,
-      extendEnv: true,
-      forceKillAfter: WRITE_GRACE,
-      stderr: 'inherit',
-      stdin: 'ignore',
-      stdout: 'inherit',
-    }),
-  ).pipe(
-    Effect.mapError((error) => {
-      return PackFailed.make({
-        message: `vp pack could not run: ${error.message}`,
-      });
-    }),
-  );
-
-  if (ended.exitCode !== 0) {
-    return yield* PackFailed.make({
-      message: `vp pack exited ${ended.exitCode}; its output is above.`,
-    });
-  }
-
-  return ended;
-});
 
 /**
  * The package's build (`npm run build`): `vp pack`, then the compile hints, the hashes of the bundled sources, the

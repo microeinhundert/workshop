@@ -1,5 +1,6 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { writeSourceHashes } from '@microeinhundert/bundle-freshness/shared/lib/write-source-hashes.ts';
+import { buildBundle } from '@microeinhundert/bundle-freshness/shared/lib/build-bundle.ts';
+import { pack } from '@microeinhundert/bundle-freshness/shared/lib/pack.ts';
 import { withBuildFailureReport } from '@microeinhundert/bundle-freshness/shared/model/pack-failures.ts';
 import { withLayerFailureReport } from '@microeinhundert/kit-foundation';
 import { Effect, Layer, Path } from 'effect';
@@ -8,18 +9,19 @@ import { Digest } from 'effect/crypto';
 import { BUNDLE } from './bundle-config.ts';
 
 /**
- * The second step of `npm run build`, after `vp pack`: writes the hashes of the sources the pack just bundled beside
- * the bundle (`dist/sources.sha256`), so the `pretest` step and the bundled-bin tests can tell by content whether
- * `dist/` is current (`tests/helpers/bundle-freshness.ts`).
+ * The package's build (`npm run build`): `vp pack` and the hashes of the bundled sources (`dist/sources.sha256`, which
+ * tell the `pretest` step and the bundled-bin tests by content whether `dist/` is current), written into a folder of
+ * their own that replaces `dist/` once both have passed, under the build lock (`buildBundle` of
+ * `@microeinhundert/bundle-freshness`).
  */
-const write = Effect.gen(function* () {
+const build = Effect.gen(function* () {
   const path = yield* Path.Path;
   const packageRoot = path.join(import.meta.dirname, '..', '..');
 
-  yield* writeSourceHashes(packageRoot, path.join(packageRoot, 'dist'), BUNDLE);
+  yield* buildBundle(packageRoot, BUNDLE, pack);
 });
 
-write.pipe(
+build.pipe(
   withBuildFailureReport,
   Effect.provide(withLayerFailureReport(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))),
   NodeRuntime.runMain({

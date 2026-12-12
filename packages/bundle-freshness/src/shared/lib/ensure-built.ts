@@ -23,7 +23,8 @@ export interface BuildSteps<ProblemFailure, ProblemServices, BuildFailure, Build
  * Runs that start together build once: the check and the build run under the lock (`build-lock.ts`), whose token the
  * build inherits (`HeldLockToken`) and whose check that the lock is still its own the build runs just before its swap
  * (`HeldLockCheck`), and a run that waited for the lock checks again, finds the bundle the other built and builds
- * nothing.
+ * nothing. Every kit's build takes the lock itself (`underBuildLock`) unless this run started it, so a build started by
+ * hand (`npm run build`) never writes `dist/` beside a run's build.
  */
 export const ensureBuilt = Effect.fn('ensureBuilt')(function* <ProblemFailure, ProblemServices, BuildFailure, BuildServices>(
   root: string,
