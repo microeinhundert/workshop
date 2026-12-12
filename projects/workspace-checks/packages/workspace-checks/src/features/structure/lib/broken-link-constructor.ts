@@ -121,9 +121,9 @@ const brokenLinkLoosenings = (central: BrokenLinkOptions, local: BrokenLinkOptio
 };
 
 /**
- * `broken-link`: every relative link of a tracked Markdown file whose target no tracked file or folder has, skipping
- * web, mail, anchor-only and absolute links, the paths its options name and the skills of its skills lock, and saying
- * `git add` when the target exists but is untracked.
+ * `broken-link`: every relative link of a Markdown file git tracks or does not ignore whose target no tracked file or
+ * folder has, skipping web, mail, anchor-only and absolute links, the paths its options name and the skills of its
+ * skills lock, and saying `git add` when the target exists but is untracked.
  */
 export const BROKEN_LINK_CONSTRUCTOR = checkConstructor({
   loosenings: brokenLinkLoosenings,

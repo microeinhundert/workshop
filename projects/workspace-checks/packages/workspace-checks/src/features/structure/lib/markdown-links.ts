@@ -5,7 +5,7 @@ import { fileLines } from '#src/features/structure/lib/name-lines.ts';
 import type { TrackedFile } from '#src/shared/model/tracked-file.ts';
 
 /**
- * What the broken-link check reads: the tracked text files, every tracked path, and the paths it skips (the folders its
+ * What the broken-link check reads: the text files, every tracked path, and the paths it skips (the folders its
  * options name and those of the skills its skills lock lists), each a file or a folder relative to the root.
  */
 export interface MarkdownLinksScope {
@@ -237,7 +237,7 @@ const targetViolation = (file: string, target: string, found: readonly [Broken, 
 
   if (untracked) {
     return {
-      fix: 'Add it with `git add`, since the checks read tracked files only.',
+      fix: 'Add it with `git add`, since a file git does not track is left out of every commit.',
       message: `${fileLines(file, lines)} links to ${target}, which exists (${place}) but is not tracked by git.`,
       subject: `${file} links ${target}`,
     };

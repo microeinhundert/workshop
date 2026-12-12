@@ -84,7 +84,7 @@ Commit `workspace-checks.config.ts` and `workspace-checks.baseline.json`, and ad
 - run: npx workspace-checks check
 ```
 
-The check reads the files git tracks, so it needs a checkout of the repository, not only its packages. If a task runner caches the step, every file of the repository must be the task's input: with fewer, a cache hit hides a new Violation.
+The check reads the files git tracks and the new files it does not ignore, so it needs a checkout of the repository, not only its packages. If a task runner caches the step, every file of the repository must be the task's input: with fewer, a cache hit hides a new Violation.
 
 </Step>
 </Steps>

@@ -3,7 +3,7 @@ import { Array, Effect, Path, pipe, Predicate, Result, String } from 'effect';
 
 import type { CheckContext } from '#src/features/check/model/check.ts';
 import type { RepositoryDescription } from '#src/features/config/model/repository-description.ts';
-import { trackedFilePaths, trackedFiles, untrackedFilePaths } from '#src/shared/api/tracked-files.ts';
+import { textFiles, trackedFilePaths, untrackedFilePaths } from '#src/shared/api/tracked-files.ts';
 
 /**
  * The names of the repository's projects: the folders directly below the layout's projects folder that hold a file git
@@ -59,7 +59,7 @@ export interface ContextSources {
 
 /**
  * The check context of the repository at the root: its workspaces, its projects, the paths git tracks and those it
- * neither tracks nor ignores, and the tracked text files besides the configuration files and the baseline.
+ * neither tracks nor ignores, and the text files among both besides the configuration files and the baseline.
  */
 export const checkContext = Effect.fn('checkContext')(function* (root: string, sources: ContextSources) {
   const path = yield* Path.Path;
@@ -73,7 +73,7 @@ export const checkContext = Effect.fn('checkContext')(function* (root: string, s
   });
 
   const baselineFile = path.relative(root, sources.baseline);
-  const files = yield* trackedFiles(root, Array.difference(trackedPaths, [...configFiles, baselineFile]));
+  const files = yield* textFiles(root, Array.difference([...trackedPaths, ...untrackedPaths], [...configFiles, baselineFile]));
 
   const context: CheckContext = {
     baselineFile,

@@ -8,7 +8,7 @@ import { isInProject, projectFolder } from '#src/features/structure/model/projec
 import type { TrackedFile } from '#src/shared/model/tracked-file.ts';
 
 /**
- * What the mention check reads: the tracked text files, the projects, the layout their folders come from, the
+ * What the mention check reads: the text files, the projects, the layout their folders come from, the
  * consumption points that may name them, the configuration file that lists those, and the paths of the files the run
  * reads itself (its configuration files and its baseline), whose names a file may cite without naming a project.
  */

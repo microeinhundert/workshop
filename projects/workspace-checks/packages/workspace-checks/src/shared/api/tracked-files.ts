@@ -68,7 +68,7 @@ export const untrackedFilePaths = Effect.fn('untrackedFilePaths')(function* (roo
 });
 
 /**
- * The text of a tracked file, unless it is binary or no longer in the working tree.
+ * The text of a file, unless it is binary or no longer in the working tree.
  */
 const textOf = Effect.fn('textOf')(function* (root: string, file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -93,9 +93,9 @@ const textOf = Effect.fn('textOf')(function* (root: string, file: string) {
 });
 
 /**
- * The text files among tracked paths below the root, with their text, in the order of the paths.
+ * The text files among paths below the root, with their text, in the order of the paths.
  */
-export const trackedFiles = Effect.fn('trackedFiles')(function* (root: string, paths: readonly string[]) {
+export const textFiles = Effect.fn('textFiles')(function* (root: string, paths: readonly string[]) {
   const files = yield* Effect.forEach(
     paths,
     (file) => {

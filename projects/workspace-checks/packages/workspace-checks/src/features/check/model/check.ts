@@ -75,9 +75,9 @@ export interface CheckContext {
    */
   readonly description: RepositoryDescription;
   /**
-   * The text files git tracks, staged additions included, with their text: no binary file, no symbolic link, and
-   * neither the configuration files of the `extend` chain nor the baseline, which name the projects and the retired
-   * names by design.
+   * The text files git tracks, staged additions included, and those it neither tracks nor ignores, with their text: no
+   * binary file, no symbolic link, and neither the configuration files of the `extend` chain nor the baseline, which
+   * name the projects and the retired names by design.
    */
   readonly files: readonly TrackedFile[];
   /**

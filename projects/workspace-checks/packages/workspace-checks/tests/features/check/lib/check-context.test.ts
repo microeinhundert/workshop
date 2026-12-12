@@ -9,7 +9,7 @@ import { checkConstructor } from '#src/features/config/model/check-constructor.t
 import { temporaryRepository } from '#src/features/testing/lib/temporary-repository.ts';
 
 /**
- * The subjects a Check reports to show what the check context holds: each tracked text file, project, untracked path
+ * The subjects a Check reports to show what the check context holds: each text file, project, untracked path
  * and workspace, after the part it belongs to.
  */
 const contextSubjects = (context: CheckContext) => {
@@ -55,7 +55,7 @@ const CONTEXT_LISTING = checkConstructor({
 });
 
 layer(NodeServices.layer)('Check context', (it) => {
-  it.effect('holds the workspaces, the projects, the untracked paths and the tracked text files without binaries, symbolic links, configuration files or the baseline', () => {
+  it.effect('holds the workspaces, the projects, the untracked paths and the text files without binaries, symbolic links, configuration files or the baseline', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
 
@@ -108,7 +108,61 @@ layer(NodeServices.layer)('Check context', (it) => {
         Array.map(run.violations, (violation) => {
           return violation.subject;
         }),
-        ['file README.md', 'file package.json', 'file packages/kit/package.json', 'file projects/atlas/packages/ui/package.json', 'project atlas', 'untracked notes.md', 'workspace packages/kit @acme/kit', 'workspace projects/atlas/packages/ui @acme/atlas-ui'],
+        [
+          'file README.md',
+          'file package.json',
+          'file packages/kit/package.json',
+          'file projects/atlas/packages/ui/package.json',
+          'file notes.md',
+          'project atlas',
+          'untracked notes.md',
+          'workspace packages/kit @acme/kit',
+          'workspace projects/atlas/packages/ui @acme/atlas-ui',
+        ],
+      );
+    });
+  });
+
+  it.effect('reads the untracked text files git does not ignore, but neither an ignored file nor an untracked baseline or configuration file', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryRepository(
+        {
+          '.gitignore': 'build/\n',
+          'package.json': {
+            name: 'root',
+          },
+        },
+        {
+          untracked: {
+            'baseline.json': {},
+            'build/out.md': '# Built\n',
+            'docs/new-page.md': '# New\n',
+            'workspace-checks.config.json': {
+              baseline: 'baseline.json',
+              checks: [
+                {
+                  id: 'context',
+                  use: 'context-listing',
+                },
+              ],
+            },
+          },
+        },
+      );
+
+      const config = yield* loadConfig([CONTEXT_LISTING], path.join(root, 'workspace-checks.config.json'));
+
+      const run = yield* runChecks(config, {
+        root,
+      });
+
+      assert.deepStrictEqual(
+        Array.filterMap(run.violations, ({ subject }) => {
+          return Result.liftPredicate(subject, String.startsWith('file '), Function.constVoid);
+        }),
+        ['file .gitignore', 'file package.json', 'file docs/new-page.md'],
       );
     });
   });

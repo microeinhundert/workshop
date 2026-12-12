@@ -84,7 +84,7 @@ layer(NodeServices.layer)('the project-files Check', (it) => {
       assert.deepStrictEqual(plainViolations(report), [
         {
           entry: 'project-files',
-          fix: 'Add it with `git add`, since the checks read tracked files only.',
+          fix: 'Add it with `git add`, since a file git does not track is left out of every commit.',
           message: 'projects/beacon/AGENTS.md exists but is not tracked by git.',
           subject: 'projects/beacon/AGENTS.md',
         },

@@ -85,8 +85,8 @@ describe('project files', () => {
         return [subject, message, fix];
       }),
       [
-        ['projects/atlas/AGENTS.md', 'projects/atlas/AGENTS.md exists but is not tracked by git.', 'Add it with `git add`, since the checks read tracked files only.'],
-        ['GLOSSARY-MAP.md links projects/atlas/GLOSSARY.md', 'GLOSSARY-MAP.md links to projects/atlas/GLOSSARY.md, which exists but is not tracked by git.', 'Add it with `git add`, since the checks read tracked files only.'],
+        ['projects/atlas/AGENTS.md', 'projects/atlas/AGENTS.md exists but is not tracked by git.', 'Add it with `git add`, since a file git does not track is left out of every commit.'],
+        ['GLOSSARY-MAP.md links projects/atlas/GLOSSARY.md', 'GLOSSARY-MAP.md links to projects/atlas/GLOSSARY.md, which exists but is not tracked by git.', 'Add it with `git add`, since a file git does not track is left out of every commit.'],
       ],
     );
   });
