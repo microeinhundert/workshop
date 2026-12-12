@@ -80,31 +80,35 @@ export const SEVERITY_NUMBERS = LookupTable.make<SentryLogLevel, number>({
  * A value as a log attribute: numbers as integers or doubles, and anything that is no string, number or boolean as its
  * text.
  */
-export const logAttribute = (value: Schema.Json): SentryLogAttribute => {
-  return Match.value(value).pipe(
-    Match.when(Predicate.isString, (text): SentryLogAttribute => {
-      return {
-        type: 'string',
-        value: text,
-      };
-    }),
-    Match.when(Predicate.isBoolean, (flag): SentryLogAttribute => {
-      return {
-        type: 'boolean',
-        value: flag,
-      };
-    }),
-    Match.when(Predicate.isNumber, (number): SentryLogAttribute => {
-      return {
-        type: Number.isSafeInteger(number) ? 'integer' : 'double',
-        value: number,
-      };
-    }),
-    Match.orElse((other): SentryLogAttribute => {
-      return {
-        type: 'string',
-        value: Formatter.format(other),
-      };
-    }),
-  );
-};
+export const logAttribute = Match.type<unknown>().pipe(
+  Match.when(Predicate.isString, (text): SentryLogAttribute => {
+    return {
+      type: 'string',
+      value: text,
+    };
+  }),
+  Match.when(Predicate.isBoolean, (flag): SentryLogAttribute => {
+    return {
+      type: 'boolean',
+      value: flag,
+    };
+  }),
+  Match.when(Schema.is(Schema.Int), (integer): SentryLogAttribute => {
+    return {
+      type: 'integer',
+      value: integer,
+    };
+  }),
+  Match.when(Predicate.isNumber, (number): SentryLogAttribute => {
+    return {
+      type: 'double',
+      value: number,
+    };
+  }),
+  Match.orElse((other): SentryLogAttribute => {
+    return {
+      type: 'string',
+      value: Formatter.format(other),
+    };
+  }),
+);

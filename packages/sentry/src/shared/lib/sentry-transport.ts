@@ -1,0 +1,193 @@
+import { Array, Clock, type Duration, Effect, type Fiber, FiberSet, MutableRef, Option, Redacted } from 'effect';
+import { Headers, HttpClient, HttpClientRequest } from 'effect/http';
+
+import { isRateLimited, NO_RATE_LIMITS, type RateLimits, updateRateLimits } from '#src/shared/lib/rate-limits.ts';
+import { sentryAuthHeader, type SentryDsn } from '#src/shared/lib/sentry-dsn.ts';
+import { dataCategoryOf, encodeEnvelope, SENTRY_ENVELOPE_CONTENT_TYPE, type SentryEnvelope } from '#src/shared/lib/sentry-envelope.ts';
+import { SENTRY_INTERNAL_ANNOTATION } from '#src/shared/lib/sentry-internal.ts';
+import type { SentrySdk } from '#src/shared/lib/sentry-sdk.ts';
+
+/**
+ * The most envelopes in flight at once; a send beyond them is dropped, as the official SDK's buffer drops it.
+ */
+const MAX_PENDING_SENDS = 64;
+
+/**
+ * The first status of the answers Sentry refuses an envelope with.
+ */
+const FIRST_FAILED_STATUS = 400;
+
+/**
+ * Sends envelopes in the background and waits for those in flight.
+ */
+export interface SentryTransport {
+  readonly flush: (timeout: Duration.Input) => Effect.Effect<boolean>;
+  readonly send: (envelope: SentryEnvelope) => void;
+}
+
+/**
+ * What the transport's sends share: the endpoint, the client, the rate limits Sentry named, the sends in flight and the
+ * fibers they run in.
+ */
+interface TransportState {
+  readonly authHeader: Redacted.Redacted;
+  readonly dsn: SentryDsn;
+  readonly fibers: FiberSet.FiberSet<void>;
+  readonly httpClient: HttpClient.HttpClient;
+  readonly pending: MutableRef.MutableRef<number>;
+  readonly rateLimits: MutableRef.MutableRef<RateLimits>;
+  readonly run: (effect: Effect.Effect<void>) => Fiber.Fiber<void>;
+}
+
+/**
+ * Logs that an envelope was dropped, with why, marked so the package's own logger does not send it on.
+ */
+const logDropped = (reason: string) => {
+  return Effect.logWarning('sentry_envelope_dropped').pipe(
+    Effect.annotateLogs({
+      reason,
+      [SENTRY_INTERNAL_ANNOTATION]: true,
+    }),
+  );
+};
+
+/**
+ * Keeps the rate limits a response names.
+ */
+const keepRateLimits = (state: TransportState, now: number, response: { readonly headers: Headers.Headers; readonly status: number }) => {
+  MutableRef.update(state.rateLimits, (limits) => {
+    return updateRateLimits(limits, {
+      now,
+      rateLimits: Headers.get(response.headers, 'x-sentry-rate-limits'),
+      retryAfter: Headers.get(response.headers, 'retry-after'),
+      status: response.status,
+    });
+  });
+};
+
+/**
+ * The envelope a send posts: the given one without the items of a category Sentry rate-limits at the time given.
+ */
+const allowedItemsOf = (state: TransportState, envelope: SentryEnvelope, now: number) => {
+  return Array.filter(envelope.items, (item) => {
+    return !isRateLimited(MutableRef.get(state.rateLimits), dataCategoryOf(item), now);
+  });
+};
+
+/**
+ * The request that posts an encoded envelope to the DSN's endpoint.
+ */
+const requestOf = (state: TransportState, body: string) => {
+  return HttpClientRequest.post(state.dsn.envelopeUrl).pipe(HttpClientRequest.setHeader('X-Sentry-Auth', Redacted.value(state.authHeader)), HttpClientRequest.bodyText(body, SENTRY_ENVELOPE_CONTENT_TYPE));
+};
+
+/**
+ * Posts an envelope without the items of a rate-limited category and keeps the limits Sentry answers with; untraced,
+ * so the send never shows up as a span of its own, logging a failure instead of failing, and counted out of the sends
+ * in flight once it ends.
+ */
+const sendInBackground = Effect.fnUntraced(
+  function* (state: TransportState, envelope: SentryEnvelope) {
+    const now = yield* Clock.currentTimeMillis;
+
+    const items = allowedItemsOf(state, envelope, now);
+
+    if (Array.isReadonlyArrayEmpty(items)) {
+      return yield* logDropped('rate_limited');
+    }
+
+    const body = yield* encodeEnvelope({
+      ...envelope,
+      items,
+    });
+
+    const response = yield* state.httpClient.execute(requestOf(state, body));
+
+    const receivedAt = yield* Clock.currentTimeMillis;
+
+    keepRateLimits(state, receivedAt, response);
+
+    if (response.status >= FIRST_FAILED_STATUS) {
+      return yield* logDropped(`status_${response.status}`);
+    }
+  },
+  (effect, state) => {
+    return effect.pipe(
+      Effect.catch(() => {
+        return logDropped('send_failed');
+      }),
+      Effect.catchDefect(() => {
+        return logDropped('send_failed');
+      }),
+      Effect.ensuring(
+        Effect.sync(() => {
+          MutableRef.decrement(state.pending);
+        }),
+      ),
+      Effect.withTracerEnabled(false),
+    );
+  },
+);
+
+/**
+ * Waits up to a timeout for the sends in flight, succeeding with whether they all ended.
+ */
+const flushSends = (state: TransportState, timeout: Duration.Input) => {
+  return FiberSet.awaitEmpty(state.fibers).pipe(Effect.timeoutOption(timeout), Effect.map(Option.isSome));
+};
+
+/**
+ * Starts a send in the background, or drops it when the sends in flight are at their limit.
+ */
+const sendEnvelope = (state: TransportState, envelope: SentryEnvelope) => {
+  if (MutableRef.get(state.pending) >= MAX_PENDING_SENDS) {
+    state.run(logDropped('queue_full'));
+
+    return;
+  }
+
+  MutableRef.increment(state.pending);
+
+  state.run(sendInBackground(state, envelope));
+};
+
+/**
+ * Sends envelopes to a DSN's endpoint over the `HttpClient`, in fibers of the scope it is built in: it drops the items
+ * of a category Sentry rate-limits, keeps the limits each answer names, and on closing the scope waits up to the
+ * shutdown timeout for the sends in flight. A send never fails its caller: a failed or refused one is logged as
+ * `sentry_envelope_dropped`, with its reason and never the envelope.
+ */
+export const makeSentryTransport = Effect.fnUntraced(function* (dsn: SentryDsn, sdk: SentrySdk, shutdownTimeout: Duration.Duration) {
+  const fibers = yield* FiberSet.make<void>();
+
+  const state: TransportState = {
+    authHeader: sentryAuthHeader(dsn, sdk),
+    dsn,
+    fibers,
+    httpClient: yield* HttpClient.HttpClient,
+    pending: MutableRef.make(0),
+    rateLimits: MutableRef.make(NO_RATE_LIMITS),
+    run: yield* FiberSet.runtime(fibers)(),
+  };
+
+  yield* Effect.addFinalizer(() => {
+    return flushSends(state, shutdownTimeout);
+  });
+
+  const transport: SentryTransport = {
+    /**
+     * Waits for the sends in flight.
+     */
+    flush: (timeout) => {
+      return flushSends(state, timeout);
+    },
+    /**
+     * Sends an envelope in the background.
+     */
+    send: (envelope) => {
+      sendEnvelope(state, envelope);
+    },
+  };
+
+  return transport;
+});
