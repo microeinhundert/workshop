@@ -126,7 +126,7 @@ describe('Optional references in generation and versioning', () => {
 
       const failure = yield* fixture.toolError('compose_attach_image', upload(draft.id));
 
-      assert.strictEqual(failure.message, 'Images must be at least 256×256 and at most 16 megapixels');
+      assert.strictEqual(failure.message, 'Images must be at least 256×256 and at most 64 megapixels');
     });
   });
 

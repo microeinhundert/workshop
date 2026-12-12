@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { respondWith } from '@microeinhundert/test-kit';
-import { animatedGif, gif, heic, ico, jpeg2000, multiPictureIndex, png, withJpegSegments } from '@microeinhundert/test-kit/images';
+import { animatedGif, exifOrientation, gif, heic, ico, jpeg2000, multiPictureIndex, png, withJpegSegments } from '@microeinhundert/test-kit/images';
 import { Bytes, Effect } from 'effect';
 
 import type { ImageSize } from '#src/features/drafts/model/image-header.ts';
@@ -12,7 +12,7 @@ import { dimensionsOf, jpegOf } from '#tests/helpers/image-inspection.ts';
 /**
  * The message of an image outside the size limits.
  */
-const SIZE_LIMIT_MESSAGE = 'Images must be at least 256×256 and at most 16 megapixels';
+const SIZE_LIMIT_MESSAGE = 'Images must be at least 256×256 and at most 64 megapixels';
 
 /**
  * An image fixture saved by another encoder and the dimensions it holds.
@@ -65,10 +65,10 @@ const downloadServing = Effect.fnUntraced(function* (bytes: Uint8Array) {
 });
 
 /**
- * A black 5000×4000 bitmap, 20 megapixels in 2.5 MB of binary Netpbm.
+ * A black bitmap of the given size in binary Netpbm, one bit per pixel: 20 megapixels take 2.5 MB.
  */
-const twentyMegapixelBitmap = () => {
-  return Bytes.concat([new TextEncoder().encode('P4\n5000 4000\n'), new Uint8Array((5000 / 8) * 4000)]);
+const blackBitmap = (width: number, height: number) => {
+  return Bytes.concat([new TextEncoder().encode(`P4\n${width} ${height}\n`), new Uint8Array((width / 8) * height)]);
 };
 
 describe('Chat image source formats', () => {
@@ -126,24 +126,54 @@ describe('Chat image source formats', () => {
     });
   });
 
-  it.effect('rejects a 24-megapixel RGB photo with the size limits', () => {
+  it.effect('stores a 24-megapixel RGB photo shrunk to at most 16 megapixels in its aspect ratio', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(
-        downloadServing(
-          png({
-            height: 4000,
-            width: 6000,
-          }),
-        ),
+      const download = yield* downloadServing(
+        png({
+          height: 4000,
+          width: 6000,
+        }),
       );
 
-      assert.strictEqual(failure.message, SIZE_LIMIT_MESSAGE);
+      assert.deepStrictEqual(dimensionsOf(download.data), [4898, 3265]);
     });
   });
 
-  it.effect('rejects an image over 16 megapixels with the size limits', () => {
+  it.effect('stores a 20-megapixel bitmap shrunk to at most 16 megapixels in its aspect ratio', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(downloadServing(twentyMegapixelBitmap()));
+      const download = yield* downloadServing(blackBitmap(5000, 4000));
+
+      assert.deepStrictEqual(dimensionsOf(download.data), [4472, 3577]);
+    });
+  });
+
+  it.effect('stores a rotated 24-megapixel JPEG upright and shrunk to at most 16 megapixels', () => {
+    return Effect.gen(function* () {
+      const jpeg = yield* jpegOf(
+        png({
+          height: 4000,
+          width: 6000,
+        }),
+        90,
+      );
+
+      const download = yield* downloadServing(withJpegSegments(jpeg, [exifOrientation(6)]));
+
+      assert.deepStrictEqual(dimensionsOf(download.data), [3265, 4897]);
+    });
+  });
+
+  it.effect('stores a 16-megapixel bitmap at its own size', () => {
+    return Effect.gen(function* () {
+      const download = yield* downloadServing(blackBitmap(4000, 4000));
+
+      assert.deepStrictEqual(dimensionsOf(download.data), [4000, 4000]);
+    });
+  });
+
+  it.effect('rejects an image over 64 megapixels with the size limits', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(downloadServing(blackBitmap(10_000, 7000)));
 
       assert.strictEqual(failure.message, SIZE_LIMIT_MESSAGE);
     });

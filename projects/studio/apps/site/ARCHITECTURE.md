@@ -397,7 +397,7 @@ The browser bundle never imports application services or storage adapters.
 
 ## Boundary validation and diagnostics
 
-- Images are decoded completely and strictly before storage, so header dimensions alone never establish decodability; truncated, corrupt, animated or oversized images fail before attachment. Every upload is stored as an upright JPEG that keeps its ICC profile and drops EXIF, XMP and IPTC.
+- Images are decoded completely and strictly before storage, so header dimensions alone never establish decodability; truncated, corrupt or animated images, and images with a side under 256 pixels, over `MAX_UPLOAD_PIXELS` (64 megapixels), or a side that shrinking to `MAX_IMAGE_PIXELS` would leave under 256 pixels, fail at the header, before attachment (`requireUploadDimensions`). Every upload is stored as an upright JPEG that keeps its ICC profile and drops EXIF, XMP and IPTC, shrunk with a Lanczos kernel to the largest size of at most `MAX_IMAGE_PIXELS` (16 megapixels, the provider's input limit) in its aspect ratio when it is larger (`providerSize` in `image-size-limits.ts`); the codec streams the decode, orientation, resize and encode in rows, so a 64-megapixel photo takes about 55 MiB of codec memory.
 - HTTP failures are matched exhaustively by tag: authentication 401, cross-origin unsafe request 403, lookup 404, conflict 409, validation 400, upstream 502, unavailable storage 503, credential configuration 500.
 - Defects are reported through `ErrorReporter` with a generated request id, the route and method and the allowlisted error class.
   Raw messages, stacks, URLs, payloads and credentials are excluded, and the safe 500 carries only the correlation id.

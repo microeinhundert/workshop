@@ -4,6 +4,7 @@ import { MAX_IMAGE_PIXELS } from '#src/features/drafts/model/image-size-limits.t
 import { type ReferencePreviewRenderer, ReferencePreviews } from '#src/features/drafts/model/reference-preview.ts';
 import { CodecPermit, MAX_PERMIT_IO } from '#src/shared/api/image-codec-permit.ts';
 import { type OpenedImage, openImage } from '#src/shared/api/opened-image.ts';
+import { uprightPipeline } from '#src/shared/api/upright-jpeg.ts';
 import type { Dimensions, ImageBytes } from '#src/shared/model/images.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
 import { PreviewUnavailableError } from '#src/shared/model/studio-failures.ts';
@@ -61,20 +62,6 @@ const boundedWidth = ({ height, width }: Dimensions, maxSide: number) => {
  */
 const fitsUnchanged = ({ height, width }: Dimensions, { data }: ImageBytes, maxSide: number) => {
   return Number.max(width, height) <= maxSide && data.length <= MAX_PASSTHROUGH_BYTES;
-};
-
-/**
- * The image's pipeline with its EXIF orientation applied, keeping the ICC profile the source embeds when its codec can
- * preserve one, so the preview shows the colors of the stored reference.
- */
-const uprightPipeline = ({ image, keepsMetadata }: OpenedImage) => {
-  const upright = image.autoOrient();
-
-  if (!keepsMetadata) {
-    return upright;
-  }
-
-  return upright.keepIcc();
 };
 
 /**
