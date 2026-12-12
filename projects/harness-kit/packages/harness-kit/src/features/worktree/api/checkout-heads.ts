@@ -1,5 +1,5 @@
 import { gitFind, gitRead } from '@microeinhundert/git';
-import { Array, Duration, Effect, Option, Path, String } from 'effect';
+import { Array, Duration, Effect, Function, Option, Path, String } from 'effect';
 
 import { logGitReadFailed } from '#src/shared/api/git-failure-log.ts';
 
@@ -7,6 +7,11 @@ import { logGitReadFailed } from '#src/shared/api/git-failure-log.ts';
  * Where a checkout stands against the main checkout it belongs to: the main checkout's folder and how the HEADs relate.
  */
 export interface CheckoutBase {
+  /**
+   * Whether the checkout's HEAD is an ancestor of the main checkout's HEAD, so a fast-forward reaches it: behind, not
+   * diverged. False for a checkout that is current.
+   */
+  readonly behind: boolean;
   /**
    * Whether the checkout's HEAD is the main checkout's HEAD or a descendant of it.
    */
@@ -76,6 +81,40 @@ interface Directories {
 }
 
 /**
+ * Whether the commit `ancestor` is an ancestor of `descendant` (or the same commit) in the repository at `root`, none
+ * where git cannot tell.
+ */
+const isAncestor = Effect.fnUntraced(function* (root: string, ancestor: string, descendant: string) {
+  const found = yield* gitFind(root, ['merge-base', '--is-ancestor', ancestor, descendant], GIT_DEADLINE).pipe(Effect.tapError(logGitReadFailed), Effect.option);
+
+  return Option.map(found, Option.isSome);
+});
+
+/**
+ * How the HEAD `head` of the checkout at `root` relates to the main checkout's, `mainHead`: current, behind (an
+ * ancestor of it, which a fast-forward reaches) or diverged; none where git cannot tell.
+ */
+const relationOf = Effect.fnUntraced(function* (root: string, mainHead: string, head: string) {
+  const current = yield* isAncestor(root, mainHead, head);
+
+  if (Option.isNone(current) || current.value) {
+    return Option.map(current, (isCurrent) => {
+      return {
+        behind: false,
+        current: isCurrent,
+      };
+    });
+  }
+
+  const behind = yield* isAncestor(root, head, mainHead);
+
+  return Option.some({
+    behind: Option.getOrElse(behind, Function.constFalse),
+    current: false,
+  });
+});
+
+/**
  * The checkout at `root`, whose HEAD is `head`, against the main checkout of its repository, none when the main
  * checkout's HEAD cannot be read or git cannot tell how the two relate.
  */
@@ -89,15 +128,15 @@ const baseOf = Effect.fnUntraced(function* (root: string, { commonDirectory, git
     return Option.none<CheckoutBase>();
   }
 
-  const ancestry = yield* gitFind(root, ['merge-base', '--is-ancestor', mainHead.value, head], GIT_DEADLINE).pipe(Effect.tapError(logGitReadFailed), Effect.option);
+  const relation = yield* relationOf(root, mainHead.value, head);
 
   // Where git cannot tell how the HEADs relate, the checkout is not reported as behind.
-  if (Option.isNone(ancestry)) {
+  if (Option.isNone(relation)) {
     return Option.none<CheckoutBase>();
   }
 
   return Option.some<CheckoutBase>({
-    current: Option.isSome(ancestry.value),
+    ...relation.value,
     head,
     mainHead: mainHead.value,
     mainRoot,

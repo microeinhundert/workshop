@@ -72,6 +72,22 @@ layer(SESSION_STATE_LAYER)('WORKTREE_HEALTH_CONSTRUCTOR', (it) => {
       assert.include(context, `This worktree (${worktree}) is at ${short(first)}`);
       assert.include(context, `the main checkout (${main}, ${short(second)})`);
       assert.include(context, `git -C ${worktree} merge --ff-only ${second}`);
+      assert.include(context, 'is behind the main checkout');
+      assert.include(context, 'meant to build on the session tip');
+      assert.include(context, 'keeps it');
+    });
+  });
+
+  it.effect('says a worktree with commits of its own on an older base has diverged, and names no fast-forward as the fix', () => {
+    return Effect.gen(function* () {
+      const { worktree } = yield* repositoryWithWorktree(true);
+      yield* git(worktree, ['commit', '--quiet', '--allow-empty', '-m', 'work']);
+
+      const context = yield* startIn(worktree, NO_LIMIT);
+
+      assert.include(context, 'has diverged from the main checkout');
+      assert.notInclude(context, 'is behind the main checkout');
+      assert.include(context, 'rebase its commits onto that commit');
     });
   });
 
