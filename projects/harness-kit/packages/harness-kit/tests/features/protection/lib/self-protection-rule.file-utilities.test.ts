@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, pipe, String } from 'effect';
 
-import { EMPTY_CONFIG, outcomes, projectPolicies, protectedProject } from '#tests/helpers/protected-project.ts';
+import { answeredIn, EMPTY_CONFIG, expecting } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
@@ -39,30 +39,22 @@ const aimedAt = (target: string) => {
   });
 };
 
-/**
- * How the default Policies answer each command at a project's root.
- */
-const answered = Effect.fnUntraced(function* (commands: readonly string[]) {
-  const project = yield* protectedProject(EMPTY_CONFIG);
-  const list = yield* projectPolicies(project);
-
-  return yield* outcomes(list, project.root, commands);
-});
-
 layer(SESSION_STATE_LAYER)('self-protection over the file utilities that change a file without writing its content', (it) => {
   it.effect('refuses chmod, chown, chgrp, touch, truncate, ln and find -fprint, -fprint0, -fprintf and -fls onto the settings', () => {
     return Effect.gen(function* () {
-      const found = yield* answered(aimedAt('.claude/settings.json'));
+      const commands = aimedAt('.claude/settings.json');
+      const found = yield* answeredIn(EMPTY_CONFIG, commands);
 
-      assert.deepStrictEqual(found, Array.replicate('refuse', TEMPLATES.length));
+      assert.deepStrictEqual(found, expecting(commands, 'refuse'));
     });
   });
 
   it.effect('asks about each when its target holds a variable with no known value', () => {
     return Effect.gen(function* () {
-      const found = yield* answered(aimedAt('"$TARGET"'));
+      const commands = aimedAt('"$TARGET"');
+      const found = yield* answeredIn(EMPTY_CONFIG, commands);
 
-      assert.deepStrictEqual(found, Array.replicate('ask', TEMPLATES.length));
+      assert.deepStrictEqual(found, expecting(commands, 'ask'));
     });
   });
 
@@ -79,9 +71,9 @@ layer(SESSION_STATE_LAYER)('self-protection over the file utilities that change 
         ...aimedAt('notes.txt'),
       ];
 
-      const found = yield* answered(commands);
+      const found = yield* answeredIn(EMPTY_CONFIG, commands);
 
-      assert.deepStrictEqual(found, Array.replicate('allow', commands.length));
+      assert.deepStrictEqual(found, expecting(commands, 'allow'));
     });
   });
 });

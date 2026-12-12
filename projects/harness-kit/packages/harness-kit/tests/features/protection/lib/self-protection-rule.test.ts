@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Path } from 'effect';
+import { Array, Effect, Option, Path } from 'effect';
 
 import { answerTo, bashIn, EMPTY_CONFIG, outcomes, projectPolicies, protectedProject, questionTo, refusals, refuses } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
@@ -292,7 +292,8 @@ layer(SESSION_STATE_LAYER)('self-protection', (it) => {
       const project = yield* protectedProject(EMPTY_CONFIG);
       const list = yield* projectPolicies(project);
       const write = yield* answerTo(list, bashIn(project.root, 'echo "{} > .claude/settings.json'));
-      const read = yield* questionTo(list, bashIn(project.root, 'cat .claude/settings.json "'));
+      const asked = yield* questionTo(list, bashIn(project.root, 'cat .claude/settings.json "'));
+      const read = Option.getOrThrow(asked);
 
       assert.include(write, 'harness-kit could not parse the command completely and matched its raw text');
       assert.include(read, 'the command as a whole, which the shell parser could not read completely');

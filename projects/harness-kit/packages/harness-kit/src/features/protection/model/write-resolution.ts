@@ -118,7 +118,7 @@ const parameterProblem = ({ name, text }: { readonly name: string; readonly text
     return Option.none();
   }
 
-  return Option.some(`\`${text}\` has no value the line gives`);
+  return Option.some(`\`${text}\` holds no value harness-kit can read off the line; write the path out`);
 };
 
 /**
@@ -241,7 +241,7 @@ export const requireTextValue = (text: string, lookup: ScopedLookup, offset: num
   });
 
   if (Option.isSome(unknown)) {
-    return Result.fail(`\`${unknown.value.text}\` has no value the line gives`);
+    return Result.fail(`\`${unknown.value.text}\` holds no value harness-kit can read off the line; write the path out`);
   }
 
   const replaced = Array.reduce(references, text, (current, reference) => {

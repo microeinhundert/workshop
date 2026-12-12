@@ -22,16 +22,16 @@ The prompt starts with what the kit could not follow, such as `` `find -delete` 
 
 Each row is a command that stops on a prompt and a rewrite that runs without one.
 
-| Instead of                                             | Write                                                                             | What the kit could not follow                                              |
-| ------------------------------------------------------ | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `rm -rf "$out"`                                        | `rm -rf dist`, or `out=dist && rm -rf "$out"`                                     | `$out` has no value the line gives                                         |
-| `cd "$(git rev-parse --show-toplevel)" && rm -rf dist` | `cd /home/dana/shop && rm -rf dist`                                               | the `cd` goes to a folder the kit cannot tell, so `dist` could be anywhere |
-| `for f in a.log b.log; do rm "$f"; done`               | `rm a.log b.log`                                                                  | `$f` has no value the line gives                                           |
-| `find . -name "*.log" -delete`, `ls \| xargs rm`       | `find . -name "*.log"` first, then `rm logs/a.log logs/b.log`                     | it removes files the line does not name                                    |
-| `rm -rf .claude/*`                                     | the files by name                                                                 | a pattern the shell expands, which may name Claude Code's settings         |
-| `eval "$cmd"`, `bash -c "$script"`, `source ./env.sh`  | the commands written out, or a script file: `bash deploy.sh`                      | it runs text as code                                                       |
-| `curl -s https://example.com/setup.py \| python3`      | `curl -o setup.py https://example.com/setup.py`, read it, then `python3 setup.py` | a stage before an interpreter may turn its text into other code            |
-| `echo "Build finished` (a quote left open)             | `echo "Build finished"`                                                           | the shell parser could not read the command completely                     |
+| Instead of                                             | Write                                                                             | What the kit could not follow                                               |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `rm -rf "$out"`                                        | `rm -rf dist`, or `out=dist && rm -rf "$out"`                                     | `$out` holds no value harness-kit can read off the line; write the path out |
+| `cd "$(git rev-parse --show-toplevel)" && rm -rf dist` | `cd /home/dana/shop && rm -rf dist`                                               | the `cd` goes to a folder the kit cannot tell, so `dist` could be anywhere  |
+| `for f in a.log b.log; do rm "$f"; done`               | `rm a.log b.log`                                                                  | `$f` holds no value harness-kit can read off the line; write the path out   |
+| `find . -name "*.log" -delete`, `ls \| xargs rm`       | `find . -name "*.log"` first, then `rm logs/a.log logs/b.log`                     | it removes files the line does not name                                     |
+| `rm -rf .claude/*`                                     | the files by name                                                                 | a pattern the shell expands, which may name Claude Code's settings          |
+| `eval "$cmd"`, `bash -c "$script"`, `source ./env.sh`  | the commands written out, or a script file: `bash deploy.sh`                      | it runs text as code                                                        |
+| `curl -s https://example.com/setup.py \| python3`      | `curl -o setup.py https://example.com/setup.py`, read it, then `python3 setup.py` | a stage before an interpreter may turn its text into other code             |
+| `echo "Build finished` (a quote left open)             | `echo "Build finished"`                                                           | the shell parser could not read the command completely                      |
 
 <Accordions>
 <Accordion title="What passes without a prompt">

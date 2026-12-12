@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Effect, Option } from 'effect';
 
 import { answerTo, bashIn, EMPTY_CONFIG, projectPolicies, protectedProject, questionTo } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
@@ -32,7 +32,8 @@ layer(SESSION_STATE_LAYER)('self-protection names the construct it could not rea
       const project = yield* protectedProject(EMPTY_CONFIG);
       const list = yield* projectPolicies(project);
 
-      const question = yield* questionTo(list, bashIn(project.root, 'cp "$f" docs/(guides)/other.mdx'));
+      const asked = yield* questionTo(list, bashIn(project.root, 'cp "$f" docs/(guides)/other.mdx'));
+      const question = Option.getOrThrow(asked);
 
       assert.include(question, 'could not read `(`');
       assert.include(question, '`$f`');
