@@ -15,6 +15,8 @@ const INVALID_CODE = [
   'Effect.matchCause(effect, { onFailure: (cause) => Cause.findErrorOption(cause), onSuccess: id });',
   'effect.pipe(Effect.matchCause({ onFailure: (cause) => Cause.findErrorOption(cause), onSuccess: id }), Effect.tapCause(report));',
   "import { Cause as C, Effect as Fx } from 'effect'; effect.pipe(Fx.matchCause({ onFailure: (cause) => C.findErrorOption(cause), onSuccess: id }));",
+  'effect.pipe(Effect.catchCauseFilter(filter, (failure, cause) => Effect.succeed(Cause.findErrorOption(cause))));',
+  'effect.pipe(Effect.catchCause((cause) => Effect.succeed(Cause.findFail(cause))));',
 ];
 
 /**

@@ -20,9 +20,14 @@ const MATCH_CAUSE_FUNCTIONS = ['Effect.matchCause', 'Effect.matchCauseEager', 'E
 const CATCH_CAUSE_FUNCTIONS = ['Effect.catchCause', 'Effect.catchCauseFilter', 'Effect.catchCauseIf'];
 
 /**
+ * The functions whose handler receives the cause second, after the value their filter selected.
+ */
+const SECOND_PARAMETER_CAUSE_FUNCTIONS = ['Effect.catchCauseFilter'];
+
+/**
  * The functions that read only the typed failure of a cause and drop a defect or an interruption.
  */
-const TYPED_FAILURE_READERS = ['Cause.findError', 'Cause.findErrorOption'];
+const TYPED_FAILURE_READERS = ['Cause.findError', 'Cause.findErrorOption', 'Cause.findFail'];
 
 /**
  * The functions that observe a cause, its defects included, and leave it as it was.
@@ -43,11 +48,14 @@ const isTypedFailureRead = (references: References, identifier: ESTree.Node): bo
 };
 
 /**
- * Whether an inline handler reads its cause only through `Cause.findError` or `Cause.findErrorOption`, at least once.
+ * Whether an inline handler reads its cause only through a typed-failure reader, at least once: its first parameter, or
+ * its second for `Effect.catchCauseFilter`, whose handler receives the selected value first.
  */
-const readsOnlyTypedFailure = (references: References, handler: FunctionLike): boolean => {
+const readsOnlyTypedFailure = (references: References, call: ESTree.CallExpression, handler: FunctionLike): boolean => {
+  const causeIndex = isReferenceTo(references, call.callee, SECOND_PARAMETER_CAUSE_FUNCTIONS) ? 1 : 0;
+
   const uses = pipe(
-    Array.head(handler.params),
+    Array.get(handler.params, causeIndex),
     Option.filter(isNodeOfType('Identifier')),
     Option.flatMap((parameter) => {
       return resolveVariable(references.sourceCode, parameter);
@@ -165,9 +173,9 @@ const causeHandler = (references: References, call: ESTree.CallExpression): Opti
 };
 
 /**
- * Requires a `matchCause`-style failure handler that reads its cause only through `Cause.findError` or
- * `Cause.findErrorOption` to be preceded by a `tapCause`, `tapCauseIf`, `tapCauseFilter` or `tapDefect` of the same
- * effect: the handler turns a defect or an interruption into its fallback without a report.
+ * Requires a `matchCause`-style failure handler that reads its cause only through `Cause.findError`,
+ * `Cause.findErrorOption` or `Cause.findFail` to be preceded by a `tapCause`, `tapCauseIf`, `tapCauseFilter` or
+ * `tapDefect` of the same effect: the handler turns a defect or an interruption into its fallback without a report.
  *
  * Checked for the `onFailure` handler of `Effect.matchCause`, `matchCauseEager`, `matchCauseEffect` and
  * `matchCauseEffectEager`, and the last argument of `Effect.catchCause`, `catchCauseIf` and `catchCauseFilter`, where
@@ -183,7 +191,7 @@ export const noUnreportedDefectCause = defineRule({
         const handler = causeHandler(references, node);
 
         const readsOnlyTyped = Option.exists(handler, (found) => {
-          return readsOnlyTypedFailure(references, found);
+          return readsOnlyTypedFailure(references, node, found);
         });
 
         if (readsOnlyTyped && !reportedBefore(references, node)) {
@@ -201,7 +209,7 @@ export const noUnreportedDefectCause = defineRule({
     },
     messages: {
       unreportedDefect:
-        'This handler reads the cause only through `Cause.findError`/`Cause.findErrorOption`, so a defect or an interruption becomes its fallback unreported. Report it first with `Effect.tapCause` (or `Effect.tapDefect`) before this step, or read the whole cause.',
+        'This handler reads the cause only through `Cause.findError`/`Cause.findErrorOption`/`Cause.findFail`, so a defect, or an interruption the cause carries, becomes its fallback unreported. Report it first with `Effect.tapCause` (`Effect.tapDefect` sees defects alone) before this step, or read the whole cause.',
     },
     type: 'problem',
   },

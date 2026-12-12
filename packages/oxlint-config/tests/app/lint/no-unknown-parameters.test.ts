@@ -128,6 +128,16 @@ describe('house/no-unknown-parameters', () => {
         errors: [ERROR],
         name: 'an unknown parameter of a function that is not the first argument of catch',
       },
+      {
+        code: 'effect.pipe(Effect.catch((error: unknown) => recover(error)));',
+        errors: [ERROR],
+        name: "the handler of Effect's catch, which receives the typed error",
+      },
+      {
+        code: "import { Stream as S } from 'effect'; stream.pipe(S.catch((error: unknown) => recover(error)));",
+        errors: [ERROR],
+        name: "the handler of an aliased Stream's catch",
+      },
     ],
     valid: [
       'promise.catch((error: unknown) => report(error));',
