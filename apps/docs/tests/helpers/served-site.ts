@@ -6,7 +6,8 @@ import { staticClient } from 'fumadocs-core/search/client/orama-static';
 import { SITE_BASE } from 'virtual:docs-site';
 
 import { SEARCH_INDEX_PATH } from '#src/shared/model/site-paths.ts';
-import { BUILT_SITE, checkBuiltSite, SITE_SOURCES } from '#tests/helpers/built-site.ts';
+import { SITE_SOURCES } from '#src/shared/model/site-sources.ts';
+import { BUILT_SITE, checkBuiltSite } from '#tests/helpers/built-site.ts';
 
 /**
  * The site the build laid out for GitHub Pages, served as Pages serves it: files only, below the base path; with Node's

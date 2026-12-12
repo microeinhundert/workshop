@@ -1,19 +1,20 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect } from 'effect';
 
-import { releaseKitReference } from '#src/shared/lib/generated-pages.ts';
 import { unknownDocsNames } from '#src/shared/model/docs-names.ts';
 import { docsPages } from '#tests/helpers/docs-files.ts';
+import { PRINT_TIMEOUT, PrintedReference } from '#tests/helpers/printed-reference.ts';
 
-layer(NodeServices.layer)('The docs as they are written', (it) => {
+layer(PrintedReference.layer, {
+  timeout: PRINT_TIMEOUT,
+})('The docs as they are written', (it) => {
   it.effect("name only the commands, flags and configuration keys release-kit's code has", () => {
     return Effect.gen(function* () {
-      const reference = yield* releaseKitReference;
+      const printedReference = yield* PrintedReference;
       const pages = yield* docsPages;
 
       const problems = Array.flatMap(pages, (page) => {
-        return Array.map(unknownDocsNames(reference, page.text), (problem) => {
+        return Array.map(unknownDocsNames(printedReference, page.text), (problem) => {
           return `${page.file}: ${problem}`;
         });
       });

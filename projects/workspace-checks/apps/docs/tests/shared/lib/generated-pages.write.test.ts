@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Duration, Effect, FileSystem, Path, String } from 'effect';
 
-import { writeGeneratedPages } from '#src/shared/lib/generated-pages.ts';
+import { referenceGeneration } from '#src/shared/lib/generated-pages.ts';
 
 /**
  * How long a case may run: starting Node on workspace-checks' sources takes a second, far below it.
@@ -24,7 +24,7 @@ layer(NodeServices.layer)('writeGeneratedPages', (it) => {
         });
         yield* fileSystem.writeFileString(stale, 'stale');
 
-        const written = yield* writeGeneratedPages(content);
+        const written = yield* referenceGeneration.writeGeneratedPages(content);
         const first = written[0] ?? '';
         const text = yield* fileSystem.readFileString(path.join(content, first));
         const staleKept = yield* fileSystem.exists(stale);

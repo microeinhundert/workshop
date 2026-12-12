@@ -15,7 +15,9 @@ const DEMO_COMMAND = Command.make('demo-kit').pipe(
     Command.make(
       'approve',
       {
+        check: Flag.String('check').pipe(Flag.atLeast(0)),
         config: Flag.String('config').pipe(Flag.withDescription('The configuration to read')),
+        only: Flag.String('only').pipe(Flag.atLeast(1)),
         version: Argument.String('version').pipe(Argument.withDescription('The version to approve')),
       },
       Function.constant(Effect.void),
@@ -45,7 +47,11 @@ layer(NodeServices.layer)('commandReferences', (it) => {
         Array.map(approve?.flags ?? [], (flag) => {
           return [flag.name, flag.description, flag.required];
         }),
-        [['config', 'The configuration to read', true]],
+        [
+          ['check', '', false],
+          ['config', 'The configuration to read', true],
+          ['only', '', true],
+        ],
       );
       assert.deepStrictEqual(
         Array.map(approve?.arguments ?? [], (argument) => {

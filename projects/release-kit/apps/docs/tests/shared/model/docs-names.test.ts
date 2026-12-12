@@ -1,14 +1,15 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect } from 'effect';
 
-import { releaseKitReference } from '#src/shared/lib/generated-pages.ts';
 import { unknownDocsNames } from '#src/shared/model/docs-names.ts';
+import { PRINT_TIMEOUT, PrintedReference } from '#tests/helpers/printed-reference.ts';
 
-layer(NodeServices.layer)('unknownDocsNames', (it) => {
+layer(PrintedReference.layer, {
+  timeout: PRINT_TIMEOUT,
+})('unknownDocsNames', (it) => {
   it.effect('finds nothing wrong in a page that names only commands, flags and configuration keys that exist', () => {
     return Effect.gen(function* () {
-      const reference = yield* releaseKitReference;
+      const printedReference = yield* PrintedReference;
 
       const page = Array.join(
         [
@@ -21,13 +22,13 @@ layer(NodeServices.layer)('unknownDocsNames', (it) => {
         '\n\n',
       );
 
-      assert.deepStrictEqual(unknownDocsNames(reference, page), []);
+      assert.deepStrictEqual(unknownDocsNames(printedReference, page), []);
     });
   });
 
   it.effect('names every command, flag and configuration key a page gives that does not exist', () => {
     return Effect.gen(function* () {
-      const reference = yield* releaseKitReference;
+      const printedReference = yield* PrintedReference;
 
       const page = Array.join(
         ['Run `release-kit publish` and `release-kit status --json`.', '```sh\nnpx release-kit job teardown --config release.config.ts\n```', 'Set `lanes.prod.reviewers`, `targets[].registry` and `verify.workflows`; the `channel` key.'],
@@ -35,7 +36,7 @@ layer(NodeServices.layer)('unknownDocsNames', (it) => {
       );
 
       assert.sameMembers(
-        [...unknownDocsNames(reference, page)],
+        [...unknownDocsNames(printedReference, page)],
         [
           'release-kit has no command publish',
           'release-kit status has no flag --json',

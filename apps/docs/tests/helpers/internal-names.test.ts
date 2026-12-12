@@ -43,12 +43,12 @@ layer(NodeServices.layer)('internalMentionsIn', (it) => {
         recursive: true,
       });
       yield* fileSystem.writeFileString(path.join(folder, 'content', 'clean.mdx'), 'Install @fixture/docs and import @fixture/docs/testing.');
-      yield* fileSystem.writeFileString(path.join(folder, 'content', 'nested', 'leaky.mdx'), 'Run it with `@fixture/internal-tool` from projects/some-kit/packages/some-kit.');
+      yield* fileSystem.writeFileString(path.join(folder, 'content', 'nested', 'leaky.mdx'), 'Run it with `@fixture/internal-tool` from packages/internal-tool, not from packages/ui.');
       yield* fileSystem.writeFileString(path.join(folder, 'content', 'logo.png'), '@fixture/internal-tool');
 
       const problems = yield* internalMentionsIn('@fixture/docs', [path.join(folder, 'content')], workspace);
 
-      assert.deepStrictEqual(problems, [`${path.join(folder, 'content', 'nested', 'leaky.mdx')}: the internal package @fixture/internal-tool`, `${path.join(folder, 'content', 'nested', 'leaky.mdx')}: the monorepo path projects/`]);
+      assert.deepStrictEqual(problems, [`${path.join(folder, 'content', 'nested', 'leaky.mdx')}: the internal package @fixture/internal-tool`, `${path.join(folder, 'content', 'nested', 'leaky.mdx')}: the monorepo path packages/`]);
     });
   });
 
