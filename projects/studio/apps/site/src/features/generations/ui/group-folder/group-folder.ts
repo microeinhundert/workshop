@@ -1,6 +1,6 @@
 import { Component, Mount } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { type Enter, LoadingText, Motion, PreviewImage, Spinner, ThinkingAura } from '@microeinhundert/studio-ui';
+import { AmbientBackdrop, type Enter, LoadingText, Motion, PreviewImage, Spinner, ThinkingAura } from '@microeinhundert/studio-ui';
 import { type DateTime, Option } from 'effect';
 
 import { groupTitle } from '#src/features/generations/model/group-display.ts';
@@ -67,8 +67,50 @@ interface GroupFolderStackOptions {
 }
 
 /**
- * One card of the pile: the group's cover, or, on the front card of a group still generating without one, the thinking
- * aura.
+ * Options of {@link GroupFolderPicture}.
+ */
+interface GroupFolderPictureOptions {
+  /**
+   * The group, the card of its pile and the address of its cover.
+   */
+  readonly props: GroupFolderCardOptions['props'] & {
+    readonly src: string;
+  };
+}
+
+/**
+ * The cover of a card, shown whole over a blurred copy of itself.
+ */
+const GroupFolderPicture = <Msg>(h: Html.H<Msg>, options: GroupFolderPictureOptions) => {
+  const { card, layer, src } = options.props;
+  const srcset = previewSourceSet(src, 'tile');
+
+  return [
+    AmbientBackdrop(h, {
+      key: `folder-ambient-${folderKey(card)}-${layer}`,
+      props: {
+        sizes: TILE_GRID_SIZES.get('folders'),
+        src,
+        srcset,
+      },
+    }),
+    PreviewImage(h, {
+      key: `folder-${folderKey(card)}-${layer}`,
+      props: {
+        alt: '',
+        class: styles.cover,
+        fallback: 'icon',
+        sizes: TILE_GRID_SIZES.get('folders'),
+        src,
+        srcset,
+      },
+    }),
+  ];
+};
+
+/**
+ * One card of the pile: the group's cover, shown whole over a blurred copy of itself, or, on the front card of a group
+ * still generating without one, the thinking aura.
  */
 const GroupFolderCard = <Msg>(h: Html.H<Msg>, options: GroupFolderCardOptions) => {
   const { card, layer } = options.props;
@@ -82,19 +124,13 @@ const GroupFolderCard = <Msg>(h: Html.H<Msg>, options: GroupFolderCardOptions) =
       return [ThinkingAura(h)];
     },
     onSome: (src) => {
-      return [
-        PreviewImage(h, {
-          key: `folder-${folderKey(card)}-${layer}`,
-          props: {
-            alt: '',
-            class: styles.cover,
-            fallback: 'icon',
-            sizes: TILE_GRID_SIZES.get('folders'),
-            src,
-            srcset: previewSourceSet(src, 'tile'),
-          },
-        }),
-      ];
+      return GroupFolderPicture(h, {
+        props: {
+          card,
+          layer,
+          src,
+        },
+      });
     },
   });
 

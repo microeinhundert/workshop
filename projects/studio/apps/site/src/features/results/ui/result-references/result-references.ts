@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
 import { DownloadIcon } from '@microeinhundert/studio-icons';
-import { LoadingImage, LoadingText, PreviewImage } from '@microeinhundert/studio-ui';
+import { AmbientBackdrop, LoadingImage, LoadingText, PreviewImage } from '@microeinhundert/studio-ui';
 import { Array } from 'effect';
 
 import { scopedId } from '#src/features/results/model/details-scope.ts';
@@ -41,15 +41,40 @@ interface ResultReferencesTileOptions {
 }
 
 /**
- * The preview of a loaded reference with the icon-only button over its corner that downloads the original as it was
- * uploaded. The figure's caption names the picture, so its own alt text is empty: repeating the caption there would
- * have a screen reader read it twice.
+ * The icon-only button over a reference tile's corner that downloads the original as it was uploaded.
+ */
+const ResultReferencesDownload = <Msg>(h: Html.H<Msg>, options: ResultReferencesTileOptions) => {
+  const { reference, scope } = options.props;
+
+  return h.a
+    .attrs({
+      'aria-label': `Download the original ${referenceLabel(reference)} image`,
+      download: '',
+      href: reference.downloadUrl,
+      id: scopedId(scope, `reference-download-${reference.imageNumber}`),
+    })
+    .class(styles.download)
+    .children(DownloadIcon(h));
+};
+
+/**
+ * The preview of a loaded reference, shown whole over a blurred copy of itself, with the button over its corner that
+ * downloads the original. The figure's caption names the picture, so its own alt text is empty: repeating the caption
+ * there would have a screen reader read it twice.
  */
 const ResultReferencesPreview = <Msg>(h: Html.H<Msg>, options: ResultReferencesTileOptions) => {
-  const { reference, scope } = options.props;
-  const label = referenceLabel(reference);
+  const { reference } = options.props;
+  const srcset = previewSourceSet(reference.previewUrl, 'tile');
 
   return [
+    AmbientBackdrop(h, {
+      key: `reference-ambient-${reference.tag}`,
+      props: {
+        sizes: REFERENCE_TILE_SIZES,
+        src: reference.previewUrl,
+        srcset,
+      },
+    }),
     PreviewImage(h, {
       key: `reference-${reference.tag}`,
       props: {
@@ -58,18 +83,10 @@ const ResultReferencesPreview = <Msg>(h: Html.H<Msg>, options: ResultReferencesT
         fallback: 'labelled',
         sizes: REFERENCE_TILE_SIZES,
         src: reference.previewUrl,
-        srcset: previewSourceSet(reference.previewUrl, 'tile'),
+        srcset,
       },
     }),
-    h.a
-      .attrs({
-        'aria-label': `Download the original ${label} image`,
-        download: '',
-        href: reference.downloadUrl,
-        id: scopedId(scope, `reference-download-${reference.imageNumber}`),
-      })
-      .class(styles.download)
-      .children(DownloadIcon(h)),
+    ResultReferencesDownload(h, options),
   ];
 };
 

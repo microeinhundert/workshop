@@ -19,6 +19,11 @@ export interface AmbientBackdropProps {
  */
 export interface AmbientBackdropOptions {
   /**
+   * The key of its image, unique among the previews of one view: the picture's own address by default, which two
+   * backdrops of the same picture in one view must not share.
+   */
+  readonly key?: string;
+  /**
    * The props of the backdrop.
    */
   readonly props: AmbientBackdropProps;
@@ -36,7 +41,7 @@ export const AmbientBackdrop = <Msg>(h: Html.H<Msg>, options: AmbientBackdropOpt
     .class(styles.backdrop)
     .children(
       PreviewImage(h, {
-        key: `ambient-${src}`,
+        key: options.key ?? `ambient-${src}`,
         props: {
           alt: '',
           class: styles.ambient,

@@ -1,7 +1,7 @@
 /**
  * The group's newest images laid edge to edge with a hairline between them: one fills the cover, two stand side by
- * side, three put the newest beside the other two, and four make a square of two by two. Without a finished image the
- * cover is an empty tile.
+ * side, three put the newest beside the other two, and four make a square of two by two. Each image is shown whole in
+ * its cell over a blurred copy of itself. Without a finished image the cover is an empty tile.
  */
 .cover {
   display: grid;
@@ -21,10 +21,21 @@
   grid-row: span 2;
 }
 
+/**
+ * One image's frame: it clips the blurred copy of the image that fills it, and the image stands whole over it.
+ */
+.frame {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 0;
+}
+
 .image {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
   min-height: 0;
-  object-fit: cover;
+  object-fit: contain;
 }

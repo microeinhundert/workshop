@@ -104,11 +104,11 @@ layer(TestHost.layer())('Image tile', (it) => {
     });
   });
 
-  it.effect('draws its preview beside a group cover of the same image in one view, each under a key of its own', () => {
+  it.effect('draws its preview and its blurred backdrop beside those of a group cover of the same image in one view, each under a key of its own', () => {
     return Effect.gen(function* () {
       const { container } = yield* ssr(CoverAndTileHost, {});
 
-      assert.strictEqual(container.querySelectorAll('img[src="/image/draft/ready"]').length, 2);
+      assert.strictEqual(container.querySelectorAll('img[src="/image/draft/ready"]').length, 4);
     });
   });
 

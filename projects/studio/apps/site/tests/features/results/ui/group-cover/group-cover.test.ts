@@ -30,7 +30,7 @@ layer(TestHost.layer())('Group cover', (it) => {
 
       assert.strictEqual(cover?.getAttribute('aria-hidden'), 'true');
       assert.deepStrictEqual(
-        Array.from(cover?.querySelectorAll('img') ?? [], (image) => {
+        Array.from(cover?.querySelectorAll(`img.${styles.image}`) ?? [], (image) => {
           return [image.getAttribute('src'), image.getAttribute('fetchpriority')];
         }),
         [

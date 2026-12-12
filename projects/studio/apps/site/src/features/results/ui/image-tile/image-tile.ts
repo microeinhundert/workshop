@@ -1,7 +1,7 @@
 import { Component, Mount } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 import { CheckIcon, StarIcon } from '@microeinhundert/studio-icons';
-import { type Enter, IMAGE_SHEEN, Motion, PreviewImage, ThinkingAura } from '@microeinhundert/studio-ui';
+import { AmbientBackdrop, type Enter, IMAGE_SHEEN, Motion, PreviewImage, ThinkingAura } from '@microeinhundert/studio-ui';
 import { Function, Match, Option, pipe, Predicate } from 'effect';
 
 import { isFavorite } from '#src/features/generations/model/favorite-display.ts';
@@ -153,8 +153,51 @@ const ImageTileMark = <Msg>(h: Html.H<Msg>, options: ImageTileMarkOptions) => {
 };
 
 /**
- * The tile's preview, once its image has one. A preview that could not be loaded shows the crossed-out picture
- * unlabelled, since the tile is named by its own label.
+ * Options of {@link ImageTilePreview}.
+ */
+interface ImageTilePreviewOptions {
+  /**
+   * The props of the tile and the address of its image's preview.
+   */
+  readonly props: ImageTileProps & {
+    readonly src: string;
+  };
+}
+
+/**
+ * The preview of a tile's image, shown whole over a blurred copy of itself.
+ */
+const ImageTilePreview = <Msg>(h: Html.H<Msg>, options: ImageTilePreviewOptions) => {
+  const { priority, sizes, src } = options.props;
+  const srcset = previewSourceSet(src, 'tile');
+
+  return [
+    AmbientBackdrop(h, {
+      key: `tile-ambient-${src}`,
+      props: {
+        sizes,
+        src,
+        srcset,
+      },
+    }),
+    PreviewImage(h, {
+      key: `tile-${src}`,
+      props: {
+        alt: '',
+        class: styles.picture,
+        fallback: 'icon',
+        priority,
+        sizes,
+        src,
+        srcset,
+      },
+    }),
+  ];
+};
+
+/**
+ * The tile's preview, once its image has one, shown whole over a blurred copy of itself. A preview that could not be
+ * loaded shows the crossed-out picture unlabelled, since the tile is named by its own label.
  */
 const ImageTilePicture = <Msg>(h: Html.H<Msg>, options: ImageTileContentOptions) => {
   const { props } = options;
@@ -162,20 +205,12 @@ const ImageTilePicture = <Msg>(h: Html.H<Msg>, options: ImageTileContentOptions)
   return Option.match(props.image.imageUrl, {
     onNone: Function.constant([]),
     onSome: (src) => {
-      return [
-        PreviewImage(h, {
-          key: `tile-${src}`,
-          props: {
-            alt: '',
-            class: styles.picture,
-            fallback: 'icon',
-            priority: props.priority,
-            sizes: props.sizes,
-            src,
-            srcset: previewSourceSet(src, 'tile'),
-          },
-        }),
-      ];
+      return ImageTilePreview(h, {
+        props: {
+          ...props,
+          src,
+        },
+      });
     },
   });
 };

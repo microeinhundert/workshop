@@ -25,9 +25,9 @@ const PROPS = {
 };
 
 /**
- * The tile's thumbnail.
+ * The tile's thumbnail, the picture its Open button holds, not the blurred copy behind it.
  */
-const THUMBNAIL = Locator.tag('img');
+const THUMBNAIL = Locator.inside(Locator.attr('class', styles.open), Locator.attr('class', styles.picture));
 
 /**
  * The crossed-out picture a thumbnail that could not be loaded leaves, without a label of its own.
