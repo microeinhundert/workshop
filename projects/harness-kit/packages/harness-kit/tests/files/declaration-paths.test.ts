@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, FileSystem, Path, Predicate, Record, Schema, Tuple } from 'effect';
 
-import { bundledSources, OWN_SOURCES } from '#tooling/pack/source-hashes.ts';
+import { bundledSources, OWN_SOURCES } from '#tooling/pack/bundle-config.ts';
 
 /**
  * What the check reads of a manifest: its name and what its root export names, a file or conditions that each name one.

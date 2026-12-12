@@ -12,7 +12,7 @@ Turbo restores a cached `dist/` into the folder that is there, without removing 
 
 Every step writes into a folder of its own beside `dist/` (`dist.next-<unique>/`), which replaces `dist/` only once all of them have passed (`tooling/pack/staged-build.ts`), so the hooks and the docs keep the previous build, whole, while a rebuild runs, and a failed build leaves it as it was.
 
-The swap runs under the lock `dist.lock` (`tooling/pack/build-lock.ts`) that `ensureBuilt` also takes, so `npm run build`, turbo and a test run never swap `dist/` at once; a build `ensureBuilt` started inherits its token (`HARNESS_KIT_BUILD_LOCK_TOKEN`, trusted only while the lock names it), does not wait on its parent and takes the record over by writing its own process id into it, so that the lock stays held if the parent is killed.
+The swap runs under the lock `dist.lock` (`build-lock.ts` of `@microeinhundert/bundle-freshness`, the package the freshness tooling is shared in) that `ensureBuilt` also takes, so `npm run build`, turbo and a test run never swap `dist/` at once; a build `ensureBuilt` started inherits its token (`BUNDLE_FRESHNESS_BUILD_LOCK_TOKEN`, trusted only while the lock names it), does not wait on its parent and takes the record over by writing its own process id into it, so that the lock stays held if the parent is killed.
 
 The lock is created atomically (the record is written into `dist.lock.new-<unique>/`, which is renamed to `dist.lock`; a rename onto a folder with files in it fails), and removed, taken over or rewritten only under the guard `dist.lock.takeover`, so a take-over moves the lock it judged and no other.
 
@@ -20,7 +20,7 @@ The guard is created the same way (its owner record of host, process id and toke
 
 A break reads the guard again, moves it aside (`dist.lock.takeover.gone-<unique>/`) and checks the token of what it moved, moving it back where it was another run's.
 
-A try for the guard, a break included, runs under a socket mutex (`tooling/pack/build-lock-socket.ts`): an abstract unix-domain socket bound by a name made from the checkout's path, which the system releases the moment its holder dies, so no run takes the guard between a breaker's second look and its move, and a killed breaker blocks no one.
+A try for the guard, a break included, runs under a socket mutex (`build-lock-socket.ts` of that package): an abstract unix-domain socket bound by a name made from the checkout's path, which the system releases the moment its holder dies, so no run takes the guard between a breaker's second look and its move, and a killed breaker blocks no one.
 
 A mutex another process holds counts as a guard that is not free for now.
 
@@ -30,7 +30,7 @@ A release that never gets the guard in twenty seconds logs the warning `build_lo
 
 A build checks that the lock is still its own just before it swaps, whether `ensureBuilt` or `npm run build` started it.
 
-The model `tooling/models/BuildLock.tla` checks the protocol with `everystate` (`BuildLock.cfg`, with the socket mutex and the break in separate steps: one swap at a time and, in `BuildLockLive.cfg`, no lock that leaks for ever; the configurations `BuildLockNoGuard`, `BuildLockNoAdopt`, `BuildLockAgeLive`, `BuildLockStall`, `BuildLockBreakRace`, `BuildLockBreakGap` and `BuildLockFallbackLive` and the old protocol `BuildLockCurrent.tla` each break it as the finding they stand for), run by `tests/tooling/pack/build-lock.model.test.ts` (`npm run test:models`).
+The model `BuildLock.tla` of that package (`tooling/models/`) checks the protocol with `everystate` (`BuildLock.cfg`, with the socket mutex and the break in separate steps: one swap at a time and, in `BuildLockLive.cfg`, no lock that leaks for ever; the configurations `BuildLockNoGuard`, `BuildLockNoAdopt`, `BuildLockAgeLive`, `BuildLockStall`, `BuildLockBreakRace`, `BuildLockBreakGap` and `BuildLockFallbackLive` and the old protocol `BuildLockCurrent.tla` each break it as the finding they stand for), run by `tests/shared/lib/build-lock.model.test.ts` of that package (`npm run test:models` there).
 
 Run directly (`npm run test --prefix projects/harness-kit/packages/harness-kit`), the tests build nothing, so a bundled-bin test stops on a bundle that is not built or was built from sources whose content has changed since with `dist is not current, run build` and the first file that differs, rather than failing like a regression against the stale bundle (the test run's global setup). It compares contents, not times, so a branch switch and back, or a turbo cache hit that restores `dist/`, leaves the bundle current.
 
@@ -214,7 +214,7 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | ------------------------------------------------------------- | --------------------------------------------------------------------- |
 | `vp pack`                                                     | `vite.config.ts`                                                      |
 | —                                                             | `tooling/compile-hints/`                                              |
-| `dist/sources.sha256`                                         | `tooling/pack/write-source-hashes.ts`                                 |
+| `dist/sources.sha256`                                         | `tooling/pack/bundle-config.ts` (the shared `write-source-hashes.ts`) |
 | `dist/files.txt`                                              | `tooling/pack/build-files.ts`                                         |
 | `npm run build`, `buildInStaging`                             | `tooling/pack/build.ts`, `tooling/pack/staged-build.ts`               |
 | —                                                             | `tooling/reference/`                                                  |

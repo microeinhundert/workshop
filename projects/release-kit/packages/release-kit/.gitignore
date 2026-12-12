@@ -1,5 +1,10 @@
 # The bundled bin and library `vp pack` builds; the committed `bin/release-kit.mjs` loads the bin from here
 dist/
 
-# The lock of a running pre-build (`tooling/pack/build-lock.ts`)
-dist.lock
+# The lock of a running pre-build and what a takeover of it leaves (`@microeinhundert/bundle-freshness`)
+dist.lock/
+dist.lock.takeover/
+dist.lock.new-*/
+dist.lock.taken-*/
+dist.lock.takeover.new-*/
+dist.lock.takeover.gone-*/

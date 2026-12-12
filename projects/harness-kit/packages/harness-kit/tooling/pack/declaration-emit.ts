@@ -2,8 +2,8 @@ import { PROCESS_GRACE, type ProcessRun, runProcess } from '@microeinhundert/eff
 import { Array, Effect, FileSystem, Option, Path, pipe, Result, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
+import { bundledSources } from './bundle-config.ts';
 import { DeclarationEmitFailed } from './declaration-emit-failures.ts';
-import { bundledSources } from './source-hashes.ts';
 
 /**
  * How `tsc --listEmittedFiles` names a file it wrote.

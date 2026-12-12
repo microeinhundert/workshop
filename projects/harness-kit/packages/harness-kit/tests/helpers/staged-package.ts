@@ -1,10 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
+import { SOURCE_HASHES_FILE, sourceHashes } from '@microeinhundert/bundle-freshness/shared/lib/source-hashes.ts';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { ConfigProvider, Duration, Effect, FileSystem, Layer, Number, Path, Ref } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { writeBuildFiles } from '#tooling/pack/build-files.ts';
-import { SOURCE_HASHES_FILE, sourceHashes } from '#tooling/pack/source-hashes.ts';
 
 /**
  * How long the stand-in build takes, so that a second runner arrives while the first one builds.

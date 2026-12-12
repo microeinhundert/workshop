@@ -1,4 +1,7 @@
 import { NodeRuntime } from '@effect/platform-node';
+import { underBuildLock } from '@microeinhundert/bundle-freshness/shared/lib/build-lock.ts';
+import { writeSourceHashes } from '@microeinhundert/bundle-freshness/shared/lib/write-source-hashes.ts';
+import { PackFailed, withBuildFailureReport } from '@microeinhundert/bundle-freshness/shared/model/pack-failures.ts';
 import { runProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
 import { withLayerFailureReport } from '@microeinhundert/kit-foundation';
 import { Effect, Path } from 'effect';
@@ -9,11 +12,9 @@ import { REFERENCE_LAYER } from '../reference/reference-layer.ts';
 import { writeReference } from '../reference/write-reference.ts';
 import { withBuildDebug } from './build-debug.ts';
 import { writeBuildFiles } from './build-files.ts';
-import { underBuildLock } from './build-lock.ts';
+import { BUNDLE } from './bundle-config.ts';
 import { packEnvironment } from './pack-environment.ts';
-import { PackFailed, withBuildFailureReport } from './pack-failures.ts';
 import { buildInStaging } from './staged-build.ts';
-import { writeSourceHashes } from './write-source-hashes.ts';
 
 /**
  * Bundles the entries into the given folder with `vp pack`, its output written to the build's own, as it comes, and
@@ -68,7 +69,7 @@ const build = Effect.gen(function* () {
       return Effect.gen(function* () {
         yield* pack(packageRoot, staging);
         yield* applyCompileHints(packageRoot, staging);
-        yield* writeSourceHashes(packageRoot, staging);
+        yield* writeSourceHashes(packageRoot, staging, BUNDLE);
         yield* writeReference(staging);
         yield* writeBuildFiles(staging);
       });

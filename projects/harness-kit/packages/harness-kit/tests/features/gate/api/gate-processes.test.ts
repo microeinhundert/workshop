@@ -2,7 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
 import { ALIVE_SCRIPT } from '#src/features/gate/api/gate-processes.ts';
-import { deadPid } from '#tests/helpers/build-lock-files.ts';
+import { deadPid } from '#tests/helpers/dead-pid.ts';
 import { GATE_SERVICES, ownGroup } from '#tests/helpers/gate-runs.ts';
 import { canBecomeNobody, probeAsNobody } from '#tests/helpers/other-user.ts';
 

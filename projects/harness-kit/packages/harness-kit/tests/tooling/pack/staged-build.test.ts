@@ -1,12 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { HeldLockCheck } from '@microeinhundert/bundle-freshness/shared/lib/build-lock-owner.ts';
+import { PackFailed } from '@microeinhundert/bundle-freshness/shared/model/pack-failures.ts';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Duration, Effect, FileSystem, Path, Ref, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { RETIRED_CHUNKS_SUFFIX } from '#src/app/bundle-resolution.ts';
-import { HeldLockCheck } from '#tooling/pack/build-lock-owner.ts';
-import { PackFailed } from '#tooling/pack/pack-failures.ts';
 import { buildInStaging, RETIREMENT } from '#tooling/pack/staged-build.ts';
 
 /**

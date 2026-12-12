@@ -1,6 +1,7 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
+    "singleThreaded": true,
     "paths": {
       "@microeinhundert/effect-kit": ["../../../../packages/effect-kit/src/app/effect-kit.ts"],
       "@microeinhundert/git": ["../../../../packages/git/src/app/git.ts"],

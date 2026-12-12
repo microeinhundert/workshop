@@ -1,9 +1,8 @@
+import { ageOf } from '@microeinhundert/bundle-freshness/shared/lib/build-lock-guard.ts';
+import { HeldLockCheck } from '@microeinhundert/bundle-freshness/shared/lib/build-lock-owner.ts';
 import { Array, Clock, Duration, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
 
 import { RETIRED_CHUNKS_SUFFIX } from '#src/app/bundle-resolution.ts';
-
-import { ageOf } from './build-lock-guard.ts';
-import { HeldLockCheck } from './build-lock-owner.ts';
 
 /**
  * The prefix of the folder, beside the target, that a build writes into before it replaces the target; the rest of its
