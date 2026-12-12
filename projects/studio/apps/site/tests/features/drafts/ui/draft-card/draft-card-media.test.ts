@@ -66,7 +66,15 @@ layer(TestHost.layer())('Draft card media', (it) => {
       const container = yield* renderedMedia(REPLACING_CARD, true);
 
       assert.deepStrictEqual(inputNamesOf(container), ['Replace your scene photo', 'Replace your person photo']);
-      assert.strictEqual(container.querySelectorAll('img').length, 2);
+      assert.strictEqual(container.querySelectorAll('img[alt]:not([alt=""])').length, 2);
+    });
+  });
+
+  it.effect('shows each attached picture over a blurred copy of itself', () => {
+    return Effect.gen(function* () {
+      const container = yield* renderedMedia(REPLACING_CARD, true);
+
+      assert.strictEqual(container.querySelectorAll('[aria-hidden="true"] img').length, 2);
     });
   });
 

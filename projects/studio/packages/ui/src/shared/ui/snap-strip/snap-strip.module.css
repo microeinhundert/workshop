@@ -1,10 +1,11 @@
 /**
- * The carousel fills the box its caller places it in; the arrows sit on it, not on a slide, so they stay in place
- * while the strip moves.
+ * The carousel fills the box its caller places it in and reaches `--strip-bleed-bottom` past its bottom edge, which
+ * its owner sets to carry the slides' ground under a toolbar the host lays over the page; the arrows sit on it, not on
+ * a slide, so they stay in place while the strip moves.
  */
 .carousel {
   position: absolute;
-  inset: 0;
+  inset: 0 0 calc(-1 * var(--strip-bleed-bottom, 0px));
 }
 
 .strip {
@@ -40,7 +41,7 @@
 .previous,
 .next {
   position: absolute;
-  top: 50%;
+  top: calc(50% - var(--strip-bleed-bottom, 0px) / 2);
   margin-top: calc(-1 * var(--size-round) / 2);
 }
 

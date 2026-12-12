@@ -2,9 +2,12 @@
 
 /**
  * The stage lifts itself above the dock's scrim: a result page opened directly renders it in the page, outside the
- * top layer the grid's viewer dialog puts it in.
+ * top layer the grid's viewer dialog puts it in. Its strip reaches past the bottom edge by the edge bleed, so the
+ * pictures' ground runs on under a toolbar the host lays over the page.
  */
 .stage {
+  --strip-bleed-bottom: var(--size-edge-bleed);
+
   position: fixed;
   z-index: var(--layer-viewer);
   inset: 0;
