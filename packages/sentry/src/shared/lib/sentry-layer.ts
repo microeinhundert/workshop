@@ -31,8 +31,8 @@ const layerInstrumentation = SentryClient.pipe(
 
 /**
  * Sends the program's errors, spans and logs to Sentry: provides the client the capture API reads, and installs its
- * tracer, logger and error reporter beside the ones already in place. Closing the layer sends what is collected and
- * waits up to `shutdownTimeout` for the envelopes in flight.
+ * tracer in place of the one in place and its logger and error reporter beside the ones in place. Closing the layer
+ * sends what is collected and waits up to `shutdownTimeout` for the envelopes in flight.
  */
 export const layer = (options: SentryOptions) => {
   return Layer.provideMerge(layerInstrumentation, layerClient(options));

@@ -99,7 +99,7 @@ export const logAttribute = Match.type<unknown>().pipe(
       value: integer,
     };
   }),
-  Match.when(Predicate.isNumber, (number): SentryLogAttribute => {
+  Match.when(Schema.is(Schema.Finite), (number): SentryLogAttribute => {
     return {
       type: 'double',
       value: number,

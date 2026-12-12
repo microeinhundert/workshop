@@ -3,7 +3,7 @@ import { Array, Cause, type Duration, Effect, ErrorReporter, Function, Option, p
 import type { SentryBreadcrumbInput } from '#src/shared/lib/sentry-breadcrumbs.ts';
 import { SentryClient, type SentryClientPort } from '#src/shared/lib/sentry-client.ts';
 import type { SentryEventDraft } from '#src/shared/lib/sentry-event-builder.ts';
-import type { SentryLevel, SentryMechanism } from '#src/shared/lib/sentry-event.ts';
+import type { SentryException, SentryLevel, SentryMechanism } from '#src/shared/lib/sentry-event.ts';
 import { exceptionsOfCause } from '#src/shared/lib/sentry-exception.ts';
 import type { SentryEventId } from '#src/shared/lib/sentry-ids.ts';
 import { EVENT_LEVELS_BY_SEVERITY } from '#src/shared/lib/sentry-levels.ts';
@@ -58,23 +58,30 @@ export const hintOfCause = (cause: Cause.Cause<unknown>): SentryEventHint => {
 };
 
 /**
+ * The event of a chain of exceptions, at the level the hint's severity asks for.
+ */
+export const draftOfExceptions = (values: readonly SentryException[], hint: SentryEventHint): SentryEventDraft => {
+  return {
+    exception: {
+      values,
+    },
+    level: pipe(
+      hint.severity,
+      Option.map((severity) => {
+        return EVENT_LEVELS_BY_SEVERITY.get(severity);
+      }),
+      Option.getOrElse(Function.constant<SentryLevel>('error')),
+    ),
+  };
+};
+
+/**
  * The event of a cause's first failure, else its first defect, at the level its severity asks for; nothing for a
  * cause of interruptions only.
  */
-export const draftOfCause = (cause: Cause.Cause<unknown>, mechanism: SentryMechanism, hint: SentryEventHint) => {
-  return Option.map(exceptionsOfCause(cause, mechanism), (values): SentryEventDraft => {
-    return {
-      exception: {
-        values,
-      },
-      level: pipe(
-        hint.severity,
-        Option.map((severity) => {
-          return EVENT_LEVELS_BY_SEVERITY.get(severity);
-        }),
-        Option.getOrElse(Function.constant<SentryLevel>('error')),
-      ),
-    };
+const draftOfCause = (cause: Cause.Cause<unknown>, mechanism: SentryMechanism, hint: SentryEventHint) => {
+  return Option.map(exceptionsOfCause(cause, mechanism), (values) => {
+    return draftOfExceptions(values, hint);
   });
 };
 

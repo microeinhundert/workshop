@@ -3,6 +3,7 @@ import { Clock, Context, type Duration, Effect, Function, Layer, MutableRef, Opt
 import type { DynamicSamplingContext } from '#src/shared/lib/dynamic-sampling-context.ts';
 import { optionalField } from '#src/shared/lib/optional-field.ts';
 import { CurrentIsolationBreadcrumbs, makeBreadcrumbBuffer, recordBreadcrumb, type SentryBreadcrumbInput } from '#src/shared/lib/sentry-breadcrumbs.ts';
+import { guardCallbacks } from '#src/shared/lib/sentry-callbacks.ts';
 import { captureLog, clientAttributesOf, flushLogs, flushLogsPeriodically } from '#src/shared/lib/sentry-client-logs.ts';
 import { annotationTagsOf, type AnyFiber, type ClientState, LONG_ID_DIGITS, newEventId, nowSeconds, sentAt, spanOf } from '#src/shared/lib/sentry-client-state.ts';
 import { parseSentryDsn, type SentryDsn } from '#src/shared/lib/sentry-dsn.ts';
@@ -223,9 +224,14 @@ const clientOf = (state: ClientState) => {
  * logs collected so far and waits up to the shutdown timeout for the envelopes in flight.
  */
 export const makeSentryClient = Effect.fnUntraced(function* (input: SentryOptions) {
-  const options = resolveSentryOptions(input);
+  const resolved = resolveSentryOptions(input);
   const dsn = yield* parseSentryDsn(input.dsn);
   const random = yield* Random.Random;
+  const transport = yield* makeSentryTransport(dsn, resolved.sdk, resolved.shutdownTimeout);
+
+  const options = guardCallbacks(resolved, (callback) => {
+    transport.drop(`${callback}_threw`);
+  });
 
   const state: ClientState = {
     clientAttributes: clientAttributesOf(options),
@@ -241,7 +247,7 @@ export const makeSentryClient = Effect.fnUntraced(function* (input: SentryOption
       publicKey: Redacted.value(dsn.publicKey),
       release: options.release,
     },
-    transport: yield* makeSentryTransport(dsn, options.sdk, options.shutdownTimeout),
+    transport,
   };
 
   yield* flushLogsPeriodically(state);

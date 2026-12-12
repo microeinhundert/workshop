@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Option } from 'effect';
 
 import { captureMessage } from '#src/app/sentry.ts';
+import { withLoggedReasons } from '#tests/helpers/recorded-logs.ts';
 import { countOf, runWithSentry, sentText } from '#tests/helpers/recording-sentry.ts';
 
 describe('the logger', () => {
@@ -37,6 +38,26 @@ describe('the logger', () => {
       });
 
       assert.strictEqual(sent.length, 0);
+    });
+  });
+
+  it.effect('drops a log and its breadcrumb and logs which callbacks threw when they throw', () => {
+    return Effect.gen(function* () {
+      const { reasons, value } = yield* withLoggedReasons(
+        runWithSentry(Effect.logWarning('cart_expired').pipe(Effect.andThen(captureMessage('checkout started'))), {
+          beforeBreadcrumb: () => {
+            throw new RangeError('beforeBreadcrumb failed');
+          },
+          beforeSendLog: () => {
+            throw new RangeError('beforeSendLog failed');
+          },
+          enableLogs: true,
+        }),
+      );
+
+      assert.isFalse(sentText(value.sent, 'cart_expired'));
+      assert.isTrue(sentText(value.sent, '"formatted":"checkout started"'));
+      assert.sameMembers([...reasons], ['before_breadcrumb_threw', 'before_send_log_threw']);
     });
   });
 

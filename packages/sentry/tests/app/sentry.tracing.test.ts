@@ -3,6 +3,7 @@ import { Array, Effect, Option, pipe, Ref, String } from 'effect';
 import { Headers, HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 
 import { captureMessage, continueTrace, SENTRY_OP_ATTRIBUTE, traceHeaders, withTracePropagation } from '#src/app/sentry.ts';
+import { withLoggedReasons } from '#tests/helpers/recorded-logs.ts';
 import { countOf, runWithSentry, sentText } from '#tests/helpers/recording-sentry.ts';
 
 /**
@@ -107,6 +108,37 @@ describe('sentry tracing', () => {
         });
 
         assert.strictEqual(sent.length, 0);
+      });
+    });
+
+    it.effect('samples no trace and logs which callback threw when tracesSampler throws', () => {
+      return Effect.gen(function* () {
+        const { reasons, value } = yield* withLoggedReasons(
+          runWithSentry(checkout, {
+            tracesSampler: () => {
+              throw new RangeError('tracesSampler failed');
+            },
+          }),
+        );
+
+        assert.strictEqual(value.sent.length, 0);
+        assert.deepStrictEqual(reasons, ['traces_sampler_threw']);
+      });
+    });
+
+    it.effect('drops the transaction and logs which callback threw when beforeSendTransaction throws', () => {
+      return Effect.gen(function* () {
+        const { reasons, value } = yield* withLoggedReasons(
+          runWithSentry(checkout, {
+            beforeSendTransaction: () => {
+              throw new RangeError('beforeSendTransaction failed');
+            },
+            tracesSampleRate: 1,
+          }),
+        );
+
+        assert.strictEqual(value.sent.length, 0);
+        assert.deepStrictEqual(reasons, ['before_send_transaction_threw']);
       });
     });
 

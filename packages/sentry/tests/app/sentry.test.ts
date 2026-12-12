@@ -2,7 +2,8 @@ import { assert, describe, it } from '@effect/vitest';
 import { Cause, Duration, Effect, Option } from 'effect';
 
 import { addBreadcrumb, captureCause, captureException, captureMessage, flush, SentryUserIdSchema, withContext, withExtra, withFingerprint, withIsolationScope, withLevel, withTags, withUser } from '#src/app/sentry.ts';
-import { runWithSentry, sentText, TEST_ENVELOPE_URL } from '#tests/helpers/recording-sentry.ts';
+import { withLoggedReasons } from '#tests/helpers/recorded-logs.ts';
+import { countOf, runWithSentry, sentText, TEST_ENVELOPE_URL } from '#tests/helpers/recording-sentry.ts';
 import { PaymentDeclined, QuotaReached } from '#tests/helpers/stand-in-failures.ts';
 
 describe('sentry', () => {
@@ -29,6 +30,22 @@ describe('sentry', () => {
 
         assert.isTrue(Option.isNone(value));
         assert.strictEqual(sent.length, 0);
+      });
+    });
+
+    it.effect('drops the event and logs which callback threw when beforeSend throws', () => {
+      return Effect.gen(function* () {
+        const { reasons, value } = yield* withLoggedReasons(
+          runWithSentry(captureException(new TypeError('x is undefined')), {
+            beforeSend: () => {
+              throw new RangeError('beforeSend failed');
+            },
+          }),
+        );
+
+        assert.isTrue(Option.isNone(value.value));
+        assert.strictEqual(value.sent.length, 0);
+        assert.deepStrictEqual(reasons, ['before_send_threw']);
       });
     });
 
@@ -185,6 +202,16 @@ describe('sentry', () => {
 
         assert.isTrue(sentText(sent, '"type":"PaymentDeclined"'));
         assert.isTrue(sentText(sent, '"handled":false'));
+      });
+    });
+
+    it.effect('sends one event per reported error, each of its own type', () => {
+      return Effect.gen(function* () {
+        const cause = Cause.fail(PaymentDeclined.make({})).pipe(Cause.combine(Cause.die(new TypeError('x is undefined'))));
+        const { sent } = yield* runWithSentry(cause.pipe(Effect.failCause, Effect.withErrorReporting, Effect.exit));
+
+        assert.strictEqual(countOf(sent, '"type":"PaymentDeclined"'), 1);
+        assert.strictEqual(countOf(sent, '"type":"TypeError"'), 1);
       });
     });
   });

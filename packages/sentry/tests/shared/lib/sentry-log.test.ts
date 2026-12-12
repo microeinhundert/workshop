@@ -22,6 +22,13 @@ describe('logAttribute', () => {
     });
   });
 
+  it('turns a number that is not finite into its text', () => {
+    assert.deepStrictEqual(logAttribute(Number.NaN), {
+      type: 'string',
+      value: 'NaN',
+    });
+  });
+
   it('turns any other value into its text', () => {
     assert.deepStrictEqual(logAttribute(['a', 'b']), {
       type: 'string',

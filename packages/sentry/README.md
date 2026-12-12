@@ -4,7 +4,7 @@ Sentry reporting built on Effect's own services, for Cloudflare Workers and Node
 
 ## Usage
 
-Provide the layer once, at the program's edge, with an `HttpClient` under it:
+Provide the layer at the program's edge, with an `HttpClient` under it. In a Worker, where I/O belongs to the request that started it, build it in each request's scope:
 
 ```ts
 import { layerConfig } from '@microeinhundert/sentry';
@@ -22,7 +22,7 @@ Closing the layer sends the logs collected so far and waits up to `shutdownTimeo
 
 ### Options
 
-`SentryOptions` names its fields as the official SDK's `init` does. Every callback answers an `Option`, and `none` drops what it was given.
+`SentryOptions` names its fields as the official SDK's `init` does. Every callback answers an `Option`, and `none` drops what it was given. A callback that throws drops what it was given (a throwing `tracesSampler` samples the trace out) and is logged as `sentry_envelope_dropped` with the reason `<callback>_threw`, such as `before_send_threw`.
 
 | Option                                 | Default             | What it does                                                                                       |
 | -------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------- |
@@ -45,7 +45,7 @@ Closing the layer sends the logs collected so far and waits up to `shutdownTimeo
 - `captureMessage(message, level?)` sends a message event, at `info` unless a level is given.
 - Each of them answers `Option<SentryEventId>`: `none` when there is no client, or when sampling or `beforeSend` dropped the event.
 - `flush(timeout)` sends the logs collected so far and waits for every envelope in flight. It answers whether all of them were sent in time.
-- The layer's `ErrorReporter` sends what Effect reports on its own (an `Effect.withErrorReporting` failure, an unhandled fiber cause) as an unhandled error event.
+- The layer's `ErrorReporter` sends what Effect reports on its own (an `Effect.withErrorReporting` failure, an unhandled fiber cause) as an unhandled error event, one for each error Effect reports, with that error alone and the whole cause in the hint.
 
 ### Scope and breadcrumbs
 
@@ -55,7 +55,7 @@ Closing the layer sends the logs collected so far and waits up to `shutdownTimeo
 
 ### Tracing
 
-The layer installs a `Tracer`, and a root span that is sampled is sent as a transaction when it ends. That transaction carries every child span that ended before it, up to 1,000. A span's `sentry.op` attribute (`SENTRY_OP_ATTRIBUTE`) sets its `op`. Its exit sets its status: `ok`, `cancelled` for an interruption, or `internal_error`.
+The layer replaces the program's `Tracer` with its own, and a root span that is sampled is sent as a transaction when it ends. That transaction carries every child span that ended before it, up to 1,000. A span's `sentry.op` attribute (`SENTRY_OP_ATTRIBUTE`) sets its `op`. Its exit sets its status: `ok`, `cancelled` for an interruption, or `internal_error`.
 
 - `continueTrace(headers)(effect)` runs an effect in the trace that a request's `sentry-trace` and `baggage` headers carry in, and keeps the caller's sampling decision.
 - `traceHeaders` answers those two headers for the current span, or `none` without a client or outside any span, so they can be sent on.
@@ -63,7 +63,7 @@ The layer installs a `Tracer`, and a root span that is sampled is sent as a tran
 
 ### Transport
 
-Envelopes are posted in background fibers of the layer's scope, at most 64 at once; one more is dropped. The transport keeps the limits that Sentry names in `X-Sentry-Rate-Limits` and `Retry-After`, and drops the items of a limited category until each limit ends. A send never fails its caller. A failed or refused send is logged as `sentry_envelope_dropped` with its reason, never with the envelope. The package's own logger does not send that log on.
+Envelopes are posted in background fibers of the layer's scope, at most 64 at once; one more is dropped. The transport keeps the limits that Sentry names in `X-Sentry-Rate-Limits` and `Retry-After`, and drops the items of a limited category until each limit ends. A send never fails its caller. A dropped send is logged as `sentry_envelope_dropped` with its reason, never with the envelope: `status_<code>` for a refused one, `send_failed` when it did not reach Sentry, `encode_failed` when it could not be encoded, `send_defect` for a defect while sending, `rate_limited` while a limit holds, `queue_full` past 64 sends at once, and `<callback>_threw` for a callback that threw. The package's own logger does not send that log on.
 
 ## Development
 

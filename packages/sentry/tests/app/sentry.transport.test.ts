@@ -2,6 +2,8 @@ import { assert, describe, it } from '@effect/vitest';
 import { Duration, Effect } from 'effect';
 
 import { captureException, captureMessage, flush } from '#src/app/sentry.ts';
+import { SENTRY_INTERNAL_ANNOTATION } from '#src/shared/lib/sentry-internal.ts';
+import { withLoggedReasons } from '#tests/helpers/recorded-logs.ts';
 import { runWithSentry, sentText } from '#tests/helpers/recording-sentry.ts';
 
 /**
@@ -45,6 +47,30 @@ describe('the transport', () => {
     });
   });
 
+  it.effect('logs a refused envelope with the status Sentry answered', () => {
+    return Effect.gen(function* () {
+      const { reasons } = yield* withLoggedReasons(
+        runWithSentry(
+          captureMessage('checkout started'),
+          {},
+          {
+            status: 500,
+          },
+        ),
+      );
+
+      assert.deepStrictEqual(reasons, ['status_500']);
+    });
+  });
+
+  it.effect('logs an envelope that failed to reach Sentry as a failed send', () => {
+    return Effect.gen(function* () {
+      const { reasons } = yield* withLoggedReasons(runWithSentry(captureMessage('checkout started'), {}, 'network'));
+
+      assert.deepStrictEqual(reasons, ['send_failed']);
+    });
+  });
+
   it.effect('keeps sending after a send fails to connect', () => {
     return Effect.gen(function* () {
       const { sent } = yield* runWithSentry(twoErrors, {}, 'network');
@@ -53,18 +79,13 @@ describe('the transport', () => {
     });
   });
 
-  it.effect('does not send its own log of a dropped envelope as a Sentry log', () => {
+  it.effect('does not send a log the package writes about itself as a Sentry log', () => {
     return Effect.gen(function* () {
-      const { sent } = yield* runWithSentry(
-        captureMessage('checkout started'),
-        {
-          enableLogs: true,
-        },
-        {
-          status: 500,
-        },
-      );
+      const { sent } = yield* runWithSentry(Effect.logWarning('sentry_envelope_dropped').pipe(Effect.annotateLogs(SENTRY_INTERNAL_ANNOTATION, true), Effect.andThen(Effect.logWarning('cart_expired'))), {
+        enableLogs: true,
+      });
 
+      assert.isTrue(sentText(sent, 'cart_expired'));
       assert.isFalse(sentText(sent, 'sentry_envelope_dropped'));
     });
   });

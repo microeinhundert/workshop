@@ -1,4 +1,4 @@
-import { Array, Effect, Option, pipe, Redacted, Result, String } from 'effect';
+import { Array, Effect, Option, pipe, Redacted, Result, Schema, String } from 'effect';
 import { Url } from 'effect/http';
 
 import { InvalidSentryDsn } from '#src/shared/lib/sentry-failures.ts';
@@ -9,11 +9,6 @@ import type { SentrySdk } from '#src/shared/lib/sentry-sdk.ts';
  * The protocol version of Sentry's ingestion endpoints that envelopes are written in.
  */
 const SENTRY_PROTOCOL_VERSION = 7;
-
-/**
- * Text of decimal digits only, as a project id is.
- */
-const DIGITS = /^\d+$/u;
 
 /**
  * Where a DSN sends envelopes, and the public key that authenticates them.
@@ -37,12 +32,7 @@ const isHttp = (url: URL) => {
 const dsnParts = (url: URL): Option.Option<SentryDsn> => {
   const segments = pipe(String.split(url.pathname, '/'), Array.filter(String.isNonEmpty));
 
-  const projectId = pipe(
-    Array.last(segments),
-    Option.filter((segment) => {
-      return DIGITS.test(segment);
-    }),
-  );
+  const projectId = pipe(Array.last(segments), Option.filter(Schema.is(SentryProjectIdSchema)));
 
   if (!isHttp(url) || String.isEmpty(url.username) || Option.isNone(projectId)) {
     return Option.none();
@@ -58,7 +48,7 @@ const dsnParts = (url: URL): Option.Option<SentryDsn> => {
 
   return Option.some({
     envelopeUrl: `${url.protocol}//${url.host}${pathPrefix}/api/${projectId.value}/envelope/`,
-    projectId: SentryProjectIdSchema.make(projectId.value),
+    projectId: projectId.value,
     publicKey: Redacted.make(url.username),
   });
 };
