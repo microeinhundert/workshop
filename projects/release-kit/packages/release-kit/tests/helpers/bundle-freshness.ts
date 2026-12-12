@@ -3,7 +3,7 @@ import { buildBundle, bundleProblemText } from '@microeinhundert/bundle-freshnes
 import { provideBuilt } from '@microeinhundert/effect-kit';
 import { Effect, Layer } from 'effect';
 import { Digest } from 'effect/crypto';
-import type { TestProject } from 'vitest/node';
+import type { TestProject } from 'vite-plus/test/node';
 
 import { BUNDLE } from '#tooling/pack/bundle-config.ts';
 
