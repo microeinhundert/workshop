@@ -1,6 +1,6 @@
 import { NodeHttpClient, NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Duration, Effect, FileSystem, Layer, Path, pipe, Schedule, String } from 'effect';
+import { Duration, Effect, FileSystem, Layer, Option, Path, pipe, Schedule, String } from 'effect';
 import { HttpClient } from 'effect/http';
 
 import type { Scenario } from '#src/features/scenarios/model/scenario.ts';
@@ -75,6 +75,7 @@ const seeded = Effect.fnUntraced(function* (scenario: Scenario) {
     devTools: false,
     fixedClock: true,
     port: yield* freePort,
+    repick: Option.some(freePort),
     standInOrigin: standIn,
     stateFolder,
   });
