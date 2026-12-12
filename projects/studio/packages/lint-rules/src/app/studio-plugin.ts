@@ -1,4 +1,4 @@
-import { rulePlugin } from '@microeinhundert/oxlint-config/rule-kit/rule-plugin.ts';
+import { rulePlugin } from '@microeinhundert/oxlint-config/rule-kit';
 
 import { noBareIgnoreInClientModule } from './lint/no-bare-ignore-in-client-module.ts';
 import { preferStudioSelect } from './lint/prefer-studio-select.ts';

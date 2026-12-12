@@ -1,4 +1,4 @@
-import type { BundleConfig } from '@microeinhundert/bundle-freshness/shared/model/bundle-config.ts';
+import type { BundleConfig } from '@microeinhundert/bundle-freshness';
 
 import { BUNDLED_PACKAGES } from '#tooling/bundled-packages.ts';
 

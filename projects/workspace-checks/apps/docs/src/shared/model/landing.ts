@@ -1,5 +1,4 @@
-import type { DocsHighlight, DocsInstall, DocsLink, ReadingPath } from '@microeinhundert/docs/shared/model/contribution.ts';
-import { DOCS_ROUTE } from '@microeinhundert/docs/shared/model/site-paths.ts';
+import { DOCS_ROUTE, type DocsHighlight, type DocsInstall, type DocsLink, type ReadingPath } from '@microeinhundert/docs';
 
 /**
  * What the landing page says workspace-checks is, as its lead and its description.

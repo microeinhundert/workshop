@@ -1,4 +1,4 @@
-import { SOCIAL_CARD_HEIGHT, SOCIAL_CARD_WIDTH } from '@microeinhundert/docs/shared/model/site-paths.ts';
+import { SOCIAL_CARD_HEIGHT, SOCIAL_CARD_WIDTH } from '@microeinhundert/docs';
 import { unindent } from '@microeinhundert/effect-kit';
 
 import { PROFILE } from '#src/shared/model/profile.ts';

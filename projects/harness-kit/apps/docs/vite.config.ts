@@ -1,4 +1,4 @@
-import { docsContributionConfig } from '@microeinhundert/docs/app/vite/vite-contribution.ts';
+import { docsContributionConfig } from '@microeinhundert/docs/vite';
 import { PRE_EFFECT_MODULE_RULES } from '@microeinhundert/oxlint-config/pre-effect-module';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';

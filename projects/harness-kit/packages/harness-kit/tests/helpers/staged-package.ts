@@ -1,5 +1,5 @@
 import { NodeServices } from '@effect/platform-node';
-import { SOURCE_HASHES_FILE, sourceHashes } from '@microeinhundert/bundle-freshness/shared/lib/source-hashes.ts';
+import { SOURCE_HASHES_FILE, sourceHashes } from '@microeinhundert/bundle-freshness';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { ConfigProvider, Duration, Effect, FileSystem, Layer, Number, Path, Ref } from 'effect';
 import { Digest } from 'effect/crypto';

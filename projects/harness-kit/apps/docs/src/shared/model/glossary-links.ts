@@ -1,4 +1,4 @@
-import { DOCS_ROUTE } from '@microeinhundert/docs/shared/model/site-paths.ts';
+import { DOCS_ROUTE } from '@microeinhundert/docs';
 import { Array, Match, Option, Order, pipe, String } from 'effect';
 
 import { GLOSSARY_FILE, GLOSSARY_PATH, termAnchor } from '#src/shared/model/glossary.ts';

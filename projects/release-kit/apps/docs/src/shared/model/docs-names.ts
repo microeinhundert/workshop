@@ -1,5 +1,4 @@
-import { codeTexts, commandLineProblems } from '@microeinhundert/docs/shared/model/command-line-reference.ts';
-import { configurationKeyProblems } from '@microeinhundert/docs/shared/model/configuration-keys.ts';
+import { codeTexts, commandLineProblems, configurationKeyProblems } from '@microeinhundert/docs/generators';
 import { Array } from 'effect';
 
 import type { ReleaseKitReference } from '#src/shared/model/release-kit-reference.ts';

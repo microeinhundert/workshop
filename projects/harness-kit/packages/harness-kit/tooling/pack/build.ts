@@ -1,8 +1,5 @@
 import { NodeRuntime } from '@effect/platform-node';
-import { underBuildLock } from '@microeinhundert/bundle-freshness/shared/lib/build-lock.ts';
-import { pack } from '@microeinhundert/bundle-freshness/shared/lib/pack.ts';
-import { writeSourceHashes } from '@microeinhundert/bundle-freshness/shared/lib/write-source-hashes.ts';
-import { withBuildFailureReport } from '@microeinhundert/bundle-freshness/shared/model/pack-failures.ts';
+import { pack, underBuildLock, withBuildFailureReport, writeSourceHashes } from '@microeinhundert/bundle-freshness';
 import { withLayerFailureReport } from '@microeinhundert/kit-foundation';
 import { Effect, Path } from 'effect';
 

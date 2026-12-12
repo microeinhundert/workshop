@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { documentOf } from '@microeinhundert/docs/shared/model/schema-reference.ts';
+import { documentOf } from '@microeinhundert/docs/generators';
 import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { DECIDE_OPERATION } from '@microeinhundert/harness-kit';
 import { Array, Effect, FileSystem, Path, pipe, Record, Result, Schema, String } from 'effect';

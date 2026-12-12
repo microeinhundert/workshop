@@ -1,5 +1,5 @@
 import { NodeServices } from '@effect/platform-node';
-import { bundleProblemText } from '@microeinhundert/bundle-freshness/shared/lib/bundle-setup.ts';
+import { bundleProblemText } from '@microeinhundert/bundle-freshness';
 import { runGlobalSetup } from '@microeinhundert/test-kit/shared/lib/global-setup.ts';
 import { Effect, Layer } from 'effect';
 import { Digest } from 'effect/crypto';

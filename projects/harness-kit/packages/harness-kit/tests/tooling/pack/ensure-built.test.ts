@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { sourceHashes } from '@microeinhundert/bundle-freshness/shared/lib/source-hashes.ts';
+import { sourceHashes } from '@microeinhundert/bundle-freshness';
 import { Effect, FileSystem, Path, Ref } from 'effect';
 
 import { withEnvironment } from '#tests/helpers/session-state.ts';

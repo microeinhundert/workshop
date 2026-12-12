@@ -9,8 +9,11 @@
     "#tests/*": "./tests/*"
   },
   "exports": {
-    "./*": "./src/*",
-    "./tests/*": "./tests/*"
+    ".": "./src/app/docs.ts",
+    "./generators": "./src/app/docs-generators.ts",
+    "./testing": "./tests/helpers/testing.ts",
+    "./virtual-docs-site": "./src/app/virtual-docs-site.d.ts",
+    "./vite": "./src/app/docs-vite.ts"
   },
   "scripts": {
     "assemble": "node src/app/cli.ts",

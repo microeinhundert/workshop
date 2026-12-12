@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { builtSiteLayer, servedText } from '@microeinhundert/docs/tests/helpers/served-site.ts';
+import { builtSiteLayer, servedText } from '@microeinhundert/docs/testing';
 import { Effect } from 'effect';
 import { SITE_BASE, SITE_URL } from 'virtual:docs-site';
 

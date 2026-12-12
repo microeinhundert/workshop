@@ -1,4 +1,4 @@
-import type { DocsMarkProps } from '@microeinhundert/docs/shared/model/contribution.ts';
+import type { DocsMarkProps } from '@microeinhundert/docs';
 import { Array } from 'effect';
 import type { ReactElement } from 'react';
 

@@ -1,4 +1,4 @@
-import { docsContributionConfig } from '@microeinhundert/docs/app/vite/vite-contribution.ts';
+import { docsContributionConfig } from '@microeinhundert/docs/vite';
 import { defineConfig } from 'vite-plus';
 
 // Everything a docs contribution shares (the lint exemptions its layout needs, the test run, the page generator its

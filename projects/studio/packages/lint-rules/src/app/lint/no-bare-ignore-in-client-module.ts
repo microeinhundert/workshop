@@ -1,4 +1,4 @@
-import { isRead, isReferenceTo, packageReferences } from '@microeinhundert/oxlint-config/rule-kit/references.ts';
+import { isRead, isReferenceTo, packageReferences } from '@microeinhundert/oxlint-config/rule-kit';
 import { pipe, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 

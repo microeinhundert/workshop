@@ -1,4 +1,4 @@
-import { commandLinePage } from '@microeinhundert/docs/shared/model/command-line-reference.ts';
+import { commandLinePage } from '@microeinhundert/docs/generators';
 
 import type { HarnessKitReference } from '#src/shared/model/harness-kit-reference.ts';
 

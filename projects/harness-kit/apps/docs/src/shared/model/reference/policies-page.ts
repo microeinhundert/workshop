@@ -1,5 +1,4 @@
-import { encodeJson, frontMatter, type GeneratedPage, inlineCode, pageText, table } from '@microeinhundert/docs/shared/model/markdown.ts';
-import { documentOf, keywordsOf } from '@microeinhundert/docs/shared/model/schema-reference.ts';
+import { documentOf, encodeJson, frontMatter, type GeneratedPage, inlineCode, keywordsOf, pageText, table } from '@microeinhundert/docs/generators';
 import { Array, Effect, Function, Option, pipe, Record, Result } from 'effect';
 
 import type { HarnessKitReference, ReferencePolicy } from '#src/shared/model/harness-kit-reference.ts';

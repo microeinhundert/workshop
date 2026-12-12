@@ -14,13 +14,13 @@ A project adds a private workspace at `projects/<project>/apps/docs/` that depen
 | `src/app/contribution.css`              | The project's look: its colours (`@theme`), the styles of its own components and an `@source` for the folders Tailwind should scan.                                                                                            |
 | `vite.config.ts`                        | `defineConfig(({ mode }) => docsContributionConfig({ directory: import.meta.dirname, exemptions, mode }))`, with only the lint exemptions that are the project's own.                                                          |
 | `react-router.config.ts`                | `docsRouterConfig({ directory: import.meta.dirname, profile })`.                                                                                                                                                               |
-| `src/app/virtual.d.ts`, `tsconfig.json` | `/// <reference types="@microeinhundert/docs/app/virtual-docs-site.d.ts" />`, and a `tsconfig.json` that excludes `src/app/**/+types`, where a dev server leaves React Router's route typings.                                 |
+| `src/app/virtual.d.ts`, `tsconfig.json` | `/// <reference types="@microeinhundert/docs/virtual-docs-site" />`, and a `tsconfig.json` that excludes `src/app/**/+types`, where a dev server leaves React Router's route typings.                                          |
 | `package.json`, `turbo.json`            | A `build` script that generates the project's pages (if any) and runs `react-router build`; the turbo tasks `build`, `test` and `test:coverage` list `DOCS_BASE_PATH` in `env`.                                                |
 
 One test file of the project registers the shell's checks of a contribution:
 
 ```ts
-import { contributionSuite } from '@microeinhundert/docs/tests/suites/contribution-suite.ts';
+import { contributionSuite } from '@microeinhundert/docs/testing';
 
 contributionSuite({ expectedUrls, minimumPages });
 ```
@@ -69,17 +69,26 @@ npm run -s assemble --prefix apps/docs -- <out>
 
 assembles the deployment into `<out>` (an absolute path, or relative to this folder; replaced if it exists). It copies each built sub-site to `<out>/<project>/`, skipping a project without a docs app or without built pages, and writes the page at `/` that lists the documented projects, the root `llms.txt`, a sitemap index and `404.html`. It fails when no project has built docs.
 
+### Entries
+
+| Entry                 | Reason                                                                                                                                                                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `.`                   | What a contribution's pages (bundled for the browser) import: the `DocsContribution` types, the route and card constants and `markFavicon`.                                                      |
+| `./generators`        | Bundle size and server versus client: the build-time Node helpers a contribution's page generators and tests use (Markdown, JSON Schema and command-line references, which load Shiki).          |
+| `./vite`              | Loaded by tools: the configurations a contribution's `vite.config.ts`, `react-router.config.ts` and `defineDocs` module call.                                                                    |
+| `./virtual-docs-site` | Loaded by TypeScript: the declaration of the `virtual:docs-site` module, referenced from a contribution's `src/app/virtual.d.ts`.                                                                |
+| `./testing`           | Loaded by the contributions' tests: the suites, the built-site helpers and the loaders of the resource routes (`llmsFullLoader` and the like, one name each since every route exports `loader`). |
+
 ### Helpers for a contribution
 
-| Export                                                                                                            | What it gives                                                                                                                                                                                 |
-| ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `markFavicon` (`shared/model/brand.ts`)                                                                           | The SVG favicon of a project's mark, from its strokes in a 24 by 24 box, their width, the accent and a lighter accent for dark browser chrome.                                                |
-| `shared/model/schema-reference.ts`                                                                                | Reading a JSON Schema for a reference page: its keywords, `$ref` resolution, alternatives, properties, record values and items, and a type or value in TypeScript's words.                    |
-| `configurationKeyProblems(schema, text)` (`shared/model/configuration-keys.ts`)                                   | For a project's tests: each key path in a hand-written page that the Schema does not have.                                                                                                    |
-| `decodeCommandLineReference`, `commandLinePage`, `commandLineProblems` (`shared/model/command-line-reference.ts`) | A command-line reference page from the commands an `effect/cli` tool prints as JSON, and for a project's tests each command or flag a page shows that the tool lacks.                         |
-| `internalMentionsIn(publishedPackage, folders)` (`tests/helpers/internal-names.ts`)                               | For the docs of a published package, which people outside the monorepo read: one problem per other workspace of the repository, or path into it, that the pages, examples or built site name. |
-| `builtSiteOf(app)`, `checkBuiltSite` (`tests/helpers/built-site.ts`)                                              | The built site of a docs app, failing with the build command to run when there is none or it is older than the app's `content` and `examples`.                                                |
-| `markdownLosses` (`shared/model/processed-markdown.ts`)                                                           | For a project's tests: what a page's Markdown for agents lost of its source (a heading, paragraph, list, table or code block, or an `<include>` left unexpanded).                             |
+| Export                                                                                                  | What it gives                                                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `markFavicon` (`.`)                                                                                     | The SVG favicon of a project's mark, from its strokes in a 24 by 24 box, their width, the accent and a lighter accent for dark browser chrome.                                                |
+| `keywordsOf`, `resolve`, `propertiesOf`, `typeText` and the rest of `schema-reference` (`./generators`) | Reading a JSON Schema for a reference page: its keywords, `$ref` resolution, alternatives, properties, record values and items, and a type or value in TypeScript's words.                    |
+| `configurationKeyProblems(schema, text)` (`./generators`)                                               | For a project's tests: each key path in a hand-written page that the Schema does not have.                                                                                                    |
+| `decodeCommandLineReference`, `commandLinePage`, `commandLineProblems` (`./generators`)                 | A command-line reference page from the commands an `effect/cli` tool prints as JSON, and for a project's tests each command or flag a page shows that the tool lacks.                         |
+| `internalMentionsIn(publishedPackage, folders)` (`./testing`)                                           | For the docs of a published package, which people outside the monorepo read: one problem per other workspace of the repository, or path into it, that the pages, examples or built site name. |
+| `builtSiteOf(app)`, `checkBuiltSite` (`./testing`)                                                      | The built site of a docs app, failing with the build command to run when there is none or it is older than the app's `content` and `examples`.                                                |
 
 ## Limits
 

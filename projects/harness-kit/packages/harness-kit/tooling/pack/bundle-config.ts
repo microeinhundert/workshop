@@ -1,5 +1,4 @@
-import { bundledSources } from '@microeinhundert/bundle-freshness/shared/lib/source-hashes.ts';
-import type { BundleConfig } from '@microeinhundert/bundle-freshness/shared/model/bundle-config.ts';
+import { type BundleConfig, bundledSources } from '@microeinhundert/bundle-freshness';
 
 /**
  * What `npm run build` bundles of the package itself, relative to the package: its sources, the configuration of the

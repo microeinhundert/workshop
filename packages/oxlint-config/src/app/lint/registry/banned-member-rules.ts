@@ -40,14 +40,14 @@ const BANNED_MEMBERS = {
   },
   /**
    * Bans `definePlugin` of `vite-plus/lint/plugins`: a plugin is assembled with `rulePlugin` of
-   * `src/shared/lib/rule-plugin.ts` (`@microeinhundert/oxlint-config/rule-kit/rule-plugin.ts`), which guards every rule
+   * `src/shared/lib/rule-plugin.ts` (`@microeinhundert/oxlint-config/rule-kit`), which guards every rule
    * and takes the namespace once, from the table that also gives the rules' levels. `rulePlugin` itself is exempt in
    * the lint configuration of this package.
    */
   'no-define-plugin': {
     description: 'Disallow definePlugin; assemble an Oxlint plugin with rulePlugin, which guards its rules and configures them from one table.',
     members: ['definePlugin'],
-    message: 'Assemble the plugin with `rulePlugin(namespace, table)` of `@microeinhundert/oxlint-config/rule-kit/rule-plugin.ts`: it guards every rule so a crash is reported once, and one table gives the rules and their levels.',
+    message: 'Assemble the plugin with `rulePlugin(namespace, table)` of `@microeinhundert/oxlint-config/rule-kit`: it guards every rule so a crash is reported once, and one table gives the rules and their levels.',
     packages: ['vite-plus/lint/plugins'],
   },
   /**

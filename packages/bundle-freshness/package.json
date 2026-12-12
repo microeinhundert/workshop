@@ -8,7 +8,7 @@
     "#tests/*": "./tests/*"
   },
   "exports": {
-    "./*": "./src/*"
+    ".": "./src/app/bundle-freshness.ts"
   },
   "scripts": {
     "fmt": "vp fmt",

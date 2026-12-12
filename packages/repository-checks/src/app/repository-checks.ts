@@ -7,6 +7,7 @@ import { CI_CALLER_PERMISSIONS_CONSTRUCTOR, CI_COVERS_CHECK_CONSTRUCTOR, PINNED_
 import { COVERAGE_SCRIPTS_CONSTRUCTOR } from '#src/features/workspace/lib/coverage-scripts-constructor.ts';
 import { GLOB_COPIES_CONSTRUCTOR } from '#src/features/workspace/lib/glob-copies-constructor.ts';
 import { RELEASE_TARGETS_CONSTRUCTOR } from '#src/features/workspace/lib/release-targets-constructor.ts';
+import { WILDCARD_EXPORTS_CONSTRUCTOR } from '#src/features/workspace/lib/wildcard-exports-constructor.ts';
 
 /**
  * `@microeinhundert/repository-checks`: this repository's own Checks, each built with `checkConstructor` of
@@ -25,6 +26,8 @@ export { GLOB_COPIES_CONSTRUCTOR } from '#src/features/workspace/lib/glob-copies
 
 export { RELEASE_TARGETS_CONSTRUCTOR } from '#src/features/workspace/lib/release-targets-constructor.ts';
 
+export { WILDCARD_EXPORTS_CONSTRUCTOR } from '#src/features/workspace/lib/wildcard-exports-constructor.ts';
+
 /**
  * The constructors of this repository's own Checks, in the order the root configuration places their Checks.
  */
@@ -38,6 +41,7 @@ const CONSTRUCTORS: readonly CheckConstructor[] = [
   GLOB_COPIES_CONSTRUCTOR,
   RELEASE_TARGETS_CONSTRUCTOR,
   COMPONENT_BLOCKS_CONSTRUCTOR,
+  WILDCARD_EXPORTS_CONSTRUCTOR,
 ];
 
 /**

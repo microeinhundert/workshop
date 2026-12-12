@@ -11,7 +11,7 @@ const Manifest = Schema.Struct({
   dependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
   exports: Schema.optionalKey(Schema.Json),
   files: Schema.String.pipe(Schema.Array, Schema.optionalKey),
-  imports: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+  imports: Schema.optionalKey(Schema.Record(Schema.String, Schema.Json)),
   name: Schema.optionalKey(Schema.String),
 });
 
@@ -49,12 +49,13 @@ const BUILT_ENTRY = /^\.\/dist\/(?<name>.+?)(?:\.d\.mts|\.d\.ts|\.mjs|\.js)$/u;
 
 /**
  * The module of `src/app/` an `exports` target stands for: the module itself, or the module a built file in `dist/` is
- * built from; none for any other target.
+ * built from; a module of `tests/helpers/` stands for itself too, the `./testing` entry that gives another package's
+ * tests the helpers of its own; none for any other target.
  */
 const entryModule = (target: string): Option.Option<string> => {
   const path = pipe(target, String.replace(/^\.\//u, ''));
 
-  if (pipe(path, String.startsWith('src/app/'))) {
+  if (pipe(path, String.startsWith('src/app/')) || pipe(path, String.startsWith('tests/helpers/'))) {
     return Option.some(path);
   }
 
@@ -141,7 +142,7 @@ export const packageManifest = (root: string): Option.Option<Manifest> => {
       return {
         dependencies: Record.keys(manifest.dependencies ?? {}),
         entryModules: entryModules(manifest.exports),
-        imports: manifest.imports ?? {},
+        imports: Record.filter(manifest.imports ?? {}, Predicate.isString),
         name: manifest.name ?? '',
         shipsSource: shipsSource(manifest.files),
       };

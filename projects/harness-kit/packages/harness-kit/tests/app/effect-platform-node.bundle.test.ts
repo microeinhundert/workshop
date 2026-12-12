@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { distRequires } from '@microeinhundert/bundle-freshness/shared/lib/dist-requires.ts';
+import { distRequires } from '@microeinhundert/bundle-freshness';
 import { decodeManifest } from '@microeinhundert/workspaces';
 import { Array, Effect, FileSystem, Path, Record, Result, String, Tuple } from 'effect';
 

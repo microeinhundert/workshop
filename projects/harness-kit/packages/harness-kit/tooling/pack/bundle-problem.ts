@@ -1,4 +1,4 @@
-import { bundleProblem } from '@microeinhundert/bundle-freshness/shared/lib/bundle-problem.ts';
+import { bundleProblem } from '@microeinhundert/bundle-freshness';
 import { Effect, Match, Option } from 'effect';
 
 import { BUILD_FILES_FILE, type BuildFilesDeparture, buildFilesProblem } from './build-files.ts';

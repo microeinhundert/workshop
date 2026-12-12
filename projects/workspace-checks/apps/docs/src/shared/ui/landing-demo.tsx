@@ -1,4 +1,4 @@
-import { DOCS_ROUTE } from '@microeinhundert/docs/shared/model/site-paths.ts';
+import { DOCS_ROUTE } from '@microeinhundert/docs';
 import { Array } from 'effect';
 import type { ReactElement } from 'react';
 import { Link } from 'react-router';

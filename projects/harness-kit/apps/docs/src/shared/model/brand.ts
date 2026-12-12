@@ -1,4 +1,4 @@
-import { markFavicon } from '@microeinhundert/docs/shared/model/brand.ts';
+import { markFavicon } from '@microeinhundert/docs';
 
 /**
  * The two strokes of the harness-kit mark, in a 24 by 24 box: a hexagon, the kit, open at its upper right, and a check

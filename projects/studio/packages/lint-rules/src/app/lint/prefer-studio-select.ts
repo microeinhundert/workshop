@@ -1,4 +1,4 @@
-import { chainTag } from '@microeinhundert/oxlint-config/rule-kit/builder-chain-tag.ts';
+import { chainTag } from '@microeinhundert/oxlint-config/rule-kit';
 import { Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 

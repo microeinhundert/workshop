@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { loader } from '@microeinhundert/docs/app/http/search-index.ts';
+import { searchIndexLoader } from '@microeinhundert/docs/testing';
 import { Duration, Effect } from 'effect';
 
 /**
@@ -13,7 +13,7 @@ describe('The search index route', () => {
     'exports an index of every docs page and its headings',
     () => {
       return Effect.gen(function* () {
-        const response = yield* Effect.promise(loader);
+        const response = yield* Effect.promise(searchIndexLoader);
 
         const index = yield* Effect.promise(() => {
           return response.text();

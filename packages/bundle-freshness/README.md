@@ -4,10 +4,10 @@ The guard that keeps a kit's tests from running on a stale `dist/`: it hashes wh
 
 ## Usage
 
-Every module under `src/` is an export: import it by its path, as `@microeinhundert/bundle-freshness/shared/lib/build-if-stale.ts`. A kit describes itself with a `BundleConfig`:
+The package has one entry, `.`, the barrel `src/app/bundle-freshness.ts`: import everything from `@microeinhundert/bundle-freshness`. A kit describes itself with a `BundleConfig`:
 
 ```ts
-import type { BundleConfig } from '@microeinhundert/bundle-freshness/shared/model/bundle-config.ts';
+import type { BundleConfig } from '@microeinhundert/bundle-freshness';
 
 export const BUNDLE: BundleConfig = {
   buildAdvice: 'so run `npm run build`.',
@@ -20,7 +20,7 @@ export const BUNDLE: BundleConfig = {
 
 ## Reference
 
-| Path under `src/`                   | Gives                                                                                                         |
+| Module under `src/`                 | Gives                                                                                                         |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `shared/lib/source-hashes.ts`       | The hashes of a bundle's sources (`sourceHashes`, `bundledSources`) and the first source that changed         |
 | `shared/lib/write-source-hashes.ts` | The write of `dist/sources.sha256` by a kit's build                                                           |

@@ -1,4 +1,4 @@
-import { ensureBuilt } from '@microeinhundert/bundle-freshness/shared/lib/ensure-built.ts';
+import { ensureBuilt } from '@microeinhundert/bundle-freshness';
 import type { Effect } from 'effect';
 
 import { BUNDLE } from './bundle-config.ts';

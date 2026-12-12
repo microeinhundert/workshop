@@ -1,4 +1,4 @@
-import { type BuildOutput, runBuild } from '@microeinhundert/bundle-freshness/shared/lib/run-build.ts';
+import { type BuildOutput, runBuild } from '@microeinhundert/bundle-freshness';
 
 import { BUNDLE } from './bundle-config.ts';
 

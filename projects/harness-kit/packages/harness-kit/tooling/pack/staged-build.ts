@@ -1,5 +1,4 @@
-import { ageOf } from '@microeinhundert/bundle-freshness/shared/lib/build-lock-guard.ts';
-import { buildInStaging } from '@microeinhundert/bundle-freshness/shared/lib/staged-build.ts';
+import { ageOf, buildInStaging } from '@microeinhundert/bundle-freshness';
 import { Array, Clock, Duration, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
 
 import { RETIRED_CHUNKS_SUFFIX } from '#src/app/bundle-resolution.ts';

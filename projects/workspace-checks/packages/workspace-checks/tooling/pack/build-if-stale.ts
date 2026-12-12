@@ -1,6 +1,5 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { buildIfStale } from '@microeinhundert/bundle-freshness/shared/lib/build-if-stale.ts';
-import { withBuildFailureReport } from '@microeinhundert/bundle-freshness/shared/model/pack-failures.ts';
+import { buildIfStale, withBuildFailureReport } from '@microeinhundert/bundle-freshness';
 import { withLayerFailureReport } from '@microeinhundert/kit-foundation';
 import { Effect, Layer, Path } from 'effect';
 import { Digest } from 'effect/crypto';

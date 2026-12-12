@@ -1,4 +1,4 @@
-import { ReferenceCommandSchema, ReferenceFlagSchema } from '@microeinhundert/docs/shared/model/command-line-reference.ts';
+import { ReferenceCommandSchema, ReferenceFlagSchema } from '@microeinhundert/docs/generators';
 import { Schema } from 'effect';
 
 /**

@@ -1,7 +1,5 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { buildBundle } from '@microeinhundert/bundle-freshness/shared/lib/build-bundle.ts';
-import { pack } from '@microeinhundert/bundle-freshness/shared/lib/pack.ts';
-import { withBuildFailureReport } from '@microeinhundert/bundle-freshness/shared/model/pack-failures.ts';
+import { buildBundle, pack, withBuildFailureReport } from '@microeinhundert/bundle-freshness';
 import { withLayerFailureReport } from '@microeinhundert/kit-foundation';
 import { Effect, Layer, Path } from 'effect';
 import { Digest } from 'effect/crypto';
