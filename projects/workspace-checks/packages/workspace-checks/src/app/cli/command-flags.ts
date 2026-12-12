@@ -27,9 +27,10 @@ export const ChecksFlag = Flag.String('check').pipe(
 );
 
 /**
- * `--json`: print one JSON value instead of text.
+ * `--json`: print one JSON value on standard output instead of text. A failing run still writes its one-line summary
+ * to standard error, as every failure's message goes there, so the description names both streams.
  */
-export const JsonFlag = Flag.Boolean('json').pipe(Flag.withDefault(false), Flag.withDescription('Print the result as one JSON value on standard output instead of text'));
+export const JsonFlag = Flag.Boolean('json').pipe(Flag.withDefault(false), Flag.withDescription('Print the result as one JSON value on standard output instead of text; a run that fails also writes its one-line summary to standard error'));
 
 /**
  * The flags of a command that runs Checks: the repository and the entries to run.
