@@ -1,5 +1,7 @@
 import { defineConfig } from '@microeinhundert/release-kit';
 
+import { BUNDLED_PACKAGES } from '#tooling/bundled-packages.ts';
+
 /**
  * workspace-checks is released by release-kit (ADR 0031): one npm target, staged on npm and approved
  * with two-factor authentication, tagged `workspace-checks@<version>`, and packed with the README written for npm. A
@@ -21,6 +23,7 @@ export default defineConfig({
   name: 'workspace-checks',
   targets: [
     {
+      bundles: BUNDLED_PACKAGES,
       ignore: ['tests/**', 'AGENTS.md', 'CLAUDE.md', 'README.md'],
       kind: 'npm',
       readme: 'tooling/pack/npm-readme.md',

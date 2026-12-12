@@ -22,6 +22,8 @@ export { ServerOnlyCause } from '#src/shared/lib/server-only-cause.ts';
 
 export { type ProcessSignalOutcome, type ProcessSignalTarget, signalProcess } from '#src/shared/lib/signal-process.ts';
 
+export { changedSource, type HashSource, hashSources } from '#src/shared/lib/source-hashes.ts';
+
 export { streamProcessLines } from '#src/shared/lib/stream-process-lines.ts';
 
 export { type UnfinishedReport, unfinishedReport } from '#src/shared/lib/unfinished-report.ts';

@@ -29,7 +29,7 @@ A lane whose current release differs from its intended release.
 _Avoid_: Mismatch, regression
 
 **Feeding workspace**:
-A workspace whose changes reach a target's artifact: the target's own workspace, what it ships depending on, and for an assembler its dependents (`includeDependents`). A change to one needs a changeset covering the target.
+A workspace whose changes reach a target's artifact: the target's own workspace, the workspaces it bundles (`bundles`), the runtime dependencies of both, and for an assembler its dependents (`includeDependents`). A change to one needs a changeset covering the target.
 _Avoid_: Affected package
 
 **Follow-on release**:

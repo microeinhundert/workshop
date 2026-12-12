@@ -83,6 +83,7 @@ export type Lane = typeof LaneSchema.Type;
 /**
  * The fields every target has, whatever its kind:
  *
+ * - `bundles`: additional workspaces the build includes in the artifact, such as bundled development dependencies.
  * - `workspace`: the package name of the workspace it ships, the one source of its version, path and changelog.
  * - `tag`: the tag template of its releases, holding `{version}`; Changesets' `<package name>@<version>` when absent.
  * - `lanes`: the lanes it carries, an allow-list; every lane its kind can carry when absent.
@@ -92,6 +93,12 @@ export type Lane = typeof LaneSchema.Type;
  * - `follows`: package names of other Projects' targets whose releases start a follow-on release of this one.
  */
 const TARGET_FIELDS = {
+  bundles: Schema.Array(Schema.NonEmptyString)
+    .annotate({
+      description: 'Additional workspace package names bundled into the artifact. These workspaces and their runtime dependencies feed the target.',
+      examples: [['@acme/parser']],
+    })
+    .pipe(Schema.optionalKey),
   follows: Schema.Array(Schema.NonEmptyString)
     .annotate({
       description: "Package names of other Projects' targets whose releases start a follow-on release of this one.",

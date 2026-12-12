@@ -1,10 +1,15 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { git, readJson } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, Option, Path } from 'effect';
+import { Array, Duration, Effect, FileSystem, Option, Path } from 'effect';
 
 import { Changesets } from '#src/shared/api/changesets.ts';
 import { CHANGESETS_REPOSITORY, committedRepository, existing, pendingOf, stableRequest } from '#tests/helpers/changesets-repository.ts';
+
+/**
+ * Each case starts git and npm processes, which can take more than five seconds while other packages build.
+ */
+const CASE_TIMEOUT = Duration.toMillis(Duration.seconds(30));
 
 /**
  * The text of a file below the root.
@@ -20,105 +25,125 @@ const textIn = Effect.fn('textIn')(function* (root: string, file: string) {
 layer(NodeServices.layer, {
   excludeTestServices: true,
 })('Changesets versioning', (it) => {
-  it.effect('versions only the given changesets: manifest, changelog entry, consumed files deleted, others kept', () => {
-    return Effect.gen(function* () {
-      const root = yield* committedRepository(CHANGESETS_REPOSITORY);
-      const service = yield* Changesets.make;
-      const own = yield* pendingOf(root, ['brave-cats', 'quiet-owls']);
+  it.effect(
+    'versions only the given changesets: manifest, changelog entry, consumed files deleted, others kept',
+    () => {
+      return Effect.gen(function* () {
+        const root = yield* committedRepository(CHANGESETS_REPOSITORY);
+        const service = yield* Changesets.make;
+        const own = yield* pendingOf(root, ['brave-cats', 'quiet-owls']);
 
-      const released = yield* service.version(root, stableRequest(own));
+        const released = yield* service.version(root, stableRequest(own));
 
-      const commit = yield* git(root, ['rev-parse', '--short=7', 'HEAD']);
-      const manifest = yield* readJson(root, 'packages/widgets/package.json');
-      const files = yield* existing(root, ['.changeset/brave-cats.md', '.changeset/quiet-owls.md', '.changeset/calm-dogs.md']);
+        const commit = yield* git(root, ['rev-parse', '--short=7', 'HEAD']);
+        const manifest = yield* readJson(root, 'packages/widgets/package.json');
+        const files = yield* existing(root, ['.changeset/brave-cats.md', '.changeset/quiet-owls.md', '.changeset/calm-dogs.md']);
 
-      assert.deepStrictEqual(released, [
-        {
-          changelog: `### Minor Changes\n\n- ${commit}: Widgets spin.`,
-          folder: 'packages/widgets',
-          name: '@acme/widgets',
-          newVersion: '1.1.0',
-          oldVersion: '1.0.0',
-          type: 'minor',
-        },
-      ]);
-      assert.deepInclude(manifest, {
-        version: '1.1.0',
+        assert.deepStrictEqual(released, [
+          {
+            changelog: `### Minor Changes\n\n- ${commit}: Widgets spin.`,
+            folder: 'packages/widgets',
+            name: '@acme/widgets',
+            newVersion: '1.1.0',
+            oldVersion: '1.0.0',
+            type: 'minor',
+          },
+        ]);
+        assert.deepInclude(manifest, {
+          version: '1.1.0',
+        });
+        assert.deepStrictEqual(files, [false, false, true]);
       });
-      assert.deepStrictEqual(files, [false, false, true]);
-    });
-  });
+    },
+    CASE_TIMEOUT,
+  );
 
-  it.effect("runs each versioned workspace's `version` script after its version is applied", () => {
-    return Effect.gen(function* () {
-      const root = yield* committedRepository(CHANGESETS_REPOSITORY);
-      const service = yield* Changesets.make;
-      const own = yield* pendingOf(root, ['brave-cats']);
+  it.effect(
+    "runs each versioned workspace's `version` script after its version is applied",
+    () => {
+      return Effect.gen(function* () {
+        const root = yield* committedRepository(CHANGESETS_REPOSITORY);
+        const service = yield* Changesets.make;
+        const own = yield* pendingOf(root, ['brave-cats']);
 
-      yield* service.version(root, stableRequest(own));
+        yield* service.version(root, stableRequest(own));
 
-      const stamped = yield* textIn(root, 'packages/widgets/VERSION');
+        const stamped = yield* textIn(root, 'packages/widgets/VERSION');
 
-      assert.strictEqual(stamped, '1.1.0');
-    });
-  });
-
-  it.effect("refreshes npm's `package-lock.json` with each workspace's new version, so that `npm ci` takes the result", () => {
-    return Effect.gen(function* () {
-      const root = yield* committedRepository(CHANGESETS_REPOSITORY);
-      const service = yield* Changesets.make;
-      const own = yield* pendingOf(root, ['brave-cats']);
-
-      yield* service.version(root, stableRequest(own));
-
-      const lockfile = yield* readJson(root, 'package-lock.json');
-
-      assert.nestedPropertyVal(lockfile, 'packages.packages/widgets.version', '1.1.0');
-    });
-  });
-
-  it.effect("versions a prerelease train's changesets at the train's tag, moving them to `.changeset/pre/`", () => {
-    return Effect.gen(function* () {
-      const root = yield* committedRepository(CHANGESETS_REPOSITORY);
-      const service = yield* Changesets.make;
-      const own = yield* pendingOf(root, ['brave-cats']);
-
-      const released = yield* service.version(root, {
-        changesets: own,
-        prerelease: Option.some('next'),
+        assert.strictEqual(stamped, '1.1.0');
       });
+    },
+    CASE_TIMEOUT,
+  );
 
-      const files = yield* existing(root, ['.changeset/brave-cats.md', '.changeset/pre/brave-cats.md']);
+  it.effect(
+    "refreshes npm's `package-lock.json` with each workspace's new version, so that `npm ci` takes the result",
+    () => {
+      return Effect.gen(function* () {
+        const root = yield* committedRepository(CHANGESETS_REPOSITORY);
+        const service = yield* Changesets.make;
+        const own = yield* pendingOf(root, ['brave-cats']);
 
-      // A prerelease leaves the dependent's `^1.0.0`, so the dependent joins the train too.
-      assert.deepStrictEqual(
-        Array.map(released, (release) => {
-          return [release.name, release.newVersion];
-        }),
-        [
-          ['@acme/widgets', '1.1.0-next.0'],
-          ['@acme/gadgets', '2.0.1-next.0'],
-        ],
-      );
-      assert.deepStrictEqual(files, [false, true]);
-    });
-  });
+        yield* service.version(root, stableRequest(own));
 
-  it.effect('fails naming the workspace when its `version` script fails', () => {
-    return Effect.gen(function* () {
-      const root = yield* committedRepository({
-        ...CHANGESETS_REPOSITORY,
-        'packages/widgets/stamp.mjs': "console.error('no stamp');\nprocess.exit(3);\n",
+        const lockfile = yield* readJson(root, 'package-lock.json');
+
+        assert.nestedPropertyVal(lockfile, 'packages.packages/widgets.version', '1.1.0');
       });
+    },
+    CASE_TIMEOUT,
+  );
 
-      const service = yield* Changesets.make;
-      const own = yield* pendingOf(root, ['brave-cats']);
+  it.effect(
+    "versions a prerelease train's changesets at the train's tag, moving them to `.changeset/pre/`",
+    () => {
+      return Effect.gen(function* () {
+        const root = yield* committedRepository(CHANGESETS_REPOSITORY);
+        const service = yield* Changesets.make;
+        const own = yield* pendingOf(root, ['brave-cats']);
 
-      const failure = yield* service.version(root, stableRequest(own)).pipe(Effect.flip);
+        const released = yield* service.version(root, {
+          changesets: own,
+          prerelease: Option.some('next'),
+        });
 
-      assert.strictEqual(failure._tag, 'ChangesetsFailed');
-      assert.include(failure.message, '`version` script of @acme/widgets exited with 3');
-      assert.include(failure.message, 'no stamp');
-    });
-  });
+        const files = yield* existing(root, ['.changeset/brave-cats.md', '.changeset/pre/brave-cats.md']);
+
+        // A prerelease leaves the dependent's `^1.0.0`, so the dependent joins the train too.
+        assert.deepStrictEqual(
+          Array.map(released, (release) => {
+            return [release.name, release.newVersion];
+          }),
+          [
+            ['@acme/widgets', '1.1.0-next.0'],
+            ['@acme/gadgets', '2.0.1-next.0'],
+          ],
+        );
+        assert.deepStrictEqual(files, [false, true]);
+      });
+    },
+    CASE_TIMEOUT,
+  );
+
+  it.effect(
+    'fails naming the workspace when its `version` script fails',
+    () => {
+      return Effect.gen(function* () {
+        const root = yield* committedRepository({
+          ...CHANGESETS_REPOSITORY,
+          'packages/widgets/stamp.mjs': "console.error('no stamp');\nprocess.exit(3);\n",
+        });
+
+        const service = yield* Changesets.make;
+        const own = yield* pendingOf(root, ['brave-cats']);
+
+        const failure = yield* service.version(root, stableRequest(own)).pipe(Effect.flip);
+
+        assert.strictEqual(failure._tag, 'ChangesetsFailed');
+        assert.include(failure.message, '`version` script of @acme/widgets exited with 3');
+        assert.include(failure.message, 'no stamp');
+      });
+    },
+    CASE_TIMEOUT,
+  );
 });

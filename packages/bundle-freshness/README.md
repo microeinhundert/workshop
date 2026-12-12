@@ -22,7 +22,7 @@ export const BUNDLE: BundleConfig = {
 
 | Module under `src/`                 | Gives                                                                                                         |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `shared/lib/source-hashes.ts`       | The hashes of a bundle's sources (`sourceHashes`, `bundledSources`) and the first source that changed         |
+| `shared/lib/source-hashes.ts`       | The inputs of a bundle and the manifest fields its hashes cover (`sourceHashes`, `bundledSources`)            |
 | `shared/lib/write-source-hashes.ts` | The write of `dist/sources.sha256` by a kit's build                                                           |
 | `shared/lib/build-bundle.ts`        | A kit's build: `vp pack` and the hashes, staged, under the build lock, swapped in once the lock is still held |
 | `shared/lib/pack.ts`                | `vp pack` into a folder (`pack`, with `packEnvironment`)                                                      |

@@ -15,12 +15,23 @@ export interface TargetWorkspace {
 }
 
 /**
- * The workspace a target names, from the repository's workspaces.
+ * Resolves the target and checks that every workspace it bundles is present before checking or planning a release.
  */
 export const workspaceOf = (workspaces: readonly Workspace[], target: Target) => {
   const names = Array.map(workspaces, (workspace) => {
     return workspace.name;
   });
+
+  const missing = Array.difference(target.bundles ?? [], names);
+
+  if (Array.isReadonlyArrayNonEmpty(missing)) {
+    return Effect.fail(
+      WorkspaceNotFound.make({
+        fix: "Correct the package names in `bundles` or add the missing workspaces to the root manifest's `workspaces`.",
+        message: `The target \`${target.workspace}\` bundles workspaces the repository does not have: ${Array.join(missing, ', ')}.`,
+      }),
+    );
+  }
 
   const found = Array.findFirst(workspaces, (workspace) => {
     return workspace.name === target.workspace;

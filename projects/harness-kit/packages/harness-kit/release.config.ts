@@ -1,5 +1,7 @@
 import { defineConfig } from '@microeinhundert/release-kit';
 
+import { BUNDLED_PACKAGES } from '#tooling/bundled-packages.ts';
+
 /**
  * harness-kit is released by release-kit (ADR 0028): one npm target, staged on npm and approved with two-factor
  * authentication, tagged `harness-kit@<version>` as every release before it was, and packed with the README written for
@@ -21,6 +23,7 @@ export default defineConfig({
   name: 'harness-kit',
   targets: [
     {
+      bundles: BUNDLED_PACKAGES,
       ignore: ['tests/**', 'docs/**', 'AGENTS.md', 'CLAUDE.md', 'README.md'],
       kind: 'npm',
       readme: 'tooling/pack/npm-readme.md',

@@ -34,7 +34,7 @@ const builtFrom = Effect.fn('builtFrom')(function* (text: string) {
   });
   yield* writeText(path.join(built, 'index.html'), '<html/>');
   yield* writeText(path.join(content, 'page.mdx'), text);
-  yield* writeSourceHashes(path.join(folder, SOURCE_HASHES_FILE), [content]);
+  yield* writeSourceHashes(path.join(folder, SOURCE_HASHES_FILE), [content, path.join(folder, 'examples')]);
 
   return {
     built,

@@ -24,7 +24,9 @@ A target is one workspace shipped one way. Its `kind` says how:
 
 A workspace has at most one target of each kind. Every target's version is its workspace's Changesets version, and each version gets one tag (`<package name>@<version>` unless `targets[].tag` says otherwise) and one GitHub Release.
 
-A target's **feeding workspaces** are the workspaces whose changes reach what it ships: its own, and every workspace it depends on through `dependencies` and `peerDependencies`. A change to any of them needs a changeset covering the target; the [pull request check](/docs/operate/pull-request-check) says so before you merge.
+A target's **feeding workspaces** are the workspaces whose changes reach what it ships: its own workspace, the workspaces it bundles and the runtime dependencies of both through `dependencies` and `peerDependencies`. A change to any of them needs a changeset covering the target; the [pull request check](/docs/operate/pull-request-check) says so before you merge.
+
+If your build also bundles code from a local development dependency, list that workspace in `bundles`. For example, `bundles: ['@acme/parser']` makes changes to the parser and its runtime dependencies count toward the target. Other development dependencies, such as test tools, stay outside the release. A missing workspace in `bundles` fails the check and the plan.
 
 ## Lanes
 

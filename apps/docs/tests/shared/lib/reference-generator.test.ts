@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { writeFiles } from '@microeinhundert/test-kit';
+import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
 import { Duration, Effect, FileSystem, Path, Schema, String } from 'effect';
 
 import { referenceGenerator } from '#src/shared/lib/reference-generator.ts';
@@ -22,11 +22,9 @@ const Reference = Schema.Struct({
  * as a built kit's does.
  */
 const fixtureGenerator = Effect.fn('fixtureGenerator')(function* (printer: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const folder = yield* fileSystem.makeTempDirectoryScoped();
 
-  yield* writeFiles(folder, {
+  const folder = yield* temporaryDirectory({
     'dist/index.js': 'export {};',
     'tooling/print.mjs': printer,
   });

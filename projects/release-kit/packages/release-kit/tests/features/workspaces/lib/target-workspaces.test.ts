@@ -49,6 +49,27 @@ const resolveIn = Effect.fn('resolveIn')(function* (files: FileTree, config: Rel
 });
 
 layer(NodeServices.layer)('Target workspaces', (it) => {
+  it.effect('names a missing bundled workspace and the target that bundles it', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(
+        resolveIn(monorepo('https://github.com/acme/widgets'), {
+          ...VALID_CONFIG,
+          targets: [
+            {
+              bundles: ['@acme/missing'],
+              kind: 'npm',
+              workspace: '@acme/widgets',
+            },
+          ],
+        }),
+      );
+
+      assert.strictEqual(failure._tag, 'WorkspaceNotFound');
+      assert.include(failure.message, '@acme/missing');
+      assert.include(failure.message, '@acme/widgets');
+    });
+  });
+
   it.effect("finds each target's workspace by its package name, with its folder and version", () => {
     return Effect.gen(function* () {
       const resolved = yield* resolveIn(monorepo('https://github.com/acme/widgets'), {
