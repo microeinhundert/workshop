@@ -91,8 +91,9 @@ const isForEachStep = (context: Context, references: References, step: ESTree.No
 };
 
 /**
- * Whether a call is `pipe(Array.from({ length: … }), …, Effect.forEach(() => …), …)`: the counting array first, then a
- * `forEach` step of a callback that ignores its element.
+ * Whether a call is `pipe(Array.from({ length: … }), Effect.forEach(() => …), …)`: the counting array first, then
+ * straight after it a `forEach` step of a callback that ignores its element (a step between them, such as
+ * `Array.take`, can change the count).
  */
 const isPipedReplication = (context: Context, references: References, call: ESTree.CallExpression): boolean => {
   return Option.exists(pipeCall(references, call), ({ steps, value }) => {
@@ -100,7 +101,7 @@ const isPipedReplication = (context: Context, references: References, call: ESTr
       return false;
     }
 
-    return Array.some(steps, (step) => {
+    return Option.exists(Array.head(steps), (step) => {
       return isForEachStep(context, references, step);
     });
   });
@@ -142,7 +143,7 @@ export const preferReplicateEffect = defineRule({
     },
     messages: {
       replicateEffect:
-        'Run one effect a number of times with `Effect.replicateEffect(effect, count)` (sequential by default; `{ concurrency }` and `{ discard: true }` as options), not `Effect.forEach` over `Array.from({ length: count })` with a callback that ignores its element.',
+        'Run one effect a number of times with `Effect.replicateEffect(effect, count)` (sequential by default; `{ concurrency }` and `{ discard: true }` as options), not `Effect.forEach` over `Array.from({ length: count })` with a callback that ignores its element. `replicateEffect` builds the effect once and runs that value each time: wrap a callback that computes a value before it returns its effect in `Effect.suspend(() => …)` first, or every run repeats the first value.',
     },
     type: 'suggestion',
   },

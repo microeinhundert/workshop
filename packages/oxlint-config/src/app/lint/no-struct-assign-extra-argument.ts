@@ -9,9 +9,9 @@ import { isReferenceTo, packageAndGlobalReferences } from '../../shared/lib/refe
 const ASSIGN = ['Struct.assign'];
 
 /**
- * Rejects `Struct.assign` called with more than two arguments: it merges the first two structs and ignores the rest,
- * which type-checks and loses the data. Merge more structs with one call per struct (`Struct.assign(Struct.assign(a,
- * b), c)`, or a pipe).
+ * Rejects `Struct.assign` called with more than two arguments: it merges the first two structs and ignores the rest.
+ * TypeScript refuses the call (TS2554), but JavaScript, an `any` or a spread of arguments runs it and loses the data.
+ * Merge more structs with one call per struct (`Struct.assign(Struct.assign(a, b), c)`, or a pipe).
  */
 export const noStructAssignExtraArgument = defineRule({
   create: (context) => {

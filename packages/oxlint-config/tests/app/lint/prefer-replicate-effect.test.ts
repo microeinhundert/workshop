@@ -45,6 +45,7 @@ ruleTester.run('house/prefer-replicate-effect', preferReplicateEffect, {
     'const runs = Effect.forEach(Array.from({ length: count }), measure);',
     'const runs = Effect.forEach(Array.from({ length: count }));',
     'const runs = pipe(names, Effect.forEach(() => measure(project)));',
+    'const runs = pipe(Array.from({ length: count }), Array.take(limit), Effect.forEach(() => measure(project)));',
     "import { Effect } from 'other'; const runs = Effect.forEach(Array.from({ length: count }), () => measure(project));",
   ],
 });

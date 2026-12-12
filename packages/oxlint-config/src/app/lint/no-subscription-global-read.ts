@@ -83,7 +83,7 @@ export const noSubscriptionGlobalRead = defineRule({
       description: "Disallow a Subscription's source reading `DateTime.zoneMakeLocal`, `Intl`, `Date`, `window`, `navigator` or `globalThis`.",
     },
     messages: {
-      globalRead: "A Subscription's source reads the environment through a service, not a global: take the zone from `DateTime.CurrentTimeZone` and the time from `Clock`, so that a test can replace them.",
+      globalRead: "A Subscription's source and deps read the environment through a service, not a global: take the zone from `DateTime.CurrentTimeZone` and the time from `Clock`, so that a test can replace them.",
     },
     type: 'problem',
   },

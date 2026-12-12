@@ -196,7 +196,7 @@ export const noEffectFnPipeWrapper = defineRule({
     },
     messages: {
       pipedEffectFn:
-        "This function only pipes a call of an `Effect.fn` function through combinators, which puts them outside its span and hides the operation under another name. Pass the combinators to `Effect.fn` after the generator: they receive the effect, then the function's arguments.",
+        "This function only pipes a call of an `Effect.fn` function through combinators, which hides the operation under another name and, for a named `Effect.fn`, leaves them outside its span. Pass the combinators to `Effect.fn` after the generator: they receive the effect, then the function's arguments. In a named `Effect.fn` they then run inside the span: one span covers every retry or repetition, and a recovered failure no longer fails it.",
     },
     type: 'suggestion',
   },

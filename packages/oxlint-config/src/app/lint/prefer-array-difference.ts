@@ -194,7 +194,7 @@ export const preferArrayDifference = defineRule({
     messages: {
       arrayDifference: 'Take the elements of an array that another does not hold with `Array.difference(array, other)` (or `Array.difference(other)` in a pipe), not `Array.filter` with `!Array.contains(other, element)`.',
       arrayDifferenceWith:
-        'Take the elements of an array that another does not hold, under a custom equivalence, with `Array.differenceWith(equivalence)(array, other)` from `effect`, not `Array.filter` with `!Array.some(other, (candidate) => equivalence(element, candidate))`.',
+        'Take the elements of an array that another does not hold, under a custom equivalence, with `Array.differenceWith(equivalence)(array, other)` from `effect`, not `Array.filter` with `!Array.some(other, (candidate) => equivalence(element, candidate))`. `differenceWith` compares elements of one type: where the arrays hold different types (entries against ids), map one onto the other first.',
     },
     type: 'suggestion',
   },
