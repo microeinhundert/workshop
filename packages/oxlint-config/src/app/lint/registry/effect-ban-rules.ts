@@ -37,6 +37,7 @@ import { noSwallowedFileSystemError } from '../no-swallowed-file-system-error.ts
 import { noUnboundFailureMake } from '../no-unbound-failure-make.ts';
 import { noUncheckedDynamicRegexp } from '../no-unchecked-dynamic-regexp.ts';
 import { noUnitNamedSpanConstant } from '../no-unit-named-span-constant.ts';
+import { noUnreportedDefectCause } from '../no-unreported-defect-cause.ts';
 import { noUnsafeEffectApis } from '../no-unsafe-effect-apis.ts';
 import { noUntypedOptionNoneFallback } from '../no-untyped-option-none-fallback.ts';
 import { noUrlConstructor } from '../no-url-constructor.ts';
@@ -202,6 +203,10 @@ export const effectBanRules: RuleTable = {
   'no-unit-named-span-constant': {
     level: 'error',
     rule: noUnitNamedSpanConstant,
+  },
+  'no-unreported-defect-cause': {
+    level: 'error',
+    rule: noUnreportedDefectCause,
   },
   'no-unsafe-effect-apis': {
     level: [

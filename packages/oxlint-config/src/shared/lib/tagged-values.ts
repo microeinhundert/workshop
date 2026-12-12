@@ -1,6 +1,8 @@
 import { Array, Function, HashSet, Match, Option, Predicate } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
+import { boundIdentifier } from './catch-handlers.ts';
+import { isFunctionLike } from './local-definitions.ts';
 import { isMemberNamed } from './member-name.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { resolveVariable } from './scope.ts';
@@ -181,12 +183,83 @@ const isBroadEffectHandler = (references: References, handler: ESTree.ArrowFunct
 };
 
 /**
+ * Whether an identifier is an argument of a broad `Effect` catch call.
+ */
+const isBroadCatchArgument = (references: References, identifier: ESTree.Node): boolean => {
+  const call = identifier.parent;
+
+  if (!isBroadEffectCatchCall(references, call)) {
+    return false;
+  }
+
+  return Array.some(call.arguments, (argument) => {
+    return argument === identifier;
+  });
+};
+
+/**
+ * Whether a function is bound to a name (a declaration, or the `const` it initialises) that some broad `Effect` catch
+ * call takes as an argument, as `Effect.catchIf(isTimeout, …)`.
+ */
+const isNamedBroadEffectHandler = (references: References, handler: ESTree.Node): boolean => {
+  const variable = Option.flatMap(boundIdentifier(handler), (identifier) => {
+    return resolveVariable(references.sourceCode, identifier);
+  });
+
+  return Option.exists(variable, ({ references: uses }) => {
+    return Array.some(uses, ({ identifier }) => {
+      return isBroadCatchArgument(references, identifier);
+    });
+  });
+};
+
+/**
+ * The functions around a node, innermost first, function declarations included.
+ */
+const enclosingFunctions = (node: ESTree.Node): readonly ESTree.Node[] => {
+  const { parent } = node;
+
+  if (Predicate.isNull(parent)) {
+    return [];
+  }
+
+  if (isFunctionLike(parent)) {
+    return [parent, ...enclosingFunctions(parent)];
+  }
+
+  return enclosingFunctions(parent);
+};
+
+/**
  * Whether a node sits in a handler passed to a broad `Effect` catch call, directly or in a callback nested inside it,
  * such as the `Effect.gen` body a handler returns.
  */
 export const isInsideBroadEffectHandler = (references: References, node: ESTree.Node): boolean => {
-  return Option.exists(enclosingFunctionExpression(node), (handler) => {
+  const inHandlerExpression = Option.exists(enclosingFunctionExpression(node), (handler) => {
     return isBroadEffectHandler(references, handler) || isInsideBroadEffectHandler(references, handler);
+  });
+
+  if (inHandlerExpression) {
+    return true;
+  }
+
+  return Array.some(enclosingFunctions(node), (fn) => {
+    return isNamedBroadEffectHandler(references, fn);
+  });
+};
+
+/**
+ * Whether a call reads the tag of a nested `reason` through `Predicate.isTagged(error.reason, …)`.
+ */
+export const isReasonTaggedCall = (references: References, node: ESTree.CallExpression): boolean => {
+  if (!isReferenceTo(references, node.callee, ['Predicate.isTagged'])) {
+    return false;
+  }
+
+  return Option.exists(Array.head(node.arguments), (subject) => {
+    const member = unwrapSyntax(subject);
+
+    return member.type === 'MemberExpression' && isMemberNamed(member, 'reason');
   });
 };
 
