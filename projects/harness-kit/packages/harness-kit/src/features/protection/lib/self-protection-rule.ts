@@ -1,4 +1,4 @@
-import { Array, Effect, Option, Path, pipe } from 'effect';
+import { Array, Effect, Option, Path, pipe, String } from 'effect';
 
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import { ConfigChain } from '#src/features/config/model/config-chain.ts';
@@ -7,7 +7,7 @@ import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { withDirectoryInputs } from '#src/features/protection/lib/input-directories.ts';
 import { type InterpreterMention, interpreterMention } from '#src/features/protection/lib/interpreter-code.ts';
 import { describeArea, type SelfProtectionOptions } from '#src/features/protection/lib/self-protection-constructor.ts';
-import { callWrites, HIDDEN_CODE_FIX, hiddenCodeReason, projectFolder, type ToolCall, unresolvedQuestion, WRITE_MARKER } from '#src/features/protection/lib/tool-call-writes.ts';
+import { callWrites, HIDDEN_CODE_FIX, hiddenCodeReason, projectFolder, type ToolCall, unreadSuffix, unresolvedQuestion, WRITE_MARKER } from '#src/features/protection/lib/tool-call-writes.ts';
 import { mentionedInPieces, mentionsArea, patternWrite, type ProtectedArea, ProtectedAreaSchema, type ProtectedPlaces, type ProtectedWrite, protectedWrite } from '#src/features/protection/model/protected-areas.ts';
 import type { SubstitutedWrite } from '#src/features/protection/model/redirection-targets.ts';
 import type { ShellWrites } from '#src/features/protection/model/shell-writes.ts';
@@ -105,10 +105,10 @@ const writeRefusal = ({ area, write }: ProtectedWrite) => {
 /**
  * The refusal of a command the parser could not read completely whose raw text mentions a protected area.
  */
-const rawRefusal = (area: ProtectedArea) => {
+const rawRefusal = (area: ProtectedArea, unread: Option.Option<string>) => {
   return DecisionSchema.cases.Deny.make({
     fix: `Write the command so the shell parser reads it completely (close every quote and substitution). ${refusalFix(area, 'the file')}`,
-    reason: `harness-kit could not parse the command completely and matched its raw text: it mentions ${describeArea(area)} next to a word that may write it.`,
+    reason: `harness-kit could not parse the command completely and matched its raw text${unreadSuffix(unread)}: it mentions ${describeArea(area)} next to a word that may write it.`,
   });
 };
 
@@ -123,13 +123,44 @@ const hiddenRefusal = (text: string) => {
 };
 
 /**
+ * A variable, parameter expansion, command substitution or backtick substitution in a word.
+ */
+const EXPANSION = /\$\{[^}]*\}?|\$\([^)]*\)?|\$\w+|`[^`]*`?/gu;
+
+/**
+ * The expansions and substitutions in the text of a target, as the sentence that names what harness-kit cannot resolve
+ * in it (`` (`$f`) ``); nothing when the text holds none.
+ */
+const expansionsIn = (text: string) => {
+  const found = pipe(
+    text,
+    String.matchAll(EXPANSION),
+    Array.fromIterable,
+    Array.map(([word]) => {
+      return `\`${word}\``;
+    }),
+    Array.dedupe,
+  );
+
+  if (!Array.isReadonlyArrayNonEmpty(found)) {
+    return '';
+  }
+
+  return ` (${Array.join(found, ', ')})`;
+};
+
+/**
  * The refusal of a redirection whose target a substitution builds from text that names a protected area.
  */
-const substitutedRefusal = ({ area, mention, write }: SubstitutedArea) => {
-  return DecisionSchema.cases.Deny.make({
-    fix: `Write the target path out without an expansion or command substitution, so harness-kit can tell where it lies. ${refusalFix(area, 'the file')}`,
-    reason: `${write.form} writes to a path an expansion or command substitution builds (${write.text}), which harness-kit cannot resolve; its text names \`${mention}\`, part of ${describeArea(area)}, which harness-kit protects from the agent.`,
-  });
+const substitutedRefusal = (unread: Option.Option<string>) => {
+  return ({ area, mention, write }: SubstitutedArea) => {
+    const built = pipe(expansionsIn(write.target), String.concat(unreadSuffix(unread)));
+
+    return DecisionSchema.cases.Deny.make({
+      fix: `Write the target path out without an expansion or command substitution, so harness-kit can tell where it lies. ${refusalFix(area, 'the file')}`,
+      reason: `${write.form} writes to a path an expansion or command substitution builds (${write.text}), which harness-kit cannot resolve${built}; its text names \`${mention}\`, part of ${describeArea(area)}, which harness-kit protects from the agent.`,
+    });
+  };
 };
 
 /**
@@ -222,10 +253,12 @@ const writeDecision = (places: ProtectedPlaces, guarded: readonly ProtectedArea[
       return Option.map(protectedWrite(places, guarded, [...found.writes, ...found.resolved]), writeRefusal);
     }),
     Option.orElse(() => {
-      return Option.map(substitutedArea(places, guarded, found.substituted), substitutedRefusal);
+      return Option.map(substitutedArea(places, guarded, found.substituted), substitutedRefusal(found.unread));
     }),
     Option.orElse(() => {
-      return Option.map(mentionedArea(places, guarded, found.unparsed), rawRefusal);
+      return Option.map(mentionedArea(places, guarded, found.unparsed), (area) => {
+        return rawRefusal(area, found.unread);
+      });
     }),
   );
 };

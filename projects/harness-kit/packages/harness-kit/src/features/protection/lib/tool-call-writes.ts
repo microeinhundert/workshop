@@ -161,6 +161,7 @@ export const callWrites = Effect.fnUntraced(function* (call: ToolUse) {
       resolved: [],
       substituted: [],
       unparsed: Option.none<string>(),
+      unread: Option.none<string>(),
       unresolved: [],
       writes: Option.toArray(edited),
     };
@@ -184,6 +185,19 @@ export const hiddenCodeReason = (text: string) => {
 export const HIDDEN_CODE_FIX = 'Run the command inside the substitution as a command of its own and use its result, so harness-kit can read what runs.';
 
 /**
+ * What the parser could not read, as a sentence ending a reason: where it stopped and why (`` (it could not read `(`:
+ * Expected … ``), nothing for a command it read completely.
+ */
+export const unreadSuffix = (unread: Option.Option<string>) => {
+  return Option.match(unread, {
+    onNone: Function.constant(''),
+    onSome: (at) => {
+      return ` (it could not read ${at})`;
+    },
+  });
+};
+
+/**
  * The unresolved constructs of a Bash command and the given ones, as a question lists them: the parser's failure to
  * read the command completely, then each as its text and why, once.
  */
@@ -192,7 +206,7 @@ const unresolvedItems = (found: ShellWrites, extra: readonly Unresolved[]) => {
     return `\`${text}\` (${why})`;
   });
 
-  const unparsed = Option.isSome(found.unparsed) ? ['the command as a whole, which the shell parser could not read completely'] : [];
+  const unparsed = Option.isSome(found.unparsed) ? [`the command as a whole, which the shell parser could not read completely${unreadSuffix(found.unread)}`] : [];
 
   return Array.dedupe([...unparsed, ...listed]);
 };

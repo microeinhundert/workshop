@@ -1,4 +1,4 @@
-import { commandLineWalk, type Invocation, liveText, type Location, parse } from '@microeinhundert/harness-kit-shell-syntax';
+import { commandLineWalk, type Invocation, liveText, type Location, parse, type ParseResult } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Option, pipe, Predicate, Result, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
@@ -70,6 +70,11 @@ export interface ShellWrites {
    * (`liveText`), without the bodies of heredocs that feed no interpreter, an unquoted body's substitutions kept.
    */
   readonly unparsed: Option.Option<string>;
+  /**
+   * What the parser could not read of it, at the first failure: the text it stopped at and its message, as
+   * `` `(` (Expected …) ``; none for a command it read completely.
+   */
+  readonly unread: Option.Option<string>;
   /**
    * What it writes or runs that the guards cannot resolve, which they ask the user about, and the files that feed an
    * interpreter reading its code from its input that a variable, a pattern or a brace group names.
@@ -264,8 +269,30 @@ const lineSubstitutedWrites = ({ redirections, script, walk }: WalkedLine, locat
   return Array.map(built, ({ form, target }) => {
     return {
       form,
+      target,
       text: candidateText(target, values),
     };
+  });
+};
+
+/**
+ * Where the parser stopped reading a command, at its first failure: the text of the failure's span, which names the
+ * construct it could not read (an unquoted parenthesis), and the failure's message; none for a command it read
+ * completely.
+ */
+const unreadAt = (command: string, result: ParseResult) => {
+  if (!Predicate.isTagged(result, 'Partial')) {
+    return Option.none<string>();
+  }
+
+  return Option.map(Array.head(result.failures), ({ message, span }) => {
+    const text = pipe(command, String.slice(span.start, span.end), String.trim);
+
+    if (String.isEmpty(text)) {
+      return message;
+    }
+
+    return `\`${text}\` (${message})`;
   });
 };
 
@@ -301,6 +328,7 @@ export const shellWrites = (command: string, location: Location): ShellWrites =>
     unparsed: Option.map(Option.liftPredicate(result, Predicate.isTagged('Partial')), () => {
       return liveText(result);
     }),
+    unread: unreadAt(command, result),
     unresolved: [...resolution.unresolved, ...fed.all.unresolved, ...suppliedScriptProblems(walk.invocations, location), ...launcherFolderProblems(walk.invocations, location)],
     writes: [...redirectionWrites(redirections, location), ...lineCommandWrites(walk.invocations, location)],
   };
