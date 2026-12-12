@@ -68,15 +68,31 @@ export const untrackedFilePaths = Effect.fn('untrackedFilePaths')(function* (roo
 });
 
 /**
- * The text of a file, unless it is binary or no longer in the working tree.
+ * Whether a path is a regular file in the working tree: an untracked path, which git lists without its mode, may be a
+ * symbolic link, whose target is no text of the repository's own.
+ */
+const isRegularFile = Effect.fn('isRegularFile')(function* (absolute: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const exists = yield* fileSystem.exists(absolute);
+
+  if (!exists) {
+    return false;
+  }
+
+  const info = yield* fileSystem.lstat(absolute);
+
+  return info.type === 'File';
+});
+
+/**
+ * The text of a file, unless it is binary, no longer in the working tree or no regular file.
  */
 const textOf = Effect.fn('textOf')(function* (root: string, file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const absolute = path.join(root, file);
-  const exists = yield* fileSystem.exists(absolute);
 
-  if (!exists) {
+  if (!(yield* isRegularFile(absolute))) {
     return Option.none<TrackedFile>();
   }
 

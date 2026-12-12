@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Function, Path, Result, Schema, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Path, Result, Schema, String } from 'effect';
 
 import { runChecks } from '#src/features/check/lib/check-run.ts';
 import type { CheckContext } from '#src/features/check/model/check.ts';
@@ -163,6 +163,44 @@ layer(NodeServices.layer)('Check context', (it) => {
           return Result.liftPredicate(subject, String.startsWith('file '), Function.constVoid);
         }),
         ['file .gitignore', 'file package.json', 'file docs/new-page.md'],
+      );
+    });
+  });
+
+  it.effect('reads no untracked symbolic link, to a file or to a folder', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryRepository({
+        'docs/guide.md': '# Guide\n',
+        'package.json': {
+          name: 'root',
+        },
+        'workspace-checks.config.json': {
+          checks: [
+            {
+              id: 'context',
+              use: 'context-listing',
+            },
+          ],
+        },
+      });
+
+      yield* fileSystem.symlink('docs/guide.md', path.join(root, 'guide-link.md'));
+      yield* fileSystem.symlink('docs', path.join(root, 'docs-link'));
+
+      const config = yield* loadConfig([CONTEXT_LISTING], path.join(root, 'workspace-checks.config.json'));
+
+      const run = yield* runChecks(config, {
+        root,
+      });
+
+      assert.deepStrictEqual(
+        Array.filterMap(run.violations, ({ subject }) => {
+          return Result.liftPredicate(subject, String.startsWith('file '), Function.constVoid);
+        }),
+        ['file docs/guide.md', 'file package.json'],
       );
     });
   });
