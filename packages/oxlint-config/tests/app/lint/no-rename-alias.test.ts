@@ -29,6 +29,16 @@ const MISSING_ERROR = {
 ruleTester.run('house/no-rename-alias', noRenameAlias, {
   invalid: [
     {
+      code: '/** Another name for Y. */ export type X = Y;',
+      errors: [ERROR],
+      name: 'a JSDoc without @deprecated does not excuse the alias',
+    },
+    {
+      code: '// @deprecated Use Y.\nexport type X = Y;',
+      errors: [ERROR],
+      name: 'a line comment is not a JSDoc',
+    },
+    {
       code: "import { Effect as Fx } from 'effect'; Fx.void;",
       errors: [IMPORT_ERROR],
       name: 'an import renamed though nothing else is named Effect',
@@ -98,6 +108,18 @@ ruleTester.run('house/no-rename-alias', noRenameAlias, {
     },
   ],
   valid: [
+    {
+      code: '/** @deprecated Use Y. */ export type X = Y;',
+      name: 'an exported type alias whose JSDoc carries @deprecated',
+    },
+    {
+      code: '/**\n * Kept for one minor.\n *\n * @deprecated Use Y.\n */\nexport const X = Y;',
+      name: 'an exported constant whose multi-line JSDoc carries @deprecated',
+    },
+    {
+      code: '/** @deprecated Use Y. */ type X = Y;',
+      name: 'a type alias that is not exported, with @deprecated',
+    },
     {
       code: "import { void as run } from 'effect/sql/SqlSchema'; run;",
       name: 'an import of a keyword under a usable name',
