@@ -1,16 +1,35 @@
-import { chainTag } from '@microeinhundert/oxlint-config/rule-kit';
-import { Option } from 'effect';
-import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { chainTag, resolveVariable } from '@microeinhundert/oxlint-config/rule-kit';
+import { Array, Option, String } from 'effect';
+import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
+
+/**
+ * Whether the member's object is the default import of a CSS module (`styles` of
+ * `import styles from './x.module.css'`), whose `select` is a class name, not a tag.
+ */
+const isStyleSheetMember = (context: Context, member: ESTree.MemberExpression): boolean => {
+  const { object } = member;
+
+  if (object.type !== 'Identifier') {
+    return false;
+  }
+
+  return Option.exists(resolveVariable(context.sourceCode, object), (variable) => {
+    return Array.some(variable.defs, ({ parent }) => {
+      return parent?.type === 'ImportDeclaration' && String.endsWith(parent.source.value, '.module.css');
+    });
+  });
+};
 
 /**
  * Whether a member is the builder's `select` tag, on whatever identifier the view names its builder (`h.select`,
  * `html.select`), judged as the sibling rules judge a chain's tag. A call of the member itself (`input.select()`, the
- * method of an input element) is no tag: a builder's tag is never called.
+ * method of an input element) is no tag: a builder's tag is never called. Nor is a CSS module's class
+ * (`styles.select`).
  */
-const isBuilderSelect = (member: ESTree.MemberExpression): boolean => {
+const isBuilderSelect = (context: Context, member: ESTree.MemberExpression): boolean => {
   const { parent } = member;
 
-  if (parent.type === 'CallExpression' && parent.callee === member) {
+  if ((parent.type === 'CallExpression' && parent.callee === member) || isStyleSheetMember(context, member)) {
     return false;
   }
 
@@ -26,7 +45,7 @@ export const preferStudioSelect = defineRule({
   create: (context) => {
     return {
       MemberExpression: (node) => {
-        if (isBuilderSelect(node)) {
+        if (isBuilderSelect(context, node)) {
           context.report({
             messageId: 'nativeSelect',
             node: node.property,
