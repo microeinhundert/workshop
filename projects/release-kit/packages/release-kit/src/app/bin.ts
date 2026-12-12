@@ -20,8 +20,18 @@ const refusal = unsupportedEnvironment(
   globalThis.process.versions.node,
 );
 
+/**
+ * Says that the command line could not be loaded, why and the build to run, and ends the process with 1, as every
+ * failure of release-kit does, rather than with Node's own 1 and a stack trace for an unhandled rejection.
+ */
+const reportUnloadable = (cause: unknown): void => {
+  globalThis.process.stderr.write(`release-kit could not load its command line: ${globalThis.String(cause)}\nFix: Run \`npm run build -w @microeinhundert/release-kit\` and run the command again.\n`);
+  globalThis.process.exitCode = 1;
+};
+
 if (refusal === undefined) {
-  void import('#src/app/cli.ts');
+  // Not awaited: a chunk that cannot be loaded (a build stopped half-way) is reported by `reportUnloadable`.
+  import('#src/app/cli.ts').catch(reportUnloadable);
 } else {
   globalThis.process.stderr.write(refusal);
   globalThis.process.exitCode = 2;
