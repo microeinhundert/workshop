@@ -1,6 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { pausingSpawner, printingSpawner, signalledSpawner, unspawnableSpawner } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
-import { writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { pausingSpawner, printingSpawner, signalledSpawner, unspawnableSpawner, writeFiles } from '@microeinhundert/test-kit';
 import { Array, Effect, Exit, FileSystem, Number, Option, Order, Path, PlatformError, Ref, Struct } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';

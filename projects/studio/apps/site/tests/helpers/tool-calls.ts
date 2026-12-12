@@ -1,4 +1,4 @@
-import type { WireArguments } from '@microeinhundert/test-kit/shared/lib/wire.ts';
+import type { WireArguments } from '@microeinhundert/test-kit';
 import { Array, Effect, Predicate, type Schema } from 'effect';
 import { McpSchema } from 'effect/ai';
 

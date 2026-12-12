@@ -1,7 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { describe, layer } from '@effect/vitest';
-import { respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
-import { printing } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
+import { printing, respondWith } from '@microeinhundert/test-kit';
 import { Effect, Function, Layer, Option, pipe, String } from 'effect';
 import { HttpClientRequest } from 'effect/http';
 

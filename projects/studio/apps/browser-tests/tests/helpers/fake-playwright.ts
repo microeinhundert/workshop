@@ -1,5 +1,5 @@
 import { unindent } from '@microeinhundert/effect-kit';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { ConfigProvider, Effect, FileSystem, Function, Match, Path } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 

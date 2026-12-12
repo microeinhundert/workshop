@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { bundleProblemText } from '@microeinhundert/bundle-freshness';
-import { runGlobalSetup } from '@microeinhundert/test-kit/shared/lib/global-setup.ts';
+import { runGlobalSetup } from '@microeinhundert/test-kit';
 import { Effect, Layer } from 'effect';
 import { Digest } from 'effect/crypto';
 import type { TestProject } from 'vite-plus/test/node';

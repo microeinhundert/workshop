@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Duration, Effect, Fiber, FileSystem, Option, Path, PlatformError } from 'effect';
 
 import { guarded } from '#src/shared/lib/build-lock-guard.ts';

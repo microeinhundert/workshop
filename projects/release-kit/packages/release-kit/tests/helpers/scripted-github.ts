@@ -1,6 +1,4 @@
-import { type FetchStub, respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
-import { recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
-import { failing, type ProcessAnswer, scriptedSpawner, type StartedProcess } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
+import { failing, type FetchStub, type ProcessAnswer, recordedCalls, respondWith, scriptedSpawner, type StartedProcess } from '@microeinhundert/test-kit';
 import { Array, ConfigProvider, Effect, Function, Option, Predicate, Ref } from 'effect';
 import { HttpClient } from 'effect/http';
 import { ChildProcessSpawner } from 'effect/process';

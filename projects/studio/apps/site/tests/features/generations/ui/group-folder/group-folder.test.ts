@@ -3,8 +3,7 @@
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { thinkingAuraStyles } from '@microeinhundert/studio-ui/testing';
-import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
-import { renderedView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
+import { accessibilityViolations, renderedView } from '@microeinhundert/test-kit/views';
 import { Effect, Option } from 'effect';
 
 import type { GroupCardSchema } from '#src/features/generations/model/listing-views.ts';

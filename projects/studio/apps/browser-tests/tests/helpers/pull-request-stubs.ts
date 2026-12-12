@@ -1,4 +1,4 @@
-import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
+import { git } from '@microeinhundert/test-kit';
 import { Effect, Path, Schema } from 'effect';
 
 import { Claude, type ClaudeTask } from '#src/features/claude/api/claude.ts';

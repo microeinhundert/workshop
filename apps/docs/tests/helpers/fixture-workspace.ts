@@ -1,4 +1,4 @@
-import { type FileTree, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { type FileTree, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, Path } from 'effect';
 
 import { encodeProjectMetadata } from '#src/shared/model/project-metadata.ts';

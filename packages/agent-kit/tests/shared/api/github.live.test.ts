@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { failing, printing, type ProcessAnswer, scriptedSpawner, type StartedProcess } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
+import { failing, printing, type ProcessAnswer, scriptedSpawner, type StartedProcess } from '@microeinhundert/test-kit';
 import { Effect, Layer, Option, Ref, Schema } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 

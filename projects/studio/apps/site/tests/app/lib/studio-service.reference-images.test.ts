@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
-import { forgetCalls, recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { forgetCalls, recordedCalls } from '@microeinhundert/test-kit';
+import { png } from '@microeinhundert/test-kit/images';
 import { Array, Effect, pipe, Record, String, Struct } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';

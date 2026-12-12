@@ -1,9 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertExitSuccess } from '@effect/vitest/utils';
-import { respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
-import { failing, printing, type ProcessAnswer } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { failing, printing, type ProcessAnswer, respondWith, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, Exit, FileSystem, Function, Match, Option, Path, pipe, Predicate, String } from 'effect';
 
 import { withNpmReadme } from '#src/shared/api/npm-packing.ts';

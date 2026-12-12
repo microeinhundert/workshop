@@ -3,7 +3,7 @@
 import { HtmlScene } from '@effect/ui/html/testing';
 import { describe, it } from '@effect/vitest';
 import { Motion } from '@microeinhundert/studio-ui';
-import { assertNoMount } from '@microeinhundert/test-kit/features/views/lib/scene-mounts.ts';
+import { assertNoMount } from '@microeinhundert/test-kit/views';
 import { Effect } from 'effect';
 
 import { StudioAppMessage } from '#src/app/ui/studio-app/studio-app-messages.ts';

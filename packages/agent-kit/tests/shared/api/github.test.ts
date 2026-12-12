@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { answerAlways, scriptedEffect } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { answerAlways, scriptedEffect } from '@microeinhundert/test-kit';
 import { Array, Effect, Function, Schema, String } from 'effect';
 
 import { GitHub } from '#src/shared/api/github.ts';

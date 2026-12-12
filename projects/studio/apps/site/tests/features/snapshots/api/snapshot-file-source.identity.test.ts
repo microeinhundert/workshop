@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
+import { respondWith } from '@microeinhundert/test-kit';
 import { Effect } from 'effect';
 
 import { SnapshotDownloadConfigurationError } from '#src/shared/model/snapshot-download-failures.ts';

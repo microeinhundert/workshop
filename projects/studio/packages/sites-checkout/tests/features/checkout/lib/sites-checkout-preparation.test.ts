@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { readJson } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { readJson } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Path } from 'effect';
 import { TestConsole } from 'effect/testing';
 

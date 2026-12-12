@@ -1,4 +1,4 @@
-import { runGlobalSetup } from '@microeinhundert/test-kit/shared/lib/global-setup.ts';
+import { runGlobalSetup } from '@microeinhundert/test-kit';
 import { Effect, Layer } from 'effect';
 import type { TestProject } from 'vite-plus/test/node';
 

@@ -1,8 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
-import { answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { answerNext, respondWith } from '@microeinhundert/test-kit';
 import { Array, Effect, pipe, Ref, String } from 'effect';
 
 import { secondsFromFirst, TRANSIENT_TRY_SECONDS, withRetriesElapsed } from '#tests/helpers/elapsed-retries.ts';

@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { canBecomeNobody, probeAsNobody } from '@microeinhundert/test-kit/shared/lib/other-user.ts';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { canBecomeNobody, probeAsNobody } from '@microeinhundert/test-kit/other-user';
 import { Duration, Effect, FileSystem, Number, Option, Path, Ref } from 'effect';
 
 import { GUARD_STALE_AGE } from '#src/shared/lib/build-lock-guard.ts';

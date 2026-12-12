@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Option, Path, PlatformError, String } from 'effect';
 
 import { type BuildFilesDeparture, buildFilesProblem, writeBuildFiles } from '#tooling/pack/build-files.ts';

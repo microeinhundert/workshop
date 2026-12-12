@@ -1,7 +1,4 @@
-import { checkedPage } from '@microeinhundert/test-kit/features/accessibility/lib/analyzed-page.ts';
-import { axeProblems } from '@microeinhundert/test-kit/features/accessibility/lib/axe-problems.ts';
-import { scopedContext, scopedPage } from '@microeinhundert/test-kit/features/browsers/lib/scoped-browser.ts';
-import { withinTime } from '@microeinhundert/test-kit/features/browsers/lib/settled-in-time.ts';
+import { axeProblems, checkedPage, scopedContext, scopedPage, withinTime } from '@microeinhundert/test-kit/browsers';
 import { Array, Duration, Effect } from 'effect';
 import type { Browser, Page } from 'playwright';
 

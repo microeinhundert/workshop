@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { scopedBrowser } from '@microeinhundert/test-kit/features/browsers/lib/scoped-browser.ts';
+import { scopedBrowser } from '@microeinhundert/test-kit/browsers';
 import { Array, Duration, Effect, pipe, String } from 'effect';
 import { HttpServer } from 'effect/http';
 import { SITE_BASE } from 'virtual:docs-site';

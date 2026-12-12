@@ -3,8 +3,7 @@
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { GroupsIcon } from '@microeinhundert/studio-icons';
-import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
-import { renderedView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
+import { accessibilityViolations, renderedView } from '@microeinhundert/test-kit/views';
 import { Effect } from 'effect';
 
 import { EMPTY_GROUPS_COPY } from '#src/features/generations/model/group-folders.ts';

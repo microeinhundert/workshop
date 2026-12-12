@@ -1,7 +1,6 @@
 import { describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { withFreshMetrics } from '@microeinhundert/test-kit/features/logs/lib/metric-registry.ts';
-import { counted } from '@microeinhundert/test-kit/features/logs/lib/metrics.ts';
+import { counted, withFreshMetrics } from '@microeinhundert/test-kit';
 import { Effect, Redacted } from 'effect';
 
 import { measuredKeyVerifier } from '#src/features/connections/lib/measured-key-verifier.ts';

@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { firstOf } from '@microeinhundert/test-kit/shared/lib/first-of.ts';
+import { firstOf } from '@microeinhundert/test-kit';
 import { Array, Effect, Record, String } from 'effect';
 import { McpSchema } from 'effect/ai';
 

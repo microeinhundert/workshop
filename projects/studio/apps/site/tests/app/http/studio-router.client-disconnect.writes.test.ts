@@ -1,6 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { createRequests } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
-import { answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { answerNext, createRequests } from '@microeinhundert/test-kit';
 import { Array, Deferred, Duration, Effect, Fiber, Function, MutableRef, Option, Schema } from 'effect';
 import { findAll } from 'effect/sql/SqlSchema';
 

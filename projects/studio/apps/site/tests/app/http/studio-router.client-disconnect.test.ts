@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { answerAlways, answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { answerAlways, answerNext } from '@microeinhundert/test-kit';
 import { Deferred, Effect, Fiber, MutableRef, Redacted } from 'effect';
 import { UrlParams } from 'effect/http';
 

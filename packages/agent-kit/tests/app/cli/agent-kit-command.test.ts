@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { AnswerRecord, LookupTable } from '@microeinhundert/effect-kit';
-import { printedBy } from '@microeinhundert/test-kit/features/logs/lib/console-output.ts';
+import { printedBy } from '@microeinhundert/test-kit';
 import { Array, Effect, Layer, Option } from 'effect';
 import { Command } from 'effect/cli';
 

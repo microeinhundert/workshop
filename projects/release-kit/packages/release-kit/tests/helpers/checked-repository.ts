@@ -1,4 +1,4 @@
-import { type FileTree, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { type FileTree, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
 import { Array, Cause, Effect, Exit, Function, Option, Predicate, Record, Ref, Schema, Struct, Tuple } from 'effect';
 import { CliError } from 'effect/cli';
 

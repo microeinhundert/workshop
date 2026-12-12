@@ -1,5 +1,5 @@
 import { NodeServices } from '@effect/platform-node';
-import { executableOptions, installedChromium } from '@microeinhundert/test-kit/features/browsers/lib/installed-chromium.ts';
+import { executableOptions, installedChromium } from '@microeinhundert/test-kit/browsers';
 import { chromium, type Cookie, defineConfig, type PlaywrightTestConfig } from '@playwright/test';
 import { Config, Effect, Function, Option } from 'effect';
 

@@ -1,8 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertNone } from '@effect/vitest/utils';
-import { failingFileSystem } from '@microeinhundert/test-kit/shared/lib/failing-file-system.ts';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { failingFileSystem, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, Exit, FileSystem, Option, type PlatformError } from 'effect';
 
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';

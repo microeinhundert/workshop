@@ -1,4 +1,4 @@
-import type { FileTree } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import type { FileTree } from '@microeinhundert/test-kit';
 import { ConfigProvider, Effect, Ref, type Schema } from 'effect';
 import { Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';

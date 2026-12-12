@@ -45,7 +45,7 @@ export const singleTopLevelSuite = defineRule({
     },
     messages: {
       secondSuite:
-        'A test file holds one top-level `describe` or `layer(…)` block, titled after the module or aspect it tests, so it reads as the one suite of the module it mirrors. Nest this block inside the first one, or move it to a `<module>.<aspect>.test.ts` suite of its own. When only the service it provides differs per case, provide one layer over a `scriptedEffect` (`@microeinhundert/test-kit/shared/lib/scripted-operation.ts`) and script each case with `answerNext` or `answerAlways`, rather than one file per script.',
+        'A test file holds one top-level `describe` or `layer(…)` block, titled after the module or aspect it tests, so it reads as the one suite of the module it mirrors. Nest this block inside the first one, or move it to a `<module>.<aspect>.test.ts` suite of its own. When only the service it provides differs per case, provide one layer over a `scriptedEffect` (`@microeinhundert/test-kit`) and script each case with `answerNext` or `answerAlways`, rather than one file per script.',
     },
     type: 'suggestion',
   },

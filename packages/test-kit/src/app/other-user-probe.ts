@@ -18,7 +18,7 @@ const handedProbe = Effect.fnUntraced(function* (project: TestProject) {
 
 /**
  * Vitest's global setup (`globalSetup` in the package's test settings, as
- * `@microeinhundert/test-kit/shared/lib/other-user-probe.ts`), run once before the test files load: it probes whether
+ * `@microeinhundert/test-kit/other-user-probe`), run once before the test files load: it probes whether
  * the run can become the user `nobody` and hands the answer to the tests (`canBecomeNobody` of `other-user.ts`), so
  * that a test that needs it skips before it runs (`it.effect.skipIf`). A skip raised inside `it.effect`
  * (`context.skip`) makes the Effect test runner print an `ERROR … test is skipped` line, which reads as a failure

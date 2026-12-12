@@ -1,4 +1,4 @@
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Function, Match, Option, Path, Predicate, Record, type Schema, Struct } from 'effect';
 
 import type { RuleEntry } from '#src/features/config/model/policy-constructor.ts';

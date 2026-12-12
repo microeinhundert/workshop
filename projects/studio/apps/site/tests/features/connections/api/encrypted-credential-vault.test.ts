@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { unusedCrypto } from '@microeinhundert/test-kit/shared/lib/unused-crypto.ts';
+import { unusedCrypto } from '@microeinhundert/test-kit';
 import { Effect, Option, Redacted, String } from 'effect';
 import { CryptoError } from 'effect/crypto';
 

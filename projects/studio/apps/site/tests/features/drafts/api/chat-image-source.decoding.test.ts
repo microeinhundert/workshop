@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
-import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
+import { respondWith } from '@microeinhundert/test-kit';
+import { png } from '@microeinhundert/test-kit/images';
 import { Effect, Option, pipe, String } from 'effect';
 
 import { chatImageSourceOver } from '#tests/helpers/chat-image-source.ts';

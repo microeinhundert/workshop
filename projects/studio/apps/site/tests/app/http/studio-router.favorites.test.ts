@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { actionPillStyles } from '@microeinhundert/studio-ui/testing';
-import { capturesOf } from '@microeinhundert/test-kit/features/views/lib/html-captures.ts';
+import { capturesOf } from '@microeinhundert/test-kit/views';
 import { Effect } from 'effect';
 
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';

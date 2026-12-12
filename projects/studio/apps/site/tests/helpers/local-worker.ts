@@ -1,4 +1,4 @@
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, Path } from 'effect';
 import { createTestHarness } from 'wrangler';
 

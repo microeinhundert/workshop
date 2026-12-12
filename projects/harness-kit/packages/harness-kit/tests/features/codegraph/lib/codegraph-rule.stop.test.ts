@@ -1,6 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { structuredLogs } from '@microeinhundert/test-kit/features/logs/lib/structured-logs.ts';
-import { forkUntilSleeping } from '@microeinhundert/test-kit/shared/lib/sleeping-fiber.ts';
+import { forkUntilSleeping, structuredLogs } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, Fiber, FileSystem, Layer, Path, Schema } from 'effect';
 import { TestClock, TestConsole } from 'effect/testing';
 

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { decodeJson } from '@microeinhundert/test-kit/shared/lib/wire.ts';
+import { decodeJson } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, Function, Option, pipe, String } from 'effect';
 
 import { gitHubIssues } from '#src/features/github/api/github-issues-tracker.ts';

@@ -1,6 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
-import { writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { git, writeFiles } from '@microeinhundert/test-kit';
 import { Effect } from 'effect';
 
 import { recordTouch } from '#src/features/session/lib/touches.ts';

@@ -1,6 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { firstRequest, respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
-import { recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { firstRequest, recordedCalls, respondWith } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect } from 'effect';
 
 import { generatorWith, unavailableOnce } from '#tests/helpers/bfl-adapter.ts';

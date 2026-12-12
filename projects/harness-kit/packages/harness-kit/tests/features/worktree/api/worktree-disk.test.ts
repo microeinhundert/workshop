@@ -1,7 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
-import { printingSpawner } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
+import { git, printingSpawner } from '@microeinhundert/test-kit';
 import { Array, ByteSize, Duration, Effect, FileSystem, Option, Path } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 

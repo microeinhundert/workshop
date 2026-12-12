@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import type { WireValue } from '@microeinhundert/test-kit/shared/lib/wire.ts';
+import type { WireValue } from '@microeinhundert/test-kit';
 import { Effect, Option } from 'effect';
 
 import { AccountIdSchema } from '#src/features/tracker/model/tracker-records.ts';

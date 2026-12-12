@@ -1,6 +1,6 @@
 import { type LicenceKind, type ProviderPage, type ProviderSearch, type Snapshot, type SnapshotDetail, type SnapshotProviderError, SnapshotProviders } from '@microeinhundert/studio-image-search';
-import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
-import { answerAlways } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { answerAlways } from '@microeinhundert/test-kit';
+import { png } from '@microeinhundert/test-kit/images';
 import { Array, DateTime, Effect, Layer, Option, pipe, String } from 'effect';
 
 import { DEFAULT_SNAPSHOT_PREFERENCES } from '#src/features/snapshots/model/snapshot-choices.ts';

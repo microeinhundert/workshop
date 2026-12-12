@@ -1,4 +1,4 @@
-import { submissionHost } from '@microeinhundert/test-kit/features/views/lib/submission-host.ts';
+import { submissionHost } from '@microeinhundert/test-kit/views';
 
 import { DisconnectRow } from '#src/features/connections/ui/disconnect-row/disconnect-row.ts';
 

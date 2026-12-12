@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { canBecomeNobody, probeAsNobody } from '@microeinhundert/test-kit/shared/lib/other-user.ts';
+import { canBecomeNobody, probeAsNobody } from '@microeinhundert/test-kit/other-user';
 import { Effect, Option } from 'effect';
 
 import { ALIVE_SCRIPT } from '#src/features/gate/api/gate-processes.ts';

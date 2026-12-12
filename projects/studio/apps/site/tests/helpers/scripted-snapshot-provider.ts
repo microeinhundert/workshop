@@ -1,5 +1,5 @@
 import { type ProviderPage, type ProviderSearch, type SnapshotDetail, type SnapshotDownloadTarget, type SnapshotId, SnapshotNotFoundError, type SnapshotProviderError } from '@microeinhundert/studio-image-search';
-import { type ScriptedOperation, scriptedOperation } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { type ScriptedOperation, scriptedOperation } from '@microeinhundert/test-kit';
 import { Effect, Option, type Scope } from 'effect';
 
 import { readSnapshotFile } from '#src/features/snapshots/api/snapshot-file-read.ts';

@@ -1,6 +1,5 @@
 import { unindent } from '@microeinhundert/effect-kit';
-import { fixtureRepository } from '@microeinhundert/test-kit/shared/lib/fixture-repository.ts';
-import type { FileTree } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { type FileTree, fixtureRepository } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Option, Path } from 'effect';
 
 import { Changesets, type VersionRequest } from '#src/shared/api/changesets.ts';

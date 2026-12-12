@@ -1,6 +1,6 @@
 import { SnapshotProviders } from '@microeinhundert/studio-image-search';
 import { MemoryProviderBlocks } from '@microeinhundert/studio-image-search/server';
-import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
+import { png } from '@microeinhundert/test-kit/images';
 import { Context, Effect, Layer } from 'effect';
 import { Digest, SecureRandom } from 'effect/crypto';
 

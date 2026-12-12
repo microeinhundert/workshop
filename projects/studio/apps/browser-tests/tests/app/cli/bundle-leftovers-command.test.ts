@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
 import { type BundleFile, bundleUnminifiedEntries, type UnminifiedBundle } from '@microeinhundert/studio-vite-plugins/browser-bundle';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Console, Duration, Effect, Record } from 'effect';
 import { TestConsole } from 'effect/testing';
 

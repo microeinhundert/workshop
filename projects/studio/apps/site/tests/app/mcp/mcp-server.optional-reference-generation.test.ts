@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
-import { firstOf } from '@microeinhundert/test-kit/shared/lib/first-of.ts';
+import { firstOf } from '@microeinhundert/test-kit';
+import { png } from '@microeinhundert/test-kit/images';
 import { Array, Effect } from 'effect';
 
 import { LayoutElementIdSchema } from '#src/features/drafts/model/layout-element-id.ts';

@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { DEFAULT_SNAPSHOT_FILTERS, ProviderRateLimited, ProviderUnavailable, SnapshotCursorSchema, SnapshotIdSchema, SnapshotProviderError } from '@microeinhundert/studio-image-search';
-import { answerAlways, recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { answerAlways, recordedCalls } from '@microeinhundert/test-kit';
 import { Array, Effect, Option } from 'effect';
 import { RpcTest } from 'effect/rpc';
 

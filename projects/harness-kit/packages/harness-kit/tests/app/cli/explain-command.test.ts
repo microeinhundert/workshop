@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
-import { writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { writeFiles } from '@microeinhundert/test-kit';
 import { Array, Effect, Option, pipe, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 

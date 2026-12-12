@@ -1,5 +1,5 @@
 import { NodeServices } from '@effect/platform-node';
-import { runGlobalSetup } from '@microeinhundert/test-kit/shared/lib/global-setup.ts';
+import { runGlobalSetup } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Path } from 'effect';
 
 /**

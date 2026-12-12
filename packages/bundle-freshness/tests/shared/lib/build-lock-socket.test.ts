@@ -1,9 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { printedBy } from '@microeinhundert/test-kit/features/logs/lib/console-output.ts';
-import { structuredLogs } from '@microeinhundert/test-kit/features/logs/lib/structured-logs.ts';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { printedBy, structuredLogs, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Clock, Duration, Effect, Exit, Fiber, FileSystem, Inspectable, Layer, Option, Path, Ref, References, Schedule } from 'effect';
 import { Digest } from 'effect/crypto';
 import { ChildProcess } from 'effect/process';

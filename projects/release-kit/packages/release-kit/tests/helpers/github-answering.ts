@@ -1,4 +1,4 @@
-import { type FetchStub, scriptedFetch } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
+import { type FetchStub, scriptedFetch } from '@microeinhundert/test-kit';
 import { Array, Match, Option, pipe, Record, Result, String } from 'effect';
 import { Url } from 'effect/http';
 

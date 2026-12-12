@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { scopedBrowser } from '@microeinhundert/test-kit/features/browsers/lib/scoped-browser.ts';
+import { scopedBrowser } from '@microeinhundert/test-kit/browsers';
 import { Array, Duration, Effect, Path, String } from 'effect';
 
 import { assemble } from '#src/app/cli/assemble.ts';

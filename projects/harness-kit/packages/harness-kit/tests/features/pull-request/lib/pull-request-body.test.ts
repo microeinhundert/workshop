@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, Function, Option, Ref, type Schema } from 'effect';
 
 import { ForgeTarget } from '#src/features/forge/model/forge-target.ts';

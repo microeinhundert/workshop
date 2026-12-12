@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { firstRequest } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
+import { firstRequest } from '@microeinhundert/test-kit';
 import { Effect, Option, String } from 'effect';
 import { Url } from 'effect/http';
 

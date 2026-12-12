@@ -1,5 +1,4 @@
-import type { FetchStub } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
-import { recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { type FetchStub, recordedCalls } from '@microeinhundert/test-kit';
 import { Array, ConfigProvider, Effect, Function, Option, pipe, Stream, String } from 'effect';
 
 import type { SnapshotFile } from '#src/features/snapshots/model/snapshot-files.ts';

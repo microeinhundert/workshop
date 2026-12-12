@@ -3,8 +3,7 @@
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { spinnerStyles } from '@microeinhundert/studio-ui/testing';
-import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
-import { renderedView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
+import { accessibilityViolations, renderedView } from '@microeinhundert/test-kit/views';
 import { Effect, Predicate } from 'effect';
 
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';

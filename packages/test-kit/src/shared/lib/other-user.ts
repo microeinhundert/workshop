@@ -22,7 +22,7 @@ export const probeAsNobody = Effect.fn('probeAsNobody')(function* (script: strin
 });
 
 /**
- * Whether the run can become the user `nobody`, as the global setup `other-user-probe.ts` of this folder probed it
+ * Whether the run can become the user `nobody`, as the global setup `src/app/other-user-probe.ts` probed it
  * before the suites loaded; a test that needs it skips with `it.effect.skipIf(!canBecomeNobody())` instead of
  * `context.skip` inside the test, which makes the Effect test runner print an `ERROR … test is skipped` line.
  */

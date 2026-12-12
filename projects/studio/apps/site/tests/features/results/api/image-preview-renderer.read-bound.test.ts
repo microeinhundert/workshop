@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
+import { png } from '@microeinhundert/test-kit/images';
 import { Effect, Fiber, Function, Option } from 'effect';
 import { TestClock } from 'effect/testing';
 

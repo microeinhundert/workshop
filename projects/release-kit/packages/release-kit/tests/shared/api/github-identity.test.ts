@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { failing, printing, scriptedSpawner, signalled, type StartedProcess } from '@microeinhundert/test-kit/shared/lib/scripted-processes.ts';
+import { failing, printing, scriptedSpawner, signalled, type StartedProcess } from '@microeinhundert/test-kit';
 import { ConfigProvider, Effect, Option, Ref } from 'effect';
 
 import { repositoryOn } from '#src/shared/api/github-identity.ts';

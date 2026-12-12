@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
+import { git } from '@microeinhundert/test-kit';
 import { Effect } from 'effect';
 
 import type { PullRequest } from '#src/features/forge/model/forge-records.ts';

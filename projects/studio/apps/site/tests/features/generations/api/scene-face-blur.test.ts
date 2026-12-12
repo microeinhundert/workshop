@@ -1,7 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { iccProfile } from '@microeinhundert/test-kit/features/images/lib/icc-profiles.ts';
-import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
+import { iccProfile, png } from '@microeinhundert/test-kit/images';
 import { Array, Effect, Number, Schema } from 'effect';
 
 import type { BoundingBox } from '#src/features/drafts/model/bounding-box.ts';

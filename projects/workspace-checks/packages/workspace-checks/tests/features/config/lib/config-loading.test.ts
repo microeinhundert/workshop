@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { CONFIG_LOAD_DEADLINE } from '@microeinhundert/kit-foundation';
-import { forkUntilSleeping } from '@microeinhundert/test-kit/shared/lib/sleeping-fiber.ts';
+import { forkUntilSleeping } from '@microeinhundert/test-kit';
 import { Array, Effect, Fiber, Option, Path, Predicate } from 'effect';
 import { TestClock } from 'effect/testing';
 

@@ -8,7 +8,12 @@
     "#tests/*": "./tests/*"
   },
   "exports": {
-    "./*": "./src/*"
+    ".": "./src/app/test-kit.ts",
+    "./browsers": "./src/app/test-kit-browsers.ts",
+    "./images": "./src/app/test-kit-images.ts",
+    "./other-user": "./src/app/test-kit-other-user.ts",
+    "./other-user-probe": "./src/app/other-user-probe.ts",
+    "./views": "./src/app/test-kit-views.ts"
   },
   "scripts": {
     "fmt": "vp fmt",

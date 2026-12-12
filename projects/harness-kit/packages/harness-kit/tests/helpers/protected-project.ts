@@ -1,4 +1,4 @@
-import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, ConfigProvider, Context, Effect, Function, Match, Option, type Schema } from 'effect';
 
 import { configuredPolicies } from '#src/features/config/lib/policy-source.ts';

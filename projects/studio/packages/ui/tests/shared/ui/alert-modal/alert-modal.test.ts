@@ -2,9 +2,7 @@ import { UiSchema } from '@effect/ui';
 import { BrowserHost, Html } from '@effect/ui/html';
 import { assert, describe, it } from '@effect/vitest';
 import { TrashIcon } from '@microeinhundert/studio-icons';
-import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
-import { quiet, settled } from '@microeinhundert/test-kit/features/views/lib/component-views.ts';
-import { documentContainer } from '@microeinhundert/test-kit/features/views/lib/document-container.ts';
+import { accessibilityViolations, documentContainer, quiet, settled } from '@microeinhundert/test-kit/views';
 import { Effect, Function, Option, Predicate, Schema, String } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 

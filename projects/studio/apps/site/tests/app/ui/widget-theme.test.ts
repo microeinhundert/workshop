@@ -2,7 +2,7 @@
 
 import { assert, describe, it } from '@effect/vitest';
 import tokens from '@microeinhundert/studio-ui/tokens';
-import { settled } from '@microeinhundert/test-kit/features/views/lib/component-views.ts';
+import { settled } from '@microeinhundert/test-kit/views';
 import { Effect, MutableRef, Stream } from 'effect';
 
 import { drawTheme, followHostTheme, followingHostTheme, type ThemeWindow, widgetTheme } from '#src/app/ui/widget-theme.ts';

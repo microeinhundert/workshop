@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, Path } from 'effect';
 
 import { cached, pluginSession, pluginStart, pluginStartWith } from '#tests/helpers/plugin-world.ts';

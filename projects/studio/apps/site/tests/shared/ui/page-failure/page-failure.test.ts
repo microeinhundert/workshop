@@ -2,8 +2,7 @@
 
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
-import { renderedSendingView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
+import { accessibilityViolations, renderedSendingView } from '@microeinhundert/test-kit/views';
 import { Effect } from 'effect';
 
 import { PageFailure } from '#src/shared/ui/page-failure/page-failure.ts';

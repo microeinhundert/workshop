@@ -2,7 +2,7 @@
 
 import { assert, describe, it } from '@effect/vitest';
 
-import { erroredImageSource, loadedImageSource } from '#src/features/views/lib/image-outcomes.ts';
+import { erroredImageSource, loadedImageSource } from '#src/features/images/lib/image-outcomes.ts';
 
 /**
  * What an image of the test document reports once it has `src`.

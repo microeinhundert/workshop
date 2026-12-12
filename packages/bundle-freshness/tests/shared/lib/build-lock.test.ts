@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, Exit, Fiber, FileSystem, Option, Path, Predicate, Ref, String, Tuple } from 'effect';
 
 import { HeldLockCheck, HeldLockToken, LOCK_FOLDER, LOCK_TOKEN_VARIABLE, OWNER_FILE, ownPid, readOwner } from '#src/shared/lib/build-lock-owner.ts';

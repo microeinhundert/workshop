@@ -1,6 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
-import { answerAlways } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { answerAlways, respondWith } from '@microeinhundert/test-kit';
 import { Effect, Redacted } from 'effect';
 
 import { untrustedRedirect } from '#tests/helpers/bfl-api.ts';

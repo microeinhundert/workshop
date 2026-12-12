@@ -2,8 +2,7 @@
 
 import { TestHost } from '@effect/ui/testing';
 import { assert, describe, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
-import { renderedView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
+import { accessibilityViolations, renderedView } from '@microeinhundert/test-kit/views';
 import { Array, Duration, Effect, Option, pipe } from 'effect';
 
 import { PreviewImageFallback } from '#src/shared/ui/preview-image/preview-image-fallback.ts';

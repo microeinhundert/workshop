@@ -1,5 +1,4 @@
-import { analyzedPage } from '@microeinhundert/test-kit/features/accessibility/lib/analyzed-page.ts';
-import { axeProblems } from '@microeinhundert/test-kit/features/accessibility/lib/axe-problems.ts';
+import { analyzedPage, axeProblems } from '@microeinhundert/test-kit/browsers';
 import { type Browser, expect, type Page, test } from '@playwright/test';
 import { Array, Duration, Effect, MutableRef, Option } from 'effect';
 

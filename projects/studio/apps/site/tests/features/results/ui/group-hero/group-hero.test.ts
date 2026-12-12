@@ -3,7 +3,7 @@
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
+import { accessibilityViolations } from '@microeinhundert/test-kit/views';
 import { Array, DateTime, Effect, Option, Predicate, Struct } from 'effect';
 
 import { STAND_IN_GROUP } from '#src/pages/groups/group-page/group-page-stand-in.ts';

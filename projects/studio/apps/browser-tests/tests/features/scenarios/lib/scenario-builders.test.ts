@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import type { WireArguments } from '@microeinhundert/test-kit/shared/lib/wire.ts';
+import type { WireArguments } from '@microeinhundert/test-kit';
 import { Array, Effect, Ref } from 'effect';
 import { HttpClient } from 'effect/http';
 

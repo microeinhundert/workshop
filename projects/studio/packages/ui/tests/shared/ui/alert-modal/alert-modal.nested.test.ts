@@ -2,8 +2,7 @@ import { UiSchema } from '@effect/ui';
 import { BrowserHost, Html } from '@effect/ui/html';
 import { assert, describe, it } from '@effect/vitest';
 import { TrashIcon } from '@microeinhundert/studio-icons';
-import { settled } from '@microeinhundert/test-kit/features/views/lib/component-views.ts';
-import { documentContainer } from '@microeinhundert/test-kit/features/views/lib/document-container.ts';
+import { documentContainer, settled } from '@microeinhundert/test-kit/views';
 import { Effect, Function, Option, Predicate, Schema } from 'effect';
 
 import { AlertModal } from '#src/shared/ui/alert-modal/alert-modal.ts';

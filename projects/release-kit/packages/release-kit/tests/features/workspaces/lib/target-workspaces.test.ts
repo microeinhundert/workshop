@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, Path, type Schema } from 'effect';
 
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
