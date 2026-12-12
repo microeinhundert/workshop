@@ -32,17 +32,10 @@ const reportUnloadable = (cause: unknown): void => {
   globalThis.process.exitCode = 2;
 };
 
-/**
- * Loads the command line without awaiting it; a chunk that cannot be loaded (a build stopped half-way) is reported by
- * `reportUnloadable`.
- */
-const loadCommandLine = (): void => {
-  import('#src/app/cli.ts').catch(reportUnloadable);
-};
-
 if (refusal === undefined) {
   enableCompileCache(import.meta.url, 'workspace-checks');
-  loadCommandLine();
+  // Not awaited: a chunk that cannot be loaded (a build stopped half-way) is reported by `reportUnloadable`.
+  import('#src/app/cli.ts').catch(reportUnloadable);
 } else {
   globalThis.process.stderr.write(refusal);
   globalThis.process.exitCode = 2;
