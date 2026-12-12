@@ -25,7 +25,7 @@ describe('Telemetry export', () => {
       });
 
       const isSettled = yield* settlesWithin(fixture, Duration.seconds(5));
-      const exports = createRequests(fixture.fetch)('/api/4507/integration/otlp/v1/traces');
+      const exports = createRequests(fixture.fetch)('/api/4507/envelope/');
       assert.deepStrictEqual([response.status, isSettled, Array.isReadonlyArrayNonEmpty(exports)], [200, true, true]);
     });
   });

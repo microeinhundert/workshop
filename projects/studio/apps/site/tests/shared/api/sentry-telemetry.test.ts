@@ -1,8 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { bodyText, createRequests, type RequestsMatching, respondWith, structuredLogs, stubClient } from '@microeinhundert/test-kit';
-import { Array, Cause, ConfigProvider, Context, Effect, ErrorReporter, Function, Layer, Option, Predicate, Ref, Schema, String } from 'effect';
-import { SecureRandom } from 'effect/crypto';
+import { Array, Cause, ConfigProvider, Context, Effect, ErrorReporter, Function, Layer, Option, Predicate, Ref, Result, Schema, String } from 'effect';
 import { HttpClient } from 'effect/http';
 import { TestConsole } from 'effect/testing';
 
@@ -63,11 +62,10 @@ const EnvelopeEventSchema = Schema.fromJsonString(
 const decodeEnvelopeEvent = Schema.decodeUnknownEffect(EnvelopeEventSchema);
 
 /**
- * The services the Site's platform layer hands the telemetry adapter: an HTTP client that reaches the stub, and the
- * Web Crypto random source.
+ * The services the Site's platform layer hands the telemetry adapter: an HTTP client that reaches the stub.
  */
 const platformServicesOf = (client: HttpClient.HttpClient) => {
-  return Layer.mergeAll(Layer.succeed(HttpClient.HttpClient, client), SecureRandom.layerWebCrypto);
+  return Layer.succeed(HttpClient.HttpClient, client);
 };
 
 /**
@@ -111,18 +109,46 @@ const bodyOf = (init: RequestInit | undefined) => {
 };
 
 /**
- * The headers and body text of the one request that reached an endpoint.
+ * The envelope endpoint of the project {@link DSN} names.
  */
-const onlyRequestTo = (requests: RequestsMatching, path: string) => {
-  const matching = requests(path);
-  assert.strictEqual(matching.length, 1);
+const ENVELOPE_PATH = '/api/4507/envelope/';
 
-  return Option.map(Array.head(matching), ({ init }) => {
-    return {
+/**
+ * The kind of item an envelope carries: an error event, a transaction or a batch of logs.
+ */
+type ItemType = 'event' | 'log' | 'transaction';
+
+/**
+ * Whether an envelope's item header, its second line, names an item type.
+ */
+const carriesItem = (body: string, type: ItemType) => {
+  return Array.get(String.split(body, '\n'), 1).pipe(
+    Option.exists((header) => {
+      return String.includes(header, `"type":"${type}"`);
+    }),
+  );
+};
+
+/**
+ * The headers and body text of the one envelope that carried an item type.
+ */
+const onlyEnvelopeOf = (requests: RequestsMatching, type: ItemType) => {
+  const envelopes = Array.filterMap(requests(ENVELOPE_PATH), ({ init }) => {
+    const body = bodyOf(init);
+
+    if (!carriesItem(body, type)) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed({
       auth: new Headers(init?.headers).get('x-sentry-auth'),
-      body: bodyOf(init),
-    };
+      body,
+    });
   });
+
+  assert.strictEqual(envelopes.length, 1);
+
+  return Array.head(envelopes);
 };
 
 /**
@@ -177,37 +203,30 @@ const reportInSpan = Effect.gen(function* () {
 layer(structuredLogs, {
   buildPerTest: true,
 })('Sentry telemetry', (it) => {
-  it.effect('sends the request span to the OTLP traces endpoint with the public key in x-sentry-auth', () => {
+  it.effect('sends the request span as a transaction', () => {
     return Effect.gen(function* () {
       const requests = yield* runInRequest(WITH_DSN, Effect.void);
 
-      const traces = onlyRequestTo(requests, '/api/4507/integration/otlp/v1/traces');
-      assertSome(
-        Option.map(traces, ({ auth }) => {
-          return auth;
-        }),
-        'sentry sentry_key=0123456789abcdef0123456789abcdef',
-      );
-      assert.isTrue(carries(traces, 'studio.request'));
+      assert.isTrue(carries(onlyEnvelopeOf(requests, 'transaction'), '"transaction":"studio.request"'));
     });
   });
 
-  it.effect('sends a failed span with the type of its defect but without its message', () => {
+  it.effect('sends a failed span with an error status but without the message of its defect', () => {
     return Effect.gen(function* () {
       const requests = yield* runInRequest(WITH_DSN, Effect.failCause(defect()));
 
-      const traces = onlyRequestTo(requests, '/integration/otlp/v1/traces');
-      assert.deepStrictEqual([carries(traces, 'TypeError'), carries(traces, 'provider.example')], [true, false]);
+      const transaction = onlyEnvelopeOf(requests, 'transaction');
+      assert.deepStrictEqual([carries(transaction, '"status":"internal_error"'), carries(transaction, 'provider.example')], [true, false]);
     });
   });
 
-  it.effect('sends the logged event of a defect to the OTLP logs endpoint without its message', () => {
+  it.effect('sends the logged event of a defect as a Sentry log without its message', () => {
     return Effect.gen(function* () {
       const loggedDefect = Effect.failCause(defect()).pipe(ignoreCauseLogged(Effect.logError('studio_request_defect')));
 
       const requests = yield* runInRequest(WITH_DSN, loggedDefect);
 
-      const logs = onlyRequestTo(requests, '/api/4507/integration/otlp/v1/logs');
+      const logs = onlyEnvelopeOf(requests, 'log');
       assert.deepStrictEqual([carries(logs, 'studio_request_defect'), carries(logs, 'provider.example')], [true, false]);
     });
   });
@@ -232,7 +251,7 @@ layer(structuredLogs, {
 
       const requests = yield* runInRequest(WITH_DSN, recordTrace);
 
-      const envelope = onlyRequestTo(requests, '/api/4507/envelope/');
+      const envelope = onlyEnvelopeOf(requests, 'event');
       const event = yield* envelope.pipe(eventLineOf, decodeEnvelopeEvent);
       const trace = yield* Ref.get(traces);
       assertSome(trace, event.contexts.trace);
@@ -256,15 +275,15 @@ layer(structuredLogs, {
     });
   });
 
-  it.effect('authenticates an event with the public key and the client name', () => {
+  it.effect('authenticates an envelope with the public key and the client name', () => {
     return Effect.gen(function* () {
       const requests = yield* runInRequest(WITH_DSN, ErrorReporter.report(defect()));
 
       assertSome(
-        Option.map(onlyRequestTo(requests, '/envelope/'), ({ auth }) => {
+        Option.map(onlyEnvelopeOf(requests, 'event'), ({ auth }) => {
           return auth;
         }),
-        'Sentry sentry_version=7, sentry_key=0123456789abcdef0123456789abcdef, sentry_client=studio-site',
+        'Sentry sentry_version=7, sentry_key=0123456789abcdef0123456789abcdef, sentry_client=studio-site/1.0.0',
       );
     });
   });
@@ -277,7 +296,11 @@ layer(structuredLogs, {
 
       const requests = yield* runInRequest(WITH_DSN, failure.pipe(Cause.fail, ErrorReporter.report));
 
-      assert.deepStrictEqual(requests('/envelope/'), []);
+      assert.isFalse(
+        Array.some(requests(ENVELOPE_PATH), ({ init }) => {
+          return carriesItem(bodyOf(init), 'event');
+        }),
+      );
     });
   });
 

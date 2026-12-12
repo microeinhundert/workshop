@@ -48,6 +48,7 @@
     "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@e0b7cec",
     "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@e0b7cec",
     "@microeinhundert/effect-kit": "*",
+    "@microeinhundert/sentry": "*",
     "@microeinhundert/studio-icons": "*",
     "@microeinhundert/studio-image-search": "*",
     "@microeinhundert/studio-ui": "*",

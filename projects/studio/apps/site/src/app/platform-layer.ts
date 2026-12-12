@@ -13,7 +13,8 @@ import { sentryTelemetryLayer } from '#src/shared/api/sentry-telemetry.ts';
 const observabilityLayer = Layer.mergeAll(Logger.layer([Logger.withLeveledConsole(Logger.formatJson)]), ErrorReporter.layer([defectReporter]));
 
 /**
- * The platform's HTTP client and randomness, which the Sentry export of each request's telemetry sends through.
+ * The platform's HTTP client, which the Sentry export of each request's telemetry sends through, and its Web Crypto
+ * randomness.
  */
 const platformServicesLayer = Layer.mergeAll(FetchHttpClient.layer, SecureRandom.layerWebCrypto);
 

@@ -1,107 +1,114 @@
-import { Context, Duration, Effect, ErrorReporter, Layer, Option, Redacted } from 'effect';
-import type { SecureRandom } from 'effect/crypto';
+import { layer, type SentryEvent, type SentryEventHint, type SentryException } from '@microeinhundert/sentry';
+import { Array, Config, Context, Effect, Layer, Option, pipe, Predicate, type Redacted, Struct } from 'effect';
 import type { HttpClient } from 'effect/http';
-import { OtlpExporter, OtlpLogger, OtlpTracer } from 'effect/observability';
 
-import { redactedOtlpSerialization } from '#src/shared/api/redacted-otlp-serialization.ts';
-import { sentryDsn, type SentryProject } from '#src/shared/api/sentry-dsn.ts';
-import { otlpHeaders, otlpUrl, SENTRY_CLIENT_NAME } from '#src/shared/api/sentry-endpoints.ts';
-import { sentryErrorReporter } from '#src/shared/api/sentry-error-reporter.ts';
+import { exportedErrorName, isStudioFailure } from '#src/shared/lib/reported-errors.ts';
 import { RequestTelemetry } from '#src/shared/lib/request-telemetry.ts';
 
 /**
- * How long spans and logs wait in their queue before an export; the request's scope drains whatever is left when it
- * closes.
+ * The client every event, transaction and log names as its sender, and the `sentry_client` of each request.
  */
-const EXPORT_INTERVAL = Duration.seconds(5);
-
-/**
- * The longest the request's scope waits, once it closes, for queued spans and logs to reach Sentry.
- */
-const SHUTDOWN_TIMEOUT = Duration.seconds(2);
-
-/**
- * The service every span and log names as its source.
- */
-const RESOURCE = {
-  serviceName: SENTRY_CLIENT_NAME,
+const STUDIO_SDK = {
+  name: 'studio-site',
+  version: '1.0.0',
 };
 
 /**
- * Reports a defect of the request as one Sentry event, beside the reporters the platform already has.
+ * The Worker secret that names the Sentry project of the Site's spans, logs and error events, read as a redacted value
+ * so its key never reaches a log. Each request provides `ConfigProvider.fromUnknown` over its own Worker bindings, so
+ * the DSN is read per request; an absent DSN is `None`, which sends nothing.
  */
-const errorReporterLayer = (project: SentryProject) => {
-  return sentryErrorReporter(project).pipe(
-    Effect.map((reporter) => {
-      return ErrorReporter.layer([reporter], {
-        mergeWithExisting: true,
-      });
-    }),
-    Layer.unwrap,
-    Layer.provide(OtlpExporter.layerFlusher),
+const SENTRY_DSN = Config.option(Config.Redacted('SENTRY_DSN'));
+
+/**
+ * Whether an event was captured from an expected failure rather than a defect: a failure Studio classifies, or any
+ * error its class marks `Warn`.
+ */
+const isExpectedEvent = (hint: SentryEventHint) => {
+  return (
+    Option.exists(hint.error, isStudioFailure) ||
+    Option.exists(hint.severity, (severity) => {
+      return severity === 'Warn';
+    })
   );
 };
 
 /**
- * A tracer and a logger that send the request's spans and logs to the project's OTLP endpoints, and a reporter that
- * sends its defects as events, all with failure messages and stacks left out ({@link redactedOtlpSerialization}).
+ * An exception as it may leave the Worker: its type as {@link exportedErrorName} names it and its mechanism, never
+ * its message or stack, which may carry URLs, payloads or credentials.
  */
-const sentryLayer = (project: SentryProject) => {
-  return Layer.mergeAll(
-    OtlpTracer.layer({
-      exportInterval: EXPORT_INTERVAL,
-      headers: otlpHeaders(project),
-      resource: RESOURCE,
-      shutdownTimeout: SHUTDOWN_TIMEOUT,
-      url: otlpUrl(project, 'traces'),
-    }),
-    OtlpLogger.layer({
-      exportInterval: EXPORT_INTERVAL,
-      headers: otlpHeaders(project),
-      mergeWithExisting: true,
-      resource: RESOURCE,
-      shutdownTimeout: SHUTDOWN_TIMEOUT,
-      url: otlpUrl(project, 'logs'),
-    }),
-    errorReporterLayer(project),
-  ).pipe(Layer.provide(redactedOtlpSerialization));
+const typeOnly = (exception: SentryException): SentryException => {
+  return {
+    ...pipe(exception, Struct.pick(['mechanism'])),
+    type: exportedErrorName(exception.type),
+  };
 };
 
 /**
- * The Sentry project the request's environment names in `SENTRY_DSN`; a malformed DSN logs a warning that names the
- * setting, never its value, and leaves the request without telemetry.
+ * The event as it is sent: none for an expected failure, and every exception reduced to its type.
  */
-const sentryProject = sentryDsn.pipe(
+const sentEvent = (event: SentryEvent, hint: SentryEventHint): Option.Option<SentryEvent> => {
+  if (isExpectedEvent(hint)) {
+    return Option.none();
+  }
+
+  if (Predicate.isUndefined(event.exception)) {
+    return Option.some(event);
+  }
+
+  return Option.some({
+    ...event,
+    exception: {
+      values: Array.map(event.exception.values, typeOnly),
+    },
+  });
+};
+
+/**
+ * Sends a request's spans as one transaction, its logs as Sentry logs and its defects as error events to the project
+ * of a DSN, through `@microeinhundert/sentry`.
+ */
+const sentryLayerOf = (dsn: Redacted.Redacted) => {
+  return layer({
+    beforeSend: sentEvent,
+    dsn,
+    enableLogs: true,
+    sdk: STUDIO_SDK,
+    tracesSampleRate: 1,
+  });
+};
+
+/**
+ * The platform services a request's telemetry sends through.
+ */
+type TelemetryServices = Context.Context<HttpClient.HttpClient>;
+
+/**
+ * Builds one request's telemetry into its scope: the Sentry layer of its project, or nothing without one. A DSN that
+ * names no project logs a warning that names the setting, never its value, and leaves the request without telemetry.
+ */
+const requestTelemetry = Effect.fnUntraced(
+  function* (services: TelemetryServices) {
+    const dsn = yield* SENTRY_DSN;
+
+    if (Option.isNone(dsn)) {
+      return Context.empty();
+    }
+
+    return yield* dsn.value.pipe(sentryLayerOf, Layer.provide(Layer.succeedContext(services)), Layer.build);
+  },
   Effect.catch(() => {
     return Effect.logWarning('studio_telemetry_misconfigured').pipe(
       Effect.annotateLogs({
         setting: 'SENTRY_DSN',
       }),
-      Effect.as(Option.none()),
+      Effect.as(Context.empty()),
     );
   }),
 );
 
 /**
- * The platform services a request's telemetry sends through.
- */
-type TelemetryServices = Context.Context<HttpClient.HttpClient | SecureRandom.SecureRandom>;
-
-/**
- * Builds one request's telemetry into its scope: the Sentry exporters of its project, or nothing without one.
- */
-const requestTelemetry = Effect.fnUntraced(function* (services: TelemetryServices) {
-  const project = yield* sentryProject;
-
-  if (Option.isNone(project)) {
-    return Context.empty();
-  }
-
-  return yield* project.value.pipe(Redacted.value, sentryLayer, Layer.provide(Layer.succeedContext(services)), Layer.build);
-});
-
-/**
  * Exports each request's telemetry to the Sentry project of its `SENTRY_DSN` ({@link RequestTelemetry}), through the
  * platform's HTTP client; without a DSN a request exports nothing.
  */
-export const sentryTelemetryLayer = Layer.effect(RequestTelemetry, Effect.map(Effect.context<HttpClient.HttpClient | SecureRandom.SecureRandom>(), requestTelemetry));
+export const sentryTelemetryLayer = Layer.effect(RequestTelemetry, Effect.map(Effect.context<HttpClient.HttpClient>(), requestTelemetry));

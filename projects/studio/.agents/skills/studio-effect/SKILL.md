@@ -130,7 +130,7 @@ The root playbook's `references/community-patterns.md` holds the patterns; these
 - **7.3 Exercise the real composition; replace only true external edges**: Yes. Add the no-network `FetchHttpClient.Fetch` guard to the shared test helper.
 - **8.1 `Effect.fn('Service.operation')` on every reusable operation; `fnUntraced` for hot inner work**: Yes, already the convention. Watch the Worker CPU time.
 - **8.2 Structured logs, annotated; spans at I/O boundaries**: Yes. Add one logger layer at the composition root.
-- **8.3 Tracing export on Workers is hard; do it per event or not at all**: Yes, per request. `exportTelemetry` (`projects/studio/apps/site/src/app/http/telemetry-export.ts`) builds the context of `RequestTelemetry` (`src/shared/lib/request-telemetry.ts`) in the request's scope, so `sentryTelemetryLayer` (`src/shared/api/sentry-telemetry.ts`, `OtlpTracer.layer` and `OtlpLogger.layer` over `redactedOtlpSerialization`) flushes when the request ends; defects go to Sentry as envelopes through `src/shared/api/sentry-error-reporter.ts`.
+- **8.3 Tracing export on Workers is hard; do it per event or not at all**: Yes, per request. `exportTelemetry` (`projects/studio/apps/site/src/app/http/telemetry-export.ts`) builds the context of `RequestTelemetry` (`src/shared/lib/request-telemetry.ts`) in the request's scope, so `sentryTelemetryLayer` (`src/shared/api/sentry-telemetry.ts`, the `layer` of `@microeinhundert/sentry` with the Site's `beforeSend`) flushes its transaction, logs and error events when the request ends.
 
 ## Telemetry and Worker details
 
