@@ -1,6 +1,8 @@
-import { Array, Effect, FileSystem, Function, Option, Path, pipe, Result, String } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, pipe, Result, String } from 'effect';
 
+import { changedSinceBuild } from '#src/shared/lib/source-hashes.ts';
 import type { BuiltPage } from '#src/shared/model/site-links.ts';
+import { SITE_SOURCES, SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
 import { SiteNotBuilt } from '#tests/helpers/built-site-failures.ts';
 
 /**
@@ -16,93 +18,29 @@ export const BUILT_SITE = 'dist/pages';
 const INDEX_FILE = 'index.html';
 
 /**
- * The folder of a docs app that holds its pages, written and generated.
+ * The first file of the source folders whose content differs from what the build recorded, where the site has an index
+ * page; none where it has no index page, which is no site built. A build with no record counts as changed.
  */
-const CONTENT_FOLDER = 'content';
-
-/**
- * The folders of a docs app that its build reads, below the app: the pages, written, and the examples they embed.
- */
-export const SITE_SOURCES = [CONTENT_FOLDER, 'examples'];
-
-/**
- * The modification time of a file, in milliseconds; zero for a folder, whose own time moves with whatever is written in
- * it, and where the file system does not report one.
- */
-const changedAt = Effect.fnUntraced(function* (file: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const info = yield* fileSystem.stat(file);
-
-  if (info.type !== 'File') {
-    return 0;
-  }
-
-  return Option.match(info.mtime, {
-    onNone: Function.constant(0),
-    onSome: (time) => {
-      return time.getTime();
-    },
-  });
-});
-
-/**
- * The modification times of the files below a folder, none where it is not there.
- */
-const changesBelow = Effect.fnUntraced(function* (folder: string) {
+const changedSource = Effect.fn('changedSource')(function* (folder: string, sources: readonly string[]) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const there = yield* fileSystem.exists(folder);
-
-  if (!there) {
-    return [];
-  }
-
-  const files = yield* fileSystem.readDirectory(folder, {
-    recursive: true,
-  });
-
-  return yield* Effect.forEach(
-    files,
-    (file) => {
-      return changedAt(path.join(folder, file));
-    },
-    {
-      concurrency: 8,
-    },
-  );
-});
-
-/**
- * Whether a file of the source folders was changed after the built site's index page was written; not where the site
- * has no index page, which is no site built.
- */
-const isStale = Effect.fn('isStale')(function* (index: string, sources: readonly string[]) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const indexed = yield* fileSystem.exists(index);
+  const indexed = yield* fileSystem.exists(path.join(folder, INDEX_FILE));
 
   if (!indexed) {
-    return false;
+    return Option.none();
   }
 
-  const builtAt = yield* changedAt(index);
-
-  const changes = yield* Effect.forEach(sources, changesBelow, {
-    concurrency: 1,
-  });
-
-  return Array.some(Array.flatten(changes), (changedAtTime) => {
-    return changedAtTime > builtAt;
-  });
+  return yield* changedSinceBuild(path.join(path.dirname(folder), SOURCE_HASHES_FILE), sources);
 });
 
 /**
  * Fails with the command that builds the site when the folder of the built site is missing, as it is in a checkout that
  * has not been built, instead of the bare `ENOENT` of reading it or the 404 of serving it; and, with the folders the
- * build reads, when one of their files is newer than the build, which a suite would read as a site the change broke.
+ * build reads, when the content of one of their files is not what the build recorded, which a suite would read as a
+ * site the change broke; the times of the files are no measure, since a checkout and a cache restore set them anew.
  */
 export const checkBuiltSite = Effect.fn('checkBuiltSite')(function* (folder: string, sources: readonly string[] = []) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
   const built = yield* fileSystem.exists(folder);
 
   if (!built) {
@@ -111,11 +49,11 @@ export const checkBuiltSite = Effect.fn('checkBuiltSite')(function* (folder: str
     });
   }
 
-  const stale = yield* isStale(path.join(folder, INDEX_FILE), sources);
+  const changed = yield* changedSource(folder, sources);
 
-  if (stale) {
+  if (Option.isSome(changed)) {
     return yield* SiteNotBuilt.make({
-      message: `${folder} is older than the files it is built from: the suites of the built site read the build, so rebuild it with \`npm run build\` in the docs app of the project (or \`npx turbo run build --filter=...@microeinhundert/docs\`).`,
+      message: `${folder} is older than the files it is built from (${changed.value} differs from the build): the suites of the built site read the build, so rebuild it with \`npm run build\` in the docs app of the project (or \`npx turbo run build --filter=...@microeinhundert/docs\`).`,
     });
   }
 
