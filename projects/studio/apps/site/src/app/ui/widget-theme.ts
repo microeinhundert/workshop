@@ -1,10 +1,11 @@
 import { provideBuilt } from '@microeinhundert/effect-kit';
-import tokens from '@microeinhundert/studio-ui/tokens';
 import { Effect, Option, Schema, Stream } from 'effect';
 
 import { McpAppsBridge } from '#src/shared/client/mcp-apps/mcp-apps-bridge.ts';
 import { type HostTheme, HostThemeSchema } from '#src/shared/client/mcp-apps/mcp-apps-host-theme.ts';
 import type { BridgeWindow } from '#src/shared/client/mcp-apps/mcp-apps-window-bridge.ts';
+
+import tokens from '@microeinhundert/studio-ui/tokens.module.css';
 
 /**
  * The window of a widget, as far as its first theme reads it: the theme ChatGPT sets on `window.openai`, untrusted

@@ -1,5 +1,5 @@
-import base from '@microeinhundert/studio-ui/base';
-import tokens from '@microeinhundert/studio-ui/tokens';
+import base from '@microeinhundert/studio-ui/base.module.css';
+import tokens from '@microeinhundert/studio-ui/tokens.module.css';
 
 /**
  * The classes of the Studio document's root: the design tokens and the element defaults. Only the server renders the

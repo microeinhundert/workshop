@@ -7,7 +7,7 @@
     "#src/*": "./src/*"
   },
   "exports": {
-    ".": "./src/app/studio-icons.ts"
+    ".": "./src/app/icons.ts"
   },
   "scripts": {
     "fmt": "vp fmt",

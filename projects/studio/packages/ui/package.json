@@ -14,16 +14,16 @@
     "#tooling/*": "./tooling/*"
   },
   "exports": {
-    ".": "./src/app/studio-ui.ts",
-    "./base": {
+    ".": "./src/app/ui.ts",
+    "./base.module.css": {
       "types": "./src/shared/ui/styles/base.module.css.d.ts",
       "default": "./src/shared/ui/styles/base.module.css"
     },
-    "./breakpoints": {
+    "./breakpoints.module.css": {
       "types": "./src/shared/ui/styles/breakpoints.module.css.d.ts",
       "default": "./src/shared/ui/styles/breakpoints.module.css"
     },
-    "./tokens": {
+    "./tokens.module.css": {
       "types": "./src/shared/ui/styles/tokens.module.css.d.ts",
       "default": "./src/shared/ui/styles/tokens.module.css"
     },

@@ -1,4 +1,4 @@
-import { DOCS_POSTPROCESS, docsMdxOptions } from '@microeinhundert/docs/vite';
+import { DOCS_POSTPROCESS, docsMdxOptions } from '@microeinhundert/docs/mdx';
 import { defineDocs } from 'fumadocs-mdx/macro';
 
 /**

@@ -9,11 +9,11 @@
   },
   "exports": {
     ".": "./src/app/test-kit.ts",
-    "./browsers": "./src/app/test-kit-browsers.ts",
-    "./images": "./src/app/test-kit-images.ts",
-    "./other-user": "./src/app/test-kit-other-user.ts",
+    "./browsers": "./src/app/browsers.ts",
+    "./images": "./src/app/images.ts",
+    "./other-user": "./src/app/other-user.ts",
     "./other-user-probe": "./src/app/other-user-probe.ts",
-    "./views": "./src/app/test-kit-views.ts"
+    "./views": "./src/app/views.ts"
   },
   "scripts": {
     "fmt": "vp fmt",

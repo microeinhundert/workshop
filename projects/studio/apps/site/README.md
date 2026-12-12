@@ -88,8 +88,8 @@ The Site's MCP tools drive the composition from the chat; each tool's descriptio
 
 ## Entries
 
-- `.`: the hydration mark (`src/app/studio-site.ts`), which the browser checks read to know a page has hydrated without loading the Site.
-- `./vite-config`: `vite.config.ts`, which the browser-tests suites extend; a tool loads a Vite configuration by its own path.
+- `.`: the hydration mark (`src/app/site.ts`), which the browser checks read to know a page has hydrated without loading the Site.
+- `./vite.config.ts`: the Site's Vite configuration, which the browser-tests suites extend; a tool loads a Vite configuration by its own path.
 - `./browser-bundle`: `tooling/vite/browser-bundle.ts`, the browser entries that the browser-tests CLI reads, and the Vite configuration loads by that path (no Worker code is in it).
 - `./testing`: the helpers of `tests/helpers/testing.ts` that seed and drive a Site in the browser-tests (RPC clients, tool scenarios, worker requests).
 - `./import-meta-env`, `./studio-assets`: type declarations that a `tsconfig` `types` entry loads, with no code.

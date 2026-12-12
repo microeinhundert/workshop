@@ -23,7 +23,7 @@ An icon is a decorative 24-unit SVG, hidden from assistive technology (`aria-hid
 
 ## Entries
 
-- `.`: every icon, from the barrel `src/app/studio-icons.ts`.
+- `.`: every icon, from the barrel `src/app/icons.ts`.
 
 ## Development
 

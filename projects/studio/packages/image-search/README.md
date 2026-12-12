@@ -81,8 +81,8 @@ The boundaries are coarse country outlines for 20 European countries (`CountryCo
 
 ## Entries
 
-- `.`: the records and rules (the `model/` modules) from the barrel `src/app/studio-image-search.ts`. The browser bundle takes them.
-- `./server`: the provider adapters, the search and the provider blocks (`src/app/studio-image-search-server.ts`). They fetch from the providers, so only the Worker loads them, and the browser bundle does not.
+- `.`: the records and rules (the `model/` modules) from the barrel `src/app/image-search.ts`. The browser bundle takes them.
+- `./server`: the provider adapters, the search and the provider blocks (`src/app/server.ts`). They fetch from the providers, so only the Worker loads them, and the browser bundle does not.
 - `./testing`: the snapshot builder of `tests/helpers/testing.ts`, which the Site's tests use.
 
 ## Limits

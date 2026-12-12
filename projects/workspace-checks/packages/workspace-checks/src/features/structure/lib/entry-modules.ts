@@ -12,6 +12,16 @@ import type { CheckedWorkspace } from '#src/shared/model/workspace.ts';
 const BROWSER_CONDITION = 'browser';
 
 /**
+ * The condition whose target declares the types of the module the other conditions point at.
+ */
+const TYPES_CONDITION = 'types';
+
+/**
+ * The extension of a declaration file.
+ */
+const DECLARATION_EXTENSION = '.d.ts';
+
+/**
  * The folder a package's build writes its output to: a module there is named by the build after its entry, and the
  * build's configuration names the source module.
  */
@@ -30,7 +40,7 @@ const EXTENSION = /(?:\.d)?\.[^./]+$/u;
 /**
  * The rule every message states after the name the module should have.
  */
-const RULE = `the package itself takes the package's name without its scope and project, a subpath its own path with "/" as "-", the "browser" condition adds "-browser", and a subpath that names a file takes that file's name`;
+const RULE = `the package itself takes the package's name without its scope and project, a subpath its own path with "/" as "-", the "browser" condition adds "-browser", and a subpath that names a file takes that file's name, its declaration under the "types" condition`;
 
 /**
  * A path of a manifest without its leading `./`.
@@ -97,13 +107,27 @@ const namesFile = (subpath: string): boolean => {
 };
 
 /**
- * The file name an export's module should have: the file a subpath names, or else the package's short name for the
- * package itself and the subpath with `/` as `-` for a subpath, `-browser` added under the `browser` condition, with
- * the extension of the module it points at.
+ * The file name a subpath that names a file asks of its target: the file's own name, and under the `types` condition
+ * the declaration of that file (`./tokens.module.css` → `tokens.module.css.d.ts`) when the file is not one itself.
+ */
+const namedFile = (conditions: readonly string[], subpath: string): string => {
+  const named = fileName(subpath);
+
+  if (!Array.contains(conditions, TYPES_CONDITION) || pipe(named, String.endsWith(DECLARATION_EXTENSION))) {
+    return named;
+  }
+
+  return pipe(named, String.concat(DECLARATION_EXTENSION));
+};
+
+/**
+ * The file name an export's module should have: the file a subpath names (its declaration under `types`), or else the
+ * package's short name for the package itself and the subpath with `/` as `-` for a subpath, `-browser` added under
+ * the `browser` condition, with the extension of the module it points at.
  */
 const expectedFileName = (scope: EntryModuleScope, workspace: CheckedWorkspace, { conditions, subpath, target }: PackageExport): string => {
   if (namesFile(subpath)) {
-    return fileName(subpath);
+    return namedFile(conditions, subpath);
   }
 
   const exported = subpath === PACKAGE_SUBPATH ? ownName(scope.naming, scope.layout, workspace) : pipe(withoutRelativePrefix(subpath), String.replaceAll('/', '-'));

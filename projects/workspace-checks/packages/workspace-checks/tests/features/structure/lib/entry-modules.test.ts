@@ -53,6 +53,16 @@ describe('entry modules', () => {
             target: './base.json',
           },
           {
+            conditions: ['types'],
+            subpath: './styles/tokens.module.css',
+            target: './src/shared/ui/tokens.module.css.d.ts',
+          },
+          {
+            conditions: ['default'],
+            subpath: './styles/tokens.module.css',
+            target: './src/shared/ui/tokens.module.css',
+          },
+          {
             conditions: [],
             subpath: './cli',
             target: 'src/app/cli.ts',
@@ -150,22 +160,22 @@ describe('entry modules', () => {
 
     assert.deepStrictEqual(violations, [
       {
-        fix: 'Name the module lint-rules.ts: the package itself takes the package\'s name without its scope and project, a subpath its own path with "/" as "-", the "browser" condition adds "-browser", and a subpath that names a file takes that file\'s name.',
+        fix: 'Name the module lint-rules.ts: the package itself takes the package\'s name without its scope and project, a subpath its own path with "/" as "-", the "browser" condition adds "-browser", and a subpath that names a file takes that file\'s name, its declaration under the "types" condition.',
         message: 'projects/atlas/packages/lint-rules (@microeinhundert/atlas-lint-rules) exports . from ./src/app/rules.ts, a module not named after its export.',
         subject: 'projects/atlas/packages/lint-rules: . -> ./src/app/rules.ts',
       },
       {
-        fix: 'Name the module plugin-browser.ts: the package itself takes the package\'s name without its scope and project, a subpath its own path with "/" as "-", the "browser" condition adds "-browser", and a subpath that names a file takes that file\'s name.',
+        fix: 'Name the module plugin-browser.ts: the package itself takes the package\'s name without its scope and project, a subpath its own path with "/" as "-", the "browser" condition adds "-browser", and a subpath that names a file takes that file\'s name, its declaration under the "types" condition.',
         message: 'projects/atlas/packages/lint-rules (@microeinhundert/atlas-lint-rules) exports ./plugin under the browser condition from ./src/app/lint/atlas-plugin.ts, a module not named after its export.',
         subject: 'projects/atlas/packages/lint-rules: ./plugin -> ./src/app/lint/atlas-plugin.ts',
       },
       {
-        fix: 'Name the module scope.ts: the package itself takes the package\'s name without its scope and project, a subpath its own path with "/" as "-", the "browser" condition adds "-browser", and a subpath that names a file takes that file\'s name.',
+        fix: 'Name the module scope.ts: the package itself takes the package\'s name without its scope and project, a subpath its own path with "/" as "-", the "browser" condition adds "-browser", and a subpath that names a file takes that file\'s name, its declaration under the "types" condition.',
         message: 'projects/atlas/packages/lint-rules (@microeinhundert/atlas-lint-rules) exports ./rule-kit/scope.ts from ./src/shared/lib/scopes.ts, a module not named after its export.',
         subject: 'projects/atlas/packages/lint-rules: ./rule-kit/scope.ts -> ./src/shared/lib/scopes.ts',
       },
       {
-        fix: 'Name the module assets.d.ts: the package itself takes the package\'s name without its scope and project, a subpath its own path with "/" as "-", the "browser" condition adds "-browser", and a subpath that names a file takes that file\'s name.',
+        fix: 'Name the module assets.d.ts: the package itself takes the package\'s name without its scope and project, a subpath its own path with "/" as "-", the "browser" condition adds "-browser", and a subpath that names a file takes that file\'s name, its declaration under the "types" condition.',
         message: 'projects/atlas/packages/lint-rules (@microeinhundert/atlas-lint-rules) exports ./assets from ./src/app/atlas-assets.d.ts, a module not named after its export.',
         subject: 'projects/atlas/packages/lint-rules: ./assets -> ./src/app/atlas-assets.d.ts',
       },

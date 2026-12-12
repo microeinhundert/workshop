@@ -241,7 +241,7 @@ export const isProductionPath = (project: AnalyzedProject) => {
 
 /**
  * Package specifier of a module in a workspace package's source folder
- * (`../../packages/ui/src/app/studio-ui.ts` → `@microeinhundert/studio-ui/app/studio-ui.ts`), or none
+ * (`../../packages/ui/src/app/ui.ts` → `@microeinhundert/studio-ui/app/ui.ts`), or none
  * for any other path.
  */
 export const workspaceSpecifierOf = (project: AnalyzedProject, path: string) => {

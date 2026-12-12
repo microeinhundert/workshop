@@ -10,10 +10,11 @@
   },
   "exports": {
     ".": "./src/app/docs.ts",
-    "./generators": "./src/app/docs-generators.ts",
+    "./generators": "./src/app/generators.ts",
+    "./mdx": "./src/app/mdx.ts",
     "./testing": "./tests/helpers/testing.ts",
     "./virtual-docs-site": "./src/app/virtual-docs-site.d.ts",
-    "./vite": "./src/app/docs-vite.ts"
+    "./vite": "./src/app/vite.ts"
   },
   "scripts": {
     "assemble": "node src/app/cli.ts",

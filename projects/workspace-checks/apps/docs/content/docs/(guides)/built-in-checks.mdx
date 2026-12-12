@@ -27,7 +27,7 @@ Reports an `exports` target not named after its export:
 
 - the package itself (`.`) is named after the package's name within the naming rule: `@acme/effect-kit` → `effect-kit.ts`, `@acme/<project>-sites-plugin` → `sites-plugin.ts`, a project's main package `@acme/<project>` → `<project>.ts`;
 - a subpath after its path with `/` as `-`: `./effect/platform-node` → `effect-platform-node.ts`, with `-browser` added under the `browser` condition and the target's extension kept (`./import-meta-env` → `import-meta-env.d.ts`);
-- a subpath whose last segment has an extension names a file, and its target carries that file's name (`./base.json` → `./base.json`).
+- a subpath whose last segment has an extension names a file, and its target carries that file's name (`./base.json` → `./base.json`), and under the `types` condition the name of that file's declaration (`./tokens.module.css` → `tokens.module.css.d.ts`).
 
 The folder is free. A pattern (`./*`), a target in `dist/` and a `bin` are left out. No options.
 

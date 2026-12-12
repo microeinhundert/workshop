@@ -8,8 +8,8 @@
     "#tests/*": "./tests/*"
   },
   "exports": {
-    ".": "./src/app/studio-image-search.ts",
-    "./server": "./src/app/studio-image-search-server.ts",
+    ".": "./src/app/image-search.ts",
+    "./server": "./src/app/server.ts",
     "./testing": "./tests/helpers/testing.ts"
   },
   "scripts": {

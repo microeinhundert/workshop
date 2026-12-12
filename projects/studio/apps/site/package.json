@@ -4,7 +4,7 @@
   "description": "The Studio Site: the ChatGPT Site, deployed as a Cloudflare Worker, that composes a person into a scene with FLUX and keeps the user's generations in a private library.",
   "type": "module",
   "imports": {
-    "#breakpoints": "@microeinhundert/studio-ui/breakpoints",
+    "#breakpoints": "@microeinhundert/studio-ui/breakpoints.module.css",
     "#scripts/*": "./scripts/*",
     "#src/*.module.css": {
       "types": "./src/*.module.css.d.ts",
@@ -15,7 +15,7 @@
     "#tooling/*": "./tooling/*"
   },
   "exports": {
-    ".": "./src/app/studio-site.ts",
+    ".": "./src/app/site.ts",
     "./browser-bundle": "./tooling/vite/browser-bundle.ts",
     "./import-meta-env": {
       "types": "./src/app/import-meta-env.d.ts"
@@ -24,7 +24,7 @@
       "types": "./src/app/studio-assets.d.ts"
     },
     "./testing": "./tests/helpers/testing.ts",
-    "./vite-config": "./vite.config.ts"
+    "./vite.config.ts": "./vite.config.ts"
   },
   "scripts": {
     "build": "vp build",

@@ -1,4 +1,4 @@
-import siteConfig from '@microeinhundert/studio-site/vite-config';
+import siteConfig from '@microeinhundert/studio-site/vite.config.ts';
 import { Config, Effect } from 'effect';
 
 import { outboundRedirectPlugin } from './src/app/vite/outbound-redirect-plugin.ts';
