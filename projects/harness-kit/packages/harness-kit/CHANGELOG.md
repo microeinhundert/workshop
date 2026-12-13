@@ -1,5 +1,21 @@
 # @microeinhundert/harness-kit
 
+## 1.2.0
+
+### Minor Changes
+
+- c193e63: A `PreToolUse` question now reaches the agent too: besides the permission prompt the user answers, the hook adds the question to the call's `additionalContext`, before any Policy context, so an agent whose call the user declined learns why and can rewrite it.
+
+### Patch Changes
+
+- dc70027: The type declarations of a build no longer differ from build to build in the order of a type's union members, so two builds of the same sources give identical files.
+- dc70027: self-protection's refusal of an interpreter run whose code names a protected place now quotes what named it: the command-line argument when the name is on the command line, or the trimmed line of the script (shortened when long) when a script file holds it, so the agent knows what to rewrite.
+- dc70027: self-protection's refusals and its question now name the construct they could not read or resolve (an unquoted parenthesis the shell parser stopped at, or the `$f` or `$(…)` that builds a write target), so the agent knows what to rewrite.
+- dc70027: self-protection no longer refuses a write whose target an expansion builds from a path that only holds `git` or `harness-kit` inside a longer name, such as `projects/harness-kit/apps/docs/…/github.mdx` or `.git/harness-kit-notes`: the segments of the session state folder `git/harness-kit` now count only as whole names, while `.git/harness-kit` and `$(git rev-parse --git-dir)/harness-kit` are still refused.
+- 6c8a12a: A command line that fails to load (a chunk of the bundle a build left out) now says so with the build to run and exits with 2, like every other failure of the kit, instead of Node's unhandled-rejection exit 1 and stack trace.
+- dc70027: The question about a write target whose variable cannot be resolved no longer says the line gives it no value when the line does assign one: it now reads "`$f` holds no value harness-kit can read off the line; write the path out", which also holds for a value with a blank or a quote and for a loop list.
+- dc70027: worktree-health now says a worktree that is behind the main checkout (its HEAD an ancestor of the main HEAD) is behind, apart from one that has diverged, and that the `git merge --ff-only` it names is for a worktree meant to build on the session tip: an agent given an older base on purpose keeps it.
+
 ## 1.1.4
 
 ### Patch Changes
