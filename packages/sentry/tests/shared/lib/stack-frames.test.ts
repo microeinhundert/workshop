@@ -41,6 +41,29 @@ describe('Stack frames', () => {
     ]);
   });
 
+  it('reads the frames of a Gecko or WebKit stack, which carries no message line', () => {
+    const stack = unindent`
+      render@https://widget.example/assets/app.js:12:7
+      @https://widget.example/assets/app.js:3:1
+    `;
+
+    assert.deepStrictEqual(stackFramesOf(stack), [
+      {
+        colno: 1,
+        filename: 'https://widget.example/assets/app.js',
+        inApp: true,
+        lineno: 3,
+      },
+      {
+        colno: 7,
+        filename: 'https://widget.example/assets/app.js',
+        function: 'render',
+        inApp: true,
+        lineno: 12,
+      },
+    ]);
+  });
+
   it('reads no frames from text that is no stack', () => {
     assert.deepStrictEqual(stackFramesOf('Error: nothing here'), []);
   });

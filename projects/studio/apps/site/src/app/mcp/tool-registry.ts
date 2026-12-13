@@ -27,12 +27,27 @@ import {
   ComposeStatus,
   ComposeUpdate,
 } from '#src/app/mcp/tool-definitions.ts';
+import { ComposeReportWidgetFailure } from '#src/app/mcp/widget-failure-tool-definition.ts';
 
 /**
  * The tools whose results are plain JSON: the structured content, and its JSON text as the summary. Each needs a
  * handler in the handler map of `mcp-server.ts`, which the compiler checks by tool name.
  */
-export const JsonTools = Toolkit.make(ComposeOpen, ComposeStatus, ComposeGenerations, ComposeDeleteDraft, ComposeDeleteGeneration, ComposeHistory, ComposeEdit, ComposeRepeat, ComposeDeleteGroup, ComposeStageCatalog, SnapshotSearch, SnapshotSaved);
+export const JsonTools = Toolkit.make(
+  ComposeOpen,
+  ComposeStatus,
+  ComposeGenerations,
+  ComposeDeleteDraft,
+  ComposeDeleteGeneration,
+  ComposeHistory,
+  ComposeEdit,
+  ComposeRepeat,
+  ComposeDeleteGroup,
+  ComposeStageCatalog,
+  SnapshotSearch,
+  SnapshotSaved,
+  ComposeReportWidgetFailure,
+);
 
 /**
  * The tools whose results carry images, resource links, a narrower summary, a machine-readable failure or a card of

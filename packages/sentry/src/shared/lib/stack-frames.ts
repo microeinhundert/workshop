@@ -8,6 +8,11 @@ import type { SentryStackFrame } from '#src/shared/lib/sentry-event.ts';
 const V8_FRAME = /^\s*at (?:(?<name>.+?) \()?(?<filename>.*?):(?<lineno>\d+):(?<colno>\d+)\)?\s*$/u;
 
 /**
+ * One frame of a Gecko or WebKit stack: `function@file:line:column`, or `@file:line:column` for an anonymous one.
+ */
+const GECKO_FRAME = /^\s*(?<name>[^@\s]*)@(?<filename>.*?):(?<lineno>\d+):(?<colno>\d+)\s*$/u;
+
+/**
  * The most frames an exception sends, those nearest the throw.
  */
 const MAX_FRAMES = 50;
@@ -57,10 +62,10 @@ const functionNameOf = (name: string) => {
 };
 
 /**
- * The frame of one stack line, when it is a V8 frame with a location.
+ * The frame of one stack line, when it is a V8, Gecko or WebKit frame with a location.
  */
 const frameOf = (line: string): Option.Option<SentryStackFrame> => {
-  const groups = V8_FRAME.exec(line)?.groups;
+  const groups = (V8_FRAME.exec(line) ?? GECKO_FRAME.exec(line))?.groups;
 
   if (Predicate.isUndefined(groups)) {
     return Option.none();
@@ -77,7 +82,7 @@ const frameOf = (line: string): Option.Option<SentryStackFrame> => {
 
   const name = groups.name;
 
-  if (Predicate.isUndefined(name)) {
+  if (Predicate.isUndefined(name) || String.isEmpty(name)) {
     return Option.some(frame);
   }
 
@@ -88,7 +93,8 @@ const frameOf = (line: string): Option.Option<SentryStackFrame> => {
 };
 
 /**
- * The frames of a V8 stack, the oldest first as Sentry reads them, at most the {@link MAX_FRAMES} nearest the throw.
+ * The frames of a V8, Gecko or WebKit stack, the oldest first as Sentry reads them, at most the {@link MAX_FRAMES}
+ * nearest the throw.
  */
 export const stackFramesOf = (stack: string): readonly SentryStackFrame[] => {
   return pipe(String.split(stack, '\n'), Array.map(frameOf), Array.getSomes, Array.take(MAX_FRAMES), Array.reverse);

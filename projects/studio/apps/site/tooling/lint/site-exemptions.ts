@@ -9,6 +9,19 @@ import type { OxlintConfig } from 'vite-plus/lint';
  */
 export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
+    // The widget's error reporter is called synchronously, outside any Effect, and queues the failures it is handed
+    // for the fiber that sends their reports.
+    files: ['src/app/ui/widget-failure-watching.ts'],
+    rules: {
+      'house/no-unsafe-effect-apis': [
+        'error',
+        {
+          allow: ['Queue.offerAllUnsafe'],
+        },
+      ],
+    },
+  },
+  {
     // The key form holds the BFL API key in a named password field, which its post needs without JavaScript, and the
     // kit's Form records every named field of a submit in its message log unredacted, so the key form stays a plain
     // form with `novalidate` whose own messages carry the key redacted.

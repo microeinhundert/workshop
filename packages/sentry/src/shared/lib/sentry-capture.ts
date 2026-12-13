@@ -18,7 +18,7 @@ const CAPTURED_MECHANISM: SentryMechanism = {
 };
 
 /**
- * The hint of a message, which no cause or error explains.
+ * The hint of a message or of an event built elsewhere, which no cause or error explains.
  */
 const MESSAGE_HINT: SentryEventHint = {
   cause: Option.none(),
@@ -105,6 +105,28 @@ export const captureCause = (cause: Cause.Cause<unknown>): Effect.Effect<Option.
  */
 export const captureException = (cause: unknown) => {
   return captureCause(Cause.die(cause));
+};
+
+/**
+ * An event built outside the program, such as one a browser reported: its exceptions, with their frames as given, or
+ * its message, at the `error` level unless it names one.
+ */
+export type SentryEventInput = Partial<SentryEventDraft>;
+
+/**
+ * Captures an event built elsewhere, as the official SDK's `captureEvent` does, with the scope of the running fiber.
+ */
+export const captureEvent = (event: SentryEventInput): Effect.Effect<Option.Option<SentryEventId>> => {
+  return withClient((client, fiber) => {
+    return client.captureEvent(
+      fiber,
+      {
+        level: 'error',
+        ...event,
+      },
+      MESSAGE_HINT,
+    );
+  });
 };
 
 /**

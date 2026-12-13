@@ -43,6 +43,7 @@ Closing the layer sends the logs collected so far and waits up to `shutdownTimeo
 - `captureCause(cause)` sends the cause's first failure, or else its first defect, as an error event, with the errors that failure links to through `cause`. A cause that holds only interruptions sends nothing. A failure whose class sets `[ErrorReporter.severity]` is sent at that level (`Warn` becomes `warning`).
 - `captureException(value)` captures any value, the way the official SDK does.
 - `captureMessage(message, level?)` sends a message event, at `info` unless a level is given.
+- `captureEvent({ exception?, message?, level? })` sends an event built elsewhere, such as a failure a browser reported, with its exceptions and frames as given, at `error` unless it names a level. `stackFramesOf(stack)` reads the frames of a V8, Gecko or WebKit stack for it, the oldest first.
 - Each of them answers `Option<SentryEventId>`: `none` when there is no client, or when sampling or `beforeSend` dropped the event.
 - `flush(timeout)` sends the logs collected so far and waits for every envelope in flight. It answers whether all of them were sent in time.
 - The layer's `ErrorReporter` sends what Effect reports on its own (an `Effect.withErrorReporting` failure, an unhandled fiber cause) as an unhandled error event, one for each error Effect reports, with that error alone and the whole cause in the hint.

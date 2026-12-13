@@ -75,6 +75,17 @@ describe('Public tool contracts', () => {
     });
   });
 
+  it.effect('keeps the widget failure tool out of the model’s tool list so only the widget calls it', () => {
+    return Effect.gen(function* () {
+      const report = yield* contractOf('compose_report_widget_failure');
+
+      assert.deepStrictEqual(report._meta?.ui, {
+        resourceUri: 'ui://studio/widget-v5.html',
+        visibility: ['app'],
+      });
+    });
+  });
+
   it.effect('declares no ChatGPT file parameter on the attachment tool', () => {
     return Effect.gen(function* () {
       const attachment = yield* contractOf('compose_attach_image');
