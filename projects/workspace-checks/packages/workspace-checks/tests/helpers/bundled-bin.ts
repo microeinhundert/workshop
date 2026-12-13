@@ -145,10 +145,12 @@ export const runBin = Effect.fnUntraced(function* (cwd: string, args: readonly s
     {
       ...launch,
       // The run's own compile-cache folder (`tests/helpers/compile-cache-isolation.ts`), not the package's
-      // `node_modules/.cache`; a launch may name another.
+      // `node_modules/.cache`, kept on although `test:coverage` turns the compile cache off for its own process; a
+      // launch may name another.
       env: Struct.assign(
         {
           NODE_COMPILE_CACHE: inject('compileCache'),
+          NODE_DISABLE_COMPILE_CACHE: undefined,
         },
         launch.env,
       ),
