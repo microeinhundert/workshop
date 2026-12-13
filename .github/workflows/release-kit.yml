@@ -136,8 +136,11 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
-          cache: npm
+          # A self-hosted runner leaves npm's packages out of the Actions cache, which its connection can take longer to
+          # move than `npm ci` takes. An empty `cache` alone would let setup-node turn the cache on by itself.
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
           cache-dependency-path: package-lock.json
+          package-manager-cache: false
           registry-url: https://registry.npmjs.org
       - &install
         name: Install npm and the dependencies
