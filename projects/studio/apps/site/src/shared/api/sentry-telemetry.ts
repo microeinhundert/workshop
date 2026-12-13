@@ -1,5 +1,5 @@
-import { layer, type SentryEvent, type SentryEventHint, type SentryException, type SentryStackFrame } from '@microeinhundert/sentry';
-import { Array, Config, Context, Effect, Layer, Option, pipe, Predicate, type Redacted, Struct } from 'effect';
+import { layerConfig, type SentryEvent, type SentryEventHint, type SentryException, type SentryStackFrame } from '@microeinhundert/sentry';
+import { Array, Context, Effect, Layer, Option, pipe, Predicate, Struct } from 'effect';
 import type { HttpClient } from 'effect/http';
 
 import { exportedErrorName, isStudioFailure } from '#src/shared/lib/reported-errors.ts';
@@ -12,13 +12,6 @@ const STUDIO_SDK = {
   name: 'studio-site',
   version: '1.0.0',
 };
-
-/**
- * The Worker secret that names the Sentry project of the Site's spans, logs and error events, read as a redacted value
- * so its key never reaches a log. Each request provides `ConfigProvider.fromUnknown` over its own Worker bindings, so
- * the DSN is read per request; an absent DSN is `None`, which sends nothing.
- */
-const SENTRY_DSN = Config.option(Config.Redacted('SENTRY_DSN'));
 
 /**
  * Whether an event was captured from an expected failure rather than a defect: a failure Studio classifies, or any
@@ -92,17 +85,14 @@ const sentEvent = (event: SentryEvent, hint: SentryEventHint): Option.Option<Sen
 
 /**
  * Sends a request's spans as one transaction, its logs as Sentry logs and its defects as error events to the project
- * of a DSN, through `@microeinhundert/sentry`.
+ * of its configured DSN and environment, through `@microeinhundert/sentry`.
  */
-const sentryLayerOf = (dsn: Redacted.Redacted) => {
-  return layer({
-    beforeSend: sentEvent,
-    dsn,
-    enableLogs: true,
-    sdk: STUDIO_SDK,
-    tracesSampleRate: 1,
-  });
-};
+const SENTRY_LAYER = layerConfig({
+  beforeSend: sentEvent,
+  enableLogs: true,
+  sdk: STUDIO_SDK,
+  tracesSampleRate: 1,
+});
 
 /**
  * The platform services a request's telemetry sends through.
@@ -115,13 +105,7 @@ type TelemetryServices = Context.Context<HttpClient.HttpClient>;
  */
 const requestTelemetry = Effect.fnUntraced(
   function* (services: TelemetryServices) {
-    const dsn = yield* SENTRY_DSN;
-
-    if (Option.isNone(dsn)) {
-      return Context.empty();
-    }
-
-    return yield* dsn.value.pipe(sentryLayerOf, Layer.provide(Layer.succeedContext(services)), Layer.build);
+    return yield* SENTRY_LAYER.pipe(Layer.provide(Layer.succeedContext(services)), Layer.build);
   },
   Effect.catch(() => {
     return Effect.logWarning('studio_telemetry_misconfigured').pipe(
