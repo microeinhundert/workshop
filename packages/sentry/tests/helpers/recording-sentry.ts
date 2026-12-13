@@ -1,5 +1,5 @@
 import { provideBuilt } from '@microeinhundert/effect-kit';
-import { Array, Effect, Function, Layer, Match, pipe, Redacted, Ref, String } from 'effect';
+import { Array, type Duration, Effect, Function, Layer, Match, Option, pipe, Redacted, Ref, String } from 'effect';
 import { HttpClient, HttpClientError, type HttpClientRequest, HttpClientResponse } from 'effect/http';
 
 import { layer } from '#src/app/sentry.ts';
@@ -81,9 +81,10 @@ const ACCEPTED: SentryAnswer = {
 };
 
 /**
- * A stand-in Sentry: an HTTP client that records every envelope it gets and answers each with the given answer.
+ * A stand-in Sentry: an HTTP client that records every envelope it gets and answers each with the given answer, after
+ * the given delay when one is given.
  */
-export const makeRecordingSentry = Effect.fnUntraced(function* (answer: SentryAnswer = ACCEPTED) {
+export const makeRecordingSentry = Effect.fnUntraced(function* (answer: SentryAnswer = ACCEPTED, delay: Option.Option<Duration.Input> = Option.none()) {
   const sent = yield* Ref.make<readonly SentEnvelope[]>([]);
 
   const client = HttpClient.make((request, url) => {
@@ -96,7 +97,14 @@ export const makeRecordingSentry = Effect.fnUntraced(function* (answer: SentryAn
           url: url.href,
         }),
       ),
-      respond(request, answer),
+      Option.match(delay, {
+        onNone: () => {
+          return respond(request, answer);
+        },
+        onSome: (duration) => {
+          return Effect.delay(respond(request, answer), duration);
+        },
+      }),
     );
   });
 
@@ -107,20 +115,23 @@ export const makeRecordingSentry = Effect.fnUntraced(function* (answer: SentryAn
 });
 
 /**
+ * The Sentry layer of the given options over the given stand-in Sentry.
+ */
+export const layerOverSentry = (options: Omit<SentryOptions, 'dsn'>, client: HttpClient.HttpClient) => {
+  return layer({
+    ...options,
+    dsn: Redacted.make(TEST_DSN),
+  }).pipe(Layer.provide(Layer.succeed(HttpClient.HttpClient, client)));
+};
+
+/**
  * Runs an effect under the Sentry layer of the given options over a stand-in Sentry, closes the layer and answers the
  * effect's value with the envelopes the stand-in got.
  */
 export const runWithSentry = Effect.fnUntraced(function* <Value, Failure>(effect: Effect.Effect<Value, Failure>, options: Omit<SentryOptions, 'dsn'> = {}, answer: SentryAnswer = ACCEPTED) {
   const sentry = yield* makeRecordingSentry(answer);
 
-  const value = yield* effect.pipe(
-    provideBuilt(
-      layer({
-        ...options,
-        dsn: Redacted.make(TEST_DSN),
-      }).pipe(Layer.provide(Layer.succeed(HttpClient.HttpClient, sentry.client))),
-    ),
-  );
+  const value = yield* effect.pipe(provideBuilt(layerOverSentry(options, sentry.client)));
 
   return {
     sent: yield* sentry.sent,

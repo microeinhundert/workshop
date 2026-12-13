@@ -8,7 +8,7 @@ Adds to the root `AGENTS.md`.
 - **The official SDK as the reference**: option names, defaults and behaviour follow `@sentry/core`, as listed in the README. A difference from it is written in the README.
 - **Privacy**: never log an envelope, a DSN or an event's content. The transport logs a dropped send with its reason only. A log the package writes about itself is annotated `sentry.internal` by piping it through `markInternal` (`sentry-internal.ts`), so its own logger leaves that log out and cannot loop.
 - **Tests**:
-  - `tests/helpers/recording-sentry.ts` gives a stand-in Sentry: an `HttpClient` that records each envelope and answers with a status, rate-limit headers or a network failure.
+  - `tests/helpers/recording-sentry.ts` gives a stand-in Sentry: an `HttpClient` that records each envelope and answers with a status, rate-limit headers or a network failure, after a delay when a test needs a send still in flight. `layerOverSentry(options, client)` is the layer over it, for a test that builds and closes the layer itself.
   - `runWithSentry(effect, options, answer)` runs an effect under the layer, closes the layer, and returns the envelopes sent.
   - Failure classes for tests go in `tests/helpers/stand-in-failures.ts`.
   - The aspects of the entry are tested in `tests/app/sentry.<aspect>.test.ts`, and each module in `tests/shared/lib/<module>.test.ts`.
