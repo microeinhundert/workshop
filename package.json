@@ -30,13 +30,13 @@
     "workspace:check": "workspace-checks check"
   },
   "devDependencies": {
-    "@changesets/cli": "3.1.0",
+    "@changesets/cli": "3.2.0",
     "@colbymchenry/codegraph": "1.6.7",
     "@effect/platform-node": "4.2.1",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/workspaces": "*",
     "effect": "4.2.1",
-    "everystate": "0.4.7",
+    "everystate": "0.4.11",
     "turbo": "2.11.14",
     "vite-plus": "1.10.0"
   },
