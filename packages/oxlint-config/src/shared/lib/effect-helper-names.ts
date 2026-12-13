@@ -201,6 +201,11 @@ export const DUAL_THRESHOLD_NAMES: { readonly [key: string]: { readonly [key: st
       interruptAs
   `,
   },
+  FiberDiagnostics: {
+    2: `
+      watch
+  `,
+  },
   FiberHandle: {
     3: `
       run set setUnsafe
@@ -1082,6 +1087,9 @@ export const FIRST_ARGUMENT_NAMES: { readonly [key: string]: string } = {
   Effect: `
       catchTags forkChild forkDetach forkScoped
   `,
+  FiberDiagnostics: `
+      unjoinedDefects unjoinedDefectsUnsafe
+  `,
   Stream: `
       toReadableStream toReadableStreamEffect
   `,
@@ -1195,6 +1203,9 @@ export const UNARY_NAMES: { readonly [key: string]: string } = {
   `,
   Fiber: `
       await awaitAll interrupt join joinAll
+  `,
+  FiberDiagnostics: `
+      settle snapshot snapshotUnsafe stats statsUnsafe unjoinedDefects unjoinedDefectsUnsafe
   `,
   FiberHandle: `
       awaitEmpty clear get getUnsafe join
@@ -1555,9 +1566,6 @@ export const UNARY_NAMES: { readonly [key: string]: string } = {
   'cli.Command': `
       unlisted
   `,
-  'cli.Completions': `
-      fromCommand
-  `,
   'cli.Flag': `
       optional withHidden withoutNegation
   `,
@@ -1652,6 +1660,9 @@ export const UNARY_NAMES: { readonly [key: string]: string } = {
   'http-api.HttpApiBuilder': `
       securityDecode
   `,
+  'http-api.HttpApiClientError': `
+      wrap
+  `,
   'http-api.HttpApiEndpoint': `
       getErrorSchemas getPayloadSchemas getSuccessSchemas
   `,
@@ -1660,7 +1671,7 @@ export const UNARY_NAMES: { readonly [key: string]: string } = {
   `,
   'http-api.HttpApiSchema': `
       getEncodeToWithHeadersParts getResponseEncoding getResponseEncodingSchema getStatusError
-      getStatusErrorSchema getStatusSuccess getStatusSuccessSchema isNoContent
+      getStatusErrorSchema getStatusSuccess getStatusSuccessSchema isNoContent isNoContentPayload
   `,
   'http.Cookies': `
       fromIterable fromReadonlyRecord isEmpty serializeCookie toCookieHeader toRecord
@@ -1708,7 +1719,7 @@ export const UNARY_NAMES: { readonly [key: string]: string } = {
       toResponse
   `,
   'http.HttpServerResponse': `
-      fromClientResponse fromWeb
+      fromClientResponse
   `,
   'http.HttpTraceContext': `
       baggageToHeader fromHeaders toHeaders
@@ -1867,6 +1878,9 @@ export const UNARY_NAMES: { readonly [key: string]: string } = {
   `,
   'ui.RouterStack': `
       layer
+  `,
+  'ui.UiRpc': `
+      wrap wrapStream
   `,
   'ui.View': `
       children nodes ownFields slotNodes textOf toNode

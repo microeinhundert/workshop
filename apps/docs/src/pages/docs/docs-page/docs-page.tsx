@@ -13,12 +13,13 @@ import { LAYOUT_OPTIONS } from '#src/shared/ui/layout-options.ts';
 import { MDX_COMPONENTS } from '#src/shared/ui/mdx-components.ts';
 
 /**
- * Props of {@link DocsPageContent}: the path of the page's MDX file below `content/docs/`, and the URL of its Markdown
- * below the base path.
+ * Props of {@link DocsPageContent}: the path of the page's MDX file below `content/docs/`, the URL of its Markdown
+ * below the base path, and its title and description as the loader read them.
  */
 interface DocsPageContentProps {
   readonly markdownHref: string;
   readonly path: string;
+  readonly summary: PageSummary;
 }
 
 /**
@@ -52,17 +53,17 @@ export const meta = ({ loaderData }: DocsPageMetaArgs): readonly MetaDescriptor[
  * The title, description, "Copy Markdown" button, table of contents and body of one MDX page, rendered once its
  * compiled content has loaded. It links no outside AI tool: agents read the page as Markdown, or `llms.txt`.
  */
-const DocsPageContent = ({ markdownHref, path }: DocsPageContentProps): ReactElement => {
+const DocsPageContent = ({ markdownHref, path, summary }: DocsPageContentProps): ReactElement => {
   // The loader took the path from the same collection, so a page is always there; React's error boundary reports a
   // broken build otherwise.
-  const page = Option.getOrThrow(Option.fromUndefinedOr(CONTRIBUTION.docs.getPage(path)));
+  const page = Option.getOrThrow(Option.fromUndefinedOr(CONTRIBUTION.docs.client().getPage(path)));
   const { toc } = use(page.load());
   const Body = page.body;
 
   return (
     <DocsPage toc={toc}>
-      <DocsTitle>{page.title}</DocsTitle>
-      <DocsDescription>{page.description}</DocsDescription>
+      <DocsTitle>{summary.title}</DocsTitle>
+      <DocsDescription>{summary.description}</DocsDescription>
       <div className="flex flex-row flex-wrap items-center gap-2 border-b pb-6">
         <MarkdownCopyButton markdownUrl={markdownHref} />
       </div>
@@ -83,7 +84,7 @@ const DocsPageRoute = (): ReactElement => {
 
   return (
     <DocsLayout {...LAYOUT_OPTIONS} tree={pageTree}>
-      <DocsPageContent markdownHref={markdownHref} path={path} />
+      <DocsPageContent markdownHref={markdownHref} path={path} summary={summary} />
     </DocsLayout>
   );
 };

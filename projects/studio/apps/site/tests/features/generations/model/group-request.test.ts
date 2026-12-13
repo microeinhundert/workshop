@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, HashSet, pipe, Result, Schema, String } from 'effect';
+import { Array, Effect, HashSet, Number, pipe, Result, Schema, String } from 'effect';
 
 import { requireGroupRequestCount, requireGroupRequestMembers, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
 import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
@@ -34,7 +34,10 @@ const DRAFT = DraftIdSchema.make('draft');
  * Whether a number is within the sizes a group request may have.
  */
 const isGroupSize = (count: number) => {
-  return count >= 1 && count <= 50;
+  return Number.between(count, {
+    maximum: 50,
+    minimum: 1,
+  });
 };
 
 describe('Group requests', () => {
@@ -44,7 +47,7 @@ describe('Group requests', () => {
       count: RequestedCount,
     },
     ({ count }) => {
-      return Result.isSuccess(requireGroupRequestCount(count)) === (Number.isInteger(count) && isGroupSize(count));
+      return Result.isSuccess(requireGroupRequestCount(count)) === (Schema.is(Schema.Int)(count) && isGroupSize(count));
     },
   );
 

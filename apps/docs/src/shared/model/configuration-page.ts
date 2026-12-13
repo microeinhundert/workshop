@@ -138,7 +138,7 @@ const sectionText = (section: KeySection) => {
     return [inlineCode(name), tableCell(inlineCode(typeText(child))), Array.contains(required, name) ? 'yes' : 'no', tableCell(child.description ?? '')];
   });
 
-  return Array.join([section.heading, ...Option.toArray(Option.map(Option.fromUndefinedOr(section.node.description), mdxText)), table(['Key', 'Type', 'Required', 'Description'], rows)], '\n\n');
+  return Array.join([section.heading, ...Option.fromUndefinedOr(section.node.description).pipe(Option.map(mdxText), Option.toArray), table(['Key', 'Type', 'Required', 'Description'], rows)], '\n\n');
 };
 
 /**

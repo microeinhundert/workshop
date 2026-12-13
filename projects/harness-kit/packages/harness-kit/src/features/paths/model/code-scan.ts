@@ -1,4 +1,4 @@
-import { MutableHashMap, Option, Predicate, String } from 'effect';
+import { MutableHashMap, Number, Option, Predicate, String } from 'effect';
 
 import type { Program } from '#src/features/paths/model/code-program.ts';
 
@@ -280,7 +280,12 @@ export const continuesName = (code: string, from: number) => {
 export const characterAt = (code: string, index: number) => {
   const unit = code.charCodeAt(index);
 
-  if (unit >= PAIR_START && unit <= PAIR_END) {
+  const isPairStart = Number.between(unit, {
+    maximum: PAIR_END,
+    minimum: PAIR_START,
+  });
+
+  if (isPairStart) {
     return code.codePointAt(index) ?? unit;
   }
 

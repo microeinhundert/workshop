@@ -18,6 +18,7 @@ export const PRE_EFFECT_MODULE_RULES: NonNullable<OxlintConfig['rules']> = {
   'effecttsgo/new-promise': 'off',
   'effecttsgo/node-builtin-import': 'off',
   'effecttsgo/prefer-effect-array': 'off',
+  'effecttsgo/prefer-effect-number': 'off',
   'effecttsgo/prefer-effect-record': 'off',
   'effecttsgo/prefer-effect-string': 'off',
   'effecttsgo/process-env': 'off',

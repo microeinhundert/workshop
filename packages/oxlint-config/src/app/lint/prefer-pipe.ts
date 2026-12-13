@@ -19,17 +19,23 @@ const PIPEABLE_MODULES = ['Array', 'Chunk', 'Effect', 'HashMap', 'HashSet', 'Ite
 const MAX_NESTING = 2;
 
 /**
- * The pipeable modules whose values have a `pipe` method. `effecttsgo/missed-pipeable-opportunity` reads a nest only
- * over such values: arrays, strings, records and numbers have none, so their nests stay with this rule.
+ * The pipeable modules whose values have a `pipe` method, so a nest of their steps reads as `subject.pipe(…)`: arrays,
+ * strings, records and numbers have none, so their nests are reported by depth alone.
  */
 const PIPE_VALUE_MODULES = ['Chunk', 'Effect', 'HashMap', 'HashSet', 'Option', 'Result', 'Stream'];
 
 /**
- * The constructors that build a value from an identifier, which `effecttsgo/missed-pipeable-opportunity` does not count
- * as a step (`Effect.succeed(value)`); the names probed against the real plugin by `MIXED_NESTS` of
- * `tests/app/preset.missed-pipeable-opportunity.test.ts`.
+ * The unary helpers that build a value from a plain argument or a thunk (`Effect.sync(f)`, `Effect.sleep(duration)`)
+ * rather than step a subject, so they are no steps; so is every `from…` and `make…` constructor
+ * (`CONSTRUCTOR_PREFIXES`).
  */
-const CONSTRUCTORS = ['fromIterable', 'succeed'];
+const CONSTRUCTORS = ['failCause', 'failCauseSync', 'failSync', 'service', 'serviceOption', 'sleep', 'suspend', 'sync', 'tick'];
+
+/**
+ * The prefixes of the constructors that build a value from a plain argument: `Option.fromUndefinedOr(value)`,
+ * `Chunk.fromIterable(items)`, `Effect.fromOption(maybe)`.
+ */
+const CONSTRUCTOR_PREFIXES = ['from', 'make'];
 
 /**
  * The argument types of a call that build their value on the spot, so a call over one is no step of a nest.
@@ -37,9 +43,9 @@ const CONSTRUCTORS = ['fromIterable', 'succeed'];
 const LITERAL_ARGUMENTS = ['ArrayExpression', 'ArrowFunctionExpression', 'FunctionExpression', 'Literal', 'ObjectExpression', 'SpreadElement', 'TemplateLiteral'];
 
 /**
- * The nested calls `effecttsgo/missed-pipeable-opportunity` needs to report a nest: its `pipeableMinArgCount`.
+ * The steps that make a nest read inside-out already at two calls: `Effect.exit(Effect.scoped(task))`.
  */
-const OWNED_BY_LANGUAGE_SERVICE_STEPS = 2;
+const MIN_NEST_STEPS = 2;
 
 /**
  * A member of a module a call is made on, as `Array` and `map` of `Array.map(…)`.
@@ -117,9 +123,21 @@ const isSubject = (call: ESTree.CallExpression): boolean => {
 };
 
 /**
- * Whether a call is one `effecttsgo/missed-pipeable-opportunity` counts: a call of a module of values with a `pipe`
- * method that takes the subject alone. The innermost call of a nest over a literal, an object, an array or a function,
- * or over an identifier it builds a value from (`CONSTRUCTORS`), is no step.
+ * Whether a helper builds a value rather than step a subject (`CONSTRUCTORS`, `CONSTRUCTOR_PREFIXES`).
+ */
+const isConstructor = (member: string): boolean => {
+  return (
+    Array.contains(CONSTRUCTORS, member) ||
+    Array.some(CONSTRUCTOR_PREFIXES, (prefix) => {
+      return pipe(member, String.startsWith(prefix));
+    })
+  );
+};
+
+/**
+ * Whether a call is a step of a nest: a unary helper (`UNARY_STEPS`) of a module of values with a `pipe` method,
+ * called with its subject alone, other than a constructor (`isConstructor`). A data-last call (`Effect.andThen(next)`)
+ * is no step, and the innermost call of a nest over a literal, an object, an array or a function is none either.
  */
 const isSingleArgumentStep = (call: ESTree.CallExpression): boolean => {
   const called = calledMember(call);
@@ -129,11 +147,15 @@ const isSingleArgumentStep = (call: ESTree.CallExpression): boolean => {
     return false;
   }
 
+  if (!HashSet.has(UNARY_STEPS, `${called.value.module}.${called.value.member}`) || isConstructor(called.value.member)) {
+    return false;
+  }
+
   if (Option.isSome(subjectCall(call))) {
     return true;
   }
 
-  return !Array.contains(CONSTRUCTORS, called.value.member) && !Array.contains(LITERAL_ARGUMENTS, argument.value.type);
+  return !Array.contains(LITERAL_ARGUMENTS, argument.value.type);
 };
 
 /**
@@ -160,10 +182,10 @@ const nestRoot = (call: ESTree.CallExpression): ESTree.CallExpression => {
 };
 
 /**
- * Whether `effecttsgo/missed-pipeable-opportunity` reports the nest a call belongs to, so that rule alone does.
+ * Whether the nest a call belongs to holds two or more steps, so its root reports the whole nest.
  */
-const isOwnedByLanguageService = (call: ESTree.CallExpression): boolean => {
-  return Array.filter(nestCalls(nestRoot(call)), isSingleArgumentStep).length >= OWNED_BY_LANGUAGE_SERVICE_STEPS;
+const isStepNest = (call: ESTree.CallExpression): boolean => {
+  return Array.filter(nestCalls(nestRoot(call)), isSingleArgumentStep).length >= MIN_NEST_STEPS;
 };
 
 /**
@@ -259,12 +281,12 @@ const pipedSubjectOf = (call: ESTree.CallExpression, imports: ProgramImports): O
 };
 
 /**
- * Reports a call that takes a `pipe` as its subject, unless `effecttsgo/missed-pipeable-opportunity` reports its nest.
+ * Reports a call that takes a `pipe` as its subject, unless it belongs to a nest of steps, which is reported as one.
  */
 const reportPipedSubject = (context: Context, node: ESTree.CallExpression, imports: ProgramImports): void => {
   const piped = pipedSubjectOf(node, imports);
 
-  if (Option.isNone(piped) || isOwnedByLanguageService(node)) {
+  if (Option.isNone(piped) || isStepNest(node)) {
     return;
   }
 
@@ -278,7 +300,7 @@ const reportPipedSubject = (context: Context, node: ESTree.CallExpression, impor
 };
 
 /**
- * Reports the outermost call of a nest of data-first calls deeper than two.
+ * Reports the outermost call of a nest of data-first calls deeper than two, or of a nest of two or more steps.
  */
 const reportNesting = (context: Context, node: ESTree.CallExpression): void => {
   if (Option.isNone(pipeableCall(node)) || isSubject(node)) {
@@ -287,7 +309,7 @@ const reportNesting = (context: Context, node: ESTree.CallExpression): void => {
 
   const depth = nesting(node);
 
-  if (depth > MAX_NESTING && !isOwnedByLanguageService(node)) {
+  if (depth > MAX_NESTING) {
     context.report({
       data: {
         depth: `${depth}`,
@@ -295,20 +317,26 @@ const reportNesting = (context: Context, node: ESTree.CallExpression): void => {
       messageId: 'nestedCalls',
       node,
     });
+
+    return;
+  }
+
+  if (isStepNest(node)) {
+    context.report({
+      messageId: 'nestedSteps',
+      node,
+    });
   }
 };
 
 /**
- * Rejects data-first calls of Effect modules nested more than two deep through their subjects, and, at any depth, a
- * call whose subject is a `pipe` (`Option.getOrElse(pipe(xs, Array.head), f)`, `String.trimEnd(pipe(…))`); a `pipe`
- * lists the steps in the order they run, so the call is one more step of it.
- *
- * `effecttsgo/missed-pipeable-opportunity` owns the nests it reports: two or more calls that take their subject alone
- * (`Effect.exit(Effect.scoped(task))`) over the values with a `pipe` method (`PIPE_VALUE_MODULES`). This rule reports
- * neither such a nest nor a call over a `pipe` inside one, and keeps what that rule leaves: a nest of data-first calls
- * that take more than the subject (`Effect.map(Effect.map(Effect.map(task, f), g), h)`), a nest with fewer than two
- * unary calls and a nest over arrays, strings or records. It reads the syntax tree only, so the innermost call that
- * takes an identifier counts as a unary step even when it builds a value (`Effect.succeed(count)`).
+ * Rejects data-first calls of Effect modules nested more than two deep through their subjects, two or more nested
+ * steps that each take their subject alone (`Effect.exit(Effect.scoped(task))`) over the values with a `pipe` method
+ * (`PIPE_VALUE_MODULES`), and, at any depth, a call whose subject is a `pipe` (`Option.getOrElse(pipe(xs, Array.head),
+ * f)`, `String.trimEnd(pipe(…))`); a `pipe` lists the steps in the order they run, so the call is one more step of it.
+ * A nest is reported once, at its outermost call, and a call over a `pipe` inside a nest of steps is part of it. The
+ * rule reads the syntax tree only, so a step is a unary helper by name (`UNARY_STEPS`) other than a constructor
+ * (`Option.fromUndefinedOr(value)`, `Effect.sync(f)`).
  */
 export const preferPipe = defineRule({
   create: (context) => {
@@ -331,10 +359,11 @@ export const preferPipe = defineRule({
   },
   meta: {
     docs: {
-      description: 'Require a pipe for data-first Effect module calls nested more than two deep or wrapped around a pipe.',
+      description: 'Require a pipe for data-first Effect module calls nested more than two deep, nested steps that take their subject alone, or calls wrapped around a pipe.',
     },
     messages: {
       nestedCalls: 'These {{depth}} data-first calls nest inside-out. Write them as `pipe(subject, Module.step(…), …)` in the order they run, or with a short `.pipe(…)` suffix for an Effect; inside `Effect.gen`, `yield*` an intermediate Effect instead.',
+      nestedSteps: 'These nested calls each take their subject alone and read inside-out. Write them as `subject.pipe(Module.step, …)` in the order they run; inside `Effect.gen`, `yield*` an intermediate Effect instead.',
       pipedSubject: '`{{helper}}` takes a `pipe` as its subject. Make the call a step of that pipe: `pipe(…, {{helper}}(…))`, or `value.pipe(…, {{helper}}(…))` when the subject is a `.pipe`.',
       pipedSubjectStep: '`{{helper}}` takes a `pipe` as its subject. Make the helper the last step of that pipe: `pipe(…, {{helper}})`, or `value.pipe(…, {{helper}})` when the subject is a `.pipe`.',
     },

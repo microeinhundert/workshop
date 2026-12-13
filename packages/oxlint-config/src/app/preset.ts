@@ -59,14 +59,18 @@ export const HOUSE_PRESET: OxlintConfig = {
     // Effect UI marks its whole API experimental; it is adopted deliberately from a snapshot pinned by commit (ADR
     // 0006).
     'effecttsgo/experimental-api-usage': 'off',
-    // From the `style` preset (a warning there): owns the nested-call form (`Effect.exit(Effect.scoped(x))`);
-    // `house/prefer-pipe` reports only what this rule does not.
-    'effecttsgo/missed-pipeable-opportunity': 'error',
+    // Reports every two-deep nest, data-first calls with more arguments included (`Effect.map(Effect.exit(task), f)`),
+    // which the house convention leaves as they are, and its fixes undo `house/no-pipe-flat-map`; `house/prefer-pipe`
+    // reports the nested forms the convention rejects.
+    'effecttsgo/missed-pipeable-opportunity': 'off',
     // From the `style` preset: `Effect.forEach` and `Effect.all` name their concurrency, sequential included.
     'effecttsgo/missing-concurrency-option': 'error',
     // Data-first/data-last overloads (`Function.dual`) are for pipeable library modules; application operations are
     // called directly.
     'effecttsgo/missing-pipeable-signature': 'off',
+    // Contradicts the house service definition (`house/consistent-service-definition`): a service class carries its
+    // layers as the static `layer` and `layerNoDeps`, as Effect's own services do.
+    'effecttsgo/no-static-layer-on-service': 'off',
     // From the `antipattern` preset, which the strict preset leaves out: a layer is provided at an entry point, and
     // below it code builds the layer with `Layer.build` (the playbook's "Composition root"). It reports only
     // `x.pipe(Effect.provide(layer))` not handed to a run; `house/no-bare-layer-provide` reports the bare

@@ -1,5 +1,5 @@
 import { allPipelines, type Command, commandWords, type For, type Script, type Span, type Word } from '@microeinhundert/harness-kit-shell-syntax';
-import { Array, Function, Match, Option, pipe } from 'effect';
+import { Array, Function, Match, Number, Option, pipe } from 'effect';
 
 import { partsText } from '#src/features/protection/model/line-variables.ts';
 import { arithmeticBindings, bound, type FoundBinding, partsBindings, simpleBindings } from '#src/features/protection/model/program-bindings.ts';
@@ -190,7 +190,10 @@ export const bindingsOf = (bindings: readonly Binding[], name: string) => {
  */
 export const holdsAt = (binding: Binding, offset: number) => {
   const inScope = Option.exists(binding.scope, ({ end, start }) => {
-    return start <= offset && offset <= end;
+    return Number.between(offset, {
+      maximum: end,
+      minimum: start,
+    });
   });
 
   if (inScope) {
