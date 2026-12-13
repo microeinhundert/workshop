@@ -7,7 +7,8 @@ import type { StageAnswers } from '#src/features/drafts/model/stage-answers.ts';
 import { decodeRef } from '#tests/helpers/addresses.ts';
 import { removeStored } from '#tests/helpers/bucket.ts';
 import { completedGeneration } from '#tests/helpers/completed-generation.ts';
-import { CAPTION } from '#tests/helpers/draft-inputs.ts';
+import { WALK_THROUGH_ANSWERS } from '#tests/helpers/composition-answers.ts';
+import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
 import { editArguments, editedCompletion } from '#tests/helpers/follow-up-edits.ts';
 import { storedFormOf } from '#tests/helpers/image-inspection.ts';
 import { resultKey } from '#tests/helpers/storage-keys.ts';
@@ -113,14 +114,7 @@ describe('Follow-up editing', () => {
       const { draft, ref } = yield* fixture.prepared;
 
       const answers: StageAnswers = {
-        generationMode: {
-          id: 'walk_through',
-          label: 'Walk through',
-        },
-        operation: {
-          id: 'replace',
-          label: 'Replace',
-        },
+        ...WALK_THROUGH_ANSWERS,
         target: {
           id: 'seated_woman',
           label: 'Seated woman',
@@ -129,7 +123,9 @@ describe('Follow-up editing', () => {
 
       yield* fixture.tool('compose_update', {
         answers,
+        boxes: layout(),
         draftId: draft.id,
+        prompt: CAPTION,
       });
       yield* fixture.tool('compose_generate', ref);
       MutableRef.set(fixture.state.ready, true);

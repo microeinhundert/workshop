@@ -1,6 +1,7 @@
 import { Effect, MutableRef, type Schema } from 'effect';
 
 import type { WireRef } from '#tests/helpers/addresses.ts';
+import { WALK_THROUGH_ANSWERS } from '#tests/helpers/composition-answers.ts';
 import { CAPTION, imageFile, layout } from '#tests/helpers/draft-inputs.ts';
 import type { ProviderState } from '#tests/helpers/studio-network.ts';
 import type { Tool } from '#tests/helpers/tool-calls.ts';
@@ -95,12 +96,7 @@ const createPrepared = Effect.fnUntraced(function* ({ connect, tool }: ScenarioC
   yield* connect;
   const draft = yield* createDraftWithImages(tool);
   yield* tool('compose_update', {
-    answers: {
-      generationMode: {
-        id: 'walk_through',
-        label: 'Walk through',
-      },
-    },
+    answers: WALK_THROUGH_ANSWERS,
     boxes: layout(),
     draftId: draft.id,
     prompt: CAPTION,

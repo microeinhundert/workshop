@@ -1,52 +1,9 @@
 import { Array, Effect } from 'effect';
 
 import { GENERATION_MODE_OPTIONS } from '#src/features/drafts/model/generation-mode.ts';
-import type { StageAnswers } from '#src/features/drafts/model/stage-answers.ts';
+import { CREATIVE_ANSWERS } from '#tests/helpers/composition-answers.ts';
 import { REPLACEMENT_ROW } from '#tests/helpers/draft-inputs.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
-
-/**
- * Concrete creative choices delegated for the fixture's replacement composition.
- */
-const DELEGATED_ANSWERS: StageAnswers = {
-  accessories: {
-    id: 'none',
-    label: 'None',
-  },
-  clothing: {
-    id: 'reference_outfit',
-    label: 'Reference outfit',
-  },
-  expression: {
-    id: 'neutral',
-    label: 'Neutral',
-  },
-  framing: {
-    id: 'original_scene',
-    label: 'Original scene',
-  },
-  gaze: {
-    id: 'toward_camera',
-    label: 'Toward camera',
-  },
-  hairstyle: {
-    hasLongVisibleHair: false,
-    id: 'reference_hair',
-    label: 'Short reference hair',
-  },
-  operation: {
-    id: 'replace',
-    label: 'Replace',
-  },
-  pose: {
-    id: 'scene_pose',
-    label: 'Standing scene pose',
-  },
-  target: {
-    id: 'foreground_person',
-    label: 'Foreground person',
-  },
-};
 
 /**
  * A complete caption for that single resolved plan.
@@ -70,7 +27,7 @@ export const preparedSurprise = Effect.gen(function* () {
 
   const saved = yield* fixture.tool('compose_update', {
     answers: {
-      ...DELEGATED_ANSWERS,
+      ...CREATIVE_ANSWERS,
       generationMode: mode,
     },
     boxes: [REPLACEMENT_ROW],

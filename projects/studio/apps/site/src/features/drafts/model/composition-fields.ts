@@ -18,6 +18,7 @@ export const COMPOSITION_FIELDS = {
   answers: StageAnswersSchema,
   boxes: Schema.Array(LayoutRowSchema),
   claimedAt: Schema.OptionFromOptionalKey(Schema.DateTimeUtcFromString).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
+  held: Schema.Boolean,
   id: DraftIdSchema,
   lastJob: Schema.optionalKey(RequestIdSchema),
   outfits: Schema.Array(OutfitSchema),

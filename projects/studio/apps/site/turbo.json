@@ -24,6 +24,11 @@
       "description": "Runs only the suites that load the built Worker from dist/.",
       "dependsOn": ["build"]
     },
+    "test:models": {
+      "description": "Checks the creation and revision submission protocol with everystate.",
+      "inputs": ["tooling/models/CompositionFlow*", "src/features/drafts/model/**", "src/features/generations/lib/**", "package.json"],
+      "dependsOn": []
+    },
     "dev": {
       "description": "Runs the Worker in workerd with local R2 and emulated ChatGPT sign-in.",
       "passThroughEnv": ["CLOUDFLARE_*", "WRANGLER_*", "MINIFLARE_*", "SENTRY_DSN", "HTTPS_PROXY", "https_proxy", "NO_PROXY", "no_proxy"]

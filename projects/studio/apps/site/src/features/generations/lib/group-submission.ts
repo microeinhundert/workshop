@@ -69,7 +69,7 @@ const claimBoth = Effect.fn('Generations.claimBoth')(function* (ref: GenerationR
  */
 const claimGroup = Effect.fn('Generations.claimGroup')(function* <Failure, Requirements>(services: GroupSubmissionServices<Failure, Requirements>, composition: Composition, ref: GenerationRef) {
   yield* loadClaimableDraft(composition, ref);
-  yield* prepareSubmission(services.draft, composition);
+  yield* prepareSubmission(services.draft, composition, 'draft');
   const now = yield* DateTime.now;
 
   const candidate = yield* domain(() => {

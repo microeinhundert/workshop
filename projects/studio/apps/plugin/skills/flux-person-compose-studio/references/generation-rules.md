@@ -1,5 +1,7 @@
 # Submit and deliver
 
+If the draft changed during submission, reread it and reconcile the same request before proceeding. Never release a hold on retry.
+
 Before spending, verify BFL connectivity. If disconnected, link only the returned `setupUrl` for key entry and pause. Never request a key in chat. Disclose the paid count and stable request ID before submitting. Retain the operation’s draft, request and member IDs across turns.
 
 - **One creation or edit** → `compose_generate`. On confirmation give the request ID and end the turn. The result card tracks it. On a later status or result request use `compose_poll`.

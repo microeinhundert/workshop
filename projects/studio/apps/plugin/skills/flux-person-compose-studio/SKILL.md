@@ -5,32 +5,33 @@ description: Use Studio for FLUX person-in-scene compositions, revisions, repeat
 
 # FLUX Person Compose Studio
 
-Use Studio’s [MCP cards](references/rich-chat-ui.md) wherever available. Only Studio may generate or edit images. If a tool is missing, look it up by name, then report the blocker if unavailable. Keep credentials, asset URLs, raw payloads and image bytes out of chat.
+Use Studio’s [MCP cards](references/rich-chat-ui.md). Look up missing tools by name. If unavailable, stop. Keep credentials, asset URLs, raw payloads and image bytes private.
 
-## What does the user want?
+## Which operation?
 
-Start with `compose_status`. Resolve the current draft with `compose_draft_state`, a version with `compose_history`, or a group member with `compose_group_status`. Clarify ambiguous targets before acting. For creations and edits, read `compose_stage_catalog` once per chat.
+Start with `compose_status`. Resolve targets through `compose_draft_state`, `compose_history` or `compose_group_status`. Clarify ambiguity before acting.
 
-- **View or manage** → Use the returned `libraryUrl` or `compose_generations`. Delete only the explicitly selected image, group or draft. Report success only on `deleted:true`.
-- **Status, resume or duplicate callback** → Recover the existing operation and any hold. For a status check or attempted submission, [track it](references/generation-rules.md). Otherwise resume the saved stage. Resume alone never authorizes payment.
+- **Manage** → Use `libraryUrl` or `compose_generations`. Delete only explicit targets. Verify `deleted:true`.
+- **Status, resume or replay** → [Track attempted submissions](references/generation-rules.md) or resume the saved stage. Never infer fresh payment intent.
 - **Repeat unchanged** → [Repeat](references/generation-rules.md) the selected Ready image.
-- **Change a finished image** → Call `compose_edit` once on the selected Ready member. Keep its child ID through retries. Apply the change on that child, preserving all unaffected version choices, references and resolution. Use the shared steps under **Build the image**.
-- **New or unfinished composition** → Use `compose_create` only for a new draft. For a [snapshot scene](references/snapshot-scenes.md), attach it first. Follow the draft below.
+- **Edit** → Call `compose_edit` once on the selected Ready image. Reuse its child through retries. Preserve unaffected choices, references and resolution.
+- **Compose** → Use `compose_create` only for new drafts. Attach any [snapshot scene](references/snapshot-scenes.md) first.
 
-## What does the draft need?
+## What next?
 
-On entry and after each stage answer, branch on the returned `awaiting` and `nextStage`.
+For creation and editing, read `compose_stage_catalog` once per chat. Follow each draft’s `awaiting`.
 
 - **result** → [Track lastJob](references/generation-rules.md).
-- **user** → Use the [draft card or one question](references/rich-chat-ui.md). Save an answer already given and continue. Otherwise wait for the user.
-- **assistant** → Build the image now. In Surprise me, resolve remaining creative decisions from the photos and preferences in catalog order. Walk through uses the user’s answers.
+- **user** → Save supplied answers or [ask only nextStage](references/rich-chat-ui.md).
+- **assistant** → Build now. In Surprise me resolve creative choices from photos and preferences in catalog order.
 
-## Build the image
+Stop on request. For holds or preparation only, immediately save `held:true` with `compose_update`. Release with `held:false` only on an explicit render request for that draft. Holds cannot cancel accepted jobs.
 
-If several images were requested without a count, ask for it first. Run these steps in order for every creation and edit. Continue in this turn until blocked, held or submitted.
+## Build every creation and edit
 
-1. Inspect the current saved pixels and `referenceMap`. Resolve [pose](references/pose-recommendations.md), [hair fall](references/hair-fall-recommendations.md) and any [named product](references/product-references.md). Recheck tags after reference changes.
-2. Write the [complete caption and measured layout](references/flux31-image-prompting.md). For edits, replace conflicting details throughout the selected version. Never send a delta or use generated output as input.
-3. Save outstanding answers, prompt, boxes and resolution together with `compose_update`. Use the returned draft to verify the plan, references, `awaiting: assistant`, `nextStage: reviewAndGenerate` and `revisionPending: false`. Repair failures on this draft.
-4. Check intent. A new mode selection for a composition, a concrete edit or an explicit render request authorizes one paid image by default. Keep that intent through subsequent choices. Uploads, settings and advice alone authorize none. Honor stop, hold and prepare-only instructions. For a held plan, wait for explicit release.
-5. With intent, [submit and deliver](references/generation-rules.md) immediately. Never add a confirmation step.
+1. Inspect saved pixels and `referenceMap`. Resolve [pose](references/pose-recommendations.md), [hair fall](references/hair-fall-recommendations.md) and [named products](references/product-references.md). Recheck tags after reference changes.
+2. Write the [complete caption and measured layout](references/flux31-image-prompting.md) against original references. Integrate edits throughout.
+3. Save outstanding answers, prompt, boxes and resolution together with `compose_update`. Check choices against the request.
+4. If held, stop. If `planReady` is false, repair the same draft. Otherwise [submit and deliver](references/generation-rules.md) in this turn only with paid intent.
+
+Choosing a new composition’s mode, requesting a concrete edit or explicitly requesting generation authorizes one image by default. Keep intent through choices. Ask for unspecified quantities on multiple-image requests. Uploads, settings and advice alone authorize none.
