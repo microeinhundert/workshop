@@ -1,5 +1,15 @@
 # @microeinhundert/docs
 
+## 0.1.3
+
+### Patch Changes
+
+- c193e63: harness-kit's docs gain a guide on writing commands the kit can read, and say that the agent reads a question's reason as well as the user.
+- 6c8a12a: A docs app's build records the hash of the page and example files it was built from (`dist/sources.sha256`), and the built-site suites compare that record with the files by content instead of by modification time, so a build the Turborepo cache restores beside a fresh checkout is no longer read as stale.
+- 6c8a12a: The shell renders a kit's configuration reference page from a JSON Schema (`configurationReferencePage`); a docs app passes its intro and how its sections are named.
+- 6c8a12a: The shell now owns the generation of a kit's reference pages: a docs app passes `referenceGenerator` its printer, its decoder and its pages, and runs `generatedPagesMain` as its `cli.ts`, instead of copying both.
+- 6c8a12a: The docs shell tells a real path of the repository from an example path in its internal-names check, `contributionSuite` takes `minimumPages` as "at least", and the fixture has the two tabs of a contribution (the suite helper `docsLlmsSuite` is now `pageMarkdownSuite`).
+
 ## 0.1.2
 
 ### Patch Changes
