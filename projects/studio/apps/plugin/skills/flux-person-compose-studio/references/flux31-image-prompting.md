@@ -10,4 +10,6 @@ Write one concise paragraph in this order for every new image and revision. Omit
 
 Use observable details only. Keep coordinates, quality slogans and API settings out of the caption. Pair it with the [measured layout](bounding-box-edits.md).
 
+Write every sentence of the caption, and every box `desc`, to the [FLUX 3 prompting rules](flux3-prompting-rules.md): an [edit record](flux3-prompting-rules.md#the-edit-record) of the scene image, whose preservation sentence names the scene's major elements, in [affirmative wording](flux3-prompting-rules.md#affirmative-wording-never-negative-prompts). Run its [optimization pass](flux3-prompting-rules.md#optimization-pass) on the caption and each `desc` before every save.
+
 Save output resolution separately. Default to `2k` for new images. Inherit the selected version’s setting for edits unless overridden. Video tiers fix a 16:9 frame. Ask about unsupported exact sizes instead of silently substituting. A resolution-only render keeps the complete caption and layout.

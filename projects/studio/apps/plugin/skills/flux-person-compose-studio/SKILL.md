@@ -30,7 +30,7 @@ Stop on request. For holds or preparation only, immediately save `held:true` wit
 ## Build every creation and edit
 
 1. Inspect saved pixels and `referenceMap`. Resolve [pose](references/pose-recommendations.md), [hair fall](references/hair-fall-recommendations.md) and [named products](references/product-references.md). Recheck tags after reference changes.
-2. Write the [complete caption and measured layout](references/flux31-image-prompting.md) against original references. Integrate edits throughout.
+2. Write the [complete caption and measured layout](references/flux31-image-prompting.md) against original references. Integrate edits throughout. Write the caption and every box `desc` to the [FLUX 3 prompting rules](references/flux3-prompting-rules.md) and run their [optimization pass](references/flux3-prompting-rules.md#optimization-pass) before saving.
 3. Save outstanding answers, prompt, boxes and resolution together with `compose_update`. Check choices against the request.
 4. If held, stop. If `planReady` is false, repair the same draft. Otherwise [submit and deliver](references/generation-rules.md) in this turn only with paid intent.
 
