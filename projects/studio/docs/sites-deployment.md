@@ -173,6 +173,10 @@ project to send each request's spans, logs and defects there. Without it the
 Worker sends nothing; a malformed DSN is logged as
 `studio_telemetry_misconfigured` and sends nothing.
 
+Set `SENTRY_ENVIRONMENT=production` as a hosted setting to label this installation's
+traces, logs and errors. Use `development` locally; when unset, telemetry has no
+environment label.
+
 Provider responses are cached with the Workers Cache API, which stores only on a
 Worker served from a custom domain or route. On `*.workers.dev`, every lookup
 misses, and behind Cloudflare Access the Cache API is not available. It has not been verified whether the

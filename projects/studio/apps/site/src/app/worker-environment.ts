@@ -45,6 +45,10 @@ export interface Environment {
    */
   readonly SENTRY_DSN?: string;
   /**
+   * The Sentry environment attached to the request's traces, logs and errors.
+   */
+  readonly SENTRY_ENVIRONMENT?: string;
+  /**
    * The origin of the MCP Apps widget's frame, a setting `Config` reads.
    */
   readonly STUDIO_ORIGIN?: string;
