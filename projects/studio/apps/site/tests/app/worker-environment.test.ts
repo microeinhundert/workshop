@@ -22,6 +22,7 @@ const WORKER_SETTINGS = LookupTable.make<Exclude<keyof Environment, Binding>, tr
   OPENVERSE_CLIENT_ID: true,
   OPENVERSE_CLIENT_SECRET: true,
   SENTRY_DSN: true,
+  SENTRY_ENVIRONMENT: true,
   STUDIO_ORIGIN: true,
   WIKIMEDIA_USER_AGENT: true,
 });

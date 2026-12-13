@@ -79,7 +79,12 @@ layer(structuredLogs, {
 
   it.effect('labels transactions, logs and errors with the configured environment', () => {
     return Effect.gen(function* () {
-      const requests = yield* runInRequest({ ...WITH_DSN, SENTRY_ENVIRONMENT: 'production' }, Effect.logInfo('environment-check').pipe(Effect.andThen(ErrorReporter.report(defect()))));
+      const environment = {
+        ...WITH_DSN,
+        SENTRY_ENVIRONMENT: 'production',
+      };
+
+      const requests = yield* runInRequest(environment, Effect.logInfo('environment_check').pipe(Effect.andThen(ErrorReporter.report(defect()))));
 
       assert.isTrue(carries(onlyEnvelopeOf(requests, 'transaction'), '"environment":"production"'));
       assert.isTrue(carries(onlyEnvelopeOf(requests, 'event'), '"environment":"production"'));
