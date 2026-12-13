@@ -33,10 +33,11 @@ export const BridgeRequest = Data.taggedEnum<BridgeRequest>();
 
 /**
  * How a recording bridge answers: the result a tool call comes to, the file an upload comes to, each an effect so a
- * test can make it fail or wait, and what the host holds as the widget's state.
+ * test can make it fail or wait, the photo a chosen one is prepared as and what the host holds as the widget's state.
  */
 export interface BridgeAnswers {
   readonly callTool: (call: typeof ToolCallSchema.Type) => Effect.Effect<typeof ToolResultSchema.Type, HostRequestFailed>;
+  readonly preparePhoto: (photo: File) => Effect.Effect<File>;
   readonly sharedImages: Option.Option<typeof SharedImagesSchema.Type>;
   readonly uploadFile: (file: File) => Effect.Effect<typeof HostFileSchema.Type, HostRequestFailed>;
 }
@@ -65,6 +66,7 @@ const DEFAULT_ANSWERS: BridgeAnswers = {
   callTool: () => {
     return Effect.succeed(SAVED_RESULT);
   },
+  preparePhoto: Effect.succeed,
   sharedImages: Option.none(),
   uploadFile: () => {
     return Effect.succeed(HOSTED_FILE);
@@ -142,6 +144,7 @@ const bridgeOver = (requests: MutableRef.MutableRef<readonly BridgeRequest[]>, a
       );
     },
     hostThemes: Stream.empty,
+    preparePhoto: answers.preparePhoto,
     sharedImages: Effect.succeed(answers.sharedImages),
     toolResults: Stream.empty,
     uploadFile: (file) => {
@@ -158,8 +161,8 @@ const bridgeOver = (requests: MutableRef.MutableRef<readonly BridgeRequest[]>, a
 
 /**
  * A bridge that records every request of the widget in order and answers as the given answers say, by default with
- * {@link HOSTED_FILE} and {@link SAVED_RESULT} and a host that holds no widget state; it hears no tool results and no
- * themes.
+ * {@link HOSTED_FILE} and {@link SAVED_RESULT}, a chosen photo prepared as it is and a host that holds no widget state;
+ * it hears no tool results and no themes.
  */
 export const recordingBridge = (answers: Partial<BridgeAnswers> = {}) => {
   const requests = MutableRef.make<readonly BridgeRequest[]>([]);
@@ -167,6 +170,7 @@ export const recordingBridge = (answers: Partial<BridgeAnswers> = {}) => {
   return {
     bridge: bridgeOver(requests, {
       callTool: answers.callTool ?? DEFAULT_ANSWERS.callTool,
+      preparePhoto: answers.preparePhoto ?? DEFAULT_ANSWERS.preparePhoto,
       sharedImages: answers.sharedImages ?? DEFAULT_ANSWERS.sharedImages,
       uploadFile: answers.uploadFile ?? DEFAULT_ANSWERS.uploadFile,
     }),

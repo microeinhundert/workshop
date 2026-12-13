@@ -76,6 +76,30 @@ describe('Uploading a photo of the draft card', () => {
     });
   });
 
+  it.effect('uploads the photo as the bridge prepares it for the host', () => {
+    return Effect.gen(function* () {
+      const prepared = new File(['jpeg'], 'photo.jpg', {
+        type: 'image/jpeg',
+      });
+
+      const { bridge, requests } = recordingBridge({
+        preparePhoto: Function.constant(Effect.succeed(prepared)),
+      });
+
+      yield* uploadPhoto(bridge, {
+        draftId: DRAFT_ID,
+        file: PHOTO,
+        slot: PERSON_SLOT,
+      });
+
+      assert.deepStrictEqual(Array.filter(MutableRef.get(requests), BridgeRequest.$is('UploadFile')), [
+        BridgeRequest.UploadFile({
+          file: prepared,
+        }),
+      ]);
+    });
+  });
+
   it.effect.each([
     {
       slot: UploadSlotSchema.cases.Photo.make({

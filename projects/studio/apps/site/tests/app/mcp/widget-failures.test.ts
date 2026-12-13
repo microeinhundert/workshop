@@ -14,6 +14,18 @@ const REPORT = WidgetFailureReportSchema.make({
   source: 'effect',
 });
 
+/**
+ * A photo upload the host refused, with the attributes its failure tells its error reporters.
+ */
+const ATTRIBUTED_REPORT = WidgetFailureReportSchema.make({
+  attributes: {
+    chosenType: 'image/heic',
+    hostError: 'TypeError',
+  },
+  errorType: 'PhotoUploadFailed',
+  source: 'effect',
+});
+
 describe('receiveWidgetFailure', () => {
   it.effect('hands the report to the widget failure telemetry and confirms its receipt', () => {
     return Effect.gen(function* () {
@@ -40,6 +52,16 @@ describe('receiveWidgetFailure', () => {
       const requests = yield* runInRequest(WITH_DSN, Effect.asVoid(receiveWidgetFailure(REPORT)));
 
       assert.isTrue(carries(onlyEnvelopeOf(requests, 'log'), 'studio_widget_failure'));
+    });
+  });
+
+  it.effect('logs the attributes a widget failure carries', () => {
+    return Effect.gen(function* () {
+      const requests = yield* runInRequest(WITH_DSN, Effect.asVoid(receiveWidgetFailure(ATTRIBUTED_REPORT)));
+
+      const log = onlyEnvelopeOf(requests, 'log');
+      assert.isTrue(carries(log, 'image/heic'));
+      assert.isTrue(carries(log, 'hostError'));
     });
   });
 });

@@ -1,6 +1,7 @@
 import { HtmlFiles } from '@effect/ui/html';
 import { Array, Console, Duration, Effect, Function, Option, Schema, Stream, Struct } from 'effect';
 
+import { reportRefusedUpload, reportUnansweredUpload } from '#src/app/ui/widget-app/photo-upload-reports.ts';
 import { SharedThumbnailsSchema, type ThumbnailShareSchema, WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts';
 import { thumbnailShareOf } from '#src/app/ui/widget-app/widget-app-state.ts';
 import { encodeSlotAttachment } from '#src/features/drafts/model/attachment-request.ts';
@@ -249,17 +250,30 @@ const announceSavedPhoto = (bridge: McpAppsBridgePort, draftId: DraftId, slot: U
 };
 
 /**
- * Uploads a photo to the host, has the Studio attach it to its draft's slot and, once saved, shows the model the saved
- * draft's thumbnails and, for a reference photo, tells it in the conversation; it answers the tool result of the saved
- * draft.
+ * Prepares a photo the user chose for the host (`preparePhoto`) and uploads it, reporting a refused or unanswered
+ * upload (`PhotoUploadFailed`); it answers the hosted file.
  */
-const savePhoto = Effect.fnUntraced(function* (bridge: McpAppsBridgePort, { draftId, file, slot }: PhotoUpload) {
-  const hosted = yield* bridge.uploadFile(file).pipe(
+const hostPhoto = Effect.fnUntraced(function* (bridge: McpAppsBridgePort, chosen: File) {
+  const sent = yield* bridge.preparePhoto(chosen);
+
+  return yield* bridge.uploadFile(sent).pipe(
+    Effect.tapError(reportRefusedUpload(chosen, sent)),
     Effect.timeoutOrElse({
       duration: UPLOAD_TIMEOUT,
-      orElse: uploadTimedOut,
+      orElse: () => {
+        return Effect.andThen(reportUnansweredUpload(chosen, sent), uploadTimedOut());
+      },
     }),
   );
+});
+
+/**
+ * Uploads a photo to the host (`hostPhoto`), has the Studio attach it to its draft's slot and, once saved, shows the
+ * model the saved draft's thumbnails and, for a reference photo, tells it in the conversation; it answers the tool
+ * result of the saved draft.
+ */
+const savePhoto = Effect.fnUntraced(function* (bridge: McpAppsBridgePort, { draftId, file, slot }: PhotoUpload) {
+  const hosted = yield* hostPhoto(bridge, file);
 
   const request = encodeSlotAttachment(draftId, slot, hosted);
 

@@ -1,4 +1,4 @@
-import { captureEvent, type SentryStackFrame, stackFramesOf, withTags } from '@microeinhundert/sentry';
+import { captureEvent, type SentryStackFrame, stackFramesOf, withExtra, withTags } from '@microeinhundert/sentry';
 import { Array, Effect, Layer, pipe, Struct } from 'effect';
 
 import { WidgetFailureTelemetry } from '#src/shared/lib/widget-failure-telemetry.ts';
@@ -39,7 +39,8 @@ const eventOf = (report: WidgetFailureReport) => {
 };
 
 /**
- * Sends a widget failure to the request's Sentry project as an error event tagged `surface: widget` and its source.
+ * Sends a widget failure to the request's Sentry project as an error event tagged `surface: widget` and its source,
+ * with its attributes as the event's extra data.
  */
 const captureWidgetFailure = (report: WidgetFailureReport) => {
   return captureEvent(eventOf(report)).pipe(
@@ -47,6 +48,7 @@ const captureWidgetFailure = (report: WidgetFailureReport) => {
       surface: 'widget',
       widgetSource: report.source,
     }),
+    withExtra(report.attributes ?? {}),
     Effect.asVoid,
   );
 };
