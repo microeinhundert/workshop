@@ -4,7 +4,7 @@ The ChatGPT plugin of the Studio: the app-backed plugin that ChatGPT uses in a c
 
 ## Usage
 
-Update the plugin in ChatGPT through Plugin Creator with the skills in this folder, as the project's [README](../../README.md) lays out under "Install the plugin"; Plugin Creator bumps the version in `plugin.json` and `.codex-plugin/plugin.json`. Behavior changes to tools, pages or storage belong in the Site; changes to the conversational guidance belong in the skill.
+Update the plugin in ChatGPT through Plugin Creator with the skills in this folder, as the project's [README](../../README.md) lays out under "Install the plugin"; then write the version Plugin Creator reports into `plugin.json` and `.codex-plugin/plugin.json` and commit both. Behavior changes to tools, pages or storage belong in the Site; changes to the conversational guidance belong in the skill.
 
 ## Reference
 
