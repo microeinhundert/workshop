@@ -24,6 +24,11 @@ export const BROWSER_KEPT_OUT: readonly KeptOutModule[] = [
     reason: "`ProcessSignalled`, the failure of `runProcess`, belongs to Node's child processes; the package's browser entry leaves it out with `runProcess`",
   },
   {
+    module: '../../../../packages/sentry/src/shared/lib/sentry-transport.ts',
+    reason:
+      "Sentry's envelope transport adds about 36 KB (rendered) to a script, and the widget's CSP lets it reach no Sentry host: the widget reports its failures through `compose_report_widget_failure`, and only the Worker imports `@microeinhundert/sentry`",
+  },
+  {
     module: 'effect/dist/ByteSize.js',
     reason: "`effect/ByteSize` adds about 1.3 KB gzipped to the scripts every page loads; code the browser loads keeps a size as a count of bytes and labels it with `byteSizeLabel` (src/shared/lib/byte-size-label.ts), which gives `ByteSize.format`'s text",
   },

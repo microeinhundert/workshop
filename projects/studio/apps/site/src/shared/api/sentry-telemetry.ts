@@ -1,4 +1,4 @@
-import { layer, type SentryEvent, type SentryEventHint, type SentryException } from '@microeinhundert/sentry';
+import { layer, type SentryEvent, type SentryEventHint, type SentryException, type SentryStackFrame } from '@microeinhundert/sentry';
 import { Array, Config, Context, Effect, Layer, Option, pipe, Predicate, type Redacted, Struct } from 'effect';
 import type { HttpClient } from 'effect/http';
 
@@ -34,18 +34,44 @@ const isExpectedEvent = (hint: SentryEventHint) => {
 };
 
 /**
- * An exception as it may leave the Worker: its type as {@link exportedErrorName} names it and its mechanism, never
- * its message or stack, which may carry URLs, payloads or credentials.
+ * A stack frame as it may leave the Worker: its function, line and column, never its file, whose path or URL may name
+ * a host or a user's sandbox.
  */
-const typeOnly = (exception: SentryException): SentryException => {
+const withoutFile = (frame: SentryStackFrame): SentryStackFrame => {
+  return pipe(frame, Struct.omit(['filename']));
+};
+
+/**
+ * The stack trace of an exception as it may leave the Worker: its frames without their files.
+ */
+const framesOnly = (stacktrace: NonNullable<SentryException['stacktrace']>) => {
   return {
-    ...pipe(exception, Struct.pick(['mechanism'])),
-    type: exportedErrorName(exception.type),
+    frames: Array.map(stacktrace.frames, withoutFile),
   };
 };
 
 /**
- * The event as it is sent: none for an expected failure, and every exception reduced to its type.
+ * An exception as it may leave the Worker: its type as {@link exportedErrorName} names it, its mechanism and its frames
+ * without their files, never its message, which may carry URLs, payloads or credentials.
+ */
+const typeOnly = (exception: SentryException): SentryException => {
+  const reduced = {
+    ...pipe(exception, Struct.pick(['mechanism'])),
+    type: exportedErrorName(exception.type),
+  };
+
+  if (Predicate.isUndefined(exception.stacktrace)) {
+    return reduced;
+  }
+
+  return {
+    ...reduced,
+    stacktrace: framesOnly(exception.stacktrace),
+  };
+};
+
+/**
+ * The event as it is sent: none for an expected failure, and every exception reduced to its type, mechanism and frames.
  */
 const sentEvent = (event: SentryEvent, hint: SentryEventHint): Option.Option<SentryEvent> => {
   if (isExpectedEvent(hint)) {

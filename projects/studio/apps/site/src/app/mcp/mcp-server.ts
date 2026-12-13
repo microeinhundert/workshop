@@ -4,6 +4,7 @@ import { McpProtocol, McpServer } from 'effect/ai';
 import { contentTools } from '#src/app/mcp/content-tools.ts';
 import { callerMiddleware, respond } from '#src/app/mcp/mcp-caller.ts';
 import { JsonTools } from '#src/app/mcp/tool-registry.ts';
+import { receiveWidgetFailure } from '#src/app/mcp/widget-failures.ts';
 import { widgetResource } from '#src/app/mcp/widget-resource.ts';
 import { LINKED_VIEWS } from '#src/app/views/linked-views.ts';
 import { SNAPSHOT_TOOL_VIEWS } from '#src/app/views/snapshot-tool-views.ts';
@@ -37,6 +38,7 @@ const jsonToolHandlers = JsonTools.toLayer({
   compose_repeat: (input) => {
     return respond(LINKED_VIEWS.repeat, input);
   },
+  compose_report_widget_failure: receiveWidgetFailure,
   compose_stage_catalog: (input) => {
     return respond(LINKED_VIEWS.stageCatalog, input);
   },

@@ -8,6 +8,11 @@ import type { SentryStackFrame } from '#src/shared/lib/sentry-event.ts';
 const V8_FRAME = /^\s*at (?:(?<name>.+?) \()?(?<filename>.*?):(?<lineno>\d+):(?<colno>\d+)\)?\s*$/u;
 
 /**
+ * One frame of a Gecko or WebKit stack: `function@file:line:column`, or `@file:line:column` for an anonymous one.
+ */
+const GECKO_FRAME = /^\s*(?<name>[^@\s]*)@(?<filename>.*?):(?<lineno>\d+):(?<colno>\d+)\s*$/u;
+
+/**
  * The most frames an exception sends, those nearest the throw.
  */
 const MAX_FRAMES = 50;
@@ -57,39 +62,63 @@ const functionNameOf = (name: string) => {
 };
 
 /**
- * The frame of one stack line, when it is a V8 frame with a location.
+ * The frame of one stack line, when the line is a frame of the stack's format with a location.
  */
-const frameOf = (line: string): Option.Option<SentryStackFrame> => {
-  const groups = V8_FRAME.exec(line)?.groups;
+const frameOf = (format: RegExp) => {
+  return (line: string): Option.Option<SentryStackFrame> => {
+    const groups = format.exec(line)?.groups;
 
-  if (Predicate.isUndefined(groups)) {
-    return Option.none();
-  }
+    if (Predicate.isUndefined(groups)) {
+      return Option.none();
+    }
 
-  const filename = groups.filename ?? '';
+    const filename = groups.filename ?? '';
 
-  const frame: SentryStackFrame = {
-    colno: positionOf(groups.colno),
-    filename,
-    inApp: isInApp(filename),
-    lineno: positionOf(groups.lineno),
+    const frame: SentryStackFrame = {
+      colno: positionOf(groups.colno),
+      filename,
+      inApp: isInApp(filename),
+      lineno: positionOf(groups.lineno),
+    };
+
+    const name = groups.name;
+
+    if (Predicate.isUndefined(name) || String.isEmpty(name)) {
+      return Option.some(frame);
+    }
+
+    return Option.some({
+      ...frame,
+      function: functionNameOf(name),
+    });
   };
-
-  const name = groups.name;
-
-  if (Predicate.isUndefined(name)) {
-    return Option.some(frame);
-  }
-
-  return Option.some({
-    ...frame,
-    function: functionNameOf(name),
-  });
 };
 
 /**
- * The frames of a V8 stack, the oldest first as Sentry reads them, at most the {@link MAX_FRAMES} nearest the throw.
+ * Whether a stack line is a V8 frame.
+ */
+const isV8Frame = (line: string) => {
+  return V8_FRAME.test(line);
+};
+
+/**
+ * The frame pattern of a stack: V8's when any line is a V8 frame, whose message lines come first and may look like a
+ * Gecko frame, and Gecko's and WebKit's otherwise, whose stacks carry no message.
+ */
+const frameFormatOf = (lines: readonly string[]) => {
+  if (Array.some(lines, isV8Frame)) {
+    return V8_FRAME;
+  }
+
+  return GECKO_FRAME;
+};
+
+/**
+ * The frames of a V8, Gecko or WebKit stack, the oldest first as Sentry reads them, at most the {@link MAX_FRAMES}
+ * nearest the throw.
  */
 export const stackFramesOf = (stack: string): readonly SentryStackFrame[] => {
-  return pipe(String.split(stack, '\n'), Array.map(frameOf), Array.getSomes, Array.take(MAX_FRAMES), Array.reverse);
+  const lines = String.split(stack, '\n');
+
+  return pipe(lines, Array.map(frameOf(frameFormatOf(lines))), Array.getSomes, Array.take(MAX_FRAMES), Array.reverse);
 };
