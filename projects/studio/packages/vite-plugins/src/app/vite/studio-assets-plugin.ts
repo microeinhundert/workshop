@@ -131,7 +131,7 @@ const compileStudioAssets = Effect.fn('compileStudioAssets')(function* (state: S
 
 /**
  * Source files whose edit may change the browser bundle: scripts and stylesheets. Local runtime state, such as the R2
- * data under `.wrangler/`, never matches.
+ * data under `.cloudflare/state`, never matches.
  */
 const BUNDLE_SOURCE = /\.(?:css|[cm]?[jt]sx?)$/u;
 

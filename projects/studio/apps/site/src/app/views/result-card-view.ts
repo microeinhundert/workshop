@@ -51,14 +51,17 @@ const linksOf = (subject: CardSubject, links: StudioLinks) => {
  * The reason a subject failed, when it stored one.
  */
 const failureOf = (subject: CardSubject) => {
-  return Option.match(Option.flatten(Option.fromUndefinedOr(subject.error)), {
-    onNone: Function.constant({}),
-    onSome: (error) => {
-      return {
-        error,
-      };
-    },
-  });
+  return Option.fromUndefinedOr(subject.error).pipe(
+    Option.flatten,
+    Option.match({
+      onNone: Function.constant({}),
+      onSome: (error) => {
+        return {
+          error,
+        };
+      },
+    }),
+  );
 };
 
 /**

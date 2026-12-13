@@ -1,4 +1,4 @@
-import { Array, Effect, Function, Option, Result } from 'effect';
+import { Array, Effect, Function, Option, pipe, Result } from 'effect';
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { staleInstances } from '#src/features/settings/lib/repository-setup.ts';
@@ -114,7 +114,7 @@ const readEnvironments = Effect.fnUntraced(function* (config: ReleaseConfig) {
  */
 const readStale = (config: ReleaseConfig, environments: SettingsReads['environments']) => {
   return Result.match(environments, {
-    onFailure: Function.constant(Effect.succeed(Result.succeed(Array.empty<string>()))),
+    onFailure: Function.constant(pipe(Array.empty<string>(), Result.succeed, Effect.succeed)),
     onSuccess: (read) => {
       return attempt('stale pull request lane instances', "the lane instances' Deployments", staleInstances(isLaneInstance(config), read));
     },

@@ -1,10 +1,11 @@
+import type { WorkerConfig } from '@cloudflare/vite-plugin';
 import { NodeFileSystem, NodeStdio } from '@effect/platform-node';
 import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
 import { sitesVitePlugin } from '@microeinhundert/studio-sites-vite-plugin';
 import { studioAssetsPlugin } from '@microeinhundert/studio-vite-plugins/studio-assets-plugin';
 import { studioBuildPreset } from '@microeinhundert/studio-vite-plugins/studio-build-preset';
 import { Array, Cause, Config, Effect, FileSystem, Layer, Option, Schema, Stdio, String } from 'effect';
-import { defineConfig, lazyPlugins } from 'vite-plus';
+import { defineConfig, lazyPlugins, type Plugin } from 'vite-plus';
 import { configDefaults } from 'vite-plus/test/config';
 
 import hosting from './.openai/hosting.json' with { type: 'json' };
@@ -14,30 +15,63 @@ import { BROWSER_ENTRIES, BROWSER_KEPT_OUT } from './tooling/vite/browser-bundle
 import { PERSIST_STATE } from './tooling/vite/persist-state.ts';
 
 /**
- * The Worker as the hosting platform runs it: the source entry plus the bindings declared in `.openai/hosting.json`.
- * The R2 bucket and D1 database names only name the local bucket and database that `vp dev` persists under
- * `.wrangler/`.
+ * Every secret and setting of `Environment` (`src/app/worker-environment.ts`) as a secret binding, which the Cloudflare
+ * plugin fills from `.dev.vars`, `.env` or the process environment and leaves out when none sets it.
  */
-const WORKER = {
-  compatibility_date: '2026-11-01',
+const WORKER_SECRETS: WorkerConfig['env'] = {
+  CREDENTIAL_ENCRYPTION_KEY: {
+    type: 'secret',
+  },
+  FLICKR_API_KEY: {
+    type: 'secret',
+  },
+  FLICKR_KEY_USE_CONFIRMED: {
+    type: 'secret',
+  },
+  MIGRATION_TOKEN: {
+    type: 'secret',
+  },
+  OPENVERSE_CLIENT_ID: {
+    type: 'secret',
+  },
+  OPENVERSE_CLIENT_SECRET: {
+    type: 'secret',
+  },
+  SENTRY_DSN: {
+    type: 'secret',
+  },
+  STUDIO_ORIGIN: {
+    type: 'secret',
+  },
+  WIKIMEDIA_USER_AGENT: {
+    type: 'secret',
+  },
+};
+
+/**
+ * The Worker as the hosting platform runs it: the source entry, the bindings declared in `.openai/hosting.json` and
+ * {@link WORKER_SECRETS}. The R2 bucket and D1 database names only name the local bucket and database that `vp dev`
+ * persists under `.cloudflare/state`.
+ */
+const WORKER: WorkerConfig = {
+  compatibilityDate: '2026-11-01',
   // Fires `request.signal` on a client disconnect, which interrupts the request's fiber, without the date's other
   // defaults.
-  compatibility_flags: ['enable_request_signal'],
-  d1_databases: [
-    {
-      binding: hosting.d1,
-      database_id: 'studio-local',
-      database_name: 'studio-local',
+  compatibilityFlags: ['enable_request_signal'],
+  entrypoint: './src/app/worker.ts',
+  env: {
+    [hosting.d1]: {
+      id: 'studio-local',
+      name: 'studio-local',
+      type: 'd1',
     },
-  ],
-  main: './src/app/worker.ts',
+    [hosting.r2]: {
+      name: 'studio-local',
+      type: 'r2',
+    },
+    ...WORKER_SECRETS,
+  },
   name: 'studio',
-  r2_buckets: [
-    {
-      binding: hosting.r2,
-      bucket_name: 'studio-local',
-    },
-  ],
 };
 
 /**
@@ -136,6 +170,29 @@ const CLOCK_START = IS_VITEST ? Option.none() : Config.schema(Schema.DateTimeUtc
 const STATE_FOLDER = Effect.runSync(PERSIST_STATE);
 
 /**
+ * Builds the Worker into `dist/server`, where the Sites hosting platform reads it, instead of the Build Output folder
+ * `.cloudflare/output/` that the Cloudflare plugin sets for its own deploys. It runs after the plugin's own `post`
+ * hook, since it follows it in the plugin list; every other environment keeps its configuration.
+ */
+const SITES_WORKER_OUTPUT: Plugin = {
+  configEnvironment: {
+    handler: (name) => {
+      if (name !== 'server') {
+        return {};
+      }
+
+      return {
+        build: {
+          outDir: 'dist/server',
+        },
+      };
+    },
+    order: 'post',
+  },
+  name: 'studio:sites-worker-output',
+};
+
+/**
  * Local runtime for `vp dev` and `vp build`: the Worker in workerd with emulated ChatGPT sign-in, built into
  * `dist/server` with the hosting manifest in `dist/.openai`. Vitest imports the Worker from source in Node instead, so
  * it skips both. `lazyPlugins` also skips them when a command loads this file only to read its configuration
@@ -156,13 +213,19 @@ const SITE_PLUGINS = IS_VITEST
         return [
           ...sitesVitePlugin(),
           cloudflare({
-            config: WORKER,
+            config: (loaded) => {
+              return {
+                ...loaded,
+                worker: WORKER,
+              };
+            },
             inspectorPort: false,
             persistState: STATE_FOLDER,
             viteEnvironment: {
               name: 'server',
             },
           }),
+          SITES_WORKER_OUTPUT,
         ];
       }).pipe(Effect.runPromise);
     });

@@ -23,7 +23,7 @@ describe('Persisted state of the dev server', () => {
     });
   });
 
-  it.effect("is the Site's own .wrangler/state when STUDIO_STATE_FOLDER is unset", () => {
+  it.effect("is the Site's own .cloudflare/state when STUDIO_STATE_FOLDER is unset", () => {
     return Effect.gen(function* () {
       const state = yield* persistStateWith({});
 
@@ -31,7 +31,7 @@ describe('Persisted state of the dev server', () => {
     });
   });
 
-  it.effect("is the Site's own .wrangler/state when STUDIO_STATE_FOLDER is empty, as a variable cleared in a shell is", () => {
+  it.effect("is the Site's own .cloudflare/state when STUDIO_STATE_FOLDER is empty, as a variable cleared in a shell is", () => {
     return Effect.gen(function* () {
       const state = yield* persistStateWith({
         STUDIO_STATE_FOLDER: '',

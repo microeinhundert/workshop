@@ -25,9 +25,11 @@ const OxlintConfig = Schema.fromJsonString(
 const DOCUMENTED_BINDINGS = 'export const a = 1;\n/** Attached to b. */\nexport const b = 2;\n';
 
 /**
- * Function whose final return needs a blank line after the binding group.
+ * Function whose final return needs a blank line after the binding group, and a module block whose interface needs one
+ * after the binding. Oxlint's RuleTester cannot hold the module block: since Oxlint 1.97 its lookup of a diagnostic's
+ * node throws on the `attributes` a module declaration leaves undefined, while the CLI reports and fixes it.
  */
-const GROUPED_BINDINGS = 'export function f() {\nconst a = 1;\nconst b = 2;\nreturn a + b;\n}\n';
+const GROUPED_BINDINGS = 'export function f() {\nconst a = 1;\nconst b = 2;\nreturn a + b;\n}\n\ndeclare module "a" {\nconst a: string;\ninterface B {}\n}\n';
 
 /**
  * Paths of the temporary Oxlint configuration and the two modules it lints.
@@ -114,7 +116,7 @@ const CASE_TIMEOUT = Duration.toMillis(Duration.seconds(15));
 /**
  * Probe contents after the spacing fix.
  */
-const FIXED_CONTENTS: ProbeTexts = ['export const a = 1;\n\n/** Attached to b. */\nexport const b = 2;\n', 'export function f() {\nconst a = 1;\nconst b = 2;\n\nreturn a + b;\n}\n'];
+const FIXED_CONTENTS: ProbeTexts = ['export const a = 1;\n\n/** Attached to b. */\nexport const b = 2;\n', 'export function f() {\nconst a = 1;\nconst b = 2;\n\nreturn a + b;\n}\n\ndeclare module "a" {\nconst a: string;\n\ninterface B {}\n}\n'];
 
 layer(NodeServices.layer)('house/require-readable-spacing through the Oxlint CLI', (it) => {
   it.effect(

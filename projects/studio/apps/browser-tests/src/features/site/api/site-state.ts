@@ -6,7 +6,7 @@ import { sitePath } from '#src/shared/lib/package-paths.ts';
  * Where the Site's dev server persists its local R2 bucket and D1 database by default, below the Site's root: the
  * folder `npm run dev` of the Site uses, and `serve` with it.
  */
-const SITE_STATE_DIRECTORY = '.wrangler/state';
+const SITE_STATE_DIRECTORY = '.cloudflare/state';
 
 /**
  * The prefix of the name of a run's own state folder, in the system's temporary folder.

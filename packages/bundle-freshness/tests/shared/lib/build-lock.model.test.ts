@@ -169,7 +169,7 @@ layer(NodeServices.layer)('The build lock model', (it) => {
         const run = yield* modelCheck('BuildLock.tla', 'BuildLockFallbackLive.cfg');
 
         assert.strictEqual(run.exitCode, 13, run.stdout);
-        assert.include(run.stdout, 'Temporal properties were violated');
+        assert.include(run.stdout, 'Temporal property Progress was violated');
       });
     },
     CHECK_TIMEOUT,

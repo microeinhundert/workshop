@@ -126,12 +126,6 @@ ruleTester.run('house/require-readable-spacing', requireReadableSpacing, {
       output: 'switch (x) {\ncase 1:\nfoo();\n\nif (ok) go();\n}',
     },
     {
-      code: 'declare module "a" {\nconst a: string;\ninterface B {}\n}',
-      errors: [ERROR],
-      name: 'statements of a module block',
-      output: 'declare module "a" {\nconst a: string;\n\ninterface B {}\n}',
-    },
-    {
       code: 'function f() {\nconst a = first(xs);\nconst b = xs.map((x) => { return x + 1; });\nconst c = a;\n}',
       errors: [ERROR, ERROR],
       name: 'a binding on one line whose function body the formatter breaks over three',

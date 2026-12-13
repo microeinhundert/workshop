@@ -20,34 +20,34 @@
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@effect/platform-node": "4.2.0",
+    "@effect/platform-node": "4.2.1",
     "@microeinhundert/docs": "*",
     "@microeinhundert/effect-kit": "*",
     "@microeinhundert/harness-kit": "*",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/workspaces": "*",
-    "@react-router/dev": "8.5.3",
-    "effect": "4.2.0",
-    "fumadocs-core": "16.19.9",
-    "fumadocs-mdx": "15.6.5",
-    "fumadocs-ui": "16.19.9",
+    "@react-router/dev": "8.5.4",
+    "effect": "4.2.1",
+    "fumadocs-core": "16.20.4",
+    "fumadocs-mdx": "16.1.2",
+    "fumadocs-ui": "16.20.4",
     "react": "19.3.1",
-    "react-router": "8.5.3"
+    "react-router": "8.5.4"
   },
   "devDependencies": {
-    "@effect/tsgo": "0.74.3",
-    "@effect/vitest": "4.2.0",
+    "@effect/tsgo": "0.77.1",
+    "@effect/vitest": "4.2.1",
     "@microeinhundert/test-kit": "*",
     "@microeinhundert/typescript-config": "*",
     "@types/mdx": "2.0.14",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@types/react": "19.3.3",
     "@vitest/coverage-v8": "5.1.2",
     "eslint-plugin-perfectionist": "5.14.0",
-    "playwright": "1.65.2",
+    "playwright": "1.66.0",
     "typescript": "7.0.2",
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
-    "vite-plus": "1.9.0"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
+    "vite-plus": "1.10.0"
   },
   "engines": {
     "node": ">=26.0.0"

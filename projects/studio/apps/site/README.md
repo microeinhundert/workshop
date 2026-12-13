@@ -59,7 +59,7 @@ The snapshot settings are optional: the Worker starts and the tests pass with no
 
 ### Development server
 
-`npm run dev` runs the Worker in workerd with a local R2 bucket and D1 database kept in `.wrangler/state` (or the folder `STUDIO_STATE_FOLDER` names); it cannot reach production images, records or saved credentials. It needs no prior build.
+`npm run dev` runs the Worker in workerd with a local R2 bucket and D1 database kept in `.cloudflare/state` (or the folder `STUDIO_STATE_FOLDER` names); it cannot reach production images, records or saved credentials. It needs no prior build.
 
 - It runs the [Effect UI DevTools](https://github.com/Effect-TS/ui): a pill at the bottom right of every page opens the overlay with the app's messages, state and instances, and the server at `http://127.0.0.1:4774` serves them to agents over MCP (`/mcp`). `STUDIO_DEVTOOLS=false` turns them off; the build never contains them.
 - `STUDIO_CLOCK_START=<ISO 8601 instant>` starts the Worker's clock at that instant, from where it advances in real time. The build ignores it.

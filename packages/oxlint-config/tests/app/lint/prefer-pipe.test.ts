@@ -9,6 +9,13 @@ const NESTED = {
 };
 
 /**
+ * The diagnostic a nest of calls that each take their subject alone reports.
+ */
+const NESTED_STEPS = {
+  messageId: 'nestedSteps',
+};
+
+/**
  * The diagnostic a `dual` helper wrapped around a `pipe` reports.
  */
 const PIPED = {
@@ -35,12 +42,39 @@ ruleTester.run('house/prefer-pipe', preferPipe, {
     {
       code: 'Effect.map(Effect.map(Effect.map(task, f), g), h);',
       errors: [NESTED],
-      name: 'data-first calls that take more than the subject are no match of effecttsgo',
+      name: 'data-first calls that take more than the subject',
     },
     {
       code: 'Effect.map(Effect.exit(Effect.succeed(value)), f);',
       errors: [NESTED],
-      name: 'a constructor of an identifier is no step of effecttsgo',
+      name: 'a nest over a constructor',
+    },
+    {
+      code: 'Effect.exit(Effect.scoped(Effect.succeed(1)));',
+      errors: [NESTED],
+      name: 'a nest of steps deeper than two is reported once, by depth',
+    },
+    {
+      code: 'Effect.map(Effect.exit(Effect.scoped(task)), f);',
+      errors: [NESTED],
+    },
+    {
+      code: 'Effect.exit(Effect.map(Effect.scoped(task), f));',
+      errors: [NESTED],
+    },
+    {
+      code: 'Effect.exit(Effect.scoped(task));',
+      errors: [NESTED_STEPS],
+      name: 'two calls that each take their subject alone',
+    },
+    {
+      code: 'HashMap.endMutation(HashMap.beginMutation(map));',
+      errors: [NESTED_STEPS],
+    },
+    {
+      code: "import { Effect } from 'effect';\nEffect.exit(Effect.scoped(task.pipe(Effect.asVoid)));",
+      errors: [NESTED_STEPS],
+      name: 'a call over a pipe inside a nest of steps is part of the nest',
     },
     {
       code: "import { Array, Option, pipe } from 'effect';\nOption.getOrElse(pipe(xs, Array.head), () => 0);",
@@ -85,12 +119,29 @@ ruleTester.run('house/prefer-pipe', preferPipe, {
   ],
   valid: [
     {
-      code: 'Effect.exit(Effect.scoped(Effect.succeed(1)));',
-      name: 'two unary calls over values with a pipe method are effecttsgo',
+      code: 'Effect.map(Effect.exit(task), f);',
+      name: 'one step under a data-first call',
     },
-    'Effect.map(Effect.exit(Effect.scoped(task)), f);',
-    'Effect.exit(Effect.map(Effect.scoped(task), f));',
-    "import { Effect } from 'effect';\nEffect.exit(Effect.scoped(task.pipe(Effect.asVoid)));",
+    {
+      code: 'Option.some(Option.some(value));',
+      name: 'constructors are no steps',
+    },
+    'Option.toArray(Option.fromNullishOr(value));',
+    'Option.getOrThrow(Option.fromNullOr(element));',
+    'Effect.fromOption(Option.fromUndefinedOr(decoder));',
+    'Option.flatMap(Option.liftPredicate(isName));',
+    {
+      code: 'Effect.andThen(Effect.fail(error));',
+      name: 'a data-last call is no step',
+    },
+    {
+      code: 'Effect.scoped(Effect.suspend(build));',
+      name: 'a constructor from a thunk is no step',
+    },
+    {
+      code: 'Array.reverse(Array.sort(items));',
+      name: 'two steps over arrays, which have no pipe method',
+    },
     'Option.getOrElse(Array.head(items), () => fallback);',
     'pipe(items, Array.filter(isLive), Array.map(image), Array.reverse);',
     'Array.map(items, (item) => Array.map(Array.filter(item.parts, isLive), id));',

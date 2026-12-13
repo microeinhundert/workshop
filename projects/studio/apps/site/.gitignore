@@ -1,6 +1,7 @@
 node_modules
 dist/
 site.tar.gz
+.cloudflare/
 .wrangler/
 .env
 .dev.vars
