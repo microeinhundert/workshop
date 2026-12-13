@@ -81,7 +81,7 @@ const reportEnd = (report: WidgetFailureReporter, unseenFailures: UnseenFailures
 
 /**
  * Reports every failure the app's error reporters queue, and every uncaught failure of the window, for as long as the
- * app runs.
+ * app runs; listens to the window before it returns, so that the app's first failures are seen.
  */
 const reportingFailures = (failureWindow: Stream.EventListener, report: WidgetFailureReporter, reported: Queue.Queue<unknown>) => {
   const queued = Stream.fromQueue(reported).pipe(
@@ -94,6 +94,9 @@ const reportingFailures = (failureWindow: Stream.EventListener, report: WidgetFa
     Effect.all([queued, reportUncaught(failureWindow, report)], {
       concurrency: 'unbounded',
     }),
+    {
+      startImmediately: true,
+    },
   );
 };
 

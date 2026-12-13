@@ -41,20 +41,12 @@ const firstReport = Effect.fnUntraced(function* (failureWindow: Stream.EventList
 });
 
 /**
- * An app that dispatches an event on the window once the watcher listens, then keeps running.
+ * An app that dispatches an event on the window as it starts, then keeps running.
  */
 const dispatching = (failureWindow: EventTarget, event: Event) => {
-  return Effect.yieldNow.pipe(
-    Effect.repeat({
-      times: 2,
-    }),
-    Effect.andThen(
-      Effect.sync(() => {
-        failureWindow.dispatchEvent(event);
-      }),
-    ),
-    Effect.andThen(Effect.never),
-  );
+  return Effect.sync(() => {
+    failureWindow.dispatchEvent(event);
+  }).pipe(Effect.andThen(Effect.never));
 };
 
 describe('Widget failure watching', () => {
