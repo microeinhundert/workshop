@@ -81,7 +81,10 @@ const reportEnd = (report: WidgetFailureReporter, unseenFailures: UnseenFailures
 
 /**
  * Reports every failure the app's error reporters queue, and every uncaught failure of the window, for as long as the
- * app runs; listens to the window before it returns, so that the app's first failures are seen.
+ * app runs; listens to the window before it returns, so that the app's first failures are seen. That order holds
+ * because the fork starts immediately and Effect 4.2.1 also starts immediately the fibers of a concurrent `Effect.all`
+ * and of `Stream.fromEventListener`, which its documentation does not promise: the watching tests dispatch their events
+ * as the app starts, and fail when the order breaks.
  */
 const reportingFailures = (failureWindow: Stream.EventListener, report: WidgetFailureReporter, reported: Queue.Queue<unknown>) => {
   const queued = Stream.fromQueue(reported).pipe(
