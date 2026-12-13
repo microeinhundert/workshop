@@ -1,5 +1,18 @@
 # @microeinhundert/release-kit
 
+## 0.4.0
+
+### Minor Changes
+
+- aaefa16: List workspace packages bundled into a target in `bundles`. The pull request check and release plan count changes to those packages and their runtime dependencies even when the build lists them as development dependencies.
+
+### Patch Changes
+
+- aaefa16: `release-kit check` reports invalid `follows` entries on the pull request, using the same rule as the release planner.
+- dbcc727: The reusable workflow's jobs no longer restore or save npm's packages in the Actions cache on a self-hosted runner, where moving them can take longer than `npm ci`. GitHub-hosted jobs keep the cache. Run `npx release-kit workflow` after the update to write the new copy.
+- 6c8a12a: A command line that fails to load (a chunk of the bundle a build left out) now prints which build to run and exits with 1, like every other failure of release-kit, instead of Node's unhandled-rejection stack trace.
+- 07940b9: The reusable workflow is named `Reusable: release-kit` in the Actions sidebar, so it reads as what it is beside the workflows that call it. Run `npx release-kit workflow` after the update to write the new copy.
+
 ## 0.3.0
 
 ### Minor Changes
