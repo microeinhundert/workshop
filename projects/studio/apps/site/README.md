@@ -63,6 +63,7 @@ The snapshot settings are optional: the Worker starts and the tests pass with no
 
 - It runs the [Effect UI DevTools](https://github.com/Effect-TS/ui): a pill at the bottom right of every page opens the overlay with the app's messages, state and instances, and the server at `http://127.0.0.1:4774` serves them to agents over MCP (`/mcp`). `STUDIO_DEVTOOLS=false` turns them off; the build never contains them.
 - `STUDIO_CLOCK_START=<ISO 8601 instant>` starts the Worker's clock at that instant, from where it advances in real time. The build ignores it.
+- Where the environment sets `HTTPS_PROXY` (or `https_proxy`), as a cloud session does, and `SENTRY_DSN` is set, the Worker sends its telemetry to a relay on `127.0.0.1` that forwards it to Sentry through the proxy (`studioSentryRelay`), since workerd's `fetch` does not use the proxy; the dev server logs the relay's port at start.
 
 ### Chat tools and cards
 

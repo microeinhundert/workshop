@@ -15,10 +15,26 @@ const BUILD_TOOLING_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] =
   },
 };
 
+/**
+ * Effect's Node HTTP server takes the `createServer` of `node:http`.
+ */
+const NODE_HTTP_SERVER: NonNullable<OxlintConfig['overrides']>[number] = {
+  files: ['src/app/vite/loopback-server.ts'],
+  rules: {
+    'effecttsgo/node-builtin-import': 'off',
+    'import/no-nodejs-modules': [
+      'error',
+      {
+        allow: ['node:http'],
+      },
+    ],
+  },
+};
+
 export default defineConfig({
   lint: {
     ...HOUSE_PRESET,
-    overrides: [...(HOUSE_PRESET.overrides ?? []), BUILD_TOOLING_EXEMPTIONS],
+    overrides: [...(HOUSE_PRESET.overrides ?? []), BUILD_TOOLING_EXEMPTIONS, NODE_HTTP_SERVER],
   },
   test: {
     // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of

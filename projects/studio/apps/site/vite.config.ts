@@ -4,7 +4,8 @@ import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
 import { sitesVitePlugin } from '@microeinhundert/studio-sites-vite-plugin';
 import { studioAssetsPlugin } from '@microeinhundert/studio-vite-plugins/studio-assets-plugin';
 import { studioBuildPreset } from '@microeinhundert/studio-vite-plugins/studio-build-preset';
-import { Array, Cause, Config, Effect, FileSystem, Layer, Option, Schema, Stdio, String } from 'effect';
+import { studioSentryRelay } from '@microeinhundert/studio-vite-plugins/studio-sentry-relay-plugin';
+import { Array, Cause, Config, Effect, FileSystem, Layer, Option, Schema, Stdio, String, Struct } from 'effect';
 import { defineConfig, lazyPlugins, type Plugin } from 'vite-plus';
 import { configDefaults } from 'vite-plus/test/config';
 
@@ -193,6 +194,22 @@ const SITES_WORKER_OUTPUT: Plugin = {
 };
 
 /**
+ * The relay that carries the Worker's Sentry envelopes under `vp dev` behind an HTTPS proxy, which workerd's `fetch`
+ * ignores: while it runs, its `SENTRY_DSN` text binding replaces the Worker's secret one.
+ */
+const SENTRY_RELAY = studioSentryRelay();
+
+/**
+ * {@link WORKER} with the bindings of {@link SENTRY_RELAY}, read once the relay's config hook has run.
+ */
+const relayedWorker = (): WorkerConfig => {
+  return {
+    ...WORKER,
+    env: Struct.assign(WORKER.env ?? {}, SENTRY_RELAY.workerBindings()),
+  };
+};
+
+/**
  * Local runtime for `vp dev` and `vp build`: the Worker in workerd with emulated ChatGPT sign-in, built into
  * `dist/server` with the hosting manifest in `dist/.openai`. Vitest imports the Worker from source in Node instead, so
  * it skips both. `lazyPlugins` also skips them when a command loads this file only to read its configuration
@@ -212,11 +229,12 @@ const SITE_PLUGINS = IS_VITEST
 
         return [
           ...sitesVitePlugin(),
+          SENTRY_RELAY.plugin,
           cloudflare({
             config: (loaded) => {
               return {
                 ...loaded,
-                worker: WORKER,
+                worker: relayedWorker(),
               };
             },
             inspectorPort: false,
