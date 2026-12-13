@@ -2,7 +2,7 @@ import { DateTime, Duration, Effect, Option, pipe, Predicate } from 'effect';
 
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import type { Composition } from '#src/features/drafts/model/composition.ts';
-import { requireHeldImages, requireSubmissionClaim, requireUnclaimed, type SubmissionClaim } from '#src/features/drafts/model/submission-claim.ts';
+import { requireCurrentPlan, requireSubmissionClaim, requireUnclaimed, type SubmissionClaim } from '#src/features/drafts/model/submission-claim.ts';
 import { type GenerationRecord, isSingleGeneration } from '#src/features/generations/model/generation-record.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { isGenerationFailed } from '#src/features/generations/model/generation-status.ts';
@@ -110,8 +110,7 @@ export const loadClaimableDraft = Effect.fn('Generations.loadClaimableDraft')(fu
 
 /**
  * Takes the draft for a submission prepared from the given composition, judging the claim against the draft as it is
- * written, so a request that claimed it meanwhile is seen, and refusing it when the draft no longer holds an upload the
- * composition names: a draft that dropped an upload may have it removed, so no request is claimed that names one.
+ * written, so a request that claimed it meanwhile is seen, and refusing a plan changed during preparation.
  */
 export const claimDraft = Effect.fn('Generations.claimDraft')(function* (ref: GenerationRef, prepared: Composition) {
   const compositions = yield* Compositions;
@@ -120,7 +119,7 @@ export const claimDraft = Effect.fn('Generations.claimDraft')(function* (ref: Ge
     ref.draftId,
     Effect.fnUntraced(function* (composition) {
       yield* domain(() => {
-        return requireHeldImages(composition, prepared);
+        return requireCurrentPlan(composition, prepared);
       });
 
       const claim = yield* submissionClaim(composition, ref);

@@ -167,7 +167,7 @@ export const ComposeStageCatalog = Tool.make('compose_stage_catalog', {
  */
 export const ComposeUpdate = Tool.make('compose_update', {
   description:
-    "Save confirmed questionnaire answers, including creative decisions delegated by Surprise me (answers: the selected option under its stage ID, in the stage catalog's order; an answer that skips a stage, a stage whose condition does not hold or a malformed option is rejected), output resolution, a complete final-image prompt and the measured layout rows (boxes), all in one call; does not generate by itself. The returned draft's awaiting says what comes next: assistant means keep working in this turn (answer the remaining Surprise me choices, or at reviewAndGenerate verify and submit), user means ask nextStage, result means lastJob is already submitted and is only tracked. A save is never the end of the turn while awaiting is assistant, unless the user asked to hold. Boxes are [top,left,bottom,right] integers on a 0–1000 grid of the scene. For a replacement, always add faceBbox to the person_1 row with from: null: a tight box around the face of the scene person being replaced, without hair, inside that row's tgtBbox. faceBbox is rejected on any other row.",
+    "Save confirmed questionnaire answers, including creative decisions delegated by Surprise me (answers: the selected option under its stage ID, in the stage catalog's order; an answer that skips a stage, a stage whose condition does not hold or a malformed option is rejected), output resolution, a complete final-image prompt and the measured layout rows (boxes), all in one call; does not generate by itself. Set held:true for a hold or prepare-only request. Only an explicit release permits held:false. When awaiting is result, track lastJob. Otherwise follow nextStage until planReady is true. This checks the draft only, never payment intent or BFL connectivity. Boxes are [top,left,bottom,right] integers on a 0–1000 grid of the scene. For a replacement, always add faceBbox to the person_1 row with from: null: a tight box around the face of the scene person being replaced, without hair, inside that row's tgtBbox. faceBbox is rejected on any other row.",
   failure: ToolFailureSchema,
   parameters: DraftRevisionSchema,
   success: DraftViewSchema,
@@ -190,7 +190,7 @@ export const ComposeHistory = Tool.make('compose_history', {
  */
 export const ComposeEdit = Tool.make('compose_edit', {
   description:
-    'Prepare a fresh-version draft from a completed version’s saved prompt and original uploaded scene/person references. Never uses the generated output as an input. The child awaits the assistant: save its complete prompt and boxes with compose_update, then submit it once with compose_generate, poll it and deliver its result, unless the user asked to hold. The parent Ready result is not the requested child. Does not generate or charge.',
+    'Prepare a fresh-version draft from a completed version’s saved prompt and original uploaded scene/person references. Never uses the generated output as an input. Save the complete child plan with compose_update and follow the same submission rules as a new composition. The parent Ready result is not the requested child. Does not generate or charge.',
   failure: ToolFailureSchema,
   parameters: EditRequestSchema,
   success: DraftViewSchema,

@@ -32,6 +32,7 @@ export const draft = () => {
       },
     },
     boxes: layout(),
+    held: false,
     id: DraftIdSchema.make('draft'),
     outfits: [],
     person: image('person-image'),

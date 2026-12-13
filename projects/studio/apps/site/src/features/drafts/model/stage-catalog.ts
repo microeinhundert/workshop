@@ -72,11 +72,11 @@ type StageDefinition = typeof StageDefinitionSchema.Type;
  */
 export const STAGE_CATALOG: readonly StageDefinition[] = [
   StageDefinitionSchema.cases.Upload.make({
-    guidance: 'Ask for the scene photo through the native chat attachment and attach it as the scene.',
+    guidance: 'Use the draft card for the scene photo or attach a selected snapshot.',
     id: 'scene',
   }),
   StageDefinitionSchema.cases.Upload.make({
-    guidance: 'Ask for the photo of the person to place and attach it as the person, to the same draft.',
+    guidance: 'Use the same draft card for the person photo.',
     id: 'person',
   }),
   StageDefinitionSchema.cases.Choice.make({
@@ -159,7 +159,7 @@ export const STAGE_CATALOG: readonly StageDefinition[] = [
     isOptional: true,
   }),
   StageDefinitionSchema.cases.Final.make({
-    guidance: 'Save the complete prompt and measured boxes, verify the draft and the BFL connection, then submit in the same turn without asking for confirmation, unless the user asked to hold.',
+    guidance: 'Save the complete prompt and measured boxes. For an authorized render with planReady true and BFL connected, submit in the same turn.',
     id: FinalStageIdSchema.literal,
   }),
 ];

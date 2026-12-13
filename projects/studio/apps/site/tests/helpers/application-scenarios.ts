@@ -3,6 +3,7 @@ import { Array, Effect, Option, Predicate, Struct, Tuple } from 'effect';
 
 import { type Studio, StudioService } from '#src/app/lib/studio-service.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
+import { WALK_THROUGH_ANSWERS } from '#tests/helpers/composition-answers.ts';
 import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
 
 /**
@@ -29,6 +30,7 @@ export const prepared = Effect.gen(function* () {
   );
 
   yield* studio.update({
+    answers: WALK_THROUGH_ANSWERS,
     boxes: layout(),
     draftId: draft.id,
     prompt: CAPTION,

@@ -1,9 +1,10 @@
-import { Schema, Struct } from 'effect';
+import { Result, Schema, Struct } from 'effect';
 
 import { Composition, CompositionChangesSchema } from '#src/features/drafts/model/composition.ts';
 import { ReferenceKeySchema, ReferenceMapEntrySchema } from '#src/features/drafts/model/reference-images.ts';
 import { StageIdSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { awaitingOf, AwaitingSchema } from '#src/features/drafts/model/stage-turn.ts';
+import { requireSubmissionPlan } from '#src/features/drafts/model/submission-plan.ts';
 import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 import { ImageReferenceSchema } from '#src/shared/model/images.ts';
 import { sceneCreditField, SceneCreditSchema } from '#src/shared/model/scene-credit.ts';
@@ -17,6 +18,7 @@ const DRAFT_FIELDS = {
   ...Struct.omit(Composition.fields, ['claimedAt']),
   awaiting: AwaitingSchema,
   nextStage: StageIdSchema,
+  planReady: Schema.Boolean,
   referenceMap: Schema.Array(ReferenceMapEntrySchema),
   sceneCredit: Schema.optionalKey(SceneCreditSchema),
 };
@@ -101,6 +103,7 @@ export const draftView = (composition: Composition) => {
     ...Struct.pick(composition, Struct.keys(Struct.omit(Composition.fields, ['claimedAt']))),
     awaiting: awaitingOf(composition),
     nextStage: composition.nextStage,
+    planReady: Result.isSuccess(requireSubmissionPlan(composition)),
     referenceMap: composition.referenceImages.mapping(),
     ...sceneCreditField(composition.scene),
   };

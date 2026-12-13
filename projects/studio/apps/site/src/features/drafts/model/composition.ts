@@ -8,8 +8,8 @@ import { type ImageRole, requireImageRole } from '#src/features/drafts/model/ima
 import { type LayoutRow, requireLayoutRows } from '#src/features/drafts/model/layout-rows.ts';
 import { type OptionalReference, type ReferenceImages, referenceImagesOf, type ReferenceKey } from '#src/features/drafts/model/reference-images.ts';
 import { requireReplacementLayout } from '#src/features/drafts/model/replacement-layout.ts';
-import { DEFAULT_RESOLUTION, type Resolution } from '#src/features/drafts/model/resolution.ts';
-import type { StageAnswers } from '#src/features/drafts/model/stage-answers.ts';
+import { DEFAULT_RESOLUTION } from '#src/features/drafts/model/resolution.ts';
+import { type StageAnswers, StageAnswersSchema } from '#src/features/drafts/model/stage-answers.ts';
 import { nextStage, requireStageAnswers } from '#src/features/drafts/model/stage-progress.ts';
 import { awaitingOf } from '#src/features/drafts/model/stage-turn.ts';
 import { replaceFields } from '#src/shared/lib/replace-fields.ts';
@@ -31,7 +31,7 @@ type CompositionFields = Schema.Struct.Type<typeof COMPOSITION_FIELDS>;
  * Answer, prompt, layout and setting changes a user may request for a draft: questionnaire answers to confirm and
  * any of its prompt, layout and setting fields.
  */
-export const CompositionChangesSchema = Schema.Struct(Struct.pick(COMPOSITION_FIELDS, ['answers', 'boxes', 'outfits', 'prompt', 'resolution'])).mapFields(/* @__PURE__ */ Struct.map(Schema.optionalKey));
+export const CompositionChangesSchema = Schema.Struct(Struct.pick(COMPOSITION_FIELDS, ['answers', 'boxes', 'held', 'outfits', 'prompt', 'resolution'])).mapFields(/* @__PURE__ */ Struct.map(Schema.optionalKey));
 
 /**
  * Answer, prompt, layout and setting changes a user may request for a draft.
@@ -109,20 +109,6 @@ const requireRevisedPrompt = (pending: boolean): Result.Result<void, ValidationE
 };
 
 /**
- * Applies a requested output resolution to the draft.
- */
-const reviseResolution = (draft: CompositionFields, resolution: Resolution | undefined): CompositionFields => {
-  if (Predicate.isUndefined(resolution)) {
-    return draft;
-  }
-
-  return {
-    ...draft,
-    resolution,
-  };
-};
-
-/**
  * Applies requested layout boxes to the draft, validated against its numbered images.
  */
 const requireRevisedBoxes = (draft: CompositionFields, boxes: readonly LayoutRow[] | undefined, images: ReferenceImages) => {
@@ -159,6 +145,11 @@ const requirePromptRevision = (draft: CompositionFields, prompt: string | undefi
 };
 
 /**
+ * Changing the mode or quantity alone leaves the image description intact.
+ */
+const sameCreativeChoices = Schema.toEquivalence(StageAnswersSchema.mapFields(Struct.omit(['generationMode', 'groupCount'])));
+
+/**
  * Confirms requested questionnaire answers on the draft, in catalog order and against its numbered images.
  */
 const requireRevisedAnswers = (draft: CompositionFields, answers: StageAnswers | undefined, images: ReferenceImages) => {
@@ -167,9 +158,12 @@ const requireRevisedAnswers = (draft: CompositionFields, answers: StageAnswers |
       return draft;
     }
 
+    const confirmed = yield* requireStageAnswers(draft, answers, images);
+
     return {
       ...draft,
-      answers: yield* requireStageAnswers(draft, answers, images),
+      answers: confirmed,
+      revisionPending: draft.revisionPending || (String.isNonEmpty(draft.prompt) && !sameCreativeChoices(draft.answers, confirmed)),
     };
   });
 };
@@ -221,6 +215,7 @@ export class Composition extends Schema.Class<
     return Composition.make({
       answers: {},
       boxes: [],
+      held: false,
       id,
       outfits: [],
       prompt: '',
@@ -237,6 +232,7 @@ export class Composition extends Schema.Class<
   static fromInput(id: DraftId, input: GenerationInput, now: DateTime.Utc) {
     return Composition.make({
       ...input,
+      held: false,
       id,
       revisionPending: false,
       updated: now,
@@ -251,6 +247,7 @@ export class Composition extends Schema.Class<
     return Result.gen(function* () {
       return Composition.make({
         ...source,
+        held: false,
         id,
         parent: Option.some(parent),
         revisionInstruction: yield* requireEditInstruction(instruction),
@@ -347,11 +344,17 @@ export class Composition extends Schema.Class<
    */
   requireRevision(changes: CompositionChanges) {
     return Result.gen(this, function* () {
-      const withBoxes = yield* requireRevisedBoxes(reviseResolution(this, changes.resolution), changes.boxes, this.referenceImages);
-      const withPrompt = yield* requirePromptRevision(withBoxes, changes.prompt, this.referenceImages);
-      const withAnswers = yield* requireRevisedAnswers(withPrompt, changes.answers, this.referenceImages);
+      const withBoxes = yield* requireRevisedBoxes(this, changes.boxes, this.referenceImages);
+      const withAnswers = yield* requireRevisedAnswers(withBoxes, changes.answers, this.referenceImages);
+      const withPrompt = yield* requirePromptRevision(withAnswers, changes.prompt, this.referenceImages);
 
-      return replaceFields(Composition, this, yield* requireRevisedOutfits(withAnswers, changes.outfits));
+      const revised = yield* requireRevisedOutfits(withPrompt, changes.outfits);
+
+      return replaceFields(Composition, this, {
+        ...revised,
+        held: changes.held ?? this.held,
+        resolution: changes.resolution ?? this.resolution,
+      });
     });
   }
 

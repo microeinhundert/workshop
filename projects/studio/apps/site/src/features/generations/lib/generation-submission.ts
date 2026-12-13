@@ -85,7 +85,7 @@ const loadClaim = Effect.fn('Generations.loadClaim')(function* ({ composition, m
  */
 const prepare = Effect.fn('Generations.prepare')(function* (services: SubmissionServices, request: SubmissionRequest) {
   yield* loadClaim(request);
-  const { images, input, key } = yield* prepareSubmission(services.draft, request.composition);
+  const { images, input, key } = yield* prepareSubmission(services.draft, request.composition, Predicate.isUndefined(request.member) ? 'draft' : 'snapshot');
   const sent = yield* maskedSubmission(services.faceMask, images, input.layout);
 
   return {

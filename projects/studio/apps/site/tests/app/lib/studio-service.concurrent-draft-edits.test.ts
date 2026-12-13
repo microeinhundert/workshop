@@ -75,6 +75,31 @@ const attachment = (draftId: DraftId, key: string): Parameters<Studio['attachIma
 layer(applicationLayer, {
   buildPerTest: true,
 })('Editing a draft concurrently', (it) => {
+  it.effect('refuses a prepared submission when the caption changes before the draft claim', () => {
+    return Effect.gen(function* () {
+      const { app, draft, ref } = yield* prepared;
+      const { ports } = yield* ApplicationFixture;
+
+      const update = yield* detached((studio) => {
+        return studio.update({
+          draftId: draft.id,
+          prompt: LATE_PROMPT,
+        });
+      });
+
+      const compositions = yield* changingAfter(ports.compositions, update);
+      const failure = yield* app.generate(ref).pipe(Effect.provideService(Compositions, compositions), Effect.flip);
+
+      assert.strictEqual(failure._tag, 'ValidationError');
+
+      const saved = yield* app.read({
+        draftId: draft.id,
+      });
+
+      assert.isUndefined(saved.lastJob);
+    });
+  });
+
   it.effect('keeps the claim of a generation submitted while an image is attached', () => {
     return Effect.gen(function* () {
       const { app, draft, ref } = yield* prepared;

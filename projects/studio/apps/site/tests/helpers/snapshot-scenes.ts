@@ -7,6 +7,7 @@ import type { SnapshotSceneRequest } from '#src/features/snapshots/model/snapsho
 import type { DraftId } from '#src/shared/model/identifiers.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture } from '#tests/helpers/application-fixture.ts';
+import { WALK_THROUGH_ANSWERS } from '#tests/helpers/composition-answers.ts';
 import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
 import { commonsSnapshotDetail } from '#tests/helpers/snapshot-fixtures.ts';
 
@@ -112,6 +113,7 @@ export const completedFrom = Effect.fn('completedFrom')(function* (studio: Studi
     role: 'person',
   });
   yield* studio.update({
+    answers: WALK_THROUGH_ANSWERS,
     boxes: layout(),
     draftId,
     prompt: CAPTION,
