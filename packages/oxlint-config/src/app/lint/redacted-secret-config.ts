@@ -22,9 +22,9 @@ const PLAIN_TEXT_CONFIGS = ['Config.NonEmptyString', 'Config.String'];
 const SCHEMA_CONFIG = 'Config.schema';
 
 /**
- * The words that name a credential.
+ * The words that name a credential: a DSN holds its service's key, and a proxy URL may hold a user and password.
  */
-const SECRET_WORDS = ['key', 'password', 'secret', 'token'];
+const SECRET_WORDS = ['dsn', 'key', 'password', 'proxy', 'secret', 'token'];
 
 /**
  * The boundary between two words of a `camelCase` name, such as the one in `apiKey`.
@@ -38,7 +38,7 @@ const WORD_SEPARATOR = /[_.-]/u;
 
 /**
  * Whether a variable name holds a credential: one of its words, in `SNAKE_CASE` (`ANTHROPIC_API_KEY`) or `camelCase`
- * (`accessToken`), is a key, secret, token or password.
+ * (`accessToken`), is a key, secret, token, password, DSN or proxy.
  */
 const isSecretName = (name: string): boolean => {
   const words = pipe(name, String.replaceAll(CAMEL_BOUNDARY, '$<lower>_$<upper>'), String.toLowerCase, String.split(WORD_SEPARATOR));
@@ -123,8 +123,8 @@ const plainTextName = (sourceCode: SourceCode, references: References, node: EST
 
 /**
  * Requires a credential read from the environment to be redacted, through `Config.Redacted` or a `Config.schema` of a
- * `Schema.Redacted`: a plain `Config.String` or `Config.schema` of a variable named for a key, secret, token or
- * password holds the credential as a plain value, which a log line, an error message or a span attribute prints; a
+ * `Schema.Redacted`: a plain `Config.String` or `Config.schema` of a variable named for a key, secret, token, password,
+ * DSN or proxy holds the credential as a plain value, which a log line, an error message or a span attribute prints; a
  * `Redacted` prints as `<redacted>` until `Redacted.value` reads it at the one call that sends it.
  */
 export const redactedSecretConfig = defineRule({
@@ -153,7 +153,7 @@ export const redactedSecretConfig = defineRule({
   },
   meta: {
     docs: {
-      description: 'Require `Config.Redacted` or a `Schema.Redacted` schema for a variable named for a key, secret, token or password.',
+      description: 'Require `Config.Redacted` or a `Schema.Redacted` schema for a variable named for a key, secret, token, password, DSN or proxy.',
     },
     messages: {
       plainSecret:

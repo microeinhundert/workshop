@@ -39,6 +39,14 @@ ruleTester.run('house/redacted-secret-config', redactedSecretConfig, {
       errors: [ERROR],
     },
     {
+      code: "import { Config } from 'effect'; const dsn = Config.option(Config.String('SENTRY_DSN'));",
+      errors: [ERROR],
+    },
+    {
+      code: "import { Config } from 'effect'; const proxy = Config.String('https_proxy');",
+      errors: [ERROR],
+    },
+    {
       code: "import { Config, Schema } from 'effect'; const token = Config.schema(Schema.NonEmptyString, 'MIGRATION_TOKEN');",
       errors: [ERROR],
     },
@@ -57,5 +65,6 @@ ruleTester.run('house/redacted-secret-config', redactedSecretConfig, {
     "import { Config, Schema } from 'effect'; const KeySchema = Schema.Redacted(EncryptionKeySchema); const key = Config.schema(KeySchema, 'CREDENTIAL_ENCRYPTION_KEY');",
     "import { Config, Schema } from 'effect'; const origin = Config.schema(Schema.URL, 'SITE_ORIGIN');",
     "import { Config } from 'effect'; const monkey = Config.String('monkeyName');",
+    "import { Config } from 'effect'; const dsn = Config.option(Config.Redacted('SENTRY_DSN'));",
   ],
 });
