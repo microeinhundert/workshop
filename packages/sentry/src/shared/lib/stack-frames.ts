@@ -62,34 +62,55 @@ const functionNameOf = (name: string) => {
 };
 
 /**
- * The frame of one stack line, when it is a V8, Gecko or WebKit frame with a location.
+ * The frame of one stack line, when the line is a frame of the stack's format with a location.
  */
-const frameOf = (line: string): Option.Option<SentryStackFrame> => {
-  const groups = (V8_FRAME.exec(line) ?? GECKO_FRAME.exec(line))?.groups;
+const frameOf = (format: RegExp) => {
+  return (line: string): Option.Option<SentryStackFrame> => {
+    const groups = format.exec(line)?.groups;
 
-  if (Predicate.isUndefined(groups)) {
-    return Option.none();
-  }
+    if (Predicate.isUndefined(groups)) {
+      return Option.none();
+    }
 
-  const filename = groups.filename ?? '';
+    const filename = groups.filename ?? '';
 
-  const frame: SentryStackFrame = {
-    colno: positionOf(groups.colno),
-    filename,
-    inApp: isInApp(filename),
-    lineno: positionOf(groups.lineno),
+    const frame: SentryStackFrame = {
+      colno: positionOf(groups.colno),
+      filename,
+      inApp: isInApp(filename),
+      lineno: positionOf(groups.lineno),
+    };
+
+    const name = groups.name;
+
+    if (Predicate.isUndefined(name) || String.isEmpty(name)) {
+      return Option.some(frame);
+    }
+
+    return Option.some({
+      ...frame,
+      function: functionNameOf(name),
+    });
   };
+};
 
-  const name = groups.name;
+/**
+ * Whether a stack line is a V8 frame.
+ */
+const isV8Frame = (line: string) => {
+  return V8_FRAME.test(line);
+};
 
-  if (Predicate.isUndefined(name) || String.isEmpty(name)) {
-    return Option.some(frame);
+/**
+ * The frame pattern of a stack: V8's when any line is a V8 frame, whose message lines come first and may look like a
+ * Gecko frame, and Gecko's and WebKit's otherwise, whose stacks carry no message.
+ */
+const frameFormatOf = (lines: readonly string[]) => {
+  if (Array.some(lines, isV8Frame)) {
+    return V8_FRAME;
   }
 
-  return Option.some({
-    ...frame,
-    function: functionNameOf(name),
-  });
+  return GECKO_FRAME;
 };
 
 /**
@@ -97,5 +118,7 @@ const frameOf = (line: string): Option.Option<SentryStackFrame> => {
  * nearest the throw.
  */
 export const stackFramesOf = (stack: string): readonly SentryStackFrame[] => {
-  return pipe(String.split(stack, '\n'), Array.map(frameOf), Array.getSomes, Array.take(MAX_FRAMES), Array.reverse);
+  const lines = String.split(stack, '\n');
+
+  return pipe(lines, Array.map(frameOf(frameFormatOf(lines))), Array.getSomes, Array.take(MAX_FRAMES), Array.reverse);
 };

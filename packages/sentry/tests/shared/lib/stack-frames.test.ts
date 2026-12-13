@@ -64,6 +64,24 @@ describe('Stack frames', () => {
     ]);
   });
 
+  it('reads the message of a V8 stack as no frame, even where a line of it looks like a Gecko frame', () => {
+    const stack = unindent`
+      Error: no route for
+      user@host.example:1:2
+          at handle (app.js:10:5)
+    `;
+
+    assert.deepStrictEqual(stackFramesOf(stack), [
+      {
+        colno: 5,
+        filename: 'app.js',
+        function: 'handle',
+        inApp: true,
+        lineno: 10,
+      },
+    ]);
+  });
+
   it('reads no frames from text that is no stack', () => {
     assert.deepStrictEqual(stackFramesOf('Error: nothing here'), []);
   });
