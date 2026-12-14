@@ -163,7 +163,7 @@ const setAside = Effect.fnUntraced(function* (parent: string, name: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const token = yield* randomToken;
-  const aside = `${sessionOf(name)}${ASIDE_MARK}${token}`;
+  const aside = pipe(sessionOf(name), String.concat(ASIDE_MARK), String.concat(token));
   const moved = yield* absentWhenMissing(fileSystem.rename(path.join(parent, name), path.join(parent, aside)));
 
   return Option.as(moved, aside);
@@ -198,36 +198,45 @@ const folderKept = (folder: string, problem: string) => {
 };
 
 /**
- * Removes one stale folder of a folder, with what it holds and never through a symbolic link; whether it removed it.
- * The folder is first set aside ({@link setAside}) and dated again ({@link isStillStale}): one a session wrote
- * meanwhile is put back under its session's name with everything it held, and one another sweep took first is left to
- * that sweep. Where the session has made a new folder by the time its old one is put back, the old one stays set aside
- * and a later sweep removes it. A folder that cannot be set aside, put back or removed is kept, with a line in the
- * debug log, and never fails the sweep.
+ * Removes a folder set aside, with what it holds and never through a symbolic link, once it is dated again
+ * ({@link isStillStale}); whether it removed it. One a session wrote meanwhile is put back under its session's name
+ * with everything it held.
+ */
+const removeAside = Effect.fnUntraced(function* (parent: string, aside: string, measure: Measure) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const folder = path.join(parent, aside);
+  const isStale = yield* isStillStale(parent, aside, measure);
+
+  if (!isStale) {
+    yield* fileSystem.rename(folder, path.join(parent, sessionOf(aside)));
+
+    return false;
+  }
+
+  yield* fileSystem.remove(folder, {
+    recursive: true,
+  });
+
+  return true;
+});
+
+/**
+ * Removes one stale folder of a folder; whether it removed it. The folder is first set aside ({@link setAside}) and
+ * then removed or put back ({@link removeAside}): one a session wrote meanwhile keeps everything it held, and one
+ * another sweep took first is left to that sweep. Where the session has made a new folder by the time its old one is
+ * put back, the old one stays set aside and a later sweep removes it. A folder that cannot be set aside, put back or
+ * removed is kept, with a line in the debug log, and never fails the sweep.
  */
 const removeStaleFolder = Effect.fnUntraced(
   function* (parent: string, name: string, measure: Measure) {
-    const fileSystem = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
     const aside = yield* setAside(parent, name);
 
     if (Option.isNone(aside)) {
       return false;
     }
 
-    const folder = path.join(parent, aside.value);
-
-    if (!(yield* isStillStale(parent, aside.value, measure))) {
-      yield* fileSystem.rename(folder, path.join(parent, sessionOf(name)));
-
-      return false;
-    }
-
-    yield* fileSystem.remove(folder, {
-      recursive: true,
-    });
-
-    return true;
+    return yield* removeAside(parent, aside.value, measure);
   },
   (effect, parent, name) => {
     return effect.pipe(
@@ -242,24 +251,11 @@ const removeStaleFolder = Effect.fnUntraced(
 );
 
 /**
- * Removes the state of the other sessions beside the call's that nothing wrote for {@link SWEEP_AGE}, at most
- * {@link SWEEP_LIMIT} of them, the one written longest ago first; how many it removed. It looks only at the folders
- * directly beside the session's own, in the kit's folder the session's state lives in, and only where that folder is
- * the kit's to use; it never removes the call's own session, the folders every session shares, a file, a symbolic
- * link or a folder of another user, and removing a folder never follows a link inside it. The folders are removed one
- * after the other ({@link removeStaleFolder}), so a sweep that is interrupted or killed leaves at most one folder
- * partly removed, set aside under a name no session reads, and a session that writes its state again while the sweep
- * runs keeps it; what the sweep cannot see is a session that only reads its state in that moment.
+ * The stale folders of a folder as a sweep takes them: the folders of the user's own ({@link listedFolder}) that
+ * nothing wrote for the measure's age, without the session's own and the shared ones, at most {@link SWEEP_LIMIT}.
  */
-export const sweepSessions = Effect.fnUntraced(function* (call: SessionCall) {
+const staleFolders = Effect.fnUntraced(function* (parent: string, own: string, measure: Measure) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const sessions = yield* sessionsFolder(call);
-
-  if (Option.isNone(sessions)) {
-    return 0;
-  }
-
-  const { own, parent } = sessions.value;
   const names = yield* fileSystem.readDirectory(parent);
 
   const listing = yield* Effect.forEach(
@@ -272,16 +268,39 @@ export const sweepSessions = Effect.fnUntraced(function* (call: SessionCall) {
     },
   );
 
-  const measure: Measure = {
-    maxAge: SWEEP_AGE,
-    now: yield* Clock.currentTimeMillis,
-  };
-
-  const stale = staleEntries(Array.getSomes(listing), {
+  return staleEntries(Array.getSomes(listing), {
     ...measure,
     keep: [own, ...SHARED_FOLDERS],
     limit: SWEEP_LIMIT,
   });
+});
+
+/**
+ * Removes the state of the other sessions beside the call's that nothing wrote for {@link SWEEP_AGE}, at most
+ * {@link SWEEP_LIMIT} of them, the one written longest ago first; how many it removed. It looks only at the folders
+ * directly beside the session's own, in the kit's folder the session's state lives in, and only where that folder is
+ * the kit's to use; it never removes the call's own session, the folders every session shares, a file, a symbolic
+ * link or a folder of another user, and removing a folder never follows a link inside it. The folders are removed one
+ * after the other ({@link removeStaleFolder}), so a sweep that is interrupted or killed leaves at most one folder
+ * partly removed, set aside under a name no session reads, and a session that writes its state again while the sweep
+ * runs keeps it; what the sweep cannot see is a session that only reads its state in that moment.
+ */
+export const sweepSessions = Effect.fnUntraced(function* (call: SessionCall) {
+  const sessions = yield* sessionsFolder(call);
+
+  if (Option.isNone(sessions)) {
+    return 0;
+  }
+
+  const { own, parent } = sessions.value;
+  const now = yield* Clock.currentTimeMillis;
+
+  const measure: Measure = {
+    maxAge: SWEEP_AGE,
+    now,
+  };
+
+  const stale = yield* staleFolders(parent, own, measure);
 
   const removed = yield* Effect.forEach(
     stale,
