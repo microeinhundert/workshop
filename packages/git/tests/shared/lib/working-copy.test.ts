@@ -76,7 +76,7 @@ layer(NodeServices.layer, {
 
       assert.instanceOf(failure, GitFailed);
       assert.strictEqual(failure.reason._tag, 'ProcessTimedOut');
-      assert.include(failure.message, 'took longer than 0');
+      assert.strictEqual(failure.message, `git rev-parse HEAD in ${root} had not finished after ${Duration.format(Duration.zero)} and was stopped`);
     });
   });
 

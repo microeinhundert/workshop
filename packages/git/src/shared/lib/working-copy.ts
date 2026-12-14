@@ -1,5 +1,5 @@
-import { PROCESS_GRACE, type ProcessRun, type ProcessUnfinished, runBoundedProcess } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, Match, Option, pipe, String } from 'effect';
+import { PROCESS_GRACE, type ProcessRun, type ProcessUnfinished, runBoundedProcess, unfinishedReport } from '@microeinhundert/effect-kit';
+import { Array, Duration, Effect, Option, pipe, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { GitFailed, GitRefused } from '#src/shared/lib/git-failures.ts';
@@ -61,25 +61,17 @@ const refused = (command: GitCommand, ran: ProcessRun) => {
 };
 
 /**
- * The failure of a git command that did not run to an exit code, worded for its reason.
+ * The failure of a git command that did not run to an exit code, in the words every tool's unfinished process gets
+ * (`unfinishedReport`), naming the command and its folder.
  */
 const unfinished = (command: GitCommand) => {
   return ({ reason }: ProcessUnfinished) => {
-    return Match.value(reason).pipe(
-      Match.tag('ProcessLost', ({ message }) => {
-        return failed(command, reason, `lost after it started: ${message}`);
-      }),
-      Match.tag('ProcessNotStarted', ({ message }) => {
-        return failed(command, reason, message);
-      }),
-      Match.tag('ProcessSignalled', ({ signal }) => {
-        return failed(command, reason, `stopped by ${signal}`);
-      }),
-      Match.tag('ProcessTimedOut', ({ after }) => {
-        return failed(command, reason, `took longer than ${Duration.format(after)}`);
-      }),
-      Match.exhaustive,
-    );
+    return GitFailed.make({
+      args: command.args,
+      folder: command.folder,
+      message: unfinishedReport(`${commandOf(command.args)} in ${command.folder}`, reason).message,
+      reason,
+    });
   };
 };
 
