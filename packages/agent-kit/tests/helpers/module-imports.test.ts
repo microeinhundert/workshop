@@ -69,6 +69,38 @@ describe('Module imports', () => {
     ]);
   });
 
+  it('names an import after a text that opens a comment, which hides nothing from Node', () => {
+    const text = unindent`
+      const note = \`
+      /* opens no comment
+      \`;
+      const hidden = await import('./hidden.ts');
+      const close = '*/';
+    `;
+
+    assert.deepStrictEqual(unreadImports(text), ["import('./hidden.ts')"]);
+  });
+
+  it('names what loads a module without an import: a made require, a built-in module by name, a loader hook, evaluated text', () => {
+    const made = unindent`
+      import { createRequire } from 'node:module';
+      const loaded = createRequire(import.meta.url)('./loaded.cjs');
+    `;
+
+    assert.isNotEmpty(unreadImports(made));
+    assert.isNotEmpty(unreadImports("const builtin = process.getBuiltinModule('node:module');"));
+    assert.isNotEmpty(unreadImports("module.register('./hooks.mjs', base);"));
+    assert.isNotEmpty(unreadImports("const loaded = eval('import(name)');"));
+    assert.isNotEmpty(unreadImports("const load = new Function('name', 'return import(name)');"));
+    assert.isNotEmpty(unreadImports("import * as vm from 'node:vm';"));
+    assert.isNotEmpty(unreadImports('const meta = import.meta;'));
+    assert.isNotEmpty(unreadImports("import loaded = require('./loaded.cjs');"));
+  });
+
+  it('names a text it cannot parse, whose imports are unknown', () => {
+    assert.isNotEmpty(unreadImports('import { from;'));
+  });
+
   it('passes over a comment that writes an import, and not over the code after a comment on its line', () => {
     const text = unindent`
       /**

@@ -27,7 +27,7 @@ export interface RegionProps {
 }
 
 /**
- * Props of a leaf ({@link LoadingText}, {@link LoadingImage}, {@link LoadingAvatar}, {@link LoadingIcon}): whether it
+ * Props of a leaf ({@link LoadingText}, {@link LoadingImage}): whether it
  * shows a stand-in.
  */
 export interface LeafProps {
@@ -133,40 +133,4 @@ export const LoadingImage = <Msg>(h: Html.H<Msg>, options: ImageOptions) => {
             src,
           }),
     );
-};
-
-/**
- * Options of {@link LoadingAvatar}.
- */
-interface AvatarOptions {
-  /**
-   * The props of the avatar.
-   */
-  readonly props: LeafProps;
-}
-
-/**
- * A round frame the caller's class sizes, around the picture or initials the caller chains: a shimmering disc while it
- * is a stand-in.
- */
-export const LoadingAvatar = <Msg>(h: Html.H<Msg>, options: AvatarOptions) => {
-  return h.span.attrs(placeholderAttributes(options.props)).class(styles.avatar, options.props.isPlaceholder && styles.placeholder);
-};
-
-/**
- * Options of {@link LoadingIcon}.
- */
-interface IconOptions {
-  /**
-   * The props of the icon.
-   */
-  readonly props: LeafProps;
-}
-
-/**
- * The box of the icon the caller chains, such as `StarIcon(h)`: a shimmering dot of the icon's size while it is a
- * stand-in.
- */
-export const LoadingIcon = <Msg>(h: Html.H<Msg>, options: IconOptions) => {
-  return h.span.attrs(placeholderAttributes(options.props)).class(styles.icon, options.props.isPlaceholder && styles.placeholder);
 };

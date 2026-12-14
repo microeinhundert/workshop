@@ -4,11 +4,10 @@ import { Query, UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { describe, it } from '@effect/vitest';
-import { StarIcon } from '@microeinhundert/studio-icons';
 import { Duration, Effect, Function, Schema } from 'effect';
 
 import { ButtonControl } from '#src/shared/ui/button/button.ts';
-import { LoadingAvatar, LoadingIcon, LoadingImage, LoadingRegion, LoadingText } from '#src/shared/ui/loading/loading.ts';
+import { LoadingImage, LoadingRegion, LoadingText } from '#src/shared/ui/loading/loading.ts';
 import { Placeholder } from '#src/shared/ui/placeholder/placeholder.ts';
 
 /**
@@ -88,16 +87,6 @@ const Album = Html.component({
               src: '/cover.webp',
             },
           }),
-          LoadingAvatar(h, {
-            props: {
-              isPlaceholder,
-            },
-          }).children('AB'),
-          LoadingIcon(h, {
-            props: {
-              isPlaceholder,
-            },
-          }).children(StarIcon(h)),
           ButtonControl(h, {
             onPress: AlbumMessage.PressedOpen(),
             props: {

@@ -2,11 +2,10 @@
 
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { StarIcon } from '@microeinhundert/studio-icons';
 import { accessibilityViolations, renderedView } from '@microeinhundert/test-kit/views';
 import { Array, Effect } from 'effect';
 
-import { LoadingAvatar, LoadingIcon, LoadingImage, LoadingRegion, LoadingText } from '#src/shared/ui/loading/loading.ts';
+import { LoadingImage, LoadingRegion, LoadingText } from '#src/shared/ui/loading/loading.ts';
 
 import styles from '#src/shared/ui/loading/loading.module.css';
 
@@ -51,16 +50,6 @@ const renderedAlbum = (isPlaceholder: boolean, isWaiting = false) => {
             src: '/cover.webp',
           },
         }),
-        LoadingAvatar(h, {
-          props: {
-            isPlaceholder,
-          },
-        }).children('AB'),
-        LoadingIcon(h, {
-          props: {
-            isPlaceholder,
-          },
-        }).children(StarIcon(h)),
         h.a.attr('href', '/albums').children('All albums'),
       ],
     });

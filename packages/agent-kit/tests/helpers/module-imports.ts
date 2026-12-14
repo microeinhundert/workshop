@@ -1,29 +1,119 @@
-import { Array, Function, pipe, Predicate, Result, String } from 'effect';
+import { Array, HashSet, pipe, Predicate, String } from 'effect';
+import { type Node, parseSync, Visitor } from 'oxc-parser';
 
 /**
- * A comment that opens its line, to its end: a block comment (a documentation comment included) or a line comment. A
- * comment after code stays, so a `//` or a `/*` inside a text or a glob never hides the code that follows it.
+ * The name the parser reads a module's text under: its extension makes the text TypeScript.
  */
-const LEADING_COMMENT = /^[ \t]*(?:\/\*[\s\S]*?\*\/|\/\/.*$)/gmu;
+const PARSED_AS = 'module.ts';
 
 /**
- * An `import` or `export … from` statement with a single-quoted specifier, as the formatter writes it: a bare import,
- * or a clause of a default name, a namespace and names in braces, with import attributes or none. `type` holds the
- * modifier of a statement that carries types alone, which Node erases with its specifier.
+ * The properties of `import.meta` that load nothing and resolve nothing: where the module is.
  */
-const MODULE_STATEMENT = /^[ \t]*(?:import|export)\s+(?<type>type\s+(?!from\b))?(?:(?:[\w$]+(?:\s*,\s*(?:\{[\w$\s,]*\}|\*\s+as\s+[\w$]+))?|\{[\w$\s,]*\}|\*(?:\s+as\s+[\w$]+)?)\s*from\s*)?'(?<specifier>[^'\n]+)'(?:\s*with\s*\{[^}]*\})?;?[ \t]*$/gmu;
+const PLAIN_META_PROPERTIES = HashSet.make('dirname', 'filename');
 
 /**
- * What marks a line that loads a module: the keyword `import` (but for the properties of `import.meta` that load
- * nothing), `require`, or a `from` before a text.
+ * The names that load a module without an import, wherever they are written: Node's `require` and what makes one, the
+ * read of a built-in module by its name, the registration of loader hooks, a native addon, and evaluated text.
  */
-const LOADS_A_MODULE = /\bimport\b(?!\.meta\.(?:dirname|filename|main|url)\b)|\brequire\b|\bfrom\s*['"`]/u;
+const LOADING_NAMES = HashSet.make('_load', 'createRequire', 'dlopen', 'eval', 'getBuiltinModule', 'register', 'registerHooks', 'require');
 
 /**
- * A module's text without the comments that open a line.
+ * The built-in modules that load or evaluate code by a name no import states.
  */
-const withoutComments = (text: string): string => {
-  return String.replaceAll(text, LEADING_COMMENT, '');
+const LOADING_MODULES = HashSet.make('module', 'node:module', 'node:vm', 'node:worker_threads', 'vm', 'worker_threads');
+
+/**
+ * What a module's text loads, as far as its syntax tells.
+ */
+interface ModuleImports {
+  /**
+   * The specifier of every static import and re-export Node evaluates, in the order written.
+   */
+  readonly loaded: readonly string[];
+  /**
+   * What loads a module in a way no specifier states, as written, or why the text does not parse.
+   */
+  readonly unread: readonly string[];
+}
+
+/**
+ * Reads a module's text from its syntax tree, so a comment or a text never hides or invents an import. A statement of
+ * types alone (`import type`, `export type … from`) is left out, since Node erases it with its specifier; an import
+ * whose names are all types stays, since Node keeps its specifier.
+ */
+const moduleImports = (text: string): ModuleImports => {
+  const { errors, program } = parseSync(PARSED_AS, text);
+  const loaded: string[] = [];
+  const unread: string[] = [];
+  const plainMetas: number[] = [];
+
+  const written = ({ end, start }: Node) => {
+    return pipe(text, String.slice(start, end));
+  };
+
+  const load = (kind: string | undefined, specifier: string) => {
+    if (kind !== 'type') {
+      loaded.push(specifier);
+    }
+  };
+
+  new Visitor({
+    CallExpression: (node) => {
+      if (node.callee.type === 'Identifier' && node.callee.name === 'Function') {
+        unread.push(written(node));
+      }
+    },
+    ExportAllDeclaration: (node) => {
+      load(node.exportKind, node.source.value);
+    },
+    ExportNamedDeclaration: (node) => {
+      if (Predicate.isNotNull(node.source)) {
+        load(node.exportKind, node.source.value);
+      }
+    },
+    Identifier: (node) => {
+      if (HashSet.has(LOADING_NAMES, node.name)) {
+        unread.push(node.name);
+      }
+    },
+    ImportDeclaration: (node) => {
+      load(node.importKind, node.source.value);
+    },
+    ImportExpression: (node) => {
+      unread.push(written(node));
+    },
+    MemberExpression: (node) => {
+      if (node.object.type === 'MetaProperty' && !node.computed && HashSet.has(PLAIN_META_PROPERTIES, node.property.name)) {
+        plainMetas.push(node.object.start);
+      }
+    },
+    MetaProperty: (node) => {
+      if (!Array.contains(plainMetas, node.start)) {
+        unread.push(written(node));
+      }
+    },
+    NewExpression: (node) => {
+      if (node.callee.type === 'Identifier' && node.callee.name === 'Function') {
+        unread.push(written(node));
+      }
+    },
+    TSImportEqualsDeclaration: (node) => {
+      unread.push(written(node));
+    },
+  }).visit(program);
+
+  return {
+    loaded,
+    unread: [
+      ...Array.map(errors, ({ message }) => {
+        return message;
+      }),
+      ...Array.filter(loaded, (specifier) => {
+        return HashSet.has(LOADING_MODULES, specifier);
+      }),
+      ...unread,
+    ],
+  };
 };
 
 /**
@@ -31,40 +121,15 @@ const withoutComments = (text: string): string => {
  * order written: a statement of any clause (names, a default, a namespace, `*`, none), and not one of types alone.
  */
 export const loadedSpecifiers = (text: string): readonly string[] => {
-  return pipe(
-    withoutComments(text),
-    String.matchAll(MODULE_STATEMENT),
-    Array.fromIterable,
-    Array.filterMap(({ groups }) => {
-      const specifier = groups?.specifier;
-
-      if (Predicate.isUndefined(specifier) || Predicate.isNotUndefined(groups?.type)) {
-        return Result.failVoid;
-      }
-
-      return Result.succeed(specifier);
-    }),
-  );
+  return moduleImports(text).loaded;
 };
 
 /**
- * The lines of a module's text that load a module in a way {@link loadedSpecifiers} does not read (a dynamic
- * `import()`, a `require`, a specifier that is no single-quoted text, a clause it does not know), trimmed: a caller
- * that follows imports fails on them, since what such a line loads is unknown.
+ * What in a module's text loads a module in a way {@link loadedSpecifiers} does not read, as written: a dynamic
+ * `import()`, `import.meta` but for where the module is, a `require` and what makes one, a built-in module read by
+ * name, loader hooks, evaluated text, a built-in module that loads code, and the error of a text that does not parse. A
+ * caller that follows imports fails on them, since what they load is unknown.
  */
 export const unreadImports = (text: string): readonly string[] => {
-  return pipe(
-    withoutComments(text),
-    String.replaceAll(MODULE_STATEMENT, ''),
-    String.split('\n'),
-    Array.filterMap((line) => {
-      return Result.liftPredicate(
-        String.trim(line),
-        (trimmed) => {
-          return LOADS_A_MODULE.test(trimmed);
-        },
-        Function.constUndefined,
-      );
-    }),
-  );
+  return moduleImports(text).unread;
 };
