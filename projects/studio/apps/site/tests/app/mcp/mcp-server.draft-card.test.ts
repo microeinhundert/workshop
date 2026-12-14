@@ -15,20 +15,6 @@ import { studio } from '#tests/helpers/studio-fixture.ts';
 import { summaryText } from '#tests/helpers/tool-content.ts';
 
 /**
- * The tools that read a draft.
- */
-const CARD_READERS: readonly {
-  readonly tool: 'compose_draft_state' | 'compose_read';
-}[] = [
-  {
-    tool: 'compose_draft_state',
-  },
-  {
-    tool: 'compose_read',
-  },
-];
-
-/**
  * The draft card of the tool result a call answers, decoded from its `_meta`.
  */
 const cardOf = (call: Effect.Effect<McpSchema.CallToolResult, Schema.SchemaError>) => {
@@ -81,13 +67,13 @@ describe(
       });
     });
 
-    it.effect.each(CARD_READERS)('shows the scene and the person of a draft in $tool', ({ tool }) => {
+    it.effect('restores the scene and the person when asked to show a draft', () => {
       return Effect.gen(function* () {
         const fixture = yield* studio();
         const draft = yield* fixture.draftWithImages;
 
         const card = yield* cardOf(
-          fixture.call(tool, {
+          fixture.call('compose_show_draft', {
             draftId: draft.id,
           }),
         );
@@ -117,33 +103,6 @@ describe(
         );
 
         assert.deepStrictEqual([card.attachments.scene, card.attachments.person], [true, false]);
-      });
-    });
-
-    it.effect.each<{
-      readonly tool: 'compose_draft_state' | 'compose_read' | 'compose_update';
-    }>([
-      {
-        tool: 'compose_read',
-      },
-      {
-        tool: 'compose_draft_state',
-      },
-      {
-        tool: 'compose_update',
-      },
-    ])('carries the thumbnails of the scene and the person in the card of $tool', ({ tool }) => {
-      return Effect.gen(function* () {
-        const fixture = yield* studio();
-        const draft = yield* fixture.draftWithImages;
-
-        const card = yield* cardOf(
-          fixture.call(tool, {
-            draftId: draft.id,
-          }),
-        );
-
-        assert.lengthOf(card.thumbnails, 2);
       });
     });
 
@@ -199,7 +158,7 @@ describe(
         const draft = yield* fixture.draftWithImages;
 
         const card = yield* cardOf(
-          fixture.call('compose_draft_state', {
+          fixture.call('compose_show_draft', {
             draftId: draft.id,
           }),
         );
@@ -222,7 +181,7 @@ describe(
         const draft = yield* fixture.draftWithImages;
 
         const result = yield* fixture.call(
-          'compose_draft_state',
+          'compose_show_draft',
           {
             draftId: draft.id,
           },

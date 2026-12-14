@@ -30,7 +30,7 @@ describe(
         const draft = yield* fixture.draftWithImages;
 
         const card = yield* cardOf(
-          fixture.call('compose_draft_state', {
+          fixture.call('compose_show_draft', {
             draftId: draft.id,
           }),
         );
@@ -45,7 +45,7 @@ describe(
         const draft = yield* fixture.draftWithImages;
 
         const card = yield* cardOf(
-          fixture.call('compose_draft_state', {
+          fixture.call('compose_show_draft', {
             draftId: draft.id,
           }),
         );
@@ -60,7 +60,7 @@ describe(
         const draft = yield* fixture.draftWithImages;
 
         const offered = yield* cardOf(
-          fixture.call('compose_draft_state', {
+          fixture.call('compose_show_draft', {
             draftId: draft.id,
           }),
         );
@@ -68,7 +68,7 @@ describe(
         const mode = yield* Effect.fromOption(Array.head(offered.modes));
 
         const saved = yield* cardOf(
-          fixture.call('compose_update', {
+          fixture.call('compose_choose_mode', {
             answers: {
               generationMode: mode,
             },
@@ -76,6 +76,7 @@ describe(
           }),
         );
 
+        assert.lengthOf(saved.thumbnails, 2);
         assert.deepStrictEqual(saved.modes, []);
         assert.deepStrictEqual(saved.photos, []);
       });

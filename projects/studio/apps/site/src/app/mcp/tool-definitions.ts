@@ -5,6 +5,7 @@ import { DELETING_TOOL, OPEN_WORLD_TOOL, READING_TOOL, STUDIO_TOOL } from '#src/
 import { APP_TOOL_WIDGET_META, TOOL_WIDGET_META } from '#src/app/mcp/widget-meta.ts';
 import { UploadAttachmentSchema, WebAttachmentRequestSchema } from '#src/features/drafts/model/attachment-request.ts';
 import { DraftAddressSchema, DraftDeletionSchema, DraftReadSummarySchema, DraftRevisionSchema, DraftViewSchema, ReferenceRemovalSchema, ReferenceRequestSchema } from '#src/features/drafts/model/draft-views.ts';
+import { ModeChoiceSchema } from '#src/features/drafts/model/mode-choice.ts';
 import { StageCatalogSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { StudioFocusSchema, StudioOverviewSchema } from '#src/features/drafts/model/studio-overview.ts';
 import { EditRequestSchema, GenerationDeletionSchema, PollOutcomeSchema, PollRequestSchema, RepeatRequestSchema, StoredResultSchema, SubmittedGenerationSummarySchema } from '#src/features/generations/model/generation-views.ts';
@@ -84,6 +85,17 @@ export const ComposeDraftState = Tool.make('compose_draft_state', {
   failure: ToolFailureSchema,
   parameters: DraftAddressSchema,
   success: DraftViewSchema,
+}).annotateMerge(READING_TOOL);
+
+/**
+ * Restores the upload and mode controls when the draft card is missing.
+ */
+export const ComposeShowDraft = Tool.make('compose_show_draft', {
+  description:
+    'Show the draft card only when the user needs to upload the scene or person, choose the generation mode, or recover missing photo previews after compose_read. During Walk through, use compose_draft_state for progress and keep questions in chat.',
+  failure: ToolFailureSchema,
+  parameters: DraftAddressSchema,
+  success: DraftViewSchema,
 })
   .annotateMerge(READING_TOOL)
   .annotate(Tool.Meta, TOOL_WIDGET_META);
@@ -97,9 +109,19 @@ export const ComposeRead = Tool.make('compose_read', {
   failure: ToolFailureSchema,
   parameters: DraftAddressSchema,
   success: DraftReadSummarySchema,
+}).annotateMerge(READING_TOOL);
+
+/**
+ * Saves the choice made on the draft card and returns the photos for its message.
+ */
+export const ComposeChooseMode = Tool.make('compose_choose_mode', {
+  description: 'Save the generation mode selected on the draft card.',
+  failure: ToolFailureSchema,
+  parameters: ModeChoiceSchema,
+  success: DraftViewSchema,
 })
-  .annotateMerge(READING_TOOL)
-  .annotate(Tool.Meta, TOOL_WIDGET_META);
+  .annotateMerge(STUDIO_TOOL)
+  .annotate(Tool.Meta, APP_TOOL_WIDGET_META);
 
 /**
  * Attaches the photo the user uploaded in the draft card; only the widget calls it.
@@ -148,16 +170,14 @@ export const ComposeRemoveReference = Tool.make('compose_remove_reference', {
   failure: ToolFailureSchema,
   parameters: ReferenceRemovalSchema,
   success: DraftViewSchema,
-})
-  .annotateMerge(STUDIO_TOOL)
-  .annotate(Tool.Meta, TOOL_WIDGET_META);
+}).annotateMerge(STUDIO_TOOL);
 
 /**
  * Reads the stage catalog that orders the questionnaire.
  */
 export const ComposeStageCatalog = Tool.make('compose_stage_catalog', {
   description:
-    'Read the stage catalog: every questionnaire stage in order (image uploads, choices, the final review and generation), which choice stages are optional, when a conditional stage applies and what each stage asks. It is fixed: read it once per chat. Confirm a selected option with compose_update.answers under its stage ID; every draft reports the stage it asks next as nextStage and what it waits for as awaiting (user, assistant, or the result of its submitted lastJob). Option content is yours to write from the images.',
+    'Read the stage catalog: every questionnaire stage in order (image uploads, choices, the final review and generation), which choice stages are optional, when a conditional stage applies and what each stage asks. It is fixed: read it once per chat. Confirm a selected option with compose_update.answers under its stage ID; every draft reports the stage it asks next as nextStage and what it waits for as awaiting (user, assistant, or the result of its submitted lastJob). Write options from the images. For every Walk through question, use only ChatGPT’s native questionnaire tool. Ask one stage at a time and wait. If unavailable, pause.',
   failure: ToolFailureSchema,
   success: StageCatalogSchema,
 }).annotateMerge(READING_TOOL);
@@ -167,13 +187,11 @@ export const ComposeStageCatalog = Tool.make('compose_stage_catalog', {
  */
 export const ComposeUpdate = Tool.make('compose_update', {
   description:
-    "Save confirmed questionnaire answers, including creative decisions delegated by Surprise me (answers: the selected option under its stage ID, in the stage catalog's order; an answer that skips a stage, a stage whose condition does not hold or a malformed option is rejected), output resolution, a complete final-image prompt and the measured layout rows (boxes), all in one call; does not generate by itself. Set held:true for a hold or prepare-only request. Only an explicit release permits held:false. When awaiting is result, track lastJob. Otherwise follow nextStage until planReady is true. This checks the draft only, never payment intent or BFL connectivity. Boxes are [top,left,bottom,right] integers on a 0–1000 grid of the scene. For a replacement, always add faceBbox to the person_1 row with from: null: a tight box around the face of the scene person being replaced, without hair, inside that row's tgtBbox. faceBbox is rejected on any other row.",
+    "Save confirmed answers (including Surprise me choices), resolution, full prompt and measured layout rows (boxes) together. Key answers by stage ID in catalog order. Skipped stages, unmet conditions and malformed choices are rejected. Does not generate. Set held:true for a hold or prepare-only request. Only an explicit release permits held:false. When awaiting is result, track lastJob. Otherwise follow nextStage until planReady is true. Ask Walk through questions only via ChatGPT’s native questionnaire tool. If unavailable, pause. This checks the draft only, never payment intent or BFL connectivity. Boxes are [top,left,bottom,right] integers on a 0–1000 grid of the scene. For a replacement, always add faceBbox to the person_1 row with from: null: a tight box around the face of the scene person being replaced, without hair, inside that row's tgtBbox. faceBbox is rejected on any other row.",
   failure: ToolFailureSchema,
   parameters: DraftRevisionSchema,
   success: DraftViewSchema,
-})
-  .annotateMerge(STUDIO_TOOL)
-  .annotate(Tool.Meta, TOOL_WIDGET_META);
+}).annotateMerge(STUDIO_TOOL);
 
 /**
  * Lists the saved generations of one draft.

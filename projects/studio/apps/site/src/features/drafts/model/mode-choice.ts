@@ -12,7 +12,7 @@ export type ChosenMode = typeof GenerationModeAnswerSchema.Type;
  * The save of a generation mode chosen on the draft card, as the tool that saves a draft's answers reads it: the draft
  * and the mode as the answer of its stage.
  */
-const ModeChoiceSchema = Schema.Struct({
+export const ModeChoiceSchema = Schema.Struct({
   answers: Schema.Struct({
     generationMode: GenerationModeAnswerSchema,
   }),

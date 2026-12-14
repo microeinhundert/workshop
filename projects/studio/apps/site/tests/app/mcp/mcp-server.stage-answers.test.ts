@@ -37,6 +37,34 @@ const attachedDraft = Effect.gen(function* () {
 });
 
 describe('Questionnaire stage answers', () => {
+  it.effect('keeps the next Walk through question in chat across answer saves and draft reads', () => {
+    return Effect.gen(function* () {
+      const { draft, fixture } = yield* attachedDraft;
+
+      const address = {
+        draftId: draft.id,
+      };
+
+      const saved = yield* fixture.call('compose_update', {
+        ...address,
+        answers: {
+          operation: REPLACE,
+        },
+      });
+
+      const state = yield* fixture.call('compose_draft_state', address);
+      const read = yield* fixture.call('compose_read', address);
+
+      Array.forEach([saved, state, read], (result) => {
+        assert.include(result.structuredContent, {
+          awaiting: 'user',
+          nextStage: 'target',
+        });
+        assert.isUndefined(result._meta?.draftCard);
+      });
+    });
+  });
+
   it.effect('reads every stage of the catalog in the order it is asked', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();

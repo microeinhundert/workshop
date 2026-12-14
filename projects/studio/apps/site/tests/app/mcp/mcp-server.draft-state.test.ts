@@ -1,14 +1,13 @@
 import { assert, describe, it } from '@effect/vitest';
 import { forgetCalls, recordedCalls } from '@microeinhundert/test-kit';
-import { Array, Effect, pipe, String, Struct } from 'effect';
+import { Effect, Struct } from 'effect';
 import { McpSchema } from 'effect/ai';
 
-import { CARD_THUMBNAIL } from '#src/features/drafts/model/reference-preview.ts';
 import { prepared } from '#tests/helpers/reference-scenarios.ts';
 import { blocksOf, summaryText } from '#tests/helpers/tool-content.ts';
 
 describe('Image-free draft state', () => {
-  it.effect('retains the reviewed draft and reference metadata, reading only the cached card thumbnails', () => {
+  it.effect('retains the reviewed draft and reference metadata, without reading photos', () => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* prepared;
 
@@ -27,14 +26,7 @@ describe('Image-free draft state', () => {
       const submissions = yield* fixture.submissions;
 
       assert.deepStrictEqual(state, Struct.omit(read, ['images']));
-      const reads = recordedCalls(fixture.bucket.gets);
-
-      assert.lengthOf(reads, 2);
-      assert.isTrue(
-        Array.every(reads, ([key]) => {
-          return pipe(key, String.endsWith(`/${CARD_THUMBNAIL.key}`));
-        }),
-      );
+      assert.isEmpty(recordedCalls(fixture.bucket.gets));
       assert.isEmpty(recordedCalls(fixture.bucket.puts));
       assert.isEmpty(recordedCalls(fixture.bucket.deletes));
       assert.isEmpty(submissions);

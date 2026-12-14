@@ -5,7 +5,7 @@ description: Use Studio for FLUX person-in-scene compositions, revisions, repeat
 
 # FLUX Person Compose Studio
 
-Use Studio’s [MCP cards](references/rich-chat-ui.md). Look up missing tools by name. If unavailable, stop. Keep credentials, asset URLs, raw payloads and image bytes private.
+Use Studio’s [MCP cards](references/rich-chat-ui.md) for uploads, mode selection, previews and results. Look up missing tools by name. If unavailable, stop. Keep credentials, asset URLs, raw payloads and image bytes private.
 
 ## Which operation?
 
@@ -22,7 +22,7 @@ Start with `compose_status`. Resolve targets through `compose_draft_state`, `com
 For creation and editing, read `compose_stage_catalog` once per chat. Follow each draft’s `awaiting`.
 
 - **result** → [Track lastJob](references/generation-rules.md).
-- **user** → Save supplied answers or [ask only nextStage](references/rich-chat-ui.md).
+- **user** → Save supplied answers or [ask only nextStage](references/rich-chat-ui.md). In Walk through, always call ChatGPT’s native questionnaire tool (`request_user_input_async` or the host’s equivalent) for each question, clarification and retry. Finish Studio calls first. Ask once and wait. Never substitute a text question or widget. If the tool is unavailable, state that the questionnaire is unavailable and pause on this draft.
 - **assistant** → Build now. In Surprise me resolve creative choices from photos and preferences in catalog order.
 
 Stop on request. For holds or preparation only, immediately save `held:true` with `compose_update`. Release with `held:false` only on an explicit render request for that draft. Holds cannot cancel accepted jobs.

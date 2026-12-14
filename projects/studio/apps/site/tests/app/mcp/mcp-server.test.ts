@@ -53,7 +53,7 @@ describe('MCP transport', () => {
           {
             _meta: WIDGET_LISTING_META,
             mimeType: 'text/html;profile=mcp-app',
-            uri: 'ui://studio/widget-v5.html',
+            uri: 'ui://studio/widget-v6.html',
           },
         ],
       );
@@ -65,7 +65,7 @@ describe('MCP transport', () => {
       const fixture = yield* studio();
 
       const reply = yield* fixture.mcp('resources/read', {
-        uri: 'ui://studio/widget-v5.html',
+        uri: 'ui://studio/widget-v6.html',
       });
 
       const { contents } = yield* decodeReplyResult(reply, TextResourceReply);
@@ -81,7 +81,7 @@ describe('MCP transport', () => {
           {
             _meta: widgetContentsMeta(STUDIO_ORIGIN),
             mimeType: 'text/html;profile=mcp-app',
-            uri: 'ui://studio/widget-v5.html',
+            uri: 'ui://studio/widget-v6.html',
           },
         ],
       );
@@ -98,7 +98,7 @@ describe('MCP transport', () => {
       });
 
       const reply = yield* fixture.mcp('resources/read', {
-        uri: 'ui://studio/widget-v5.html',
+        uri: 'ui://studio/widget-v6.html',
       });
 
       const { contents } = yield* decodeReplyResult(reply, TextResourceReply);
@@ -121,7 +121,7 @@ describe('MCP transport', () => {
       });
 
       const reply = yield* fixture.mcp('resources/read', {
-        uri: 'ui://studio/widget-v5.html',
+        uri: 'ui://studio/widget-v6.html',
       });
 
       const error = yield* Effect.fromNullishOr(reply.error);
