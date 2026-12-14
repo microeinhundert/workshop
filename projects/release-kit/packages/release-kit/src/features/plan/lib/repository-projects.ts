@@ -75,7 +75,7 @@ export const repositoryConfigs = Effect.fn('repositoryConfigs')(function* (root:
 /**
  * A configuration of another Project that could not be loaded: its file, relative to the root, and why.
  */
-export interface BrokenConfig {
+interface BrokenConfig {
   readonly file: string;
   readonly problem: string;
 }

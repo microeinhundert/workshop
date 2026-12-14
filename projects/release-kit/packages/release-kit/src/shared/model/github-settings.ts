@@ -17,7 +17,7 @@ export type RefPolicy = typeof RefPolicySchema.Type;
 /**
  * A ref policy as GitHub stores it, with the id that deletes it.
  */
-export const StoredRefPolicySchema = Schema.Struct({
+const StoredRefPolicySchema = Schema.Struct({
   ...RefPolicySchema.fields,
   id: Schema.Int,
 });
@@ -43,7 +43,7 @@ export type Reviewer = typeof ReviewerSchema.Type;
 /**
  * Which refs an environment accepts: any ref, the protected branches only, or the refs of its custom policies.
  */
-export const RefModeSchema = Schema.Literals(['any', 'custom', 'protected']);
+const RefModeSchema = Schema.Literals(['any', 'custom', 'protected']);
 
 /**
  * A ref mode.
@@ -55,7 +55,7 @@ export type RefMode = typeof RefModeSchema.Type;
  * runs, the minutes it holds a job before it runs, which refs it accepts, and its custom ref policies (none unless the
  * mode is `custom`).
  */
-export const EnvironmentSchema = Schema.Struct({
+const EnvironmentSchema = Schema.Struct({
   name: Schema.NonEmptyString,
   preventSelfReview: Schema.Boolean,
   refMode: RefModeSchema,
@@ -85,7 +85,7 @@ export interface EnvironmentProtection {
  * How GitHub Pages builds the repository's site: by a GitHub Actions workflow (`workflow`), which a Pages target's
  * `actions/deploy-pages` needs, or from a branch (`legacy`).
  */
-export const PagesSourceSchema = Schema.Literals(['legacy', 'workflow']);
+const PagesSourceSchema = Schema.Literals(['legacy', 'workflow']);
 
 /**
  * A GitHub Pages site's source.

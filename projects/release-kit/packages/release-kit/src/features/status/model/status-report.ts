@@ -70,7 +70,7 @@ const targetSection = (config: ReleaseConfig) => {
  * How a Project's lanes are approved, how its GitHub settings drifted and which of them release-kit could not check,
  * as the settings check reads them.
  */
-export interface SettingsFindings {
+interface SettingsFindings {
   readonly approvals: readonly LaneApproval[];
   readonly drift: readonly string[];
   readonly unread: readonly string[];

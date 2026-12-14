@@ -1,6 +1,7 @@
 import { Array, Effect, Option } from 'effect';
 
 import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
+import { draftsOn } from '#src/features/steps/lib/lane-deployment.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import { Npm } from '#src/shared/api/npm.ts';
 
@@ -21,12 +22,10 @@ export const stagingOf = Effect.fn('stagingOf')(function* (release: LaneRelease)
  */
 export const deleteDrafts = Effect.fn('deleteDrafts')(function* (release: LaneRelease) {
   const gitHub = yield* GitHub;
-  const found = yield* gitHub.releases(release.tag);
+  const drafts = yield* draftsOn(release.tag);
 
   yield* Effect.forEach(
-    Array.filter(found, (candidate) => {
-      return candidate.draft;
-    }),
+    drafts,
     (draft) => {
       return gitHub.deleteRelease(draft.id);
     },

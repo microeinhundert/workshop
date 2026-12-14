@@ -1,0 +1,146 @@
+import { Array, Effect, Option, Struct } from 'effect';
+
+import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
+import { advances, deploymentOf, laneEnvironment } from '#src/features/observe/model/deployments.ts';
+import { recordsRejection, REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
+import { type LaneOfTarget, openDeployment } from '#src/features/plan/model/lane-history.ts';
+import { currentRun } from '#src/shared/api/current-run.ts';
+import { GitHub } from '#src/shared/api/github.ts';
+import type { Deployment, DeploymentStatus } from '#src/shared/model/github-records.ts';
+
+/**
+ * What a lane's Deployment is made of: the lane, the target (its workspace's package name) and version deployed, and
+ * the release's tag, the ref it deploys.
+ */
+export interface Deployed {
+  readonly lane: string;
+  readonly tag: string;
+  readonly version: string;
+  readonly workspace: string;
+}
+
+/**
+ * Where a deployed version's Deployments in its lane are.
+ */
+export const historyOf = (config: ReleaseConfig, deployed: Deployed): LaneOfTarget => {
+  return {
+    environment: laneEnvironment(config.name, deployed.lane),
+    workspace: deployed.workspace,
+  };
+};
+
+/**
+ * The Deployments of a deployed version's lane, newest first.
+ */
+export const laneDeployments = Effect.fn('laneDeployments')((config: ReleaseConfig, deployed: Deployed) => {
+  return GitHub.use((gitHub) => {
+    return gitHub.deployments(laneEnvironment(config.name, deployed.lane));
+  });
+});
+
+/**
+ * The newest Deployment of a version in its lane, whatever its state; none before one is made.
+ */
+export const laneDeployment = Effect.fn('laneDeployment')(function* (config: ReleaseConfig, deployed: Deployed) {
+  const deployments = yield* laneDeployments(config, deployed);
+
+  return deploymentOf(deployments, deployed.workspace, deployed.version);
+});
+
+/**
+ * Creates a Deployment of a version in its lane on its tag, with no status yet, its payload naming the target, the
+ * version, this run and the platform handle the deployment deploys.
+ */
+const createDeployment = Effect.fn('createDeployment')(function* (config: ReleaseConfig, deployed: Deployed, handle: string) {
+  const gitHub = yield* GitHub;
+  const run = yield* currentRun;
+
+  return yield* gitHub.createDeployment({
+    environment: laneEnvironment(config.name, deployed.lane),
+    payload: {
+      handle,
+      run,
+      target: deployed.workspace,
+      version: deployed.version,
+    },
+    ref: deployed.tag,
+  });
+});
+
+/**
+ * A found Deployment, or a new one of the version in its lane ({@link createDeployment}) where none was found.
+ */
+const orCreate = (config: ReleaseConfig, deployed: Deployed, handle: string) => {
+  return Option.match({
+    onNone: () => {
+      return createDeployment(config, deployed, handle);
+    },
+    onSome: (found: Deployment) => {
+      return Effect.succeed(found);
+    },
+  });
+};
+
+/**
+ * The Deployment of a version in its lane, the one that settles its approval. Probe: the lane's newest Deployment of
+ * the version, whatever its state. Action: a new one ({@link createDeployment}).
+ */
+export const versionDeployment = Effect.fn('versionDeployment')(function* (config: ReleaseConfig, deployed: Deployed, handle: string) {
+  const found = yield* laneDeployment(config, deployed);
+
+  return yield* orCreate(config, deployed, handle)(found);
+});
+
+/**
+ * The Deployment a deployment of a version into its lane goes on with. Probe: an open Deployment of the version there
+ * (one awaiting its sign-off, or one a cut-off run left). Action: a new one ({@link createDeployment}), since a
+ * rollback deploys a version whose earlier Deployment there is finished.
+ */
+export const openOrNewDeployment = Effect.fn('openOrNewDeployment')(function* (config: ReleaseConfig, deployed: Deployed, handle: string) {
+  const deployments = yield* laneDeployments(config, deployed);
+
+  return yield* orCreate(config, deployed, handle)(openDeployment(deployments, historyOf(config, deployed), deployed.version));
+});
+
+/**
+ * Moves a Deployment to a state by adding a status; with {@link markRejected}, the only writes of a Deployment's
+ * status release-kit has. Probe: the Deployment as it was read, which the status does not change where
+ * {@link advances} says so (it is there already, or a `pending` would follow an earlier status), and then nothing is
+ * written.
+ */
+export const advance = Effect.fn('advance')(function* (deployment: Deployment, to: DeploymentStatus['state'], description: string) {
+  const gitHub = yield* GitHub;
+
+  if (advances(deployment, to)) {
+    yield* gitHub.createDeploymentStatus(deployment.id, {
+      description,
+      state: to,
+    });
+  }
+});
+
+/**
+ * Records a rejection on a Deployment: a `failure` status carrying the marker. Probe: a rejection the Deployment
+ * records at any point of its history, so the marker is written once even where a later status followed it, and also
+ * where the Deployment's newest status is a failure of another kind.
+ */
+export const markRejected = Effect.fn('markRejected')(function* (deployment: Deployment) {
+  const gitHub = yield* GitHub;
+
+  if (!recordsRejection([deployment], deployment.payload.target, deployment.payload.version)) {
+    yield* gitHub.createDeploymentStatus(deployment.id, {
+      description: REJECTION_MARKER,
+      state: 'failure',
+    });
+  }
+});
+
+/**
+ * The draft GitHub Releases on a tag.
+ */
+export const draftsOn = Effect.fn('draftsOn')(function* (tag: string) {
+  const gitHub = yield* GitHub;
+  const found = yield* gitHub.releases(tag);
+
+  return Array.filter(found, Struct.get('draft'));
+});

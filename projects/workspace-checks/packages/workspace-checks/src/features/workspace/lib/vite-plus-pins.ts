@@ -26,7 +26,7 @@ interface FolderManifest {
 /**
  * A companion of `vite-plus` that is not on the spec `vite-plus` pins: where it sits, what it is and what to set.
  */
-export interface PinMismatch {
+interface PinMismatch {
   readonly current: string | undefined;
   readonly expected: string;
   readonly field: DependencyField;

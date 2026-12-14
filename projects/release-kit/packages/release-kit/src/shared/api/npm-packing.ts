@@ -38,7 +38,7 @@ const decodePackOutput = Schema.decodeEffect(PackOutputSchema);
 /**
  * What packing needs: the spawner, the file system and paths, and the npm floor's check, run once.
  */
-export interface Packing {
+interface Packing {
   readonly fileSystem: FileSystem.FileSystem;
   readonly floor: Effect.Effect<void, NpmCommandFailed>;
   readonly path: Path.Path;

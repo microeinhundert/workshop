@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, Result } from 'effect';
+import { Array, Function, Match, Option, pipe, Result, String } from 'effect';
 
 import type { PublishOutcome } from '#src/features/kinds/model/publish-outcome.ts';
 import { siteAssetName } from '#src/features/kinds/model/target-kind.ts';
@@ -9,7 +9,7 @@ import type { LaneRelease, PlannedRelease, ReleasePlan } from '#src/features/pla
 import type { SiteRelease } from '#src/features/plan/model/site-plan.ts';
 
 /**
- * What the release stage did for one planned release: the release and what its `Publish` step left on the registry.
+ * What the release job did for one planned release: the release and what its `Publish` step left on the registry.
  */
 export interface ReleaseOutcome {
   readonly publish: PublishOutcome;
@@ -71,10 +71,10 @@ export interface FollowerToCome {
 }
 
 /**
- * What the release stage did and found: each release's outcome, the Pages sites it released, and the followers of the
- * releases it published.
+ * What the release job did and found: each release's outcome, the Pages sites it released, and the followers of the
+ * releases it found published.
  */
-export interface StageReport {
+interface StageReport {
   readonly followers: readonly FollowerToCome[];
   readonly outcomes: readonly ReleaseOutcome[];
   readonly sites: readonly SiteRelease[];
@@ -116,11 +116,11 @@ const supersededLine = (release: LaneRelease) => {
 };
 
 /**
- * What the release stage did, a line each: each release's outcome, each Pages site it released, each approval it
- * finished or recorded as superseded, each rejected draft it deleted and each lane deployment it made.
+ * What a deploy job did, a line each: each approval it finished or recorded as superseded, each rejected draft it
+ * deleted and each lane deployment it made.
  */
-const doneLines = (plan: ReleasePlan, outcomes: readonly ReleaseOutcome[], sites: readonly SiteRelease[]) => {
-  return Array.flatten([Array.map(outcomes, outcomeLine), Array.map(sites, siteReleasedLine), Array.map(plan.approved, approvedLine), Array.map(plan.superseded, supersededLine), Array.map(plan.rejected, sweptLine), Array.map(plan.deploys, deployedLine)]);
+const settledLines = (plan: ReleasePlan) => {
+  return Array.flatten([Array.map(plan.approved, approvedLine), Array.map(plan.superseded, supersededLine), Array.map(plan.rejected, sweptLine), Array.map(plan.deploys, deployedLine)]);
 };
 
 /**
@@ -138,18 +138,29 @@ const driftLine = (drift: Drift) => {
 };
 
 /**
- * The run's job summary in Markdown: what the release stage did ({@link doneLines}), then every version awaiting
- * approval (those it staged and those the plan found waiting, with the commands that approve and reject it under the
- * Project's configuration file, and the promotions awaiting a manual run's sign-off), the drift it corrected, the
- * followers of the releases it published, then the plan's notices.
+ * The followers of the releases a job published, as a section of its summary.
+ */
+const followingSection = (followers: readonly FollowerToCome[]) => {
+  return section('Followers to come', Array.map(followers, followerLine));
+};
+
+/**
+ * The release job's summary in Markdown: each release's outcome and each Pages site it released, then every version
+ * awaiting approval (those it staged and those the plan found waiting, with the commands that approve and reject it
+ * under the Project's configuration file), the followers of the releases it found published, then the plan's notices.
+ * What the deploy jobs settle afterwards is in their own summaries ({@link deploySummary}).
  */
 export const runSummary = (configFile: string, plan: ReleasePlan, { followers, outcomes, sites }: StageReport) => {
-  const done = Array.match(doneLines(plan, outcomes, sites), {
-    onEmpty: Function.constant('Nothing to release.'),
-    onNonEmpty: (items) => {
-      return Array.join(items, '\n');
-    },
-  });
+  const done = pipe(
+    Array.map(outcomes, outcomeLine),
+    Array.appendAll(Array.map(sites, siteReleasedLine)),
+    Array.match({
+      onEmpty: Function.constant('Nothing to release.'),
+      onNonEmpty: (items) => {
+        return Array.join(items, '\n');
+      },
+    }),
+  );
 
   const staged = Array.filterMap(outcomes, ({ publish, release }) => {
     if (publish !== 'staged') {
@@ -163,8 +174,7 @@ export const runSummary = (configFile: string, plan: ReleasePlan, { followers, o
     return awaitingLine(configFile, release);
   });
 
-  const awaiting = section('Awaiting approval', Array.flatten([staged, waiting, Array.map(plan.signOffs, signOffLine)]));
-  const drift = section('Drift', Array.map(plan.drift, driftLine));
+  const awaiting = section('Awaiting approval', Array.appendAll(staged, waiting));
 
   const notices = section(
     'Notices',
@@ -173,7 +183,24 @@ export const runSummary = (configFile: string, plan: ReleasePlan, { followers, o
     }),
   );
 
-  const following = section('Followers to come', Array.map(followers, followerLine));
+  return `## Release run of ${plan.project}\n\n${done}\n${awaiting}${followingSection(followers)}${notices}`;
+};
 
-  return `## Release run of ${plan.project}\n\n${done}\n${awaiting}${drift}${following}${notices}`;
+/**
+ * A deploy job's summary in Markdown, of the part of the plan in its scope: each approval it finished or recorded as
+ * superseded, each rejected draft it deleted and each lane deployment it made ({@link settledLines}), then the
+ * promotions awaiting a manual run's sign-off, the drift it corrected and the followers of the releases it published.
+ * None where the job had nothing of these to do, so a leg that only keeps a version awaiting approval writes nothing.
+ */
+export const deploySummary = (plan: ReleasePlan, followers: readonly FollowerToCome[]) => {
+  const done = settledLines(plan);
+  const awaiting = section('Awaiting sign-off', Array.map(plan.signOffs, signOffLine));
+  const drift = section('Drift', Array.map(plan.drift, driftLine));
+  const sections = pipe(awaiting, String.concat(drift), String.concat(followingSection(followers)));
+
+  if (Array.isReadonlyArrayEmpty(done) && String.isEmpty(sections)) {
+    return Option.none<string>();
+  }
+
+  return Option.some(`## Deployments of ${plan.project}\n\n${Array.join(done, '\n')}\n${sections}`);
 };

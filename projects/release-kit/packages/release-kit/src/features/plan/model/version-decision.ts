@@ -41,7 +41,7 @@ export const VersionDecision = Data.taggedEnum<VersionDecision>();
 /**
  * The version decided about: an observed version of a target's workspace.
  */
-export interface DecidedVersion {
+interface DecidedVersion {
   /**
    * Whether the Project's pending changesets bump the version's workspace, so that its release pull request versions it
    * anew.

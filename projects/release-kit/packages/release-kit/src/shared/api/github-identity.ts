@@ -52,7 +52,7 @@ const printedBy = (spawner: Spawner, command: string, args: readonly string[]) =
  * The token `gh` is signed in with on a maintainer's machine (`gh auth token`), none where `gh` is missing or signed
  * out.
  */
-export const ghToken = (spawner: Spawner) => {
+const ghToken = (spawner: Spawner) => {
   return Effect.map(printedBy(spawner, 'gh', ['auth', 'token']), Option.map(Redacted.make));
 };
 

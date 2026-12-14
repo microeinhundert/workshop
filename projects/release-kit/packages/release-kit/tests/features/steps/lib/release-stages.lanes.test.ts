@@ -1,4 +1,3 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Exit, Option } from 'effect';
 
@@ -6,8 +5,9 @@ import { failureTag } from '#tests/helpers/approval-scenario.ts';
 import { forkWorld } from '#tests/helpers/fake-world.ts';
 import { deployRunOf, distTagsOf, laneHistory, moveByHand, releasedWorld } from '#tests/helpers/lane-scenario.ts';
 import { approveOnNpm, checkoutVersion, cutOffAfter, factsOf, summaryOf, uncut, workflowRun, writesOf } from '#tests/helpers/release-scenario.ts';
+import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 
-layer(NodeServices.layer)('Release stages: drift and rollback', (it) => {
+layer(SCENARIO_SERVICES)('Release stages: drift and rollback', (it) => {
   it.effect('corrects a dist-tag moved back by hand on the next run, and reports the drift', () => {
     return Effect.gen(function* () {
       const { configFile, world } = yield* releasedWorld(['1.2.0', '1.3.0']);

@@ -20,7 +20,7 @@ export const McpServerSchema = Schema.Union([
 /**
  * The servers of a configuration by name.
  */
-export const McpServersSchema = Schema.Record(Schema.String, McpServerSchema);
+const McpServersSchema = Schema.Record(Schema.String, McpServerSchema);
 
 /**
  * The MCP servers of a configuration by name.

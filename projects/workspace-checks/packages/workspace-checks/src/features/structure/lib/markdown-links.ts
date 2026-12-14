@@ -8,7 +8,7 @@ import type { TextFile } from '#src/shared/model/text-file.ts';
  * What the broken-link check reads: the text files, every tracked path, and the paths it skips (the folders its
  * options name and those of the skills its skills lock lists), each a file or a folder relative to the root.
  */
-export interface MarkdownLinksScope {
+interface MarkdownLinksScope {
   readonly files: readonly TextFile[];
   readonly paths: readonly string[];
   /**

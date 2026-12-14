@@ -9,7 +9,7 @@ import { RegistryVersionSchema } from '#src/shared/model/npm-records.ts';
  * exists), the GitHub Releases on it, the version on the registry, whether a Deployment of the Project recorded the
  * version as rejected, and the version's Deployment into its release lane, where one was made.
  */
-export const ObservedVersionSchema = Schema.Struct({
+const ObservedVersionSchema = Schema.Struct({
   deployment: Schema.Option(DeploymentSchema),
   registry: Schema.Option(RegistryVersionSchema),
   rejected: Schema.Boolean,
@@ -32,7 +32,7 @@ export type ObservedVersion = typeof ObservedVersionSchema.Type;
  * never blocks, every version the registry has published of the package, its dist-tags (each lane's current release)
  * and its Deployments in the Project's lanes, newest first within each lane (each lane's intended release and history).
  */
-export const ObservedNpmTargetSchema = Schema.Struct({
+const ObservedNpmTargetSchema = Schema.Struct({
   ...ObservedVersionSchema.fields,
   deployments: Schema.Array(DeploymentSchema),
   distTags: Schema.Record(Schema.String, Schema.NonEmptyString),
@@ -52,7 +52,7 @@ export type ObservedNpmTarget = typeof ObservedNpmTargetSchema.Type;
  * where it exists), the GitHub Releases on it (whose site build a deployment unpacks), and the target's Deployments in
  * the Project's lanes, newest first within each lane (each lane's intended release and history).
  */
-export const ObservedSiteSchema = Schema.Struct({
+const ObservedSiteSchema = Schema.Struct({
   deployments: Schema.Array(DeploymentSchema),
   kind: PagesTargetSchema.fields.kind,
   releases: Schema.Array(GitHubReleaseSchema),
@@ -71,7 +71,7 @@ export type ObservedSite = typeof ObservedSiteSchema.Type;
  * default branch, each npm target's release facts and each Pages target's (`sites`), and the Project's workspaces its
  * pending changesets bump (`bumped`), whose new versions wait for the release pull request that versions them.
  */
-export const ObservedStateSchema = Schema.Struct({
+const ObservedStateSchema = Schema.Struct({
   bumped: Schema.Array(Schema.NonEmptyString),
   commit: Schema.NonEmptyString,
   defaultBranch: Schema.NonEmptyString,

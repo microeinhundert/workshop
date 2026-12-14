@@ -1,12 +1,11 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Effect, Exit, FileSystem, Function, Layer, Option, Path, Schema, Struct } from 'effect';
-import { Digest } from 'effect/crypto';
+import { Effect, Exit, FileSystem, Function, Option, Path, Schema, Struct } from 'effect';
 
 import { readArtifacts, writeArtifact } from '#src/features/steps/api/artifact-files.ts';
 import type { Artifact } from '#src/features/steps/model/artifact.ts';
+import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 
 /**
  * The commit the artifact was built from.
@@ -58,7 +57,7 @@ const decodeArtifactJson = Schema.decodeUnknownEffect(
   ),
 );
 
-layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Artifact files', (it) => {
+layer(SCENARIO_SERVICES)('Artifact files', (it) => {
   it.effect('writes each artifact beside its `artifact.json`, naming its target, version, commit and digest', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;

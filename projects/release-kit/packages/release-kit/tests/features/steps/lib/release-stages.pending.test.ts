@@ -1,11 +1,11 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect, Exit, Record, Ref, Struct } from 'effect';
 
 import { pendingWorld, widgetsChangeset } from '#tests/helpers/release-pr-scenario.ts';
 import { factsOf, summaryOf, widgetsRepository, workflowRun } from '#tests/helpers/release-scenario.ts';
+import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 
-layer(NodeServices.layer)('Release stages while changesets are pending', (it) => {
+layer(SCENARIO_SERVICES)('Release stages while changesets are pending', (it) => {
   it.effect('stages nothing of a manifest version whose workspace a pending changeset bumps, and says so in the summary', () => {
     return Effect.gen(function* () {
       const configFile = yield* widgetsRepository('1.3.0');

@@ -1,9 +1,9 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Exit, Option } from 'effect';
 
 import { makeWorld, RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
 import { approveOnNpm, checkoutVersion, cutOffAfter, factsOf, summaryOf, uncut, WIDGETS_CONFIG, widgetsRepository, workflowRun, writesOf } from '#tests/helpers/release-scenario.ts';
+import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 
 /**
  * The commit a later push to the default branch is on.
@@ -55,7 +55,7 @@ const approvedClaimingLatest = Effect.fnUntraced(function* (version: string) {
   };
 });
 
-layer(NodeServices.layer)('Release stages: approval', (it) => {
+layer(SCENARIO_SERVICES)('Release stages: approval', (it) => {
   it.effect('records the staging as a pending Deployment, and the run after the approval publishes the draft and marks it successful', () => {
     return Effect.gen(function* () {
       const configFile = yield* widgetsRepository('1.3.0');

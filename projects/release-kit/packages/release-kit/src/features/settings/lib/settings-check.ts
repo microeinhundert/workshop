@@ -13,7 +13,7 @@ import type { Environment, PagesSource, Visibility } from '#src/shared/model/git
  * What the settings check found: how each target's lane is approved, and how the settings differ from what `setup`
  * makes, as far as the token could read them.
  */
-export interface SettingsCheck {
+interface SettingsCheck {
   readonly approvals: readonly LaneApproval[];
   /**
    * A message for each setting that drifted from what `setup` makes.

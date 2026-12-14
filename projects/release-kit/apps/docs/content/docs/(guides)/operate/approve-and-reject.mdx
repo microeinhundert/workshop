@@ -39,7 +39,7 @@ npx release-kit reject --config release.config.ts @acme/widgets@1.4.0
 
 ## Record a rejection made on npmjs.com
 
-If you rejected the staged version on npmjs.com instead, GitHub does not know yet. Tell it with a manual run of the release workflow: in the Actions tab, run **Release** with the `reject` input set to `@acme/widgets@1.4.0` and every other input empty. The run records the rejection before it plans.
+If you rejected the staged version on npmjs.com instead, GitHub does not know yet. Tell it with a manual run of the release workflow: in the Actions tab, run **Release** with the `reject` input set to `@acme/widgets@1.4.0` and every other input empty. The run records the rejection on the version's GitHub Deployment and deletes its draft GitHub Release, and its summary says so.
 
 The run refuses a version npm still holds, staged or published: reject it on npm first.
 

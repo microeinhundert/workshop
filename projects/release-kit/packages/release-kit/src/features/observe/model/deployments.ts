@@ -62,6 +62,38 @@ export const isOpen = (deployment: Deployment) => {
 };
 
 /**
+ * Whether adding a status of a state moves a Deployment, the one table of its status transitions: `pending` only opens
+ * a Deployment, so it is added as the first status alone, and any other state is added unless it is the newest one
+ * already. A step that finds its Deployment where it wants it writes nothing, which is what lets a rerun go on from
+ * what a cut-off run left.
+ */
+export const advances = (deployment: Deployment, to: DeploymentStatus['state']) => {
+  const newest = newestState(deployment);
+
+  if (to !== 'pending') {
+    return !Option.contains(newest, to);
+  }
+
+  return Option.isNone(newest);
+};
+
+/**
+ * A version of a target awaiting a manual run's sign-off into a lane.
+ */
+interface AwaitedSignOff {
+  readonly lane: string;
+  readonly version: string;
+  readonly workspace: string;
+}
+
+/**
+ * The description of a Deployment awaiting a manual run's sign-off, which names the run's inputs.
+ */
+export const signOffDescription = ({ lane, version, workspace }: AwaitedSignOff) => {
+  return `Awaiting sign-off: a manual run with target ${workspace}, version ${version}, lane ${lane}.`;
+};
+
+/**
  * Whether a Deployment is active: still open ({@link isOpen}) or deployed, its newest status `success`; a torn-down,
  * superseded or failed one is not.
  */

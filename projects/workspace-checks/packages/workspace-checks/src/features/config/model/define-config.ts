@@ -16,15 +16,10 @@ export type ConstructorEntryInput<Constructor> =
     : never;
 
 /**
- * An entry that names one of the package's constructors, as `defineConfig` types it: its `options` typed by its `use`.
- */
-export type CheckEntryInput = ConstructorEntryInput<(typeof BUILT_IN_CONSTRUCTORS)[number]>;
-
-/**
  * An entry of a configuration's `checks` as a configuration of the given constructors types it: an entry of one of
  * them ({@link ConstructorEntryInput}) or a Check written in code.
  */
-export type ConfigEntryInputOf<Constructor> = ConstructorEntryInput<Constructor> | typeof CheckSchema.Encoded;
+type ConfigEntryInputOf<Constructor> = ConstructorEntryInput<Constructor> | typeof CheckSchema.Encoded;
 
 /**
  * An entry of a configuration's `checks` as `defineConfig` types it: an entry of one of the package's constructors or

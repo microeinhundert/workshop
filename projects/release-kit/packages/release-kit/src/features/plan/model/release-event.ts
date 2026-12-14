@@ -7,15 +7,10 @@ import { VersionReferenceSchema } from '#src/features/approval/model/version-ref
  * version of the target as a `<package>@<version>` reference, and the lane. It is a promotion along the lane's `after`
  * chain, a rollback, or the sign-off of a promotion awaiting it.
  */
-export const LaneDeployInputSchema = Schema.Struct({
+const LaneDeployInputSchema = Schema.Struct({
   lane: Schema.NonEmptyString,
   version: VersionReferenceSchema,
 });
-
-/**
- * A manual run's deployment.
- */
-export type LaneDeployInput = typeof LaneDeployInputSchema.Type;
 
 /**
  * What started a run, the planner's third input:
@@ -24,9 +19,9 @@ export type LaneDeployInput = typeof LaneDeployInputSchema.Type;
  *   default one, and starts the `push` lanes naming the branch;
  * - `dispatch`, a manual run on a branch, which releases as a push to it does and starts the `dispatch` lanes. Its
  *   `reject` input, a `<package>@<version>` reference, records the rejection of a version a maintainer rejected on
- *   npmjs.com, which the run records before it plans; its `deploy` ({@link LaneDeployInputSchema}) deploys a release
- *   to the lane it names, and releases nothing else; its `dryRun` plans, verifies and builds, and runs each kind's dry
- *   check, writing nothing;
+ *   npmjs.com, which the deploy job of the version's target and lane records before it plans; its `deploy`
+ *   ({@link LaneDeployInputSchema}) deploys a release to the lane it names, and releases nothing else; its `dryRun`
+ *   plans, verifies and builds, and runs each kind's dry check, writing nothing;
  * - `pull_request`, a pull request opened, pushed to or reopened, by its number and head branch, which starts the
  *   `pull_request` lanes.
  */

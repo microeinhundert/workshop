@@ -3,7 +3,7 @@ import { Schema, String } from 'effect';
 /**
  * A git tag of the repository as GitHub holds it: its name and the commit it points at.
  */
-export const TagRefSchema = Schema.Struct({
+const TagRefSchema = Schema.Struct({
   commit: Schema.NonEmptyString,
   name: Schema.NonEmptyString,
 });
@@ -17,7 +17,7 @@ export type TagRef = typeof TagRefSchema.Type;
  * A file attached to a GitHub Release, by the name GitHub shows it under, with the content digest GitHub recorded at
  * its upload (`sha256:<hex>`), none for an asset uploaded before GitHub recorded digests.
  */
-export const ReleaseAssetSchema = Schema.Struct({
+const ReleaseAssetSchema = Schema.Struct({
   digest: Schema.Option(Schema.NonEmptyString),
   name: Schema.NonEmptyString,
 });
@@ -112,11 +112,6 @@ export const DeploymentPayloadSchema = Schema.Struct({
   target: Schema.NonEmptyString,
   version: Schema.NonEmptyString,
 });
-
-/**
- * A Deployment's payload.
- */
-export type DeploymentPayload = typeof DeploymentPayloadSchema.Type;
 
 /**
  * A GitHub Deployment of a release into a lane: its environment (`<project>/<lane>`), the ref it deployed (the

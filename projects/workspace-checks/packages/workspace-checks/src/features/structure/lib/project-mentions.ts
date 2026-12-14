@@ -12,7 +12,7 @@ import type { TextFile } from '#src/shared/model/text-file.ts';
  * consumption points that may name them, the configuration file that lists those, and the paths of the files the run
  * reads itself (its configuration files and its baseline), whose names a file may cite without naming a project.
  */
-export interface MentionScope {
+interface MentionScope {
   readonly configFile: string;
   readonly consumptionPoints: readonly ConsumptionPoint[];
   readonly files: readonly TextFile[];

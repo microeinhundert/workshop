@@ -1,4 +1,3 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Exit, Option, Record, Struct } from 'effect';
 
@@ -7,7 +6,13 @@ import { ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import type { Deployment, GitHubRelease } from '#src/shared/model/github-records.ts';
 import { failureTag, registryStatus, stagedWorld } from '#tests/helpers/approval-scenario.ts';
 import { makeWorld, RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
-import { approveOnNpm, factsOf, REJECTED_DEPLOYMENT, rejectOnNpm, summaryOf, widgetsRepository, workflowRun, workflowRunOn } from '#tests/helpers/release-scenario.ts';
+import { approveOnNpm, checkoutVersion, factsOf, REJECTED_DEPLOYMENT, rejectOnNpm, summaryOf, widgetsRepository, workflowRun } from '#tests/helpers/release-scenario.ts';
+import { SCENARIO_SERVICES, workflowRunOn } from '#tests/helpers/workflow-jobs.ts';
+
+/**
+ * The commit `main` moves to with `@acme/widgets` 1.4.0.
+ */
+const NEXT_COMMIT = 'c0ffee0000000000000000000000000000000002';
 
 /**
  * A manual run of the release workflow on `main` whose `reject` input names `@acme/widgets` 1.3.0.
@@ -52,7 +57,7 @@ const newestStatuses = (deployments: readonly Deployment[]) => {
   });
 };
 
-layer(NodeServices.layer)('Release stages: rejection input', (it) => {
+layer(SCENARIO_SERVICES)('Release stages: rejection input', (it) => {
   it.effect('records a rejection made on npmjs.com, deletes the draft and keeps the tag, and the version is never staged again', () => {
     return Effect.gen(function* () {
       const { configFile, world } = yield* stagedWorld();
@@ -73,8 +78,34 @@ layer(NodeServices.layer)('Release stages: rejection input', (it) => {
       ]);
       assert.deepStrictEqual(recorded.releases, []);
       assert.isTrue(Record.has(recorded.tags, 'widgets@1.3.0'));
-      assert.include(summary, '- @acme/widgets 1.3.0 was rejected, so it is never staged again.');
+      assert.include(summary, '- @acme/widgets 1.3.0: rejected; the draft GitHub Release left on widgets@1.3.0 is deleted, the tag kept.');
       assert.deepStrictEqual(status, Option.none());
+    });
+  });
+
+  it.effect('records a rejection in the run that releases a newer version, whose release job may write no Deployment', () => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* stagedWorld();
+      yield* rejectOnNpm(world, '1.3.0');
+      yield* checkoutVersion(world, configFile, {
+        commit: NEXT_COMMIT,
+        version: '1.4.0',
+      });
+
+      const exit = yield* rejectingRun(world, configFile, 'run-2');
+      const facts = yield* factsOf(world);
+
+      assert.isTrue(Exit.isSuccess(exit));
+      assert.deepStrictEqual(
+        Array.map(facts.deployments, (deployment) => {
+          return [deployment.payload.version, deployment.statuses[0]?.description];
+        }),
+        [
+          ['1.3.0', REJECTION_MARKER],
+          ['1.4.0', 'Awaiting approval on npm.'],
+        ],
+      );
+      assert.deepStrictEqual(Array.map(facts.releases, Struct.get('tag')), ['widgets@1.4.0']);
     });
   });
 

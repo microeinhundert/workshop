@@ -34,7 +34,7 @@ export interface CheckedTarget {
 /**
  * What changed, as the check judges it.
  */
-export interface FeedingChanges {
+interface FeedingChanges {
   /**
    * The changed files, relative to the repository root, without what versioning wrote.
    */
@@ -56,7 +56,7 @@ export interface FeedingChanges {
 /**
  * A target whose feeding workspaces changed with no changeset covering it, with the changed files that feed it.
  */
-export interface UncoveredTarget {
+interface UncoveredTarget {
   readonly files: readonly string[];
   readonly project: string;
   readonly workspace: string;

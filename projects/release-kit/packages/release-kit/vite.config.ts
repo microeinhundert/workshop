@@ -4,6 +4,7 @@ import { HOUSE_PRESET } from '@microeinhundert/oxlint-config/preset';
 import { Record } from 'effect';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
+import { configDefaults } from 'vite-plus/test/config';
 
 import manifest from './package.json' with { type: 'json' };
 
@@ -78,6 +79,9 @@ export default defineConfig({
         lines: 90,
       },
     },
+    // The model checks run `everystate` for up to a minute each; `npm run test:models` runs them
+    // (`model-checks.config.ts`).
+    exclude: [...configDefaults.exclude, 'tests/**/*.model.test.ts'],
     // Builds a bundle that is missing or stale, under the build lock, and hands the tests what is wrong with it
     // (`tests/helpers/bundle-freshness.ts`).
     globalSetup: ['tests/helpers/bundle-freshness.ts'],

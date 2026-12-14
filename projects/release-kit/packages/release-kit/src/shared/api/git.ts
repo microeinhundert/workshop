@@ -6,7 +6,7 @@ import type { GitCommandFailed } from '#src/shared/model/git-failures.ts';
 
 /**
  * What release-kit reads from git and the branch it pushes. Two kinds of operation, which is why only some take a root:
- * those of a release stage act on the job's checkout, the working directory every stage runs in, and never on another
+ * those of a job act on the job's checkout, the working directory every stage runs in, and never on another
  * folder; the history reads of `plan`'s notices and the pull request check read the repository a configuration file or
  * `check --root` names, from whatever folder of it release-kit was started in, so the caller resolves that
  * repository's root and passes it, as it does to `Changesets`.

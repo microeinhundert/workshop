@@ -10,6 +10,11 @@
       "description": "Lints the package with its type-aware rules, which read the kit's types, imported by its name in release.config.ts, from the declarations the build writes into dist/.",
       "dependsOn": ["$TURBO_EXTENDS$", "build"]
     },
+    "test:models": {
+      "description": "Model-checks the step protocol's TLA+ model with everystate (the design in under a minute, each broken variant in seconds); `test` and `test:coverage` leave these suites out. It reruns only when the model, its test or a modelled source changed.",
+      "dependsOn": [],
+      "inputs": ["tooling/models/**", "tests/**/*.model.test.ts", "src/features/steps/lib/**", "src/features/kinds/lib/npm-kind.ts", "src/features/approval/lib/rejection-input.ts", "workflow/release-kit.yml", "model-checks.config.ts", "package.json"]
+    },
     "typecheck": {
       "description": "Type-checks the package and its release.config.ts, which imports the kit by its name and so reads its types from the declarations the build writes into dist/.",
       "dependsOn": ["$TURBO_EXTENDS$", "build"]

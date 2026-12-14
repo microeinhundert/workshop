@@ -1,4 +1,3 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
@@ -6,8 +5,9 @@ import { failureTag } from '#tests/helpers/approval-scenario.ts';
 import { makeWorld } from '#tests/helpers/fake-world.ts';
 import { moveByHand, releasedWorld } from '#tests/helpers/lane-scenario.ts';
 import { factsOf, widgetsRepository, workflowRun } from '#tests/helpers/release-scenario.ts';
+import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 
-layer(NodeServices.layer)('Observe: malformed versions', (it) => {
+layer(SCENARIO_SERVICES)('Observe: malformed versions', (it) => {
   it.effect('fails a run whose manifest version is no semver version as malformed, writing nothing', () => {
     return Effect.gen(function* () {
       const configFile = yield* widgetsRepository('1.x');

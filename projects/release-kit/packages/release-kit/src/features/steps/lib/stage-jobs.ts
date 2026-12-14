@@ -1,4 +1,4 @@
-import { Array, Effect, Option, Struct } from 'effect';
+import { Array, Effect, Function, Option, Result, Struct } from 'effect';
 
 import { recordRejectionInput } from '#src/features/approval/lib/rejection-input.ts';
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
@@ -6,14 +6,15 @@ import { probeNpm, publishNpm } from '#src/features/kinds/lib/npm-kind.ts';
 import type { PublishOutcome } from '#src/features/kinds/model/publish-outcome.ts';
 import { observedProjectPlan } from '#src/features/plan/lib/project-plan.ts';
 import { isDryRun, type ReleaseEvent } from '#src/features/plan/model/release-event.ts';
-import type { PlannedRelease } from '#src/features/plan/model/release-plan.ts';
+import type { LaneRelease, PlannedRelease, ReleasePlan } from '#src/features/plan/model/release-plan.ts';
+import { dryRunNotice } from '#src/features/steps/lib/dry-run.ts';
 import { moveLanes } from '#src/features/steps/lib/lane-step.ts';
 import { deleteDrafts } from '#src/features/steps/lib/rejection-sweep.ts';
-import { artifactFor, deployStep, followersToCome, publishedReleases, type ReleasedProject, settleMade, siblingConfigs, tagAndDraft } from '#src/features/steps/lib/release-stages.ts';
+import { deployStep, followersToCome, publishedReleases, type ReleasedProject, settleMade, siblingConfigs, tagAndDraft } from '#src/features/steps/lib/release-stages.ts';
 import { awaitSiteSignOffs, releaseSites } from '#src/features/steps/lib/site-jobs.ts';
-import type { Artifact, BuiltArtifact } from '#src/features/steps/model/artifact.ts';
+import { type Artifact, type BuiltArtifact, requireBuiltArtifact } from '#src/features/steps/model/artifact.ts';
 import { type JobScope, scopedPlan, type StageRun } from '#src/features/steps/model/job-scope.ts';
-import { type ReleaseOutcome, runSummary } from '#src/features/steps/model/run-summary.ts';
+import { deploySummary, type FollowerToCome, type ReleaseOutcome, runSummary } from '#src/features/steps/model/run-summary.ts';
 import { Npm } from '#src/shared/api/npm.ts';
 import { Runner } from '#src/shared/api/runner.ts';
 
@@ -24,6 +25,14 @@ const eachRelease = <Value, Failure, Requirements>(releases: readonly PlannedRel
   return Effect.forEach(releases, step, {
     concurrency: 1,
   });
+};
+
+/**
+ * The npm artifact the build job made for a planned release (`requireBuiltArtifact`), refused where it is missing or
+ * was built from another commit than the one the run releases.
+ */
+const artifactFor = (artifacts: readonly BuiltArtifact[], release: PlannedRelease) => {
+  return Effect.fromResult(requireBuiltArtifact(artifacts, 'npm', release));
 };
 
 /**
@@ -58,74 +67,115 @@ const stageOrRehearse = (config: ReleaseConfig, event: ReleaseEvent, release: Pl
 };
 
 /**
+ * What a publish job finds of a planned release before it writes: the artifact to stage it from, none where the
+ * registry already holds the version (a rerun, a stale matrix) as the artifact's tarball or published from the released
+ * commit. Fails where the registry lacks the version and the build job made no artifact of it, or made it from another
+ * commit.
+ */
+const artifactToStage = (config: ReleaseConfig, artifacts: readonly BuiltArtifact[], release: PlannedRelease) => {
+  return probeNpm(config, release, runBuild(artifacts, release)).pipe(
+    Effect.as(Option.none<Artifact>()),
+    Effect.catchTag('PublishMissing', () => {
+      return Effect.asSome(artifactFor(artifacts, release));
+    }),
+  );
+};
+
+/**
  * The `publish` job of a target × lane: observes and plans the Project afresh, then runs the `Publish` step of each
- * planned release in the job's scope. Its probe comes first, so a version the registry already holds (a rerun, a stale
- * matrix) is done when it is the artifact's tarball (or published from the released commit); one it lacks is staged
- * from the artifact the build job made, refusing one that is missing or built from another commit, and a dry run
- * rehearses it with `npm publish --dry-run` instead. Returns the artifacts it staged, which the workflow attests. The
- * reusable workflow runs it inside the target × lane's concurrency group, with the job's OIDC token and npm secret.
+ * planned release in the job's scope. The probes of every release come before the first write, so a missing or
+ * mismatched artifact of any of them fails the job with nothing staged: a version the registry already holds (a rerun,
+ * a stale matrix) is done when it is the artifact's tarball (or published from the released commit); one it lacks is
+ * staged from the artifact the build job made, and a dry run rehearses it with `npm publish --dry-run` instead. Returns
+ * the artifacts it staged, which the workflow attests. The reusable workflow runs it inside the target × lane's
+ * concurrency group, with the job's OIDC token and npm secret.
  */
 export const publishJob = Effect.fn('publishJob')(function* ({ configFlag, event }: StageRun, artifacts: readonly BuiltArtifact[], scope: JobScope) {
   const { config, plan } = yield* observedProjectPlan(configFlag, event);
 
-  const published = yield* eachRelease(scopedPlan(plan, scope).releases, (release) => {
-    return probeNpm(config, release, runBuild(artifacts, release)).pipe(
-      Effect.as(Option.none<Artifact>()),
-      Effect.catchTag('PublishMissing', () => {
-        return Effect.flatMap(artifactFor(artifacts, release), stageOrRehearse(config, event, release));
-      }),
-    );
+  const found = yield* eachRelease(scopedPlan(plan, scope).releases, (release) => {
+    return Effect.map(artifactToStage(config, artifacts, release), (artifact) => {
+      return {
+        artifact,
+        release,
+      };
+    });
   });
+
+  const published = yield* Effect.forEach(
+    found,
+    ({ artifact, release }) => {
+      return Option.match(artifact, {
+        onNone: Function.constant(Effect.succeedNone),
+        onSome: stageOrRehearse(config, event, release),
+      });
+    },
+    {
+      concurrency: 1,
+    },
+  );
 
   return Array.getSomes(published);
 });
 
 /**
- * What follows a release's `Publish` in the release job: its `Tag` and `GitHubRelease` from its artifact, or for a
- * version npm freed on a rejection the deletion of any draft left on its tag, which needs no artifact.
+ * What the release job finds of a planned release before it writes: how its `Publish` reads back, and the artifact its
+ * `Tag` and `GitHubRelease` are made from, none for a version npm freed on a rejection, which needs none. Fails where
+ * the build job made no artifact of a version it tags, or made it from another commit.
  */
-const tagOrSweep = (project: ReleasedProject, artifacts: readonly BuiltArtifact[], release: PlannedRelease) => {
-  return (publish: PublishOutcome) => {
-    if (publish !== 'refused') {
-      return Effect.flatMap(artifactFor(artifacts, release), (artifact) => {
-        return tagAndDraft(project, release, artifact);
-      });
-    }
+const readBack = Effect.fn('readBack')(function* (config: ReleaseConfig, artifacts: readonly BuiltArtifact[], release: PlannedRelease) {
+  const publish: PublishOutcome = yield* probeNpm(config, release, runBuild(artifacts, release));
 
-    return deleteDrafts(release);
-  };
-};
+  if (publish !== 'refused') {
+    const artifact = yield* artifactFor(artifacts, release);
 
-/**
- * The `Tag` and `GitHubRelease` steps of a planned release after its `Publish`, which the job reads back first rather
- * than writes: a version npm freed on a rejection loses any draft left on its tag instead, and asks for no artifact.
- */
-const releaseAfterPublish = Effect.fn('releaseAfterPublish')(function* (project: ReleasedProject, artifacts: readonly BuiltArtifact[], release: PlannedRelease) {
-  const publish: PublishOutcome = yield* probeNpm(project.config, release, runBuild(artifacts, release));
+    return {
+      artifact: Option.some(artifact),
+      publish,
+      release,
+    };
+  }
 
-  yield* tagOrSweep(project, artifacts, release)(publish);
-
-  const outcome: ReleaseOutcome = {
+  return {
+    artifact: Option.none<Artifact>(),
     publish,
     release,
   };
-
-  return outcome;
 });
 
 /**
- * Writes that a job of a dry run did nothing.
+ * The `Tag` and `GitHubRelease` steps of a planned release from its artifact; a version npm freed on a rejection has
+ * none, and loses any draft left on its tag instead.
  */
-const dryRunNotice = Effect.fn('dryRunNotice')(function* (job: string) {
-  const runner = yield* Runner;
-
-  yield* runner.notice(`A dry run writes nothing: the ${job} job did nothing.`);
-});
+const tagOrSweep = (project: ReleasedProject, release: PlannedRelease, artifact: Option.Option<Artifact>) => {
+  return Option.match(artifact, {
+    onNone: () => {
+      return deleteDrafts(release);
+    },
+    onSome: (built) => {
+      return tagAndDraft(project, release, built);
+    },
+  });
+};
 
 /**
- * The `release` job: records the rejection a manual run's `reject` input names, observes and plans the Project afresh,
- * then runs the `Tag` and `GitHubRelease` steps of each planned release the publish jobs staged and of each Pages site
- * it releases ({@link releaseSites}), and writes the run's summary. A dry run does nothing.
+ * The releases a release job found published on npm by the time it read their `Publish` back.
+ */
+const publishedOutcomes = (outcomes: readonly ReleaseOutcome[]) => {
+  return Array.filterMap(outcomes, ({ publish, release }) => {
+    if (publish !== 'published') {
+      return Result.failVoid;
+    }
+
+    return Result.succeed<LaneRelease>(release);
+  });
+};
+
+/**
+ * The `release` job: observes and plans the Project afresh, reads each planned release's `Publish` back and finds its
+ * artifact ({@link readBack}, every release before the first write, so a missing or mismatched artifact fails the job
+ * with nothing tagged), then runs the `Tag` and `GitHubRelease` steps of each release the publish jobs staged and of
+ * each Pages site it releases ({@link releaseSites}), and writes its summary. A dry run does nothing.
  */
 export const releaseJob = Effect.fn('releaseJob')(function* ({ configFlag, event }: StageRun, artifacts: readonly BuiltArtifact[]) {
   if (isDryRun(event)) {
@@ -133,21 +183,29 @@ export const releaseJob = Effect.fn('releaseJob')(function* ({ configFlag, event
   }
 
   const runner = yield* Runner;
-  yield* recordRejectionInput(configFlag, event);
   const project = yield* observedProjectPlan(configFlag, event);
   const siblings = yield* siblingConfigs(project);
 
   const outcomes = yield* eachRelease(project.plan.releases, (release) => {
-    return releaseAfterPublish(project, artifacts, release);
+    return readBack(project.config, artifacts, release);
   });
+
+  yield* Effect.forEach(
+    outcomes,
+    ({ artifact, release }) => {
+      return tagOrSweep(project, release, artifact);
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
 
   yield* releaseSites(project, artifacts);
 
-  const following = followersToCome(siblings, publishedReleases(project.plan, outcomes));
-
   yield* runner.summary(
     runSummary(configFlag, project.plan, {
-      followers: following,
+      followers: followersToCome(siblings, publishedReleases(publishedOutcomes(outcomes))),
       outcomes,
       sites: project.plan.siteReleases,
     }),
@@ -155,20 +213,28 @@ export const releaseJob = Effect.fn('releaseJob')(function* ({ configFlag, event
 });
 
 /**
- * The `deploy` job of a target × lane: observes and plans the Project afresh, then runs the `Deploy` step of each
- * planned release in its scope still unsettled, settles the versions made before (awaiting approval, approved,
- * superseded or rejected), moves the lanes (promotions, a manual run's deployment, sign-offs awaited, drift
- * corrected) and records each Pages site awaiting its sign-off. The reusable workflow runs it inside the target ×
- * lane's concurrency group. A dry run does nothing.
+ * The targets of the repository's other Projects that follow the releases a deploy job publishes, the approved ones of
+ * its scope; the other Projects are loaded only where it publishes a stable one.
  */
-export const deployJob = Effect.fn('deployJob')(function* ({ configFlag, event }: StageRun, scope: JobScope) {
-  if (isDryRun(event)) {
-    return yield* dryRunNotice('deploy');
+const followersOf = Effect.fn('followersOf')(function* (project: ReleasedProject, approved: readonly LaneRelease[]) {
+  const published = publishedReleases(approved);
+
+  if (Array.isReadonlyArrayEmpty(published)) {
+    return [];
   }
 
-  const { config, plan } = yield* observedProjectPlan(configFlag, event);
-  const scoped = scopedPlan(plan, scope);
+  const siblings = yield* siblingConfigs(project);
 
+  return followersToCome(siblings, published);
+});
+
+/**
+ * The deploy job's steps for the part of the plan in its scope: the `Deploy` step of each planned release still
+ * unsettled, the versions made before settled (awaiting approval, approved, superseded or rejected), the lanes moved
+ * (promotions, a manual run's deployment, sign-offs awaited, drift corrected) and each Pages site awaiting its sign-off
+ * recorded.
+ */
+const settleScope = Effect.fn('settleScope')(function* (config: ReleaseConfig, scoped: ReleasePlan) {
   yield* eachRelease(scoped.releases, (release) => {
     return Effect.flatMap(probeNpm(config, release, Option.none()), (publish) => {
       if (publish !== 'refused') {
@@ -182,4 +248,39 @@ export const deployJob = Effect.fn('deployJob')(function* ({ configFlag, event }
   yield* settleMade(config, scoped);
   yield* moveLanes(config, scoped);
   yield* awaitSiteSignOffs(config, scoped.siteDeploys);
+});
+
+/**
+ * Writes a deploy job's summary of what it settled ({@link deploySummary}), nothing where it settled nothing.
+ */
+const reportDeploys = (scoped: ReleasePlan, followers: readonly FollowerToCome[]) => {
+  return Option.match(deploySummary(scoped, followers), {
+    onNone: Function.constant(Effect.void),
+    onSome: (summary) => {
+      return Runner.use((runner) => {
+        return runner.summary(summary);
+      });
+    },
+  });
+};
+
+/**
+ * The `deploy` job of a target × lane: records the rejection a manual run's `reject` input names where it is of the
+ * job's target and lane ({@link recordRejectionInput}), observes and plans the Project afresh, then runs the `Deploy`
+ * steps of the part of the plan in its scope ({@link settleScope}); it ends with its summary of what it settled, where
+ * it settled anything. The reusable workflow runs it inside the target × lane's concurrency group. A dry run does
+ * nothing.
+ */
+export const deployJob = Effect.fn('deployJob')(function* ({ configFlag, event }: StageRun, scope: JobScope) {
+  if (isDryRun(event)) {
+    return yield* dryRunNotice('deploy');
+  }
+
+  yield* recordRejectionInput(configFlag, event, scope);
+  const project = yield* observedProjectPlan(configFlag, event);
+  const scoped = scopedPlan(project.plan, scope);
+  const followers = yield* followersOf(project, scoped.approved);
+
+  yield* settleScope(project.config, scoped);
+  yield* reportDeploys(scoped, followers);
 });

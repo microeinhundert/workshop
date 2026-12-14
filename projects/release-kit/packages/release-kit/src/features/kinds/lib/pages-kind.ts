@@ -4,19 +4,21 @@ import { Array, Effect, Option, Path } from 'effect';
 import type { PagesTarget, ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { downloadSite } from '#src/features/kinds/lib/site-download.ts';
 import { pagesBasePath, siteAssetName, siteHandle } from '#src/features/kinds/model/target-kind.ts';
-import { laneEnvironment, newestState } from '#src/features/observe/model/deployments.ts';
+import { newestState, signOffDescription } from '#src/features/observe/model/deployments.ts';
 import { newestDeployment, openDeployment } from '#src/features/plan/model/lane-history.ts';
 import type { SiteDeploy } from '#src/features/plan/model/lane-moves.ts';
 import type { SiteRelease } from '#src/features/plan/model/site-plan.ts';
 import { githubReleaseStep } from '#src/features/steps/lib/github-release-step.ts';
+import { advance, historyOf, laneDeployments, openOrNewDeployment } from '#src/features/steps/lib/lane-deployment.ts';
 import { tagStep } from '#src/features/steps/lib/tag-step.ts';
-import { type BuiltArtifact, builtOf, type SiteArtifact } from '#src/features/steps/model/artifact.ts';
-import { ArtifactMismatch, ArtifactMissing, SiteAssetMissing } from '#src/features/steps/model/step-failures.ts';
+import { type BuiltArtifact, requireBuiltArtifact, type SiteArtifact } from '#src/features/steps/model/artifact.ts';
+import { claimsLatest } from '#src/features/steps/model/latest-badge.ts';
+import { SiteAssetMissing } from '#src/features/steps/model/step-failures.ts';
 import { changelogEntry } from '#src/features/workspaces/api/changelog-entry.ts';
+import { currentRun } from '#src/shared/api/current-run.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import { Site } from '#src/shared/api/site.ts';
-import { currentRun } from '#src/shared/lib/current-run.ts';
-import type { Deployment, DeploymentStatus, GitHubRelease } from '#src/shared/model/github-records.ts';
+import type { GitHubRelease } from '#src/shared/model/github-records.ts';
 import { SiteCommandFailed } from '#src/shared/model/site-failures.ts';
 
 /**
@@ -87,40 +89,6 @@ export const buildSite = Effect.fn('buildSite')(function* ({ root, target, works
 });
 
 /**
- * The site artifact the build job made for a release: missing, or built from another commit than the one the run
- * releases, it is refused, since a wrong site must never ship.
- */
-const siteArtifactFor = (artifacts: readonly BuiltArtifact[], release: SiteRelease): Effect.Effect<SiteArtifact, ArtifactMismatch | ArtifactMissing> => {
-  const found = Array.findFirst(artifacts, (artifact): artifact is SiteArtifact => {
-    if (artifact.kind !== 'pages') {
-      return false;
-    }
-
-    return builtOf(artifact, release);
-  });
-
-  if (Option.isNone(found)) {
-    return Effect.fail(
-      ArtifactMissing.make({
-        fix: "Where this job's 'Download the artifacts' step failed, rerun the failed jobs; otherwise rerun the whole workflow, so that its build job builds the site this job plans.",
-        message: `The build job made no site of ${release.workspace} ${release.version} from commit ${release.commit}, or this job could not download it.`,
-      }),
-    );
-  }
-
-  if (found.value.commit !== release.commit) {
-    return Effect.fail(
-      ArtifactMismatch.make({
-        fix: 'Rerun the whole workflow, so that its build job builds the site from the commit the run releases.',
-        message: `The site of ${release.workspace} ${release.version} was built from commit ${found.value.commit}, but the run releases commit ${release.commit}.`,
-      }),
-    );
-  }
-
-  return Effect.succeed(found.value);
-};
-
-/**
  * The published GitHub Release on a tag that carries a version's site build, none where none does.
  */
 const releaseWithSite = (releases: readonly GitHubRelease[], workspace: string, version: string) => {
@@ -141,7 +109,7 @@ const releaseWithSite = (releases: readonly GitHubRelease[], workspace: string, 
  * it with the changelog entry and the site's tarball attached, published in the same run (Pages has no platform
  * approval to wait for), `make_latest` only where the Project claims it and the release is no prerelease. Probe: the
  * tag, then a published release carrying the site build, which needs no artifact; the build's artifact is required only
- * where the release still lacks it ({@link siteArtifactFor}).
+ * where the release still lacks it (`requireBuiltArtifact`).
  */
 export const releaseSite = Effect.fn('releaseSite')(function* ({ config, folder }: SiteFolder, release: SiteRelease, artifacts: readonly BuiltArtifact[]) {
   const gitHub = yield* GitHub;
@@ -154,7 +122,7 @@ export const releaseSite = Effect.fn('releaseSite')(function* ({ config, folder 
     return;
   }
 
-  const built = yield* siteArtifactFor(artifacts, release);
+  const built = yield* Effect.fromResult(requireBuiltArtifact(artifacts, 'pages', release));
   const body = yield* changelogEntry(folder, release.version);
 
   const made = yield* githubReleaseStep(
@@ -168,61 +136,19 @@ export const releaseSite = Effect.fn('releaseSite')(function* ({ config, folder 
 
   if (made.draft) {
     yield* gitHub.publishRelease(made.id, {
-      makeLatest: config.github?.latest === true && !release.prerelease,
+      makeLatest: claimsLatest(config, release),
       prerelease: release.prerelease,
     });
   }
 });
 
 /**
- * Where a site deployment's Deployments are.
+ * The Deployment a site deployment goes on with or makes ({@link openOrNewDeployment}), its handle the release asset
+ * it deploys.
  */
-const historyOf = (config: ReleaseConfig, deploy: SiteDeploy) => {
-  return {
-    environment: laneEnvironment(config.name, deploy.lane),
-    workspace: deploy.workspace,
-  };
+const siteDeployment = (config: ReleaseConfig, deploy: SiteDeploy) => {
+  return openOrNewDeployment(config, deploy, siteHandle(deploy.tag, deploy.workspace, deploy.version));
 };
-
-/**
- * Adds a status to a Deployment.
- */
-const addStatus = Effect.fn('addStatus')(function* (deployment: Deployment, state: DeploymentStatus['state'], description: string) {
-  const gitHub = yield* GitHub;
-
-  yield* gitHub.createDeploymentStatus(deployment.id, {
-    description,
-    state,
-  });
-});
-
-/**
- * The Deployment of a site deployment in its lane. Probe: an open Deployment of the version there (one awaiting its
- * sign-off, or one a cut-off run left). Action: a new one on the release's tag, its payload naming the target, the
- * version, this run and the release asset it deploys.
- */
-const siteDeployment = Effect.fn('siteDeployment')(function* (config: ReleaseConfig, deploy: SiteDeploy) {
-  const gitHub = yield* GitHub;
-  const deployments = yield* gitHub.deployments(laneEnvironment(config.name, deploy.lane));
-  const open = openDeployment(deployments, historyOf(config, deploy), deploy.version);
-
-  if (Option.isSome(open)) {
-    return open.value;
-  }
-
-  const run = yield* currentRun;
-
-  return yield* gitHub.createDeployment({
-    environment: laneEnvironment(config.name, deploy.lane),
-    payload: {
-      handle: siteHandle(deploy.tag, deploy.workspace, deploy.version),
-      run,
-      target: deploy.workspace,
-      version: deploy.version,
-    },
-    ref: deploy.tag,
-  });
-});
 
 /**
  * The `Deploy` step of a site into a lane with approval, where environment reviewers are not available: the run stops
@@ -232,9 +158,7 @@ const siteDeployment = Effect.fn('siteDeployment')(function* (config: ReleaseCon
 export const awaitSiteSignOff = Effect.fn('awaitSiteSignOff')(function* (config: ReleaseConfig, deploy: SiteDeploy) {
   const deployment = yield* siteDeployment(config, deploy);
 
-  if (Option.isNone(newestState(deployment))) {
-    yield* addStatus(deployment, 'pending', `Awaiting sign-off: a manual run with target ${deploy.workspace}, version ${deploy.version}, lane ${deploy.lane}.`);
-  }
+  yield* advance(deployment, 'pending', signOffDescription(deploy));
 });
 
 /**
@@ -281,9 +205,7 @@ export const prepareSiteDeploy = Effect.fn('prepareSiteDeploy')(function* (confi
   yield* unpackSite(release, name, out);
   const deployment = yield* siteDeployment(config, deploy);
 
-  if (!Option.contains(newestState(deployment), 'in_progress')) {
-    yield* addStatus(deployment, 'in_progress', `Deploying ${name} to GitHub Pages.`);
-  }
+  yield* advance(deployment, 'in_progress', `Deploying ${name} to GitHub Pages.`);
 });
 
 /**
@@ -292,8 +214,7 @@ export const prepareSiteDeploy = Effect.fn('prepareSiteDeploy')(function* (confi
  * `success`.
  */
 export const finishSiteDeploy = Effect.fn('finishSiteDeploy')(function* (config: ReleaseConfig, deploy: SiteDeploy) {
-  const gitHub = yield* GitHub;
-  const deployments = yield* gitHub.deployments(laneEnvironment(config.name, deploy.lane));
+  const deployments = yield* laneDeployments(config, deploy);
   const newest = newestDeployment(deployments, historyOf(config, deploy), deploy.version);
 
   if (
@@ -306,7 +227,7 @@ export const finishSiteDeploy = Effect.fn('finishSiteDeploy')(function* (config:
 
   const deployment = yield* siteDeployment(config, deploy);
 
-  yield* addStatus(deployment, 'success', `Deployed to GitHub Pages from ${siteHandle(deploy.tag, deploy.workspace, deploy.version)}.`);
+  yield* advance(deployment, 'success', `Deployed to GitHub Pages from ${siteHandle(deploy.tag, deploy.workspace, deploy.version)}.`);
 });
 
 /**
@@ -315,15 +236,14 @@ export const finishSiteDeploy = Effect.fn('finishSiteDeploy')(function* (config:
  * `in_progress`; nothing where none is open.
  */
 export const failSiteDeploy = Effect.fn('failSiteDeploy')(function* (config: ReleaseConfig, deploy: SiteDeploy) {
-  const gitHub = yield* GitHub;
-  const deployments = yield* gitHub.deployments(laneEnvironment(config.name, deploy.lane));
+  const deployments = yield* laneDeployments(config, deploy);
   const open = openDeployment(deployments, historyOf(config, deploy), deploy.version);
   const run = yield* currentRun;
 
   yield* Effect.forEach(
     Option.toArray(open),
     (deployment) => {
-      return addStatus(deployment, 'failure', `GitHub Pages did not deploy the site in run ${run}; the next run deploys it again.`);
+      return advance(deployment, 'failure', `GitHub Pages did not deploy the site in run ${run}; the next run deploys it again.`);
     },
     {
       concurrency: 1,

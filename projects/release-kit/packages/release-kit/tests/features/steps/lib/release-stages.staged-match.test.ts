@@ -1,4 +1,3 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { Effect, Exit, Option, Predicate, Ref, Struct } from 'effect';
@@ -10,6 +9,7 @@ import { StageIdSchema } from '#src/shared/model/npm-records.ts';
 import { makeWorld, type RegistryEntry, RELEASED_COMMIT, type World } from '#tests/helpers/fake-world.ts';
 import { decodedConfig } from '#tests/helpers/release-config-files.ts';
 import { cutOffAfter, factsOf, uncut, WIDGETS_CONFIG, widgetsRepository, workflowRun } from '#tests/helpers/release-scenario.ts';
+import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 import { inWorld } from '#tests/helpers/world-services.ts';
 
 /**
@@ -102,7 +102,7 @@ const restageElsewhere = (state: World): World => {
   });
 };
 
-layer(NodeServices.layer)('Release stages over a staged version npm records by its tarball', (it) => {
+layer(SCENARIO_SERVICES)('Release stages over a staged version npm records by its tarball', (it) => {
   it.effect('counts a version staged as another tarball as done in a job without the build, where the release’s tag on the released commit vouches for it', () => {
     return Effect.gen(function* () {
       const config = yield* decodedConfig(WIDGETS_CONFIG);
