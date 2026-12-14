@@ -3,7 +3,7 @@ import { Context, Effect, Layer, Schema } from 'effect';
 
 import { sentryWidgetFailuresLayer } from '#src/shared/api/sentry-widget-failures.ts';
 import { WidgetFailureTelemetry } from '#src/shared/lib/widget-failure-telemetry.ts';
-import { WidgetFailureReportSchema } from '#src/shared/model/widget-failure-report.ts';
+import { type WidgetFailureReport, WidgetFailureReportSchema } from '#src/shared/model/widget-failure-report.ts';
 import { eventLineOf, onlyEnvelopeOf, runInRequest, WITH_DSN } from '#tests/helpers/sentry-requests.ts';
 
 /**
@@ -42,6 +42,7 @@ const WidgetEventSchema = Schema.fromJsonString(
         }),
       ),
     }),
+    extra: Schema.optionalKey(Schema.Record(Schema.String, Schema.Union([Schema.String, Schema.Finite, Schema.Boolean]))),
     tags: Schema.Record(Schema.String, Schema.String),
   }),
 );
@@ -52,19 +53,19 @@ const WidgetEventSchema = Schema.fromJsonString(
 const decodeWidgetEvent = Schema.decodeUnknownEffect(WidgetEventSchema);
 
 /**
- * Sends {@link REPORT} through the widget failure port that the Sentry adapter serves.
+ * Sends a report through the widget failure port that the Sentry adapter serves.
  */
-const sendReport = Effect.gen(function* () {
+const sendReport = Effect.fnUntraced(function* (report: WidgetFailureReport) {
   const services = yield* Layer.build(sentryWidgetFailuresLayer);
   const widgetFailureTelemetry = Context.get(services, WidgetFailureTelemetry);
 
-  yield* widgetFailureTelemetry(REPORT);
-}).pipe(Effect.scoped);
+  yield* widgetFailureTelemetry(report);
+}, Effect.scoped);
 
 describe('sentryWidgetFailuresLayer', () => {
   it.effect('sends a widget failure as an unhandled event of its own code, tagged with the widget surface, without file names', () => {
     return Effect.gen(function* () {
-      const requests = yield* runInRequest(WITH_DSN, sendReport);
+      const requests = yield* runInRequest(WITH_DSN, sendReport(REPORT));
 
       const event = yield* onlyEnvelopeOf(requests, 'event').pipe(eventLineOf, decodeWidgetEvent);
       assert.deepStrictEqual(event, {
@@ -94,6 +95,26 @@ describe('sentryWidgetFailuresLayer', () => {
           widgetSource: 'error',
         },
       });
+    });
+  });
+
+  it.effect('sends the attributes of a widget failure as the extra data of its event', () => {
+    return Effect.gen(function* () {
+      const attributes = {
+        chosenSize: 4_000_000,
+        hostError: 'TypeError',
+      };
+
+      const requests = yield* runInRequest(
+        WITH_DSN,
+        sendReport({
+          ...REPORT,
+          attributes,
+        }),
+      );
+
+      const event = yield* onlyEnvelopeOf(requests, 'event').pipe(eventLineOf, decodeWidgetEvent);
+      assert.deepStrictEqual(event.extra, attributes);
     });
   });
 });

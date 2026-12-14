@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Option, pipe, String } from 'effect';
+import { Array, ErrorReporter, Option, pipe, Record, String, Tuple } from 'effect';
 
 import { readWidgetFailure } from '#src/app/ui/widget-failure-reading.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
@@ -54,5 +54,56 @@ describe('Widget failure reading', () => {
     });
 
     assert.strictEqual(report.stack?.length, 16_384);
+  });
+
+  it('reads the scalar attributes a failure gives its error reporters', () => {
+    const report = readWidgetFailure('effect', {
+      [ErrorReporter.attributes]: {
+        chosenSize: 4_000_000,
+        chosenType: 'image/heic',
+        hostError: 'TypeError',
+        nested: {
+          secret: 'plans',
+        },
+        retried: false,
+      },
+      name: 'PhotoUploadFailed',
+    });
+
+    assert.deepStrictEqual(report.attributes, {
+      chosenSize: 4_000_000,
+      chosenType: 'image/heic',
+      hostError: 'TypeError',
+      retried: false,
+    });
+  });
+
+  it('reads a failure without attributes as a report without them', () => {
+    assert.notProperty(readWidgetFailure('error', new TypeError('secret plans')), 'attributes');
+  });
+
+  it('bounds the attributes to the number and length a report carries', () => {
+    const attributes = Record.fromEntries(
+      Array.makeBy(20, (index) => {
+        return Tuple.make(`attribute${index}`, String.repeat('v', 300));
+      }),
+    );
+
+    const report = readWidgetFailure('effect', {
+      [ErrorReporter.attributes]: {
+        [String.repeat('k', 65)]: 'too long a key',
+        ...attributes,
+      },
+      name: 'Error',
+    });
+
+    assert.deepStrictEqual(
+      report.attributes,
+      Record.fromEntries(
+        Array.makeBy(16, (index) => {
+          return Tuple.make(`attribute${index}`, String.repeat('v', 200));
+        }),
+      ),
+    );
   });
 });

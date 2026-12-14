@@ -1,6 +1,7 @@
 import { type ErrorReporter, HashSet, Record } from 'effect';
 
 import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
+import { WidgetFailureTagSchema } from '#src/shared/model/widget-failure-tags.ts';
 
 /**
  * Built-in error names that are safe to report; any other name could carry user data and is reported as `Unknown`.
@@ -13,6 +14,12 @@ const REPORTED_ERROR_NAMES = HashSet.make('Error', 'TypeError', 'RangeError', 'S
  * tag as its name.
  */
 const STUDIO_FAILURE_TAGS = HashSet.fromIterable(Record.keys(StudioFailureSchema.cases));
+
+/**
+ * The tags a failure keeps in telemetry that leaves the Worker: those of the failures Studio classifies and those of
+ * the failures the widget reports ({@link WidgetFailureTagSchema}).
+ */
+const EXPORTED_FAILURE_TAGS = HashSet.union(STUDIO_FAILURE_TAGS, HashSet.fromIterable(WidgetFailureTagSchema.literals));
 
 /**
  * What an error reporter is told of one reported error, as `ErrorReporter.make` hands it.
@@ -46,11 +53,11 @@ export const isStudioFailure = (error: Error) => {
 };
 
 /**
- * Names an error in telemetry that leaves the Worker by its type alone: a failure Studio classifies keeps its tag, a
- * built-in class its name, and any other name, which could carry user data, becomes `Unknown`.
+ * Names an error in telemetry that leaves the Worker by its type alone: a failure Studio classifies or the widget
+ * reports keeps its tag, a built-in class its name, and any other name, which could carry user data, becomes `Unknown`.
  */
 export const exportedErrorName = (name: string) => {
-  if (HashSet.has(STUDIO_FAILURE_TAGS, name)) {
+  if (HashSet.has(EXPORTED_FAILURE_TAGS, name)) {
     return name;
   }
 

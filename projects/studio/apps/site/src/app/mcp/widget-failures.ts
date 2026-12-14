@@ -12,12 +12,13 @@ const RECEIVED = WidgetFailureReceiptSchema.make({
 });
 
 /**
- * Receives a failure the widget reported from the host's frame: logs it as `studio_widget_failure` with its source and
- * its type as `exportedErrorName` names it, and sends it on through `WidgetFailureTelemetry`.
+ * Receives a failure the widget reported from the host's frame: logs it as `studio_widget_failure` with its attributes,
+ * its source and its type as `exportedErrorName` names it, and sends it on through `WidgetFailureTelemetry`.
  */
 export const receiveWidgetFailure = Effect.fnUntraced(function* (report: WidgetFailureReport) {
   yield* Effect.logError('studio_widget_failure').pipe(
     Effect.annotateLogs({
+      ...report.attributes,
       errorType: exportedErrorName(report.errorType),
       source: report.source,
     }),

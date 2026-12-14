@@ -34,7 +34,7 @@ Requirements: a ChatGPT plan with Sites enabled (on Enterprise, an admin must en
 #### 2. Install the plugin
 
 1. Publishing the Site with the `mcp` capability creates the plugin automatically. In ChatGPT open **Plugins → Personal → Created by you**, select **FLUX Person Compose Studio** and choose **Install** or **Connect**. The tools may already be connected; start a new chat if they do not appear yet.
-2. Add the skill from `projects/studio/apps/plugin/`: ask Plugin Creator, _"Update my FLUX Person Compose Studio plugin with the skills in `projects/studio/apps/plugin/`."_ Plugin Creator updates the existing app-backed plugin in place: it keeps the plugin and app IDs, the connection and the presentation, replaces the skill files, and bumps the version in `projects/studio/apps/plugin/plugin.json` and `projects/studio/apps/plugin/.codex-plugin/plugin.json`. Do not create a second plugin for the Site.
+2. Add the skill from `projects/studio/apps/plugin/`: ask Plugin Creator, _"Update my FLUX Person Compose Studio plugin with the skills in `projects/studio/apps/plugin/`."_ Plugin Creator updates the existing app-backed plugin in place: it keeps the plugin and app IDs, the connection and the presentation, replaces the skill files, and bumps the plugin's version in ChatGPT. Write the version it reports into `projects/studio/apps/plugin/plugin.json` and `projects/studio/apps/plugin/.codex-plugin/plugin.json` and commit both, so the repository records which skill is installed. Do not create a second plugin for the Site.
 3. Verify in a new chat, for example: _"Start a new person composition with FLUX Person Compose Studio."_ ChatGPT should call `compose_status` and guide you through uploading a scene and a person photo.
 
 To install the plugin for a separate copy of the Site, publish that Site first, then update the plugin Sites created for it in the same way; replace the app ID in `projects/studio/apps/plugin/.app.json` and the plugin `name` with the values Plugin Creator reports for the new plugin.
@@ -44,7 +44,7 @@ To install the plugin for a separate copy of the Site, publish that Site first, 
 | Change                          | Where                                                            | Release                                                       |
 | ------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------- |
 | Pages, tools, storage, BFL flow | `projects/studio/apps/site/`                                     | Publish the Site; Sites refreshes the plugin's tool list.     |
-| Conversational workflow         | `projects/studio/apps/plugin/skills/flux-person-compose-studio/` | Update the plugin through Plugin Creator; bump its version.   |
+| Conversational workflow         | `projects/studio/apps/plugin/skills/flux-person-compose-studio/` | Update the plugin through Plugin Creator; commit its version. |
 | Plugin name, icon, description  | Owned by the Site's app                                          | Not editable in the app-backed plugin; change the Site's app. |
 
 ## Development
